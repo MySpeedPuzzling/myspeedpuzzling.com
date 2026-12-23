@@ -13,12 +13,14 @@ use SpeedPuzzling\Web\Exceptions\LeagueLinkRefused;
 use SpeedPuzzling\Web\Exceptions\LeagueNotFound;
 use SpeedPuzzling\Web\Message\LinkLeagueParticipant;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
+use SpeedPuzzling\Web\Repository\CompetitionParticipantRoundRepository;
 use SpeedPuzzling\Web\Repository\LeagueEntrantLinkRepository;
 use SpeedPuzzling\Web\Repository\LeagueEntrantRepository;
 use SpeedPuzzling\Web\Repository\LeagueRepository;
 use SpeedPuzzling\Web\Repository\LeagueWeekRoundRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Value\League\LeagueLinkKind;
+use SpeedPuzzling\Web\Services\Leagues\LeagueRoundRights;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 /**
@@ -37,6 +39,8 @@ readonly final class LinkLeagueParticipantHandler
         private LeagueEntrantLinkRepository $leagueEntrantLinkRepository,
         private LeagueWeekRoundRepository $leagueWeekRoundRepository,
         private CompetitionParticipantRepository $competitionParticipantRepository,
+        private CompetitionParticipantRoundRepository $competitionParticipantRoundRepository,
+        private LeagueRoundRights $leagueRoundRights,
         private PlayerRepository $playerRepository,
         private ClockInterface $clock,
     ) {
@@ -60,13 +64,16 @@ readonly final class LinkLeagueParticipantHandler
         $participant = $this->competitionParticipantRepository->get($message->participantId);
         $competitionId = $participant->competition->id;
         $inLeague = false;
+        $roundIds = [];
 
         foreach ($this->leagueWeekRoundRepository->ofLeague($league) as $weekRound) {
-            if ($weekRound->round->competition->id->equals($competitionId)) {
-                $inLeague = true;
+            $roundIds[] = $weekRound->round->id->toString();
+            $inLeague = $inLeague || $weekRound->round->competition->id->equals($competitionId);
+        }
 
-                break;
-            }
+        // A league's manager works with who plays the league's nights - the rest of the event's list is its organisers'
+        if ($inLeague && $this->leagueRoundRights->isOnlyManagerFor($message->actingPlayerId, $league, $competitionId->toString())) {
+            $inLeague = $this->competitionParticipantRoundRepository->findOfParticipantInRounds($participant->id->toString(), $roundIds) !== [];
         }
 
         if ($inLeague === false) {

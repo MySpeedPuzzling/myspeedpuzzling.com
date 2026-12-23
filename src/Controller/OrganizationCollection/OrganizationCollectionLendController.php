@@ -19,6 +19,7 @@ use SpeedPuzzling\Web\Security\CollectionVoter;
 use SpeedPuzzling\Web\Services\LendBorrowParticipantParser;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
+use SpeedPuzzling\Web\Value\ClubLoanSeen;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormError;
 use Symfony\Component\HttpFoundation\Request;
@@ -37,6 +38,7 @@ use Symfony\UX\Turbo\TurboBundle;
 final class OrganizationCollectionLendController extends AbstractController
 {
     public const string MYSELF = 'borrow_myself';
+    public const string DRAWN_WITH = 'drawn_with';
 
     public function __construct(
         readonly private CollectionRepository $collectionRepository,
@@ -101,6 +103,8 @@ final class OrganizationCollectionLendController extends AbstractController
         // Inside the window the answer stays there; anything else (no JavaScript) is answered by the page
         $inWindow = $request->headers->get('Turbo-Frame') === 'modal-frame';
         $refusal = 'danger';
+        // Somebody may lend it, take it back or pass it on while the window is open (none = drawn with the puzzle at home)
+        $drawnWith = $request->request->getString(self::DRAWN_WITH) ?: null;
 
         if ($form->isSubmitted() && $form->isValid()) {
             /** @var LendPuzzleFormData $data */
@@ -118,6 +122,7 @@ final class OrganizationCollectionLendController extends AbstractController
                     borrowerName: $borrower->playerName,
                     notes: $data->notes,
                     collectionId: $collection->id->toString(),
+                    seen: [new ClubLoanSeen($puzzle->puzzleId, $drawnWith)],
                 ));
 
                 // Read again: the card is drawn from it, and it names the borrower as the card does - somebody private to a
@@ -147,7 +152,7 @@ final class OrganizationCollectionLendController extends AbstractController
                 $form->get('borrowerCode')->addError(new FormError($this->translator->trans('organization_collection.lend.unknown_code', ['%code%' => $data->borrowerCode])));
             } catch (OrganizationCollectionNotPossible $notPossible) {
                 $refusal = 'warning';
-                $form->addError(new FormError($this->refusedBecause($notPossible, $organizationId, $collection->id->toString(), $puzzle->puzzleId, $player->playerId, $librarianId)));
+                $form->addError(new FormError($this->refusedBecause($notPossible, $organizationId, $collection->id->toString(), $puzzle->puzzleId, $player->playerId, $librarianId, $request->request->has(self::MYSELF) ? null : new ClubLoanSeen($puzzle->puzzleId, $drawnWith))));
             }
         }
 
@@ -176,13 +181,18 @@ final class OrganizationCollectionLendController extends AbstractController
         ]);
     }
 
-    private function refusedBecause(OrganizationCollectionNotPossible $refusal, string $organizationId, string $collectionId, string $puzzleId, string $playerId, null|string $librarianId): string
+    private function refusedBecause(OrganizationCollectionNotPossible $refusal, string $organizationId, string $collectionId, string $puzzleId, string $playerId, null|string $librarianId, null|ClubLoanSeen $seen): string
     {
         if ($refusal->reason !== OrganizationCollectionNotPossible::lentOutAlready()->reason) {
             return $this->translator->trans('organization_collection.refused.' . $refusal->reason);
         }
 
         $holder = $this->getOrganizationCollectionLoans->whoHas($organizationId, $collectionId, $puzzleId, $librarianId);
+
+        // The window is drawn again with who has it now
+        if ($seen !== null && $seen->state !== $holder?->state) {
+            return $this->translator->trans('organization_collection.refused.changed_meanwhile');
+        }
 
         return match (true) {
             $holder?->is($playerId) === true => $this->translator->trans('organization_collection.lend.you_have_it'),

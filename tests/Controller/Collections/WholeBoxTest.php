@@ -267,6 +267,26 @@ final class WholeBoxTest extends WebTestCase
         self::assertStringNotContainsString('solved', strtolower($guest->text()));
     }
 
+    public function testABigBoxShowsItsPhotoOnTheCardAndInTheDialog(): void
+    {
+        $seven = [self::IN_1, self::IN_2, self::IN_3, self::OUT_1, self::OUT_2, PuzzleFixture::PUZZLE_4000, PuzzleFixture::PUZZLE_500_01];
+        $boxId = PuzzleBoxSeeding::box($this->messageBus, $seven);
+        $pictures = fn (string $url, string $where): array => $this->browser->request('GET', $url)->filter($where)->each(static fn (Crawler $picture): string => (string) $picture->attr('style'));
+        $this->addToCollection(self::OUT_1, $boxId);
+
+        self::assertCount(0, $pictures(self::COLLECTION_PAGE, '.collection-box-photo'), 'no photo yet');
+        $this->database->executeStatement("UPDATE puzzle_box SET image = 'thewholebox.png'");
+        self::assertStringContainsString('thewholebox', implode(' ', $pictures(self::COLLECTION_PAGE, '.collection-box-photo')));
+        self::assertStringContainsString('thewholebox', implode(' ', $pictures('/en/wishlist/' . self::OUT_1 . '/add', '.box-choice-picture')));
+
+        // The photo shows them all, the hidden one too
+        $this->database->executeStatement("UPDATE puzzle SET hide_image_until = '2099-01-01' WHERE id = :id", ['id' => PuzzleFixture::PUZZLE_4000]);
+        foreach ([self::COLLECTION_PAGE, '/en/wishlist/' . self::OUT_1 . '/add'] as $url) {
+            $this->browser->request('GET', $url);
+            self::assertStringNotContainsString('thewholebox', (string) $this->browser->getResponse()->getContent(), $url);
+        }
+    }
+
     public function testWhatMakesABoxFull(): void
     {
         $query = self::getContainer()->get(GetPuzzleBoxes::class);

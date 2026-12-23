@@ -63,7 +63,6 @@ final class CollectionItemReadersAreClassifiedTest extends TestCase
         'Query/GetExportableCollectionItems.php' => self::EVERY_COLLECTION,
         'Query/GetMyDataPuzzles.php' => self::EVERY_COLLECTION . ' The totals above the table are GetMyCollectionTotals, which asks the rule.',
         'Query/GetOrganization.php' => self::EVERY_COLLECTION . ' An organization\'s collections with their open puzzles - never anybody\'s own (organization-collections.md).',
-        'Query/GetOrganizationBorrowers.php' => self::ONE_COLLECTION . ' Was the lent puzzle in the librarian\'s collection of the organization, and in no other of it - never anybody\'s own (organization-collections.md O24).',
         'Query/GetOwnCopyPhotos.php' => 'Photos of one item, and those a listing may show: what an item holds stays when the type changes, so a photo never drops off a listing.',
         'Query/GetPlayerCollectionsWithCounts.php' => self::EVERY_COLLECTION,
         'Query/GetPuzzleCollections.php' => self::EVERY_COLLECTION,
@@ -93,7 +92,7 @@ final class CollectionItemReadersAreClassifiedTest extends TestCase
         'Query/GetCollectionItemCustomValues.php' => [5, 'Only numberTotalsOfViewer() without a picked collection means "my puzzles"; the others read the values of the items given or of one field in every collection.'],
         'Query/GetCollectionItems.php' => [3, 'Only ownedCopies() means "at home"; the others list or count one collection.'],
         'Query/GetImportAddScreen.php' => [1, 'The import writes owned puzzles into the main collection: "already there" looks at that one only.'],
-        'Query/GetOrganizationCollectionLoans.php' => [8, 'The shelf of an organization: its collections of the type My puzzles, which have no finished items - asked on purpose, never the holder\'s own puzzles (organization-collections.md O2).'],
+        'Query/GetOrganizationCollectionLoans.php' => [9, 'The shelf of an organization: its collections of the type My puzzles, which have no finished items - asked on purpose, never the holder\'s own puzzles (organization-collections.md O2).'],
         'Query/SearchPuzzle.php' => [2, 'Only "Unsolved" means "my puzzles"; the Library (main collection) and one picked collection are the collection itself.'],
     ];
 
@@ -113,8 +112,7 @@ final class CollectionItemReadersAreClassifiedTest extends TestCase
         'Query/GetExportableCollectionItems.php' => [1, 'The owner\'s own backup: everything they wrote down.'],
         'Query/GetImportAddScreen.php' => [1, 'The main collection, where nothing is finished.'],
         'Query/GetMyDataPuzzles.php' => [2, 'The owner\'s own table: everything they wrote down.'],
-        'Query/GetOrganizationBorrowers.php' => [2, 'The shelf of an organization: its collections of the type My puzzles, which have no finished items (organization-collections.md O2, O24).'],
-        'Query/GetOrganizationCollectionLoans.php' => [8, 'The shelf of an organization: its collections of the type My puzzles, which have no finished items - asked on purpose, never the holder\'s own puzzles (organization-collections.md O2).'],
+        'Query/GetOrganizationCollectionLoans.php' => [9, 'The shelf of an organization: its collections of the type My puzzles, which have no finished items - asked on purpose, never the holder\'s own puzzles (organization-collections.md O2).'],
         'Query/GetOwnCopyPhotos.php' => [2, 'Photos of one item, and those on a listing of the owner\'s copy.'],
         'Query/GetPlayerCollectionsWithCounts.php' => [1, 'The main collection, where nothing is finished.'],
         'Query/GetPuzzleMergeReviewQueue.php' => [1, self::ANY_REFERENCE],

@@ -1783,6 +1783,9 @@ puzzle_box:
         pieces_each: "%count% pieces each"
         progress: "%solved% of %count% solved"
         add: "Add the box to my collection"
+        missing: "We know %known% of the %total% puzzles in this box."
+        add_missing: "Add a missing puzzle"
+        picture: "Photo of the box %name%"
     add_form:
         in_box: "It comes in the box %box%"
         with_puzzle: "It comes in one box with %puzzle%"
@@ -20023,6 +20026,7 @@ league_manage:
         empty: "You have no league or ranking yet."
         weeks: "1 week|%count% weeks"
         admin_all: "As an admin you see every league and ranking here."
+        managed: "You manage this league"
     new:
         title: "New league or ranking"
         intro: "Give it a name and say where it belongs. How results add up is set next."
@@ -20066,6 +20070,7 @@ league_manage:
     errors:
         empty: "Fill in a name."
         too_long: "This is too long."
+        nights_not_yours: "This would take nights out of the league. Only the organisers of %home% can do that."
         duplicate: "Two items have the same name."
         duplicate_divisions: "Two divisions have the same name."
         duplicate_sides: "Two sides have the same name."
@@ -20130,7 +20135,7 @@ league_manage:
         view_public: "View the public page"
         publish_question: "Publish “%name%”?"
         unpublish_question: "Hide “%name%”?"
-        unpublish_explainer: "Only you and your team will see the league. Nothing is deleted, and you can publish it again at any time."
+        unpublish_explainer: "Only the people who manage this league will see it. Nothing is deleted, and you can publish it again at any time."
     settings:
         title: "Settings"
         basics: "The league"
@@ -20151,11 +20156,43 @@ league_manage:
         logo_none: "No logo"
     managers:
         title: "Who manages this league"
-        help: "The organisers of %home% can manage it."
+        help: "The organisers of %home%, and anybody you add for this league only."
         line: "{0}Managed by %names%|[1,Inf[Managed by %names% and %count% more"
         team_of: "Organisers of %home%"
         change_team: "Change organisers"
+        line_change: "Add or remove people"
+        line_see: "See who does what"
         nobody: "Nobody yet"
+        help_manager: "You manage this league: its rules, its teams and the results of its nights. The events, where the league belongs and who manages it are up to the organisers of %home%."
+        set_by: "Set by the organisers of %home%."
+        this_league: "Manages this league only"
+        add_label: "Add managers of this league"
+        add_one: "Add a manager"
+        add_help: "Name or #code. They need a MySpeedPuzzling account."
+        they_can: "They can: change the rules, weeks, divisions and teams, enter and publish results of its nights, and publish or hide the league."
+        they_cannot: "They cannot: change your events, add nights, delete the league or add managers."
+        add: "Add"
+        nothing_added: "Choose somebody to add first."
+        outcome:
+            added: "Added as a manager. We do not send them a message - tell them to open %events% → %list%.|Added %count% managers. We do not send them a message - tell them to open %events% → %list%."
+            already_manager: "Already a manager - nothing changed.|%count% players are managers already - nothing changed."
+            home_team: "Already one of its organisers and can manage the league anyway - not added.|%count% players are organisers already and can manage the league anyway - not added."
+            unknown_player: "This player does not exist any more.|%count% players do not exist any more."
+            limit_reached: "A league can have at most %limit% managers."
+        remove: "Remove"
+        remove_question: "Remove %name% as a manager of “%league%”?"
+        remove_text: "They can no longer open the league's pages or enter results of its nights. What they did stays."
+        removed: "Manager removed. What they did stays."
+        nights_need_event: "You can add weeks. Their nights are added by the organisers of %home% - ask them when one is missing."
+        nights_stay:
+            first: "The first division takes the nights out of the league, so only the organisers of %home% can add it."
+            night: "Only the organisers of %home% can take this night out of the league."
+            week: "Only the organisers of %home% can remove this week, because its nights would leave the league."
+            division: "Only the organisers of %home% can remove this division, because its nights would leave the league."
+        online_night_waits: "This night is timed online and not everything is decided yet. You can publish it once it is over and every result is decided. The event's organisers can publish it now."
+        stay_on_move: "The league's own managers stay. They can enter and publish results of its nights at the new home's events."
+        remove_night_help: "Its results no longer count in the table. The night and its results stay on the event. Only somebody who manages the event can add it again."
+        remove_line_help: "The results of this line no longer count in the table. The night stays in the league with its other line."
     rules:
         side_tables:
             label: "Sides in the tables"
@@ -20634,6 +20671,7 @@ league_manage:
         more: "More actions"
         rename: "Name and description"
     night:
+        event_not_public: "An event that is not public"
         entered: "%done% of %total% entered"
         state:
             upcoming: "To come"
@@ -20642,6 +20680,20 @@ league_manage:
             entered: "Not published yet"
         publish_in_desk: "Check and publish"
         published_missing: "Published, 1 time missing|Published, %count% times missing"
+        publish_count:
+            solo: "1 of %total% players has a result.|%count% of %total% players have a result."
+            duo: "1 of %total% pairs has a result.|%count% of %total% pairs have a result."
+            team: "1 of %total% teams has a result.|%count% of %total% teams have a result."
+        publish_missing: "The others appear on the list as soon as their time is entered."
+        publish_draft: "The event is a draft - its results pages stay hidden. The players are told about published results once the event's organisers publish it."
+        publish_no_puzzle:
+            solo: "1 person has no puzzle chosen.|%count% people have no puzzle chosen."
+            duo: "1 pair has no puzzle chosen.|%count% pairs have no puzzle chosen."
+            team: "1 team has no puzzle chosen.|%count% teams have no puzzle chosen."
+        published_done: "Published: %night%."
+        unpublished_done: "Not public any more: %night%."
+        online_waits: "Timed online - the event's organisers publish it. You can once it is over and decided."
+        results_elsewhere: "Results are entered by this event's organisers."
     now:
         next: "Next: %night%"
         today: "Today: %night%"
@@ -20748,7 +20800,7 @@ league_public:
     updated: "Updated at %time%"
     links: "[0,1]League:|]1,Inf[Leagues:"
     preview:
-        banner: "Preview - this league is not published yet. Only you and the other organisers can see it."
+        banner: "Preview - this league is not published yet. Only the people who manage it can see it."
         publish: "Publish"
         back_to_manage: "Back to managing the league"
     sides:
@@ -20902,7 +20954,7 @@ league_link:
         other_event: "%count% is of another organiser's event - only they can confirm it.|%count% are of another organiser's event - only they can confirm them."
     unlinked:
         title: "Not in the league yet"
-        help: "Results of your nights that no team takes yet. Only you see them."
+        help: "Results of your nights that no team takes yet. Only the people who manage this league see them."
         suggestions: "Maybe:"
         add_as_teams: "Add the ticked ones as new teams"
         add_all: "{1}Add it as a new team|[0,Inf[Add all %count% as new teams"
@@ -20954,7 +21006,7 @@ league_link:
         not_an_earlier_week: "A make-up counts only for an earlier week than its own night."
     needs_look:
         title: "Needs a look"
-        help: "Results that do not count the way they should yet. Only you see them."
+        help: "Results that do not count the way they should yet. Only the people who manage this league see them."
         make_up: "%names% played the make-up night %round% for %team% - it counts for %week% now, next to another result or not at all. Which earlier week does it make up for?"
     by_hand:
         title: "Set by hand"
@@ -21544,7 +21596,7 @@ league_wizard:
             team: "Teams"
         category_locked: "Fixed once the nights are set up."
         home: "Where does it belong?"
-        home_help: "Your club or organisation page shows the league. Its organisers can manage the league too. Nothing there yet? We start a page just for this league."
+        home_help: "Your club or organisation page shows the league. Its organisers can manage the league too. You can add people for this league only later, in Settings. Nothing there yet? We start a page just for this league."
         home_new: "A page of its own (new)"
         home_not_managed: "You cannot add a league there - pick another place or a page of its own."
         home_is: "Belongs to %name%"
@@ -25185,6 +25237,7 @@ organization_collection:
         loans_can_not_go_back: "The keeper has lent out a puzzle of this collection themselves too - record that return first."
         lent_out_already: "%name% has this puzzle right now. Record its return first, then borrow it."
         lent_out: "This puzzle is lent out right now."
+        changed_meanwhile: "Somebody was faster: this has just changed. Look who has it now and choose again."
     flash:
         attach: "The collection belongs to the organization now."
         detach: "The collection is its keeper's own again."
@@ -25203,6 +25256,7 @@ organization_collection:
         you_have_it: "You have it right now."
         off_the_list: "Not in this collection any more, but still lent out"
         off_the_list_hint: "When a puzzle comes back, record it here."
+        secret_puzzle: "Secret puzzle"
         borrowed_flash: "%puzzle% is yours to puzzle - borrowed from %organization%."
         returned_flash: "%puzzle% is back from %name%."
         returned_button: "Returned"
@@ -25788,6 +25842,11 @@ league_round:
                 second_night: "{1}1 team is entered in two nights of one round. The plan gives it one puzzle a round, for the first night - without one is: %nights%. Take it out of the night it does not play.|[0,Inf[%count% teams are entered in two nights of one round. The plan gives a team one puzzle a round, for the first night - without one are: %nights%. Take each team out of the night it does not play."
                 second_night_one: "%team% is entered in two nights of one round. The plan gives a team one puzzle a round, for the first night - without one: %nights%. Take it out of the night it does not play."
         put_nights_back: "Put the nights back"
+        managers:
+            they_can: "They can: change the rules, rounds, divisions and teams, enter and publish results of its nights, and publish or hide the league."
+            nights_need_event: "You can add rounds. Their nights are added by the organisers of %home% - ask them when one is missing."
+            nights_stay:
+                week: "Only the organisers of %home% can remove this round, because its nights would leave the league."
     league_public:
         parts:
             dates: "One round of the season"

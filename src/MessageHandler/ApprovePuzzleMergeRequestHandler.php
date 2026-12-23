@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\MessageHandler;
 
+use SpeedPuzzling\Web\Value\EanList;
+use SpeedPuzzling\Web\Value\PuzzleBoxPlace;
+use SpeedPuzzling\Web\Entity\PuzzleBoxItem;
 use SpeedPuzzling\Web\Value\EscalationSubject;
 use SpeedPuzzling\Web\Entity\PuzzleQaEntry;
 use SpeedPuzzling\Web\Services\ModerationEscalationGuard;
@@ -716,6 +719,7 @@ readonly final class ApprovePuzzleMergeRequestHandler
                 $key = 'puzzle_box|' . $boxItem->puzzleBox->id->toString();
 
                 if ($onSurvivor[$key] ?? $this->puzzleBoxRepository->findItem($boxItem->puzzleBox, $survivorPuzzle) !== null) {
+                    $this->oneLessInBox($boxItem, array_column($inventory['puzzleBoxItems']['givenUp'], 'id'));
                     $this->puzzleBoxRepository->deleteItem($boxItem);
                     $inventory['puzzleBoxItems']['givenUp'][] = [
                         'id' => $boxItem->id->toString(),
@@ -899,5 +903,31 @@ readonly final class ApprovePuzzleMergeRequestHandler
         }
 
         return $inventory;
+    }
+
+    /**
+     * A complete box that had one puzzle twice is complete without it too, not "one is missing". The revert raises the
+     * number again (RevertPuzzleMergeRequestHandler::returnToBoxes())
+     *
+     * @param array<string> $givenUpIds Places this merge gave up already, still in the database
+     */
+    private function oneLessInBox(PuzzleBoxItem $givenUp, array $givenUpIds): void
+    {
+        $box = $givenUp->puzzleBox;
+        $places = [];
+
+        foreach ($this->puzzleBoxRepository->itemsOf($box) as $item) {
+            if (in_array($item->id->toString(), $givenUpIds, true) === false) {
+                $places[$item->id->toString()] = $item->place();
+            }
+        }
+
+        $before = PuzzleBoxPlace::countInside(array_values($places));
+        unset($places[$givenUp->id->toString()]);
+        $after = PuzzleBoxPlace::countInside(array_values($places));
+
+        if ($after < $before && $before >= $box->puzzlesCount) {
+            $box->change($box->name, EanList::fromStored($box->ean), max(2, $after));
+        }
     }
 }

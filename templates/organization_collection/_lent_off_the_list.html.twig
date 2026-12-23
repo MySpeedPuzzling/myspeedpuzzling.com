@@ -9,9 +9,15 @@
         <p class="fs-sm text-muted mb-2">{{ 'organization_collection.lend.off_the_list_hint'|trans }}</p>
         <div class="row g-3">
             {% for off in loans %}
+                {# Unnamed: a competition keeps it secret from this viewer by now #}
+                {% set puzzle_name = off.puzzleName ?? 'organization_collection.lend.secret_puzzle'|trans %}
                 <div class="col-12 col-lg-6">
                     <div class="card card-body shadow p-2">
                         <div class="d-flex align-items-start">
+                            {% if off.puzzleName is null %}
+                            <span class="flex-shrink-0" style="width: 60px" aria-hidden="true">{{ lazy_puzzle_image(null, 'puzzle_small', puzzle_name, 999, 60, 'rounded') }}</span>
+                            <div class="flex-grow-1 ms-2 min-w-0">{{ puzzle_name }}</div>
+                            {% else %}
                             <a href="{{ path('puzzle_detail', {puzzleId: off.loan.puzzleId}) }}" class="flex-shrink-0" style="width: 60px" tabindex="-1" aria-hidden="true">
                                 {{ lazy_puzzle_image(off.image, 'puzzle_small', off.puzzleName, 999, 60, 'rounded') }}
                             </a>
@@ -19,11 +25,12 @@
                                 <a href="{{ path('puzzle_detail', {puzzleId: off.loan.puzzleId}) }}">{{ off.puzzleName }}</a>
                                 <div class="fs-sm text-muted">{{ 'pieces_count'|trans({'%count%': off.piecesCount})|raw }}{% if off.manufacturerName is not null %} · {{ off.manufacturerName }}{% endif %}</div>
                             </div>
+                            {% endif %}
                         </div>
                         <div class="org-loan">
                             {{ include('organization_collection/_loan_who.html.twig', {loan: off.loan}, with_context = false) }}
                             <div class="org-loan-actions">
-                                {{ include('organization_collection/_return_button.html.twig', {collection_id: collection_id, loan: off.loan, puzzle_name: off.puzzleName}, with_context = false) }}
+                                {{ include('organization_collection/_return_button.html.twig', {collection_id: collection_id, loan: off.loan, puzzle_name: puzzle_name, names_puzzle: off.puzzleName is not null}, with_context = false) }}
                             </div>
                         </div>
                     </div>

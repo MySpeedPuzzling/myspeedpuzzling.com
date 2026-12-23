@@ -24,6 +24,8 @@
     {% set head = league_head(league_id) %}{% set season_word = head.seasonWord %}
     {# Public = published AND under a public home (README "Public") - else its page is a 404 for visitors #}
     {% set home_hidden = head.published and not head.home.publiclyVisible %}
+    {# The home's team - a manager of this league alone gets no way into what is the home's (docs/features/leagues/managers.md) #}
+    {% set on_home_team = is_granted('LEAGUE_EDIT', league_id) %}
     <div class="mng pb-4" data-league-manage data-controller="organizer-confirm organizer-landing" data-organizer-landing-target-value="{{ landing|default(app.flashes(constant('SpeedPuzzling\\Web\\Controller\\Leagues\\ManageLeagueWeeksController::LANDING_FLASH'))|first) }}">
         {% embed 'organizer/_header.html.twig' with {
             title: league_name,
@@ -34,7 +36,7 @@
             },
             facts: [
                 ('league_manage.form.category_choice.' ~ head.category.value)|trans,
-                {label: head.home.name, url: head.home.kind == 'series' ? path('manage_competition_series', {seriesId: head.home.id}) : path('edit_organization', {organizationId: head.home.id})},
+                on_home_team == false ? head.home.name : {label: head.home.name, url: head.home.kind == 'series' ? path('manage_competition_series', {seriesId: head.home.id}) : path('edit_organization', {organizationId: head.home.id})},
             ]|merge(head.season.weeks > 0 ? ['league_manage.list.weeks'|league_trans({'%count%': head.season.weeks})] : [])|merge(head.season.teams > 0 ? [('league_public.facts.' ~ head.category.value)|league_trans({'%count%': head.season.teams})] : []),
         } %}
             {% block actions %}
@@ -62,8 +64,9 @@
                 {% embed 'organizer/_menu.html.twig' with {label: 'league_manage.head.more'|trans} %}
                     {% block items %}
                         {# Set up in the league wizard and not published yet: its steps go on where they stand (creation-wizard.md "A league") #}
-                        {% if not head.published %}<li><a href="{{ path('league_wizard_continue', {leagueId: league_id}) }}" class="mng-menu-item" data-league-wizard-continue><i class="bi bi-list-check" aria-hidden="true"></i>{{ 'league_wizard.entry.continue_title'|trans }}</a></li>{% endif %}
+                        {% if not head.published and on_home_team %}<li><a href="{{ path('league_wizard_continue', {leagueId: league_id}) }}" class="mng-menu-item" data-league-wizard-continue><i class="bi bi-list-check" aria-hidden="true"></i>{{ 'league_wizard.entry.continue_title'|trans }}</a></li>{% endif %}
                         <li><a href="{{ path('league_settings', {leagueId: league_id}) }}" class="mng-menu-item"><i class="bi bi-pencil" aria-hidden="true"></i>{{ 'league_manage.head.rename'|trans }}</a></li>
+                        <li><a href="{{ path('league_settings', {leagueId: league_id}) }}#managed-by" class="mng-menu-item" data-league-managers-link><i class="bi bi-people" aria-hidden="true"></i>{{ 'league_manage.managers.title'|trans }}</a></li>
                         {% if head.published %}<li>{{ publish_form }}</li>{% endif %}
                     {% endblock %}
                 {% endembed %}

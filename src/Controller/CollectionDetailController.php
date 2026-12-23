@@ -215,8 +215,8 @@ final class CollectionDetailController extends AbstractController
             // The team's own line about its librarians; a librarian is told they are one, never who else is
             'librarian_count' => $isTeam ? count($this->getCollectionLibrarians->ofCollection($collection->id->toString())) : 0,
             // Lent from here and taken off since: no card shows them, their return is recorded below the list
-            'lent_off_the_list' => $looksAfter
-                ? $this->getOrganizationCollectionLoans->takenOffWhileOut($collection->id->toString(), $librarianId)
+            'lent_off_the_list' => $looksAfter && $organizationId !== null
+                ? $this->getOrganizationCollectionLoans->takenOffWhileOut($organizationId, $collection->id->toString(), $librarianId)
                 : [],
             'is_holder' => $isOrganizations && $loggedPlayerProfile?->playerId === $player->playerId,
             // Who has what since when, and the note: for whoever records the return, never for a member or a guest (O24)

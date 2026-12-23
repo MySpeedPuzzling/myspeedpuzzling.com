@@ -70,8 +70,10 @@ Every change goes into `puzzle_moderation_decision` with the whole box in `detai
   be one box become one. Voices count people once. Nothing a moderator answered comes back: a player who suggests it again
   reads the answer (`PuzzleBoxAlreadyKnown`), the nightly job skips it; a new puzzle with the barcode is a new question.
 - **Nightly job** `myspeedpuzzling:detect-puzzle-boxes` (`GetPuzzleBoxCandidates`, 0.27 s on production): puzzles of one brand
-  with one barcode where a name ("2 of 4", "Day 7", "4-in-1") or the text on the box photo says there are more. A shared
-  barcode alone is no reason - about 900 of those are separate boxes. It also closes cards with fewer than two puzzles left.
+  with one barcode where a name ("2 of 4", "Day 7", "4-in-1") or the text on the box photo says there are more, or where
+  every one of them has another barcode too - sold alone and in the box, as the four of "Happy Days No6" (production
+  2026-12-23: 21 barcodes, about a dozen boxes, nearly all Ravensburger 2 x 500). A shared barcode alone is no reason - about
+  900 of those are separate boxes. It also closes cards with fewer than two puzzles left.
 - **The card is prepared** (`PuzzleBoxDrafter`): name, order, labels, how many are inside, which one is "all as one". When a
   puzzle of it is in a box already, the card adds the others to that box. Two or more pictures left out become a card of
   their own.
@@ -161,3 +163,27 @@ Every change goes into `puzzle_moderation_decision` with the whole box in `detai
 - The box's checkbox ticks its puzzles, so move, copy, lend, remove take the whole box; "Select all" includes them, a
   Shift-click range goes by what is on the screen (a closed box = its puzzles).
 - Tests: `Controller/Collections/WholeBoxTest`, `CollectionFilterScriptTest` (scenario `box`).
+
+## As built: part 5, the picture of the box (2026-12-23)
+
+- **`puzzle_box.image`**, a file of its own (random name, `PuzzleBoxPictures`), never a reference to a puzzle's picture: puzzles
+  keep theirs, `puzzle.image` is untouched. An earlier picture stays in the storage, the decision log names it.
+  `GetStoredFileReferences` knows the column.
+- **Moderators** pick it on the card and in the box editor (`admin/_puzzle_box_picture.html.twig`, `SubmittedBoxPicture`): a
+  photo of a box one of the puzzles has (the pipeline's `artwork` kind `box_front` / `box_angled`, for the picture the
+  puzzle has now), a new photo, or none. Ticked from the start only when the text on the photo says that several are inside
+  (`box_text.multiPack`) - another box photo may be of a single puzzle's box. On production 58 of the 87 prepared cards
+  have a box photo, 27 one with such a text (2026-12-23). It is saved after the box: a picture that fails never takes the answer
+  with it (`ChangePuzzleBoxPicture`, one column, no lock of the boxes).
+- **A photo proposed for one puzzle that shows the whole box**: "Use it for the box" on the change request gives the box a copy.
+  The proposal stays and is decided as always.
+- **Shown** on the box's page (opens big, also the preview when shared), on the collection card of 7 and more, as the small
+  picture in the dialogs. A small box in a collection keeps its puzzles' pictures.
+- **"We know 3 of the 4 puzzles in this box"** on the box's page, signed-in players with "Add a missing puzzle" (the add form
+  prefilled by `box_with`). An unapproved puzzle is known; the same label twice is one puzzle, as `PuzzleBoxPlace::countInside()`
+  counts. A merge of two puzzles of a complete box lowers its number, the revert raises it.
+- **A split takes the picture away** (it showed both boxes); taking a puzzle out in the editor keeps it, the moderator sees it there.
+- **While one puzzle of the box is hidden** (`hide_until` / `hide_image_until`) the box has no picture and nothing is said to be
+  missing, for anybody; no picture is accepted either.
+- Not built: cutting the puzzles' pictures out of one photo of the box.
+- Tests: `Controller/PuzzleBoxPictureTest`.

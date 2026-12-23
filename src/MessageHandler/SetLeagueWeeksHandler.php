@@ -100,6 +100,14 @@ readonly final class SetLeagueWeeksHandler
             }
         }
 
+        $kept = [];
+
+        foreach ($newWeekRounds as $weekRound) {
+            $kept[$weekRound->round->id->toString()] = true;
+        }
+
+        $this->leagueRounds->assertMayLeave($league, $weekRounds, $kept, $message->actingPlayerId);
+
         // The week rounds are written anew
         foreach ($weekRounds as $weekRound) {
             $this->leagueWeekRoundRepository->delete($weekRound);

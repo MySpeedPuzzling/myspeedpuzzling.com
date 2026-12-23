@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Results\ClubLoanHolder;
 use SpeedPuzzling\Web\Results\ClubLoanOffTheList;
 use SpeedPuzzling\Web\Results\UserPuzzleStatuses;
 use SpeedPuzzling\Web\Services\PrivateProfileAccess;
+use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
 use SpeedPuzzling\Web\Value\OwnedCollectionItem;
 use SpeedPuzzling\Web\Value\PlayerDisplayName;
 
@@ -23,10 +24,16 @@ use SpeedPuzzling\Web\Value\PlayerDisplayName;
  */
 readonly final class GetOrganizationCollectionLoans
 {
+    /**
+     * Of a loan `lp`: its latest hand-over - or the loan itself, one from before those were kept (ClubLoanHolder::$state).
+     */
+    private const string SQL_STATE = 'COALESCE((SELECT latest.id FROM lent_puzzle_transfer latest WHERE latest.lent_puzzle_id = lp.id ORDER BY latest.transferred_at DESC, latest.id DESC LIMIT 1), lp.id)';
+
     public function __construct(
         private Connection $database,
         private PrivateProfileAccess $privateProfileAccess,
         private ClockInterface $clock,
+        private SecretPuzzleAccess $secretPuzzleAccess,
     ) {
     }
 
@@ -245,11 +252,13 @@ SQL;
     public function whoHas(string $organizationId, string $collectionId, string $puzzleId, null|string $librarianId): null|ClubLoanHolder
     {
         [$isTheirs, $isMasked] = $this->shownTo($librarianId);
+        $state = self::SQL_STATE;
 
-        /** @var array{is_theirs: bool, player_id: null|string, name: null|string, code: null|string}|false $row */
+        /** @var array{is_theirs: bool, state: string, player_id: null|string, name: null|string, code: null|string}|false $row */
         $row = $this->database->executeQuery(<<<SQL
 SELECT
     {$isTheirs} AS is_theirs,
+    {$state} AS state,
     CASE WHEN {$isTheirs} AND NOT {$isMasked} THEN holder.id END AS player_id,
     CASE WHEN {$isTheirs} AND NOT {$isMasked} THEN COALESCE(holder.name, lp.current_holder_name) END AS name,
     CASE WHEN {$isTheirs} AND NOT {$isMasked} THEN holder.code END AS code
@@ -269,19 +278,52 @@ SQL, ['organizationId' => $organizationId, 'collectionId' => $collectionId, 'puz
             name: $row['code'] !== null ? PlayerDisplayName::of($row['name'], $row['code']) : $row['name'],
             value: $row['code'] !== null ? '#' . $row['code'] : $row['name'],
             mayHandOver: $row['is_theirs'],
+            state: $row['state'],
         );
+    }
+
+    /**
+     * The state (ClubLoanHolder::$state) of those of these puzzles the organization has lent out - for the handler that
+     * compares it with what the sender saw.
+     *
+     * @param list<string> $puzzleIds
+     * @return array<string, string> puzzle id => state
+     */
+    public function states(string $organizationId, array $puzzleIds): array
+    {
+        /** @var array<string, string> $states */
+        $states = $this->database->executeQuery(
+            'SELECT lp.puzzle_id, ' . self::SQL_STATE . ' AS state FROM lent_puzzle lp WHERE lp.organization_id = :organizationId AND lp.puzzle_id IN (:puzzleIds)',
+            ['organizationId' => $organizationId, 'puzzleIds' => $puzzleIds],
+            ['puzzleIds' => ArrayParameterType::STRING],
+        )->fetchAllKeyValue();
+
+        return $states;
     }
 
     /**
      * What was lent from this collection, is still out and is not in it any more: no card of the list shows it, so the page
      * lists it below. For whoever looks after the collection - `$librarianId` = a librarian, a borrower private to them
-     * stays unnamed.
+     * stays unnamed. The team also gets the organization's loans that name no collection (from before that was kept, or the
+     * collection is gone) of a puzzle in none of its collections: they have no card anywhere, so every collection lists them.
+     * A puzzle a competition keeps secret by now is unnamed for everybody but its organisers (SecretPuzzleAccess), its return is
+     * recorded all the same.
      *
      * @return list<ClubLoanOffTheList>
      */
-    public function takenOffWhileOut(string $collectionId, null|string $librarianId): array
+    public function takenOffWhileOut(string $organizationId, string $collectionId, null|string $librarianId): array
     {
         [$isTheirs, $isMasked] = $this->shownTo($librarianId);
+        $orOfNoCollection = $librarianId !== null ? '' : <<<SQL
+ OR (
+        lp.collection_id IS NULL
+        AND NOT EXISTS (
+            SELECT 1 FROM collection_item ci
+            JOIN collection shelf ON shelf.id = ci.collection_id
+            WHERE shelf.organization_id = lp.organization_id AND ci.puzzle_id = lp.puzzle_id
+        )
+    )
+SQL;
 
         /** @var list<array{id: string, puzzle_id: string, puzzle_name: string, pieces_count: int, manufacturer_name: null|string, image: null|string, since: string, notes: null|string, holder_name: null|string, holder_code: null|string}> $rows */
         $rows = $this->database->executeQuery(<<<SQL
@@ -295,11 +337,16 @@ FROM lent_puzzle lp
 JOIN puzzle p ON p.id = lp.puzzle_id
 LEFT JOIN manufacturer m ON m.id = p.manufacturer_id
 LEFT JOIN player holder ON holder.id = lp.current_holder_player_id
-WHERE lp.collection_id = :collectionId
+WHERE lp.organization_id = :organizationId
     AND {$isTheirs}
-    AND NOT EXISTS (SELECT 1 FROM collection_item ci WHERE ci.collection_id = lp.collection_id AND ci.puzzle_id = lp.puzzle_id)
+    AND ((
+        lp.collection_id = :collectionId
+        AND NOT EXISTS (SELECT 1 FROM collection_item ci WHERE ci.collection_id = lp.collection_id AND ci.puzzle_id = lp.puzzle_id)
+    ){$orOfNoCollection})
 ORDER BY lp.lent_at DESC, lp.id
-SQL, ['collectionId' => $collectionId, 'now' => $this->clock->now()->format('Y-m-d H:i:s')])->fetchAllAssociative();
+SQL, ['organizationId' => $organizationId, 'collectionId' => $collectionId, 'now' => $this->clock->now()->format('Y-m-d H:i:s')])->fetchAllAssociative();
+
+        $secret = $rows === [] ? [] : $this->secretPuzzleAccess->hiddenFromViewerAmong(array_column($rows, 'puzzle_id'));
 
         return array_map(static fn (array $row): ClubLoanOffTheList => new ClubLoanOffTheList(
             loan: new ClubLoan(
@@ -310,10 +357,10 @@ SQL, ['collectionId' => $collectionId, 'now' => $this->clock->now()->format('Y-m
                 since: new DateTimeImmutable($row['since']),
                 note: $row['notes'],
             ),
-            puzzleName: $row['puzzle_name'],
-            piecesCount: $row['pieces_count'],
-            manufacturerName: $row['manufacturer_name'],
-            image: $row['image'],
+            puzzleName: isset($secret[$row['puzzle_id']]) ? null : $row['puzzle_name'],
+            piecesCount: isset($secret[$row['puzzle_id']]) ? null : $row['pieces_count'],
+            manufacturerName: isset($secret[$row['puzzle_id']]) ? null : $row['manufacturer_name'],
+            image: isset($secret[$row['puzzle_id']]) ? null : $row['image'],
         ), $rows);
     }
 

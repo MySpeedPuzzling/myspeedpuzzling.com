@@ -87,7 +87,8 @@ final class OrganizationCollectionReturnController extends AbstractController
         try {
             $this->messageBus->dispatch(new ReturnLentPuzzle(lentPuzzleId: $lentPuzzleId, actingPlayerId: $player->playerId));
             $message = match (true) {
-                $loan === null => $this->translator->trans('organization_collection.lend.returned_plain'),
+                // Kept secret by a competition since it was lent: it comes back unnamed
+                $loan === null || $this->secretPuzzleAccess->isHiddenFromViewer($loan->puzzleId) => $this->translator->trans('organization_collection.lend.returned_plain'),
                 $loan->borrowerName === null => $this->translator->trans('organization_collection.lend.returned_unnamed', ['%puzzle%' => $this->getPuzzleOverview->byId($loan->puzzleId)->puzzleName]),
                 default => $this->translator->trans('organization_collection.lend.returned_flash', ['%puzzle%' => $this->getPuzzleOverview->byId($loan->puzzleId)->puzzleName, '%name%' => $loan->borrowerName]),
             };
@@ -100,14 +101,17 @@ final class OrganizationCollectionReturnController extends AbstractController
         // loan somebody else has just closed names it no more
         $puzzleId = strtolower($request->request->getString('puzzleId'));
 
-        if (Uuid::isValid($puzzleId) && $request->getPreferredFormat() === TurboBundle::STREAM_FORMAT) {
-            $this->secretPuzzleAccess->assertVisible($puzzleId);
+        if (
+            Uuid::isValid($puzzleId)
+            && $request->getPreferredFormat() === TurboBundle::STREAM_FORMAT
+            && $this->secretPuzzleAccess->isHiddenFromViewer($puzzleId) === false
+        ) {
             $request->setRequestFormat(TurboBundle::STREAM_FORMAT);
 
             // Taken off the collection while it was out: it has no card, its row stands below the list
             if ($this->getOrganizationCollectionLoans->onShelf($organizationId, [$puzzleId], $collection->id->toString()) === []) {
                 return $this->render('organization_collection/_off_the_list_changed_stream.html.twig', [
-                    'loans' => $this->getOrganizationCollectionLoans->takenOffWhileOut($collection->id->toString(), $librarianId),
+                    'loans' => $this->getOrganizationCollectionLoans->takenOffWhileOut($organizationId, $collection->id->toString(), $librarianId),
                     'collection_id' => $collection->id->toString(),
                     'message' => $message,
                     'type' => $type,

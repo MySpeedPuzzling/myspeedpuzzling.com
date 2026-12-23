@@ -136,7 +136,8 @@ that would otherwise be forgotten. Newest section on top.
 ## Online venue - giveaways (`docs/features/online-competitions/venue-parts.md` §6 "As built: I", 2026-12-19)
 - [ ] Rolling names on the stage when a host draws (part E) - built last by §6
 - [ ] Prize pictures (`online_giveaway_prize` has no picture yet) - built last by §6
-- [ ] Choosing on the round results page (today: the personal link only) - built last by §6
+- [x] Choosing on the round results page - a signed-in winner with a proven row (venue-parts.md §6 "As built: choosing on the results page"); guests still choose on the personal link
+- [ ] Results page choice: walk it in both apps (iOS Apple sentence under the buttons, Android) - the web was walked 2026-12-23
 - [ ] Hosts' page: say under "unofficial too" that a sender who is not on the list is never drawn and how to add them (participants sheet first) - Jan, 2026-12-19
 - [ ] Hosts' page refreshes by reload only - a live refresh (another host's draw) if hosts ask
 - [ ] **Before 24 Feb 2027**: check the Apple 5.3 sentence on the iOS winner's card (`compete.winner.apple`) against the App Review Guidelines - Jan, 2026-12-19
@@ -1200,6 +1201,12 @@ every modal and sheet on the site and in the apps and unify:
 - [ ] The live entry's question and "Enter into … instead" were walked in desktop Chrome and its phone emulation only - look at
       them once in the iOS and Android apps
 
+## League managers (`docs/features/leagues/managers.md`, 2026-12-23, #1178)
+
+- [ ] A new league manager gets no message - the organiser tells them where the league is ("Your leagues and rankings"); a notification would do it
+- [ ] The event's Referees page (`GetCompetitionReferees`) names a player with a private profile once they are added - mask it like "Who manages this league"
+- [ ] The APIs (internal, v1) neither list nor change a league's managers
+
 ## Leagues (`docs/features/leagues/README.md`, `STATUS.md`, delivery 2026-12)
 - [ ] Who played (`README.md` "Who played", 2026-12-18): who exactly was missing is not stored, so a marked pair/team
       result offers "Add to my profile" to nobody - store the person if players ask for it
@@ -1914,8 +1921,9 @@ Measured on production 2026-10-26 (`log_min_duration_statement = 500`) and a loc
 
 ## Wasgij, multipacks and reverting merges (`docs/features/wasgij-and-multipacks.md`, 2026-10-22)
 
-- [ ] Boxes with several puzzles: decided 2026-12-22 and built in five parts (`docs/features/multi-box/README.md`) - parts 1 to 4
-      (boxes exist, linking + moderators, scanning + adding, collections) are done; left: box photos
+- [x] Boxes with several puzzles: decided 2026-12-22 and built in five parts (`docs/features/multi-box/README.md`) - all
+      five done (boxes exist, linking + moderators, scanning + adding, collections, the picture of the box)
+- [ ] Maybe: cut the puzzles' pictures out of one photo of the box - only after a read-only trial on real photos
 - [ ] "More from this box?" comes only after a saved time or tracking - adding a new puzzle straight to a collection has no such page
 - [ ] Walk the box strip in both app shells: a tap uses `data-turbo-action="replace"` - check a puzzle opened by a deep link (a replaced tab root goes blank on Android)
 - [ ] Known and accepted: a box split between a merge and its revert - the puzzle returns to the original box, a moderator edits it

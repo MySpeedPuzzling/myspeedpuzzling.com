@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Repository;
 
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\Query;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\LentPuzzle;
 use SpeedPuzzling\Web\Entity\Organization;
@@ -37,6 +38,29 @@ readonly final class LentPuzzleRepository
         return $lentPuzzle;
     }
 
+    /**
+     * As it is in the database now, also when it was loaded before - for a write that waited for somebody else's.
+     *
+     * @throws LentPuzzleNotFound returned meanwhile
+     */
+    public function getNow(string $lentPuzzleId): LentPuzzle
+    {
+        if (!Uuid::isValid($lentPuzzleId)) {
+            throw new LentPuzzleNotFound();
+        }
+
+        $lentPuzzle = $this->entityManager->createQueryBuilder()
+            ->select('lentPuzzle')
+            ->from(LentPuzzle::class, 'lentPuzzle')
+            ->where('lentPuzzle.id = :id')
+            ->setParameter('id', $lentPuzzleId)
+            ->getQuery()
+            ->setHint(Query::HINT_REFRESH, true)
+            ->getOneOrNullResult();
+
+        return $lentPuzzle instanceof LentPuzzle ? $lentPuzzle : throw new LentPuzzleNotFound();
+    }
+
     public function findByOwnerAndPuzzle(Player $owner, Puzzle $puzzle): null|LentPuzzle
     {
         return $this->entityManager->getRepository(LentPuzzle::class)
@@ -46,13 +70,23 @@ readonly final class LentPuzzleRepository
             ]);
     }
 
-    public function findByOrganizationAndPuzzle(Organization $organization, Puzzle $puzzle): null|LentPuzzle
+    /**
+     * As it is in the database now, like getNow() - asked under ClubLoanLock.
+     */
+    public function findByOrganizationAndPuzzleNow(Organization $organization, Puzzle $puzzle): null|LentPuzzle
     {
-        return $this->entityManager->getRepository(LentPuzzle::class)
-            ->findOneBy([
-                'organization' => $organization,
-                'puzzle' => $puzzle,
-            ]);
+        $lentPuzzle = $this->entityManager->createQueryBuilder()
+            ->select('lentPuzzle')
+            ->from(LentPuzzle::class, 'lentPuzzle')
+            ->where('lentPuzzle.organization = :organization')
+            ->andWhere('lentPuzzle.puzzle = :puzzle')
+            ->setParameter('organization', $organization)
+            ->setParameter('puzzle', $puzzle)
+            ->getQuery()
+            ->setHint(Query::HINT_REFRESH, true)
+            ->getOneOrNullResult();
+
+        return $lentPuzzle instanceof LentPuzzle ? $lentPuzzle : null;
     }
 
     public function findByOwnerNameAndPuzzle(string $ownerName, Puzzle $puzzle): null|LentPuzzle

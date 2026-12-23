@@ -2,8 +2,11 @@
     what") - on the event / edition page and on a round's results page, included only while the event has a giveaway
     that drew (CompetitionEvent::$hasGiveaways): the prize, the winner's name as the official results show it (a profile
     link only for a player the viewer may see), "choosing" while they choose. No prize value, no address. A blocked
-    winner is not in it (GetPublicOnlineGiveaways). Variables: competition_id -#}
+    winner is not in it (GetPublicOnlineGiveaways). Variables: competition_id, choose_return (optional - the round's
+    results page passes its own address: a signed-in winner chooses right there, venue-parts.md §6 "As built: choosing on
+    the results page"; everybody else sees the same list as before) -#}
 {%- set giveaways = online_giveaways(competition_id) -%}
+{%- set own_wins = choose_return is defined and choose_return is not null and giveaways is not empty ? online_giveaway_viewer_wins(competition_id) : {} -%}
 {%- if giveaways is not empty -%}
 <section class="online-giveaways mt-4 mb-3" aria-labelledby="online-giveaways-title" data-online-giveaways>
     <h2 class="h5" id="online-giveaways-title"><i class="bi bi-gift me-2" aria-hidden="true"></i>{{ 'online_giveaways.public.title'|trans }}</h2>
@@ -21,10 +24,39 @@
                 </li>
                 {%- endfor %}
             </ul>
+            {%- set own = own_wins[giveaway.giveawayId] ?? null %}
+            {%- if own is not null and own.chosen is null %}
+            <div class="online-giveaway-own border-top pt-3 mt-1" data-online-giveaway-own>
+                <p class="fw-semibold mb-2"><i class="bi bi-gift-fill me-1 text-primary" aria-hidden="true"></i>{{ 'compete.winner.title'|trans }}</p>
+                {%- if own.mayChoose %}
+                <form method="post" action="{{ path('online_giveaway_choose_on_results', {competitionId: competition_id}) }}" data-online-giveaway-choose>
+                    <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\OnlineGiveaways\\OnlineGiveawayChooseOnResultsController::CSRF_TOKEN_ID')) }}">
+                    <input type="hidden" name="winner" value="{{ own.winnerId }}">
+                    <input type="hidden" name="return" value="{{ choose_return }}">
+                    <p class="small text-muted mb-2">{{ 'compete.winner.choose'|trans }}</p>
+                    <div class="d-grid d-md-flex flex-md-wrap gap-2">
+                        {%- for prize in own.prizes %}
+                        {%- if prize.left > 0 %}
+                        <button type="submit" name="prize" value="{{ prize.id }}" class="btn btn-primary text-break" data-online-giveaway-prize>{{ prize.name }}</button>
+                        {%- else %}
+                        <button type="button" class="btn btn-outline-secondary text-break" disabled>{{ 'compete.winner.prize_gone'|trans({'%prize%': prize.name}) }}</button>
+                        {%- endif %}
+                        {%- endfor %}
+                    </div>
+                </form>
+                {%- else %}
+                <p class="small text-muted mb-0" data-online-giveaway-waiting>{{ 'compete.winner.waiting'|trans({'%count%': own.waitingFor}) }}</p>
+                {%- endif %}
+                {%- if is_ios() and is_native_app() %}
+                <p class="small text-muted mt-2 mb-0">{{ 'compete.winner.apple'|trans }}</p>
+                {%- endif %}
+            </div>
+            {%- endif %}
         </div>
     </div>
     {%- endfor %}
-    {%- if choosing %}
+    {#- The winner choosing right here needs no pointer to the personal link -#}
+    {%- if choosing and own_wins|filter(win => win.chosen is null) is empty %}
     <p class="small text-muted" data-online-giveaways-hint>{{ 'online_giveaways.public.is_it_you'|trans }}</p>
     {%- endif %}
 </section>

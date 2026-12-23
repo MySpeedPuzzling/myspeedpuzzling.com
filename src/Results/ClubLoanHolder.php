@@ -19,6 +19,11 @@ readonly final class ClubLoanHolder
         public null|string $value,
         /** "Pass on" - of a librarian only for the loans of their own collections */
         public bool $mayHandOver,
+        /**
+         * This loan with this borrower: another one after every lend, pass and return. It names nobody, a form carries it to say
+         * what it was drawn with (ClubLoanSeen)
+         */
+        public string $state,
     ) {
     }
 

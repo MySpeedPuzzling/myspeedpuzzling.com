@@ -30,6 +30,8 @@ readonly final class ManagedLeague
         public LeagueKind $kind = LeagueKind::Season,
         // What one date of the season is called (moving-divisions.md Part 4)
         public LeagueSeasonWord $seasonWord = LeagueSeasonWord::Week,
+        // Theirs as its manager (LeagueManager) only - not an organiser of its home
+        public bool $managedOnly = false,
     ) {
     }
 }

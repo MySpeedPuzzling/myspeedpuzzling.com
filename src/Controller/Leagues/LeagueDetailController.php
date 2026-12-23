@@ -57,7 +57,7 @@ final class LeagueDetailController extends AbstractController
         $preview = $head->isPublic() === false;
 
         // The voter is asked only for a league that is not public - the guest path stays at the head's 1 statement
-        if ($preview && ($head->published || $viewer === null || $this->isGranted(LeagueEditVoter::LEAGUE_EDIT, $head->id) === false)) {
+        if ($preview && ($head->published || $viewer === null || $this->isGranted(LeagueEditVoter::LEAGUE_MANAGE, $head->id) === false)) {
             throw new LeagueNotFound();
         }
 
@@ -86,7 +86,7 @@ final class LeagueDetailController extends AbstractController
             'can_manage' => $preview === false
                 && $viewer !== null
                 && ($viewer->isAdmin || $this->viewerOrganizing->leagues())
-                && $this->isGranted(LeagueEditVoter::LEAGUE_EDIT, $head->id),
+                && $this->isGranted(LeagueEditVoter::LEAGUE_MANAGE, $head->id),
             'your_puzzles' => $yourPuzzles,
             // "Find my row": the page marks the viewer's row by this id - never the table part, which guests share
             'viewer_player_id' => $viewer?->playerId,

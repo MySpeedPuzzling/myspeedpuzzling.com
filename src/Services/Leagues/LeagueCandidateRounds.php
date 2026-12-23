@@ -26,6 +26,9 @@ readonly final class LeagueCandidateRounds
     }
 
     /**
+     * Of events the player may edit alone: a league's manager is on no event's team, so the home's rounds - drafts and
+     * their puzzles included - are not told (docs/features/leagues/managers.md).
+     *
      * @return list<LeagueCandidateRound>
      */
     public function of(League $league, string $playerId, bool $isAdmin, null|string $onlyCompetitionId = null): array
@@ -36,7 +39,7 @@ readonly final class LeagueCandidateRounds
             $competitionIds[] = strtolower($onlyCompetitionId);
         }
 
-        return $this->getLeagueCandidateRounds->forLeague(
+        $candidates = $this->getLeagueCandidateRounds->forLeague(
             $league->id->toString(),
             $league->category,
             $league->series?->id->toString(),
@@ -47,6 +50,8 @@ readonly final class LeagueCandidateRounds
             $onlyCompetitionId === null ? $league->id->toString() : null,
             $this->clock->now(),
         );
+
+        return $isAdmin ? $candidates : $this->editable($candidates, $playerId);
     }
 
     /**
@@ -61,8 +66,22 @@ readonly final class LeagueCandidateRounds
     public function forEmptyWeeks(League $league, string $playerId, bool $isAdmin, array $weekStarts): array
     {
         // An admin's list is the home's only
-        return self::inSeason($this->of($league, $playerId, true), $weekStarts)
+        $ofTheHome = $this->of($league, $playerId, true);
+
+        return self::inSeason($isAdmin ? $ofTheHome : $this->editable($ofTheHome, $playerId), $weekStarts)
             ?: ($isAdmin ? [] : self::inSeason($this->of($league, $playerId, false), $weekStarts));
+    }
+
+    /**
+     * @param list<LeagueCandidateRound> $candidates
+     *
+     * @return list<LeagueCandidateRound>
+     */
+    private function editable(array $candidates, string $playerId): array
+    {
+        $permissions = $this->getCompetitionPermissions->forPlayer($playerId);
+
+        return array_values(array_filter($candidates, static fn (LeagueCandidateRound $night): bool => $permissions->canEditCompetition($night->competitionId)));
     }
 
     /**

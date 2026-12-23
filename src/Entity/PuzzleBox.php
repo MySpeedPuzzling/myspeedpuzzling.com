@@ -33,6 +33,12 @@ class PuzzleBox
     #[Column(type: Types::TEXT)]
     public string $nameKey;
 
+    // The photo of the box - on the box and never on its puzzles, which keep their own pictures. A key in the object
+    // storage, random: it shows every puzzle inside, also one that may become secret later (PuzzleBoxPictures)
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(nullable: true)]
+    public null|string $image = null;
+
     public function __construct(
         #[Id]
         #[Immutable]
@@ -67,5 +73,10 @@ class PuzzleBox
         $this->nameKey = SearchText::fold($name);
         $this->ean = $eans->toStored();
         $this->puzzlesCount = $puzzlesCount;
+    }
+
+    public function changePicture(null|string $image): void
+    {
+        $this->image = $image;
     }
 }

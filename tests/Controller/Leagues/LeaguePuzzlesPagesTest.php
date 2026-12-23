@@ -177,7 +177,10 @@ final class LeaguePuzzlesPagesTest extends WebTestCase
         $night = $crawler->filter(sprintf('[data-league-nights] [data-league-night="%s"]', LeagueFixture::round('a', 'competitive', 5)));
         self::assertCount(1, $night);
         self::assertCount(1, $night->filter('[data-league-enter-times]'));
-        $text = (string) preg_replace('/\s+/', ' ', $night->text());
+        // What is seen: the buttons' hidden names say the night in full, its divisions too
+        $hidden = $night->filter('.visually-hidden')->each(static fn (Crawler $name): string => $name->text());
+        self::assertStringContainsString('Competitive + Relaxed', implode(' ', $hidden));
+        $text = str_replace($hidden, '', (string) preg_replace('/\s+/', ' ', $night->text()));
         // Each division once (the round's own name may already carry one of them)
         self::assertSame(1, substr_count(strtolower($text), 'competitive'), $text);
         self::assertSame(1, substr_count(strtolower($text), 'relaxed'), $text);

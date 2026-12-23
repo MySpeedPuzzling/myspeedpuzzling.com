@@ -42,6 +42,8 @@
             attr: {'data-controller': 'organization-lend'}
         }) }}
         {{ form_errors(form) }}
+        {# What the window shows, always as it is now - after a refusal too, never what was sent #}
+        <input type="hidden" name="{{ constant('SpeedPuzzling\\Web\\Controller\\OrganizationCollection\\OrganizationCollectionLendController::DRAWN_WITH') }}" value="{{ holder.state|default('') }}">
         <div class="mb-3 org-loan-borrower" data-testid="organization-collection-borrower">
             {% set borrower = form.borrowerCode.vars %}
             {# Whoever has it now is not who gets it next #}

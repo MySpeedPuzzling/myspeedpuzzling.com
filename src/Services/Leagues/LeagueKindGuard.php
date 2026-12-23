@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Exceptions\LeagueNotFound;
 use SpeedPuzzling\Web\Exceptions\LeagueOfAnotherKind;
 use SpeedPuzzling\Web\Message\AddLeagueEntrant;
 use SpeedPuzzling\Web\Message\AddLeagueEntrantsFromEntries;
+use SpeedPuzzling\Web\Message\AddLeagueManager;
 use SpeedPuzzling\Web\Message\AddLeaguePlanPuzzlesToNights;
 use SpeedPuzzling\Web\Message\AddRoundsToLeague;
 use SpeedPuzzling\Web\Message\AnswerRankingEventPair;
@@ -37,6 +38,7 @@ use SpeedPuzzling\Web\Message\PublishLeagueWizard;
 use SpeedPuzzling\Web\Message\RecalculateRanking;
 use SpeedPuzzling\Web\Message\RecalculateRankingRound;
 use SpeedPuzzling\Web\Message\RemoveLeagueEntrant;
+use SpeedPuzzling\Web\Message\RemoveLeagueManager;
 use SpeedPuzzling\Web\Message\RemoveRankingImport;
 use SpeedPuzzling\Web\Message\RemoveRankingImportedPoints;
 use SpeedPuzzling\Web\Message\RestoreLeagueEntrant;
@@ -72,6 +74,7 @@ readonly final class LeagueKindGuard
     public const array SEASON_MESSAGES = [
         AddLeagueEntrant::class,
         AddLeagueEntrantsFromEntries::class,
+        AddLeagueManager::class,
         AddLeaguePlanPuzzlesToNights::class,
         AddRoundsToLeague::class,
         EditLeague::class,
@@ -84,6 +87,7 @@ readonly final class LeagueKindGuard
         PlanLeaguePuzzles::class,
         PublishLeagueWizard::class,
         RemoveLeagueEntrant::class,
+        RemoveLeagueManager::class,
         RestoreLeagueEntrant::class,
         SetLeagueDivisionPuzzles::class,
         SetLeagueDivisions::class,
@@ -149,6 +153,9 @@ readonly final class LeagueKindGuard
         'league_link_participant' => null,
         'league_link_partners' => null,
         'league_manage' => 'ranking_manage',
+        'league_manager_remove' => null,
+        'league_managers_add' => null,
+        'league_night_results' => null,
         'league_puzzle_plan' => null,
         'league_puzzle_plan_make' => null,
         'league_puzzle_plan_nights' => null,

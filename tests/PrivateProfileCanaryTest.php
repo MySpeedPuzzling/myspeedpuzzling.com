@@ -1955,7 +1955,25 @@ final class PrivateProfileCanaryTest extends WebTestCase
             $connection->insert('competition_series_maintainer', ['competition_series_id' => LeagueFixture::SERIES_BROOKFIELD, 'player_id' => $playerId]);
         }
 
-        foreach ([self::FRIEND => true, self::OWNER => true, PlayerFixture::PLAYER_WITH_STRIPE => false] as $viewer => $named) {
+        $named = [self::FRIEND => true, self::OWNER => true, PlayerFixture::PLAYER_WITH_STRIPE => false];
+        $this->assertWhoManagesTheLeague($browser, $named);
+
+        // One of the league's own managers (docs/features/leagues/managers.md) - and read by another one
+        $connection->executeStatement('DELETE FROM competition_series_maintainer WHERE player_id = :id', ['id' => self::OWNER]);
+
+        foreach ([self::OWNER, PlayerFixture::PLAYER_REGULAR] as $playerId) {
+            $connection->insert('league_manager', ['id' => Uuid::uuid7()->toString(), 'league_id' => LeagueFixture::LEAGUE_PAIRS, 'player_id' => $playerId, 'added_at' => '2026-01-01 10:00:00']);
+        }
+
+        $this->assertWhoManagesTheLeague($browser, [...$named, PlayerFixture::PLAYER_REGULAR => false]);
+    }
+
+    /**
+     * @param array<string, bool> $viewers player id => sees her name
+     */
+    private function assertWhoManagesTheLeague(KernelBrowser $browser, array $viewers): void
+    {
+        foreach ($viewers as $viewer => $named) {
             TestingLogin::asPlayer($browser, $viewer);
 
             foreach (['', '/settings'] as $path) {

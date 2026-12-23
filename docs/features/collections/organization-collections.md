@@ -85,10 +85,18 @@ once the puzzle is taken off it. One that does not say (lent before 2026-12-23) 
 began (`collection_item.added_at` ≤ `lent_at`), the puzzle was in a collection of theirs and in no other of the
 organization, else the team's. `GetOrganizationCollectionLoans::sqlIsLoanOfLibrarian()` is the rule;
 `open(…, $librarianId)` / `whoHas(…, $librarianId)` / the lend and return handlers ask it. The people a librarian is
-offered (`GetOrganizationBorrowers::before(…, $librarianOf)`): of open loans those of this collection, of closed ones -
-they do not keep the collection - those of a puzzle that was in it when it went out and is in no other of the organization. A puzzle taken off the collection
-while it is out has no card: `takenOffWhileOut()` lists it below the list, with "Returned", for the team and the
-librarians; a return draws that place again (`_off_the_list_changed_stream`). Everybody who adds somebody to an organization's team calls `CollectionLibrarians::teamChanged()`.
+offered (`GetOrganizationBorrowers::before(…, $librarianOf)`): those a hand-over **recorded**
+as going out of this collection (`lent_puzzle_transfer.collection_id`, written by every lend, pass and return of a club's
+loan, SET NULL: the history outlives the collection). Nothing is guessed from today's shelves - a loan lent from A and passed
+on from B's page told B's librarian A's borrower - and a hand-over from before that names no collection and is the team's
+alone. A merge of puzzles moves the row and keeps its collection. A puzzle taken off the collection while it is out has no
+card: `takenOffWhileOut()` lists it below the list, with "Returned", for the team and the librarians. The team also finds there,
+on every collection of the organization, the loans that name no collection and whose puzzle is on none of its shelves: nothing
+else shows them (an organization without any collection has no page for them). A puzzle a competition keeps secret since it was
+lent stands there as "Secret puzzle" for everybody but its organisers, without its id, and its return is answered with the whole
+page and without its name (`SecretPuzzleAccess`); a card in the list itself names it, like every collection does. Lending locks the
+collection (`IdLock`) before the loan and reads it again, so nothing is lent from one just taken out of the organization;
+a return draws that place again (`_off_the_list_changed_stream`). Everybody who adds somebody to an organization's team calls `CollectionLibrarians::teamChanged()`.
 `EditCollectionHandler` saves only name, description and look for them. Messages `AddCollectionLibrarian` / `RemoveCollectionLibrarian`; the team chooses on
 the collection's "Manage" page (`organization_collection`, section "Librarians", linked from the quiet line "Looked after
 by the team …" on the collection page). A librarian finds the collection under "Collections you look after" on their own
@@ -100,6 +108,7 @@ librarian of another collection, as a former one and (the control) as the team -
 `owner_id` of both nullable; `borrow_request` unique per send + organization, `custom_borrow_item_one_waiting_club` = one
 waiting ask per asker + organization + puzzle. The new foreign keys are nearly always NULL: partial `custom_*_fk_organization`
 indexes instead of Doctrine's (`docs/database-indexes.md`). Migration `Version20261218082820`.
+The librarians, `lent_puzzle.collection_id` and `lent_puzzle_transfer.collection_id`: `Version20261223025238`.
 
 **The rules.** `Value\OwnedCollectionItem` adds `organization_id IS NULL` (SQL) and `in(type, ofOrganization)` (PHP) -
 `OwnedCollectionItemTest` keeps both equal. `Services\CollectionAccess` gained the team leg: `isTeam()` (pages,
@@ -149,7 +158,12 @@ hand over, take out). `organization_collection_lend`, `organization_collection_r
 modal-frame`; the return form sits on the card): only `#organization-loan-<puzzle>` is replaced, so nothing else of the
 card is computed again; `organization_loan_controller.js` sets the card's `data-lent`, runs the filters, gives the focus
 back once the window has gone and writes the message into `#organization-collection-status` (`role="status"`). Without
-JavaScript both redirect with a flash. A refused form is the window again with 422, everything typed kept. **Who borrows
+JavaScript both redirect with a flash. A refused form is the window again with 422, everything typed kept. **A window open
+while the loan changed** (lent, returned, passed on by somebody else) is refused with `lent_out_already` and drawn again as things
+are: it carries `drawn_with`, the loan's latest hand-over (`ClubLoanHolder::$state` - an id that names nobody), which
+`LendOrganizationPuzzles::$seen` hands to the handler; one changed puzzle refuses the whole save. **One writer at a time**
+(`ClubLoanLock`): lending, passing on, returning, attaching and detaching lock per organization + puzzle and read the loan again
+under it; the order of locks is always the collection (`IdLock`), then the loans, sorted. Players' own loans take no lock. **Who borrows
 it?** in the lend modal is multiscan's person
 picker (`multiscan_picker_controller.js`, mode `person`): people the club has lent to before and the team member's favourites at once, players while typing
 (`player_search_autocomplete`), anything else typed is a #code or the name of somebody without an account; "Borrow it

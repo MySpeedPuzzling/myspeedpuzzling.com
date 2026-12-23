@@ -543,9 +543,11 @@ function createCustomIndexes(): void
         $pdo->exec(sprintf('DROP INDEX IF EXISTS %s', $replaced));
     }
 
-    // The collection an organization's loan went out of (Version20261222215121): NULL on every player's loan
+    // The collection an organization's loan and its hand-overs went out of (Version20261223025238): NULL on every player's loan
     $pdo->exec('CREATE INDEX IF NOT EXISTS custom_lent_puzzle_fk_collection ON lent_puzzle (collection_id) WHERE collection_id IS NOT NULL');
     $pdo->exec('DROP INDEX IF EXISTS idx_fcc55859514956fd');
+    $pdo->exec('CREATE INDEX IF NOT EXISTS custom_lent_puzzle_transfer_fk_collection ON lent_puzzle_transfer (collection_id) WHERE collection_id IS NOT NULL');
+    $pdo->exec('DROP INDEX IF EXISTS idx_cab390b0514956fd');
 
     // Sell/swap requests: one open ask per buyer and listing (Version20261027093158)
     $pdo->exec("CREATE UNIQUE INDEX IF NOT EXISTS custom_listing_request_item_one_open ON listing_request_item (buyer_id, listing_id) WHERE status IN ('waiting', 'yes')");

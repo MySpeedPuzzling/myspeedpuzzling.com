@@ -27,9 +27,9 @@ readonly final class GetOrganizationBorrowers
     }
 
     /**
-     * `$librarianOf` = asked by a librarian of this collection (O23), who is not told whom the rest of the club lends to:
-     * only loans out of it - an open one says so, a closed one is of a puzzle that was in this collection when it went out and
-     * is in no other of the organization. Somebody private to them is left out, as the cards do not name them either.
+     * `$librarianOf` = asked by a librarian of this collection (O23), who is not told whom the rest of the club lends to: only
+     * hand-overs out of it, by what each of them recorded - never guessed from where the puzzle stands today, so one from before
+     * that was recorded is the team's alone. Somebody private to them is left out, as the cards do not name them either.
      *
      * @return list<LendBorrowCounterparty>
      */
@@ -44,17 +44,7 @@ readonly final class GetOrganizationBorrowers
             $ofLibrarian = <<<SQL
 
     AND COALESCE({$isPrivate} OR {$isBlocked}, false) = false
-    AND CASE WHEN loan.collection_id IS NOT NULL THEN loan.collection_id = :librarianOf ELSE
-        EXISTS (
-            SELECT 1 FROM collection_item ci
-            WHERE ci.collection_id = :librarianOf AND ci.puzzle_id = lpt.puzzle_id AND ci.added_at <= lpt.transferred_at
-        )
-        AND NOT EXISTS (
-            SELECT 1 FROM collection_item other
-            JOIN collection shelf ON shelf.id = other.collection_id
-            WHERE shelf.organization_id = :organizationId AND shelf.id <> :librarianOf AND other.puzzle_id = lpt.puzzle_id
-        )
-    END
+    AND lpt.collection_id = :librarianOf
 SQL;
         }
 
@@ -68,7 +58,6 @@ SELECT
     COUNT(*) AS times
 FROM lent_puzzle_transfer lpt
 LEFT JOIN player borrower ON borrower.id = lpt.to_player_id
-LEFT JOIN lent_puzzle loan ON loan.id = lpt.lent_puzzle_id
 WHERE lpt.organization_id = :organizationId
     AND lpt.transfer_type <> 'return'
     AND (borrower.id IS NOT NULL OR TRIM(lpt.to_player_name) <> '')

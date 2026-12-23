@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Tests\Controller;
 
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
 use SpeedPuzzling\Web\Tests\DataFixtures\CollectionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OrganizationFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
@@ -331,25 +332,32 @@ final class CollectionLibrariansTest extends WebTestCase
     {
         $browser = $this->browser();
         $this->makeLibrarian(self::LIBRARIAN, self::COLLECTION);
-        // Theirs, the other collection's, and one of a puzzle that stands on both shelves by now
-        $this->put(self::NEW_PUZZLE, self::OTHER_COLLECTION, '-3 days');
+        $this->put(self::PUZZLE, self::OTHER_COLLECTION, '-3 days');
         $this->put(PuzzleFixture::PUZZLE_500_01, self::COLLECTION, '-3 days');
-        $this->put(PuzzleFixture::PUZZLE_500_01, self::OTHER_COLLECTION, '-3 days');
-        $this->database()->update('collection_item', ['added_at' => TestClock::now()->modify('-3 days')->format('Y-m-d H:i:s')], ['collection_id' => self::COLLECTION, 'puzzle_id' => self::PUZZLE]);
 
-        $yesterday = TestClock::now()->modify('-1 day');
-        $beforeItWasThere = TestClock::now()->modify('-9 days');
-        $loans = [
-            [self::PUZZLE, 'Numbat Borrower', null, $yesterday],
-            [self::PUZZLE, 'Emu Borrower', null, $beforeItWasThere],
-            [self::PUZZLE, null, PlayerFixture::PLAYER_PRIVATE, $yesterday],
-            [self::NEW_PUZZLE, 'Wombat Borrower', null, $yesterday],
-            [PuzzleFixture::PUZZLE_500_01, 'Quokka Borrower', null, $yesterday],
-        ];
+        // From before a hand-over said its collection, of a puzzle only this one has: the team's to know, not guessed at
+        $this->database()->insert('lent_puzzle_transfer', ['id' => Uuid::uuid7()->toString(), 'to_player_name' => 'Emu Borrower', 'transferred_at' => TestClock::now()->modify('-1 day')->format('Y-m-d H:i:s'), 'transfer_type' => 'initial_lend', 'puzzle_id' => PuzzleFixture::PUZZLE_500_01, 'organization_id' => self::ORGANIZATION]);
 
-        foreach ($loans as [$puzzleId, $name, $playerId, $when]) {
-            $this->database()->insert('lent_puzzle_transfer', ['id' => Uuid::uuid7()->toString(), 'to_player_name' => $name, 'to_player_id' => $playerId, 'transferred_at' => $when->format('Y-m-d H:i:s'), 'transfer_type' => 'initial_lend', 'puzzle_id' => $puzzleId, 'organization_id' => self::ORGANIZATION]);
-        }
+        // Lent from the other collection, then handed on from this one
+        TestingLogin::asPlayer($browser, self::TEAM);
+        $this->lend($browser, self::OTHER_COLLECTION, self::PUZZLE, 'Wombat Borrower', '');
+        $this->lend($browser, self::COLLECTION, self::PUZZLE, 'Numbat Borrower', '');
+        $browser->submit($this->card($browser, self::PUZZLE)->filter('[data-testid="organization-collection-return"]')->form());
+
+        // Lent from the other one and back, and the puzzle has moved here since
+        $this->put(self::NEW_PUZZLE, self::OTHER_COLLECTION, '-3 days');
+        $this->lend($browser, self::OTHER_COLLECTION, self::NEW_PUZZLE, 'Quokka Borrower', '');
+        $this->remove(self::NEW_PUZZLE, self::OTHER_COLLECTION);
+        $browser->submit($browser->request('GET', '/en/collection/' . self::OTHER_COLLECTION)->filter('#organization-collection-off-the-list [data-testid="organization-collection-return"]')->form());
+        $this->put(self::NEW_PUZZLE, self::COLLECTION, '-9 days');
+
+        // Theirs, but private to the librarian
+        $this->lend($browser, self::COLLECTION, self::NEW_PUZZLE, '#PLAYER2', '');
+
+        self::assertSame(
+            [[self::OTHER_COLLECTION, 'initial_lend'], [self::COLLECTION, 'pass'], [self::COLLECTION, 'return'], [self::OTHER_COLLECTION, 'initial_lend'], [self::OTHER_COLLECTION, 'return'], [self::COLLECTION, 'initial_lend']],
+            $this->database()->fetchAllNumeric('SELECT collection_id, transfer_type FROM lent_puzzle_transfer WHERE organization_id = :id AND collection_id IS NOT NULL ORDER BY id', ['id' => self::ORGANIZATION]),
+        );
 
         $offered = function (string $playerId) use ($browser): array {
             $browser->restart();
@@ -360,6 +368,77 @@ final class CollectionLibrariansTest extends WebTestCase
 
         self::assertSame(['Numbat Borrower'], $offered(self::LIBRARIAN));
         self::assertCount(5, $offered(self::TEAM));
+
+        // Without the collection the history stays - for the team
+        $this->database()->update('lent_puzzle_transfer', ['collection_id' => null], ['collection_id' => self::COLLECTION]);
+        self::assertSame([], $offered(self::LIBRARIAN));
+        self::assertCount(5, $offered(self::TEAM));
+    }
+
+    /**
+     * A loan from before it said its collection, of a puzzle on no shelf of the organization by now: no card anywhere, so the
+     * team records its return below the list of any collection. A librarian is not told of it - nobody knows whose it was.
+     */
+    public function testAnOldLoanOnNoShelfIsRecordedByTheTeam(): void
+    {
+        $browser = $this->browser();
+        $this->makeLibrarian(self::LIBRARIAN, self::COLLECTION);
+        $loanId = $this->lentOut();
+        $this->database()->update('lent_puzzle', ['collection_id' => null, 'current_holder_name' => 'Emu Borrower', 'current_holder_player_id' => null], ['id' => $loanId]);
+        $offTheList = function (string $playerId, string $collectionId) use ($browser): Crawler {
+            $browser->restart();
+            TestingLogin::asPlayer($browser, $playerId);
+
+            return $browser->request('GET', '/en/collection/' . $collectionId)->filter('[data-testid="organization-collection-off-the-list"]');
+        };
+
+        // On a shelf of the organization it has its card there
+        self::assertCount(0, $offTheList(self::TEAM, self::OTHER_COLLECTION));
+
+        $this->remove(self::PUZZLE);
+        self::assertCount(0, $offTheList(self::LIBRARIAN, self::COLLECTION));
+        self::assertStringContainsString('Lent to Emu Borrower', $offTheList(self::TEAM, self::OTHER_COLLECTION)->text());
+        $row = $offTheList(self::TEAM, self::COLLECTION);
+        self::assertStringContainsString('Lent to Emu Borrower', $row->text());
+        $browser->submit($row->filter('[data-testid="organization-collection-return"]')->form());
+        self::assertFalse($this->isOut($loanId));
+    }
+
+    /**
+     * A competition took a lent puzzle for a secret one: whoever is not its organiser reads no name, also not in the answer to
+     * the return - which is recorded all the same.
+     */
+    public function testAPuzzleMadeSecretWhileOutComesBackUnnamed(): void
+    {
+        $browser = $this->browser();
+        $this->makeLibrarian(self::LIBRARIAN, self::COLLECTION);
+        $secret = PuzzleFixture::PUZZLE_UNAPPROVED;
+        $this->put($secret);
+        $loanId = $this->lentOut($secret);
+        $this->database()->update('lent_puzzle', ['collection_id' => self::COLLECTION], ['id' => $loanId]);
+        $this->remove($secret);
+        $name = $this->database()->fetchOne('SELECT name FROM puzzle WHERE id = :id', ['id' => $secret]);
+        self::assertIsString($name);
+        $row = static fn (): Crawler => $browser->request('GET', '/en/collection/' . self::COLLECTION)->filter('[data-testid="organization-collection-off-the-list"]');
+
+        TestingLogin::asPlayer($browser, self::LIBRARIAN);
+        self::assertStringContainsString($name, $row()->text());
+
+        $this->database()->update('puzzle', ['hide_until' => TestClock::now()->modify('+3 days')->format('Y-m-d H:i:s'), 'added_by_user_id' => null], ['id' => $secret]);
+        self::assertTrue(self::getContainer()->get(SecretPuzzleAccess::class)->isHiddenFromPlayer($secret, self::LIBRARIAN));
+
+        foreach ([self::TEAM, self::LIBRARIAN] as $who) {
+            $browser->restart();
+            TestingLogin::asPlayer($browser, $who);
+            self::assertStringContainsString('Secret puzzle', $row()->text(), $who);
+            self::assertStringNotContainsString($name, $row()->html(), $who);
+            self::assertStringNotContainsString($secret, $row()->html(), $who);
+        }
+
+        $browser->submit($row()->filter('[data-testid="organization-collection-return"]')->form(), [], ['HTTP_ACCEPT' => 'text/vnd.turbo-stream.html, text/html']);
+        self::assertResponseRedirects();
+        self::assertStringNotContainsString($name, $browser->followRedirect()->filter('body')->html());
+        self::assertFalse($this->isOut($loanId));
     }
 
     /**

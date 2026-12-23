@@ -21,6 +21,11 @@
  *   TALK_EVENT on the card: joinTalk() asks by the same rule again and opens it as the button does - never a `stop`.
  * - **Video down** (video_reach.js: the page's video says it cannot reach the server, or there is no video): the
  *   microphone and the talk say "Video can't be reached" with Try again; the chat works on.
+ * - **The microphone refused** (the runtime's `micError`: the browser said no, or it could not be published): the line is
+ *   the failure with Try again alone, the button off - never "You can speak now". A voice the server opened meanwhile is
+ *   given back (one `stop` answered `done` per refusal, after a request on its way, again with a newer answer when it did
+ *   not get through - closeRefusedVoice()): nobody could hear it, yet it held a place and was listed to everybody. Try
+ *   again asks for it anew by the Microphone button's rule (micRetried()).
  * - **The chat** is a non-modal `<dialog>` (Android's Back closes `dialog[open]` first): lines as textContent only, at
  *   most MAX_TEXT characters with a counter, Delete on one's own, Report and "Hide this person" (this device only,
  *   HIDDEN_KEY) on the others'. A refusal says why; `too_soon` keeps the text. Once the venue read refuses the person
@@ -409,9 +414,11 @@ export function createLoungePanel({
     let busy = false;
     // "Join the talk" came while a request was on its way (busy): asked again the moment it is over (joinTalk())
     let talkWanted = false;
-    // The browser refused the microphone while the server had the voice open: this page gave the place back (`stop`,
-    // once per refusal - closeRefusedVoice()); Try again asks for it anew (micRetried())
+    // The browser refused the microphone while the server had the voice open: this page gave the place back (a `stop`
+    // answered `done`, once per refusal - closeRefusedVoice()); Try again asks for it anew (micRetried()). A stop that
+    // failed is sent again with the next venue answer that still lists the voice, never on every draw
     let refusedVoiceClosed = false;
+    let refusedStopFailedAt = null;
     // F2: the view of the cameras, its page, the spotlight (a typed source reference), the tiles' elements by key, the
     // tiles handed to the video, "camera as it was" asked once per mount, the page's state (the puzzle picture)
     let tab = 'everyone';
@@ -891,6 +898,9 @@ export function createLoungePanel({
         if (talkWanted && !busy) {
             joinTalk();
         }
+
+        // A refused microphone's place, given back once the request on its way is over
+        closeRefusedVoice();
     };
     const micPressed = () => {
         if (voiceView(answer).state === 'speaking' && micHeld()) {
@@ -1422,20 +1432,44 @@ export function createLoungePanel({
         if (!micRefused) {
             // The refusal is over (Try again, the held microphone's tap): a new one gives the place back again
             refusedVoiceClosed = false;
-        } else if (view.state === 'speaking' && tableOfVideo() === null && !refusedVoiceClosed) {
-            closeRefusedVoice();
+            refusedStopFailedAt = null;
+        } else if (refusedVoiceToClose()) {
+            // After this draw (voice requests draw too); a request on its way: talkAfterBusy() asks again
+            Promise.resolve().then(() => closeRefusedVoice());
         }
     };
 
     // The server holds the voice open (a place of MAX_OPEN, listed to everybody) while this page has no microphone to
-    // publish: the place goes back - one `stop` per refusal, never a loop; Try again asks for it anew (micRetried())
-    const closeRefusedVoice = () => {
-        refusedVoiceClosed = true;
-        Promise.resolve().then(() => {
-            if (parts !== null && voiceView(answer).state === 'speaking' && videoState() === 'mic_refused') {
-                voice('stop');
-            }
-        });
+    // publish (the hall's: a table's microphone is the page's own): the place goes back
+    const refusedVoiceToClose = () => parts !== null
+        && !refusedVoiceClosed
+        && videoState() === 'mic_refused'
+        && voiceView(answer).state === 'speaking'
+        && tableOfVideo() === null
+        && (refusedStopFailedAt === null || refusedStopFailedAt !== answerAsOfMs);
+
+    // One `stop` per refusal, never a loop: handled once the server answered `done`; while another request is on its way
+    // it waits (talkAfterBusy()), a failed one is sent again with a newer venue answer
+    const closeRefusedVoice = async () => {
+        if (busy || !refusedVoiceToClose()) {
+            return;
+        }
+
+        busy = true;
+        draw();
+        const read = await context.api.loungeVoice({ action: 'stop' });
+        busy = false;
+
+        if (parts === null) {
+            return;
+        }
+
+        const done = read?.kind === 'ok' && read.data?.done !== false;
+        refusedVoiceClosed = done;
+        refusedStopFailedAt = done ? null : answerAsOfMs;
+        askVenue();
+        draw();
+        talkAfterBusy();
     };
 
     // "Try again" after a refused microphone (the runtime forgot the refusal): the voice this page gave back is asked
@@ -1736,6 +1770,7 @@ export function createLoungePanel({
             busy = false;
             talkWanted = false;
             refusedVoiceClosed = false;
+            refusedStopFailedAt = null;
             tab = 'everyone';
             page = 0;
             spotlight = null;

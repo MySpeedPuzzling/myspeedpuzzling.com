@@ -38,14 +38,14 @@
                aria-describedby="online-control-reveal-help"{{ status == 'waiting' ? ' checked' }}>
         <label class="form-check-label" for="online-control-reveal">{{ label[0] }}<strong>{{ names }}</strong>{{ label[1]|default('') }}</label>
     </div>
-    {#- The line follows the tick both ways (online_control_controller.js renderTestRunMarks()), drawn as the tick is drawn;
-        where the puzzles come out belongs to the real start only -#}
+    {#- The line follows the tick both ways (online_control_controller.js renderTestRunMarks()), drawn as the tick is drawn
+        (ticked in `waiting`, else kept off: neither line); where the puzzles come out belongs to the real start only -#}
     <p class="online-control-reveal-help" id="online-control-reveal-help">
         <span data-online-control-reveal-help="real"{{ status != 'waiting' ? ' hidden' }}>
             {{ (delay > 0 ? 'competition_toolkit.reveal_stopwatch.control.help_delayed' : 'competition_toolkit.reveal_stopwatch.control.help')|trans({'%count%': count, '%minutes%': delay}) }}
             <span class="text-muted">{% if one_scope is not same as(false) %}{{ one_scope|first|upper ~ one_scope|slice(1) }}.{% else %}{% for row in scopes %}{{ row.name }} – {{ row.scope }}{{ loop.last ? '.' : '; ' }}{% endfor %}{% endif %}</span>
         </span>
-        <span data-online-control-reveal-help="test"{{ status == 'waiting' ? ' hidden' }}>{{ 'competition_toolkit.reveal_stopwatch.control.help_test_run'|trans({'%count%': count}) }}</span>
+        <span data-online-control-reveal-help="test" hidden>{{ 'competition_toolkit.reveal_stopwatch.control.help_test_run'|trans({'%count%': count}) }}</span>
     </p>
     {#- A start cancelled on another screen while this page shows a list confirmed for another stopwatch state (opened
         during a countdown, a run), or a list refused: the tick stays off until a reload - never reloaded for the host

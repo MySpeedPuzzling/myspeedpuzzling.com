@@ -1713,7 +1713,8 @@ out.
   the chat goes on. **The microphone refused while the server opened the voice** (2026-12-23, found on the sandbox: the
   line said "You can speak now" under a solid "Turn microphone off" beside "could not be opened"): the line is the failure
   with Try again alone, the button off (`aria-pressed=false`, outline; a table's microphone too), and the page gives
-  the place back - one `stop` per refusal (`closeRefusedVoice()`), so no voice that nobody can hear holds one of the 12
+  the place back - one `stop` per refusal, counted once answered `done` (after a request on its way; one that did not
+  get through goes again with a newer venue answer - `closeRefusedVoice()`), so no voice that nobody can hear holds one of the 12
   and is listed to everybody; Try again forgets the refusal and asks `open` again by the Microphone button's rule
   (`micRetried()`: free = open, Hands only = a hand). The chat is a non-modal `<dialog>` (Android's Back closes it): lines by `textContent` only, names
   from `people` (`OnlinePeople::inTheLoungeOf()` adds the day's entrants and the chat's writers - a line whose writer is

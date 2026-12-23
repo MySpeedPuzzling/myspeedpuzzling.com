@@ -28,6 +28,7 @@ use SpeedPuzzling\Web\Message\RemoveOrganizationMaintainer;
 use SpeedPuzzling\Web\Message\RemovePuzzleFromSharedCollection;
 use SpeedPuzzling\Web\Message\ReturnLentPuzzle;
 use SpeedPuzzling\Web\Query\GetUserPuzzleStatuses;
+use SpeedPuzzling\Web\Repository\CollectionRepository;
 use SpeedPuzzling\Web\Tests\DataFixtures\CollectionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OrganizationFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
@@ -393,6 +394,45 @@ final class OrganizationCollectionHandlersTest extends KernelTestCase
     }
 
     /**
+     * The loan goes with the collection it was lent from - also of a puzzle another collection has too, or taken off since
+     */
+    public function testALoanFollowsItsCollection(): void
+    {
+        $loans = fn (): array => $this->database->fetchAllAssociative('SELECT puzzle_id, organization_id, collection_id, owner_player_id FROM lent_puzzle WHERE puzzle_id IN (:a, :b) AND (organization_id = :org OR owner_player_id = :holder) ORDER BY puzzle_id', ['a' => PuzzleFixture::PUZZLE_1000_04, 'b' => PuzzleFixture::PUZZLE_3000, 'org' => self::ORGANIZATION, 'holder' => self::HOLDER]);
+        $other = CollectionFixture::COLLECTION_FAVORITES;
+        $this->lendPersonally(PuzzleFixture::PUZZLE_1000_04);
+        $this->attach();
+        self::assertSame([['puzzle_id' => PuzzleFixture::PUZZLE_1000_04, 'organization_id' => self::ORGANIZATION, 'collection_id' => self::COLLECTION, 'owner_player_id' => null]], $loans());
+
+        $this->database->update('collection', ['organization_id' => self::ORGANIZATION], ['id' => $other]);
+
+        foreach ([self::COLLECTION, $other] as $collectionId) {
+            $this->messageBus->dispatch(new AddPuzzleToSharedCollection(self::HOLDER, $collectionId, PuzzleFixture::PUZZLE_3000));
+        }
+
+        $this->messageBus->dispatch(new AddPuzzleToSharedCollection(self::HOLDER, $other, PuzzleFixture::PUZZLE_1000_04));
+        $this->messageBus->dispatch(new LendOrganizationPuzzles(self::MAINTAINER, self::ORGANIZATION, [PuzzleFixture::PUZZLE_3000], borrowerName: 'Wanda', collectionId: $other));
+        $this->messageBus->dispatch(new RemovePuzzleFromSharedCollection(self::HOLDER, self::COLLECTION, PuzzleFixture::PUZZLE_1000_04));
+
+        $this->messageBus->dispatch(new DetachCollectionFromOrganization(self::MAINTAINER, self::COLLECTION));
+        self::assertSame([
+            ['puzzle_id' => PuzzleFixture::PUZZLE_1000_04, 'organization_id' => null, 'collection_id' => null, 'owner_player_id' => self::HOLDER],
+            ['puzzle_id' => PuzzleFixture::PUZZLE_3000, 'organization_id' => self::ORGANIZATION, 'collection_id' => $other, 'owner_player_id' => null],
+        ], $loans());
+
+        // The collection is gone (an account deleted with nobody left on the team): the loan stays the organization's
+        $this->database->delete('collection', ['id' => $other]);
+        self::assertSame(['puzzle_id' => PuzzleFixture::PUZZLE_3000, 'organization_id' => self::ORGANIZATION, 'collection_id' => null, 'owner_player_id' => null], $loans()[1]);
+    }
+
+    public function testNothingIsLentFromACollectionOfAnotherOrganization(): void
+    {
+        $this->attach();
+        $this->expectException(CollectionNotFound::class);
+        $this->messageBus->dispatch(new LendOrganizationPuzzles(self::MAINTAINER, self::ORGANIZATION, [PuzzleFixture::PUZZLE_1000_04], borrowerName: 'Wanda', collectionId: CollectionFixture::COLLECTION_FAVORITES));
+    }
+
+    /**
      * Two people at the shelf at once: whoever waited for the lock reads the loan again, also one this request had loaded.
      * What the other one did is written past the entity manager here, like another request's commit.
      */
@@ -429,6 +469,39 @@ final class OrganizationCollectionHandlersTest extends KernelTestCase
         // Lent again it is a loan of its own
         $this->messageBus->dispatch(new LendOrganizationPuzzles(self::MAINTAINER, self::ORGANIZATION, [PuzzleFixture::PUZZLE_1000_04], self::OUTSIDER));
         self::assertNotSame($loanId, $this->clubLoanId());
+    }
+
+    /**
+     * The collection leaves the organization while somebody lends from it: the handler waits for its lock - always before the
+     * loan's - and reads it again, so no loan of the organization is left behind on a collection it does not have.
+     */
+    public function testNothingIsLentFromACollectionTakenOutAtThisMoment(): void
+    {
+        $this->attach();
+        // Loaded as the organization's, then taken out past the entity manager, like another request's commit
+        self::assertNotNull(self::getContainer()->get(CollectionRepository::class)->get(self::COLLECTION)->organization);
+        $this->database->update('collection', ['organization_id' => null], ['id' => self::COLLECTION]);
+
+        try {
+            $this->messageBus->dispatch(new LendOrganizationPuzzles(self::MAINTAINER, self::ORGANIZATION, [PuzzleFixture::PUZZLE_1000_04], borrowerName: 'Wanda', collectionId: self::COLLECTION));
+            self::fail('Lent from a collection the organization does not have any more.');
+        } catch (CollectionNotFound) {
+        }
+
+        self::assertSame(0, $this->database->fetchOne('SELECT COUNT(*) FROM lent_puzzle WHERE organization_id = :org', ['org' => self::ORGANIZATION]));
+
+        $this->database->update('collection', ['organization_id' => self::ORGANIZATION], ['id' => self::COLLECTION]);
+        /** @var DebugDataHolder $debugDataHolder */
+        $debugDataHolder = self::getContainer()->get('doctrine.debug_data_holder');
+        $debugDataHolder->reset();
+        $this->messageBus->dispatch(new LendOrganizationPuzzles(self::MAINTAINER, self::ORGANIZATION, [PuzzleFixture::PUZZLE_1000_04], borrowerName: 'Wanda', collectionId: self::COLLECTION));
+        /** @var list<array{sql: string, params: array<mixed>}> $executed */
+        $executed = $debugDataHolder->getData()['default'] ?? [];
+        $locks = array_values(array_filter($executed, static fn (array $query): bool => str_contains($query['sql'], 'pg_advisory_xact_lock')));
+        self::assertSame(
+            [self::COLLECTION, Uuid::uuid5(self::ORGANIZATION, PuzzleFixture::PUZZLE_1000_04)->toString()],
+            array_map(static fn (array $query): mixed => array_values($query['params'])[0], $locks),
+        );
     }
 
     /**

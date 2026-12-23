@@ -12,7 +12,7 @@ use SpeedPuzzling\Web\Query\GetOrganizationCollectionLoans;
 use SpeedPuzzling\Web\Query\GetPuzzleOverview;
 use SpeedPuzzling\Web\Repository\CollectionRepository;
 use SpeedPuzzling\Web\Results\ClubLoan;
-use SpeedPuzzling\Web\Services\CollectionAccess;
+use SpeedPuzzling\Web\Security\CollectionVoter;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -26,13 +26,12 @@ use Symfony\UX\Turbo\TurboBundle;
 
 /**
  * A team member records that a club loan came back (organization-collections.md O7) - the same message as a player's own
- * return; ReturnLentPuzzleHandler lets the organization's team record it.
+ * return; ReturnLentPuzzleHandler lets the organization's team and the collection's librarians record it.
  */
 final class OrganizationCollectionReturnController extends AbstractController
 {
     public function __construct(
         readonly private CollectionRepository $collectionRepository,
-        readonly private CollectionAccess $collectionAccess,
         readonly private GetOrganizationCollectionLoans $getOrganizationCollectionLoans,
         readonly private GetPuzzleOverview $getPuzzleOverview,
         readonly private SecretPuzzleAccess $secretPuzzleAccess,
@@ -73,20 +72,26 @@ final class OrganizationCollectionReturnController extends AbstractController
 
         $organizationId = $collection->organization->id->toString();
 
-        // The answer draws who has what, so it is for the team - the handler checks the team afresh
-        if ($this->collectionAccess->isTeam($organizationId) === false) {
+        // The answer draws who has what, so it is for whoever looks after the collection - the handler checks them afresh
+        if ($this->isGranted(CollectionVoter::LOOK_AFTER, $collection) === false) {
             throw new CollectionNotFound();
         }
 
+        // A librarian is told less of who had it than the team (O23)
+        $librarianId = $this->isGranted(CollectionVoter::GOVERN, $collection) ? null : $player->playerId;
+
         // Read first: a return deletes the loan, and with it who had the puzzle
-        $loan = $this->loanBy($lentPuzzleId, $organizationId);
+        $loan = $this->loanBy($lentPuzzleId, $organizationId, $librarianId);
         $type = 'success';
 
         try {
             $this->messageBus->dispatch(new ReturnLentPuzzle(lentPuzzleId: $lentPuzzleId, actingPlayerId: $player->playerId));
-            $message = $loan !== null
-                ? $this->translator->trans('organization_collection.lend.returned_flash', ['%puzzle%' => $this->getPuzzleOverview->byId($loan->puzzleId)->puzzleName, '%name%' => $loan->borrowerName])
-                : $this->translator->trans('organization_collection.lend.returned_plain');
+            $message = match (true) {
+                // Kept secret by a competition since it was lent: it comes back unnamed
+                $loan === null || $this->secretPuzzleAccess->isHiddenFromViewer($loan->puzzleId) => $this->translator->trans('organization_collection.lend.returned_plain'),
+                $loan->borrowerName === null => $this->translator->trans('organization_collection.lend.returned_unnamed', ['%puzzle%' => $this->getPuzzleOverview->byId($loan->puzzleId)->puzzleName]),
+                default => $this->translator->trans('organization_collection.lend.returned_flash', ['%puzzle%' => $this->getPuzzleOverview->byId($loan->puzzleId)->puzzleName, '%name%' => $loan->borrowerName]),
+            };
         } catch (LentPuzzleNotFound) {
             $type = 'warning';
             $message = $this->translator->trans('lend_borrow.flash.no_longer_available');
@@ -96,15 +101,28 @@ final class OrganizationCollectionReturnController extends AbstractController
         // loan somebody else has just closed names it no more
         $puzzleId = strtolower($request->request->getString('puzzleId'));
 
-        if (Uuid::isValid($puzzleId) && $request->getPreferredFormat() === TurboBundle::STREAM_FORMAT) {
-            $this->secretPuzzleAccess->assertVisible($puzzleId);
+        if (
+            Uuid::isValid($puzzleId)
+            && $request->getPreferredFormat() === TurboBundle::STREAM_FORMAT
+            && $this->secretPuzzleAccess->isHiddenFromViewer($puzzleId) === false
+        ) {
             $request->setRequestFormat(TurboBundle::STREAM_FORMAT);
+
+            // Taken off the collection while it was out: it has no card, its row stands below the list
+            if ($this->getOrganizationCollectionLoans->onShelf($organizationId, [$puzzleId], $collection->id->toString()) === []) {
+                return $this->render('organization_collection/_off_the_list_changed_stream.html.twig', [
+                    'loans' => $this->getOrganizationCollectionLoans->takenOffWhileOut($organizationId, $collection->id->toString(), $librarianId),
+                    'collection_id' => $collection->id->toString(),
+                    'message' => $message,
+                    'type' => $type,
+                ]);
+            }
 
             return $this->render('organization_collection/_loan_changed_stream.html.twig', [
                 'puzzle_id' => $puzzleId,
                 'puzzle_name' => $this->getPuzzleOverview->byId($puzzleId)->puzzleName,
                 'collection_id' => $collection->id->toString(),
-                'loan' => $this->getOrganizationCollectionLoans->open($organizationId)[$puzzleId] ?? null,
+                'loan' => $this->getOrganizationCollectionLoans->open($organizationId, $librarianId)[$puzzleId] ?? null,
                 'message' => $message,
                 'type' => $type,
             ]);
@@ -115,10 +133,10 @@ final class OrganizationCollectionReturnController extends AbstractController
         return $this->redirectToRoute('collection_detail', ['collectionId' => $collection->id->toString()]);
     }
 
-    private function loanBy(string $loanId, string $organizationId): null|ClubLoan
+    private function loanBy(string $loanId, string $organizationId, null|string $librarianId): null|ClubLoan
     {
         return array_find(
-            $this->getOrganizationCollectionLoans->open($organizationId),
+            $this->getOrganizationCollectionLoans->open($organizationId, $librarianId),
             static fn (ClubLoan $loan): bool => $loan->loanId === strtolower($loanId),
         );
     }

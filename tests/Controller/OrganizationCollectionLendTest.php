@@ -264,7 +264,7 @@ final class OrganizationCollectionLendTest extends WebTestCase
      * A box with every puzzle in the collection is one card (docs/features/multi-box/README.md): it counts the club's loans
      * for the team, never the holder's own, and says nothing of them to anybody else.
      */
-    public function testAFullBoxCountsTheClubsLoansForTheTeamAlone(): void
+    public function testAFullBoxCountsTheClubsLoansForWhoeverLendsAlone(): void
     {
         $browser = $this->clubCollection();
         PuzzleBoxSeeding::box(self::getContainer()->get(MessageBusInterface::class), [self::PUZZLE, PuzzleFixture::PUZZLE_500_02]);
@@ -274,6 +274,14 @@ final class OrganizationCollectionLendTest extends WebTestCase
         self::assertNotNull($lent()->attr('hidden'));
         $this->lendTo($browser, 'Wanda Withoutaccount');
         self::assertNull($lent()->attr('hidden'));
+        self::assertStringContainsString('Lent out: 1', $lent()->text());
+
+        // A librarian lends too (O23): the same count
+        $this->database()->executeStatement(
+            'INSERT INTO collection_librarian (id, collection_id, player_id, added_at) VALUES (:id, :collection, :player, :now)',
+            ['id' => Uuid::uuid7()->toString(), 'collection' => self::COLLECTION, 'player' => PlayerFixture::PLAYER_PRIVATE, 'now' => TestClock::sqlParameter()],
+        );
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_PRIVATE);
         self::assertStringContainsString('Lent out: 1', $lent()->text());
 
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);

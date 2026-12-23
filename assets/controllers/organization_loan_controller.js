@@ -1,7 +1,8 @@
 import { Controller } from '@hotwired/stimulus';
 
 /*
- * The last row of a card on an organization's collection (templates/organization_collection/_card_loan.html.twig). After a
+ * The last row of a card on an organization's collection (templates/organization_collection/_card_loan.html.twig), and what
+ * is lent out but on no card any more (_lent_off_the_list.html.twig, no card then). After a
  * loan or a return a stream draws it again with `message`; this does what a reload did before, without losing the place:
  * - the card counts as lent out or free again for "All / Free now / Lent out", and the filters run once more;
  * - focus goes back to the card (its button was replaced), or to the next card when a filter hides this one now;
@@ -66,7 +67,10 @@ export default class extends Controller {
                 ?? document.querySelector('[data-collection-filter-target="lentChip"]:checked');
         }
 
-        return this.hasFocusTarget ? this.focusTarget : null;
+        // A row below the list has gone with its button, maybe the last one there: on to the nearest button before it
+        const buttons = document.querySelectorAll(`[data-${this.identifier}-target="focus"]`);
+
+        return this.hasFocusTarget ? this.focusTarget : Array.from(buttons).findLast((button) => button.offsetParent !== null);
     }
 
     filterController() {

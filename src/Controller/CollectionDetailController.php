@@ -18,6 +18,8 @@ use SpeedPuzzling\Web\Results\CollectionItemOverview;
 use SpeedPuzzling\Web\Results\CollectionOverview;
 use SpeedPuzzling\Web\Query\GetCollectionViewers;
 use SpeedPuzzling\Web\Services\BorrowRequest\ResolveBorrowableFromOwner;
+use SpeedPuzzling\Web\Query\GetCollectionLibrarians;
+use SpeedPuzzling\Web\Security\CollectionVoter;
 use SpeedPuzzling\Web\Services\CollectionAccess;
 use SpeedPuzzling\Web\Services\CollectionOwnerSolves;
 use SpeedPuzzling\Web\Services\EventCollection\EventCollectionAccess;
@@ -59,6 +61,7 @@ final class CollectionDetailController extends AbstractController
         readonly private WhoAddedPuzzles $whoAddedPuzzles,
         readonly private GetOrganizationCollectionLoans $getOrganizationCollectionLoans,
         readonly private ResolveBorrowableFromOwner $resolveBorrowableFromOwner,
+        readonly private GetCollectionLibrarians $getCollectionLibrarians,
         readonly private GetPuzzleBoxes $getPuzzleBoxes,
     ) {
     }
@@ -145,6 +148,10 @@ final class CollectionDetailController extends AbstractController
 
         // An organization's collection shows the club's loans to its team, and nothing of the holder's lists to anybody (O7, O13)
         $isTeam = $organizationId !== null && $this->collectionAccess->isTeam($organizationId);
+        // The team, and a librarian of this very collection (O23): add, remove, lend, take back, edit the look
+        $looksAfter = $isTeam || ($organizationId !== null && $this->isGranted(CollectionVoter::LOOK_AFTER, $collection));
+        // A librarian is told less of the club's loans than the team
+        $librarianId = $isTeam ? null : $loggedPlayerProfile?->playerId;
         $puzzleStatuses = $organizationId === null
             ? $this->getUserPuzzleStatuses->byPlayerId($player->playerId)
             : GetOrganizationCollectionLoans::noStatuses();
@@ -200,17 +207,24 @@ final class CollectionDetailController extends AbstractController
             'adds_here' => $canAdd,
             'removes_any' => $canAdd && $this->collectionAccess->canRemove($ownerId, $collection->id->toString(), $collection->visibility, addedByViewer: false, organizationId: $organizationId),
             'who_added' => $this->whoAddedPuzzles->on($items, $ownerId, $collection->id->toString(), $collection->visibility, $organizationId),
-            'shared_with_you' => $isOwner === false && $isTeam === false && $collection->visibility === CollectionVisibility::Shared,
+            'shared_with_you' => $isOwner === false && $looksAfter === false && $collection->visibility === CollectionVisibility::Shared,
             // docs/features/collections/organization-collections.md: the organization in place of the holder, the team's tools
             'organization' => $organization,
             'is_team' => $isTeam,
+            'looks_after' => $looksAfter,
+            // The team's own line about its librarians; a librarian is told they are one, never who else is
+            'librarian_count' => $isTeam ? count($this->getCollectionLibrarians->ofCollection($collection->id->toString())) : 0,
+            // Lent from here and taken off since: no card shows them, their return is recorded below the list
+            'lent_off_the_list' => $looksAfter && $organizationId !== null
+                ? $this->getOrganizationCollectionLoans->takenOffWhileOut($organizationId, $collection->id->toString(), $librarianId)
+                : [],
             'is_holder' => $isOrganizations && $loggedPlayerProfile?->playerId === $player->playerId,
             // Who has what since when, and the note: for whoever records the return, never for a member or a guest (O24)
-            'club_loans' => $organizationId !== null && $isTeam ? $this->getOrganizationCollectionLoans->open($organizationId) : [],
-            // Anybody signed in outside the team asks the club to lend (O14)
-            'asks_club' => $isOrganizations && $loggedPlayerProfile !== null && $isTeam === false,
+            'club_loans' => $organizationId !== null && $looksAfter ? $this->getOrganizationCollectionLoans->open($organizationId, $librarianId) : [],
+            // Anybody else signed in asks the club to lend (O14)
+            'asks_club' => $isOrganizations && $loggedPlayerProfile !== null && $looksAfter === false,
             // What the club has lent out now: shown as lent out, not askable (O14)
-            'club_lent' => $organizationId !== null && $loggedPlayerProfile !== null && $isTeam === false
+            'club_lent' => $organizationId !== null && $loggedPlayerProfile !== null && $looksAfter === false
                 ? $this->getOrganizationCollectionLoans->lentOut($organizationId)
                 : [],
         ]);

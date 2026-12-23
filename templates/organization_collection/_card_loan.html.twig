@@ -1,6 +1,6 @@
 {#
-    The last row of a card on an organization's collection (organization-collections.md O7, O14, O24): the team reads who
-    has the puzzle since when and the note, and lends it, takes it back or passes it on; anybody else signed in asks for
+    The last row of a card on an organization's collection (organization-collections.md O7, O14, O24): the team
+    and its librarians read who has the puzzle since when and the note, and lend it, take it back or pass it on; anybody else signed in asks for
     it, or reads that it is lent out - never to whom. A loan or a return replaces only this row
     (_loan_changed_stream.html.twig), organization_loan_controller.js does the rest on the page.
     Variables: puzzle_id, puzzle_name, collection_id, lends (the viewer lends here), loan (null|ClubLoan, for whoever
@@ -11,20 +11,13 @@
 
      data-organization-loan-message-value="{{ message }}"{% endif %}>
     {% if lends and loan is not null %}
-        <div class="org-loan-who" data-testid="organization-collection-loan">
-            <span class="badge bg-purple text-wrap text-start"><i class="bi bi-box-arrow-up-right me-1" aria-hidden="true"></i>{{ 'lend_borrow.lent_to'|trans({'%name%': loan.borrowerName}) }} · {{ result_date(loan.since, null, 'compact') }}</span>
-            {% if loan.note %}<div class="small text-muted text-break mt-1" data-testid="organization-collection-loan-note">{{ loan.note|nl2br }}</div>{% endif %}
-        </div>
+        {{ include('organization_collection/_loan_who.html.twig', {loan: loan}, with_context = false) }}
     {% endif %}
+    {# Of another collection: a librarian has nothing to do here, the row above says who does (O23) #}
+    {% if loan is null or loan.mayRecord %}
     <div class="org-loan-actions">
         {% if lends and loan is not null %}
-            <form action="{{ path('organization_collection_return', {collectionId: collection_id, lentPuzzleId: loan.loanId}) }}" method="post">
-                <input type="hidden" name="_token" value="{{ csrf_token('organization_collection') }}">
-                <input type="hidden" name="puzzleId" value="{{ puzzle_id }}">
-                <button type="submit" class="btn btn-sm btn-outline-success" aria-label="{{ 'organization_collection.lend.returned_label'|trans({'%puzzle%': puzzle_name}) }}" data-testid="organization-collection-return" data-organization-loan-target="focus">
-                    <i class="bi bi-box-arrow-in-left me-1" aria-hidden="true"></i>{{ 'organization_collection.lend.returned_button'|trans }}
-                </button>
-            </form>
+            {{ include('organization_collection/_return_button.html.twig', {collection_id: collection_id, loan: loan, puzzle_name: puzzle_name}, with_context = false) }}
             <a href="{{ path('organization_collection_lend', {collectionId: collection_id, puzzleId: puzzle_id}) }}" class="btn btn-sm btn-link text-muted" data-turbo-frame="modal-frame" rel="nofollow" aria-label="{{ 'organization_collection.lend.pass_on_label'|trans({'%puzzle%': puzzle_name}) }}" data-testid="organization-collection-pass-on">{{ 'organization_collection.lend.pass_on'|trans }}</a>
         {% elseif lends %}
             <a href="{{ path('organization_collection_lend', {collectionId: collection_id, puzzleId: puzzle_id}) }}" class="btn btn-sm btn-outline-primary" data-turbo-frame="modal-frame" rel="nofollow" aria-label="{{ 'organization_collection.lend.button_label'|trans({'%puzzle%': puzzle_name}) }}" data-testid="organization-collection-lend" data-organization-loan-target="focus">
@@ -38,4 +31,5 @@
             </a>
         {% endif %}
     </div>
+    {% endif %}
 </div>

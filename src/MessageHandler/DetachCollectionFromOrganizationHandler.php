@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Repository\LentPuzzleRepository;
 use SpeedPuzzling\Web\Services\CollectionAccess;
 use SpeedPuzzling\Web\Services\Doctrine\IdLock;
 use SpeedPuzzling\Web\Services\OrganizationCollections\ClubLoanLock;
+use SpeedPuzzling\Web\Services\OrganizationCollections\CollectionLibrarians;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 /**
@@ -31,6 +32,7 @@ readonly final class DetachCollectionFromOrganizationHandler
         private LentPuzzleRepository $lentPuzzleRepository,
         private GetOrganizationCollectionLoans $getOrganizationCollectionLoans,
         private CollectionAccess $collectionAccess,
+        private CollectionLibrarians $collectionLibrarians,
         private IdLock $idLock,
         private ClubLoanLock $clubLoanLock,
         private ReturnLentPuzzleHandler $returnLentPuzzle,
@@ -44,6 +46,8 @@ readonly final class DetachCollectionFromOrganizationHandler
     public function __invoke(DetachCollectionFromOrganization $message): void
     {
         $collection = $this->collectionRepository->get($message->collectionId);
+        $this->idLock->lockUntilCommit(Uuid::fromString($message->collectionId));
+        $this->collectionRepository->refresh($collection);
         $organization = $collection->organization;
 
         if ($organization === null) {
@@ -53,8 +57,6 @@ readonly final class DetachCollectionFromOrganizationHandler
         if ($this->collectionAccess->isTeamNow($organization->id->toString(), $message->playerId) === false) {
             throw new CollectionNotFound();
         }
-
-        $this->idLock->lockUntilCommit(Uuid::fromString($message->collectionId));
 
         $collectionId = $collection->id->toString();
         $organizationId = $organization->id->toString();
@@ -77,6 +79,9 @@ readonly final class DetachCollectionFromOrganizationHandler
         foreach ($ending as $loanId) {
             ($this->returnLentPuzzle)(new ReturnLentPuzzle($loanId, $message->playerId));
         }
+
+        // Librarians are the organization's: the keeper's own collection has none (O23)
+        $this->collectionLibrarians->dropAllOf($collection);
 
         $collection->detach();
     }

@@ -11,11 +11,14 @@ namespace SpeedPuzzling\Web\Results;
 readonly final class ClubLoanHolder
 {
     public function __construct(
-        /** Null: somebody without an account */
+        /** Null: somebody without an account, or not told */
         public null|string $playerId,
-        public string $name,
-        /** What "Who borrows it?" takes for them: `#CODE`, or the name of somebody without an account */
-        public string $value,
+        /** Null: a librarian is not told - the loan is of another collection, or the borrower is private to them (O23) */
+        public null|string $name,
+        /** What "Who borrows it?" takes for them: `#CODE`, or the name of somebody without an account. Null like the name */
+        public null|string $value,
+        /** "Pass on" - of a librarian only for the loans of their own collections */
+        public bool $mayHandOver,
         /**
          * This loan with this borrower: another one after every lend, pass and return. It names nobody, a form carries it to say
          * what it was drawn with (ClubLoanSeen)
@@ -34,6 +37,6 @@ readonly final class ClubLoanHolder
      */
     public function isValue(string $value): bool
     {
-        return mb_strtolower($this->value) === mb_strtolower($value);
+        return $this->value !== null && mb_strtolower($this->value) === mb_strtolower($value);
     }
 }

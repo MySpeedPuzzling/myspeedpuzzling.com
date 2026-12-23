@@ -65,6 +65,12 @@ class LentPuzzleTransfer
         #[ManyToOne]
         #[JoinColumn(nullable: true, onDelete: 'SET NULL')]
         public null|Organization $organization = null,
+        // The organization's collection it was lent from at this very hand-over (organization-collections.md O23): a librarian is
+        // offered only the borrowers of theirs. Null before that was kept, and once the collection is gone - the row stays
+        #[Immutable]
+        #[ManyToOne]
+        #[JoinColumn(nullable: true, onDelete: 'SET NULL')]
+        public null|Collection $collection = null,
     ) {
     }
 

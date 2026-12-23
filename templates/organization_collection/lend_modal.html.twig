@@ -1,5 +1,5 @@
 {#
-    A team member lends a puzzle of an organization's collection (OrganizationCollectionLendController,
+    A team member or a librarian (O23) lends a puzzle of an organization's collection (OrganizationCollectionLendController,
     organization-collections.md O7, O20, O24). The form stays in the window: a stream closes it and draws the card's last row
     again, a #code nobody has is said right here with everything typed kept (422). "Who borrows it?" is multiscan's person
     picker: people the club has lent to before, then favourites, players while typing; anything else typed is a #code or
@@ -13,20 +13,30 @@
 {% endmacro %}
 <turbo-frame id="modal-frame">
     <div class="modal-header">
-        <h5 class="modal-title">{{ holder is null ? 'organization_collection.lend.title'|trans({'%organization%': organization_name}) : 'organization_collection.lend.pass_on'|trans }}</h5>
+        <h5 class="modal-title">{{ holder is null or not holder.mayHandOver ? 'organization_collection.lend.title'|trans({'%organization%': organization_name}) : 'organization_collection.lend.pass_on'|trans }}</h5>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'forms.close'|trans }}"></button>
     </div>
 
     <div class="modal-body">
         <p class="fw-semibold mb-1">{{ puzzle.puzzleName }}</p>
+        {# Lent out of another collection of the organization: nothing here is a librarian's to do (O23) #}
+        {% set may_lend = holder is null or holder.mayHandOver %}
+        {% if may_lend %}
         <p class="small text-muted mb-3">{{ 'organization_collection.lend.lead'|trans({'%organization%': organization_name}) }}</p>
+        {% endif %}
         {% if holder is not null %}
             <p class="alert alert-warning text-body d-flex gap-2 small py-2 px-3 mb-3" data-testid="organization-collection-out">
                 <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i>
-                <span>{{ holder.is(player_id) ? 'organization_collection.lend.out_you'|trans : 'organization_collection.lend.out'|trans({'%name%': holder.name}) }}</span>
+                <span>
+                    {%- if holder.is(player_id) %}{{ 'organization_collection.lend.out_you'|trans }}
+                    {%- elseif not holder.mayHandOver %}{{ 'organization_collection.lend.team_records'|trans }}
+                    {%- elseif holder.name is null %}{{ 'organization_collection.lend.out_unnamed'|trans }}
+                    {%- else %}{{ 'organization_collection.lend.out'|trans({'%name%': holder.name}) }}{% endif -%}
+                </span>
             </p>
         {% endif %}
 
+        {% if may_lend %}
         {{ form_start(form, {
             action: path('organization_collection_lend', {collectionId: collection_id, puzzleId: puzzle.puzzleId}),
             attr: {'data-controller': 'organization-lend'}
@@ -86,5 +96,6 @@
             {% endif %}
         </div>
         {{ form_end(form) }}
+        {% endif %}
     </div>
 </turbo-frame>

@@ -15,9 +15,12 @@ readonly final class ClubLoan
     public function __construct(
         public string $loanId,
         public string $puzzleId,
-        public string $borrowerName,
+        /** A librarian records only the loans of their collections (O23) - of any other they are told nothing below */
+        public bool $mayRecord,
+        /** Null: a librarian is not told - see above, or the borrower is private to them */
+        public null|string $borrowerName,
         /** When this borrower got it - a puzzle passed on starts again */
-        public DateTimeImmutable $since,
+        public null|DateTimeImmutable $since,
         public null|string $note,
     ) {
     }

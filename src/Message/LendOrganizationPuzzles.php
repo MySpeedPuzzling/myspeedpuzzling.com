@@ -25,6 +25,9 @@ readonly final class LendOrganizationPuzzles
         public null|string $borrowerPlayerId = null,
         public null|string $borrowerName = null,
         public null|string $notes = null,
+        // The collection it is lent from, and only what is in it: kept on the loan. A librarian lends from the one they look
+        // after only; the team needs none (any collection of the organization, the loan then belongs to none of them)
+        public null|string $collectionId = null,
         public array $seen = [],
     ) {
     }

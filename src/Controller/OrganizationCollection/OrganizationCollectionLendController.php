@@ -15,7 +15,7 @@ use SpeedPuzzling\Web\Query\GetOrganizationBorrowers;
 use SpeedPuzzling\Web\Query\GetOrganizationCollectionLoans;
 use SpeedPuzzling\Web\Query\GetPuzzleOverview;
 use SpeedPuzzling\Web\Repository\CollectionRepository;
-use SpeedPuzzling\Web\Services\CollectionAccess;
+use SpeedPuzzling\Web\Security\CollectionVoter;
 use SpeedPuzzling\Web\Services\LendBorrowParticipantParser;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
@@ -31,7 +31,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 use Symfony\UX\Turbo\TurboBundle;
 
 /**
- * A team member lends a puzzle of an organization's collection - a club loan (organization-collections.md O7). Free,
+ * A team member or a librarian of the collection (O23) lends a puzzle of an organization's collection - a club loan (organization-collections.md O7). Free,
  * the same form as a player's own lend; the club's loan is listed on the collection page for the team. The lender is the
  * club, so the team member may borrow it themselves ("Borrow it myself", O20).
  */
@@ -42,7 +42,6 @@ final class OrganizationCollectionLendController extends AbstractController
 
     public function __construct(
         readonly private CollectionRepository $collectionRepository,
-        readonly private CollectionAccess $collectionAccess,
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private GetPuzzleOverview $getPuzzleOverview,
         readonly private GetOrganizationCollectionLoans $getOrganizationCollectionLoans,
@@ -77,7 +76,7 @@ final class OrganizationCollectionLendController extends AbstractController
         $collection = $this->collectionRepository->get($collectionId);
         $organization = $collection->organization;
 
-        if ($player === null || $organization === null || $this->collectionAccess->isTeam($organization->id->toString()) === false) {
+        if ($player === null || $organization === null || $this->isGranted(CollectionVoter::LOOK_AFTER, $collection) === false) {
             throw new CollectionNotFound();
         }
 
@@ -85,6 +84,9 @@ final class OrganizationCollectionLendController extends AbstractController
         $this->secretPuzzleAccess->assertVisible($puzzleId);
         $puzzle = $this->getPuzzleOverview->byId($puzzleId);
         $listUrl = $this->generateUrl('collection_detail', ['collectionId' => $collection->id->toString()]);
+
+        // A librarian is told less of who has it than the team (O23)
+        $librarianId = $this->isGranted(CollectionVoter::GOVERN, $collection) ? null : $player->playerId;
 
         $form = $this->createForm(LendPuzzleFormType::class, new LendPuzzleFormData());
 
@@ -119,14 +121,16 @@ final class OrganizationCollectionLendController extends AbstractController
                     borrowerPlayerId: $borrower->playerId,
                     borrowerName: $borrower->playerName,
                     notes: $data->notes,
+                    collectionId: $collection->id->toString(),
                     seen: [new ClubLoanSeen($puzzle->puzzleId, $drawnWith)],
                 ));
 
-                // Read again: the card is drawn from it, and it names the borrower as the card does
-                $loan = $this->getOrganizationCollectionLoans->open($organizationId)[$puzzle->puzzleId] ?? null;
+                // Read again: the card is drawn from it, and it names the borrower as the card does - somebody private to a
+                // librarian stays the #code they typed
+                $loan = $this->getOrganizationCollectionLoans->open($organizationId, $librarianId)[$puzzle->puzzleId] ?? null;
                 $message = $borrower->playerId === $player->playerId
                     ? $this->translator->trans('organization_collection.lend.borrowed_flash', ['%puzzle%' => $puzzle->puzzleName, '%organization%' => $organization->name])
-                    : $this->translator->trans('organization_collection.lend.lent_flash', ['%puzzle%' => $puzzle->puzzleName, '%name%' => $loan->borrowerName ?? $borrower->displayName ?? '']);
+                    : $this->translator->trans('organization_collection.lend.lent_flash', ['%puzzle%' => $puzzle->puzzleName, '%name%' => $loan->borrowerName ?? $data->borrowerCode]);
 
                 if ($inWindow && $request->getPreferredFormat() === TurboBundle::STREAM_FORMAT) {
                     $request->setRequestFormat(TurboBundle::STREAM_FORMAT);
@@ -148,7 +152,7 @@ final class OrganizationCollectionLendController extends AbstractController
                 $form->get('borrowerCode')->addError(new FormError($this->translator->trans('organization_collection.lend.unknown_code', ['%code%' => $data->borrowerCode])));
             } catch (OrganizationCollectionNotPossible $notPossible) {
                 $refusal = 'warning';
-                $form->addError(new FormError($this->refusedBecause($notPossible, $organizationId, $collection->id->toString(), $puzzle->puzzleId, $player->playerId, $request->request->has(self::MYSELF) ? null : new ClubLoanSeen($puzzle->puzzleId, $drawnWith))));
+                $form->addError(new FormError($this->refusedBecause($notPossible, $organizationId, $collection->id->toString(), $puzzle->puzzleId, $player->playerId, $librarianId, $request->request->has(self::MYSELF) ? null : new ClubLoanSeen($puzzle->puzzleId, $drawnWith))));
             }
         }
 
@@ -169,21 +173,21 @@ final class OrganizationCollectionLendController extends AbstractController
             'collection_id' => $collection->id->toString(),
             'organization_name' => $organization->name,
             'player_id' => $player->playerId,
-            'holder' => $this->getOrganizationCollectionLoans->whoHas($organizationId, $collection->id->toString(), $puzzle->puzzleId),
+            'holder' => $this->getOrganizationCollectionLoans->whoHas($organizationId, $collection->id->toString(), $puzzle->puzzleId, $librarianId),
             // "Borrow it myself" picked nobody
             'picked' => $request->request->has(self::MYSELF) ? null : $form->get('borrowerCode')->getViewData(),
-            'borrowers' => $this->getOrganizationBorrowers->before($organizationId, $player->playerId),
+            'borrowers' => $this->getOrganizationBorrowers->before($organizationId, $player->playerId, $librarianId !== null ? $collection->id->toString() : null),
             'favorite_players' => $this->getFavoritePlayers->forPlayerId($player->playerId),
         ]);
     }
 
-    private function refusedBecause(OrganizationCollectionNotPossible $refusal, string $organizationId, string $collectionId, string $puzzleId, string $playerId, null|ClubLoanSeen $seen): string
+    private function refusedBecause(OrganizationCollectionNotPossible $refusal, string $organizationId, string $collectionId, string $puzzleId, string $playerId, null|string $librarianId, null|ClubLoanSeen $seen): string
     {
         if ($refusal->reason !== OrganizationCollectionNotPossible::lentOutAlready()->reason) {
             return $this->translator->trans('organization_collection.refused.' . $refusal->reason);
         }
 
-        $holder = $this->getOrganizationCollectionLoans->whoHas($organizationId, $collectionId, $puzzleId);
+        $holder = $this->getOrganizationCollectionLoans->whoHas($organizationId, $collectionId, $puzzleId, $librarianId);
 
         // The window is drawn again with who has it now
         if ($seen !== null && $seen->state !== $holder?->state) {
@@ -191,9 +195,9 @@ final class OrganizationCollectionLendController extends AbstractController
         }
 
         return match (true) {
-            // Returned this very moment
-            $holder === null => $this->translator->trans('organization_collection.ask.lent_out'),
-            $holder->is($playerId) => $this->translator->trans('organization_collection.lend.you_have_it'),
+            $holder?->is($playerId) === true => $this->translator->trans('organization_collection.lend.you_have_it'),
+            // Private to the librarian who asks (O23), or returned this very moment
+            $holder?->name === null => $this->translator->trans('organization_collection.refused.lent_out'),
             default => $this->translator->trans('organization_collection.refused.lent_out_already', ['%name%' => $holder->name]),
         };
     }

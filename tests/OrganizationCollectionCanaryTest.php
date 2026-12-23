@@ -203,6 +203,51 @@ final class OrganizationCollectionCanaryTest extends WebTestCase
     }
 
     /**
+     * A librarian (O23) is not on the team: they see who added and who has a puzzle, but not who holds the collection - and
+     * nobody outside the team learns who the librarians are.
+     */
+    public function testALibrarianIsNamedToTheTeamAloneAndDoesNotLearnWhoHoldsIt(): void
+    {
+        $browser = self::createClient();
+        $this->attach(OrganizationFixture::ORGANIZATION_HARBOR_CLUB_DRAFT);
+        $this->database()->insert('collection_librarian', ['id' => Uuid::uuid7()->toString(), 'collection_id' => self::COLLECTION, 'player_id' => PlayerFixture::PLAYER_REGULAR, 'added_at' => TestClock::sqlParameter()]);
+
+        // Also of a draft organization: they work in it. Its page stays closed, so its name is no link
+        $this->signIn($browser, PlayerFixture::PLAYER_REGULAR);
+        $crawler = new Crawler($this->page($browser, self::COLLECTION_URL));
+        $page = $crawler->filter('main')->count() > 0 ? $crawler->filter('main')->html() : $crawler->html();
+        self::assertStringContainsString(self::SENTINEL, $page);
+        self::assertStringContainsString('collection-added-by', $page);
+        self::assertStringNotContainsString(self::HOLDER_NAME, $page);
+        self::assertStringNotContainsString(self::HOLDER, $page);
+        self::assertCount(0, $crawler->filter('a[data-testid="collection-organization"]'));
+        $library = (new Crawler($this->page($browser, '/en/puzzle-library/' . PlayerFixture::PLAYER_REGULAR)))->filter('[data-testid="library-looked-after"]');
+        self::assertStringContainsString(self::COLLECTION_NAME, $library->text());
+        $this->assertNoTeam($library->html(), '"Collections you look after"');
+
+        $this->attach(OrganizationFixture::ORGANIZATION_RIVERBEND);
+
+        foreach ([null, self::STRANGER] as $viewer) {
+            $this->signIn($browser, $viewer);
+
+            foreach ([self::COLLECTION_URL, self::ORGANIZATION_URL] as $url) {
+                $html = $this->page($browser, $url);
+                self::assertStringNotContainsString(PlayerFixture::PLAYER_REGULAR_NAME, $html);
+                self::assertStringNotContainsString('looked-after', $html);
+            }
+
+            $browser->request('GET', self::COLLECTION_URL . '/organization');
+            self::assertFalse($browser->getResponse()->isSuccessful());
+        }
+
+        // Somebody else's library never says what they look after
+        self::assertStringNotContainsString('library-looked-after', $this->page($browser, '/en/puzzle-library/' . PlayerFixture::PLAYER_REGULAR));
+
+        $this->signIn($browser, self::TEAM);
+        self::assertStringContainsString(PlayerFixture::PLAYER_REGULAR_NAME, $this->page($browser, self::COLLECTION_URL . '/organization'));
+    }
+
+    /**
      * Asking the club (O14): the asker reads the organization's name on the request and in the notification of its
      * answer - never who on the team answered. The team sees the request on its own page.
      */

@@ -17,6 +17,10 @@ use SpeedPuzzling\Web\Query\GetOrganizations;
 use SpeedPuzzling\Web\Repository\CollectionRepository;
 use SpeedPuzzling\Web\Services\CollectionAccess;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Entity\CollectionLibrarian;
+use SpeedPuzzling\Web\FormData\ShareCollectionFormData;
+use SpeedPuzzling\Web\FormType\ShareCollectionFormType;
+use SpeedPuzzling\Web\Query\GetCollectionLibrarians;
 use SpeedPuzzling\Web\Value\CollectionType;
 use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -29,8 +33,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * "Belongs to an organization" (docs/features/collections/organization-collections.md, decision 6): the holder attaches
- * their collection to an organization whose team they are on; the team detaches it or hands it over to another team
- * member. Free (O11). The page asks first and says what moves; the handlers check everything again.
+ * their collection to an organization whose team they are on; the team chooses its librarians (O23), detaches it or hands
+ * it over to another team member. Free (O11). The page asks first and says what moves; the handlers check everything again.
  */
 final class OrganizationCollectionController extends AbstractController
 {
@@ -42,6 +46,7 @@ final class OrganizationCollectionController extends AbstractController
         readonly private CollectionAccess $collectionAccess,
         readonly private GetOrganizations $getOrganizations,
         readonly private GetOrganizationCollectionLoans $getOrganizationCollectionLoans,
+        readonly private GetCollectionLibrarians $getCollectionLibrarians,
         readonly private MessageBusInterface $messageBus,
         readonly private TranslatorInterface $translator,
     ) {
@@ -114,6 +119,9 @@ final class OrganizationCollectionController extends AbstractController
             'is_holder' => $isHolder,
             'holder_name' => PlayerDisplayName::of($collection->player->name, $collection->player->code),
             'team' => $this->teamChoices($organization, $holderId),
+            'librarians' => $this->getCollectionLibrarians->ofCollection($collectionId),
+            'librarians_limit' => CollectionLibrarian::MAX_PER_COLLECTION,
+            'librarians_form' => $this->createForm(ShareCollectionFormType::class, new ShareCollectionFormData()),
             'loans_going_back' => count($this->getOrganizationCollectionLoans->movingOnDetach($collectionId, $organizationId, $holderId)),
             'loans_blocking' => $this->getOrganizationCollectionLoans->blockingDetach($collectionId, $organizationId, $holderId),
         ]);

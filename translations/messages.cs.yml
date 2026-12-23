@@ -5064,6 +5064,7 @@ puzzle_intelligence:
         title: "Jak počítáme obtížnost puzzle a MSP Rating"
         subtitle: "Úplná transparentnost našich algoritmů pro statistiky puzzle"
         show_formula: "Zobrazit přesný vzorec"
+        hide_formula: "Skrýt přesný vzorec"
         overview_difficulty_desc: "Jak těžké je každé puzzle? Porovnáváme váš čas s vaším osobním průměrem, abychom to zjistili."
         overview_skill_desc: "Jak jste zruční? Hodnotíme vás oproti ostatním hráčům na každém puzzle, váženo obtížností a aktuálností."
         overview_elo_desc: "Portfoliové soutěžní hodnocení. Vaše nejlepší výsledky za posledních 24 měsíců, váženo obtížností s časovým úbytkem."

@@ -58,8 +58,7 @@ Instead of `@import 'bootstrap/scss/bootstrap'`, we import individual Bootstrap 
 - `carousel` (~7.5KB)
 - `popover` (~6.3KB)
 - `tooltip` (~5.3KB)
-
-Keep `accordion` (used on FAQ page).
+- `accordion` - what opens on a tap is our own fold (`_fold.scss`)
 
 ### JS (`app.js`)
 Instead of `import 'bootstrap'`, we import only used JS components:

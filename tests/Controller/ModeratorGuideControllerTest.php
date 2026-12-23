@@ -9,14 +9,18 @@ use SpeedPuzzling\Web\Message\GrantModeratorRole;
 use SpeedPuzzling\Web\Message\InviteModerator;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\FoldAssertions;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Messenger\MessageBusInterface;
 
 final class ModeratorGuideControllerTest extends WebTestCase
 {
+    use FoldAssertions;
+
     public function testGuestIsSentToSignIn(): void
     {
         $browser = self::createClient();
@@ -94,10 +98,24 @@ final class ModeratorGuideControllerTest extends WebTestCase
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
 
-        $browser->request('GET', '/en/moderator-guide');
+        $crawler = $browser->request('GET', '/en/moderator-guide');
 
         self::assertResponseIsSuccessful();
         self::assertSelectorNotExists('#accept');
+
+        // "Find your situation" leads to a fold each, with the same words, and every fold can be found there
+        $words = static fn (Crawler $crawler): string => trim($crawler->text());
+        $links = $crawler->filter('#situations li a');
+        $found = array_combine($links->each(static fn (Crawler $link): string => substr((string) $link->attr('href'), 1)), $links->each($words));
+
+        $folds = $crawler->filter('.moderator-guide details');
+        $ids = $folds->each(static fn (Crawler $fold): string => (string) $fold->attr('id'));
+        self::assertFolds($ids, $folds);
+        self::assertContains('s-not-sure', $ids);
+        $shown = array_combine($ids, $folds->filter('summary')->each($words));
+        ksort($found);
+        ksort($shown);
+        self::assertSame($found, $shown);
     }
 
     private function invitedPlayer(): KernelBrowser

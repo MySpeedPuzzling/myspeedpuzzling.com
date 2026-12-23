@@ -12,7 +12,7 @@
     Bump ModeratorGuide::VERSION when what we ask of moderators changes (not for wording).
 
     Built around situations: every "If you see X" is one entry of `situations` (title + the words it is found by) and
-    one <details id="…"> in its section. Button names are written exactly as the review pages show them - when a label
+    one fold with its id in its section. Button names are written exactly as the review pages show them - when a label
     changes there, change it here too.
 #}
 
@@ -62,13 +62,6 @@
     's-step-back': {title: 'You want a break, or to stop', where: 'Anywhere', keywords: 'pause quit leave time'},
 } %}
 
-{# Opens one situation; its body follows and ends with </div></details>. #}
-{% macro situation_start(situations, id) %}
-    <details id="{{ id }}" class="mg-situation">
-        <summary>{{ situations[id].title }}</summary>
-        <div class="mg-situation-body">
-{% endmacro %}
-
 {% block content %}
     <div class="guide-hero">
         <div class="container">
@@ -91,7 +84,7 @@
         </div>
     </div>
 
-    <div class="container moderator-guide pt-4 pb-5">
+    <div class="container moderator-guide pt-4 pb-5" data-controller="fold">
         <div class="mg-layout">
             <aside class="mg-toc" aria-label="Contents">
                 <a href="#situations"><i class="bi bi-search" aria-hidden="true"></i>Find your situation</a>
@@ -135,7 +128,7 @@
                             <ul class="mg-finder-list list-unstyled">
                                 {% for id, item in situations|filter(item => item.where == group) %}
                                     <li data-moderator-guide-finder-target="item" data-keywords="{{ item.keywords }} {{ item.where }}">
-                                        <a href="#{{ id }}" data-action="moderator-guide-finder#open">{{ item.title }}</a>
+                                        <a href="#{{ id }}">{{ item.title }}</a>
                                     </li>
                                 {% endfor %}
                             </ul>
@@ -221,47 +214,67 @@
                     </dl>
                     <p>Working through one brand? Pick it under <em>Brand</em> above the list - after each decision you come back to the same brand. Merge requests and new puzzles have the same filter.</p>
                     <p class="fs-sm text-muted">Tabs: Pending, Approved, Rejected, Already done (requests that closed by themselves - for example the puzzle already had the value). Add a <em>Note for the history</em> whenever your reason is not obvious.</p>
-                    <div class="mg-situations">
-                        {{ _self.situation_start(situations, 's-another-code') }}
-                            <p>Fine - one puzzle may have several EANs and brand codes, one per edition or region. <em>+ another</em> adds a row.</p>
-                            <p class="mg-do"><span class="mg-do-label">Do</span><span class="mg-btn is-approve">Approve and save</span> Never reduce a list to one code.</p>
-                        </div></details>
-                        {{ _self.situation_start(situations, 's-piece-count') }}
-                            <p>Look at the box picture. Many boxes say “1000” for 1008 pieces and the other way round - the number printed on the box wins.</p>
-                            <p class="mg-do"><span class="mg-do-label">Do</span>Box agrees → <span class="mg-btn is-approve">Approve and save</span>. Box disagrees → <span class="mg-btn is-reject">Reject</span> “Thank you! The box says 1000 pieces, so we kept it.”</p>
-                        </div></details>
-                        {{ _self.situation_start(situations, 's-bad-picture') }}
-                            <p>Best is a clear digital image of the artwork, then a sharp photo of the box, then a photo of the solved puzzle. A new picture goes in only when it is better than the current one.</p>
-                            <p class="mg-do"><span class="mg-do-label">Do</span>Worse or another puzzle → Image on <em>Keep current</em> and approve the rest, or <span class="mg-btn is-reject">Reject</span> if the picture was all it proposed.</p>
-                        </div></details>
-                        {{ _self.situation_start(situations, 's-translated-name') }}
-                            <p>“Kočky” for “Cats” is the same puzzle in another language. Don't replace the main title.</p>
-                            <p class="mg-do"><span class="mg-do-label">Do</span>Add it under <em>Other names</em> with its language. The puzzle is then found under both.</p>
-                        </div></details>
-                        {{ _self.situation_start(situations, 's-partly-right') }}
-                            <p>Take the good part. Press <em>Keep current</em> on each field that is wrong, fix a typo yourself if needed.</p>
-                            <p class="mg-do"><span class="mg-do-label">Do</span><span class="mg-btn is-approve">Approve and save</span> - it shows as “Approved in part”.</p>
-                        </div></details>
-                        {{ _self.situation_start(situations, 's-changed-since') }}
-                            <p>Somebody changed this field after the player made the proposal. Approving the proposed value would overwrite the newer one.</p>
-                            <p class="mg-do"><span class="mg-do-label">Do</span>Compare both with the box. Keep current where the newer value is right.</p>
-                        </div></details>
-                        {{ _self.situation_start(situations, 's-several-waiting') }}
-                            <p>Several requests may wait for one puzzle - one per field. Each one changes only its own fields. On the player's side a field that is already proposed shows <em>“Waiting for review”</em> and cannot be proposed again (names never lock; a waiting merge request locks everything).</p>
-                            <p class="mg-do"><span class="mg-do-label">Do</span>Decide them one by one - “Also waiting for this puzzle” links to the others.</p>
-                        </div></details>
-                        {{ _self.situation_start(situations, 's-no-barcode') }}
-                            <p>Some boxes (often competition prints) carry no barcode at all. A player can tick <em>“The box has no barcode (EAN)”</em>, and the review shows the card <em>“No barcode on the box”</em>. Once confirmed, the puzzle leaves the “EAN missing” list. Any EAN added later clears it again.</p>
-                            <p class="mg-do"><span class="mg-do-label">Do</span>Approve only when the box pictures show no barcode anywhere. Not sure → <span class="mg-btn is-unsure">Not sure</span>.</p>
-                        </div></details>
-                        {{ _self.situation_start(situations, 's-artists-proposed') }}
-                            <p>Up to five artists, in order. A name nobody has yet becomes a new artist only when you approve.</p>
-                            <p class="mg-do"><span class="mg-do-label">Do</span>Check the spelling against the box or the artist's own website, and pick an existing artist when one fits rather than creating a near-duplicate.</p>
-                        </div></details>
-                        {{ _self.situation_start(situations, 's-pipeline') }}
-                            <p>Some requests come from our picture analysis or from our own tools, not from a player. They show a confidence (%) and tags, and you can filter by <em>Filed by</em> and <em>Tag</em>.</p>
-                            <p class="mg-do"><span class="mg-do-label">Do</span>Treat them like any other request - a machine can be confidently wrong.</p>
-                        </div></details>
+                    <div class="fold-list mb-4">
+                        {% embed '_fold.html.twig' with {fold: {title: situations['s-another-code'].title, id: 's-another-code'}} %}
+                            {% block body %}
+                                <p>Fine - one puzzle may have several EANs and brand codes, one per edition or region. <em>+ another</em> adds a row.</p>
+                                <p class="mg-do"><span class="mg-do-label">Do</span><span class="mg-btn is-approve">Approve and save</span> Never reduce a list to one code.</p>
+                            {% endblock %}
+                        {% endembed %}
+                        {% embed '_fold.html.twig' with {fold: {title: situations['s-piece-count'].title, id: 's-piece-count'}} %}
+                            {% block body %}
+                                <p>Look at the box picture. Many boxes say “1000” for 1008 pieces and the other way round - the number printed on the box wins.</p>
+                                <p class="mg-do"><span class="mg-do-label">Do</span>Box agrees → <span class="mg-btn is-approve">Approve and save</span>. Box disagrees → <span class="mg-btn is-reject">Reject</span> “Thank you! The box says 1000 pieces, so we kept it.”</p>
+                            {% endblock %}
+                        {% endembed %}
+                        {% embed '_fold.html.twig' with {fold: {title: situations['s-bad-picture'].title, id: 's-bad-picture'}} %}
+                            {% block body %}
+                                <p>Best is a clear digital image of the artwork, then a sharp photo of the box, then a photo of the solved puzzle. A new picture goes in only when it is better than the current one.</p>
+                                <p class="mg-do"><span class="mg-do-label">Do</span>Worse or another puzzle → Image on <em>Keep current</em> and approve the rest, or <span class="mg-btn is-reject">Reject</span> if the picture was all it proposed.</p>
+                            {% endblock %}
+                        {% endembed %}
+                        {% embed '_fold.html.twig' with {fold: {title: situations['s-translated-name'].title, id: 's-translated-name'}} %}
+                            {% block body %}
+                                <p>“Kočky” for “Cats” is the same puzzle in another language. Don't replace the main title.</p>
+                                <p class="mg-do"><span class="mg-do-label">Do</span>Add it under <em>Other names</em> with its language. The puzzle is then found under both.</p>
+                            {% endblock %}
+                        {% endembed %}
+                        {% embed '_fold.html.twig' with {fold: {title: situations['s-partly-right'].title, id: 's-partly-right'}} %}
+                            {% block body %}
+                                <p>Take the good part. Press <em>Keep current</em> on each field that is wrong, fix a typo yourself if needed.</p>
+                                <p class="mg-do"><span class="mg-do-label">Do</span><span class="mg-btn is-approve">Approve and save</span> - it shows as “Approved in part”.</p>
+                            {% endblock %}
+                        {% endembed %}
+                        {% embed '_fold.html.twig' with {fold: {title: situations['s-changed-since'].title, id: 's-changed-since'}} %}
+                            {% block body %}
+                                <p>Somebody changed this field after the player made the proposal. Approving the proposed value would overwrite the newer one.</p>
+                                <p class="mg-do"><span class="mg-do-label">Do</span>Compare both with the box. Keep current where the newer value is right.</p>
+                            {% endblock %}
+                        {% endembed %}
+                        {% embed '_fold.html.twig' with {fold: {title: situations['s-several-waiting'].title, id: 's-several-waiting'}} %}
+                            {% block body %}
+                                <p>Several requests may wait for one puzzle - one per field. Each one changes only its own fields. On the player's side a field that is already proposed shows <em>“Waiting for review”</em> and cannot be proposed again (names never lock; a waiting merge request locks everything).</p>
+                                <p class="mg-do"><span class="mg-do-label">Do</span>Decide them one by one - “Also waiting for this puzzle” links to the others.</p>
+                            {% endblock %}
+                        {% endembed %}
+                        {% embed '_fold.html.twig' with {fold: {title: situations['s-no-barcode'].title, id: 's-no-barcode'}} %}
+                            {% block body %}
+                                <p>Some boxes (often competition prints) carry no barcode at all. A player can tick <em>“The box has no barcode (EAN)”</em>, and the review shows the card <em>“No barcode on the box”</em>. Once confirmed, the puzzle leaves the “EAN missing” list. Any EAN added later clears it again.</p>
+                                <p class="mg-do"><span class="mg-do-label">Do</span>Approve only when the box pictures show no barcode anywhere. Not sure → <span class="mg-btn is-unsure">Not sure</span>.</p>
+                            {% endblock %}
+                        {% endembed %}
+                        {% embed '_fold.html.twig' with {fold: {title: situations['s-artists-proposed'].title, id: 's-artists-proposed'}} %}
+                            {% block body %}
+                                <p>Up to five artists, in order. A name nobody has yet becomes a new artist only when you approve.</p>
+                                <p class="mg-do"><span class="mg-do-label">Do</span>Check the spelling against the box or the artist's own website, and pick an existing artist when one fits rather than creating a near-duplicate.</p>
+                            {% endblock %}
+                        {% endembed %}
+                        {% embed '_fold.html.twig' with {fold: {title: situations['s-pipeline'].title, id: 's-pipeline'}} %}
+                            {% block body %}
+                                <p>Some requests come from our picture analysis or from our own tools, not from a player. They show a confidence (%) and tags, and you can filter by <em>Filed by</em> and <em>Tag</em>.</p>
+                                <p class="mg-do"><span class="mg-do-label">Do</span>Treat them like any other request - a machine can be confidently wrong.</p>
+                            {% endblock %}
+                        {% endembed %}
                     </div>
                 </section>
 
@@ -299,34 +312,46 @@
                         <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
                         <div><p>A puzzle listed twice for a week is a small problem. Two different puzzles merged into one is a big one. When unsure, don't merge.</p></div>
                     </div>
-                    <div class="mg-situations">
-                        {{ _self.situation_start(situations, 's-same-puzzle') }}
-                            <ul>
-                                <li><strong>Same:</strong> the same box of the same brand - one entry with an EAN and one without; a typo in the name; added twice on the same day.</li>
-                                <li><strong>Not the same:</strong> another piece count (500 and 1000 of one picture are two puzzles), another brand with the same title, another artwork, a mini edition, a reissue with a different picture.</li>
-                            </ul>
-                            <p class="mg-do"><span class="mg-do-label">Do</span>Same → <span class="mg-btn is-approve">Approve and merge</span>. Not the same → <span class="mg-btn is-reject">Reject</span>. Can't tell → <span class="mg-btn is-unsure">Not sure</span>.</p>
-                        </div></details>
-                        {{ _self.situation_start(situations, 's-which-keeps') }}
-                            <p>By default the one with the most solving times is preselected - usually the right choice, because its address is the one people have linked and shared.</p>
-                            <p class="mg-do"><span class="mg-do-label">Do</span>Keep the default unless the other entry is clearly the better record; you can still pick the best name, brand and picture from any of them.</p>
-                        </div></details>
-                        {{ _self.situation_start(situations, 's-different-pieces') }}
-                            <p>Almost always two different puzzles. Sometimes one entry simply has the wrong count.</p>
-                            <p class="mg-do"><span class="mg-do-label">Do</span>Check the box photos. Clearly the same box → merge and pick the right count. Otherwise <span class="mg-btn is-reject">Reject</span>.</p>
-                        </div></details>
-                        {{ _self.situation_start(situations, 's-double-results') }}
-                            <p>The review lists players who have times on more than one of the entries: <em>Saved twice for sure</em>, <em>Most likely saved twice</em>, <em>Different times - they stay as separate solves</em>.</p>
-                            <p class="mg-do"><span class="mg-do-label">Do</span>Nothing extra - it helps you see the entries really are one puzzle. Times saved twice are sorted out with the players afterwards by our duplicate check.</p>
-                        </div></details>
-                        {{ _self.situation_start(situations, 's-multipack') }}
-                            <p>Probably <strong>one box with several puzzles</strong>: a 2×500 set, an advent calendar, or a Wasgij box with the box-image puzzle and the Wasgij puzzle inside. Each puzzle is solved on its own, so each keeps its own entry - even with the same name, EAN and brand code.</p>
-                            <p class="mg-do"><span class="mg-do-label">Do</span>Press <span class="mg-btn">Same box, different puzzles</span>, check the box and answer <span class="mg-btn">One box, different puzzles</span> - the merge request closes by itself. For a Wasgij pair, name them “… - box image” and “… - non box image” so they are told apart.</p>
-                        </div></details>
-                        {{ _self.situation_start(situations, 's-nothing-left') }}
-                            <p>The puzzles were merged or deleted since the report.</p>
-                            <p class="mg-do"><span class="mg-do-label">Do</span><span class="mg-btn is-reject">Reject</span> now, or leave it - it closes by itself with the next daily check.</p>
-                        </div></details>
+                    <div class="fold-list mb-4">
+                        {% embed '_fold.html.twig' with {fold: {title: situations['s-same-puzzle'].title, id: 's-same-puzzle'}} %}
+                            {% block body %}
+                                <ul>
+                                    <li><strong>Same:</strong> the same box of the same brand - one entry with an EAN and one without; a typo in the name; added twice on the same day.</li>
+                                    <li><strong>Not the same:</strong> another piece count (500 and 1000 of one picture are two puzzles), another brand with the same title, another artwork, a mini edition, a reissue with a different picture.</li>
+                                </ul>
+                                <p class="mg-do"><span class="mg-do-label">Do</span>Same → <span class="mg-btn is-approve">Approve and merge</span>. Not the same → <span class="mg-btn is-reject">Reject</span>. Can't tell → <span class="mg-btn is-unsure">Not sure</span>.</p>
+                            {% endblock %}
+                        {% endembed %}
+                        {% embed '_fold.html.twig' with {fold: {title: situations['s-which-keeps'].title, id: 's-which-keeps'}} %}
+                            {% block body %}
+                                <p>By default the one with the most solving times is preselected - usually the right choice, because its address is the one people have linked and shared.</p>
+                                <p class="mg-do"><span class="mg-do-label">Do</span>Keep the default unless the other entry is clearly the better record; you can still pick the best name, brand and picture from any of them.</p>
+                            {% endblock %}
+                        {% endembed %}
+                        {% embed '_fold.html.twig' with {fold: {title: situations['s-different-pieces'].title, id: 's-different-pieces'}} %}
+                            {% block body %}
+                                <p>Almost always two different puzzles. Sometimes one entry simply has the wrong count.</p>
+                                <p class="mg-do"><span class="mg-do-label">Do</span>Check the box photos. Clearly the same box → merge and pick the right count. Otherwise <span class="mg-btn is-reject">Reject</span>.</p>
+                            {% endblock %}
+                        {% endembed %}
+                        {% embed '_fold.html.twig' with {fold: {title: situations['s-double-results'].title, id: 's-double-results'}} %}
+                            {% block body %}
+                                <p>The review lists players who have times on more than one of the entries: <em>Saved twice for sure</em>, <em>Most likely saved twice</em>, <em>Different times - they stay as separate solves</em>.</p>
+                                <p class="mg-do"><span class="mg-do-label">Do</span>Nothing extra - it helps you see the entries really are one puzzle. Times saved twice are sorted out with the players afterwards by our duplicate check.</p>
+                            {% endblock %}
+                        {% endembed %}
+                        {% embed '_fold.html.twig' with {fold: {title: situations['s-multipack'].title, id: 's-multipack'}} %}
+                            {% block body %}
+                                <p>Probably <strong>one box with several puzzles</strong>: a 2×500 set, an advent calendar, or a Wasgij box with the box-image puzzle and the Wasgij puzzle inside. Each puzzle is solved on its own, so each keeps its own entry - even with the same name, EAN and brand code.</p>
+                                <p class="mg-do"><span class="mg-do-label">Do</span>Press <span class="mg-btn">Same box, different puzzles</span>, check the box and answer <span class="mg-btn">One box, different puzzles</span> - the merge request closes by itself. For a Wasgij pair, name them “… - box image” and “… - non box image” so they are told apart.</p>
+                            {% endblock %}
+                        {% endembed %}
+                        {% embed '_fold.html.twig' with {fold: {title: situations['s-nothing-left'].title, id: 's-nothing-left'}} %}
+                            {% block body %}
+                                <p>The puzzles were merged or deleted since the report.</p>
+                                <p class="mg-do"><span class="mg-do-label">Do</span><span class="mg-btn is-reject">Reject</span> now, or leave it - it closes by itself with the next daily check.</p>
+                            {% endblock %}
+                        {% endembed %}
                     </div>
                 </section>
 
@@ -365,25 +390,35 @@
                         <dt><span class="mg-btn is-unsure">Not sure</span></dt>
                         <dd>Passes it to the team.</dd>
                     </dl>
-                    <div class="mg-situations">
-                        {{ _self.situation_start(situations, 's-new-duplicate') }}
-                            <p>Pick the language the new puzzle's name is in (it is kept as another name), then merge.</p>
-                            <p class="mg-do"><span class="mg-do-label">Do</span><span class="mg-btn is-primary">It's the same puzzle - merge</span> → <span class="mg-btn is-approve">Approve and merge</span>. The player's time moves over.</p>
-                        </div></details>
-                        {{ _self.situation_start(situations, 's-not-listed') }}
-                            <p>Search the catalogue yourself (brand + pieces, or the EAN).</p>
-                            <p class="mg-do"><span class="mg-do-label">Do</span>Paste the puzzle's address or ID under <em>“The same as a puzzle not listed here?”</em> → <span class="mg-btn is-primary">Merge</span>.</p>
-                        </div></details>
-                        {{ _self.situation_start(situations, 's-brand-duplicate') }}
-                            <p>Players often type an existing brand differently (“Lluneta Puzzles” was created seven times). <em>Looks like: …</em> suggests the brand it probably is.</p>
-                            <p class="mg-do"><span class="mg-do-label">Do</span><em>It is an existing brand - merge … into the brand below</em>. All its puzzles move and the duplicate brand is deleted.</p>
-                        </div></details>
-                        {{ _self.situation_start(situations, 's-brand-wrong') }}
-                            <p class="mg-do"><span class="mg-do-label">Do</span><em>Only this puzzle belongs to another brand - move it to the brand below</em>.</p>
-                        </div></details>
-                        {{ _self.situation_start(situations, 's-brand-real') }}
-                            <p class="mg-do"><span class="mg-do-label">Do</span><em>It is a real new brand - approve …</em> - after checking the spelling the brand itself uses (its website or logo).</p>
-                        </div></details>
+                    <div class="fold-list mb-4">
+                        {% embed '_fold.html.twig' with {fold: {title: situations['s-new-duplicate'].title, id: 's-new-duplicate'}} %}
+                            {% block body %}
+                                <p>Pick the language the new puzzle's name is in (it is kept as another name), then merge.</p>
+                                <p class="mg-do"><span class="mg-do-label">Do</span><span class="mg-btn is-primary">It's the same puzzle - merge</span> → <span class="mg-btn is-approve">Approve and merge</span>. The player's time moves over.</p>
+                            {% endblock %}
+                        {% endembed %}
+                        {% embed '_fold.html.twig' with {fold: {title: situations['s-not-listed'].title, id: 's-not-listed'}} %}
+                            {% block body %}
+                                <p>Search the catalogue yourself (brand + pieces, or the EAN).</p>
+                                <p class="mg-do"><span class="mg-do-label">Do</span>Paste the puzzle's address or ID under <em>“The same as a puzzle not listed here?”</em> → <span class="mg-btn is-primary">Merge</span>.</p>
+                            {% endblock %}
+                        {% endembed %}
+                        {% embed '_fold.html.twig' with {fold: {title: situations['s-brand-duplicate'].title, id: 's-brand-duplicate'}} %}
+                            {% block body %}
+                                <p>Players often type an existing brand differently (“Lluneta Puzzles” was created seven times). <em>Looks like: …</em> suggests the brand it probably is.</p>
+                                <p class="mg-do"><span class="mg-do-label">Do</span><em>It is an existing brand - merge … into the brand below</em>. All its puzzles move and the duplicate brand is deleted.</p>
+                            {% endblock %}
+                        {% endembed %}
+                        {% embed '_fold.html.twig' with {fold: {title: situations['s-brand-wrong'].title, id: 's-brand-wrong'}} %}
+                            {% block body %}
+                                <p class="mg-do"><span class="mg-do-label">Do</span><em>Only this puzzle belongs to another brand - move it to the brand below</em>.</p>
+                            {% endblock %}
+                        {% endembed %}
+                        {% embed '_fold.html.twig' with {fold: {title: situations['s-brand-real'].title, id: 's-brand-real'}} %}
+                            {% block body %}
+                                <p class="mg-do"><span class="mg-do-label">Do</span><em>It is a real new brand - approve …</em> - after checking the spelling the brand itself uses (its website or logo).</p>
+                            {% endblock %}
+                        {% endembed %}
                     </div>
                 </section>
 
@@ -392,18 +427,24 @@
                     <h2><span class="mg-section-icon">{{ own_icon('period', 'line', 'bi') }}</span>Edit a puzzle, history, restoring a picture</h2>
                     <div class="mg-where"><i class="bi bi-three-dots" aria-hidden="true"></i>Any puzzle page → ⋯ → Moderation → Edit puzzle / History</div>
                     <p>The same form as in the reviews, without a proposal. Each puzzle also has a <strong>history</strong>: who changed, approved or merged what, and when, with before and after.</p>
-                    <div class="mg-situations">
-                        {{ _self.situation_start(situations, 's-own-mistake') }}
-                            <p>Clear mistake? Fix it right away with <em>Edit puzzle</em> → <span class="mg-btn is-primary">Save</span>.</p>
-                            <p class="mg-do"><span class="mg-do-label">Do</span>If the form says <em>“A proposal for this puzzle is waiting for review”</em>, approve that proposal instead - the player gets thanked and it counts for them.</p>
-                        </div></details>
-                        {{ _self.situation_start(situations, 's-restore-picture') }}
-                            <p class="mg-do"><span class="mg-do-label">Do</span>Open <em>History</em>, find the earlier picture, press <span class="mg-btn">Restore this picture</span>.</p>
-                        </div></details>
-                        {{ _self.situation_start(situations, 's-save-refused') }}
-                            <p>Somebody saved the puzzle while you had the form open. Nothing of yours was saved, and the form comes back with what you typed.</p>
-                            <p class="mg-do"><span class="mg-do-label">Do</span>Reload, look at what changed, then make your change again if it is still needed.</p>
-                        </div></details>
+                    <div class="fold-list mb-4">
+                        {% embed '_fold.html.twig' with {fold: {title: situations['s-own-mistake'].title, id: 's-own-mistake'}} %}
+                            {% block body %}
+                                <p>Clear mistake? Fix it right away with <em>Edit puzzle</em> → <span class="mg-btn is-primary">Save</span>.</p>
+                                <p class="mg-do"><span class="mg-do-label">Do</span>If the form says <em>“A proposal for this puzzle is waiting for review”</em>, approve that proposal instead - the player gets thanked and it counts for them.</p>
+                            {% endblock %}
+                        {% endembed %}
+                        {% embed '_fold.html.twig' with {fold: {title: situations['s-restore-picture'].title, id: 's-restore-picture'}} %}
+                            {% block body %}
+                                <p class="mg-do"><span class="mg-do-label">Do</span>Open <em>History</em>, find the earlier picture, press <span class="mg-btn">Restore this picture</span>.</p>
+                            {% endblock %}
+                        {% endembed %}
+                        {% embed '_fold.html.twig' with {fold: {title: situations['s-save-refused'].title, id: 's-save-refused'}} %}
+                            {% block body %}
+                                <p>Somebody saved the puzzle while you had the form open. Nothing of yours was saved, and the form comes back with what you typed.</p>
+                                <p class="mg-do"><span class="mg-do-label">Do</span>Reload, look at what changed, then make your change again if it is still needed.</p>
+                            {% endblock %}
+                        {% endembed %}
                     </div>
                 </section>
 
@@ -412,24 +453,34 @@
                     <h2><span class="mg-section-icon">{{ own_icon('artist', 'line', 'bi') }}</span>Artists</h2>
                     <div class="mg-where"><i class="ci-key" aria-hidden="true"></i>Key menu → <a href="{{ path('admin_artists') }}">Artists</a></div>
                     <p>Each puzzle can name up to five artists, and each artist has a public page. New artist names are public right away, so this page keeps them tidy. Players change a puzzle's artists through “Suggest a change” - those you review as <a href="#s-artists-proposed">change requests</a>.</p>
-                    <div class="mg-situations">
-                        {{ _self.situation_start(situations, 's-artist-typo') }}
-                            <p class="mg-do"><span class="mg-do-label">Do</span>Open the artist → <span class="mg-btn">Rename</span>. The old address redirects to the new one. A name another artist already has is refused - merge instead.</p>
-                        </div></details>
-                        {{ _self.situation_start(situations, 's-artist-twice') }}
-                            <p class="mg-do"><span class="mg-do-label">Do</span>Open the one to remove → under <em>Merge into another artist</em> pick the right one → <span class="mg-btn is-reject">Merge</span>. Its puzzles move over and its name stays findable as an other name of the right one - untick <em>Keep … as other names</em> when it was only a typo. <strong>This cannot be undone</strong> - be sure it is the same person.</p>
-                        </div></details>
-                        {{ _self.situation_start(situations, 's-artist-other-name') }}
-                            <p>The same person appears under another name: a pen name, a longer or shorter form, another spelling (“Tom Shifter Wood” for Tom Wood, “Eva Nikolskaia” for Eva Nikolskaya).</p>
-                            <p class="mg-do"><span class="mg-do-label">Do</span>Open the artist → <em>Other names</em> → <span class="mg-btn">+ Add name</span> → <span class="mg-btn">Save other names</span>. Every search then finds the artist by it, and the artist's page shows it as “Also known as”. <span class="mg-btn">Make main</span> swaps it with the main name. Only names printed on a box or used publicly by the artist.</p>
-                        </div></details>
-                        {{ _self.situation_start(situations, 's-artist-not-artist') }}
-                            <p>A brand, a puzzle title or a typo got saved as an artist.</p>
-                            <p class="mg-do"><span class="mg-do-label">Do</span>Remove it from its puzzles (<em>Edit</em> next to each), then <span class="mg-btn is-reject">Delete</span> - only an artist no puzzle has can be deleted.</p>
-                        </div></details>
-                        {{ _self.situation_start(situations, 's-artist-page') }}
-                            <p class="mg-do"><span class="mg-do-label">Do</span>On the public artist page press <span class="mg-btn">Edit page</span> - photo, short bio, country, links. Use only what the artist publishes themselves.</p>
-                        </div></details>
+                    <div class="fold-list mb-4">
+                        {% embed '_fold.html.twig' with {fold: {title: situations['s-artist-typo'].title, id: 's-artist-typo'}} %}
+                            {% block body %}
+                                <p class="mg-do"><span class="mg-do-label">Do</span>Open the artist → <span class="mg-btn">Rename</span>. The old address redirects to the new one. A name another artist already has is refused - merge instead.</p>
+                            {% endblock %}
+                        {% endembed %}
+                        {% embed '_fold.html.twig' with {fold: {title: situations['s-artist-twice'].title, id: 's-artist-twice'}} %}
+                            {% block body %}
+                                <p class="mg-do"><span class="mg-do-label">Do</span>Open the one to remove → under <em>Merge into another artist</em> pick the right one → <span class="mg-btn is-reject">Merge</span>. Its puzzles move over and its name stays findable as an other name of the right one - untick <em>Keep … as other names</em> when it was only a typo. <strong>This cannot be undone</strong> - be sure it is the same person.</p>
+                            {% endblock %}
+                        {% endembed %}
+                        {% embed '_fold.html.twig' with {fold: {title: situations['s-artist-other-name'].title, id: 's-artist-other-name'}} %}
+                            {% block body %}
+                                <p>The same person appears under another name: a pen name, a longer or shorter form, another spelling (“Tom Shifter Wood” for Tom Wood, “Eva Nikolskaia” for Eva Nikolskaya).</p>
+                                <p class="mg-do"><span class="mg-do-label">Do</span>Open the artist → <em>Other names</em> → <span class="mg-btn">+ Add name</span> → <span class="mg-btn">Save other names</span>. Every search then finds the artist by it, and the artist's page shows it as “Also known as”. <span class="mg-btn">Make main</span> swaps it with the main name. Only names printed on a box or used publicly by the artist.</p>
+                            {% endblock %}
+                        {% endembed %}
+                        {% embed '_fold.html.twig' with {fold: {title: situations['s-artist-not-artist'].title, id: 's-artist-not-artist'}} %}
+                            {% block body %}
+                                <p>A brand, a puzzle title or a typo got saved as an artist.</p>
+                                <p class="mg-do"><span class="mg-do-label">Do</span>Remove it from its puzzles (<em>Edit</em> next to each), then <span class="mg-btn is-reject">Delete</span> - only an artist no puzzle has can be deleted.</p>
+                            {% endblock %}
+                        {% endembed %}
+                        {% embed '_fold.html.twig' with {fold: {title: situations['s-artist-page'].title, id: 's-artist-page'}} %}
+                            {% block body %}
+                                <p class="mg-do"><span class="mg-do-label">Do</span>On the public artist page press <span class="mg-btn">Edit page</span> - photo, short bio, country, links. Use only what the artist publishes themselves.</p>
+                            {% endblock %}
+                        {% endembed %}
                     </div>
                 </section>
 
@@ -438,11 +489,13 @@
                     <h2><span class="mg-section-icon">{{ own_icon('wrench', 'line', 'bi') }}</span>Puzzles needing improvement</h2>
                     <div class="mg-where"><i class="bi bi-link-45deg" aria-hidden="true"></i><a href="{{ path('puzzles_needing_improvement') }}">Puzzles needing improvement</a> (footer)</div>
                     <p>A public work list: puzzles without an EAN, and pictures that need improving. Filter by brand or by your own collection - the boxes on your shelf are the easiest to fix. As a moderator you also see the filter and badge <span class="badge bg-danger">Check the picture: may not show the puzzle</span>. Click a picture to see it big.</p>
-                    <div class="mg-situations">
-                        {{ _self.situation_start(situations, 's-wrong-picture') }}
-                            <p>The analysis thinks the picture may not show the puzzle's image. It is right for packaging photos (a tube, a tin, a bag, a closed cube box) and often wrong for a photographed artwork (food, flowers, pins).</p>
-                            <p class="mg-do"><span class="mg-do-label">Do</span>Open the picture and compare with the name, brand and pieces. Fine → <span class="mg-btn is-approve">Picture is fine</span>: it leaves the list until the picture changes (the puzzle's history names you). Really wrong → <span class="mg-btn is-primary">Edit puzzle</span> and upload a picture of the right box. Unsure → leave it.</p>
-                        </div></details>
+                    <div class="fold-list mb-4">
+                        {% embed '_fold.html.twig' with {fold: {title: situations['s-wrong-picture'].title, id: 's-wrong-picture'}} %}
+                            {% block body %}
+                                <p>The analysis thinks the picture may not show the puzzle's image. It is right for packaging photos (a tube, a tin, a bag, a closed cube box) and often wrong for a photographed artwork (food, flowers, pins).</p>
+                                <p class="mg-do"><span class="mg-do-label">Do</span>Open the picture and compare with the name, brand and pieces. Fine → <span class="mg-btn is-approve">Picture is fine</span>: it leaves the list until the picture changes (the puzzle's history names you). Really wrong → <span class="mg-btn is-primary">Edit puzzle</span> and upload a picture of the right box. Unsure → leave it.</p>
+                            {% endblock %}
+                        {% endembed %}
                     </div>
                 </section>
 
@@ -460,30 +513,42 @@
                         <dd>An admin takes a closer look.</dd>
                     </dl>
                     <p class="fs-sm text-muted">Tabs: Too fast, Too slow, Player replied, Needs verification, Verified fine, Decision log, Numbers.</p>
-                    <div class="mg-situations">
-                        {{ _self.situation_start(situations, 's-time-typo') }}
-                            <p class="mg-do"><span class="mg-do-label">Do</span><span class="mg-btn is-reject">Needs verification</span>, with the matching reason ticked. If a <em>Suggested time</em> is shown, mention it in the note: “Did you mean 1:05:00?”</p>
-                        </div></details>
-                        {{ _self.situation_start(situations, 's-time-real') }}
-                            <p>A fast puzzler on a puzzle they practised, a big improvement after a lot of solving - these happen.</p>
-                            <p class="mg-do"><span class="mg-do-label">Do</span>Plausible → <span class="mg-btn is-approve">Looks fine</span>. Can't tell → <span class="mg-btn is-unsure">Not sure</span>.</p>
-                        </div></details>
-                        {{ _self.situation_start(situations, 's-time-replied') }}
-                            <p>The player answered on the <em>Player replied</em> tab.</p>
-                            <p class="mg-do"><span class="mg-do-label">Do</span>Their answer explains it → <span class="mg-btn is-approve">Looks fine - unmark</span>. Still doesn't add up → <span class="mg-btn is-reject">Keep it marked</span> with a note they read (required). Be extra kind here.</p>
-                        </div></details>
-                        {{ _self.situation_start(situations, 's-time-import') }}
-                            <p>Under <em>Spreadsheet imports</em> one card groups the flagged times of one import. <em>Consistent</em> means the imported times match the pace of the times the player typed in by hand.</p>
-                            <p class="mg-do"><span class="mg-do-label">Do</span>A real history → <span class="mg-btn is-approve">Looks fine - all N</span>. Does not add up → <span class="mg-btn is-reject">Mark all N as needing verification</span> (the player is told once). Mixed → <em>Open them one by one</em>.</p>
-                        </div></details>
-                        {{ _self.situation_start(situations, 's-time-pieces') }}
-                            <p>Under <em>Puzzles first</em> a puzzle card groups its times. When everybody is fast, the piece count is usually wrong.</p>
-                            <p class="mg-do"><span class="mg-do-label">Do</span><em>The piece count is wrong</em> → <span class="mg-btn is-primary">Edit the puzzle</span>.</p>
-                        </div></details>
-                        {{ _self.situation_start(situations, 's-time-hard') }}
-                            <p>Some puzzles are slow for everybody (one colour, a gradient).</p>
-                            <p class="mg-do"><span class="mg-do-label">Do</span><em>It is a hard puzzle</em> → set from how many times the expected time it counts as too slow → <span class="mg-btn">Save the threshold</span>. Neither? <em>To the N times</em> and decide them one by one.</p>
-                        </div></details>
+                    <div class="fold-list mb-4">
+                        {% embed '_fold.html.twig' with {fold: {title: situations['s-time-typo'].title, id: 's-time-typo'}} %}
+                            {% block body %}
+                                <p class="mg-do"><span class="mg-do-label">Do</span><span class="mg-btn is-reject">Needs verification</span>, with the matching reason ticked. If a <em>Suggested time</em> is shown, mention it in the note: “Did you mean 1:05:00?”</p>
+                            {% endblock %}
+                        {% endembed %}
+                        {% embed '_fold.html.twig' with {fold: {title: situations['s-time-real'].title, id: 's-time-real'}} %}
+                            {% block body %}
+                                <p>A fast puzzler on a puzzle they practised, a big improvement after a lot of solving - these happen.</p>
+                                <p class="mg-do"><span class="mg-do-label">Do</span>Plausible → <span class="mg-btn is-approve">Looks fine</span>. Can't tell → <span class="mg-btn is-unsure">Not sure</span>.</p>
+                            {% endblock %}
+                        {% endembed %}
+                        {% embed '_fold.html.twig' with {fold: {title: situations['s-time-replied'].title, id: 's-time-replied'}} %}
+                            {% block body %}
+                                <p>The player answered on the <em>Player replied</em> tab.</p>
+                                <p class="mg-do"><span class="mg-do-label">Do</span>Their answer explains it → <span class="mg-btn is-approve">Looks fine - unmark</span>. Still doesn't add up → <span class="mg-btn is-reject">Keep it marked</span> with a note they read (required). Be extra kind here.</p>
+                            {% endblock %}
+                        {% endembed %}
+                        {% embed '_fold.html.twig' with {fold: {title: situations['s-time-import'].title, id: 's-time-import'}} %}
+                            {% block body %}
+                                <p>Under <em>Spreadsheet imports</em> one card groups the flagged times of one import. <em>Consistent</em> means the imported times match the pace of the times the player typed in by hand.</p>
+                                <p class="mg-do"><span class="mg-do-label">Do</span>A real history → <span class="mg-btn is-approve">Looks fine - all N</span>. Does not add up → <span class="mg-btn is-reject">Mark all N as needing verification</span> (the player is told once). Mixed → <em>Open them one by one</em>.</p>
+                            {% endblock %}
+                        {% endembed %}
+                        {% embed '_fold.html.twig' with {fold: {title: situations['s-time-pieces'].title, id: 's-time-pieces'}} %}
+                            {% block body %}
+                                <p>Under <em>Puzzles first</em> a puzzle card groups its times. When everybody is fast, the piece count is usually wrong.</p>
+                                <p class="mg-do"><span class="mg-do-label">Do</span><em>The piece count is wrong</em> → <span class="mg-btn is-primary">Edit the puzzle</span>.</p>
+                            {% endblock %}
+                        {% endembed %}
+                        {% embed '_fold.html.twig' with {fold: {title: situations['s-time-hard'].title, id: 's-time-hard'}} %}
+                            {% block body %}
+                                <p>Some puzzles are slow for everybody (one colour, a gradient).</p>
+                                <p class="mg-do"><span class="mg-do-label">Do</span><em>It is a hard puzzle</em> → set from how many times the expected time it counts as too slow → <span class="mg-btn">Save the threshold</span>. Neither? <em>To the N times</em> and decide them one by one.</p>
+                            {% endblock %}
+                        {% endembed %}
                     </div>
                 </section>
 
@@ -511,13 +576,17 @@
                             <p>Everything else - an edit, an approved correction, a replaced picture - can be fixed again from the puzzle's history.</p>
                         </div>
                     </div>
-                    <div class="mg-situations mt-3">
-                        {{ _self.situation_start(situations, 's-made-mistake') }}
-                            <p>It happens to all of us. Fix it from the history if you can; otherwise tell us right away - the sooner, the easier. Everything is recorded, so nothing is lost for good.</p>
-                        </div></details>
-                        {{ _self.situation_start(situations, 's-step-back') }}
-                            <p>Life happens. Less time, a break, or stopping altogether - just tell us, no explanation needed.</p>
-                        </div></details>
+                    <div class="fold-list mt-3 mb-4">
+                        {% embed '_fold.html.twig' with {fold: {title: situations['s-made-mistake'].title, id: 's-made-mistake'}} %}
+                            {% block body %}
+                                <p>It happens to all of us. Fix it from the history if you can; otherwise tell us right away - the sooner, the easier. Everything is recorded, so nothing is lost for good.</p>
+                            {% endblock %}
+                        {% endembed %}
+                        {% embed '_fold.html.twig' with {fold: {title: situations['s-step-back'].title, id: 's-step-back'}} %}
+                            {% block body %}
+                                <p>Life happens. Less time, a break, or stopping altogether - just tell us, no explanation needed.</p>
+                            {% endblock %}
+                        {% endembed %}
                     </div>
                 </section>
 
@@ -529,23 +598,33 @@
                         <li>The item stays in its queue, marked <span class="badge bg-dark">With the team</span> and moved to the end. From now on only an admin decides it. The player is told nothing - for them it is simply still waiting.</li>
                         <li><a href="{{ path('admin_escalations') }}">Passed to the team</a> (key menu) shows what is waiting and, under <em>Answered</em>, what the team decided. Reading those answers is the best way to learn the hard cases.</li>
                     </ol>
-                    <div class="mg-situations">
-                        {{ _self.situation_start(situations, 's-not-sure') }}
-                            <p class="mg-do"><span class="mg-do-label">Do</span><span class="mg-btn is-unsure">Not sure</span> → a short note → <span class="mg-btn">Pass to the team</span>. Passing something on is never a failure.</p>
-                        </div></details>
-                        {{ _self.situation_start(situations, 's-back-from-team') }}
-                            <p>We handed the item back with a hint, shown on the item.</p>
-                            <p class="mg-do"><span class="mg-do-label">Do</span>Read the note and decide it yourself - or press <span class="mg-btn is-unsure">Not sure</span> again.</p>
-                        </div></details>
-                        {{ _self.situation_start(situations, 's-own-proposal') }}
-                            <p class="mg-do"><span class="mg-do-label">Do</span>You may decide it - judge it as strictly as anybody else's. If you would rather have a second pair of eyes, leave it for another moderator.</p>
-                        </div></details>
-                        {{ _self.situation_start(situations, 's-someone-else') }}
-                            <p>Another moderator decided it a moment before you. Nothing to do - move on to the next one.</p>
-                        </div></details>
-                        {{ _self.situation_start(situations, 's-secret') }}
-                            <p>A competition keeps the puzzle hidden until its reveal. Until then it cannot be approved or merged, and only an admin can edit it. Leave it, and never mention it outside the review pages.</p>
-                        </div></details>
+                    <div class="fold-list mb-4">
+                        {% embed '_fold.html.twig' with {fold: {title: situations['s-not-sure'].title, id: 's-not-sure'}} %}
+                            {% block body %}
+                                <p class="mg-do"><span class="mg-do-label">Do</span><span class="mg-btn is-unsure">Not sure</span> → a short note → <span class="mg-btn">Pass to the team</span>. Passing something on is never a failure.</p>
+                            {% endblock %}
+                        {% endembed %}
+                        {% embed '_fold.html.twig' with {fold: {title: situations['s-back-from-team'].title, id: 's-back-from-team'}} %}
+                            {% block body %}
+                                <p>We handed the item back with a hint, shown on the item.</p>
+                                <p class="mg-do"><span class="mg-do-label">Do</span>Read the note and decide it yourself - or press <span class="mg-btn is-unsure">Not sure</span> again.</p>
+                            {% endblock %}
+                        {% endembed %}
+                        {% embed '_fold.html.twig' with {fold: {title: situations['s-own-proposal'].title, id: 's-own-proposal'}} %}
+                            {% block body %}
+                                <p class="mg-do"><span class="mg-do-label">Do</span>You may decide it - judge it as strictly as anybody else's. If you would rather have a second pair of eyes, leave it for another moderator.</p>
+                            {% endblock %}
+                        {% endembed %}
+                        {% embed '_fold.html.twig' with {fold: {title: situations['s-someone-else'].title, id: 's-someone-else'}} %}
+                            {% block body %}
+                                <p>Another moderator decided it a moment before you. Nothing to do - move on to the next one.</p>
+                            {% endblock %}
+                        {% endembed %}
+                        {% embed '_fold.html.twig' with {fold: {title: situations['s-secret'].title, id: 's-secret'}} %}
+                            {% block body %}
+                                <p>A competition keeps the puzzle hidden until its reveal. Until then it cannot be approved or merged, and only an admin can edit it. Leave it, and never mention it outside the review pages.</p>
+                            {% endblock %}
+                        {% endembed %}
                     </div>
                     <p class="mb-0">Anything else: <a href="{{ path('feedback') }}" data-turbo-frame="modal-frame">Feedback</a> in the top bar, or <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>. There are no silly questions - each one makes this guide better.</p>
                 </section>

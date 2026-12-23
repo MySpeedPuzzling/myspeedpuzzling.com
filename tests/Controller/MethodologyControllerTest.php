@@ -4,17 +4,24 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Controller;
 
+use SpeedPuzzling\Web\Tests\FoldAssertions;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 final class MethodologyControllerTest extends WebTestCase
 {
+    use FoldAssertions;
+
     public function testPageIsAccessible(): void
     {
         $browser = self::createClient();
 
-        $browser->request('GET', '/en/methodology');
+        $crawler = $browser->request('GET', '/en/methodology');
 
         $this->assertResponseIsSuccessful();
+        $formulas = $crawler->filter('details.fold-more');
+        self::assertFolds(['difficultyFormula', 'skillFormula', 'eloFormula'], $formulas);
+        self::assertSame('Show exact formula', $formulas->first()->filter('.fold-when-closed')->text());
+        self::assertSame('Hide exact formula', $formulas->first()->filter('.fold-when-open')->text());
     }
 
     /**

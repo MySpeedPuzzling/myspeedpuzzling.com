@@ -137,13 +137,9 @@
             <p class="fs-sm">{{ 'puzzle_intelligence.methodology.section_difficulty_median'|trans|raw }}</p>
             <p class="fs-sm">{{ 'puzzle_intelligence.methodology.section_difficulty_minimum'|trans|raw }}</p>
 
-            <button class="btn btn-outline-secondary btn-sm mb-2" type="button" data-bs-toggle="collapse" data-bs-target="#difficultyFormula">
-                <i class="bi bi-code me-1"></i> {{ 'puzzle_intelligence.methodology.show_formula'|trans }}
-            </button>
-            <div class="collapse mb-3" id="difficultyFormula">
-                <div class="card bg-light border-0">
-                    <div class="card-body py-2">
-<pre class="fs-sm mb-0"><code>For each player with a baseline at this piece count:
+            {% embed '_fold.html.twig' with {fold: {title: 'puzzle_intelligence.methodology.show_formula'|trans, less: 'puzzle_intelligence.methodology.hide_formula'|trans, id: 'difficultyFormula'}} %}
+                {% block body %}
+<pre class="bg-secondary rounded p-3 fs-sm"><code>For each player with a baseline at this piece count:
   difficulty_index = seconds_to_solve / player_baseline
 
   Qualification:
@@ -153,9 +149,8 @@
 
 puzzle_difficulty = median(all qualifying indices)
 Minimum: 5 indices from different players</code></pre>
-                    </div>
-                </div>
-            </div>
+                {% endblock %}
+            {% endembed %}
 
             <h6 class="mt-3 mb-2">{{ 'puzzle_intelligence.methodology.section_difficulty_tiers_title'|trans }}</h6>
             <div class="row g-2">
@@ -241,13 +236,9 @@ Minimum: 5 indices from different players</code></pre>
 
             <p class="fs-sm">{{ 'puzzle_intelligence.methodology.section_skill_minimum'|trans|raw }}</p>
 
-            <button class="btn btn-outline-secondary btn-sm mb-2" type="button" data-bs-toggle="collapse" data-bs-target="#skillFormula">
-                <i class="bi bi-code me-1"></i> {{ 'puzzle_intelligence.methodology.show_formula'|trans }}
-            </button>
-            <div class="collapse mb-3" id="skillFormula">
-                <div class="card bg-light border-0">
-                    <div class="card-body py-2">
-<pre class="fs-sm mb-0"><code>For each puzzle with 20+ first-attempt solvers:
+            {% embed '_fold.html.twig' with {fold: {title: 'puzzle_intelligence.methodology.show_formula'|trans, less: 'puzzle_intelligence.methodology.hide_formula'|trans, id: 'skillFormula'}} %}
+                {% block body %}
+<pre class="bg-secondary rounded p-3 fs-sm"><code>For each puzzle with 20+ first-attempt solvers:
   percentile = (slower_count + tied_count / 2) / (total_solvers - 1)
   confidence = min(1.0, sample_size / 50)
   blend = 0.5 &times; confidence
@@ -260,9 +251,8 @@ Minimum: 5 indices from different players</code></pre>
 skill_score = weighted_median(weighted_percentiles, age_weights)
 
 Tier = based on percentile rank among all players</code></pre>
-                    </div>
-                </div>
-            </div>
+                {% endblock %}
+            {% endembed %}
 
             <h6 class="mt-3 mb-2">{{ 'puzzle_intelligence.methodology.section_skill_tiers_title'|trans }}</h6>
             <div class="row g-2 mb-2">
@@ -388,13 +378,9 @@ Tier = based on percentile rank among all players</code></pre>
 
             <p class="fs-sm">{{ 'puzzle_intelligence.methodology.section_elo_minimum'|trans|raw }}</p>
 
-            <button class="btn btn-outline-secondary btn-sm mb-2" type="button" data-bs-toggle="collapse" data-bs-target="#eloFormula">
-                <i class="bi bi-code me-1"></i> {{ 'puzzle_intelligence.methodology.show_formula'|trans }}
-            </button>
-            <div class="collapse" id="eloFormula">
-                <div class="card bg-light border-0">
-                    <div class="card-body py-2">
-<pre class="fs-sm mb-0"><code>Rolling window: 24 months. Decay: 3-month plateau.
+            {% embed '_fold.html.twig' with {fold: {title: 'puzzle_intelligence.methodology.show_formula'|trans, less: 'puzzle_intelligence.methodology.hide_formula'|trans, id: 'eloFormula'}} %}
+                {% block body %}
+<pre class="bg-secondary rounded p-3 fs-sm"><code>Rolling window: 24 months. Decay: 3-month plateau.
 
 For each puzzle in window (20+ public solvers):
   fa_percentile = rank among first-attempt solvers (0&ndash;1)
@@ -416,9 +402,8 @@ Rating = 0.75 &times; FA_portfolio + 0.25 &times; BT_portfolio
 
 Entry: 20 first attempts + 50 total solves within window
 Display: rating &times; 1000 (e.g., 0.85 &rarr; 850)</code></pre>
-                    </div>
-                </div>
-            </div>
+                {% endblock %}
+            {% endembed %}
         </div>
     </div>
 

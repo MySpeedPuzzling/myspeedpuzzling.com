@@ -5876,6 +5876,7 @@ puzzle_intelligence:
         threshold_box_dependence: "10 unboxed + 5 boxed solvers with baselines"
         threshold_improvement_ceiling: "20 solvers"
         show_formula: "Show exact formula"
+        hide_formula: "Hide exact formula"
 
 qr_code:
     button: "QR code"

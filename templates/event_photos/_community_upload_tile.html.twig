@@ -59,7 +59,7 @@
             </button>
             <div class="dropdown-menu dropdown-menu-end">
                 {%- if photo.mine -%}
-                    <form method="post" action="{{ path('event_photo_delete', {photoId: photo.id}) }}" data-turbo-action="replace" data-turbo-confirm="{{ 'event_photos.community.delete_confirm'|trans }}">
+                    <form method="post" action="{{ path('event_photo_delete', {photoId: photo.id}) }}" data-turbo-action="replace" data-turbo-confirm="{{ 'event_photos.community.delete_confirm'|trans }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'event_photos.community.delete'|trans }}">
                         <input type="hidden" name="_token" value="{{ csrf_token('event_photos_upload_' ~ competition_id|lower) }}">
                         <input type="hidden" name="return" value="{{ back }}">
                         <button type="submit" class="dropdown-item text-danger" data-testid="event-photos-upload-delete"><i class="bi bi-trash3 me-2" aria-hidden="true"></i>{{ 'event_photos.community.delete'|trans }}</button>
@@ -78,7 +78,7 @@
                         <p class="dropdown-item-text ep-upload-menu-note small text-muted mb-0" data-testid="event-photos-upload-report-without-account">{{ 'event_photos.page.report_without_account'|trans({'%email%': constant('SpeedPuzzling\\Web\\Value\\SupportContact::EMAIL')}) }}</p>
                     {%- else -%}
                         <a class="dropdown-item" href="{{ report_url }}" data-turbo-frame="modal-frame" rel="nofollow" data-testid="event-photos-upload-report"><i class="bi bi-flag me-2" aria-hidden="true"></i>{{ 'event_photos.community.report'|trans }}</a>
-                        <form method="post" action="{{ path('block_by_content', {type: 'event_photo', subjectId: photo.id}) }}" data-turbo-action="replace" data-turbo-confirm="{{ 'blocklist.block_confirm'|trans }}">
+                        <form method="post" action="{{ path('block_by_content', {type: 'event_photo', subjectId: photo.id}) }}" data-turbo-action="replace" data-turbo-confirm="{{ 'blocklist.block_confirm'|trans }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'blocklist.block'|trans }}">
                             <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\Blocklist\\BlockByContentController::CSRF_TOKEN_ID')) }}">
                             <input type="hidden" name="return" value="{{ back }}">
                             <button type="submit" class="dropdown-item" data-testid="event-photos-upload-block"><i class="bi bi-slash-circle me-2" aria-hidden="true"></i>{{ 'blocklist.block_player'|trans }}</button>

@@ -8270,6 +8270,7 @@ blocklist:
     modal_text: "MySpeedPuzzling のあらゆる場所(ランキング、結果、アクティビティ、通知)でこのプレイヤーが表示されなくなり、相手はあなたにメッセージを送れなくなります。相手に通知されることはなく、相手側の表示は何も変わりません。"
     modal_undo: "設定 → プライバシーの「ブロック中のプレイヤー」からいつでも解除できます。"
     cancel: "キャンセル"
+    block: "ブロック"
     unblock: "ブロック解除"
     unblock_confirm: "このプレイヤーのブロックを解除しますか?再び表示されるようになります。"
     blocked_on: "ブロック日:"
@@ -11649,6 +11650,9 @@ leaderboards:
         hidden_of_total: "⋯ あと%number%件（全%total%）"
     announce: "%from%〜%to%位を表示中（全%total%）"
     nothing_more: "これ以上表示する行はありません"
+
+question:
+    failed: "うまくいきませんでした。接続を確認して、もう一度お試しください。"
 
 modal:
     load_failed: "読み込めませんでした。接続を確認して、もう一度お試しください。"

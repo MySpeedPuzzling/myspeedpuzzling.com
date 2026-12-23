@@ -56,15 +56,17 @@ $success-on-dark:       #7fe3b8 !default;
 // The line around a white button, a shade darker than a card's border so the button is seen on white (DESIGN.md "edge")
 $edge:                  #cfd7e2 !default;
 
-// The line around a white button, a shade darker than a card's border so the button is seen on white (DESIGN.md "edge")
-$edge:                  #cfd7e2 !default;
-
 // The soft lift of a white card, always our dark blue (DESIGN.md "Elevation & Depth"): a card, a big moment, the chosen
 // plate of a one-of-a-few switch
 $shadow-card:           0 0 0 1px rgba($gray-900, .05), 0 1px 2px rgba($gray-900, .1), 0 5px 14px rgba($gray-900, .1) !default;
 $shadow-card-big:       0 0 0 1px rgba($gray-900, .05), 0 1px 2px rgba($gray-900, .08), 0 6px 14px rgba($gray-900, .08), 0 18px 32px -10px rgba($gray-900, .2) !default;
 $shadow-floating:       0 0 0 1px rgba(#fff, .16), 0 2px 6px rgba($gray-900, .2), 0 12px 28px rgba($gray-900, .3) !default; // the light edge parts it from the dark footer
 $shadow-chosen:         inset 0 0 0 2px $primary, 0 1px 2px rgba($gray-900, .16), 0 5px 12px rgba($gray-900, .2) !default;
+
+// A window over the page (DESIGN.md "The Question Rule")
+$shadow-window:         0 12px 40px rgba($gray-900, .35) !default;
+$window-radius:         16px !default;
+$window-radius-phone:   20px !default;
 
 // Adding new color to default Bootstrap's $theme-colors map
 $theme-colors: (

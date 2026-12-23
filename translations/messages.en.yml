@@ -8780,6 +8780,7 @@ blocklist:
     modal_text: "You will stop seeing this player everywhere on MySpeedPuzzling - leaderboards, results, activity, notifications - and they won't be able to message you. They are never told, and nothing changes on their side."
     modal_undo: "You can undo this anytime in Settings → Privacy, under Blocked players."
     cancel: "Cancel"
+    block: "Block"
     unblock: "Unblock"
     unblock_confirm: "Unblock this player? You will start seeing them again."
     blocked_on: "Blocked on"
@@ -11904,6 +11905,9 @@ leaderboards:
         hidden_of_total: "⋯ 1 more of %total%|⋯ %number% more of %total%"
     announce: "Showing ranks %from%–%to% of %total%"
     nothing_more: "No more rows to show"
+
+question:
+    failed: "That didn't work. Check your connection and try again."
 
 modal:
     load_failed: "This couldn't be loaded. Check your connection and try again."

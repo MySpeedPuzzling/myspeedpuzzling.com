@@ -8338,6 +8338,7 @@ blocklist:
     modal_text: "Vous ne verrez plus ce joueur nulle part sur MySpeedPuzzling - classements, résultats, activité, notifications - et il ne pourra plus vous écrire. Il n'en est jamais informé et rien ne change de son côté."
     modal_undo: "Vous pouvez annuler à tout moment dans Réglages → Confidentialité, section Joueurs bloqués."
     cancel: "Annuler"
+    block: "Bloquer"
     unblock: "Débloquer"
     unblock_confirm: "Débloquer ce joueur ? Vous le verrez de nouveau."
     blocked_on: "Bloqué le"
@@ -11653,6 +11654,9 @@ leaderboards:
         hidden_of_total: "⋯ %number% de plus sur %total%"
     announce: "Rangs %from%–%to% sur %total% affichés"
     nothing_more: "Aucune autre ligne à afficher"
+
+question:
+    failed: "Ça n'a pas fonctionné. Vérifiez votre connexion et réessayez."
 
 modal:
     load_failed: "Impossible de charger ce contenu. Vérifiez votre connexion et réessayez."

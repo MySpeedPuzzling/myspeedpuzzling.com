@@ -70,7 +70,7 @@ final class OnlineVenueHostPagesTest extends WebTestCase
         self::assertSame(6, strlen($crawler->filter('[data-venue-passcode]')->text()));
         // The address's QR code (the door's own, with its key, is another one - OnlineVenueDoorPagesTest)
         self::assertCount(1, $crawler->filter('.online-venue-qr svg')->reduce(static fn (Crawler $qr): bool => $qr->closest('[data-venue-door-qr]') === null));
-        self::assertCount(1, $crawler->filter('dialog'));
+        self::assertCount(1, $crawler->filter('dialog:not(#question)'));
 
         // For a label: the address with the passcode as text, the QR code as files
         $label = (string) $crawler->filter('[data-venue-label] [data-controller="online-join-copy"]')->attr('data-online-join-copy-url-value');

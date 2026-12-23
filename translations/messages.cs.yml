@@ -8346,6 +8346,7 @@ blocklist:
     modal_text: "Tohoto hráče přestanete vídat všude na MySpeedPuzzling - v žebříčcích, výsledcích, aktivitě i oznámeních - a nebude vám moci psát zprávy. Nikdy se to nedozví a na jeho straně se nic nezmění."
     modal_undo: "Kdykoliv to můžete vrátit v Nastavení → Soukromí, v části Blokovaní hráči."
     cancel: "Zrušit"
+    block: "Zablokovat"
     unblock: "Odblokovat"
     unblock_confirm: "Odblokovat tohoto hráče? Začnete ho znovu vídat."
     blocked_on: "Zablokováno"
@@ -11657,6 +11658,9 @@ leaderboards:
         hidden_of_total: "⋯ další %number% z %total%|⋯ další %number% z %total%|⋯ dalších %number% z %total%"
     announce: "Zobrazena místa %from%–%to% z %total%"
     nothing_more: "Další řádky už nejsou"
+
+question:
+    failed: "Nepovedlo se to. Zkontroluj připojení a zkus to znovu."
 
 modal:
     load_failed: "Nepodařilo se to načíst. Zkontroluj připojení a zkus to znovu."

@@ -4,7 +4,8 @@
     row, directly left of "Start in 10 s" (host quick wins, 2026-12-21): "Reveal <names> at GO". TICKED on a page drawn in
     `waiting` and after a cancelled start (B3 of the February plan, 2026-12-21 - forgetting the tick turned the real start
     into a test run); a test run is "Test start" (_online_control_test_start.html.twig). Never ticked on a page drawn
-    outside `waiting`: its hash is of another stopwatch state. Off by hand, both start buttons say "(test run)".
+    outside `waiting`: its hash is of another stopwatch state. Off by hand, both start buttons say "(test run)" and the help line says
+    what an unticked start does.
     Drawn ticked by the server (no blip): every start of this page is the controller's (Stimulus actions, no form that
     posts by itself), so before the lazy controller connects nothing can start without the reveal it shows. After a
     ticked start's reveal (a Reset after the run) the controller hides the box and "Test start", as a reload would.
@@ -37,9 +38,14 @@
                aria-describedby="online-control-reveal-help"{{ status == 'waiting' ? ' checked' }}>
         <label class="form-check-label" for="online-control-reveal">{{ label[0] }}<strong>{{ names }}</strong>{{ label[1]|default('') }}</label>
     </div>
+    {#- The line follows the tick both ways (online_control_controller.js renderTestRunMarks()), drawn as the tick is drawn;
+        where the puzzles come out belongs to the real start only -#}
     <p class="online-control-reveal-help" id="online-control-reveal-help">
-        {{ (delay > 0 ? 'competition_toolkit.reveal_stopwatch.control.help_delayed' : 'competition_toolkit.reveal_stopwatch.control.help')|trans({'%count%': count, '%minutes%': delay}) }}
-        <span class="text-muted">{% if one_scope is not same as(false) %}{{ one_scope|first|upper ~ one_scope|slice(1) }}.{% else %}{% for row in scopes %}{{ row.name }} – {{ row.scope }}{{ loop.last ? '.' : '; ' }}{% endfor %}{% endif %}</span>
+        <span data-online-control-reveal-help="real"{{ status != 'waiting' ? ' hidden' }}>
+            {{ (delay > 0 ? 'competition_toolkit.reveal_stopwatch.control.help_delayed' : 'competition_toolkit.reveal_stopwatch.control.help')|trans({'%count%': count, '%minutes%': delay}) }}
+            <span class="text-muted">{% if one_scope is not same as(false) %}{{ one_scope|first|upper ~ one_scope|slice(1) }}.{% else %}{% for row in scopes %}{{ row.name }} – {{ row.scope }}{{ loop.last ? '.' : '; ' }}{% endfor %}{% endif %}</span>
+        </span>
+        <span data-online-control-reveal-help="test"{{ status == 'waiting' ? ' hidden' }}>{{ 'competition_toolkit.reveal_stopwatch.control.help_test_run'|trans({'%count%': count}) }}</span>
     </p>
     {#- A start cancelled on another screen while this page shows a list confirmed for another stopwatch state (opened
         during a countdown, a run), or a list refused: the tick stays off until a reload - never reloaded for the host

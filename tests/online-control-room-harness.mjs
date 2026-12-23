@@ -116,7 +116,13 @@ if (pages.reveal) {
 
         return mark !== null && !mark.hidden;
     };
-    const look = () => ({ shown: shown(), checked: tick.checked, disabled: tick.disabled, mainSaysTestRun: testRun(mainButton), scheduleSaysTestRun: testRun(scheduleButton), screen: page.room.dataset.screen });
+    // The help line under the tick: the real start's words while ticked, the test run's while not - never both
+    const helpSays = () => {
+        const shownHelp = [...doc.querySelectorAll('[data-online-control-reveal-help]')].filter((help) => !help.hidden);
+
+        return shownHelp.length === 1 ? shownHelp[0].dataset.onlineControlRevealHelp : shownHelp.map((help) => help.dataset.onlineControlRevealHelp).join('+');
+    };
+    const look = () => ({ shown: shown(), checked: tick.checked, disabled: tick.disabled, mainSaysTestRun: testRun(mainButton), scheduleSaysTestRun: testRun(scheduleButton), helpSays: helpSays(), screen: page.room.dataset.screen });
     const startInTen = () => mainButton.click();
     const testStart = () => testButton.click();
     const cancel = () => doc.querySelector('[data-action="online-control#cancelStart"]').click();

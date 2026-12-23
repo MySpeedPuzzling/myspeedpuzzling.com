@@ -597,6 +597,11 @@ export default class extends Controller {
             // Nothing left to reveal: no start is a test run any more
             mark.hidden = reveals || this.revealGone;
         }
+
+        // The help line under the tick follows it both ways: the real start while ticked, a test run while not
+        for (const help of this.element.querySelectorAll('[data-online-control-reveal-help]')) {
+            help.hidden = (help.dataset.onlineControlRevealHelp === 'real') !== reveals;
+        }
     }
 
     /**

@@ -17026,6 +17026,8 @@ competition_toolkit:
             reload: "[0,1]Laden Sie die Seite neu, um das Puzzle beim Start zu enthüllen.|]1,Inf[Laden Sie die Seite neu, um die Puzzles beim Start zu enthüllen."
             help: "[0,1]Angehakt ist es der echte Start - einmal enthüllt, kann das Puzzle nie wieder verborgen werden. Zum Ausprobieren nutzen Sie „Teststart“.|]1,Inf[Angehakt ist es der echte Start - einmal enthüllt, können die Puzzles nie wieder verborgen werden. Zum Ausprobieren nutzen Sie „Teststart“."
             help_delayed: "[0,1]Angehakt ist es der echte Start - einmal enthüllt, kann das Puzzle nie wieder verborgen werden. Stoppen, pausieren oder setzen Sie die Stoppuhr vorher zurück, bleibt es verborgen. Zum Ausprobieren nutzen Sie „Teststart“.|]1,Inf[Angehakt ist es der echte Start - einmal enthüllt, können die Puzzles nie wieder verborgen werden. Stoppen, pausieren oder setzen Sie die Stoppuhr vorher zurück, bleiben sie verborgen. Zum Ausprobieren nutzen Sie „Teststart“."
+            # The tick off (by hand): what this start does - the line follows the tick both ways
+            help_test_run: "[0,1]Nicht angehakt ist es ein Testlauf - das Puzzle bleibt geheim. Für den echten Start haken Sie es an.|]1,Inf[Nicht angehakt ist es ein Testlauf - die Puzzles bleiben geheim. Für den echten Start haken Sie es an."
         scope:
             everywhere: "überall auf MySpeedPuzzling"
             name_everywhere: "sein Name überall, sein Bild bei dieser Veranstaltung"

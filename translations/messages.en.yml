@@ -17276,6 +17276,8 @@ competition_toolkit:
             reload: "[0,1]Reload the page to reveal the puzzle at GO.|]1,Inf[Reload the page to reveal the puzzles at GO."
             help: "[0,1]Ticked, this start is the real one - once out, the puzzle can never be hidden again. To try the start first, use “Test start”.|]1,Inf[Ticked, this start is the real one - once out, the puzzles can never be hidden again. To try the start first, use “Test start”."
             help_delayed: "[0,1]Ticked, this start is the real one - once out, the puzzle can never be hidden again. Stop, pause or reset the stopwatch before then and it stays hidden. To try the start first, use “Test start”.|]1,Inf[Ticked, this start is the real one - once out, the puzzles can never be hidden again. Stop, pause or reset the stopwatch before then and they stay hidden. To try the start first, use “Test start”."
+            # The tick off (by hand): what this start does - the line follows the tick both ways
+            help_test_run: "[0,1]Unticked, this start is a test run - the puzzle stays secret. Tick it for the real start.|]1,Inf[Unticked, this start is a test run - the puzzles stay secret. Tick it for the real start."
         scope:
             everywhere: "everywhere on MySpeedPuzzling"
             name_everywhere: "its name everywhere, its picture on this event"

@@ -6,9 +6,12 @@ namespace SpeedPuzzling\Web\Tests\Controller\UnofficialResults;
 
 use Doctrine\DBAL\Connection;
 use PhpOffice\PhpSpreadsheet\IOFactory;
+use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Message\ChangeOnlineVenueOpening;
 use SpeedPuzzling\Web\Message\DeletePlayer;
+use SpeedPuzzling\Web\Query\GetUnofficialRoundResults;
 use SpeedPuzzling\Web\Services\OnlineVenue\OnlineVenueCookie;
+use SpeedPuzzling\Web\Services\ZonedDateTimeFormatter;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\OnlineVenue\OnlineVenueScene;
 use SpeedPuzzling\Web\Tests\TestDouble\TurnstileHttpMock;
@@ -217,11 +220,19 @@ final class UnofficialResultsPagesTest extends WebTestCase
         UnofficialResultsScene::seed($this->database, ['=HYPERLINK("https://evil.example")'], seconds: 5000, note: '=1+1');
         $waiting = UnofficialResultsScene::seed($this->database, ['Waiting Will'], status: 'waiting');
         $this->database->executeStatement("UPDATE round_unofficial_result SET photo_path = 'private/unofficial-results/x/photo.jpg' WHERE id = :id", ['id' => $waiting]);
+        // The deadline in the round's own zone, named - as the send-your-time page says it, not the server's Prague
+        $this->database->executeStatement("UPDATE competition_round SET timezone = 'America/Toronto' WHERE id = :id", ['id' => UnofficialResultsScene::ROUND]);
 
         $crawler = $this->browser->request('GET', self::DESK);
         self::assertResponseIsSuccessful();
         $desk = $crawler->filter('[data-unofficial-desk]');
         self::assertCount(1, $desk);
+        $window = self::getContainer()->get(GetUnofficialRoundResults::class)->windowOfRound(UnofficialResultsScene::ROUND, self::getContainer()->get(ClockInterface::class)->now());
+        self::assertNotNull($window);
+        self::assertNotNull($window['closes_at']);
+        $deadline = self::getContainer()->get(ZonedDateTimeFormatter::class)->format($window['closes_at'], 'America/Toronto');
+        self::assertStringEndsWith('(Toronto Time)', $deadline);
+        self::assertSame('People can send a time until ' . $deadline . '.', trim($desk->filter('[data-unofficial-window]')->text()));
         self::assertStringContainsString('Waiting Will', $desk->text());
         self::assertStringContainsString('phone died', $desk->text(), 'the note is for the hosts');
         self::assertStringContainsString('private/unofficial-results/x/photo.jpg', (string) $desk->filter('[data-unofficial-photo]')->attr('href'), 'the photo by a short-lived link');

@@ -1710,7 +1710,12 @@ out.
   `online.lounge` (data-free, the first round's stopwatch topic, `LoungeSignal`); Microphone / Raise hand / Lower hand
   and the place in line; "Hear the talk" (the device's one `hearTalk` key, below); video down (`video_reach.js`
   unreachable, no video, the microphone refused, no room on this device) = voices off with Try again where it helps,
-  the chat goes on. The chat is a non-modal `<dialog>` (Android's Back closes it): lines by `textContent` only, names
+  the chat goes on. **The microphone refused while the server opened the voice** (2026-12-23, found on the sandbox: the
+  line said "You can speak now" under a solid "Turn microphone off" beside "could not be opened"): the line is the failure
+  with Try again alone, the button off (`aria-pressed=false`, outline; a table's microphone too), and the page gives
+  the place back - one `stop` per refusal (`closeRefusedVoice()`), so no voice that nobody can hear holds one of the 12
+  and is listed to everybody; Try again forgets the refusal and asks `open` again by the Microphone button's rule
+  (`micRetried()`: free = open, Hands only = a hand). The chat is a non-modal `<dialog>` (Android's Back closes it): lines by `textContent` only, names
   from `people` (`OnlinePeople::inTheLoungeOf()` adds the day's entrants and the chat's writers - a line whose writer is
   not named there is not drawn and its name asked for), own line Delete, others' Report and "Hide this person" (this
   device, `msp:compete:lounge-hidden`) and, for the link's own signed-in player and a writer with an account (`account`
@@ -2431,7 +2436,8 @@ seen on the same page; a signed-in player also gets a notification.
   blocked players left out (`HiddenPlayers`), a private player masked (`PrivateProfileAccess`: nothing of the profile; a
   host's row keeps the organiser's name like `OfficialEntrantsView`, a row the player sent shows "Hidden Puzzler"),
   drafts: the round page's own rule. Photo and note are hosts only.
-- **Hosts**: the results desk's section (`unofficial_results/_desk_section.html.twig`, `#unofficial-results`): the window,
+- **Hosts**: the results desk's section (`unofficial_results/_desk_section.html.twig`, `#unofficial-results`): the window
+  (its end in the round's own zone, named - `zoned_datetime()`, as the send-your-time page says it; 2026-12-23),
   every row (waiting first) with source, "not on the list", the photo (presigned 15 min), the note, Accept / Refuse /
   Correct / Remove, and Add (from the list = people of the round without a result, or a typed name). Rounds with online
   timing only.

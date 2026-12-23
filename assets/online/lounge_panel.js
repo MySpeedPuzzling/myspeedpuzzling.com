@@ -409,6 +409,9 @@ export function createLoungePanel({
     let busy = false;
     // "Join the talk" came while a request was on its way (busy): asked again the moment it is over (joinTalk())
     let talkWanted = false;
+    // The browser refused the microphone while the server had the voice open: this page gave the place back (`stop`,
+    // once per refusal - closeRefusedVoice()); Try again asks for it anew (micRetried())
+    let refusedVoiceClosed = false;
     // F2: the view of the cameras, its page, the spotlight (a typed source reference), the tiles' elements by key, the
     // tiles handed to the video, "camera as it was" asked once per mount, the page's state (the puzzle picture)
     let tab = 'everyone';
@@ -541,8 +544,11 @@ export function createLoungePanel({
         const retry = make('button', 'btn btn-link btn-sm p-0 compete-lounge__retry', context.t('lounge_retry'));
         retry.type = 'button';
         retry.addEventListener('click', () => {
+            // Whether this page gave the voice back, read before the runtime forgets the refusal (a redraw may come)
+            const voiceGivenBack = refusedVoiceClosed;
             context.video?.()?.retryVideo?.();
             context.video?.()?.retryLoungeMicrophone?.();
+            micRetried(voiceGivenBack);
         });
         // F2: the person's camera for the lounge, and one line about it (a host's stop, "as it was")
         const camera = make('button', 'btn btn-outline-primary btn-sm compete-lounge__camera');
@@ -1275,6 +1281,9 @@ export function createLoungePanel({
         const view = voiceView(answer);
         const video = videoState();
         const down = video !== 'ok';
+        // The browser refused the microphone (or it could not be published): nobody hears this page, whatever the
+        // server says - the line is the failure with Try again alone, the button never looks on
+        const micRefused = video === 'mic_refused';
 
         let line = '';
 
@@ -1286,6 +1295,9 @@ export function createLoungePanel({
             line = refusalText(view.reason);
         } else if (view.state === 'chat_only') {
             line = answer.me.roundVideo === true ? context.t('lounge_chat_only_here') : context.t('lounge_chat_only');
+        } else if (view.state === 'speaking' && micRefused) {
+            // Said by the video line (lounge_video_mic_refused) with Try again
+            line = '';
         } else if (view.state === 'speaking' && micHeld()) {
             line = context.t('lounge_mic_held');
         } else if (view.state === 'speaking') {
@@ -1310,7 +1322,7 @@ export function createLoungePanel({
         const inside = lounge !== null && lounge.open === true && view.state !== 'off' && view.state !== 'chat_only';
         parts.voice.hidden = !inside;
         parts.openChat.hidden = lounge === null || view.state === 'off';
-        const micOn = view.state === 'speaking' && !micHeld();
+        const micOn = view.state === 'speaking' && !micHeld() && !micRefused;
         const micIcon = element.ownerDocument.createElement('i');
         micIcon.className = `bi ${micOn ? 'bi-mic-fill' : 'bi-mic-mute'} me-1`;
         micIcon.setAttribute('aria-hidden', 'true');
@@ -1391,6 +1403,7 @@ export function createLoungePanel({
                 // A host in the table's room: "A moderator is here" also before the venue read says so
                 moderatorHere: (status.tableModerators ?? 0) > 0,
                 moving: movingToTable,
+                micRefused,
             });
             tables.element.hidden = !tablesShown;
         }
@@ -1405,6 +1418,38 @@ export function createLoungePanel({
         drawTiles(inside && !down);
 
         syncVideo();
+
+        if (!micRefused) {
+            // The refusal is over (Try again, the held microphone's tap): a new one gives the place back again
+            refusedVoiceClosed = false;
+        } else if (view.state === 'speaking' && tableOfVideo() === null && !refusedVoiceClosed) {
+            closeRefusedVoice();
+        }
+    };
+
+    // The server holds the voice open (a place of MAX_OPEN, listed to everybody) while this page has no microphone to
+    // publish: the place goes back - one `stop` per refusal, never a loop; Try again asks for it anew (micRetried())
+    const closeRefusedVoice = () => {
+        refusedVoiceClosed = true;
+        Promise.resolve().then(() => {
+            if (parts !== null && voiceView(answer).state === 'speaking' && videoState() === 'mic_refused') {
+                voice('stop');
+            }
+        });
+    };
+
+    // "Try again" after a refused microphone (the runtime forgot the refusal): the voice this page gave back is asked
+    // for again by the Microphone button's own rule - free = `open`; Hands only or a line: the person raises a hand
+    const micRetried = (voiceGivenBack) => {
+        refusedVoiceClosed = false;
+
+        if (voiceGivenBack && talkReady()) {
+            voice('open');
+
+            return;
+        }
+
+        draw();
     };
 
     // Nothing is sure to tell this page that a camera lapsed (its page silent for long) or that its own one did: while any
@@ -1690,6 +1735,7 @@ export function createLoungePanel({
             said = '';
             busy = false;
             talkWanted = false;
+            refusedVoiceClosed = false;
             tab = 'everyone';
             page = 0;
             spotlight = null;

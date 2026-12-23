@@ -54,6 +54,8 @@ final class UnofficialResultsTwigExtension extends AbstractExtension
             days: $window['days'],
             closesAt: $window['closes_at'],
             namesAllowed: $window['names_allowed'],
+            timezone: $window['timezone'],
+            timezoneAssumed: $window['timezone_assumed'],
         );
     }
 

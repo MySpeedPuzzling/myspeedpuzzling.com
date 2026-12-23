@@ -21,8 +21,7 @@
     {{ include('_return_back_button.html.twig', {fallbackUrl: competition_url, fallbackTitle: competition.name}) }}
 
     <div class="rr-page pb-4">
-        <h1 class="h2 mb-1">{{ title }}</h1>
-        <p class="text-muted mb-3">{{ competition.name }}</p>
+        {{ include('_page_head.html.twig', {title: title, facts: [competition.name]}, with_context: false) }}
 
         {% if refusal %}
             <div class="alert alert-danger py-2" role="alert" data-round-refusal>{{ refusal|trans }}</div>

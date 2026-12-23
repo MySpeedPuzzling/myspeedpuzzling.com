@@ -22,8 +22,7 @@
     {{ include('_return_back_button.html.twig', {fallbackUrl: competition_url, fallbackTitle: competition.name}) }}
 
     <div class="rr-page gr-page pb-4">
-        <h1 class="h2 mb-1">{{ title }}</h1>
-        <p class="text-muted mb-3">{{ competition.name }}</p>
+        {{ include('_page_head.html.twig', {title: title, facts: [competition.name]}, with_context: false) }}
 
         <p class="gr-account">{{ 'guest_registration.form.have_account'|trans }} <a href="{{ path('join_competition', {competitionId: competition.id}) }}">{{ 'guest_registration.form.sign_in'|trans }}</a></p>
 
@@ -96,9 +95,9 @@
                 {# The bar stays in sight along the rounds only - never over the name and the address while a keyboard is open #}
                 <div class="gr-rounds">
                     <div role="group" aria-labelledby="guest-rounds"{% if errors.rounds is defined %} aria-describedby="guest-rounds-error"{% endif %}>
-                        <h2 class="h5 mb-2" id="guest-rounds" tabindex="-1">{{ 'round_registration.page.title'|trans }}</h2>
+                        {{ include('_part_head.html.twig', {title: 'round_registration.page.title'|trans, id: 'guest-rounds', attr: {tabindex: '-1'}}, with_context: false) }}
                         {% if errors.rounds is defined %}
-                            <p class="text-danger mb-2" id="guest-rounds-error" data-guest-error="rounds">{{ errors.rounds|trans }}</p>
+                            {{ include('form/_error.html.twig', {words: errors.rounds|trans, id: 'guest-rounds-error', class: 'mb-2', attributes: {'data-guest-error': 'rounds'}}, with_context: false) }}
                         {% endif %}
                         {{ include('_registration_rounds_choice.html.twig', {
                             choice: choice,

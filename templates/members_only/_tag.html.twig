@@ -1,3 +1,11 @@
 {# The members-only lock where there is no room for the glass (_glass.html.twig): a tiny padlock and "Members", next to the
-   name of what it locks. Only a sign - the row or button around it opens #membersExclusiveModal. #}
-<span class="members-tag">{{ own_icon('lock') }}{{ 'membership.members_exclusive_short'|trans }}</span>
+   name of what it locks. Like the glass it takes literals only.
+
+   button   true where nothing around it opens #membersExclusiveModal: the tag is the button (its touch area is 44px high).
+            Otherwise it is only a sign inside a row or button that does
+   testid   data-testid of the button #}
+{%- if button|default(false) -%}
+    <button type="button" class="members-tag members-tag--button" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal"{% if testid|default(null) is not null %} data-testid="{{ testid }}"{% endif %}>{{ own_icon('lock') }}{{ 'membership.members_exclusive_short'|trans }}</button>
+{%- else -%}
+    <span class="members-tag">{{ own_icon('lock') }}{{ 'membership.members_exclusive_short'|trans }}</span>
+{%- endif -%}

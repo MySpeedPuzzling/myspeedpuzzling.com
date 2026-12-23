@@ -146,10 +146,9 @@
                     </div>
                 {% endif %}
             {% elseif not criteria.insightsAllowed %}
-                <div class="mt-1 puzzle-picker-prediction-locked">
-                    <a href="#" class="text-muted text-decoration-none" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal">
-                        <i class="ci-locked me-1"></i>{{ 'puzzle_picker.card.prediction_locked'|trans }}
-                    </a>
+                <div class="mt-1 puzzle-picker-prediction-locked d-flex flex-wrap align-items-center text-muted" style="column-gap: .5rem;">
+                    {{ 'puzzle_picker.card.prediction_locked'|trans }}
+                    {{ include('members_only/_tag.html.twig', {button: true}, with_context = false) }}
                 </div>
             {% elseif not criteria.predictionsAllowed %}
                 <div class="mt-1 text-muted puzzle-picker-prediction-opted-out">

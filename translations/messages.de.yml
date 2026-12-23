@@ -8012,7 +8012,7 @@ puzzle_picker:
         sign_in_to_solve: "Anmelden und lospuzzeln"
         detail: "Puzzle-Details"
         prediction: "Ihre Vorhersage:"
-        prediction_locked: "Ihre Zeitvorhersage – nur für Mitglieder"
+        prediction_locked: "Deine Zeitvorhersage"
         prediction_unavailable: "Noch keine Zeitvorhersage – zu wenig Daten für diese Teilezahl."
         prediction_beats_record: "könnte Ihren Rekord um %delta% schlagen"
         prediction_slower_than_best: "%delta% langsamer als Ihre Bestzeit"
@@ -13306,7 +13306,6 @@ insights:
             locked: "{0}Überraschungen werden gezählt, sobald du Ergebnisse mit Vorhersagen hast. Mitglieder sehen, welche.|{1}1 Überraschung in diesem Zeitraum. Mitglieder sehen, welche.|]1,Inf[%count% Überraschungen in diesem Zeitraum. Mitglieder sehen, welche."
     tiles:
         not_enough: "Noch nicht genug Ergebnisse"
-        members: "Mitglieder"
         speed:
             label: "Tempo gegenüber dem Median"
             faster: "{1}schneller · 1 Ergebnis|[0,Inf[schneller · %count% Ergebnisse"
@@ -24113,7 +24112,6 @@ series_manage:
 settings:
     title: "Einstellungen"
     more_about: "Mehr zu %setting%"
-    members: "Für Mitglieder"
     save_failed: "Speichern hat nicht geklappt, alles ist wieder wie vorher. Bitte versuche es noch einmal."
     saved_flash: "Gespeichert."
     moved_flash: "Diese Einstellung hat einen neuen Platz: hier. Es wurde nichts geändert, bitte stelle sie noch einmal ein."

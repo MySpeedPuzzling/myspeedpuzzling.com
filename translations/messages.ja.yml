@@ -8002,7 +8002,7 @@ puzzle_picker:
         sign_in_to_solve: "サインインして始める"
         detail: "パズルの詳細"
         prediction: "あなたの予測："
-        prediction_locked: "あなたのタイム予測 – メンバー限定"
+        prediction_locked: "あなたのタイム予測"
         prediction_unavailable: "まだ予測がありません – このピース数のデータが不足しています。"
         prediction_beats_record: "自己ベストを%delta%更新できるかも"
         prediction_slower_than_best: "自己ベストより%delta%遅い"
@@ -13297,7 +13297,6 @@ insights:
             locked: "{0}予想付きの結果がそろうとサプライズを数えます。どれかはメンバーが見られます。|[1,Inf[この期間のサプライズは%count%件。どれかはメンバーが見られます。"
     tiles:
         not_enough: "まだ結果が足りません"
-        members: "メンバー"
         speed:
             label: "中央値と比べたスピード"
             faster: "速い · %count%件の結果"
@@ -24077,7 +24076,6 @@ series_manage:
 settings:
     title: "設定"
     more_about: "%setting%について詳しく"
-    members: "メンバー限定"
     save_failed: "保存できませんでした。元の状態に戻しました。もう一度お試しください。"
     saved_flash: "保存しました。"
     moved_flash: "この設定はこちらに移動しました。変更は保存されていませんので、もう一度設定してください。"

@@ -1,13 +1,8 @@
-{# One quiet line: the base XP of a solve (members: with the difficulty bonus), the repeat discount, a link to how
-   the bonuses work. Never the difficulty tier itself, never a bonus number (XpPuzzleEstimate). #}
+{# "50 XP" in the head's line of facts, no icon (XP has none): the base XP of a solve (members: with the difficulty bonus), less
+   for a repeat. The link's title says the whole sentence, its page how the bonuses work. Never the difficulty tier
+   itself, never a bonus number (XpPuzzleEstimate). #}
 {% if visible %}
-    <p class="fs-sm text-muted mt-1 mb-0" id="xp-puzzle-estimate">
-        <i class="ci-star me-1" aria-hidden="true"></i>
-        {% if repeatPercent is not null %}
-            {{ 'xp.estimate.line_repeat'|trans({'%xp%': baseXp, '%percent%': repeatPercent}) }}
-        {% else %}
-            {{ 'xp.estimate.line_first'|trans({'%xp%': baseXp}) }}
-        {% endif %}
-        <a href="{{ path('xp_explainer') }}" class="text-muted text-nowrap">{{ 'xp.estimate.bonuses_link'|trans }}</a>
-    </p>
+    <a class="puzzle-head-fact" id="xp-puzzle-estimate" href="{{ path('xp_explainer') }}" title="{{ repeatPercent is not null
+        ? 'xp.estimate.line_repeat'|trans({'%xp%': baseXp, '%percent%': repeatPercent})
+        : 'xp.estimate.line_first'|trans({'%xp%': baseXp}) }}">{{ baseXp }} XP</a>
 {% endif %}

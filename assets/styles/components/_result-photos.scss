@@ -8,54 +8,6 @@ $rp-tile-phone: 96px;
 $rp-tile-radius: 8px;
 $rp-tile-ground: #eef0f4;
 
-// The quiet way in on the puzzle page: "12 player photos" - a link that looks like one (underlined, like the page's other
-// text links), never a button competing with the chips under it. Under the box on a wide screen; on phones and tablets
-// a line under difficulty, XP and offers, left-aligned with the text (the box is a 112 px thumbnail there)
-.rp-photos-link {
-    display: inline-flex;
-    align-items: center;
-    gap: .3rem;
-    color: $gray-700;
-    font-size: .8125rem;
-    line-height: 1.25;
-    white-space: nowrap;
-    text-decoration: underline;
-    text-decoration-color: rgba($gray-700, .35);
-    text-underline-offset: .15em;
-
-    .bi {
-        flex-shrink: 0;
-        font-size: .9375rem;
-    }
-
-    &:hover,
-    &:focus-visible {
-        color: $primary;
-        text-decoration-color: currentColor;
-    }
-}
-
-.rp-photos-link-aside {
-    display: none;
-    margin-top: .5rem;
-}
-
-.rp-photos-link-info {
-    display: flex;
-    width: fit-content;
-    margin-top: .375rem;
-}
-
-@include media-breakpoint-up(lg) {
-    .rp-photos-link-aside {
-        display: inline-flex;
-    }
-
-    .rp-photos-link-info {
-        display: none;
-    }
-}
-
 .rp-strip {
     margin-bottom: 1rem;
 }

@@ -44,16 +44,12 @@ final class ResultPhotosGridTest extends WebTestCase
 
         $crawler = $browser->request('GET', '/en/puzzle/' . self::PUZZLE);
         self::assertResponseIsSuccessful();
-        // A quiet link, never a gallery on the page itself: under the box on a wide screen, under the name on a phone
-        $link = $crawler->filter('[data-testid="result-photos-link"]');
-        self::assertCount(2, $link);
-        self::assertCount(1, $crawler->filter('.puzzle-head-image .rp-photos-link-aside'));
-        self::assertCount(1, $crawler->filter('.puzzle-head-info .rp-photos-link-info'));
-
-        foreach ($link as $each) {
-            self::assertSame('4 player photos', trim(new Crawler($each)->text()));
-            self::assertSame('/en/puzzle/' . self::PUZZLE . '/photos', new Crawler($each)->attr('href'));
-        }
+        // A chip among the others, never a gallery on the page itself
+        $link = $crawler->filter('.puzzle-head-toggles [data-testid="result-photos-link"]');
+        self::assertCount(1, $link);
+        self::assertSame('4 photos', trim($link->text()));
+        self::assertSame('4 player photos', $link->attr('title'));
+        self::assertSame('/en/puzzle/' . self::PUZZLE . '/photos', $link->attr('href'));
         self::assertCount(0, $crawler->filter('.rp-tile'));
 
         $row = $this->grid($browser, '/en/puzzle/' . self::PUZZLE . '/photos');
@@ -78,7 +74,7 @@ final class ResultPhotosGridTest extends WebTestCase
 
         $crawler = $browser->request('GET', '/en/puzzle/' . self::PUZZLE);
         self::assertSame('1', $this->cameras($crawler)[self::ADMIN_BEST] ?? null);
-        self::assertSame('4 player photos', trim($crawler->filter('[data-testid="result-photos-link"]')->text()));
+        self::assertSame('4 photos', trim($crawler->filter('[data-testid="result-photos-link"]')->text()));
         self::assertNotContains('admin-cover', $this->tiles($this->grid($browser, '/en/puzzle/' . self::PUZZLE . '/photos')));
     }
 
@@ -115,7 +111,7 @@ final class ResultPhotosGridTest extends WebTestCase
         $this->connection()->executeStatement('UPDATE result_media SET photos_public = false WHERE puzzle_solving_time_id = :id', ['id' => PuzzleSolvingTimeFixture::TIME_33]);
         self::assertSame(3, $query->summaryOfPuzzle(self::PUZZLE)->count);
         $crawler = $browser->request('GET', '/en/puzzle/' . self::PUZZLE);
-        self::assertSame('3 player photos', trim($crawler->filter('[data-testid="result-photos-link"]')->text()));
+        self::assertSame('3 photos', trim($crawler->filter('[data-testid="result-photos-link"]')->text()));
 
         // None left: no link
         $this->connection()->executeStatement('UPDATE result_media SET photos_public = false');

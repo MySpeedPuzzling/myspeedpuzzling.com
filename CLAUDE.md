@@ -161,7 +161,8 @@ surface is added to the matching canary tests** (`BlocklistCanaryTest`, `Private
 | Leagues | `.claude/rules/features/leagues.md` | homes, weeks of rounds, teams + links, open rule strategies (`LeagueRules`), calculator + reader, organiser + teams pages, public page / JSON / embed, roster import, both APIs, wizard; moving divisions: `.claude/rules/features/league-divisions.md`; managers: `.claude/rules/features/league-managers.md` |
 | Competition toolkit v2 | `.claude/rules/features/competition-toolkit-v2.md` | public standings snapshot/JSON/live push, stages standings, displays live control + editor arrange, studio signal + predictions, judge My tables + continuous scanning, competitor list, proposal puzzle choice, SPWS unboxed per puzzle + wizard Challenges template |
 | Catalogue | `.claude/rules/features/catalogue.md` | puzzle names/EANs/brand codes, approvals, brands, moderators, barcode scanner, piece filter, SEO, Ravensburger Puzzle Month |
-| Puzzle database start | `.claude/rules/features/puzzle-overview.md` | `/puzzle` starting view: popular now, secret rule, refresh command |
+| Puzzle database start | `.claude/rules/features/puzzle-overview.md` | `/puzzle`: popular now, secret rule |
+| Puzzle page | `.claude/rules/features/puzzle-page.md` | its top |
 | Boxes | `.claude/rules/features/multi-box.md` | one box, several puzzles |
 | Artists | `.claude/rules/features/artists.md` | a puzzle's artists (0..5), `ArtistResolver`, the picker, moderator artist tools, phases P1-P6 |
 | Galleries | `.claude/rules/features/galleries.md` | sharing a player's photos (photo wall, albums, chosen people, `/g/` links), an event's Official and Community photos, `GalleryAccess`, the preview card |
@@ -184,7 +185,7 @@ surface is added to the matching canary tests** (`BlocklistCanaryTest`, `Private
 | Testing | `.claude/rules/testing.md` | useful tests that stay fast: what a test costs on CI, the level that sees the behaviour, cheap page walks and combinations (one render many assertions, the kept kernel, each axis where it varies), splitting slow classes, script tests without real waits |
 | Translations | `.claude/rules/translations.md` | locales and the words features fixed on purpose (never "suspicious", never "rival", Brand code…) |
 
-Other references (read when needed): `.claude/fixtures.md` (test fixture players, puzzles, collections…), `.claude/symfony-ux-hotwire-architecture-guide.md` (modal patterns + Gotchas), `.claude/postgres-puzzle-query-optimization.md`, `docs/features/` (one design doc per feature), `docs/ci-pipeline.md`, `docs/TODO.md`, `docs/features/feature_flags.md`.
+Other references: `.claude/fixtures.md` (test fixture players, puzzles, collections…), `.claude/symfony-ux-hotwire-architecture-guide.md` (modal patterns + Gotchas), `.claude/postgres-puzzle-query-optimization.md`, `docs/features/` (one design doc per feature), `docs/ci-pipeline.md`, `docs/TODO.md`, `docs/features/feature_flags.md`.
 
 ### Keeping instructions lean
 - A new or changed feature's as-built summary goes into its area's rule file under `.claude/rules/features/` (and its doc), **never into this file**. Only a rule that every session must know belongs here.

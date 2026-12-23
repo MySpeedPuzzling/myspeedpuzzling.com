@@ -2055,9 +2055,8 @@ xp:
         message: "Tvoje puzzle cesta stoupá výš a výš. Krásná práce!"
         enter_ap_ladder: "Vstoupit na žebříček AP"
     estimate:
-        line_first: "Sólo složení vynese %xp% XP,"
-        line_repeat: "Další sólo složení vynese %xp% XP (opakování vynáší %percent% % prvního složení),"
-        bonuses_link: "plus bonusy"
+        line_first: "Sólo složení vynese %xp% XP"
+        line_repeat: "Další sólo složení vynese %xp% XP (opakování vynáší %percent% % prvního složení)"
     leaderboard:
         favorites_only: "Pouze oblíbení"
         player: "Puzzler"
@@ -4018,7 +4017,7 @@ recap_progress:
   "title": "Nesložené puzzle"
   "title_other": "Nesložené puzzle uživatele %name%"
 "puzzler_offers":
-  "badge": "%count% nabídek"
+  "badge": "{1}%count% nabídka|[2,4]%count% nabídky|[0,Inf[%count% nabídek"
   "badge_from": "{1}%count% nabídka od %price%|[2,4]%count% nabídky od %price%|[0,Inf[%count% nabídek od %price%"
   "title": "Nabídky puzzlerů"
   "meta":

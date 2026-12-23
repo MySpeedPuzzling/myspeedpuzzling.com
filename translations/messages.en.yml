@@ -2524,9 +2524,8 @@ xp:
         message: "Your puzzling journey keeps climbing. Beautifully done!"
         enter_ap_ladder: "Enter the AP ladder"
     estimate:
-        line_first: "A solo solve earns %xp% XP,"
-        line_repeat: "Solving it solo again earns %xp% XP (a repeat earns %percent%% of a first solve),"
-        bonuses_link: "plus bonuses"
+        line_first: "A solo solve earns %xp% XP"
+        line_repeat: "Solving it solo again earns %xp% XP (a repeat earns %percent%% of a first solve)"
     leaderboard:
         board:
             xp:
@@ -4782,7 +4781,7 @@ sell_swap_list:
         unknown_buyer: "Unknown"
 
 puzzler_offers:
-    badge: "%count% offers"
+    badge: "{1}%count% offer|[0,Inf[%count% offers"
     badge_from: "{1}%count% offer from %price%|[0,Inf[%count% offers from %price%"
     title: "Puzzler Offers"
     meta:

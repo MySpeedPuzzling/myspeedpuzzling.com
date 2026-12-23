@@ -14,7 +14,7 @@ use Symfony\UX\TwigComponent\Attribute\AsTwigComponent;
 use Symfony\UX\TwigComponent\Attribute\PostMount;
 
 /**
- * Puzzle-detail XP estimate: one quiet line, "A solo solve earns N XP, plus bonuses". Uses the real calculator so the
+ * Puzzle-detail XP estimate: "N XP" in the head's line of facts, the sentence as its title. Uses the real calculator so the
  * estimate never drifts from actual awards. No "~" before the number - it read as a minus (Jan, 2026-10-11); "solo"
  * makes the number exact instead (a pair/team member earns 75 % of it, docs/features/xp-levels/README.md §Formula).
  *

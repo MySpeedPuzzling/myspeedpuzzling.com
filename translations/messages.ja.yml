@@ -2289,7 +2289,6 @@ xp:
     estimate:
         line_first: "ソロで完成させると%xp% XP"
         line_repeat: "もう一度ソロで完成させると%xp% XP（リピートは初回の%percent%%）"
-        bonuses_link: "＋ボーナス"
     leaderboard:
         favorites_only: "お気に入りのみ"
         player: "パズラー"

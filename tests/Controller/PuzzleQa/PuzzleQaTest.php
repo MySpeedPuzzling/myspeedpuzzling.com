@@ -199,10 +199,8 @@ final class PuzzleQaTest extends WebTestCase
         self::assertCount(0, $section->filter('img'), 'no avatar - the puzzle\'s own picture stays the preview candidate');
         self::assertCount(0, $section->filter('script[type="application/ld+json"]'), 'no structured data');
 
-        // The entry line counts what a guest is shown
-        $entryLine = $crawler->filter('.qa-entry-line-aside')->text();
-        self::assertStringContainsString('1 question', $entryLine);
-        self::assertStringContainsString('1 tip', $entryLine);
+        // The chip counts what a guest is shown
+        self::assertSame('Tips and questions 2', $crawler->filter('.qa-chip-label-' . self::PUZZLE)->text());
 
         // The question page: the answers anonymous, the solver labelled
         $crawler = $this->browser->request('GET', '/en/puzzle/' . self::PUZZLE . '/questions/' . $answered);
@@ -318,7 +316,7 @@ final class PuzzleQaTest extends WebTestCase
         $crawler = $this->browser->request('GET', '/en/puzzle/' . self::PUZZLE);
         self::assertResponseIsSuccessful();
         self::assertCount(0, $crawler->filter('#puzzle-qa'));
-        self::assertCount(0, $crawler->filter('.qa-entry-line'));
+        self::assertCount(0, $crawler->filter('.puzzle-toggle-qa, .puzzle-toggle-qa-page'));
         self::assertStringNotContainsString('Dark tip.', (string) $this->browser->getResponse()->getContent());
 
         $this->browser->request('GET', '/en/puzzle/' . self::PUZZLE . '/tips-and-questions');
@@ -345,7 +343,7 @@ final class PuzzleQaTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertCount(0, $crawler->filter('#puzzle-qa'));
-        self::assertCount(0, $crawler->filter('.qa-entry-line'));
+        self::assertCount(0, $crawler->filter('.puzzle-toggle-qa, .puzzle-toggle-qa-page'));
         self::assertCount(0, $crawler->filter('.puzzle-layout.has-qa'));
     }
 
@@ -599,9 +597,8 @@ final class PuzzleQaTest extends WebTestCase
     }
 
     /**
-     * "Phone web: the third toggle": on the web the section is the aside's last block, folded under "Tips and questions"
-     * with its count (open from 992 px by CSS); the info line carries no Q&A items. The apps keep it after the leaderboard
-     * with the entry items pushing the Q&A page, and no toggle.
+     * "The chip": on the web the section stands in the aside, folded under the chip with its count (open from 992 px by
+     * CSS). The apps keep it after the leaderboard, their chip is a link to the Q&A page.
      */
     public function testTheWebFoldsTheSectionUnderAToggleAndTheAppsKeepItAfterTheLeaderboard(): void
     {
@@ -613,11 +610,11 @@ final class PuzzleQaTest extends WebTestCase
         $toggle = $crawler->filter('.puzzle-head-toggles .puzzle-toggle-qa');
         self::assertCount(1, $toggle);
         self::assertSame('puzzleQa', $toggle->attr('aria-controls'));
-        self::assertSame('1', $toggle->filter('.puzzle-toggle-count')->text());
+        self::assertSame('1 tip', $toggle->text(), 'tips alone are counted as tips');
         self::assertCount(1, $crawler->filter('.puzzle-aside #puzzleQa.collapse #puzzle-qa'));
         self::assertStringContainsString('A tip for the toggle.', $crawler->filter('#puzzle-qa')->text());
         self::assertCount(0, $crawler->filter('.puzzle-layout > .puzzle-qa'));
-        self::assertCount(0, $crawler->filter('.qa-entry-line-info'));
+        self::assertCount(0, $crawler->filter('.puzzle-toggle-qa-page'));
         self::assertCount(0, $crawler->filter('.puzzle-layout.has-qa'));
 
         $crawler = $this->browser->request('GET', '/en/puzzle/' . self::PUZZLE, server: [
@@ -627,7 +624,7 @@ final class PuzzleQaTest extends WebTestCase
         self::assertCount(0, $crawler->filter('.puzzle-toggle-qa'));
         self::assertCount(0, $crawler->filter('#puzzleQa'));
         self::assertCount(1, $crawler->filter('.puzzle-layout.has-qa > .puzzle-qa'));
-        self::assertCount(1, $crawler->filter('.qa-entry-line-info .qa-entry-items a[href*="/questions"], .qa-entry-line-info .qa-entry-items a[href*="tips"]'));
+        self::assertSame('/en/puzzle/' . self::PUZZLE . '/tips-and-questions', $crawler->filter('.puzzle-head-toggles a.puzzle-toggle-qa-page')->attr('href'));
     }
 
     public function testReportAndBlockWorkByEntryButNeverOnOnesOwn(): void

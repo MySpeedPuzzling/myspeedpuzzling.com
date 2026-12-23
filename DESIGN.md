@@ -173,7 +173,7 @@ inside of a row, `chapter` for long pages. Between groups use only these.
 **The One Notice Rule.** At most one banner, hint or promotion above the content, right under the title. Floating messages do not
 count. The most important first, the next one when it is done: what doesn't work, what waits for you, tips and offers. The answer
 to what you just did goes before them for that one view; "Confirm your e-mail" gives way to a page's own trouble.
-On Home: one notice, and in its season one card under it (the month's or Puzzled, never both).
+On Home and on the own profile: one notice, and in its season one card under it (the month's or Puzzled, never both).
 
 - One look, `_notice.html.twig`: the white card, dark words, only the icon on its round plate has a colour. In a card or a form
   it is `ground` without a shadow. At most one white button and one underlined link; on a computer they stand on the right.

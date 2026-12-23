@@ -13380,11 +13380,9 @@ player_timezone:
         arctic: "Arctic"
         other: "Other"
     panel:
-        title: "Complete your profile."
-        text: "One small detail helps MySpeedPuzzling fit your day."
+        choose: "Choose"
         timezone_title: "Add your time zone"
         timezone_why: "So your times and reminders follow your local clock."
-        dismiss: "Hide"
 event_duplicate:
     button: "Duplicate"
     help: "Makes a copy as a draft - nobody else sees it until you publish it."

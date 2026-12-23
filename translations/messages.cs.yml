@@ -13133,11 +13133,9 @@ player_timezone:
         arctic: "Arktida"
         other: "Ostatní"
     panel:
-        title: "Doplň svůj profil."
-        text: "Jeden malý údaj pomůže MySpeedPuzzlingu přizpůsobit se tvému dni."
+        choose: "Vybrat"
         timezone_title: "Přidej své časové pásmo"
         timezone_why: "Aby se tvé časy a připomínky řídily tvými místními hodinami."
-        dismiss: "Skrýt"
 event_duplicate:
     button: "Duplikovat"
     help: "Vytvoří kopii jako koncept – nikdo další ji neuvidí, dokud ji nezveřejníš."

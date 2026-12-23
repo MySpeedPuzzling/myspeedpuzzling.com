@@ -61,14 +61,14 @@
         <div class="hf-main">
             {% if web %}<a class="visually-hidden-focusable hf-skip" href="#hf-after-feed">{{ 'home_feed.skip'|trans }}</a>{% endif %}
 
-            {# One notice, and in its season one card under it, picked by WhatStandsAboveHomeFeed (the e-mail banners are
+            {# One notice, and in its season one card under it, picked by WhatStandsAboveTheContent (the e-mail banners are
                base.html.twig's) - in the feed's column, so they share its width and left edge on every breakpoint. Each has
                an id of its own: the apps refresh the page by a morph #}
             {% if home_notice == 'ResultsToCheck' or home_notice == 'CopiesRemoved' %}
                 <div class="mt-3" id="home-review-banner">{{ include('review_results/_banner.html.twig', {review_counts: review_counts}) }}</div>
             {% elseif home_notice == 'AchievementsToReveal' %}
                 <div class="mt-3" id="home-achievements"><twig:XpRevealInvite playerId="{{ logged_user.profile.playerId }}" /></div>
-            {% elseif home_notice == 'GettingStarted' or home_notice == 'GettingStartedFolded' %}
+            {% elseif home_notice == 'GettingStarted' or home_notice == 'GettingStartedRest' %}
                 <div class="mb-3" id="home-getting-started">{{ include('onboarding/_getting_started_card.html.twig', {progress: getting_started, folded: getting_started_folded}) }}</div>
             {% endif %}
 

@@ -13134,11 +13134,9 @@ player_timezone:
         arctic: "Ártico"
         other: "Otras"
     panel:
-        title: "Completa tu perfil."
-        text: "Un pequeño dato ayuda a MySpeedPuzzling a adaptarse a tu día."
+        choose: "Elegir"
         timezone_title: "Añade tu zona horaria"
         timezone_why: "Para que tus tiempos y recordatorios sigan tu hora local."
-        dismiss: "Ocultar"
 event_duplicate:
     button: "Duplicar"
     help: "Crea una copia como borrador: nadie más la ve hasta que la publiques."

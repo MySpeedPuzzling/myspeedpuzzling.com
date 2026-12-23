@@ -8,6 +8,7 @@ use SpeedPuzzling\Web\Tests\TestClock;
 use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
+use SpeedPuzzling\Web\Tests\NothingElseOnOwnProfile;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
@@ -17,6 +18,8 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  */
 final class PlayersCountryNudgeTest extends WebTestCase
 {
+    use NothingElseOnOwnProfile;
+
     public function testAPlayerWithoutACountryIsAskedForOne(): void
     {
         $browser = self::createClient();
@@ -99,6 +102,7 @@ final class PlayersCountryNudgeTest extends WebTestCase
     public function testTheOwnProfileAsksToo(): void
     {
         $browser = self::createClient();
+        $this->nothingToCheck($browser);
         $this->withoutCountry($browser, PlayerFixture::PLAYER_REGULAR);
         $this->notANewcomer($browser, PlayerFixture::PLAYER_REGULAR);
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
@@ -116,6 +120,8 @@ final class PlayersCountryNudgeTest extends WebTestCase
     public function testANewcomersProfileLeavesItToTheGettingStartedChecklist(): void
     {
         $browser = self::createClient();
+        $this->nothingToCheck($browser);
+        $this->puzzledClosed($browser, PlayerFixture::PLAYER_REGULAR);
         // Fixture players registered just now: newcomers, whose checklist asks for the country already
         $this->withoutCountry($browser, PlayerFixture::PLAYER_REGULAR);
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);

@@ -9,6 +9,7 @@ use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
+use SpeedPuzzling\Web\Tests\NothingElseOnOwnProfile;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Field\ChoiceFormField;
@@ -20,6 +21,8 @@ use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInt
  */
 final class PlayerTimezoneTest extends WebTestCase
 {
+    use NothingElseOnOwnProfile;
+
     public function testTheRegistrationFormCarriesTheBrowsersTimezone(): void
     {
         $browser = self::createClient();
@@ -157,23 +160,23 @@ final class PlayerTimezoneTest extends WebTestCase
     public function testTheOwnProfileAsksForAMissingTimezone(): void
     {
         $browser = self::createClient();
+        $this->nothingToCheck($browser);
         $this->notANewcomer($browser, PlayerFixture::PLAYER_REGULAR);
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
 
         $crawler = $browser->request('GET', '/en/player-profile/' . PlayerFixture::PLAYER_REGULAR);
         self::assertResponseIsSuccessful();
 
-        $panel = $crawler->filter('.profile-completion.mb-3');
+        $panel = $crawler->filter('[data-testid="add-time-zone"]');
         self::assertCount(1, $panel);
-        self::assertStringContainsString('Complete your profile.', $panel->text());
+        self::assertStringContainsString('Add your time zone', $panel->text());
         self::assertSame('profile_completion', $panel->attr('data-dismiss-hint-type-value'));
-        self::assertSame('/en/edit-profile#timezone', $panel->filter('a.profile-completion-item')->attr('href'));
-        self::assertStringContainsString('Add your time zone', $panel->filter('a.profile-completion-item')->text());
-        self::assertCount(1, $panel->filter('button.profile-completion-close[data-action="dismiss-hint#dismiss"]'));
+        self::assertSame('/en/edit-profile#timezone', $panel->filter('a.btn')->attr('href'));
+        self::assertCount(1, $panel->filter('button.notice-close[data-action="dismiss-hint#dismiss"]'));
 
         // Somebody else's profile is about them
         $crawler = $browser->request('GET', '/en/player-profile/' . PlayerFixture::PLAYER_WITH_FAVORITES);
-        self::assertCount(0, $crawler->filter('.profile-completion'));
+        self::assertCount(0, $crawler->filter('[data-testid="add-time-zone"]'));
     }
 
     public function testNothingIsAskedOnceTheTimezoneIsKnown(): void
@@ -185,7 +188,7 @@ final class PlayerTimezoneTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/player-profile/' . PlayerFixture::PLAYER_WITH_STRIPE);
 
         self::assertResponseIsSuccessful();
-        self::assertCount(0, $crawler->filter('.profile-completion'));
+        self::assertCount(0, $crawler->filter('[data-testid="add-time-zone"]'));
     }
 
     public function testGuestsAreNotAsked(): void
@@ -195,24 +198,27 @@ final class PlayerTimezoneTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/player-profile/' . PlayerFixture::PLAYER_REGULAR);
 
         self::assertResponseIsSuccessful();
-        self::assertCount(0, $crawler->filter('.profile-completion'));
+        self::assertCount(0, $crawler->filter('[data-testid="add-time-zone"]'));
     }
 
     public function testANewcomersProfileLeavesItToTheGettingStartedChecklist(): void
     {
         $browser = self::createClient();
+        $this->nothingToCheck($browser);
+        $this->puzzledClosed($browser, PlayerFixture::PLAYER_REGULAR);
         // Fixture players registered just now: the newcomer checklist is the one card on their profile
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
 
         $crawler = $browser->request('GET', '/en/player-profile/' . PlayerFixture::PLAYER_REGULAR);
 
         self::assertCount(1, $crawler->filter('.getting-started'));
-        self::assertCount(0, $crawler->filter('.profile-completion'));
+        self::assertCount(0, $crawler->filter('[data-testid="add-time-zone"]'));
     }
 
     public function testItWaitsWhileTheCountryNudgeAsks(): void
     {
         $browser = self::createClient();
+        $this->nothingToCheck($browser);
         $this->notANewcomer($browser, PlayerFixture::PLAYER_REGULAR);
         $browser->getContainer()->get(Connection::class)
             ->executeStatement('UPDATE player SET country = NULL WHERE id = :id', ['id' => PlayerFixture::PLAYER_REGULAR]);
@@ -220,13 +226,13 @@ final class PlayerTimezoneTest extends WebTestCase
 
         $crawler = $browser->request('GET', '/en/player-profile/' . PlayerFixture::PLAYER_REGULAR);
         self::assertCount(1, $crawler->filter('.players-nudge'));
-        self::assertCount(0, $crawler->filter('.profile-completion'), 'One ask at a time');
+        self::assertCount(0, $crawler->filter('[data-testid="add-time-zone"]'), 'One ask at a time');
 
         $browser->request('POST', '/en/dismiss-hint', ['type' => 'players_country_nudge']);
 
         $crawler = $browser->request('GET', '/en/player-profile/' . PlayerFixture::PLAYER_REGULAR);
         self::assertCount(0, $crawler->filter('.players-nudge'));
-        self::assertCount(1, $crawler->filter('.profile-completion'));
+        self::assertCount(1, $crawler->filter('[data-testid="add-time-zone"]'));
     }
 
     public function testOnceDismissedItIsGoneForGood(): void
@@ -239,7 +245,7 @@ final class PlayerTimezoneTest extends WebTestCase
         self::assertResponseStatusCodeSame(204);
 
         $crawler = $browser->request('GET', '/en/player-profile/' . PlayerFixture::PLAYER_REGULAR);
-        self::assertCount(0, $crawler->filter('.profile-completion'));
+        self::assertCount(0, $crawler->filter('[data-testid="add-time-zone"]'));
     }
 
     private function storedTimezone(KernelBrowser $browser, string $playerId): mixed

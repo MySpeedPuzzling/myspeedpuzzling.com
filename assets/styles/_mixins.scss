@@ -60,6 +60,13 @@ $list-edge-room: 10px;
   box-shadow: $shadow-card;
 }
 
+// The same card where it has to stand out: a big moment in the feed, the guests' home
+@mixin white-card-big {
+  @include white-card;
+  border-radius: $card-border-radius-big;
+  box-shadow: $shadow-card-big;
+}
+
 
 // Social buttons hover
 

@@ -160,10 +160,7 @@ $pfg-coral-line: mix($primary, $white, 28%);
 .pfg-picker {
     margin-bottom: 2rem;
     padding: 1.125rem 1rem 1rem;
-    border: 1px solid $pfg-line;
-    border-radius: 1rem;
-    background: $white;
-    box-shadow: 0 .25rem 1.25rem rgba($pfg-ink, .06);
+    @include white-card;
 
     @include media-breakpoint-up(md) {
         padding: 1.5rem 1.75rem 1.25rem;
@@ -347,9 +344,7 @@ $pfg-coral-line: mix($primary, $white, 28%);
     flex-direction: column;
     min-width: 0;
     padding: .875rem 1rem;
-    border: 1px solid $pfg-line;
-    border-radius: .75rem;
-    background: $white;
+    @include white-card;
 }
 
 .pfg-card-head {

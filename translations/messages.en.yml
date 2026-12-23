@@ -11239,6 +11239,7 @@ organization_page:
         title: "%name% - puzzle events"
         description: "%name%: upcoming speed puzzling events, the series it runs and its past events on MySpeedPuzzling."
     header:
+        online_check_in: "Online check-in"
         own_profile: "Your profile"
         social_links: "%name% elsewhere"
         website: "Website"

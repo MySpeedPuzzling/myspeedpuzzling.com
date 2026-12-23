@@ -10904,6 +10904,7 @@ organization_page:
         title: "%name% - パズルイベント"
         description: "%name%：MySpeedPuzzlingでのスピードパズルの今後のイベント、運営するシリーズ、過去のイベントを紹介します。"
     header:
+        online_check_in: "オンライン入場"
         own_profile: "あなたのプロフィール"
         social_links: "%name%のその他のリンク"
         website: "ウェブサイト"

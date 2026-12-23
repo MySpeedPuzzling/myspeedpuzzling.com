@@ -10990,6 +10990,7 @@ organization_page:
         title: "%name% – puzzle události"
         description: "%name%: nadcházející speed puzzling události, série, které pořádá, a její proběhlé události na MySpeedPuzzling."
     header:
+        online_check_in: "Online příchod"
         own_profile: "Tvůj profil"
         social_links: "%name% na dalších webech"
         website: "Web"

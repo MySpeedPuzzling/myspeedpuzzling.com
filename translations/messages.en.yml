@@ -1923,7 +1923,6 @@ players:
         tier_locked: "Skill tier"
         compare: "Compare"
         compare_open: "In comparison"
-        profile: "Profile"
         unavailable: "This puzzler's card isn't available."
 
     spotlight:
@@ -14321,11 +14320,15 @@ msp_rating:
     card:
         title: "MSP Rating card"
         meta_title: "%name% · MSP Rating"
-        kicker: "MSP Rating"
         place: "Place"
         of_total: "of %total%"
         rating: "Rating"
         best_place: "Best place"
+        place_of: "Place of %total%"
+        best_on: "Best, %date%"
+        day_by_day: "Day by day"
+        today: "Today"
+        counting: "<strong>1 puzzle</strong> counts in this rating|<strong>%count% puzzles</strong> count in this rating"
         rating_heading: "Rating day by day"
         place_heading: "Place day by day"
         rating_chart_label: "Rating day by day, 1 day|Rating day by day, %count% days"
@@ -14363,7 +14366,7 @@ msp_rating:
       best_time: "Best time"
       faster_than: "faster than %percent% %"
       difficulty: "%percent% % for difficulty"
-      more: "and 1 more|and %count% more"
+      more: "and 1 more result|and %count% more results"
 
 rank_share:
     fastest: "fastest"

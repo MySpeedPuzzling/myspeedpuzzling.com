@@ -1462,7 +1462,6 @@ competition_referees:
     "tier_locked": "Niveau"
     "compare": "Comparer"
     "compare_open": "Dans la comparaison"
-    "profile": "Profil"
     "unavailable": "La fiche de ce puzzleur n'est pas disponible."
   "spotlight":
     "small":
@@ -14069,11 +14068,15 @@ msp_rating:
     card:
         title: "Carte MSP Rating"
         meta_title: "%name% · MSP Rating"
-        kicker: "MSP Rating"
         place: "Place"
         of_total: "sur %total%"
         rating: "Rating"
         best_place: "Meilleure place"
+        place_of: "Place sur %total%"
+        best_on: "Meilleure, %date%"
+        day_by_day: "Jour après jour"
+        today: "Aujourd'hui"
+        counting: "<strong>1 puzzle</strong> compte dans ce rating|<strong>%count% puzzles</strong> comptent dans ce rating"
         rating_heading: "Rating jour après jour"
         place_heading: "Place jour après jour"
         rating_chart_label: "Rating jour après jour, 1 jour|Rating jour après jour, %count% jours"
@@ -14111,7 +14114,7 @@ msp_rating:
       best_time: "Meilleur temps"
       faster_than: "plus rapide que %percent% %"
       difficulty: "%percent% % pour la difficulté"
-      more: "et 1 autre|et %count% autres"
+      more: "et 1 autre résultat|et %count% autres résultats"
 
 rank_share:
     fastest: "le plus rapide"

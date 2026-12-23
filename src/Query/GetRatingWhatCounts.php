@@ -43,12 +43,14 @@ WITH counted AS (
 totals AS (
     SELECT
         COUNT(*) FILTER (WHERE portfolio = :firstAttempt) AS first_attempts,
-        COUNT(*) FILTER (WHERE portfolio = :bestTime) AS best_times
+        COUNT(*) FILTER (WHERE portfolio = :bestTime) AS best_times,
+        COUNT(DISTINCT puzzle_id) AS puzzles
     FROM counted
 )
 SELECT
     totals.first_attempts,
     totals.best_times,
+    totals.puzzles,
     listed.puzzle_id,
     listed.puzzle_name,
     listed.puzzle_image,
@@ -72,7 +74,7 @@ LEFT JOIN LATERAL (
 ORDER BY listed.points DESC, listed.puzzle_id, listed.portfolio
 SQL;
 
-        /** @var list<array{first_attempts: int|string, best_times: int|string, puzzle_id: null|string, puzzle_name: null|string, puzzle_image: null|string, brand_name: null|string, portfolio: null|string, seconds: null|int|string, solved_at: null|string, percentile: null|float|string, difficulty_weight: null|float|string}> $rows */
+        /** @var list<array{first_attempts: int|string, best_times: int|string, puzzles: int|string, puzzle_id: null|string, puzzle_name: null|string, puzzle_image: null|string, brand_name: null|string, portfolio: null|string, seconds: null|int|string, solved_at: null|string, percentile: null|float|string, difficulty_weight: null|float|string}> $rows */
         $rows = $this->database->fetchAllAssociative($query, [
             'playerId' => $playerId,
             'piecesCount' => $piecesCount,
@@ -106,6 +108,7 @@ SQL;
             entries: $entries,
             firstAttemptsCounting: (int) ($rows[0]['first_attempts'] ?? 0),
             bestTimesCounting: (int) ($rows[0]['best_times'] ?? 0),
+            puzzlesCounting: (int) ($rows[0]['puzzles'] ?? 0),
         );
     }
 }

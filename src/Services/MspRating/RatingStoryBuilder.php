@@ -32,9 +32,10 @@ readonly final class RatingStoryBuilder
     }
 
     /**
-     * Null when the player is not on the ladder (private, opted out, not rated) - the history is never shown then
+     * Null when the player is not on the ladder (private, opted out, not rated) - the history is never shown then.
+     * $small: the rating card's charts, a line without axes
      */
-    public function forPlayer(PlayerProfile $player): null|RatingStory
+    public function forPlayer(PlayerProfile $player, bool $small = false): null|RatingStory
     {
         if ($player->mspRatingRank === null) {
             return null;
@@ -64,7 +65,9 @@ readonly final class RatingStoryBuilder
             );
         }
 
-        $charts = $this->chartFactory->charts($history);
+        $charts = $this->chartFactory->charts($history, $small);
+        $lastDay = array_last($history->days)['date'] ?? null;
+
         return new RatingStory(
             rank: $player->mspRatingRank,
             total: $today['total'],
@@ -73,6 +76,7 @@ readonly final class RatingStoryBuilder
             history: $history,
             ratingChart: $charts['rating'] ?? null,
             placeChart: $charts['place'] ?? null,
+            isUpToDate: $lastDay?->format('Y-m-d') === $now->format('Y-m-d'),
             // Formula changes are not marked for now (RatingHistoryChartFactory::markers()) - so no note either
             showsFormulaChange: false,
         );

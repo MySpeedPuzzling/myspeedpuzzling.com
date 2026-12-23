@@ -1810,7 +1810,6 @@ competition_referees:
     "tier_locked": "スキルティア"
     "compare": "比較に追加"
     "compare_open": "比較中"
-    "profile": "プロフィール"
     "unavailable": "このパズラーのカードは表示できません。"
   "spotlight":
     "small":
@@ -14065,11 +14064,15 @@ msp_rating:
     card:
         title: "MSP Ratingカード"
         meta_title: "%name% · MSP Rating"
-        kicker: "MSP Rating"
         place: "順位"
         of_total: "%total%人中"
         rating: "Rating"
         best_place: "最高順位"
+        place_of: "%total%人中の順位"
+        best_on: "最高、%date%"
+        day_by_day: "日ごと"
+        today: "今日"
+        counting: "Rating対象の<strong>パズル%count%個</strong>"
         rating_heading: "日ごとのRating"
         place_heading: "日ごとの順位"
         rating_chart_label: "日ごとのRating（%count%日分）"
@@ -14107,7 +14110,7 @@ msp_rating:
       best_time: "ベストタイム"
       faster_than: "%percent%%より速い"
       difficulty: "難易度で%percent%%"
-      more: "ほか%count%件"
+      more: "ほか%count%件の結果"
 
 rank_share:
     fastest: "最速"

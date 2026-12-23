@@ -57,7 +57,7 @@ final class LeagueDetailController extends AbstractController
         $preview = $head->isPublic() === false;
 
         // The voter is asked only for a league that is not public - the guest path stays at the head's 1 statement
-        if ($preview && ($head->published || $viewer === null || $this->isGranted(LeagueEditVoter::LEAGUE_EDIT, $head->id) === false)) {
+        if ($preview && ($head->published || $viewer === null || $this->isGranted(LeagueEditVoter::LEAGUE_MANAGE, $head->id) === false)) {
             throw new LeagueNotFound();
         }
 
@@ -66,14 +66,18 @@ final class LeagueDetailController extends AbstractController
 
         $all = $head->ranking !== null && $request->query->getBoolean('all');
 
+        // A league shown in parts (side-tables.md): `?table=` / `?round=`
+        $shown = $this->leaguePublicRenderer->shown($head, $request);
+
         $response = $this->render($head->ranking !== null ? 'league/ranking/detail.html.twig' : 'league/detail.html.twig', [
             'head' => $head,
             'home_url' => $head->home->kind === LeagueHome::SERIES
                 ? $this->generateUrl('competition_series_detail', ['slug' => $head->home->slug])
                 : $this->generateUrl('organization_detail', ['slug' => $head->home->slug]),
             'tables_html' => $preview
-                ? $this->leaguePublicRenderer->previewTablesHtml($head, $viewer->playerId, $all)
-                : $this->leaguePublicRenderer->tablesHtml($head, $request->getLocale(), $viewer?->playerId, $all),
+                ? $this->leaguePublicRenderer->previewTablesHtml($head, $viewer->playerId, $all, $shown)
+                : $this->leaguePublicRenderer->tablesHtml($head, $request->getLocale(), $viewer?->playerId, $all, $shown),
+            'shown' => $shown,
             'all' => $all,
             'live_topics' => LeaguePublicRenderer::liveTopics($head),
             'preview' => $preview,
@@ -82,7 +86,7 @@ final class LeagueDetailController extends AbstractController
             'can_manage' => $preview === false
                 && $viewer !== null
                 && ($viewer->isAdmin || $this->viewerOrganizing->leagues())
-                && $this->isGranted(LeagueEditVoter::LEAGUE_EDIT, $head->id),
+                && $this->isGranted(LeagueEditVoter::LEAGUE_MANAGE, $head->id),
             'your_puzzles' => $yourPuzzles,
             // "Find my row": the page marks the viewer's row by this id - never the table part, which guests share
             'viewer_player_id' => $viewer?->playerId,

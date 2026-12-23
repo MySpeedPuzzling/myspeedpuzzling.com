@@ -29,6 +29,8 @@ use Doctrine\DBAL\Connection;
  * Photos sent with an unofficial result (docs/features/online-competitions/venue-parts.md §5):
  * `round_unofficial_result.photo_path` (few rows, no index).
  *
+ * The pictures of boxes with several puzzles: `puzzle_box.image` (few rows, no index).
+ *
  * The stage's slides (venue-parts.md §3): `online_slide.path` (at most 60 per event, no index).
  */
 readonly final class GetStoredFileReferences
@@ -54,6 +56,7 @@ SELECT avatar AS path FROM player WHERE avatar IN (:paths)
 UNION SELECT finished_puzzle_photo FROM puzzle_solving_time WHERE finished_puzzle_photo IN (:paths)
 UNION SELECT path FROM result_photo WHERE path IN (:paths)
 UNION SELECT image FROM puzzle WHERE image IN (:paths)
+UNION SELECT image FROM puzzle_box WHERE image IN (:paths)
 UNION SELECT proposed_image FROM puzzle_change_request WHERE proposed_image IN (:paths)
 UNION SELECT original_image FROM puzzle_change_request WHERE original_image IN (:paths)
 UNION SELECT logo FROM manufacturer WHERE logo IN (:paths)

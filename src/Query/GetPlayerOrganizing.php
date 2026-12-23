@@ -10,7 +10,8 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Results\PlayerOrganizing;
 
 /**
- * The organizations a player is on the team of (or created), drafts included, whether they manage a league - the same teams as
+ * The organizations a player is on the team of (or created), drafts included, whether they manage a league (its home's team or one of
+ * its managers) - the same teams as
  * GetCompetitionPermissions and GetEventsViewerData - and whether they referee an event now (RefereedCompetitions). Asked for the signed-in player only
  * (ViewerOrganizing remembers the answer): who runs what is never shown to others from here.
  */
@@ -46,6 +47,10 @@ SELECT 'league', NULL, NULL WHERE EXISTS (
         OR cs.organization_id IN (SELECT id FROM own_organization)
         OR cs.added_by_player_id = :playerId
         OR EXISTS (SELECT 1 FROM competition_series_maintainer csm WHERE csm.competition_series_id = cs.id AND csm.player_id = :playerId)
+) OR EXISTS (
+    SELECT 1 FROM league_manager lm
+    INNER JOIN league l ON l.id = lm.league_id AND l.kind = 'season'
+    WHERE lm.player_id = :playerId
 )
 UNION ALL
 SELECT 'referee', NULL, NULL WHERE EXISTS ({$refereed})

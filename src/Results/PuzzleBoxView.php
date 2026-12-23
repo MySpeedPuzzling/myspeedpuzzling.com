@@ -22,6 +22,12 @@ readonly final class PuzzleBoxView
         public string $name,
         public array $puzzles,
         public array $wholes,
+        // The photo of the box, null also while one of its puzzles is hidden
+        public null|string $image = null,
+        // How many of those inside the catalogue does not have yet - 0 while one is hidden
+        public int $missing = 0,
+        // How many the box holds. Only to be said together with $missing: alone it may tell of a hidden one
+        public int $inside = 0,
     ) {
     }
 

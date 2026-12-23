@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Controller\Admin;
 
 use SpeedPuzzling\Web\Value\EanList;
 use SpeedPuzzling\Web\Query\GetPuzzleBoxAnswers;
+use SpeedPuzzling\Web\Query\GetPuzzleBoxes;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Exceptions\InvalidPuzzleValues;
 use SpeedPuzzling\Web\Exceptions\ModerationItemWithTheTeam;
@@ -73,6 +74,7 @@ final class PuzzleChangeRequestDetailController extends AbstractController
         private readonly GetModerationPresence $getModerationPresence,
         private readonly IsHintDismissed $isHintDismissed,
         private readonly GetPuzzleBoxAnswers $getPuzzleBoxAnswers,
+        private readonly GetPuzzleBoxes $getPuzzleBoxes,
     ) {
     }
 
@@ -196,6 +198,8 @@ final class PuzzleChangeRequestDetailController extends AbstractController
                 EanList::fromStored($changeRequest->proposedEan)->codes(),
                 EanList::fromStored($changeRequest->puzzleEan)->codes(),
             ))) : [],
+            // The proposed photo may show the whole box: the box takes a copy (UseProposedPhotoForBoxController)
+            'boxes_for_photo' => $changeRequest->hasImageChange() ? $this->getPuzzleBoxes->ofPuzzle($changeRequest->puzzleId) : [],
             // Several proposals of one puzzle may wait at once, each changing other fields (GetPendingPuzzleProposals)
             'other_pending_proposals' => array_values(array_filter(
                 $this->getPendingPuzzleProposals->forPuzzle($changeRequest->puzzleId),

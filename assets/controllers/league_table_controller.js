@@ -7,11 +7,13 @@ import { scrollBehavior } from '../reduced_motion.js';
  * it survives the swaps; the grids are its targets.
  *
  * - every wide grid opens at the latest counted week and shows that there is more beside it (assets/league_grid.js)
+ * - a league shown in parts: the page's address, its live updates and the language links follow the part chosen, the division stays
+ *   chosen
  * - "Jump to my row": the signed-in player's row - found by the id the page (never the shared table part) hands over, among
  *   the ids the rows carry for their linked people. In a block folded under a final table ("Not ranked") it is opened first. The highlight and the button itself are plain CSS of the page.
  */
 export default class extends Controller {
-    static targets = ['grid'];
+    static targets = ['grid', 'dates'];
 
     static values = { player: String };
 
@@ -26,6 +28,69 @@ export default class extends Controller {
     gridTargetDisconnected(grid) {
         this.watched.get(grid)?.();
         this.watched.delete(grid);
+    }
+
+    /**
+     * Another part of a league shown in parts came into the frame (league/_parts.html.twig): the address and the live
+     * updates follow it. Not a visit of its own - in the apps every part would be one more screen to go Back from.
+     */
+    partShown() {
+        const part = this.element.querySelector('[data-league-part-table]');
+
+        if (part === null) {
+            return;
+        }
+
+        this.element.dataset.standingLiveUrlValue = part.dataset.leaguePartTable;
+        history.replaceState(history.state, '', part.dataset.leaguePartPage);
+        this.followInLanguageMenus();
+        // The link that was pressed is gone with the old content: the keyboard stays where it was
+        const chosen = [...(this.pressedDate && this.hasDatesTarget ? this.datesTarget : part).querySelectorAll('[aria-current]')];
+        const pressed = chosen.find((link) => link.getAttribute('href') === this.pressed) ?? chosen.at(-1);
+
+        if (document.activeElement === document.body) {
+            pressed?.focus({ preventScroll: true });
+        }
+    }
+
+    /**
+     * Before another part is drawn: the division looked at so far stays the chosen one (every part has the same tabs under
+     * the same ids; the table of everybody has none and changes nothing).
+     */
+    partComing(event) {
+        const focused = document.activeElement?.closest?.('[data-league-part] a');
+        this.pressed = focused?.getAttribute('href') ?? null;
+        // "Season" and the table of everybody are the same address
+        this.pressedDate = Boolean(focused?.closest('[data-league-part-dates]'));
+        this.chosenTab = this.element.querySelector('[data-league-tab-input]:checked')?.id ?? this.chosenTab;
+        const tab = this.chosenTab ? event.detail.newFrame?.querySelector(`#${CSS.escape(this.chosenTab)}`) : null;
+
+        if (tab) {
+            tab.checked = true;
+        }
+    }
+
+    /**
+     * The language links of the layout carry the page's query as it was loaded: they lead to the part shown now.
+     */
+    followInLanguageMenus() {
+        for (const link of document.querySelectorAll('a[data-locale-preference-locale-param]')) {
+            const url = new URL(link.href);
+            url.search = window.location.search;
+            link.setAttribute('href', url.pathname + url.search);
+        }
+    }
+
+    /**
+     * On a phone the dates are one line that scrolls: it opens at the chosen one - also when another part or a live update
+     * brought it anew.
+     */
+    datesTargetConnected(dates) {
+        const chosen = dates.querySelector('[aria-current]');
+
+        if (chosen) {
+            dates.scrollLeft = chosen.offsetLeft - (dates.clientWidth - chosen.offsetWidth) / 2;
+        }
     }
 
     jump() {

@@ -18,6 +18,7 @@ use SpeedPuzzling\Web\MessageHandler\PublishOnlineRoundWhenDoneHandler;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Results\OnlineRoundPublishedByItself;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineBoard;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineRoundDecided;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\OnlineReviewSeeding;
@@ -164,6 +165,8 @@ final class PublishOnlineRoundWhenDoneHandlerTest extends KernelTestCase
         self::assertSame(60_000, $this->queued()[0]->last(DelayStamp::class)?->getDelay(), 'the next ask is the last chance');
 
         $this->endedAgo(30 * 60);
+        // Somebody who is no host (a league's manager) has no last chance: what waits is the hosts' to decide
+        self::assertFalse(self::getContainer()->get(OnlineRoundDecided::class)->check($this->onlineRound()));
         self::assertInstanceOf(OnlineRoundPublishedByItself::class, $this->ask($this->endsAtMs()));
         self::assertNotNull($this->publishedAt());
     }

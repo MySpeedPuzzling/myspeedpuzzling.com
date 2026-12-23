@@ -4284,6 +4284,12 @@ paths:
         tickets and the puzzle of each cell. Organiser only: `Cache-Control: private, no-store`.'
       parameters:
       - $ref: '#/components/parameters/LeagueId'
+      - name: table
+        in: query
+        required: false
+        description: A key of `parts` - only for a league shown in parts (each side ranked on its own, a table of everybody). Left out = the whole league.
+        schema:
+          type: string
       responses:
         '200':
           description: The view

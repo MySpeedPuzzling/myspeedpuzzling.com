@@ -25,6 +25,9 @@ readonly final class LeagueView
      * @param list<string> $removedTeams organiser only - team ids
      * @param array<string, list<string>> $tickets organiser only - team id => its tickets
      * @param null|LeagueIdentity $identity organiser only - "who is which team", for the teams page (derived links)
+     * @param list<LeaguePart> $parts what the league is shown in, one at a time (side-tables.md) - empty = one whole
+     * @param null|LeaguePart $part the one this view is of - null = the whole league
+     * @param null|LeagueWeekRanking $weekRanking one date of the table of everybody, when asked for
      * @param LeagueSeasonPuzzles $puzzles "Puzzles this season" per division (league-division-puzzles)
      */
     public function __construct(
@@ -46,6 +49,9 @@ readonly final class LeagueView
         public array $tickets = [],
         public null|LeagueIdentity $identity = null,
         public LeagueSeasonPuzzles $puzzles = new LeagueSeasonPuzzles(),
+        public array $parts = [],
+        public null|LeaguePart $part = null,
+        public null|LeagueWeekRanking $weekRanking = null,
     ) {
     }
 }

@@ -168,7 +168,7 @@ SQL;
         $memberVisible = IsCompetitionPubliclyVisible::SQL_CONDITION;
         $homeOrganizationName = self::sqlHomeOrganizationName();
 
-        /** @var false|array{id: string, slug: string, name: string, description: null|string, category: string, published: bool, series_id: null|string, organization_id: null|string, plan_visibility: string, home_name: null|string, home_slug: null|string, home_organization_name: null|string, home_public: bool, members: null|string, has_counted_week: bool, season_weeks: null|string, season_nights: null|string, season_teams: int|string, season_teams_in_tables: int|string, season_divisions: int|string, kind: string, rules: string, ranking_changed_at: null|string, ranking_lists: null|string, home_country: null|string, ranking_rounds: null|string} $row */
+        /** @var false|array{id: string, slug: string, name: string, description: null|string, category: string, published: bool, series_id: null|string, organization_id: null|string, plan_visibility: string, home_name: null|string, home_slug: null|string, home_organization_name: null|string, home_public: bool, members: null|string, has_counted_week: bool, season_weeks: null|string, season_nights: null|string, season_teams: int|string, season_teams_in_tables: int|string, season_divisions: int|string, sides: null|string, kind: string, rules: string, ranking_changed_at: null|string, ranking_lists: null|string, home_country: null|string, ranking_rounds: null|string} $row */
         $row = $this->database->fetchAssociative(<<<SQL
 SELECT
     l.id, l.slug, l.name, l.description, l.category, l.published_at IS NOT NULL AS published, l.series_id, l.organization_id, l.plan_visibility,
@@ -216,6 +216,7 @@ SELECT
             AND (se.division_id IS NOT NULL OR NOT EXISTS (SELECT 1 FROM league_division sd WHERE sd.league_id = l.id))
     ) AS season_teams_in_tables,
     (SELECT COUNT(*) FROM league_division sd WHERE sd.league_id = l.id) AS season_divisions,
+    (SELECT json_agg(json_build_object('id', g.id, 'name', g.name) ORDER BY g.position, g.id) FROM league_group g WHERE g.league_id = l.id) AS sides,
     l.kind, l.rules::text AS rules, l.ranking_changed_at, CASE WHEN l.kind = 'rolling' THEN (SELECT md5(string_agg(ri.id::text, ',' ORDER BY ri.id)) FROM league_ranking_import ri WHERE ri.league_id = l.id AND ri.names_public_at IS NOT NULL) END AS ranking_lists,
     COALESCE(hs.location_country_code, ho.country_code) AS home_country,
     CASE WHEN l.kind = 'rolling' THEN (
@@ -303,6 +304,11 @@ SQL, ['key' => $key]);
                 roundsKey: $row['ranking_rounds'] ?? '',
                 timezone: RoundTimezone::resolve(null, $row['home_country']),
             ) : null,
+            rules: $row['kind'] === LeagueKind::Rolling->value ? [] : self::decoded($row['rules']),
+            sides: array_map(static fn (array $side): array => [
+                'id' => is_string($side['id'] ?? null) ? $side['id'] : '',
+                'name' => is_string($side['name'] ?? null) ? $side['name'] : '',
+            ], self::list($row['sides'])),
         );
     }
 

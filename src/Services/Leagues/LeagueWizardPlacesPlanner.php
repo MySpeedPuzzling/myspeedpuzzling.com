@@ -14,7 +14,9 @@ use SpeedPuzzling\Web\FormData\LeagueWizardPlacesFormData;
 use SpeedPuzzling\Web\Message\AddCompetition;
 use SpeedPuzzling\Web\Message\AddCompetitionRound;
 use SpeedPuzzling\Web\Message\AddEdition;
+use SpeedPuzzling\Web\Message\SetCompetitionDivisions;
 use SpeedPuzzling\Web\Message\SetUpLeagueWizardPlaces;
+use SpeedPuzzling\Web\Value\DivisionInput;
 use SpeedPuzzling\Web\Results\LeagueManage\LeagueWizardState;
 use SpeedPuzzling\Web\Value\EventType;
 use SpeedPuzzling\Web\Value\EventTypes;
@@ -37,6 +39,10 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  *
  * A place listed for several weekdays is one event (or one part of the shared one) with a place per weekday - "Harbour
  * Hall (Monday)", "Harbour Hall (Tuesday)" - so nights, sides and the roster import keep them apart.
+ *
+ * Two optional answers (side-tables.md): **each place has its own ranking** - places that do not compete are each a side
+ * of the league whose tables are ranked on their own; **all groups play in one round** - one round a night, its event has
+ * the groups as divisions, and a result's division says which group it counts for.
  *
  * The event is an edition of a series home, a one-time event of an organization home (at the place, or the places).
  * Each night starts at its place's local time in the place's own zone, in the weeks that are played
@@ -85,6 +91,9 @@ readonly final class LeagueWizardPlacesPlanner
 
         $venues = array_map(static fn (LeagueWizardPlaceFormData $place): string => (string) LeaguePlaceName::normalize($place->name), $places);
         $placeNames = $this->placeNames($places, $venues);
+        $rankedApart = $data->rankedApart();
+        $sideOfPlace = $rankedApart !== [] ? $rankedApart : $sides;
+        $shareRound = $data->groupsShareRound();
 
         /** @var array<string, array{id: UuidInterface, name: string, location: string, places: list<int>}> $events */
         $events = [];
@@ -144,11 +153,13 @@ readonly final class LeagueWizardPlacesPlanner
 
         $rounds = [];
         $weeks = [];
+        /** @var array<string, list<string>> $roundsOfEvent */
+        $roundsOfEvent = [];
 
         foreach ($nights as $night) {
             $weekRounds = [];
 
-            foreach ($divisions === [] ? [null] : $divisions as $division) {
+            foreach ($divisions === [] || $shareRound ? [null] : $divisions as $division) {
                 $roundId = Uuid::uuid7();
                 $rounds[] = new AddCompetitionRound(
                     roundId: $roundId,
@@ -163,7 +174,11 @@ readonly final class LeagueWizardPlacesPlanner
                     dayKnown: $night->dayKnown,
                 );
                 // Every night knows its place and the place's side: ROSTER enters a team only into its own place's nights
-                $weekRounds[] = ['roundId' => $roundId->toString(), 'division' => $division, 'place' => mb_substr($placeNames[$night->place], 0, LeagueWeekRound::PLACE_MAX_LENGTH), 'side' => $sides[$night->place] ?? null];
+                foreach ($shareRound ? $divisions : [$division] as $playing) {
+                    $weekRounds[] = ['roundId' => $roundId->toString(), 'division' => $playing, 'place' => mb_substr($placeNames[$night->place], 0, LeagueWeekRound::PLACE_MAX_LENGTH), 'side' => $sideOfPlace[$night->place] ?? null];
+                }
+
+                $roundsOfEvent[$eventOfPlace[$night->place]->toString()][] = $roundId->toString();
             }
 
             $weeks[$night->week] = [...($weeks[$night->week] ?? []), ...$weekRounds];
@@ -188,8 +203,10 @@ readonly final class LeagueWizardPlacesPlanner
                 events: $eventMessages,
                 rounds: $rounds,
                 divisions: $divisions,
-                sides: $data->sideNames(),
+                sides: $rankedApart !== [] ? array_values(array_unique($rankedApart)) : $data->sideNames(),
                 weeks: $weekPlans,
+                eventDivisions: $shareRound ? self::eventDivisions($divisions, $roundsOfEvent) : [],
+                sidesRankedApart: $rankedApart !== [],
             ),
             events: $preview,
             awardsNight: $awardsOn,
@@ -201,6 +218,30 @@ readonly final class LeagueWizardPlacesPlanner
                 array_filter($calendar, static fn (LeagueWizardCalendarWeek $week): bool => $week->week === null),
             )),
         );
+    }
+
+    /**
+     * Every event gets the groups as its divisions, and each of its rounds takes all of them
+     *
+     * @param list<string> $divisions
+     * @param array<string, list<string>> $roundsOfEvent
+     *
+     * @return list<SetCompetitionDivisions>
+     */
+    private static function eventDivisions(array $divisions, array $roundsOfEvent): array
+    {
+        $messages = [];
+
+        foreach ($roundsOfEvent as $eventId => $roundIds) {
+            $inputs = array_map(static fn (string $name): DivisionInput => new DivisionInput(Uuid::uuid7()->toString(), $name), $divisions);
+            $messages[] = new SetCompetitionDivisions(
+                competitionId: $eventId,
+                divisions: $inputs,
+                rounds: array_fill_keys($roundIds, array_map(static fn (DivisionInput $input): string => $input->id, $inputs)),
+            );
+        }
+
+        return $messages;
     }
 
     /**

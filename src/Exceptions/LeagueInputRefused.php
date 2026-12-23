@@ -34,6 +34,8 @@ final class LeagueInputRefused extends UnprocessableEntityHttpException
     public const string OUT_OF_RANGE = 'out_of_range';
     // A place of the puzzle plan that holds a result
     public const string ALREADY_PLAYED = 'already_played';
+    // Nights that would leave the league, by somebody who could not put them back (a league's manager)
+    public const string NIGHTS_NOT_YOURS = 'nights_not_yours';
 
     public function __construct(
         readonly public string $field,

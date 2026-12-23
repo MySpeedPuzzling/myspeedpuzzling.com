@@ -22,6 +22,8 @@ readonly final class LeaguePublicWeek
         public null|DateTimeImmutable $playedOn = null,
         // false = that night's day is not known yet: $playedOn is the first day of its week ("week of …", RoundDay)
         public bool $playedOnDayKnown = true,
+        // The week is more than one night, or holds back results that are out: "the results of the night" says too little
+        public bool $waitsForOtherNights = false,
     ) {
     }
 }

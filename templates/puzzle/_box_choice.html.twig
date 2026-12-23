@@ -1,0 +1,30 @@
+{# "Just this puzzle / The whole box" - only for a puzzle that comes in a box with others (Services\WholeBox,
+   docs/features/multi-box/README.md "As built: part 4"). Nothing for every other puzzle.
+
+   boxes: list<PuzzleBoxView>, chosen: null|PuzzleBoxView (null = just this puzzle), puzzle: PuzzleOverview,
+   only_box: from the box's own page - there is no "this puzzle" there, question: translation key #}
+{% if only_box and chosen is not null %}
+    <input type="hidden" name="box" value="{{ chosen.boxId }}">
+    <div class="box-choice mb-3">
+        <div class="box-choice-option">
+            {{ include('puzzle/_box_mini.html.twig', {box: chosen}, with_context = false) }}
+            <span class="box-choice-text"><b>{{ chosen.name }}</b><span>{{ 'puzzle_box.count'|trans({'%count%': chosen.count}) }}</span></span>
+        </div>
+    </div>
+{% elseif boxes is not empty %}
+    <fieldset class="box-choice mb-3" data-action="change->puzzle-collection-form#boxPicked">
+        <legend class="form-label">{{ question|trans }}</legend>
+        <label class="box-choice-option">
+            <input type="radio" class="form-check-input" name="box" value="" {{ chosen is null ? 'checked' }}>
+            <span class="box-choice-picture"{% if puzzle.puzzleImage is not null %} style="background-image: url('{{ puzzle.puzzleImage|thumbnail('puzzle_small')|e('css') }}')"{% endif %} aria-hidden="true"></span>
+            <span class="box-choice-text"><b>{{ 'puzzle_box.choice.just_this'|trans }}</b><span>{{ puzzle.puzzleName }}</span></span>
+        </label>
+        {% for box in boxes %}
+            <label class="box-choice-option">
+                <input type="radio" class="form-check-input" name="box" value="{{ box.boxId }}" {{ chosen is not null and chosen.boxId == box.boxId ? 'checked' }}>
+                {{ include('puzzle/_box_mini.html.twig', {box: box}, with_context = false) }}
+                <span class="box-choice-text"><b>{{ 'puzzle_box.choice.whole'|trans }}</b><span>{{ box.name }}, {{ 'puzzle_box.count'|trans({'%count%': box.count}) }}</span></span>
+            </label>
+        {% endfor %}
+    </fieldset>
+{% endif %}

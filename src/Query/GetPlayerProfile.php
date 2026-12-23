@@ -313,6 +313,8 @@ SELECT
     player.default_collection_id,
     -- The owner's own row only: pre-sets the "Show to others" switch of the add form (docs/features/result-photos.md)
     player.show_new_result_photos,
+    -- The owner's own row only: what their own photo row says about their partners' photos (docs/features/result-photos.md)
+    player.show_partners_photos_on_profile,
     -- The owner's own row only: their "Hidden for now" block is loaded only when there is something in it
     -- (docs/features/hidden-results.md; hidden_result stays tiny, so no index of its own)
     EXISTS (

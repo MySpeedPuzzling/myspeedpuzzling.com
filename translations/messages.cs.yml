@@ -1321,12 +1321,26 @@ competition_referees:
   "count": "{1}%count% puzzle|{2,3,4}%count% puzzle|[0,Inf[%count% puzzlí"
   "whole_as_one": "Všechny jako jeden obrázek"
   "solved": "Složeno"
+  "choice":
+    "have": "Co máš?"
+    "want": "Co si přeješ?"
+    "just_this": "Jen tohle puzzle"
+    "whole": "Celou krabici"
+  "in_collection":
+    "one_by_one": "Zobrazit jednotlivě"
+    "as_one": "Zobrazit jako krabici"
+    "lent": "Půjčeno: %count%"
+    "select": "Vybrat celou krabici %name%"
   "page":
     "native_title": "Krabice"
     "meta_title": "%name%: puzzle v krabici"
     "meta_description": "%name%: %count% puzzlí v jedné krabici. Podívej se na každý obrázek a nejlepší časy."
     "pieces_each": "každé má %count% dílků"
     "progress": "%solved% z %count% složeno"
+    "add": "Přidat krabici do sbírky"
+    "missing": "Ze %total% puzzle v téhle krabici jich známe %known%."
+    "add_missing": "Přidat chybějící puzzle"
+    "picture": "Fotka krabice %name%"
   "add_form":
     "in_box": "Je v krabici %box%"
     "with_puzzle": "Je v jedné krabici s puzzle %puzzle%"
@@ -3831,6 +3845,8 @@ recap_progress:
   "flash":
     "default_changed": "Výchozí sbírka byla změněna."
     "puzzle_added_to": "Puzzle bylo přidáno do sbírky %collection%."
+    "puzzle_already_in": "Puzzle už ve sbírce %collection% je."
+    "box_added_to": "{0}Celá krabice už ve sbírce %collection% je.|{1}1 puzzle z krabice přidáno do sbírky %collection%.|{2,3,4}%count% puzzle z krabice přidána do sbírky %collection%.|[5,Inf[%count% puzzlí z krabice přidáno do sbírky %collection%."
     "created": "Sbírka byla úspěšně vytvořena."
     "updated": "Sbírka byla úspěšně upravena."
     "deleted": "Sbírka byla úspěšně smazána."
@@ -4123,6 +4139,7 @@ recap_progress:
     "title": "Přidat na seznam přání"
     "button": "Přidat na seznam přání"
     "success": "Puzzle bylo přidáno na váš seznam přání."
+    "box_success": "{0}Všechny puzzle z krabice už máš, nebo si je přeješ.|{1}1 puzzle z krabice přidáno na seznam přání.|{2,3,4}%count% puzzle z krabice přidána na seznam přání.|[5,Inf[%count% puzzlí z krabice přidáno na seznam přání."
   "remove":
     "button": "Odebrat ze seznamu přání"
     "success": "Puzzle bylo odebráno z vašeho seznamu přání."
@@ -11149,6 +11166,7 @@ organization_page:
         title: "%name% – puzzle události"
         description: "%name%: nadcházející speed puzzling události, série, které pořádá, a její proběhlé události na MySpeedPuzzling."
     header:
+        online_check_in: "Online příchod"
         own_profile: "Tvůj profil"
         social_links: "%name% na dalších webech"
         website: "Web"
@@ -19613,6 +19631,50 @@ native_chrome:
 league:
     title: "Liga"
     rules:
+        everybody:
+            default_name: "Všichni"
+            none:
+                name: "Bez tabulky všech"
+                help: "Jen vlastní tabulky ligy."
+                explain: "Bez tabulky všech"
+            own_points:
+                name: "S vlastními body"
+                help: "V každém termínu se všichni seřadí společně a dostanou body podle pořadí ze seznamu níže. Body v ostatních tabulkách zůstávají, jak jsou."
+                explain: "%name%: ještě jedna tabulka, všichni v jednom pořadí, s vlastními body"
+                params:
+                    table: "Body za 1., 2., 3. … místo"
+                    participationPoints: "Body za každý odehraný týden"
+                    afterTable: "Místa za koncem tabulky dostanou"
+                    name: "Název tabulky"
+                    n: "Počítané týdny (prázdné = jako v lize)"
+                    minWeeks: "Týdny potřebné pro umístění"
+                    position: "Kde je"
+                params_help:
+                    name: "Prázdné = „Všichni“ v jazyce čtenáře."
+                    minWeeks: "Prázdné = jako v lize."
+                choices:
+                    afterTable:
+                        zero: "0 bodů"
+                        last: "znovu poslední číslo"
+                    position:
+                        first: "První"
+                        last: "Poslední"
+            league_scoring:
+                name: "Hodnocená jako liga"
+                help: "V každém termínu se seřadí všichni dohromady a hodnotí se stejně jako v lize."
+                explain: "%name%: ještě jedna tabulka, všichni v jednom pořadí, hodnocená jako liga"
+                params:
+                    name: "Název tabulky"
+                    n: "Počítané týdny (prázdné = jako v lize)"
+                    minWeeks: "Týdny potřebné pro umístění"
+                    position: "Kde je"
+                params_help:
+                    name: "Prázdné = „Všichni“ v jazyce čtenáře."
+                    minWeeks: "Prázdné = jako v lize."
+                choices:
+                    position:
+                        first: "První"
+                        last: "Poslední"
         scoring:
             total_time:
                 name: "Celkový čas"
@@ -19700,6 +19762,7 @@ league:
                 params:
                     seconds: "Čas za vynechaný týden (sekundy)"
         together:
+            sides_own: "Každá strana má vlastní pořadí"
             set_aside: "Vynechané týdny se škrtají dřív než odehrané"
             no_place:
                 solo: "Kdo vynechá týden, není v pořadí"
@@ -19736,6 +19799,10 @@ league:
                     team: "Tabulka divize ukazuje týmy, které v ní jsou teď, se všemi týdny, ať se hrály kdekoli."
             division_scoring: "%division%: %rule%"
         sides:
+            none:
+                name: "Strany se neporovnávají"
+                help: "Každá strana má své týmy a žádná tabulka strany proti straně není."
+                explain: "Strany se mezi sebou neporovnávají"
             sum_top_equal:
                 name: "Nejlepší týmy každé strany"
                 help: "Každá strana sečte součty svých nejlepších týmů - tolika, kolik umístěných týmů má menší strana. V časových ligách vyhrává nižší součet, v bodových vyšší."
@@ -19860,6 +19927,7 @@ league_manage:
         empty: "Zatím nemáš žádnou ligu ani žebříček."
         weeks: "%count% týden|%count% týdny|%count% týdnů"
         admin_all: "Jako admin tu vidíš všechny ligy a žebříčky."
+        managed: "Tuto ligu spravuješ"
     new:
         title: "Nová liga nebo žebříček"
         intro: "Dej tomu název a urči, kam to patří. Jak se výsledky sčítají, nastavíš potom."
@@ -19903,6 +19971,7 @@ league_manage:
     errors:
         empty: "Vyplň název."
         too_long: "Toto je příliš dlouhé."
+        nights_not_yours: "Tím by se z ligy odebraly večery. To mohou udělat jen pořadatelé „%home%“."
         duplicate: "Dvě položky mají stejný název."
         duplicate_divisions: "Dvě divize mají stejný název."
         duplicate_sides: "Dvě strany mají stejný název."
@@ -19967,7 +20036,7 @@ league_manage:
         view_public: "Zobrazit veřejnou stránku"
         publish_question: "Zveřejnit „%name%“?"
         unpublish_question: "Skrýt „%name%“?"
-        unpublish_explainer: "Ligu uvidíš jen ty a tvůj tým. Nic se nesmaže a kdykoli ji můžeš znovu zveřejnit."
+        unpublish_explainer: "Ligu uvidí jen ti, kdo ji spravují. Nic se nesmaže a kdykoli ji můžeš znovu zveřejnit."
     settings:
         title: "Nastavení"
         basics: "Liga"
@@ -19986,8 +20055,53 @@ league_manage:
         logo_of: "Logo %name%"
         logo_remove_help: "Uložením odebereš logo %name%. Nový soubor, který vybereš, má přednost."
         logo_none: "Bez loga"
+    managers:
+        title: "Kdo spravuje tuto ligu"
+        help: "Pořadatelé „%home%“ a každý, koho přidáš jen pro tuto ligu."
+        line: "{0}Spravuje %names%|[1,Inf[Spravuje %names% a další (%count%)"
+        team_of: "Pořadatelé „%home%“"
+        change_team: "Změnit pořadatele"
+        line_change: "Přidat nebo odebrat správce"
+        line_see: "Kdo má co na starosti"
+        nobody: "Zatím nikdo"
+        help_manager: "Spravuješ tuto ligu: její pravidla, týmy a výsledky jejích večerů. Akce, zařazení ligy a její správce mají na starosti pořadatelé „%home%“."
+        set_by: "Nastavují pořadatelé „%home%“."
+        this_league: "Spravuje jen tuto ligu"
+        add_label: "Přidat správce této ligy"
+        add_one: "Přidat správce"
+        add_help: "Jméno nebo #kód. Musí mít účet na MySpeedPuzzling."
+        they_can: "Mohou: měnit pravidla, týdny, divize a týmy, zadávat a zveřejňovat výsledky jejích večerů a zveřejnit nebo skrýt ligu."
+        they_cannot: "Nemohou: měnit tvoje akce, přidávat večery, smazat ligu ani přidávat správce."
+        add: "Přidat"
+        nothing_added: "Nejdřív vyber, koho chceš přidat."
+        outcome:
+            added: "Správce přidán. Zprávu mu neposíláme - řekni mu, ať otevře %events% → %list%.|Přidáni %count% správci. Zprávu jim neposíláme - řekni jim, ať otevřou %events% → %list%.|Přidáno %count% správců. Zprávu jim neposíláme - řekni jim, ať otevřou %events% → %list%."
+            already_manager: "Už je správcem - nic se nezměnilo.|%count% hráči už jsou správci - nic se nezměnilo.|%count% hráčů už je správci - nic se nezměnilo."
+            home_team: "Už patří k pořadatelům a ligu může spravovat i tak - správce se nepřidal.|%count% hráči už patří k pořadatelům a ligu mohou spravovat i tak - správci se nepřidali.|%count% hráčů už patří k pořadatelům a ligu mohou spravovat i tak - správci se nepřidali."
+            unknown_player: "Tento hráč už neexistuje.|%count% hráči už neexistují.|%count% hráčů už neexistuje."
+            limit_reached: "Liga může mít nejvýše %limit% správců."
+        remove: "Odebrat"
+        remove_question: "Odebrat správce %name% z ligy „%league%“?"
+        remove_text: "Stránky ligy už neotevře a výsledky jejích večerů už nezadá. Co udělal(a), zůstane."
+        removed: "Správce odebrán. Co udělal(a), zůstává."
+        nights_need_event: "Můžeš přidávat týdny. Večery do nich přidávají pořadatelé „%home%“ - když nějaký chybí, napiš jim."
+        nights_stay:
+            first: "První divize odebere večery z ligy, proto ji mohou přidat jen pořadatelé „%home%“."
+            night: "Odebrat tento večer z ligy mohou jen pořadatelé „%home%“."
+            week: "Tento týden mohou odebrat jen pořadatelé „%home%“, protože by jeho večery zmizely z ligy."
+            division: "Tuto divizi mohou odebrat jen pořadatelé „%home%“, protože by její večery zmizely z ligy."
+        online_night_waits: "Tenhle večer se měří online a ještě není o všem rozhodnuto. Zveřejnit ho můžeš, až skončí a o všech výsledcích bude rozhodnuto. Pořadatelé akce ho můžou zveřejnit už teď."
+        stay_on_move: "Správci samotné ligy zůstanou. Budou moct zadávat a zveřejňovat výsledky jejích večerů na akcích, které patří tam, kam ligu přesuneš."
+        remove_night_help: "Jeho výsledky se přestanou počítat do tabulky. Večer i výsledky zůstanou u akce. Znovu ho může přidat jen ten, kdo akci spravuje."
+        remove_line_help: "Výsledky tohohle řádku se přestanou počítat do tabulky. Večer zůstane v lize se svým druhým řádkem."
     rules:
+        side_tables:
+            label: "Strany v tabulkách"
+            together: "Všechny strany dohromady"
+            own: "Každá strana má vlastní tabulky"
+            help: "Pro ligu, která se hraje ve více městech: s vlastními tabulkami první místo v jednom městě nikdy nezávisí na výsledcích jiného."
         family:
+            everybody: "Tabulka všech"
             overall: "Celková tabulka"
             scoring: "Jak se hodnotí týden"
             count: "Které týdny se počítají"
@@ -19998,7 +20112,8 @@ league_manage:
             divisionsFrom: "Přestupy mezi divizemi"
             divisionTables: "Tabulky divizí"
         family_help:
-            overall: "Ještě jedna tabulka, která sčítá výsledky všech divizí - pro ligy, kde se hráči mezi divizemi přesouvají, nebo pro pořadí všech dohromady."
+            everybody: "V každém termínu znovu seřadí všechny podle časů v jedné tabulce, napříč divizemi a stranami. (Celková tabulka výše jen sčítá výsledky z divizí.)"
+            overall: "Ještě jedna tabulka, která sčítá, co kdo získal v divizích - pro ligy, kde se hráči mezi divizemi přesouvají. Chceš-li seřadit všechny proti sobě, použij „Tabulku všech“ níže."
             scoring: "Kolik má jeden týden pro tým hodnotu a jak se týdny sčítají."
             count: "Všechny týdny, nebo jen ty nejlepší."
             missedWeek: "Kolik má hodnotu týden, který tým nehrál."
@@ -20052,6 +20167,7 @@ league_manage:
                 zero: "0"
                 last: "Znovu poslední"
     warnings:
+        night_without_side: "%round% nemá stranu, takže ho žádná tabulka stran nepočítá. Vyber mu stranu na stránce „Týdny“."
         overall_needs_divisions: "Celková tabulka potřebuje aspoň 2 divize - neukáže se, dokud je liga nemá."
         unlinked: "Výsledek v týdnu %week% ještě není v lize."
         conflict: "V týdnu %week% hrají lidé jednoho výsledku za různé týmy - výsledek je vynechán."
@@ -20076,7 +20192,7 @@ league_manage:
         divisions_name: "Název divize"
         divisions_placeholder: "např. Soutěžní"
         sides_title: "Strany"
-        sides_help: "Týmy mohou hrát i za stranu - například dvě města proti sobě. Za kterou stranu tým hraje, nastavíš na stránce Týmy, jak strany získávají body, v nastavení."
+        sides_help: "Týmy mohou hrát i za stranu - například dvě města proti sobě. Za kterou stranu tým hraje, nastavíš na stránce Týmy, jak strany získávají body, v nastavení. Když jsou strany aspoň dvě, může mít každá vlastní tabulky - zvolíš to v nastavení."
         sides_name: "Název strany"
         sides_placeholder: "např. Sever"
         saved_divisions: "Divize uloženy."
@@ -20106,6 +20222,12 @@ league_manage:
             renamed: "Nový název je %name%."
         short_name: "Krátká značka"
         short_name_help: "Nejvýš 12 znaků. Tabulky ji ukážou u týdne odehraného v této divizi."
+        at_events:
+            title: "Divize na tvých akcích"
+            help: "Nepovinné a oddělené od divizí ligy výše. Jen pro akci, která má mít pořadí ve vlastních divizích."
+            help_from_event: "Liga bere divizi každého hráče odsud, takže každá akce potřebuje své divize."
+            none: "Žádné – pro ligu nejsou potřeba"
+            none_yet: "Zatím žádné – liga je potřebuje"
         moving:
             title: "Přestupy mezi divizemi"
             help: "Jestli hráč zůstává celou sezónu v jedné divizi, nebo hraje v divizi, do které je ten večer přihlášený."
@@ -20450,6 +20572,7 @@ league_manage:
         more: "Další možnosti"
         rename: "Název a popis"
     night:
+        event_not_public: "Neveřejná akce"
         entered: "Zadáno %done% z %total%"
         state:
             upcoming: "Teprve bude"
@@ -20458,6 +20581,20 @@ league_manage:
             entered: "Zatím nezveřejněno"
         publish_in_desk: "Zkontrolovat a zveřejnit"
         published_missing: "Zveřejněno, chybí 1 čas|Zveřejněno, chybí %count% časy|Zveřejněno, chybí %count% časů"
+        publish_count:
+            solo: "Výsledek má 1 z %total% hráčů.|Výsledek mají %count% z %total% hráčů.|Výsledek má %count% z %total% hráčů."
+            duo: "Výsledek má 1 z %total% dvojic.|Výsledek mají %count% z %total% dvojic.|Výsledek má %count% z %total% dvojic."
+            team: "Výsledek má 1 z %total% týmů.|Výsledek mají %count% z %total% týmů.|Výsledek má %count% z %total% týmů."
+        publish_missing: "Ostatní se na seznamu objeví, jakmile se jejich čas zadá."
+        publish_draft: "Akce je zatím koncept - stránky s výsledky zůstanou skryté. Hráči se o zveřejněných výsledcích dozvědí, až ji její pořadatelé zveřejní."
+        publish_no_puzzle:
+            solo: "%count% účastník nemá vybrané puzzle.|%count% účastníci nemají vybrané puzzle.|%count% účastníků nemá vybrané puzzle."
+            duo: "%count% dvojice nemá vybrané puzzle.|%count% dvojice nemají vybrané puzzle.|%count% dvojic nemá vybrané puzzle."
+            team: "%count% tým nemá vybrané puzzle.|%count% týmy nemají vybrané puzzle.|%count% týmů nemá vybrané puzzle."
+        published_done: "Zveřejněno: %night%."
+        unpublished_done: "Už není veřejné: %night%."
+        online_waits: "Měří se online - zveřejňují ho pořadatelé akce. Ty můžeš, až skončí a bude rozhodnuto."
+        results_elsewhere: "Výsledky zadávají pořadatelé této akce."
     now:
         next: "Příště: %night%"
         today: "Dnes: %night%"
@@ -20469,6 +20606,19 @@ league_manage:
         plays_in_now_help_now: "Jejich divize teď - v tabulkách jsou jen v této divizi."
 
 league_public:
+    parts:
+        label: "Tabulky ligy"
+        everybody: "Všichni"
+        divisions: "Podle divizí"
+        league: "Tabulka ligy"
+        season: "Sezóna"
+        dates: "Jeden týden sezóny"
+    week_ranking:
+        placed_by_puzzle: "V tomto termínu neskládali všichni stejné puzzle: umístění je mezi těmi, kdo skládali totéž."
+        result: "Čas"
+        points: "Body"
+        placed: "{1}%count% položený dílek|[2,4]%count% položené dílky|[0,Inf[%count% položených dílků"
+        did_not_start: "Bez startu"
     manage: "Spravovat ligu"
     your_puzzle: "Tvoje puzzle|Tvoje puzzle|Tvoje puzzle"
     title: "Tabulka ligy"
@@ -20502,6 +20652,7 @@ league_public:
         played_in_week: "%week% se hrál v týdnu od %date%."
         played: "%week% už se odehrál."
         appears: "Jeho časy se tu objeví, jakmile budou zveřejněné výsledky večera."
+        appears_everybody: "%week% v této tabulce ještě není. Přidá se, až se odehrají všechny jeho večery a zveřejní se jejich výsledky."
     # The rule chips above a table: a league that does not count a night played with a substitute (README "Who played")
     chip:
         substitute_not_counted: "Večery s náhradníkem se nepočítají"
@@ -20550,7 +20701,7 @@ league_public:
     updated: "Aktualizováno v %time%"
     links: "[0,1]Liga:|]1,Inf[Ligy:"
     preview:
-        banner: "Náhled - tato liga zatím není zveřejněná. Vidíte ji jen vy a ostatní organizátoři."
+        banner: "Náhled - tato liga ještě není zveřejněná. Vidí ji jen ti, kdo ji spravují."
         publish: "Zveřejnit"
         back_to_manage: "Zpět na správu ligy"
     sides:
@@ -20704,7 +20855,7 @@ league_link:
         other_event: "%count% je z akce jiného organizátora - potvrdit ho může jen on.|%count% jsou z akce jiného organizátora - potvrdit je může jen on.|%count% je z akce jiného organizátora - potvrdit je může jen on."
     unlinked:
         title: "Zatím mimo ligu"
-        help: "Výsledky tvých večerů, které zatím nepatří žádnému týmu. Vidíš je jen ty."
+        help: "Výsledky tvých večerů, které zatím nepatří žádnému týmu. Vidí je jen ti, kdo tuto ligu spravují."
         suggestions: "Možná:"
         add_as_teams: "Přidat zaškrtnuté jako nové týmy"
         add_all: "{1}Přidat jako nový tým|[2,4]Přidat všechny %count% jako nové týmy|[0,Inf[Přidat všech %count% jako nové týmy"
@@ -20756,7 +20907,7 @@ league_link:
         not_an_earlier_week: "Náhradní večer se může počítat jen za dřívější týden, než do kterého patří."
     needs_look:
         title: "Ke kontrole"
-        help: "Výsledky, které se zatím nepočítají tak, jak by měly. Vidíš je jen ty."
+        help: "Výsledky, které se zatím nepočítají tak, jak by měly. Vidí je jen ti, kdo tuto ligu spravují."
         make_up: "%names% hráli náhradní večer %round% za tým %team% - teď se počítá do týdne %week%, vedle jiného výsledku nebo vůbec. Který dřívější týden nahrazuje?"
     by_hand:
         title: "Nastaveno ručně"
@@ -21346,7 +21497,7 @@ league_wizard:
             team: "Týmy"
         category_locked: "Po vytvoření večerů už nejde změnit."
         home: "Kam liga patří?"
-        home_help: "Ligu ukáže stránka tvého klubu nebo organizace. Zatím žádnou nemáš? Založíme stránku jen pro tuhle ligu."
+        home_help: "Ligu ukáže stránka tvého klubu nebo organizace. Spravovat ji mohou i její pořadatelé. Další lidi jen pro tuto ligu přidáš později v Nastavení. Zatím žádnou nemáš? Založíme stránku jen pro tuhle ligu."
         home_new: "Vlastní stránka (nová)"
         home_not_managed: "Sem ligu přidat nemůžeš - vyber jiné místo nebo vlastní stránku."
         home_is: "Patří pod %name%"
@@ -21358,6 +21509,8 @@ league_wizard:
             duo: "Dva hráči skládají spolu."
             team: "Tři a víc, každý večer stejný tým."
         home_new_help: "Založíme stránku jen pro tuhle ligu."
+        home_new_managed: "Zpočátku ji spravuješ jen ty."
+        home_new_managed_under: "Spravovat ji mohou i pořadatelé „%name%“."
         home_kind_series: "Pravidelné akce"
         home_kind_organization: "Organizace"
         home_rest: "Všechny ostatní stránky (%count%)"
@@ -21372,6 +21525,15 @@ league_wizard:
         logo_goes_on_series: "Stane se logem %name% – ukáže se u každé tamní události bez vlastního loga."
         logo_replaces: "Soubor, který vybereš, ho nahradí."
     places:
+        ranked_apart: "Každé místo má vlastní pořadí"
+        ranked_apart_help: "Pro místa v různých městech: každý se řadí jen mezi lidi ze stejného místa. Tabulku všech můžeš přidat později v nastavení ligy."
+        share_round: "Všechny skupiny mají jednu listinu výsledků"
+        share_round_help: "Jedna listina za večer místo jedné pro každou skupinu. U každého výsledku je, do které skupiny patří, a hráči mohou během sezóny přejít do jiné."
+        preview_rounds_shared: "{1}Jedna listina výsledků pro všechny skupiny (%groups%).|[2,4]Jedna listina výsledků za večer pro všechny skupiny (%groups%) - celkem %count% listiny.|[0,Inf[Jedna listina výsledků za večer pro všechny skupiny (%groups%) - celkem %count% listin."
+        preview_rounds_each: "{1}Skupiny: %groups%. %count% listina výsledků.|[2,4]Skupiny: %groups%. Celkem %count% listiny výsledků: každý večer jedna pro každou skupinu.|[0,Inf[Skupiny: %groups%. Celkem %count% listin výsledků: každý večer jedna pro každou skupinu."
+        preview_ranked_apart: "Pořadí zvlášť: %places% - každé místo má vlastní tabulku."
+        preview_ranked_apart_groups: "Pořadí zvlášť: %places% - každé místo má vlastní tabulku pro každou skupinu."
+        preview_ranked_together: "Všechna místa mají společné pořadí."
         title: "Kde a kdy se hraje?"
         where: "Místa"
         where_help: "Hraje se na jednom místě ve dva dny? Přidej ho dvakrát, pro každý den zvlášť."
@@ -21869,6 +22031,9 @@ result_photos:
         hidden_title: "Skryto z tohoto profilu. Tady to vidí jen lidé z tohoto výsledku."
         note: "Fotky výsledků ve dvojici nebo v týmu se tu ukážou, když je sdílí ten, kdo výsledek přidal. Klepnutím na oko fotku z profilu skryješ."
         note_hidden: "Skryté fotky tu vidíš jen ty a ostatní z daného výsledku. Dál se ukazují u samotného výsledku a na profilu toho, kdo výsledek přidal, protože je sdílí."
+        note_all_off: "Fotky od tvých parťáků na tvém profilu ostatní nevidí. Tady je vidíš jen ty a ostatní z daného výsledku."
+        all_off_link: "Změnit v nastavení"
+        all_link: "Skrýt všechny v nastavení"
     label: "Fotky složeného puzzle"
     drop: "Přetáhni sem fotky, nebo"
     choose: "je vyber"
@@ -23983,6 +24148,8 @@ event_manage:
         day: "V den události"
         referees: "1 rozhodčí|%count% rozhodčí|%count% rozhodčích"
         referees_none: "Zatím nikdo. Zadávají časy z telefonu."
+        divisions: "1 divize|%count% divize|%count% divizí"
+        divisions_none: "Žádné – všichni v jednom pořadí"
         names:
             full: "Celá jména"
             after_event: "Po události zkrácená"
@@ -24155,6 +24322,12 @@ settings:
             'on': "Skládači ti mohou poslat žádost o zprávu"
             'off': "Jen lidé, se kterými už si píšeš, zájemci o tvé nabídky a odpovědi na žádosti, které pošleš"
         photos_help: "Výchozí volba. U každého výsledku to můžeš změnit"
+        partners_photos:
+            label: "Ukazovat fotky od parťáků na mém profilu"
+            'on': "Fotky z dvojic a týmů, které tví parťáci přidali a sdílejí, vidí všichni"
+            'off': "Na tvém profilu je vidíš jen ty a ostatní z daného výsledku"
+            more: "Po vypnutí je na tvém profilu ani přes tvůj odkaz na fotky neuvidí nikdo mimo daný výsledek, a to ani nové. Dál se ukazují u samotného výsledku, na profilu toho, kdo ho přidal, a v albu, do kterého je dáš. Když chceš skrýt jen jednu, nech tohle zapnuté a klepni na oko na její fotce."
+            on_private: "Fotky z dvojic a týmů, které tví parťáci přidali a sdílejí, vidí ti, kdo můžou vidět tvůj profil"
         older_photos: "1 starší fotka|%count% starší fotky|%count% starších fotek"
         older_photos_help: "Teď je vidíš jen ty a ostatní z daného výsledku"
         older_photos_button: "Ukázat ostatním"
@@ -25271,6 +25444,16 @@ unofficial_results:
 league_round:
     league:
         rules:
+            everybody:
+                own_points:
+                    params:
+                        participationPoints: "Body za každé odehrané kolo"
+                        n: "Počítaná kola (prázdné = jako v lize)"
+                        minWeeks: "Kola potřebná pro umístění"
+                league_scoring:
+                    params:
+                        n: "Počítaná kola (prázdné = jako v lize)"
+                        minWeeks: "Kola potřebná pro umístění"
             scoring:
                 total_time:
                     help: "V každém kole se počítá čas týmu na jeho nejlepším puzzle toho kola; nedokončené puzzle se počítá jako časový limit plus penalizace za každý nepoložený dílek. Vyhrává nejnižší součet."
@@ -25441,6 +25624,7 @@ league_round:
                 missedWeek: "Kolik má hodnotu kolo, které tým nehrál."
             penalty_seconds_per_piece_help: "Když se kola počítají na čas, nedokončené puzzle se počítá jako časový limit plus tolik za každý chybějící dílek."
         warnings:
+            night_without_side: "%round% nemá stranu, takže ho žádná tabulka stran nepočítá. Vyber mu stranu na stránce „Kola“."
             different_puzzles: "Týmy v kole %week% skládaly různá puzzle - body se porovnávají za celé kolo."
             conflict: "%week%: lidé jednoho výsledku hrají za různé týmy - výsledek je vynechán."
             played_twice: "%week%: %team% hrál víckrát - počítá se nejlepší výsledek."
@@ -25499,7 +25683,14 @@ league_round:
                 second_night: "%count% tým je zapsaný na dva večery jednoho kola. Plán dává týmu jedno puzzle na kolo, na první večer - bez něj je: %nights%. Odeber ho z večera, který nehraje.|%count% týmy jsou zapsané na dva večery jednoho kola. Plán dává týmu jedno puzzle na kolo, na první večer - bez něj jsou: %nights%. Odeber každý tým z večera, který nehraje.|%count% týmů je zapsaných na dva večery jednoho kola. Plán dává týmu jedno puzzle na kolo, na první večer - bez něj jsou: %nights%. Odeber každý tým z večera, který nehraje."
                 second_night_one: "%team%: zapsáno na dva večery jednoho kola. Plán dává týmu jedno puzzle na kolo, na první večer - bez něj: %nights%. Odeber tým z večera, který nehraje."
         put_nights_back: "Vrátit večery do kol"
+        managers:
+            they_can: "Mohou: měnit pravidla, kola, divize a týmy, zadávat a zveřejňovat výsledky jejích večerů a zveřejnit nebo skrýt ligu."
+            nights_need_event: "Můžeš přidávat kola. Večery do nich přidávají pořadatelé „%home%“ - když nějaký chybí, napiš jim."
+            nights_stay:
+                week: "Toto kolo mohou odebrat jen pořadatelé „%home%“, protože by jeho večery zmizely z ligy."
     league_public:
+        parts:
+            dates: "Jedno kolo sezóny"
         week: "%number%. kolo"
         progress:
             counted: "{1}Započítáno <strong>%counted% z %count% kola</strong>.|[0,Inf[Započítáno <strong>%counted% z %count% kol</strong>."

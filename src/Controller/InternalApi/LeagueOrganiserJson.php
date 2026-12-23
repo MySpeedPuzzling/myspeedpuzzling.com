@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Results\League\LeagueDivisionInput;
 use SpeedPuzzling\Web\Results\League\LeagueGroupInput;
 use SpeedPuzzling\Web\Results\League\LeagueGroupRow;
 use SpeedPuzzling\Web\Results\League\LeagueGroupTable;
+use SpeedPuzzling\Web\Results\League\LeaguePart;
 use SpeedPuzzling\Web\Results\League\LeagueRow;
 use SpeedPuzzling\Web\Results\League\LeagueTable;
 use SpeedPuzzling\Web\Results\League\LeagueUnlinkedEntry;
@@ -169,6 +170,13 @@ final class LeagueOrganiserJson
             ], $view->unlinked),
             'removedTeams' => $view->removedTeams,
         ];
+
+        // A league shown in parts (side-tables.md): the parts `?table=` takes, and the one this answer is of (null = the
+        // whole league)
+        if ($view->parts !== []) {
+            $json['part'] = $view->part?->key;
+            $json['parts'] = array_map(static fn (LeaguePart $part): array => ['key' => $part->key, 'kind' => $part->kind->value, 'name' => $part->name], $view->parts);
+        }
 
         // The overall table (moving-divisions.md Part 3) - only when the league has one
         $overall = $view->result->overall;

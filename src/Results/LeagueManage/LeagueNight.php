@@ -10,18 +10,21 @@ use SpeedPuzzling\Web\Results\RoundToWorkOn;
 use SpeedPuzzling\Web\Value\EventTime;
 use SpeedPuzzling\Web\Value\League\LeagueNightState;
 use SpeedPuzzling\Web\Value\RoundDay;
+use SpeedPuzzling\Web\Value\RoundCategory;
 
 /**
  * A night (round) of a league as its manage pages show it. The counts and the state are told only for a night the viewer
- * may enter results of (`mayEdit`) - null for a night of somebody else's event.
+ * may enter results of (`mayEnterResults` - they edit its event or manage the league, LeagueRoundRights) - null for a night
+ * of somebody else's event. Its day, start time and event need `mayEdit`.
  */
 readonly final class LeagueNight implements RoundToWorkOn
 {
     public function __construct(
         public string $roundId,
         public string $competitionId,
+        // "An event that is not public" when the viewer may not know which
         public string $competitionName,
-        // As the organiser named it
+        // As the organiser named it, '' when the viewer may not know the event
         public string $roundName,
         // Where in the league it is played, '' when the week says none
         public string $place,
@@ -36,7 +39,10 @@ readonly final class LeagueNight implements RoundToWorkOn
         public bool $today,
         // On a later day (a night whose day is not known yet: its week is not over)
         public bool $toCome,
+        // The viewer edits its event (COMPETITION_EDIT)
         public bool $mayEdit,
+        // Enters and publishes its results - everybody with $mayEdit, and the league's managers
+        public bool $mayEnterResults,
         public null|LeagueNightState $state,
         // Teams (solo: people) entered in the night, and how many of them have a result
         public null|int $entries,
@@ -50,6 +56,20 @@ readonly final class LeagueNight implements RoundToWorkOn
         // The event's days ("Y-m-d", null when it has none): a night moved outside them is said before saving
         public null|string $eventFrom = null,
         public null|string $eventTo = null,
+        // Who its entries are: people, pairs or teams
+        public RoundCategory $category = RoundCategory::Solo,
+        // Its results were public once: who was told then is not told again
+        public bool $publishedBefore = false,
+        // Everybody can open its event - else its results stay hidden once published
+        public bool $eventPublic = true,
+        // Its event (or its series) is a draft: only its organisers see it, whoever approves events has nothing to do
+        public bool $eventDraft = false,
+        // Timed online and its hosts have not decided every result: a league's manager cannot publish it yet (OnlineRoundDecided)
+        public bool $waitsForHosts = false,
+        // Entries with a result and no puzzle chosen, at a night where each picks its own
+        public int $withoutPuzzle = 0,
+        // The event's public standings that score a missing result as a no-show, '' when none does
+        public string $noShowStandings = '',
     ) {
     }
 

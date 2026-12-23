@@ -39,7 +39,26 @@ readonly final class LeagueRounds
         private LeagueDivisionRepository $leagueDivisionRepository,
         private LeagueGroupRepository $leagueGroupRepository,
         private LeagueHomeAccess $leagueHomeAccess,
+        private LeagueRoundRights $leagueRoundRights,
     ) {
+    }
+
+    /**
+     * Before a change takes nights out of the league: a league's manager does not take out what they cannot put back (its
+     * event is not theirs - docs/features/leagues/managers.md). A night that keeps another place in the league stays in it.
+     *
+     * @param list<LeagueWeekRound> $before every place of a night the league has
+     * @param array<string, mixed> $kept round id => anything, the nights still in the league afterwards
+     *
+     * @throws LeagueInputRefused NIGHTS_NOT_YOURS
+     */
+    public function assertMayLeave(League $league, array $before, array $kept, null|string $actingPlayerId): void
+    {
+        foreach ($before as $weekRound) {
+            if (!isset($kept[$weekRound->round->id->toString()]) && $this->leagueRoundRights->isOnlyManagerFor($actingPlayerId, $league, $weekRound->round->competition->id->toString())) {
+                throw new LeagueInputRefused('nights', LeagueInputRefused::NIGHTS_NOT_YOURS);
+            }
+        }
     }
 
     /**

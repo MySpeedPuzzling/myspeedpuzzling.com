@@ -1,0 +1,5 @@
+{# The form the buttons of _night_publish.html.twig belong to - once per page, outside every other form. Variables: league_id, return (where the page is) #}
+<form method="post" id="league-night-results" hidden>
+    <input type="hidden" name="_token" value="{{ csrf_token('league-night-results-' ~ league_id) }}">
+    <input type="hidden" name="return" value="{{ return }}">
+</form>

@@ -33,6 +33,7 @@
     - insights_with_difficulty: whether the viewer may see tiers (active membership)
     - team_lends / asks_club: the Organization of an organization's collection, for its team (lend, return) / for anybody else
       signed in (ask the club) - organization_collection/_card_actions.html.twig
+    - in_box: its box is complete in this collection and shown as one card in front of it (collections/_box_card.html.twig)
     - estimates: null|PersonalEstimates - the viewer's personal time estimates, one line per item (collections, wishlist,
       unsolved; docs/features/insights/estimates.md)
 #}
@@ -101,7 +102,7 @@
 {% set with_difficulty = show_insights and insights_with_difficulty|default(false) %}
 {% set insight = show_insights ? (puzzle_insights[item.puzzleId] ?? null) : null %}
 
-<div class="col-12 col-lg-6"
+<div class="col-12 col-lg-6{{ in_box|default(false) ? ' collection-in-box' }}"
      id="{{ container_id }}"
      data-collection-items-target="item"
      data-puzzle-id="{{ item.puzzleId }}"

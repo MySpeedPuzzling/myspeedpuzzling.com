@@ -98,6 +98,26 @@ final class LeaguePublicJson
             ], $view->result->awards),
         ];
 
+        // A league shown in parts (side-tables.md): which one this answer is of (`?table=`) and the others
+        if ($view->part !== null) {
+            $json['part'] = $view->part->key;
+            $json['parts'] = array_map(static fn (LeaguePart $part): array => ['key' => $part->key, 'kind' => $part->kind->value, 'name' => $part->name], $view->parts);
+        }
+
+        if ($view->weekRanking !== null) {
+            $json['roundRanking'] = [
+                'week' => $view->weekRanking->position,
+                'rankedByPuzzle' => $view->weekRanking->placedByPuzzle,
+                'rows' => array_map(static fn (LeagueWeekRankingRow $row): array => [
+                    'rank' => $row->rank,
+                    'name' => $teamName($row->entrantId),
+                    'side' => ($side = $view->teams[$row->entrantId]->groupId ?? null) !== null ? $sideNames[$side] ?? null : null,
+                    'result' => $row->result?->toWire(),
+                    'value' => $row->value,
+                ], $view->weekRanking->rows),
+            ];
+        }
+
         // The overall table (moving-divisions.md Part 3) - only when the league has one: `name` null = "Overall" in the
         // reader's language, each cell's `division` = where it was earned
         $overall = $view->result->overall;

@@ -23,8 +23,10 @@ interface LeagueSideRule extends LeagueRule
      * @param array<string, string> $sideOfTeam team id => its side id (teams without a side left out)
      * @param list<string> $sideIds the league's sides in order
      * @param array<string, mixed> $params
+     *
+     * @return null|LeagueGroupTable null = the sides are not compared
      */
-    public function sides(LeagueTable $table, array $sideOfTeam, array $sideIds, bool $lowerIsBetter, array $params): LeagueGroupTable;
+    public function sides(LeagueTable $table, array $sideOfTeam, array $sideIds, bool $lowerIsBetter, array $params): null|LeagueGroupTable;
 
     /**
      * The unit of the side scores - `$modeFormat` = the scoring mode's (a sum of totals keeps it, weeks won is a count).

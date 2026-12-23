@@ -67,7 +67,7 @@ final class ConfirmLeaguePlayersController extends AbstractController
     public function __invoke(Request $request, string $leagueId): Response
     {
         $leagueId = strtolower($leagueId);
-        $this->denyAccessUnlessGranted(LeagueEditVoter::LEAGUE_EDIT, $leagueId);
+        $this->denyAccessUnlessGranted(LeagueEditVoter::LEAGUE_MANAGE, $leagueId);
         $actingPlayerId = $this->retrieveLoggedUserProfile->getProfile()?->playerId;
 
         if ($actingPlayerId === null || $this->isCsrfTokenValid('league-confirm-players-' . $leagueId, $request->request->getString('_token')) === false) {

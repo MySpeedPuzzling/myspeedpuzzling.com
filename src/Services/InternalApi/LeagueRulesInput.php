@@ -54,6 +54,8 @@ readonly final class LeagueRulesInput
         LeagueRules::DIVISION_SCORING,
         LeagueRules::OVERALL,
         LeagueRules::SEASON_WORD,
+        LeagueRules::SIDE_TABLES,
+        LeagueRules::EVERYBODY,
     ];
 
     public function __construct(

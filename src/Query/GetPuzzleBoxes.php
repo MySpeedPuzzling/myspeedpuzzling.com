@@ -66,6 +66,48 @@ SQL, [$puzzleId]);
     }
 
     /**
+     * The boxes whose every puzzle is among these (a collection shows such a box as one card). A puzzle is in one of the
+     * returned boxes at most: the bigger box wins, else the one confirmed first.
+     *
+     * @param list<string> $puzzleIds
+     * @return list<PuzzleBoxView>
+     */
+    public function fullAmong(array $puzzleIds): array
+    {
+        if (count($puzzleIds) < 2) {
+            return [];
+        }
+
+        $free = array_fill_keys($puzzleIds, true);
+        $boxes = array_filter(
+            $this->views(<<<'SQL'
+puzzle_box.id IN (
+    SELECT held.puzzle_box_id
+    FROM puzzle_box_item held
+    WHERE held.puzzle_id IN (:knownIds) AND held.whole_as_one = false
+    GROUP BY held.puzzle_box_id
+    HAVING count(*) > 1
+)
+SQL, $puzzleIds),
+            static fn (PuzzleBoxView $box): bool => $box->count() > 1,
+        );
+        usort($boxes, static fn (PuzzleBoxView $a, PuzzleBoxView $b): int => $b->count() <=> $a->count());
+
+        $full = [];
+
+        foreach ($boxes as $box) {
+            $ids = array_fill_keys($box->puzzleIds(), true);
+
+            if (array_diff_key($ids, $free) === []) {
+                $full[] = $box;
+                $free = array_diff_key($free, $ids);
+            }
+        }
+
+        return $full;
+    }
+
+    /**
      * The boxes a scanned barcode is printed on: the box carries it, or at least two of its puzzles do. A code only one
      * puzzle of a box carries is that puzzle's own.
      *
@@ -107,6 +149,9 @@ SQL, $puzzleIds, ['digits' => $digits]);
          * @var list<array{
          *     box_id: string,
          *     box_name: string,
+         *     box_image: null|string,
+         *     missing: int,
+         *     puzzles_count: int,
          *     puzzle_id: string,
          *     puzzle_name: string,
          *     puzzle_image: null|string,
@@ -121,6 +166,10 @@ SQL, $puzzleIds, ['digits' => $digits]);
 SELECT
     puzzle_box.id AS box_id,
     puzzle_box.name AS box_name,
+    -- The photo shows every puzzle inside, and a gap would tell that one of them is hidden
+    CASE WHEN inside.hides_one THEN NULL ELSE puzzle_box.image END AS box_image,
+    CASE WHEN inside.hides_one THEN 0 ELSE GREATEST(puzzle_box.puzzles_count - inside.known, 0) END AS missing,
+    puzzle_box.puzzles_count,
     puzzle.id AS puzzle_id,
     puzzle.name AS puzzle_name,
     puzzle.image AS puzzle_image,
@@ -129,6 +178,16 @@ SELECT
     item.label,
     item.whole_as_one
 FROM puzzle_box
+CROSS JOIN LATERAL (
+    SELECT
+        -- PuzzleBoxPlace::countInside() in SQL: "Day 4" twice is one day the catalogue has twice
+        count(DISTINCT COALESCE(CAST(CAST(substring(place.label FROM '[0-9]+') AS numeric) AS text), place.label, CAST(place.puzzle_id AS text)))
+            FILTER (WHERE place.whole_as_one = false) AS known,
+        COALESCE(bool_or(GREATEST(held.hide_until, held.hide_image_until) > :now::timestamp), false) AS hides_one
+    FROM puzzle_box_item place
+    INNER JOIN puzzle held ON held.id = place.puzzle_id
+    WHERE place.puzzle_box_id = puzzle_box.id
+) inside
 INNER JOIN puzzle_box_item item ON item.puzzle_box_id = puzzle_box.id
 INNER JOIN puzzle ON puzzle.id = item.puzzle_id
     AND (puzzle.approved = true OR puzzle.id IN (:knownIds))
@@ -146,12 +205,14 @@ SQL, [
             ->fetchAllAssociative();
 
         $names = [];
+        $facts = [];
         $puzzles = [];
         $wholes = [];
 
         foreach ($rows as $row) {
             $boxId = $row['box_id'];
             $names[$boxId] = $row['box_name'];
+            $facts[$boxId] = ['image' => $row['box_image'], 'missing' => $row['missing'], 'inside' => $row['puzzles_count']];
             $puzzle = new PuzzleInBox(
                 puzzleId: $row['puzzle_id'],
                 puzzleName: $row['puzzle_name'],
@@ -173,7 +234,7 @@ SQL, [
         $boxes = [];
 
         foreach ($names as $boxId => $name) {
-            $box = new PuzzleBoxView($boxId, $name, $puzzles[$boxId] ?? [], $wholes[$boxId] ?? []);
+            $box = new PuzzleBoxView($boxId, $name, $puzzles[$boxId] ?? [], $wholes[$boxId] ?? [], $facts[$boxId]['image'], $facts[$boxId]['missing'], $facts[$boxId]['inside']);
 
             if (count($box->puzzles) + count($box->wholes) > 1) {
                 $boxes[] = $box;

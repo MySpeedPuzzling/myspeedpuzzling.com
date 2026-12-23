@@ -13,8 +13,9 @@ use SpeedPuzzling\Web\Value\PuzzleSecrecy;
 
 /**
  * Barcodes on several puzzles of one brand where a name ("2 of 4", "Day 7", "4-in-1") or the text on the photo of the box
- * ("4 x 500", the image pipeline's box_text) says that there are several inside. The shared barcode alone says too little:
- * most of the ~980 on production are separate boxes, one of them 44 of them.
+ * ("4 x 500", the image pipeline's box_text) says that there are several inside - or where every one of them has another
+ * barcode too: sold alone and in the box ("Happy Days No6"). The shared barcode alone says too little: most of the ~980 on
+ * production are separate boxes, one of them 44 of them.
  *
  * For the nightly job only - it reads every barcode (0.27 s on production, 2026-12-22, 87 groups).
  */
@@ -41,10 +42,13 @@ WITH code AS MATERIALIZED (
     CROSS JOIN LATERAL unnest(string_to_array(p.ean, ',')) AS c
     WHERE p.ean IS NOT NULL AND p.manufacturer_id IS NOT NULL AND btrim(c) ~ '^[0-9]{7,14}$' AND {$notSecret}
 ), shared AS (
-    SELECT code.*, count(*) OVER (PARTITION BY ean, manufacturer_id) AS puzzles FROM code
+    SELECT code.*,
+        count(*) OVER (PARTITION BY ean, manufacturer_id) AS puzzles,
+        count(*) OVER (PARTITION BY id) AS barcodes
+    FROM code
 ), said AS (
     SELECT
-        shared.id, shared.ean, shared.manufacturer_id,
+        shared.id, shared.ean, shared.manufacturer_id, shared.barcodes,
         shared.name ~* :nameSaysSo AS name_says,
         EXISTS (
             SELECT 1 FROM puzzle_image_analysis analysis
@@ -53,10 +57,10 @@ WITH code AS MATERIALIZED (
     FROM shared
     WHERE puzzles BETWEEN 2 AND :maxPuzzles
 )
-SELECT string_agg(id::text, ',' ORDER BY id) AS puzzle_ids, bool_or(name_says) AS name_says
+SELECT string_agg(id::text, ',' ORDER BY id) AS puzzle_ids, bool_or(name_says) AS name_says, bool_or(box_says) AS box_says
 FROM said
 GROUP BY ean, manufacturer_id
-HAVING bool_or(name_says OR box_says)
+HAVING bool_or(name_says OR box_says) OR bool_and(barcodes > 1)
 ORDER BY min(id::text)
 SQL, [
             'nameSaysSo' => self::NAME_SAYS_SO,
@@ -65,10 +69,14 @@ SQL, [
         ]);
 
         return array_map(static function (array $row): PuzzleBoxCandidate {
-            /** @var array{puzzle_ids: string, name_says: bool} $row */
+            /** @var array{puzzle_ids: string, name_says: bool, box_says: bool} $row */
             return new PuzzleBoxCandidate(
                 explode(',', $row['puzzle_ids']),
-                $row['name_says'] ? PuzzleBoxSuggestionSource::PuzzleNames : PuzzleBoxSuggestionSource::BoxText,
+                match (true) {
+                    $row['name_says'] => PuzzleBoxSuggestionSource::PuzzleNames,
+                    $row['box_says'] => PuzzleBoxSuggestionSource::BoxText,
+                    default => PuzzleBoxSuggestionSource::OtherBarcodes,
+                },
             );
         }, $rows);
     }

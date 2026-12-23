@@ -276,6 +276,15 @@ class Player
     #[Column(type: Types::BOOLEAN, options: ['default' => false])]
     public bool $showNewResultPhotos = false;
 
+    /**
+     * "Show my partners' photos on my profile" (Settings → Privacy, docs/features/result-photos.md): off = every pair/team
+     * result somebody else added is left out of this player's profile photos and photo link for everybody outside the
+     * result, as if each were hidden with the eye (ProfileHiddenResultPhotos). Those rows stay as they are.
+     */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(type: Types::BOOLEAN, options: ['default' => true])]
+    public bool $showPartnersPhotosOnProfile = true;
+
     #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
     #[Column(type: Types::BOOLEAN, options: ['default' => false])]
     public bool $streakOptedOut = false;
@@ -789,6 +798,11 @@ class Player
     public function changeShowNewResultPhotos(bool $show): void
     {
         $this->showNewResultPhotos = $show;
+    }
+
+    public function changeShowPartnersPhotosOnProfile(bool $show): void
+    {
+        $this->showPartnersPhotosOnProfile = $show;
     }
 
     public function changeStreakOptedOut(bool $optedOut): void

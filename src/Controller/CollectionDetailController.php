@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Controller;
 
 use SpeedPuzzling\Web\Entity\Collection;
 use SpeedPuzzling\Web\Exceptions\CollectionNotFound;
+use SpeedPuzzling\Web\Query\GetPuzzleBoxes;
 use SpeedPuzzling\Web\Query\GetCollectionItems;
 use SpeedPuzzling\Web\Query\GetDoneCollectionItems;
 use SpeedPuzzling\Web\Query\GetOrganizationCollectionLoans;
@@ -58,6 +59,7 @@ final class CollectionDetailController extends AbstractController
         readonly private WhoAddedPuzzles $whoAddedPuzzles,
         readonly private GetOrganizationCollectionLoans $getOrganizationCollectionLoans,
         readonly private ResolveBorrowableFromOwner $resolveBorrowableFromOwner,
+        readonly private GetPuzzleBoxes $getPuzzleBoxes,
     ) {
     }
 
@@ -160,6 +162,8 @@ final class CollectionDetailController extends AbstractController
         $isOrganizations = $organization !== null;
 
         return $this->render('collections/detail.html.twig', [
+            // Boxes with every puzzle here: one card each (docs/features/multi-box/README.md "As built: part 4")
+            'full_boxes' => $this->getPuzzleBoxes->fullAmong(array_column($items, 'puzzleId')),
             'collection' => $collectionOverview,
             'items' => $items,
             'practice_times' => $practiceTimes,

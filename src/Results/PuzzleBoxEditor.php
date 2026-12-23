@@ -16,6 +16,9 @@ readonly final class PuzzleBoxEditor
      * @param list<PuzzleBoxPlace> $places
      * @param array<string, PuzzleOverview> $puzzles By id
      * @param list<string> $leftOut Ids of the puzzles that are not ticked
+     * @param null|string $image The picture the box has
+     * @param array<string, bool> $boxPhotos Puzzles whose picture is a photo of a box, by id - true when the text on it
+     *     says that there are several puzzles inside
      */
     public function __construct(
         public null|string $boxId,
@@ -25,7 +28,20 @@ readonly final class PuzzleBoxEditor
         public array $puzzles,
         public null|string $ean = null,
         public array $leftOut = [],
+        public null|string $image = null,
+        public array $boxPhotos = [],
     ) {
+    }
+
+    /**
+     * The picture ticked from the start: a photo that says "4 x 500" is of this box, any other may be of a single puzzle's.
+     * Only for a box that is not there yet - "No picture" of one that is stays as it was answered.
+     */
+    public function suggestedPicture(): null|string
+    {
+        $suggested = array_search(true, $this->boxPhotos, true);
+
+        return $this->boxId === null && is_string($suggested) ? $suggested : null;
     }
 
     /**

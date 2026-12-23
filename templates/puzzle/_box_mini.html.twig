@@ -1,0 +1,12 @@
+{# The box as a small square: its photo, else its first four pictures, a box for more than six. box: PuzzleBoxView #}
+{% if box.image is not null %}
+    <span class="box-choice-picture" aria-hidden="true" style="background-image: url('{{ box.image|thumbnail('puzzle_small')|e('css') }}')"></span>
+{% elseif box.showsPictures %}
+    <span class="box-choice-picture is-box" aria-hidden="true">
+        {% for item in box.puzzles|slice(0, 4) %}
+            <span{% if item.puzzleImage is not null %} style="background-image: url('{{ item.puzzleImage|thumbnail('puzzle_small')|e('css') }}')"{% endif %}></span>
+        {% endfor %}
+    </span>
+{% else %}
+    <span class="box-choice-picture" aria-hidden="true"><i class="bi bi-box-seam"></i></span>
+{% endif %}

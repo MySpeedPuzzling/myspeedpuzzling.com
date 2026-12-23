@@ -1277,12 +1277,26 @@ competition_referees:
   "count": "{1}%count% Puzzle|[0,Inf[%count% Puzzles"
   "whole_as_one": "Alle zusammen als ein Bild"
   "solved": "Gelöst"
+  "choice":
+    "have": "Was haben Sie?"
+    "want": "Was wünschen Sie sich?"
+    "just_this": "Nur dieses Puzzle"
+    "whole": "Die ganze Schachtel"
+  "in_collection":
+    "one_by_one": "Einzeln anzeigen"
+    "as_one": "Als Schachtel anzeigen"
+    "lent": "Verliehen: %count%"
+    "select": "Ganze Schachtel %name% auswählen"
   "page":
     "native_title": "Schachtel"
     "meta_title": "%name%: Puzzles in der Schachtel"
     "meta_description": "%name%: %count% Puzzles in einer Schachtel. Alle Bilder und die besten Zeiten ansehen."
     "pieces_each": "je %count% Teile"
     "progress": "%solved% von %count% gelöst"
+    "add": "Schachtel zur Sammlung hinzufügen"
+    "missing": "Wir kennen %known% der %total% Puzzles in dieser Schachtel."
+    "add_missing": "Fehlendes Puzzle hinzufügen"
+    "picture": "Foto der Schachtel %name%"
   "add_form":
     "in_box": "Es ist in der Schachtel %box%"
     "with_puzzle": "Es ist mit %puzzle% in einer Schachtel"
@@ -3765,6 +3779,8 @@ badges:
   "flash":
     "default_changed": "Standardsammlung geändert."
     "puzzle_added_to": "Puzzle zu %collection% hinzugefügt."
+    "puzzle_already_in": "Das Puzzle ist schon in %collection%."
+    "box_added_to": "{0}Die ganze Schachtel ist schon in %collection%.|{1}1 Puzzle aus der Schachtel zu %collection% hinzugefügt.|[2,Inf[%count% Puzzles aus der Schachtel zu %collection% hinzugefügt."
     "created": "Sammlung wurde erfolgreich erstellt."
     "updated": "Sammlung wurde erfolgreich aktualisiert."
     "deleted": "Sammlung wurde erfolgreich gelöscht."
@@ -3965,6 +3981,7 @@ badges:
     "title": "Zur Wunschliste hinzufügen"
     "button": "Zur Wunschliste hinzufügen"
     "success": "Puzzle wurde zu deiner Wunschliste hinzugefügt."
+    "box_success": "{0}Alle Puzzles aus der Schachtel sind schon in der Sammlung oder auf der Wunschliste.|{1}1 Puzzle aus der Schachtel zur Wunschliste hinzugefügt.|[2,Inf[%count% Puzzles aus der Schachtel zur Wunschliste hinzugefügt."
   "remove":
     "button": "Von der Wunschliste entfernen"
     "success": "Puzzle wurde von deiner Wunschliste entfernt."
@@ -11072,6 +11089,7 @@ organization_page:
         title: "%name% – Puzzle-Veranstaltungen"
         description: "%name%: kommende Speed Puzzle Veranstaltungen, die Serien und die vergangenen Veranstaltungen auf MySpeedPuzzling."
     header:
+        online_check_in: "Online einchecken"
         own_profile: "Dein Profil"
         social_links: "%name% im Web"
         website: "Website"
@@ -19614,6 +19632,50 @@ native_chrome:
 league:
     title: "Liga"
     rules:
+        everybody:
+            default_name: "Alle"
+            none:
+                name: "Keine Tabelle für alle"
+                help: "Nur die eigenen Tabellen der Liga."
+                explain: "Keine Tabelle für alle"
+            own_points:
+                name: "Mit eigenen Punkten"
+                help: "An jedem Termin werden alle gemeinsam gewertet und bekommen Punkte nach Rang aus der Liste unten. Die Punkte in den anderen Tabellen bleiben, wie sie sind."
+                explain: "%name%: noch eine Tabelle, alle zusammen gewertet, mit eigenen Punkten"
+                params:
+                    table: "Punkte für Platz 1, 2, 3 …"
+                    participationPoints: "Punkte für jede gespielte Woche"
+                    afterTable: "Plätze nach dem Ende der Tabelle bekommen"
+                    name: "Name der Tabelle"
+                    n: "Zählende Wochen darin (leer = wie in der Liga)"
+                    minWeeks: "Wochen nötig für eine Platzierung"
+                    position: "Wo sie steht"
+                params_help:
+                    name: "Leer = „Alle“ in der Sprache der Lesenden."
+                    minWeeks: "Leer = wie in der Liga."
+                choices:
+                    afterTable:
+                        zero: "0 Punkte"
+                        last: "noch einmal die letzte Zahl"
+                    position:
+                        first: "Zuerst"
+                        last: "Zuletzt"
+            league_scoring:
+                name: "Gewertet wie die Liga"
+                help: "An jedem Termin werden alle zusammen gewertet, so wie die Liga wertet."
+                explain: "%name%: noch eine Tabelle, alle zusammen, gewertet wie die Liga"
+                params:
+                    name: "Name der Tabelle"
+                    n: "Zählende Wochen darin (leer = wie in der Liga)"
+                    minWeeks: "Wochen nötig für eine Platzierung"
+                    position: "Wo sie steht"
+                params_help:
+                    name: "Leer = „Alle“ in der Sprache der Lesenden."
+                    minWeeks: "Leer = wie in der Liga."
+                choices:
+                    position:
+                        first: "Zuerst"
+                        last: "Zuletzt"
         scoring:
             total_time:
                 name: "Gesamtzeit"
@@ -19701,6 +19763,7 @@ league:
                 params:
                     seconds: "Zeit für eine verpasste Woche (Sekunden)"
         together:
+            sides_own: "Jede Seite wird für sich gewertet"
             set_aside: "Verpasste Wochen werden vor gespielten gestrichen"
             no_place:
                 solo: "Wer eine Woche verpasst, wird nicht gewertet"
@@ -19737,6 +19800,10 @@ league:
                     team: "Die Tabelle einer Division zeigt die Teams, die jetzt darin sind, mit allen Wochen, wo auch immer gespielt."
             division_scoring: "%division%: %rule%"
         sides:
+            none:
+                name: "Seiten werden nicht verglichen"
+                help: "Jede Seite hat ihre eigenen Teams, und es gibt keine Tabelle Seite gegen Seite."
+                explain: "Die Seiten werden nicht miteinander verglichen"
             sum_top_equal:
                 name: "Beste Teams jeder Seite"
                 help: "Jede Seite addiert die Summen ihrer besten Teams - so viele, wie die kleinere Seite platzierte Teams hat. In Zeitligen gewinnt die niedrigere Summe, in Punkteligen die höhere."
@@ -19861,6 +19928,7 @@ league_manage:
         empty: "Du hast noch keine Liga oder Rangliste."
         weeks: "1 Woche|%count% Wochen"
         admin_all: "Als Admin siehst du hier alle Ligen und Ranglisten."
+        managed: "Du verwaltest diese Liga"
     new:
         title: "Neue Liga oder Rangliste"
         intro: "Gib einen Namen ein und sag, wohin sie gehört. Wie die Ergebnisse zusammengezählt werden, stellst du danach ein."
@@ -19904,6 +19972,7 @@ league_manage:
     errors:
         empty: "Gib einen Namen ein."
         too_long: "Das ist zu lang."
+        nights_not_yours: "Damit würden Abende aus der Liga fallen. Das können nur die Veranstalter von „%home%“."
         duplicate: "Zwei Einträge haben denselben Namen."
         duplicate_divisions: "Zwei Divisionen haben denselben Namen."
         duplicate_sides: "Zwei Seiten haben denselben Namen."
@@ -19968,7 +20037,7 @@ league_manage:
         view_public: "Öffentliche Seite ansehen"
         publish_question: "„%name%“ veröffentlichen?"
         unpublish_question: "„%name%“ verbergen?"
-        unpublish_explainer: "Nur du und dein Team seht die Liga dann noch. Es wird nichts gelöscht, und du kannst sie jederzeit wieder veröffentlichen."
+        unpublish_explainer: "Nur wer diese Liga verwaltet, sieht sie dann noch. Es wird nichts gelöscht, und du kannst sie jederzeit wieder veröffentlichen."
     settings:
         title: "Einstellungen"
         basics: "Die Liga"
@@ -19987,8 +20056,53 @@ league_manage:
         logo_of: "Logo von %name%"
         logo_remove_help: "Beim Speichern wird das Logo von %name% entfernt. Eine neu gewählte Datei hat Vorrang."
         logo_none: "Kein Logo"
+    managers:
+        title: "Wer diese Liga verwaltet"
+        help: "Die Veranstalter von „%home%“ und alle, die du nur für diese Liga hinzufügst."
+        line: "{0}Verwaltet von %names%|[1,Inf[Verwaltet von %names% und %count% weiteren"
+        team_of: "Veranstalter von „%home%“"
+        change_team: "Veranstalter ändern"
+        line_change: "Personen hinzufügen oder entfernen"
+        line_see: "Wer macht was"
+        nobody: "Noch niemand"
+        help_manager: "Du verwaltest diese Liga: ihre Regeln, Teams und die Ergebnisse ihrer Abende. Um die Events, die Zuordnung der Liga und ihre Verwalter kümmern sich die Veranstalter von „%home%“."
+        set_by: "Wird von den Veranstaltern von „%home%“ festgelegt."
+        this_league: "Verwaltet nur diese Liga"
+        add_label: "Verwalter für diese Liga hinzufügen"
+        add_one: "Verwalter hinzufügen"
+        add_help: "Name oder #Code. Ein MySpeedPuzzling-Konto ist nötig."
+        they_can: "Sie können: Regeln, Wochen, Divisionen und Teams ändern, Ergebnisse ihrer Abende eintragen und veröffentlichen und die Liga veröffentlichen oder verbergen."
+        they_cannot: "Sie können nicht: deine Events ändern, Abende hinzufügen, die Liga löschen oder Verwalter hinzufügen."
+        add: "Hinzufügen"
+        nothing_added: "Wähle zuerst jemanden aus."
+        outcome:
+            added: "Als Verwalter hinzugefügt. Wir schicken keine Nachricht - sag Bescheid: %events% → %list% öffnen.|%count% Verwalter hinzugefügt. Wir schicken keine Nachricht - sag ihnen Bescheid: %events% → %list% öffnen."
+            already_manager: "Verwaltet die Liga bereits - nichts geändert.|%count% Spieler verwalten die Liga bereits - nichts geändert."
+            home_team: "Gehört schon zu den Veranstaltern und kann die Liga ohnehin verwalten - nicht hinzugefügt.|%count% Spieler gehören schon zu den Veranstaltern und können die Liga ohnehin verwalten - nicht hinzugefügt."
+            unknown_player: "Diesen Spieler gibt es nicht mehr.|%count% Spieler gibt es nicht mehr."
+            limit_reached: "Eine Liga kann höchstens %limit% Verwalter haben."
+        remove: "Entfernen"
+        remove_question: "%name% nicht mehr „%league%“ verwalten lassen?"
+        remove_text: "Die Seiten der Liga und die Eingabe der Ergebnisse ihrer Abende sind dann gesperrt. Alles bisher Erledigte bleibt."
+        removed: "Verwalter entfernt. Alles bisher Erledigte bleibt."
+        nights_need_event: "Du kannst Wochen hinzufügen. Ihre Abende fügen die Veranstalter von „%home%“ hinzu - frag sie, wenn einer fehlt."
+        nights_stay:
+            first: "Die erste Division nimmt die Abende aus der Liga, deshalb können nur die Veranstalter von „%home%“ sie hinzufügen."
+            night: "Nur die Veranstalter von „%home%“ können diesen Abend aus der Liga nehmen."
+            week: "Nur die Veranstalter von „%home%“ können diese Woche entfernen, weil ihre Abende aus der Liga fallen würden."
+            division: "Nur die Veranstalter von „%home%“ können diese Division entfernen, weil ihre Abende aus der Liga fallen würden."
+        online_night_waits: "Dieser Abend wird online gestoppt und noch ist nicht alles entschieden. Du kannst ihn veröffentlichen, sobald er vorbei und jedes Ergebnis entschieden ist. Die Veranstalter des Events können ihn schon jetzt veröffentlichen."
+        stay_on_move: "Die eigenen Verwalter der Liga bleiben. Sie können die Ergebnisse ihrer Abende bei den Events am neuen Ort eintragen und veröffentlichen."
+        remove_night_help: "Seine Ergebnisse zählen nicht mehr für die Tabelle. Der Abend und seine Ergebnisse bleiben beim Event. Wieder hinzufügen kann ihn nur, wer das Event verwaltet."
+        remove_line_help: "Die Ergebnisse dieser Zeile zählen nicht mehr für die Tabelle. Der Abend bleibt mit seiner anderen Zeile in der Liga."
     rules:
+        side_tables:
+            label: "Seiten in den Tabellen"
+            together: "Alle Seiten zusammen"
+            own: "Jede Seite hat eigene Tabellen"
+            help: "Für eine Liga, die in mehreren Städten spielt: Mit eigenen Tabellen hängt der erste Platz in einer Stadt nie von den Ergebnissen einer anderen ab."
         family:
+            everybody: "Tabelle für alle"
             overall: "Gesamttabelle"
             scoring: "Wie eine Woche gewertet wird"
             count: "Welche Wochen zählen"
@@ -19999,7 +20113,8 @@ league_manage:
             divisionsFrom: "Wechsel zwischen Divisionen"
             divisionTables: "Tabellen der Divisionen"
         family_help:
-            overall: "Eine weitere Tabelle, die die Ergebnisse aller Divisionen zusammenzählt - für Ligen, in denen Spieler zwischen Divisionen wechseln, oder um alle gemeinsam zu ranken."
+            everybody: "Wertet an jedem Termin alle neu nach ihren Zeiten, in einer Tabelle über alle Divisionen und Seiten hinweg. (Die Gesamttabelle oben zählt nur die Ergebnisse aus den Divisionen zusammen.)"
+            overall: "Eine weitere Tabelle, die zusammenzählt, was jeder in den Divisionen geholt hat - für Ligen, in denen Spieler zwischen Divisionen wechseln. Um alle gegeneinander zu werten, nimm die „Tabelle für alle“ weiter unten."
             scoring: "Was eine Woche für ein Team wert ist und wie die Wochen zusammengezählt werden."
             count: "Alle Wochen oder nur die besten."
             missedWeek: "Was eine Woche wert ist, die ein Team nicht gespielt hat."
@@ -20053,6 +20168,7 @@ league_manage:
                 zero: "0"
                 last: "Wie der letzte"
     warnings:
+        night_without_side: "%round% hat keine Seite, deshalb zählt es in keiner Tabelle einer Seite. Lege unter „Wochen“ fest, zu welcher Seite der Abend gehört."
         overall_needs_divisions: "Die Gesamttabelle braucht mindestens 2 Divisionen - sie wird erst gezeigt, wenn die Liga sie hat."
         unlinked: "Ein Ergebnis in %week% ist noch nicht in der Liga."
         conflict: "In %week% spielen die Personen eines Ergebnisses für verschiedene Teams - das Ergebnis wird ausgelassen."
@@ -20077,7 +20193,7 @@ league_manage:
         divisions_name: "Name der Division"
         divisions_placeholder: "z. B. Wettkampf"
         sides_title: "Seiten"
-        sides_help: "Teams können auch für eine Seite spielen - zum Beispiel zwei Städte gegeneinander. Für welche Seite ein Team spielt, legst du auf der Seite Teams fest, wie Seiten punkten, in den Einstellungen."
+        sides_help: "Teams können auch für eine Seite spielen - zum Beispiel zwei Städte gegeneinander. Für welche Seite ein Team spielt, legst du auf der Seite Teams fest, wie Seiten punkten, in den Einstellungen. Ab zwei Seiten kann jede ihre eigenen Tabellen haben - das wählst du in den Einstellungen."
         sides_name: "Name der Seite"
         sides_placeholder: "z. B. Nord"
         saved_divisions: "Divisionen gespeichert."
@@ -20107,6 +20223,12 @@ league_manage:
             renamed: "Heißt jetzt %name%."
         short_name: "Kurzzeichen"
         short_name_help: "Bis zu 12 Zeichen. Tabellen zeigen es neben einer Woche, die in dieser Division gespielt wurde."
+        at_events:
+            title: "Divisionen bei deinen Events"
+            help: "Freiwillig und unabhängig von den Divisionen der Liga oben. Nur für ein Event, das eigene Divisionen werten soll."
+            help_from_event: "Die Liga übernimmt die Division jeder Person von hier, deshalb braucht jedes Event seine Divisionen."
+            none: "Keine – für die Liga nicht nötig"
+            none_yet: "Noch keine – die Liga braucht sie"
         moving:
             title: "Wechsel zwischen Divisionen"
             help: "Ob ein Spieler die ganze Saison in einer Division bleibt oder an jedem Abend in der Division spielt, in der er angemeldet ist."
@@ -20451,6 +20573,7 @@ league_manage:
         more: "Weitere Aktionen"
         rename: "Name und Beschreibung"
     night:
+        event_not_public: "Ein nicht öffentliches Event"
         entered: "%done% von %total% eingetragen"
         state:
             upcoming: "Steht noch an"
@@ -20459,6 +20582,20 @@ league_manage:
             entered: "Unveröffentlicht"
         publish_in_desk: "Prüfen und veröffentlichen"
         published_missing: "Veröffentlicht, 1 Zeit fehlt|Veröffentlicht, %count% Zeiten fehlen"
+        publish_count:
+            solo: "1 von %total% Spielern hat ein Ergebnis.|%count% von %total% Spielern haben ein Ergebnis."
+            duo: "1 von %total% Paaren hat ein Ergebnis.|%count% von %total% Paaren haben ein Ergebnis."
+            team: "1 von %total% Teams hat ein Ergebnis.|%count% von %total% Teams haben ein Ergebnis."
+        publish_missing: "Die anderen erscheinen in der Liste, sobald ihre Zeit eingetragen ist."
+        publish_draft: "Das Event ist ein Entwurf - seine Ergebnisseiten bleiben verborgen. Die Spieler werden über veröffentlichte Ergebnisse benachrichtigt, sobald die Veranstalter des Events es veröffentlichen."
+        publish_no_puzzle:
+            solo: "Bei 1 Person ist kein Puzzle ausgewählt.|Bei %count% Personen ist kein Puzzle ausgewählt."
+            duo: "Bei 1 Paar ist kein Puzzle ausgewählt.|Bei %count% Paaren ist kein Puzzle ausgewählt."
+            team: "Bei 1 Team ist kein Puzzle ausgewählt.|Bei %count% Teams ist kein Puzzle ausgewählt."
+        published_done: "Veröffentlicht: %night%."
+        unpublished_done: "Nicht mehr öffentlich: %night%."
+        online_waits: "Online gestoppt - die Veranstalter des Events veröffentlichen ihn. Du kannst es, sobald er vorbei und entschieden ist."
+        results_elsewhere: "Ergebnisse tragen die Veranstalter dieses Events ein."
     now:
         next: "Als Nächstes: %night%"
         today: "Heute: %night%"
@@ -20470,6 +20607,19 @@ league_manage:
         plays_in_now_help_now: "Ihre Division jetzt - sie stehen nur in der Tabelle dieser Division."
 
 league_public:
+    parts:
+        label: "Tabellen der Liga"
+        everybody: "Alle"
+        divisions: "Nach Division"
+        league: "Ligatabelle"
+        season: "Saison"
+        dates: "Eine Woche der Saison"
+    week_ranking:
+        placed_by_puzzle: "An diesem Termin haben nicht alle dasselbe Puzzle gelegt: Der Platz gilt unter denen, die dasselbe gelegt haben."
+        result: "Zeit"
+        points: "Punkte"
+        placed: "{1}%count% Teil gelegt|[0,Inf[%count% Teile gelegt"
+        did_not_start: "Nicht angetreten"
     manage: "Liga verwalten"
     your_puzzle: "Dein Puzzle|Deine Puzzles"
     title: "Ligatabelle"
@@ -20503,6 +20653,7 @@ league_public:
         played_in_week: "%week% wurde in der Woche ab %date% gespielt."
         played: "%week% wurde gespielt."
         appears: "Die Zeiten erscheinen hier, sobald die Ergebnisse des Abends veröffentlicht sind."
+        appears_everybody: "%week% ist noch nicht in dieser Tabelle. Die Zeiten kommen dazu, sobald alle Abende gespielt und die Ergebnisse veröffentlicht sind."
     # The rule chips above a table: a league that does not count a night played with a substitute (README "Who played")
     chip:
         substitute_not_counted: "Abende mit Ersatz zählen nicht"
@@ -20551,7 +20702,7 @@ league_public:
     updated: "Aktualisiert um %time%"
     links: "[0,1]Liga:|]1,Inf[Ligen:"
     preview:
-        banner: "Vorschau - diese Liga ist noch nicht veröffentlicht. Nur du und die anderen Organisatoren sehen sie."
+        banner: "Vorschau - diese Liga ist noch nicht veröffentlicht. Nur wer sie verwaltet, kann sie sehen."
         publish: "Veröffentlichen"
         back_to_manage: "Zurück zur Verwaltung der Liga"
     sides:
@@ -20705,7 +20856,7 @@ league_link:
         other_event: "%count% gehört zum Event eines anderen Organisators - nur dieser kann bestätigen.|%count% gehören zum Event eines anderen Organisators - nur dieser kann bestätigen."
     unlinked:
         title: "Noch nicht in der Liga"
-        help: "Ergebnisse deiner Abende, die noch kein Team hat. Nur du siehst sie."
+        help: "Ergebnisse deiner Abende, die noch kein Team hat. Nur wer diese Liga verwaltet, sieht sie."
         suggestions: "Vielleicht:"
         add_as_teams: "Angehakte als neue Teams hinzufügen"
         add_all: "{1}Als neues Team hinzufügen|[0,Inf[Alle %count% als neue Teams hinzufügen"
@@ -20757,7 +20908,7 @@ league_link:
         not_an_earlier_week: "Ein Nachholabend zählt nur für eine frühere Woche als seine eigene."
     needs_look:
         title: "Bitte prüfen"
-        help: "Ergebnisse, die noch nicht so zählen, wie sie sollten. Nur du siehst sie."
+        help: "Ergebnisse, die noch nicht so zählen, wie sie sollten. Nur wer diese Liga verwaltet, sieht sie."
         make_up: "%names% haben den Nachholabend %round% für %team% gespielt - er zählt jetzt für %week%, neben einem anderen Ergebnis oder gar nicht. Welche frühere Woche holt er nach?"
     by_hand:
         title: "Von Hand festgelegt"
@@ -21347,7 +21498,7 @@ league_wizard:
             team: "Teams"
         category_locked: "Nicht mehr änderbar, sobald die Abende angelegt sind."
         home: "Wo gehört sie hin?"
-        home_help: "Die Seite deines Clubs oder deiner Organisation zeigt die Liga. Noch keine? Wir legen eine Seite nur für diese Liga an."
+        home_help: "Die Seite deines Clubs oder deiner Organisation zeigt die Liga. Ihre Veranstalter können die Liga auch verwalten. Personen nur für diese Liga fügst du später in den Einstellungen hinzu. Noch keine? Wir legen eine Seite nur für diese Liga an."
         home_new: "Eine eigene Seite (neu)"
         home_not_managed: "Dort kannst du keine Liga hinzufügen - wähle einen anderen Ort oder eine eigene Seite."
         home_is: "Gehört zu %name%"
@@ -21359,6 +21510,8 @@ league_wizard:
             duo: "Zwei Personen puzzeln zusammen."
             team: "Drei oder mehr, jeden Abend dasselbe Team."
         home_new_help: "Wir legen eine Seite nur für diese Liga an."
+        home_new_managed: "Am Anfang verwaltest nur du sie."
+        home_new_managed_under: "Die Veranstalter von „%name%“ können sie auch verwalten."
         home_kind_series: "Regelmäßige Events"
         home_kind_organization: "Organisation"
         home_rest: "Alle anderen Seiten (%count%)"
@@ -21373,6 +21526,15 @@ league_wizard:
         logo_goes_on_series: "Es wird das Logo von %name% – jedes Event dort ohne eigenes Logo zeigt es."
         logo_replaces: "Eine Datei, die du wählst, ersetzt es."
     places:
+        ranked_apart: "Jeder Ort hat seine eigene Wertung"
+        ranked_apart_help: "Für Orte in verschiedenen Städten: Alle werden nur mit den Leuten am selben Ort gewertet. Eine Tabelle für alle kannst du später in den Einstellungen der Liga hinzufügen."
+        share_round: "Alle Gruppen teilen sich eine Ergebnisliste"
+        share_round_help: "Eine Liste pro Abend statt einer für jede Gruppe. Jedes Ergebnis sagt, zu welcher Gruppe es gehört, und Spieler können während der Saison die Gruppe wechseln."
+        preview_rounds_shared: "{1}Eine Ergebnisliste für alle Gruppen (%groups%).|[0,Inf[Eine Ergebnisliste pro Abend für alle Gruppen (%groups%) - insgesamt %count%."
+        preview_rounds_each: "{1}Gruppen: %groups%. %count% Ergebnisliste.|[0,Inf[Gruppen: %groups%. Insgesamt %count% Ergebnislisten: jeden Abend eine für jede Gruppe."
+        preview_ranked_apart: "Getrennt gewertet: %places% - jeder Ort mit eigener Tabelle."
+        preview_ranked_apart_groups: "Getrennt gewertet: %places% - jeder Ort mit eigener Tabelle für jede Gruppe."
+        preview_ranked_together: "Alle Orte werden gemeinsam gewertet."
         title: "Wo und wann spielt ihr?"
         where: "Orte"
         where_help: "Ihr spielt an einem Ort an zwei Tagen? Füge ihn zweimal hinzu, für jeden Tag einmal."
@@ -21870,6 +22032,9 @@ result_photos:
         hidden_title: "Von diesem Profil ausgeblendet. Hier sehen es nur die Personen dieses Ergebnisses."
         note: "Fotos von Ergebnissen, die du mit anderen gepuzzelt hast, erscheinen hier, wenn die Person, die das Ergebnis eingetragen hat, sie teilt. Tippe auf das Auge, um ein Foto von deinem Profil auszublenden."
         note_hidden: "Ausgeblendete Fotos siehst hier nur du und die anderen dieses Ergebnisses. Beim Ergebnis selbst und auf dem Profil der Person, die es eingetragen hat, bleiben sie sichtbar, weil sie sie teilt."
+        note_all_off: "Die Fotos deiner Partner sind auf deinem Profil für alle anderen ausgeblendet. Hier siehst sie nur du und die anderen des jeweiligen Ergebnisses."
+        all_off_link: "In den Einstellungen ändern"
+        all_link: "Alle in den Einstellungen ausblenden"
     label: "Fotos des fertigen Puzzles"
     drop: "Fotos hierher ziehen oder"
     choose: "auswählen"
@@ -23983,6 +24148,8 @@ event_manage:
         day: "Am Veranstaltungstag"
         referees: "1 Schiedsrichter|%count% Schiedsrichter"
         referees_none: "Noch niemand. Sie tragen Zeiten am Handy ein."
+        divisions: "1 Division|%count% Divisionen"
+        divisions_none: "Keine – alle in einer Rangliste"
         names:
             full: "Volle Namen"
             after_event: "Nach der Veranstaltung gekürzt"
@@ -24155,6 +24322,12 @@ settings:
             'on': "Puzzler können dir eine Nachrichtenanfrage schicken"
             'off': "Nur Leute, mit denen du schon schreibst, Interessenten für deine Angebote und Antworten auf deine eigenen Anfragen"
         photos_help: "Die Voreinstellung. Du entscheidest weiterhin bei jedem Ergebnis"
+        partners_photos:
+            label: "Fotos meiner Partner auf meinem Profil zeigen"
+            'on': "Alle sehen die Paar- und Teamfotos, die deine Partner hinzugefügt haben und teilen"
+            'off': "Auf deinem Profil sehen sie nur du und die anderen im jeweiligen Ergebnis"
+            more: "Aus blendet sie auf deinem Profil und unter deinem Foto-Link für alle außerhalb des Ergebnisses aus, auch neue. Beim Ergebnis selbst, auf dem Profil der Person, die es eingetragen hat, und in einem Album, in das du sie legst, bleiben sie sichtbar. Um nur eines auszublenden, lass den Schalter an und tippe auf das Auge auf dem Foto."
+            on_private: "Wer dein Profil sehen darf, sieht die Paar- und Teamfotos, die deine Partner hinzugefügt haben und teilen"
         older_photos: "1 älteres Foto|%count% ältere Fotos"
         older_photos_help: "Im Moment sehen sie nur du und die anderen im jeweiligen Ergebnis"
         older_photos_button: "Anderen zeigen"
@@ -25271,6 +25444,16 @@ unofficial_results:
 league_round:
     league:
         rules:
+            everybody:
+                own_points:
+                    params:
+                        participationPoints: "Punkte für jeden gespielten Spieltag"
+                        n: "Zählende Spieltage darin (leer = wie in der Liga)"
+                        minWeeks: "Spieltage nötig für eine Platzierung"
+                league_scoring:
+                    params:
+                        n: "Zählende Spieltage darin (leer = wie in der Liga)"
+                        minWeeks: "Spieltage nötig für eine Platzierung"
             scoring:
                 total_time:
                     help: "An jedem Spieltag zählt die Zeit des Teams auf seinem besten Puzzle dieses Spieltags; ein nicht fertiges Puzzle zählt als Zeitlimit plus Strafe für jedes nicht gelegte Teil. Die niedrigste Summe gewinnt."
@@ -25441,6 +25624,7 @@ league_round:
                 missedWeek: "Was ein Spieltag wert ist, den ein Team nicht gespielt hat."
             penalty_seconds_per_piece_help: "Wenn die Spieltage nach Zeit zählen, zählt ein unfertiges Puzzle als Zeitlimit plus so viel für jedes fehlende Teil."
         warnings:
+            night_without_side: "%round% hat keine Seite, deshalb zählt es in keiner Tabelle einer Seite. Lege unter „Spieltage“ fest, zu welcher Seite der Abend gehört."
             different_puzzles: "Die Teams haben in %week% verschiedene Puzzles gelegt - Punkte werden über den ganzen Spieltag verglichen."
             conflict: "Am %week% spielen die Personen eines Ergebnisses für verschiedene Teams - das Ergebnis wird ausgelassen."
             played_twice: "%team% hat am %week% mehrmals gespielt - das beste Ergebnis zählt."
@@ -25499,7 +25683,14 @@ league_round:
                 second_night: "{1}1 Team ist an zwei Abenden eines Spieltags eingetragen. Der Plan gibt ihm ein Puzzle pro Spieltag, für den ersten Abend - ohne eines: %nights%. Nimm es aus dem Abend heraus, an dem es nicht spielt.|[0,Inf[%count% Teams sind an zwei Abenden eines Spieltags eingetragen. Der Plan gibt einem Team ein Puzzle pro Spieltag, für den ersten Abend - ohne eines: %nights%. Nimm jedes Team aus dem Abend heraus, an dem es nicht spielt."
                 second_night_one: "%team% ist an zwei Abenden eines Spieltags eingetragen. Der Plan gibt einem Team ein Puzzle pro Spieltag, für den ersten Abend - ohne eines: %nights%. Nimm das Team aus dem Abend heraus, an dem es nicht spielt."
         put_nights_back: "Abende zurück in die Spieltage"
+        managers:
+            they_can: "Sie können: Regeln, Spieltage, Divisionen und Teams ändern, Ergebnisse ihrer Abende eintragen und veröffentlichen und die Liga veröffentlichen oder verbergen."
+            nights_need_event: "Du kannst Spieltage hinzufügen. Ihre Abende fügen die Veranstalter von „%home%“ hinzu - frag sie, wenn einer fehlt."
+            nights_stay:
+                week: "Nur die Veranstalter von „%home%“ können diesen Spieltag entfernen, weil seine Abende aus der Liga fallen würden."
     league_public:
+        parts:
+            dates: "Ein Spieltag der Saison"
         week: "Spieltag %number%"
         progress:
             counted: "{1}<strong>%counted% von %count% Spieltag</strong> gewertet.|[0,Inf[<strong>%counted% von %count% Spieltagen</strong> gewertet."

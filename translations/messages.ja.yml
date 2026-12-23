@@ -355,6 +355,12 @@
   "browse":
     "by_brand": "ブランドから探す"
     "by_size": "ピース数から探す"
+"puzzle_row":
+    # %time% is "48:20"
+    your_time: "あなた %time%"
+    # %time% is "55 min" or "1 h 13"
+    usual_time: "ソロの標準的な時間：%time%"
+
 "puzzle_times":
   "stats":
     "fastest": "最速"

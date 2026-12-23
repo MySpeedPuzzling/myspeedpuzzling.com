@@ -399,6 +399,12 @@ puzzle_result:
     gap_to_best: "Behind the personal best"
     finished_photo: "Photo of the finished puzzle"
 
+puzzle_row:
+    # %time% is "48:20"
+    your_time: "You %time%"
+    # %time% is "55 min" or "1 h 13"
+    usual_time: "Usual solo time: %time%"
+
 puzzle_times:
     stats:
         fastest: "Fastest"

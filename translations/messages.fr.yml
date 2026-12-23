@@ -386,6 +386,12 @@
   "change_to_previous": "Écart avec la tentative précédente"
   "gap_to_best": "Écart avec le meilleur temps personnel"
   "finished_photo": "Photo du puzzle terminé"
+"puzzle_row":
+    # %time% is "48:20"
+    your_time: "Toi %time%"
+    # %time% is "55 min" or "1 h 13"
+    usual_time: "Temps habituel en solo : %time%"
+
 "puzzle_times":
   "stats":
     "fastest": "Plus rapide"
@@ -21949,7 +21955,7 @@ community_today:
     "usual": "%count% · d'habitude %usual% par semaine"
     "usual_under_one": "%count% · d'habitude moins de 1 par semaine"
   "move":
-    "new": "Nouveau"
+    "new": "Nouv."
     "week":
       "up": "Monte de %count% place par rapport à la semaine d'avant|Monte de %count% places par rapport à la semaine d'avant"
       "down": "Descend de %count% place par rapport à la semaine d'avant|Descend de %count% places par rapport à la semaine d'avant"

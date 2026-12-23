@@ -62,6 +62,7 @@
         </template>
     </turbo-stream>
 
+    {{ include('puzzle/_row_mark_stream.html.twig', {puzzle_id: puzzle_id, puzzle_statuses: puzzle_statuses}, with_context = false) }}
     {# Update dropdown actions on detail page #}
     {{ include('puzzle/_dropdown_actions_stream.html.twig', {
         puzzle_id: puzzle_id,

@@ -353,6 +353,12 @@
   "browse":
     "by_brand": "Nach Marke stöbern"
     "by_size": "Nach Teilezahl stöbern"
+"puzzle_row":
+    # %time% is "48:20"
+    your_time: "Du %time%"
+    # %time% is "55 min" or "1 h 13"
+    usual_time: "Übliche Solozeit: %time%"
+
 "puzzle_times":
   "stats":
     "fastest": "Schnellste"

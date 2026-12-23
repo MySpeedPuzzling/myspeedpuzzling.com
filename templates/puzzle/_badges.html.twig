@@ -1,9 +1,10 @@
-{# Puzzle status badges - reusable partial for Turbo Stream updates #}
+{# Puzzle status badges - reusable partial for Turbo Stream updates. Inside a .puzzle-row the picture carries the tick or the
+   heart (puzzle/_row_mark.html.twig), so _puzzle-row.scss hides the pill of the same `data-status` there #}
 {% if puzzle_id in puzzle_statuses.solved %}
-    <span class="mt-1 badge border border-success text-success rounded-pill"><i class="ci-check"></i> {{ 'status.solved'|trans }}</span>
+    <span class="mt-1 badge border border-success text-success rounded-pill" data-status="solved"><i class="ci-check"></i> {{ 'status.solved'|trans }}</span>
 {% endif %}
 {% if puzzle_statuses.isWished(puzzle_id) %}
-    <span class="mt-1 badge border border-warning text-warning rounded-pill"><i class="ci-heart"></i> {{ 'status.wishlist'|trans }}</span>
+    <span class="mt-1 badge border border-warning text-warning rounded-pill" data-status="wishlist"><i class="ci-heart"></i> {{ 'status.wishlist'|trans }}</span>
 {% endif %}
 {% if puzzle_id in puzzle_statuses.collection %}
     <span class="mt-1 badge border border-primary text-primary rounded-pill"><i class="bi bi-collection"></i> {{ 'status.collection'|trans }}</span>

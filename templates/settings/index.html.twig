@@ -33,6 +33,21 @@
             </div>
         </section>
 
+        {# What waits for the player, only while it is true: a page shows one notice at a time, here is every one of them #}
+        {% set mail_problem = player.emailUndeliverable %}
+        {% if results_to_check > 0 or mail_problem is not null %}
+            <section class="ns-section" data-testid="settings-waiting">
+                <div class="ns-group">
+                    {% if results_to_check > 0 %}
+                        {{ rows.open(path('review_results'), 'settings.waiting.results'|trans, {icon: 'bi-exclamation-triangle', tone: 'waiting', value: results_to_check, testid: 'settings-results-to-check'}) }}
+                    {% endif %}
+                    {% if mail_problem is not null %}
+                        {{ rows.open(path('change_account_email'), ('settings.waiting.' ~ (mail_problem.blocksAllMail() ? 'mail_stopped' : 'mail_bounces'))|trans, {icon: 'mail', tone: 'waiting', help: player.email, testid: 'settings-mail-problem'}) }}
+                    {% endif %}
+                </div>
+            </section>
+        {% endif %}
+
         <section class="ns-section">
             <div class="ns-group">
                 {{ rows.open(path('settings_privacy'), 'settings.privacy.title'|trans, {icon: 'bi-shield-lock', help: ('settings.hub.' ~ (player.isPrivate ? 'private' : 'public') ~ '_messages_' ~ (player.allowDirectMessages ? 'on' : 'off'))|trans, testid: 'settings-open-privacy'}) }}

@@ -27,6 +27,14 @@ readonly final class PlayerReviewCounts
         return new self(0, 0, 0);
     }
 
+    /**
+     * How many wait for the player's answer - copies already removed do not
+     */
+    public function waiting(): int
+    {
+        return $this->duplicates + $this->firstTryConflicts + $this->suspiciousTimes;
+    }
+
     public function isEmpty(): bool
     {
         return $this->duplicates === 0 && $this->autoRemoved === 0 && $this->firstTryConflicts === 0 && $this->suspiciousTimes === 0;

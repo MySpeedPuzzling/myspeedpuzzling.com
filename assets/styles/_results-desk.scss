@@ -115,7 +115,7 @@
   color: $gray-700;
   font-size: .8125rem;
   font-weight: normal;
-  text-align: inherit;
+  text-align: start;
 }
 
 // The result button is a flex row: the note wraps under the time
@@ -685,6 +685,10 @@
     // With "Extra time" under it the time stays at the end of the line
     .results-desk-result:has(.results-desk-extra-time) {
       justify-content: flex-end;
+    }
+
+    .results-desk-extra-time {
+      text-align: right;
     }
 
     // "43 missing" on a line of its own, without the dot that would end the line above

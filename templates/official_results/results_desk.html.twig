@@ -50,6 +50,7 @@
          } : {})|json_encode|e('html_attr') }}"
          data-results-desk-online-timing-value="{{ online_tools ? 'true' : 'false' }}"
          data-results-desk-nothing-goes-on-value="{{ nothing_goes_on|default(false) ? 'true' : 'false' }}"
+         data-results-desk-extra-time-icon-value="{{ own_icon('time', 'line', 'bi')|e('html_attr') }}"
          data-results-desk-replace-texts-value="{{ include('official_results/_replace_texts.html.twig')|e('html_attr') }}"
          data-results-desk-texts-value="{{ {
              add_result: 'results_desk.table.add_result'|trans,

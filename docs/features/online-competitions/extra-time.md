@@ -72,8 +72,10 @@ by `OfficialResultsRankingParityTest::testTheBrowserRanksExtraTimeLikeTheServer`
   published - they read the columns without the mark (PR 3/4).
 
 **Tags.** "Extra time" under the result on the round's results page (`data-official-extra-time`) and on the competitor
-page, after the result on the desk (`data-extra-time`); the desk's row menu switches it (In extra time / Not in extra
-time) in a round with extra time, for a time or pieces placed. Export: a last column "Extra time" (Yes) only when some
+page; on the desk a quiet note on its own line under the result, outside the underlined value (`data-extra-time`,
+`.results-desk-extra-time`). The desk's row menu switches it ("Mark as extra time" / "Remove the extra time mark", our
+own `time` icon handed over by the template - `extraTimeIcon` value) in a round with extra time, for a time or pieces
+placed; a pending change reads "Extra time" / "No extra time" (`desk_none`). Export: a last column "Extra time" (Yes) only when some
 result has the mark. The overview JSON carries `extraMinutes` only for a round with extra time.
 
 **Tests.** `tests/OnlineCompetitions/ExtraTimeTest.php` (the four groups end to end, 1:59 vs 2:01, a taken-back stop,

@@ -70,8 +70,10 @@ Every change goes into `puzzle_moderation_decision` with the whole box in `detai
   be one box become one. Voices count people once. Nothing a moderator answered comes back: a player who suggests it again
   reads the answer (`PuzzleBoxAlreadyKnown`), the nightly job skips it; a new puzzle with the barcode is a new question.
 - **Nightly job** `myspeedpuzzling:detect-puzzle-boxes` (`GetPuzzleBoxCandidates`, 0.27 s on production): puzzles of one brand
-  with one barcode where a name ("2 of 4", "Day 7", "4-in-1") or the text on the box photo says there are more. A shared
-  barcode alone is no reason - about 900 of those are separate boxes. It also closes cards with fewer than two puzzles left.
+  with one barcode where a name ("2 of 4", "Day 7", "4-in-1") or the text on the box photo says there are more, or where
+  every one of them has another barcode too - sold alone and in the box, as the four of "Happy Days No6" (production
+  2026-12-23: 21 barcodes, about a dozen boxes, nearly all Ravensburger 2 x 500). A shared barcode alone is no reason - about
+  900 of those are separate boxes. It also closes cards with fewer than two puzzles left.
 - **The card is prepared** (`PuzzleBoxDrafter`): name, order, labels, how many are inside, which one is "all as one". When a
   puzzle of it is in a box already, the card adds the others to that box. Two or more pictures left out become a card of
   their own.

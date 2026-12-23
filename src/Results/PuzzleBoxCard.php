@@ -49,6 +49,7 @@ readonly final class PuzzleBoxCard
             $reason = match ($source) {
                 PuzzleBoxSuggestionSource::PuzzleNames => 'The names say there are more in the box',
                 PuzzleBoxSuggestionSource::BoxText => 'The photo of the box says there are more inside',
+                PuzzleBoxSuggestionSource::OtherBarcodes => 'Each has a barcode of its own next to the shared one',
                 PuzzleBoxSuggestionSource::LeftOut => 'Left out of another box',
                 PuzzleBoxSuggestionSource::Player, PuzzleBoxSuggestionSource::DuplicateReport => null,
             };

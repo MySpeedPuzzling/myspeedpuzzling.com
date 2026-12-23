@@ -20,6 +20,8 @@ $offer-narrow:    359.98px; // the smallest phones: the seller's name gets the r
     --#{$prefix}gutter-x: 1.5rem;
     --#{$prefix}gutter-y: 1.25rem;
   }
+
+  @include list-edge-to-edge('> * > .offer-card', $gap: true);
 }
 
 // Stands next to .card, which brings the look. No overflow: hidden - the checkbox and the seller's menu reach over the edge
@@ -637,5 +639,21 @@ $offer-narrow:    359.98px; // the smallest phones: the seller's name gets the r
     content: '';
     position: absolute;
     inset: -12px -4px;
+  }
+}
+
+// ----- a phone: edge to edge (`list-edge-to-edge` on .offer-grid)
+
+@media (max-width: 575.98px) {
+  .offer-grid {
+    // On the picture's corner, not over the edge of the screen
+    .collection-select-check {
+      top: -4px;
+      left: -4px;
+    }
+
+    .mpe-divider {
+      padding: .75rem var(--list-edge-room);
+    }
   }
 }

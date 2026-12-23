@@ -1376,6 +1376,36 @@ $mng-focus: 0 0 0 3px rgba(#c9393f, .28);
     padding: 0 .875rem .875rem 2.625rem;
 }
 
+// In a panel that is a box already: lines instead of cards in it, the radio says what is chosen
+.mng-options--list {
+    gap: 0;
+
+    > .mng-option,
+    > .mng-option:has(> .mng-option-label > input:checked) {
+        border: 0;
+        border-radius: 0;
+        background: none;
+        box-shadow: none;
+    }
+
+    > .mng-option + .mng-option {
+        border-top: 1px solid $mng-line;
+    }
+
+    > .mng-option:has(> .mng-option-label > input:focus-visible) {
+        border-radius: .5rem;
+        box-shadow: $mng-focus;
+    }
+
+    > .mng-option > .mng-option-label {
+        padding: .75rem 0;
+    }
+
+    > .mng-option > .mng-option-more {
+        padding: 0 0 1rem 1.75rem;
+    }
+}
+
 // … and nothing of it while another one is chosen
 .mng-option:not(:has(> .mng-option-label input:checked)) > .mng-option-more:has(> .mng-when-chosen) {
     display: none;

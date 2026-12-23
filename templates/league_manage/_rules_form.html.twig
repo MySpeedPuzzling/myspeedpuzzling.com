@@ -68,7 +68,7 @@
                 {% if family_form.perDivision is defined %}
                     <div class="mng-division-scoring" data-division-scoring-switch>{{ form_row(family_form.perDivision, {row_attr: {class: 'mb-3'}}) }}</div>
                 {% endif %}
-                <div class="mng-options">
+                <div class="mng-options mng-options--list">
                     {% for choice in family_form.key %}
                         {% set key = choice.vars.value %}
                         {% set params = family_form.params[key] %}
@@ -125,7 +125,7 @@
                 <legend class="visually-hidden">{{ title }}</legend>
                 <p class="mng-panel-help">{{ ('league_manage.rules.family_help.' ~ family)|league_trans }}</p>
                 {{ form_errors(family_form) }}
-                <div class="mng-options">
+                <div class="mng-options mng-options--list">
                     {% for item in family_form %}
                         <div class="mng-option" data-rule-item="{{ item.vars.name }}">
                             <label class="mng-option-label">

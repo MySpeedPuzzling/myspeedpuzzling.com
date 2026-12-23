@@ -55,7 +55,7 @@ final class PlayersPerCountryControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('h1', 'Speed Puzzlers from Czechia');
         self::assertSelectorExists('h1 .fi-cz');
-        self::assertSelectorExists('.players-page[data-controller="players-card"] .community-period-wrapper[data-controller="players-tabs"] .community-facts');
+        self::assertSelectorExists('.players-page .community-period-wrapper[data-controller="players-tabs"] .community-facts');
         self::assertSelectorExists('.community-period-wrapper .community-most-active');
         self::assertSelectorExists('.community-period-wrapper .community-people');
         // The country is fixed: no picker

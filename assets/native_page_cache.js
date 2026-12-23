@@ -22,7 +22,7 @@
 // - The copy, never the live page, is cleaned before it is stored (the shells also ask Turbo for a copy when a screen
 //   merely disappears - a tab switch - and the player comes back to the same live page): dropdowns closed, flash
 //   messages, toasts and announcers of revealed rows gone, TomSelect pickers and flatpickr calendars taken back to the plain field (their controllers
-//   build them again on the restored copy). A page with something open over it (the search, a modal, an offcanvas, a
+//   build them again on the restored copy), the player card gone. A page with something open over it (the search, a modal, an offcanvas, a
 //   dialog), a busy Live Component, a flatpickr with a second input or a field the player changed is not kept at all -
 //   Back loads it fresh.
 // - Class B pages (stage B) are refreshed in place after the copy is shown (native_page_refresh.js); the refreshed page
@@ -46,7 +46,7 @@ export const GENERATION = 'data-msp-generation';
 export const VIEWER = 'data-msp-viewer';
 export const RESTORED = 'data-msp-snapshot';
 
-export const OPEN_OVER_THE_PAGE = '.modal.show, .modal-backdrop, .offcanvas.show, .offcanvas-backdrop, dialog[open], .lg-container.lg-show';
+export const OPEN_OVER_THE_PAGE = '.modal.show, .modal-backdrop, .offcanvas.show, .offcanvas-backdrop, dialog[open], .lg-container.lg-show, .players-card-layer:not([hidden])';
 export const BUSY = '[aria-busy="true"], [data-live-is-loading]';
 // A flatpickr showing the day in a second input or the device's own picker (its field hidden either way): the copy
 // would get a third one - such a page is not kept (the Times boards' members' own dates: their page is not kept then)
@@ -99,6 +99,10 @@ export function prepareSnapshot(body, refreshes = false) {
     if (body.classList.contains('modal-open') || body.classList.contains('global-search-shown')) {
         return false;
     }
+
+    // The player card (players_card_controller.js) is the way to the page the player left for: Back shows the list
+    // without it
+    body.querySelectorAll('.players-card-layer').forEach((layer) => layer.remove());
 
     const ignored = refreshes ? `${WIDGETS}, ${LIVE_ROOT}` : WIDGETS;
     if (body.querySelector(`${OPEN_OVER_THE_PAGE}, ${BUSY}, ${NOT_RESTORABLE}`) !== null || hasTouchedField(body, ignored)) {

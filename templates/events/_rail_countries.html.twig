@@ -2,7 +2,7 @@
    From 992 px the toolbar keeps only Everywhere, your country and Online - the countries are here. #}
 {% set keep = (view.value == 'calendar' ? {view: 'calendar'}|merge(month ? {month: month} : {}) : {})|merge(query ? {q: query} : {}) %}
 <section class="ev-rail-card ev-rail-countries" aria-labelledby="ev-rail-countries-title">
-    <h2 class="ev-rail-title" id="ev-rail-countries-title">{{ 'events_page.rail.countries'|trans }}</h2>
+    <h2 class="part-title ev-rail-title" id="ev-rail-countries-title">{{ 'events_page.rail.countries'|trans }}</h2>
     <ul class="ev-rail-list">
         <li>
             <a class="ev-rail-country" href="{{ path('events', keep) }}" data-ev-scope="all" data-action="events-page#chooseScope" aria-current="{{ page.scope.key == 'all' ? 'true' : 'false' }}">

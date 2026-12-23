@@ -14,7 +14,7 @@
     <div class="dropdown-menu dropdown-menu-end" style="min-width: 16rem; max-width: min(22rem, 92vw);">
         <form method="post" action="{{ path('collection_display_mode', {return: return_path}) }}">
             <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\ChangeCollectionDisplayModeController::CSRF_TOKEN_ID')) }}">
-            <h6 class="dropdown-header text-wrap">{{ 'collections.display.hint'|trans }}</h6>
+            <p class="dropdown-header text-wrap mb-0">{{ 'collections.display.hint'|trans }}</p>
             {% for mode in ['off', 'times'] %}
                 <button type="submit" name="mode" value="{{ mode }}" class="dropdown-item d-flex align-items-center {{ display_mode.value == mode ? 'active' }}">
                     <i class="bi {{ display_mode.value == mode ? 'bi-check-circle-fill' : 'bi-circle' }} me-2"></i>{{ ('collections.display.mode.' ~ mode)|trans }}

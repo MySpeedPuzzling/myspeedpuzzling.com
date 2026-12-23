@@ -25,7 +25,12 @@ colors:
 typography:
   title:
     fontFamily: "Rubik, sans-serif"
-    fontSize: "1.5rem"
+    fontSize: "1.375rem"
+    fontWeight: 500
+    lineHeight: 1.2
+  title-wide:
+    fontFamily: "Rubik, sans-serif"
+    fontSize: "1.5625rem"
     fontWeight: 500
     lineHeight: 1.2
   heading:
@@ -140,7 +145,7 @@ colors"). The one place a picture's colours may spill is the glow of The Lift Ru
 
 ## Typography
 
-**The Few Sizes Rule.** Rubik only in the sizes above. `title` once per page. `heading` for sections and cards. `body` for
+**The Few Sizes Rule.** Rubik only in the sizes above. `title` once per page (`title-wide` from 768 px). `heading` for sections and cards. `body` for
 sentences, fields and a puzzle's name in a list; `row` for other lists and buttons (names 500); `control` for switches and filter
 pills; `meta` for the second line; `tiny` for dates and axis labels; `pill` for result pills. A time or a price is `number`, the
 one of a big moment `number-big`. Unsure between two: the smaller one, heavier. Numbers use tabular figures.
@@ -148,7 +153,13 @@ one of a big moment `number-big`. Unsure between two: the smaller one, heavier. 
 **The Full Name Rule.** Names of players, puzzles, brands and events, and piece counts, wrap; they do not end in "…". Only a
 puzzle's name in a list stops after three lines, and its page says it whole. No room? Say something shorter that is whole: "Used at 2 competitions" instead of half a name.
 
-**The Plain Heading Rule.** A section heading: sentence case, no small label above it, no icon beside it. No capitals for style.
+**The Page Title Rule.** A page's name is its one `<h1>`, whole, no icon beside it. Its buttons: on phones a row of their
+own below it, on a computer beside it; icon + word, quiet, at most three, the most used first, the rest behind ⋯. Where the words
+do not fit, the last button becomes round. What else belongs to the name is small: a state (BETA, New, Default) right after it,
+facts (whose, how many, Private / Public) on one line under it. Always `templates/_page_head.html.twig`.
+
+**The Plain Heading Rule.** A section heading: one size (`heading`), sentence case, no small label above it, no icon beside it, at
+most one quiet thing on its right ("Show all"). No capitals for style. `templates/_part_head.html.twig`.
 
 ## Layout
 

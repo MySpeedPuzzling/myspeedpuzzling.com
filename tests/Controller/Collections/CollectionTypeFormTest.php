@@ -143,16 +143,14 @@ final class CollectionTypeFormTest extends WebTestCase
         self::assertSame(['to_do', 'moon'], array_values((array) $this->database()->fetchAssociative('SELECT type, icon FROM collection WHERE id = :id', ['id' => CollectionFixture::COLLECTION_PRIVATE])));
     }
 
-    public function testTheLookShowsAndTheOwnerSeesTheQuietLine(): void
+    public function testTheLibraryShowsTheLookAndTheOwnerSeesTheQuietLine(): void
     {
         $browser = $this->member();
         $this->database()->update('collection', ['icon' => 'moon', 'color' => 'purple'], ['id' => CollectionFixture::COLLECTION_PUBLIC]);
 
         $crawler = $browser->request('GET', '/en/collection/' . CollectionFixture::COLLECTION_PUBLIC);
         self::assertResponseIsSuccessful();
-        $tile = $crawler->filter('h1 .collection-tile');
-        self::assertStringContainsString('#8744b8', (string) $tile->attr('style'));
-        self::assertCount(1, $tile->filter('.bi-moon'));
+        self::assertCount(0, $crawler->filter('h1 i, h1 svg'), 'A title stands without an icon (DESIGN.md)');
         self::assertSelectorExists('[data-testid="collection-counts-as-yours"]');
 
         $crawler = $browser->request('GET', '/en/puzzle-library/' . self::MEMBER);

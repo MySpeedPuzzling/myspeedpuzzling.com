@@ -53,10 +53,6 @@ $players-countries-down: #9a4622;
     gap: .5rem 1rem;
     margin-bottom: .875rem;
 
-    .players-section-title {
-        margin-bottom: 0;
-    }
-
     // Three longer labels take the phone's whole line
     > .seg-switch {
         @include media-breakpoint-down(md) {

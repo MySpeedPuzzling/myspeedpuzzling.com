@@ -209,13 +209,13 @@ $mng-focus: 0 0 0 3px rgba(#c9393f, .28);
     gap: .375rem .75rem;
     align-items: center;
     margin: 0;
-    font-size: 1.5rem;
-    font-weight: 600;
-    line-height: 1.25;
+    font-size: $title-size;
+    font-weight: $font-weight-medium;
+    line-height: $title-line-height;
     overflow-wrap: anywhere;
 
-    @include media-breakpoint-up(md) {
-        font-size: 1.875rem;
+    @include media-breakpoint-up($title-wide-from) {
+        font-size: $title-size-wide;
     }
 }
 
@@ -389,9 +389,9 @@ $mng-focus: 0 0 0 3px rgba(#c9393f, .28);
 
 .mng-section-title {
     margin: 0;
-    font-size: 1.25rem;
-    font-weight: 600;
-    line-height: 1.3;
+    font-size: $heading-size;
+    font-weight: $font-weight-medium;
+    line-height: $heading-line-height;
 }
 
 .mng-section-help {
@@ -3879,10 +3879,6 @@ html:has(.has-bar) {
     @include media-breakpoint-down(md) {
         > .mng-head {
             margin-bottom: .25rem;
-
-            .mng-title {
-                font-size: 1.25rem;
-            }
 
             .mng-facts,
             .mng-head-actions {

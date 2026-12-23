@@ -4,11 +4,11 @@
     else the link is copied and the button says so (share_link_controller.js, docs/features/sharing.md). It was a
     dropdown with the address in a text field and a copy button - a web widget the apps could not hand to other apps.
 
-    Required: share_url (absolute). Optional: share_title (what the share sheet shows above the link)
+    Required: share_url (absolute). Optional: share_title (what the share sheet shows above the link), class
 #}
 {{ include('_share_link_button.html.twig', {
     url: share_url,
     title: share_title|default(''),
     label: 'share'|trans,
-    class: 'btn btn-sm btn-outline-primary',
+    class: class|default('btn btn-sm btn-outline-primary'),
 }, with_context = false) }}

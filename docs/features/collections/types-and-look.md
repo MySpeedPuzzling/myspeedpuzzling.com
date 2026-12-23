@@ -223,7 +223,7 @@ As built (1b part B):
 - Members only: type, icon, colour and people; a lapsed member's form keeps what is stored (extra fields are refused). The
   main collection's form (`edit_system_collection`) gets icon and colour.
 - Where it shows: library cards (border colour + a small tile; built-in lists unchanged), the collection page's header
-  (tile; the type in words for others and for lists), every collection picker (`CollectionLook::pickerLooks()` from what
+  (the type in words for others and for lists; no tile beside a page's title, `DESIGN.md`), every collection picker (`CollectionLook::pickerLooks()` from what
   the page read, drawn by `assets/tom_select_default_option.js`), "Shared with you", the puzzle's badges: **"Ordered"** for
   an open item of an Ordered list, every other list that is not owned **by its name** with its icon - never "In
   Collection" (`UserPuzzleStatuses::isOrdered()` / `listsOf()`, from the statuses statement already there).
@@ -234,8 +234,9 @@ As built (1b part B):
   again); anything unknown = 422 naming the allowed values (`Api\V1\CollectionLookValues`). The viewer
   rules of `sharing.md` are untouched.
 - Export: collections get `type`, `icon`, `color`, items `done_at` - new columns, `FORMAT_VERSION` stays 1.
-- The collection page's header buttons got their icon width fixed before the icon font arrives
-  (`.collection-header-actions`), so no button grows after the first paint and wraps (CLS 0.155 of 1b part A).
+- The collection page's header is `_page_head.html.twig`: Add puzzle, Share (public), Edit, the rest behind ⋯; the "Display" menu
+  stands above the list. An icon's width is fixed before the icon font arrives, so no button grows after the first paint
+  (CLS 0.155 of 1b part A).
 
 ## Library page
 

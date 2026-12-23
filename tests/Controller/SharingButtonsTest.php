@@ -106,7 +106,7 @@ final class SharingButtonsTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/collection/' . CollectionFixture::COLLECTION_PUBLIC);
 
         self::assertResponseIsSuccessful();
-        $share = $crawler->filter('button.btn-outline-primary[data-share-link-url-value="http://localhost/en/collection/' . CollectionFixture::COLLECTION_PUBLIC . '"]');
+        $share = $crawler->filter('.page-head button[data-share-link-url-value="http://localhost/en/collection/' . CollectionFixture::COLLECTION_PUBLIC . '"]');
         self::assertCount(1, $share);
         $this->assertSharesLink($share, 'http://localhost/en/collection/' . CollectionFixture::COLLECTION_PUBLIC, $icon);
         self::assertStringStartsWith('My Ravensburger Collection – ', (string) $share->attr('data-share-link-title-value'));

@@ -297,7 +297,7 @@
 
     {% if ps_popular is not null %}
         <div class="popular-head" id="puzzle-search-popular-head">
-            <h2 class="popular-section-title popular-title">{{ 'popular_puzzles.title'|trans }}</h2>
+            <h2 class="part-title">{{ 'popular_puzzles.title'|trans }}</h2>
             {{ include('puzzle/_popular_switch.html.twig', {options: this.periodOptions, shown: ps_popular.window}, with_context = false) }}
             {% if ps_popular_list is not null %}
                 <span class="popular-head-loading" style="display: none;" data-loading="show">

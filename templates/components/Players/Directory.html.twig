@@ -34,7 +34,7 @@
 <section {{ attributes.defaults({class: 'players-section players-directory', id: 'players-directory'}) }}
     {%- if scopeFixed %} aria-labelledby="players-directory-title"{% else %} aria-label="{{ 'players.directory.title'|trans }}"{% endif %}>
     {% if scopeFixed %}
-        <h2 class="players-section-title" id="players-directory-title">{{ 'players.directory.title'|trans }}</h2>
+        <h2 class="part-title" id="players-directory-title">{{ 'players.directory.title'|trans }}</h2>
     {% endif %}
 
     <form method="get" action="{{ this.formAction }}" class="players-directory-filters"

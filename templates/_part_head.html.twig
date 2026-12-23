@@ -1,0 +1,24 @@
+{#
+    The name of a part of a page (DESIGN.md "The Plain Heading Rule"): one size, no icon, at most one quiet thing at the
+    right. Styles: assets/styles/_page-head.scss.
+
+        {{ include('_part_head.html.twig', {title: …, link: {url: …}}, with_context = false) }}
+
+      title   the part's name (a text, or markup from a `set` block)
+      level   2 by default; 3 inside a part that has a name of its own. Never skip one
+      id      for aria-labelledby
+      note    a few quiet words under the name
+      link    {url, label (default "Show all"), attr ({name: value})}
+      aside   markup for the right side when it is no link: the part's own switch or button
+      attr    {name: value} of the heading, for scripts
+      class   a class for the whole head
+#}
+{%- set level = level|default(2) -%}
+<div class="part-head{{ class|default ? ' ' ~ class }}">
+    <div class="part-head-text">
+        <h{{ level }} class="part-title"{% if id|default %} id="{{ id }}"{% endif %}{% for name, value in attr|default({}) %} {{ name }}="{{ value }}"{% endfor %}>{{ title }}</h{{ level }}>
+        {% if note|default %}<p class="part-head-note">{{ note }}</p>{% endif %}
+    </div>
+    {% if link|default %}<a class="part-head-link" href="{{ link.url }}"{% for name, value in link.attr|default({}) %} {{ name }}="{{ value }}"{% endfor %}>{{ link.label|default('page_head.show_all'|trans) }}</a>{% endif %}
+    {{ aside|default('') }}
+</div>

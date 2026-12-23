@@ -1,0 +1,14 @@
+{# Behind the ⋯ of the events page (_page_head.html.twig), only for people who organize something: the organizations the
+   viewer is on the team of (or created) - their pages, where the team manages them -, their leagues, the guide.
+   Variables: organizations (list<{name, slug}>), leagues (bool), guide ({label, url}) #}
+{% if organizations is not empty %}
+    <li><span class="dropdown-header">{{ (organizations|length == 1 ? 'events_page.my_organization' : 'events_page.my_organizations')|trans }}</span></li>
+    {% for organization in organizations %}
+        <li><a class="dropdown-item" href="{{ path('organization_detail', {slug: organization.slug}) }}" data-events-my-organization><i class="bi bi-building me-2" aria-hidden="true"></i>{{ organization.name }}</a></li>
+    {% endfor %}
+    <li><hr class="dropdown-divider"></li>
+{% endif %}
+{% if leagues %}
+    <li><a class="dropdown-item" href="{{ path('league_list') }}" data-events-my-leagues>{{ own_icon('event', 'line', 'bi me-2') }}{{ 'league_manage.list.title'|trans }}</a></li>
+{% endif %}
+<li><a class="dropdown-item" href="{{ guide.url }}">{{ own_icon('book', 'line', 'bi me-2') }}{{ guide.label }}</a></li>

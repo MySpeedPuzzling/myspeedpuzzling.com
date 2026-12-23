@@ -17,22 +17,16 @@
 {% block meta_description %}{{ 'puzzle_overview.meta.description'|trans }}{% endblock %}
 
 {% block content %}
-    <div class="d-flex align-items-center flex-wrap gap-2 mb-2">
-        {# Phones: the short title - the long one took two lines at 372 px (Jan 2026-12-07); one line whatever the locale #}
-        <h1 class="mb-0 puzzle-overview-title"><span class="d-sm-none">{{ 'puzzle_overview.title_short'|trans }}</span><span class="d-none d-sm-inline">{{ 'puzzle_overview.title'|trans }}</span></h1>
-        {# One line at 360 px in every locale (puzzle-overview-links never wraps - shorten a locale's words instead) #}
-        <div class="puzzle-overview-links">
-            <a href="{{ path('puzzle_picker') }}" class="btn btn-xs btn-outline-primary puzzle-picker-entry" title="{{ 'puzzle_picker.title'|trans }}">
-                {{ own_icon('next', 'line', 'bi me-1') }}{{ 'puzzle_picker.menu_label'|trans }}
-            </a>
-            <a href="{{ path('puzzle_brands') }}" class="btn btn-xs btn-outline-secondary">
-                {{ own_icon('brand', 'line', 'bi me-1') }}{{ 'puzzle_search.links.brands'|trans }}
-            </a>
-            <a href="{{ path('artists') }}" class="btn btn-xs btn-outline-secondary">
-                {{ own_icon('artist', 'line', 'bi me-1') }}{{ 'puzzle_search.links.artists'|trans }}
-            </a>
-        </div>
-    </div>
+    {# Phones: the short title, the long one took two lines at 372 px (Jan 2026-12-07) #}
+    {% set page_name %}<span class="d-sm-none">{{ 'puzzle_overview.title_short'|trans }}</span><span class="d-none d-sm-inline">{{ 'puzzle_overview.title'|trans }}</span>{% endset %}
+    {{ include('_page_head.html.twig', {
+        title: page_name,
+        buttons: [
+            {label: 'puzzle_picker.menu_label'|trans, icon: ['next'], url: path('puzzle_picker'), class: 'puzzle-picker-entry', attr: {title: 'puzzle_picker.title'|trans}},
+            {label: 'puzzle_search.links.brands'|trans, icon: ['brand'], url: path('puzzle_brands')},
+            {label: 'puzzle_search.links.artists'|trans, icon: ['artist'], url: path('artists')},
+        ],
+    }, with_context = false) }}
 
     {# Default view renders server-side: the starting view comes from the app cache (the popular windows and strips,
        All time's initial_puzzles_v8), so the synchronous render is cheap and ships crawlable puzzle links + content in
@@ -54,7 +48,7 @@
             {{ include('_catalogue_numbers.html.twig', {catalogue: catalogue, variant: 'compact'}) }}
         </div>
 
-        <h2 class="h6 text-muted mb-2">{{ 'puzzle_overview.browse.by_brand'|trans }}</h2>
+        {{ include('_part_head.html.twig', {title: 'puzzle_overview.browse.by_brand'|trans}, with_context = false) }}
         <p class="mb-3">
             {% for brand in popular_brands %}
                 <a class="badge bg-primary badge-shadow rounded-pill text-white link-light" href="{{ path('brand_puzzles', {slug: brand.slug}) }}">{{ brand.brandName }}</a>
@@ -62,7 +56,7 @@
             <a class="small d-inline-block ms-1" href="{{ path('puzzle_brands') }}">{{ 'brand_directory.all_brands_link'|trans }}</a>
         </p>
 
-        <h2 class="h6 text-muted mb-2">{{ 'puzzle_overview.browse.by_size'|trans }}</h2>
+        {{ include('_part_head.html.twig', {title: 'puzzle_overview.browse.by_size'|trans}, with_context = false) }}
         <p class="mb-0">
             {% for pieces in allowed_pieces %}
                 <a class="badge bg-primary badge-shadow rounded-pill text-white link-light" href="{{ path('pieces_puzzles', {pieces: pieces}) }}">{{ 'pieces_count'|trans({'%count%': pieces})|raw }}</a>

@@ -8,7 +8,7 @@
 {% set people = this.people %}
 {% set country = scope.country %}
 <section {{ attributes.defaults({class: 'players-section community-most-active'}) }} aria-labelledby="community-most-active-title">
-    <h2 class="players-section-title" id="community-most-active-title">
+    <h2 class="part-title" id="community-most-active-title">
         {%- if country is null -%}
             {{ 'players.most_active.title'|trans }}
         {%- else -%}

@@ -9,34 +9,9 @@ $popular-hairline: #eef1f5;
 
 // ---- section heads ---------------------------------------------------------------------------------------------------
 
-// Trending, At events this week, Popular: one heading look; the muted subtitle beside it on a desktop only
-.popular-section-heading {
-    display: flex;
-    align-items: baseline;
-    gap: .75rem;
-    min-width: 0;
-}
-
-.popular-section-title {
-    margin: 0;
-    color: $gray-900;
-    font-size: 1.1875rem;
-    font-weight: $font-weight-semibold;
-    line-height: 1.25;
-
-    @include media-breakpoint-up(lg) {
-        font-size: 1.375rem;
-    }
-}
-
-.popular-section-subtitle {
+// Trending, At events this week: the heading of every part (_part_head.html.twig); its line of words on a desktop only
+.popular-strip-head .part-head-note {
     display: none;
-    margin: 0;
-    overflow: hidden;
-    color: $popular-muted;
-    font-size: .875rem;
-    white-space: nowrap;
-    text-overflow: ellipsis;
 
     @include media-breakpoint-up(lg) {
         display: block;
@@ -123,10 +98,7 @@ $popular-hairline: #eef1f5;
 // As tall as the previous / next buttons whether they show or not: the controller hiding them for a strip that fits
 // (popular-strip-fits, after the page is drawn) moves nothing below
 .popular-strip-head {
-    display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: .5rem;
     min-height: 1.75rem;
     margin-bottom: .5rem;
 }

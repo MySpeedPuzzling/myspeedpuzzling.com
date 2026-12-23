@@ -211,7 +211,7 @@ final class OrganizedEventsTest extends WebTestCase
         self::assertCount($expected, $this->topLevelIds($page));
 
         $events = $browser->request('GET', '/en/events');
-        self::assertSame((string) $expected, $events->filter('.ev-organize-button .ev-organize-count')->text());
+        self::assertSame((string) $expected, $events->filter('.ev-organize-button .page-head-count')->text());
     }
 
     /**

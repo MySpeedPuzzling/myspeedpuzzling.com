@@ -18,6 +18,8 @@
     {% endif %}
 {% endfor %}
 {% set group_social = result_social_for(group_time_ids) %}
+{# Only Home itself shows its first cards at once: a big picture there loads right away, every other one when it comes near #}
+{% set first_page = app.request.attributes.get('_route') == 'hub' %}
 {% for card in cards %}
-    {{ include('home_feed/cards/' ~ card.type ~ '.html.twig', {card: card, row: card.row, feed_chip: feed_chip, rx_counts: rx_counts, rc_summaries: rc_summaries}) }}
+    {{ include('home_feed/cards/' ~ card.type ~ '.html.twig', {card: card, row: card.row, feed_chip: feed_chip, rx_counts: rx_counts, rc_summaries: rc_summaries, position: first_page ? loop.index : null}) }}
 {% endfor %}

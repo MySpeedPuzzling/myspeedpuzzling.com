@@ -1217,6 +1217,28 @@ Worth a glance, though decided:
 - **D5:** every kind is pruned at 90 days. Jan's words were "pruning after about 90 days"; the README's "records kept
   longer" is dropped.
 
+## Big moments
+
+*(2026-12-23.)* A finish that is **the fastest time on a puzzle** (at least 10 solvers) or **a personal best** is a card
+of its own shape, `home_feed/cards/_moment.html.twig`; every other finish keeps the compact shape.
+
+- **Which:** `FeedAssembler::momentOf()` → `FeedCard::$moment` (`FeedMoment`). Never for a relax solve, a puzzle without
+  a picture, a result with photos (its photo is the picture), a result inside a group, or a viewer who turned Records
+  off. A record that is a personal best too is a record; the personal best becomes a fact. Order and grouping do not
+  change.
+- **The picture in its own light:** the puzzle's picture up to 272 px wide or high, and the same file once more behind
+  it, blurred. Both `<img>` carry the same `src`, `srcset`, `sizes` and `loading`, so the browser asks once. The light
+  has a layer of its own that ends at the card's edge; the card does not clip, its ⋯ dropdown opens over the next one.
+- **Words:** the headline says what it is, the facts say the numbers behind it ("#1 of 3,318", "1:14 faster than the old
+  record" from `record_previous`; a row written before that fact exists just leaves it out). Nothing is said twice and
+  nothing is lost: a milestone is one more fact here.
+- **The line** shows where the time stands among everybody's, only in the faster half. Decoration (`aria-hidden`), the
+  rank is in the facts.
+- **"You 00:35:00"** (`_own_time.html.twig`): the viewer's own best above the time, in the same shape as the time. Never
+  for a guest, never on an own finish.
+- **Loading:** on Home's first page a big card among the first two loads its picture at once, the very first one with
+  `fetchpriority="high"`; everything else is lazy.
+
 ## As built
 
 **Flag removed (2026-12-09).** The feed is on for everybody; `HOME_FEED`, `HomeFeedFeature` and

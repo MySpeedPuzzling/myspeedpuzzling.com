@@ -1,0 +1,56 @@
+{#
+    A big moment (FeedAssembler::momentOf(), docs/features/home-feed/phase-2-feed.md "Big moments"): the fastest time on
+    a puzzle with at least 10 solvers, or a personal best. The puzzle's picture stands large in its own light - the same
+    file once more, blurred, behind it: the same src, srcset and sizes, so the browser downloads it once.
+
+    Included by finish.html.twig between the <article> and what every finish has (comment, event, link, footer).
+    Inputs: card, row, head_end (the time stamp and ⋯), own (the viewer is one of the people), position (1-based place on
+    Home's first page, null on every later page: those pictures load lazily)
+#}
+{% set src = row.puzzleImage|thumbnail('puzzle_medium') %}
+{% set srcset = src ~ ' 400w, ' ~ row.puzzleImage|thumbnail('puzzle_large') ~ ' 1200w' %}
+{% set known_ratio = row.puzzleImageRatio is not null and row.puzzleImageRatio > 0 %}
+{% set loading = position is not null and position <= 2 ? 'eager' : 'lazy' %}
+<div class="hf-moment-glow" aria-hidden="true">
+    <img class="hf-moment-light" src="{{ src }}" srcset="{{ srcset }}" sizes="272px" {{ puzzle_image_dimensions(row.puzzleImageRatio, 272) }} alt="" loading="{{ loading }}" decoding="async">
+</div>
+<div class="hf-moment-stage">
+    <span class="hf-moment-frame diff-corner-host hf-above">
+        <a href="{{ puzzle_path_from_result(row.puzzleId, row.puzzlingType) }}" tabindex="-1" aria-hidden="true">
+            <img class="hf-moment-picture{{ known_ratio ? '' : ' is-fitted' }}" src="{{ src }}" srcset="{{ srcset }}" sizes="272px" {{ puzzle_image_dimensions(row.puzzleImageRatio, 272) }} alt="" loading="{{ loading }}"{% if position == 1 %} fetchpriority="high"{% endif %} decoding="async">
+        </a>
+        {{- include('home_feed/_tier_corner.html.twig', {puzzle_id: row.puzzleId}) -}}
+    </span>
+</div>
+<div class="hf-moment-head">
+    <p class="hf-moment-title" id="{{ card.domId }}-head">
+        {{- card.moment.value == 'record' ? own_icon('place') : own_icon('best') -}}
+        <span>{{ ('home_feed.moment.' ~ card.moment.value)|trans }}</span>
+    </p>
+    {{ head_end }}
+</div>
+<div class="hf-moment-line">
+    <div class="hf-moment-text">
+        <div class="hf-people" id="{{ card.domId }}-people">
+            {% for member in row.members is not empty ? row.members : [row.actor] %}
+                {% if member is not null %}{{ include('home_feed/_person.html.twig', {member: member, size: 'sm'}) }}{% endif %}
+            {% endfor %}
+            {% if row.isGroup %}<span class="hf-context">{{ (row.members|length > 2 ? 'home_feed.context.team' : 'home_feed.context.pair')|trans }}</span>{% endif %}
+            {% if own %}<span class="hf-context">{{ 'home_feed.context.you'|trans }}</span>{% endif %}
+            {% if row.facts.firstResult and row.actor is not null and not row.actor.isPrivate %}<span class="result-pill hf-new-tag" title="{{ 'home_feed.fact.first_result'|trans }}">{{ 'home_feed.card.new_tag'|trans }}</span>{% endif %}
+        </div>
+        <a class="hf-puzzle-name hf-above" href="{{ puzzle_path_from_result(row.puzzleId, row.puzzlingType) }}">{{ row.puzzleName }}</a>
+    </div>
+    <div class="hf-moment-result">
+        {% if card.extra.viewer_seconds|default(null) is not null %}{{ include('home_feed/_own_time.html.twig', {seconds: card.extra.viewer_seconds}) }}{% endif %}
+        {{ include('home_feed/_time.html.twig', {row: row}) }}
+    </div>
+</div>
+{# Where the time stands among everybody's: only for the faster half, a dot far to the right is no praise #}
+{% if row.facts.rank is not null and row.facts.of is not null and row.facts.rank < row.facts.of / 2 %}
+    <div class="hf-pace" aria-hidden="true"><span style="left: {{ max(2, row.facts.rank / row.facts.of * 100)|round(1) }}%"></span></div>
+{% endif %}
+{{ include('home_feed/_facts.html.twig', {row: row, moment: card.moment}) }}
+{% if row.finishedOnAnotherDay %}
+    {{ include('home_feed/_meta.html.twig', {items: [{icon: 'bi-calendar3', text: 'home_feed.fact.finished_short'|trans({'%day%': row.finishedAt|format_datetime(pattern: 'EEE', locale: app.request.locale)})}]}) }}
+{% endif %}

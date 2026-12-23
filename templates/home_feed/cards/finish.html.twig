@@ -1,5 +1,6 @@
 {#
-    A finish (docs/features/home-feed/phase-2-feed.md "The cards"), compact like the old Recent activity row (Jan
+    A finish (docs/features/home-feed/phase-2-feed.md "The cards"): a big moment - a fastest time or a personal best, with
+    the picture in its own light - is _moment.html.twig; every other finish is compact like the old Recent activity row (Jan
     2026-12-09: "users loved it because they immediately saw what is fresh"): the puzzle's 64 px picture on the left; on
     the right the name line (who, why, when, ⋯), the puzzle with the time right-aligned, the pieces and brand, the pills
     and facts. Big photos only when the result shows photos to this viewer (a swipeable strip on phones, a grid on
@@ -27,8 +28,29 @@
     : (actor_name is not null ? [actor_name] : []) %}
 {% set milestone = row.facts.milestone or row.facts.firstOfPieces is not null %}
 {% set step = card.reason in ['own', 'followed'] ? null : (milestone ? 'milestones' : (record_type ? 'records' : 'finishes_from')) %}
-<article class="hf-card hf-row-card hf-card-finish{{ row.hasPhoto ? ' has-photo' }}{{ card.reason == 'own' ? ' is-own' }}{{ card.reason == 'followed' ? ' is-followed' }}{{ milestone ? ' is-milestone' }}"
-         id="{{ card.domId }}" tabindex="0" aria-labelledby="{{ card.domId }}-head" data-at="{{ row.occurredAt|date('U') }}">
+{% set moment = card.moment %}
+{% set head_end %}
+    {# ⋯ → Share: the viewer's own result (tracker or member) opens the share sheet, everybody else gets the link (Jan 2026-12-11) #}
+    <div class="hf-head-end">
+        {{ include('home_feed/_when.html.twig', {at: row.occurredAt}) }}
+        {{ include('home_feed/_menu.html.twig', {
+            card: card,
+            row: row,
+            step: step,
+            hide_name: card.reason == 'own' or actor_name is null or row.actorId == viewer_id ? null : actor_name,
+            share_time_id: post_footer ? row.timeId : null,
+            share_own: post_footer and viewer_id is not null and row.involves(viewer_id),
+            share_puzzle: row.puzzleName,
+            open_url: puzzle_path_from_result(row.puzzleId, row.puzzlingType),
+            open_label: 'home_feed.menu.open_puzzle'|trans,
+        }) }}
+    </div>
+{% endset %}
+<article class="hf-card{{ moment is null ? ' hf-row-card' : ' is-moment' }} hf-card-finish{{ row.hasPhoto ? ' has-photo' }}{{ card.reason == 'own' ? ' is-own' }}{{ card.reason == 'followed' ? ' is-followed' }}{{ milestone ? ' is-milestone' }}"
+         id="{{ card.domId }}" tabindex="0" aria-labelledby="{{ card.domId }}-head{{ moment is null ? '' : ' ' ~ card.domId ~ '-people' }}" data-at="{{ row.occurredAt|date('U') }}">
+    {% if moment is not null %}
+        {{ include('home_feed/cards/_moment.html.twig', {head_end: head_end, own: rx_own, position: position|default(null)}) }}
+    {% else %}
     <span class="hf-row-thumb hf-above">
         <span class="diff-corner-host">
             <a href="{{ puzzle_path_from_result(row.puzzleId, row.puzzlingType) }}" tabindex="-1" aria-hidden="true">
@@ -58,21 +80,7 @@
             {# Never the country's name: the flag on the avatar says it (Jan, 2026-12-09) #}
             {% for reason in context %}<span class="hf-context">{{ reason }}</span>{% endfor %}
         </div>
-        {# ⋯ → Share: the viewer's own result (tracker or member) opens the share sheet, everybody else gets the link (Jan 2026-12-11) #}
-        <div class="hf-head-end">
-            {{ include('home_feed/_when.html.twig', {at: row.occurredAt}) }}
-            {{ include('home_feed/_menu.html.twig', {
-            card: card,
-            row: row,
-            step: step,
-            hide_name: card.reason == 'own' or actor_name is null or row.actorId == viewer_id ? null : actor_name,
-            share_time_id: post_footer ? row.timeId : null,
-            share_own: post_footer and viewer_id is not null and row.involves(viewer_id),
-            share_puzzle: row.puzzleName,
-            open_url: puzzle_path_from_result(row.puzzleId, row.puzzlingType),
-            open_label: 'home_feed.menu.open_puzzle'|trans,
-        }) }}
-        </div>
+        {{ head_end }}
     </header>
 
     {% if milestone %}
@@ -106,6 +114,8 @@
                 <img class="hf-photo" src="{{ photo|thumbnail('puzzle_medium') }}" srcset="{{ photo|thumbnail('puzzle_medium') }} 400w, {{ photo|thumbnail('puzzle_large') }} 1200w" sizes="{{ photo_sizes }}" alt="{{ 'home_feed.photo_alt'|trans({'%puzzle%': row.puzzleName}) }}" width="600" height="600"{% if not card.extra.eager|default(false) %} loading="lazy"{% endif %} decoding="async">
             {% endfor %}
         </div>
+    {% endif %}
+
     {% endif %}
 
     {% if row.comment is not empty %}

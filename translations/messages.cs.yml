@@ -22374,6 +22374,13 @@ home_feed:
         your_time: "Ty: %time%"
         relax: "Relax, bez času"
         finished_short: "složeno %day%"
+    moment:
+        record: "Nejrychlejší čas na tomto puzzle"
+        personal_best: "Osobní rekord"
+        rank: "%rank%. z %of%"
+        old_record: "o %delta% rychleji než starý rekord"
+        faster_than_before: "o %delta% rychleji než dřív na %pieces% dílků"
+        your_time: "Ty %time%"
     card:
         milestone: "%n% složených puzzle"
         open_result: "Otevřít výsledek: %puzzle%"

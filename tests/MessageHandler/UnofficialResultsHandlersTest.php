@@ -147,9 +147,11 @@ final class UnofficialResultsHandlersTest extends KernelTestCase
 
         // "Allow late times" No = 0 days: nothing is taken, check-in open or not
         $this->bus->dispatch($this->settings(0));
-        self::assertSame(UnofficialResultRefusal::Closed, $this->send(['Yan Yew'], key: 'key-yan'));
+        $whileClosed = $this->send(['Yan Yew'], key: 'key-yan-closed');
         $this->bus->dispatch(new ChangeOnlineVenueOpening(OnlineVenueScene::ORGANIZATION, true));
-        self::assertSame(UnofficialResultRefusal::Closed, $this->send(['Yan Yew'], key: 'key-yan'));
+        $whileOpen = $this->send(['Yan Yew'], key: 'key-yan-open');
+        self::assertSame(UnofficialResultRefusal::Closed, $whileClosed);
+        self::assertSame(UnofficialResultRefusal::Closed, $whileOpen);
         self::assertSame(1, $this->rowCount());
     }
 

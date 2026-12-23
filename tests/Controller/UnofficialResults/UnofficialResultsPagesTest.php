@@ -301,7 +301,7 @@ final class UnofficialResultsPagesTest extends WebTestCase
     }
 
     /**
-     * @param array<string, string> $fields
+     * @param array<string, string|list<string>> $fields
      * @return array<string, mixed>
      */
     private function fields(array $fields): array

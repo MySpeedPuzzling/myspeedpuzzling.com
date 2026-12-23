@@ -17,6 +17,7 @@ use SpeedPuzzling\Web\Tests\LiveVideoTesting;
 use SpeedPuzzling\Web\Tests\TestDouble\NullMercureHub;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\OnlineParticipantSettings;
+use Symfony\Component\DomCrawler\Field\ChoiceFormField;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
@@ -354,7 +355,9 @@ final class OnlineRoundSettingsControllerTest extends WebTestCase
         // Yes with no days to take them: refused, nothing saved
         $form = $browser->getCrawler()->selectButton('Save settings')->form();
         $form->disableValidation();
-        $form['online_round_settings_form[allowsLateTimes]']->tick();
+        $switch = $form['online_round_settings_form[allowsLateTimes]'];
+        self::assertInstanceOf(ChoiceFormField::class, $switch);
+        $switch->tick();
         $form['online_round_settings_form[unofficialDays]'] = '0';
         $browser->submit($form);
         self::assertResponseStatusCodeSame(422);

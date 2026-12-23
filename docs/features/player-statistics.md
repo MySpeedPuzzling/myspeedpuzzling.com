@@ -36,6 +36,9 @@ cut off with 7+ brands and colours repeated, MSP #216 / F77) and the screenshot 
   against all of February - never `now - 1 month`). A finished period is compared with all of the one before;
   `isCut()` tells the template which label to print. The activity chart's running bar is drawn lighter and its
   tooltip title says "so far".
+- **A period's dates are calendar days**: `to` is 23:59:59 of the server (UTC), so the template prints `from` and `to`
+  without a change of zone (`|date('j', false)`, `|format_date(…, timezone: false)`). Twig's own zone is Europe/Prague
+  for everybody, there it is the next day already; `result_date()` always changes the zone too, never use it for `to`.
 - While filters are on, every member card says so under its title ("Filtered: 1st tries, 500 pc"); the activity
   card's title carries the period.
 - **The members' teaser is made up**: the shape of the members-only locks (`members_only/_preview.html.twig`,

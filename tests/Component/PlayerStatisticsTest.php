@@ -6,6 +6,8 @@ namespace SpeedPuzzling\Web\Tests\Component;
 
 use SpeedPuzzling\Web\Component\PlayerStatistics;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\TestWith;
+use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Entity\Puzzle;
@@ -16,8 +18,11 @@ use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Clock\MockClock;
 use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
 use Symfony\UX\LiveComponent\Test\TestLiveComponent;
+use Twig\Environment;
+use Twig\Extension\CoreExtension;
 
 /**
  * The statistics page's component (docs/features/player-statistics.md): what a member sees, what a free viewer sees,
@@ -151,6 +156,30 @@ final class PlayerStatisticsTest extends WebTestCase
         self::assertMatchesRegularExpression('~<span>Since [A-Z][a-z]+ \d{4}</span>~', $component->render()->toString());
     }
 
+    /**
+     * A period is calendar days: its last day ends at 23:59:59 of the server and stays that day in whatever zone Twig
+     * writes its dates (config/packages/twig.php), east or west of the server
+     */
+    #[TestWith(['Europe/Prague'])]
+    #[TestWith(['Pacific/Auckland'])]
+    #[TestWith(['America/Los_Angeles'])]
+    public function testThePeriodAndWhatItIsComparedWithKeepTheirDaysInEveryZone(string $zone): void
+    {
+        $client = self::createClient();
+        TestingLogin::asPlayer($client, PlayerFixture::PLAYER_WITH_STRIPE);
+        self::getContainer()->get(Environment::class)->getExtension(CoreExtension::class)->setTimezone($zone);
+        $clock = $this->clock();
+        self::assertInstanceOf(MockClock::class, $clock);
+
+        self::assertSame(['October 2026', 'vs September 1–14'], $this->month($client));
+
+        // The 1st of a month: one day against one day
+        $this->seedRelaxSolve(PlayerFixture::PLAYER_REGULAR, PuzzleFixture::PUZZLE_500_01, '2026-09-01 12:00:00');
+        $this->seedRelaxSolve(PlayerFixture::PLAYER_REGULAR, PuzzleFixture::PUZZLE_500_01, '2026-10-01 10:00:00');
+        $clock->modify('2026-10-01 12:00:00');
+        self::assertSame(['October 2026', 'vs Sep 1, 2026'], $this->month($client));
+    }
+
     public function testAFilterMatchingNothingKeepsTheScopeChipsAndOffersClearing(): void
     {
         $client = self::createClient();
@@ -167,6 +196,28 @@ final class PlayerStatisticsTest extends WebTestCase
         self::assertStringContainsString('Nothing matches these filters in this period.', $html);
         self::assertStringContainsString('data-testid="statistics-empty-clear"', $html);
         self::assertSame($chipsBefore, substr_count($html, 'data-testid="scope-'));
+    }
+
+    private function clock(): ClockInterface
+    {
+        return self::getContainer()->get(ClockInterface::class);
+    }
+
+    /**
+     * @return array{string, string} the month's name in the picker and what its first number is compared with
+     */
+    private function month(KernelBrowser $client): array
+    {
+        $component = $this->createLiveComponent('PlayerStatistics', [
+            'playerId' => PlayerFixture::PLAYER_REGULAR,
+            'year' => 2026,
+            'month' => 10,
+        ], $client);
+        $component->setRouteLocale('en');
+        $page = $component->render()->crawler();
+        $change = $page->filter('.numbers-change')->first()->text();
+
+        return [$page->filter('[data-testid="period-picker"] span')->first()->text(), (string) strstr($change, 'vs ')];
     }
 
     private function statistics(KernelBrowser $client, string $playerId): TestLiveComponent
@@ -187,7 +238,7 @@ final class PlayerStatisticsTest extends WebTestCase
         return (int) str_replace(',', '', $match[1]);
     }
 
-    private function seedRelaxSolve(string $playerId, string $puzzleId): void
+    private function seedRelaxSolve(string $playerId, string $puzzleId, string $when = '-2 days'): void
     {
         $entityManager = self::getContainer()->get(EntityManagerInterface::class);
         $player = $entityManager->find(Player::class, $playerId);
@@ -195,7 +246,7 @@ final class PlayerStatisticsTest extends WebTestCase
         self::assertNotNull($player);
         self::assertNotNull($puzzle);
 
-        $now = TestClock::now()->modify('-2 days');
+        $now = TestClock::now()->modify($when);
 
         $entityManager->persist(new PuzzleSolvingTime(
             id: Uuid::uuid7(),

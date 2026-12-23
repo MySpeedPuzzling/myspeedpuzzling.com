@@ -115,15 +115,20 @@ As built (`marketplace/_listing_card.html.twig`, styles `_offer-card.scss`), fro
 
 - The puzzle, one link to its page: the picture in its own shape (84 px), the name (three lines at most) with the **price on the
   right**, pieces and brand, the facts in plain words - condition, "Swap too" for sell or swap, a camera with the number of the
-  seller's photos ([13-sold-and-listing-photos.md](13-sold-and-listing-photos.md)) - and "Bringing to …"
-  ([11-events.md](11-events.md)).
+  seller's photos ([13-sold-and-listing-photos.md](13-sold-and-listing-photos.md)).
 - On the picture only a heart (on the viewer's wishlist) and, for members, the difficulty.
 - No label says "Sell": a price does. Swap only and free show their badge in the price's place, a sale without a price "Price not
-  defined". "Reserved" stands above the price ([05-reserved-status.md](05-reserved-status.md)).
+  defined". "Reserved" stands above the price ([05-reserved-status.md](05-reserved-status.md)); the price then floats and comes
+  before the name in the markup, so the pieces follow right under a name of one line.
 - The price is written the way the page's language writes it, for the currencies of the list settings; a currency the seller typed is
   text behind the number (`_offer_price.html.twig`).
+- For members their own time and the difficulty, then "Bringing to …" ([11-events.md](11-events.md)) over the card's whole width.
 - The seller's comment in quotation marks (`<q>`, so each language has its own), cut after 80 characters with "Show more".
-- The seller: face, name (their list), the rating under it (their ratings) or "New seller". On the right a small report flag and
+- **Cards side by side (from 768 px) stay even:** the event and the comment are one line each and only there when the offer has
+  them. The event's name is cut, the words around it and the days are not; the whole text is in the `title`. "Show more" stands at
+  the end of the comment's line - `offer_comment_controller.js` adds it to a comment of up to 80 characters that does not fit - and
+  opening it may make that card taller. On a phone both wrap.
+- The seller: face, name (their list; one line, the whole of it in the `title`), the rating under it (their ratings) or "New seller". On the right a small report flag and
   "Message"; on one's own offer the menu. A guest has neither.
 - The parts `_offer_picture`, `_offer_price`, `_offer_facts`, `_offer_comment` and `_offer_contact` take plain values, no result object.
 - The reserve / remove reservation streams hand over the listing alone, so the card must render without difficulty, estimates,

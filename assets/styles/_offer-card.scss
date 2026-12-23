@@ -92,6 +92,25 @@ $offer-narrow:    359.98px; // the smallest phones: the seller's name gets the r
   gap: 0 .25rem;
 }
 
+// "Reserved" over the price is as high as the name with the pieces below it. As a float it lets them stand beside it, and a
+// name of two lines leaves the pieces the whole width
+.offer-top--reserved {
+  display: block;
+
+  .offer-price {
+    float: right;
+    // What a seller typed as a currency wraps and leaves the name its half; "12.500 CZK" stays in one piece
+    min-width: min-content;
+    max-width: 50%;
+    margin-left: .25rem;
+  }
+
+  // A brand that does not fit beside the price goes below it whole
+  ~ .offer-meta {
+    overflow-wrap: normal;
+  }
+}
+
 .offer-name {
   flex: 1 1 5.5rem;
   display: -webkit-box;
@@ -127,7 +146,10 @@ $offer-narrow:    359.98px; // the smallest phones: the seller's name gets the r
   font-size: 1.0625rem;
   font-weight: $font-weight-medium;
   font-variant-numeric: tabular-nums;
-  overflow-wrap: anywhere;
+
+  &--typed {
+    overflow-wrap: anywhere;
+  }
 }
 
 .offer-price-unknown {
@@ -167,21 +189,6 @@ $offer-narrow:    359.98px; // the smallest phones: the seller's name gets the r
   }
 }
 
-.offer-event {
-  display: flex;
-  align-items: flex-start;
-  gap: .3rem;
-  margin-top: .2rem;
-
-  .own-icon {
-    display: inline-flex;
-    flex: none;
-    margin-top: .2em;
-    color: $offer-soft;
-    font-size: 14px;
-  }
-}
-
 .offer-badge {
   display: flex;
   grid-column: 1 / -1;
@@ -215,12 +222,71 @@ $offer-narrow:    359.98px; // the smallest phones: the seller's name gets the r
   }
 }
 
+// ----- where the seller brings it: over the card's whole width. A phone gives the name all it needs, in a row of cards it
+// is one line - the name gives way, what stands around it does not
+
+.offer-event {
+  display: flex;
+  align-items: flex-start;
+  gap: .3rem;
+  margin-top: .5rem;
+
+  .own-icon {
+    display: inline-flex;
+    flex: none;
+    margin-top: .2em;
+    color: $offer-soft;
+    font-size: 14px;
+  }
+}
+
+.offer-event-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+
+  @include media-breakpoint-up(md) {
+    display: flex;
+    white-space: pre; // keeps the spaces around the name
+  }
+}
+
+.offer-event-name {
+  @include media-breakpoint-up(md) {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+.offer-event-date {
+  white-space: nowrap;
+}
+
 // ----- what the seller says
 
 .offer-comment {
   margin-top: .5rem;
   color: $offer-soft;
   overflow-wrap: anywhere;
+}
+
+// One line with "Show more" at its end
+@include media-breakpoint-up(md) {
+  .offer-comment-line:not([hidden]) {
+    display: flex;
+    gap: .3rem;
+
+    > q {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    > a {
+      flex: none;
+    }
+  }
 }
 
 .offer-card > .est-line,
@@ -230,17 +296,15 @@ $offer-narrow:    359.98px; // the smallest phones: the seller's name gets the r
 
 // On a computer the line is above the seller, not above these
 @include media-breakpoint-up(md) {
+  .offer-event,
   .offer-comment,
   .offer-card > .est-line {
+    margin-top: 0;
     margin-bottom: .5rem;
   }
 
-  .offer-card > .est-line {
-    margin-top: 0;
-  }
-
-  .est-line + .offer-comment {
-    margin-top: 0;
+  .offer-event:has(+ .offer-comment) {
+    margin-bottom: .25rem;
   }
 }
 
@@ -260,27 +324,6 @@ $offer-narrow:    359.98px; // the smallest phones: the seller's name gets the r
 
   .offer-puzzle {
     grid-area: 1 / 1 / 3 / -1;
-  }
-
-  // "Reserved" over the price is as high as the name with the pieces below it, so they stand side by side
-  @media (min-width: 390px) and (max-width: 991.98px), (min-width: 1200px) {
-    .offer-about:has(.offer-reserved) {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) fit-content(50%);
-      column-gap: .25rem;
-
-      .offer-top {
-        display: contents;
-      }
-
-      .offer-price {
-        grid-area: 1 / 2 / 3 / 3;
-      }
-
-      .offer-facts {
-        grid-column: 1 / -1;
-      }
-    }
   }
 
   > .offer-comment,
@@ -456,13 +499,16 @@ $offer-narrow:    359.98px; // the smallest phones: the seller's name gets the r
   }
 }
 
-// Whole, on a second line when it has to
+// One line, never broken inside a word
 .offer-seller-name {
   align-self: end;
+  min-width: 0;
+  overflow: hidden;
   font-size: .875rem;
   font-weight: $font-weight-medium;
   line-height: 1.3;
-  overflow-wrap: anywhere;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .offer-rating {

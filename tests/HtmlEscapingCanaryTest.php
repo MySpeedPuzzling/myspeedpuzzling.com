@@ -23,6 +23,7 @@ use SpeedPuzzling\Web\Message\EnableOnlineJoin;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\OnlineVenue\OnlineVenueScene;
 use SpeedPuzzling\Web\Tests\TestDouble\TurnstileHttpMock;
+use SpeedPuzzling\Web\Tests\DataFixtures\MarketplaceEventFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OrganizationFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\ArtistFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
@@ -446,6 +447,24 @@ final class HtmlEscapingCanaryTest extends WebTestCase
         } finally {
             self::clearPopularCache();
         }
+    }
+
+    /**
+     * "Bringing to {event} · {days}" on the marketplace's cards: a translation printed raw around the event's name
+     */
+    public function testEventOnTheMarketplaceCards(): void
+    {
+        $browser = self::createClient();
+        self::getContainer()->get(Connection::class)->executeStatement(
+            'UPDATE competition SET name = :name, shortcut = NULL WHERE id = :id',
+            ['name' => 'Swap Fair ' . self::PAYLOAD, 'id' => MarketplaceEventFixture::COMPETITION_SWAP_FAIR],
+        );
+
+        $browser->request('GET', '/en/marketplace');
+        self::assertResponseIsSuccessful();
+        $content = (string) $browser->getResponse()->getContent();
+        self::assertStringContainsString('<span class="offer-event-name">Swap Fair ' . self::ESCAPED . '</span>', $content, 'no card names the event - no canary');
+        $this->assertEscaped($content, 'event on the marketplace cards');
     }
 
     /**

@@ -1,14 +1,15 @@
 {#
-    The seller's comment in quotation marks - <q> takes them from the page's language. Up to 80 characters whole, a longer one
-    cut with "Show more".
+    The seller's comment in quotation marks - <q> takes them from the page's language. On a phone up to 80 characters whole, a
+    longer one cut with "Show more". Where cards stand side by side it is one line that the browser cuts, "Show more" at its
+    end: a comment of up to 80 characters gets the link from offer_comment_controller.js, only where it does not fit.
 
     Variables: comment (string)
 #}
+{%- if comment|length > 80 -%}
 <div class="offer-comment" data-testid="listing-comment">
-    {%- if comment|length > 80 -%}
-        <span class="js-comment-short"><q>{{ comment|slice(0, 77) ~ '...' }}</q> <a href="#" class="js-comment-toggle text-primary" onclick="event.preventDefault(); var p=this.closest('div'); p.querySelector('.js-comment-short').hidden=true; p.querySelector('.js-comment-full').hidden=false;">{{ 'show_more'|trans }}</a></span>
-        <span class="js-comment-full" hidden><q>{{ comment }}</q> <a href="#" class="js-comment-toggle text-primary" onclick="event.preventDefault(); var p=this.closest('div'); p.querySelector('.js-comment-full').hidden=true; p.querySelector('.js-comment-short').hidden=false;">{{ 'show_less'|trans }}</a></span>
-    {%- else -%}
-        <q>{{ comment }}</q>
-    {%- endif -%}
+    <span class="js-comment-short offer-comment-line"><q>{{ comment|slice(0, 77) ~ '...' }}</q> <a href="#" class="js-comment-toggle text-primary" onclick="event.preventDefault(); var p=this.closest('div'); p.querySelector('.js-comment-short').hidden=true; p.querySelector('.js-comment-full').hidden=false;">{{ 'show_more'|trans }}</a></span>
+    <span class="js-comment-full" hidden><q>{{ comment }}</q> <a href="#" class="js-comment-toggle text-primary" onclick="event.preventDefault(); var p=this.closest('div'); p.querySelector('.js-comment-full').hidden=true; p.querySelector('.js-comment-short').hidden=false;">{{ 'show_less'|trans }}</a></span>
 </div>
+{%- else -%}
+<div class="offer-comment offer-comment-line" data-testid="listing-comment" data-controller="offer-comment" data-offer-comment-more-value="{{ 'show_more'|trans }}" data-offer-comment-less-value="{{ 'show_less'|trans }}"><q>{{ comment }}</q></div>
+{%- endif -%}

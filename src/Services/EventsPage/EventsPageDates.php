@@ -104,6 +104,14 @@ final class EventsPageDates implements ResetInterface
                 if ($last === 'd') {
                     return $full . '–' . $this->formatWithPattern($to, self::patternOf(self::segment($tokens, 'd')), $locale);
                 }
+
+                // American English has the day in the middle: "Oct 10–11, 2027" of "MMM d, y"
+                $day = array_search('d', array_column($tokens, 'field'), true);
+
+                if ($day !== false) {
+                    return $this->formatWithPattern($from, self::patternOf(array_slice($tokens, 0, $day + 1)), $locale)
+                        . '–' . $this->formatWithPattern($to, self::patternOf(array_slice($tokens, $day)), $locale);
+                }
             }
 
             // One year, two months: the year is written once

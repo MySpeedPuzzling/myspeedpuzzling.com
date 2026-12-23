@@ -16,6 +16,7 @@ use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\DomCrawler\Form;
 use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
@@ -209,6 +210,54 @@ final class OrganizationCollectionLendTest extends WebTestCase
             'SELECT 1 FROM lent_puzzle WHERE owner_player_id = :player AND current_holder_player_id = :player',
             ['player' => self::HOLDER],
         ));
+    }
+
+    /**
+     * The window stays open while other people lend: it never takes a puzzle from somebody it did not show, nor lends one
+     * again that came back - it is drawn again with how things are, everything typed kept.
+     */
+    public function testAWindowOpenWhileTheLoanChangedIsRefusedAndShowsWhoHasItNow(): void
+    {
+        $browser = $this->clubCollection();
+        TestingLogin::asPlayer($browser, self::TEAM);
+        $open = static fn (): Form => $browser->request('GET', self::LEND_URL)->filter('[data-testid="organization-collection-lend-submit"]')->form()->disableValidation();
+        $send = static fn (Form $form): Crawler => $browser->submit($form, ['lend_puzzle_form[borrowerCode]' => 'Late Lender', 'lend_puzzle_form[notes]' => 'Two bags'], [...self::TURBO, 'HTTP_TURBO_FRAME' => 'modal-frame']);
+        $refused = function (Crawler $window, string $button): void {
+            self::assertResponseStatusCodeSame(422);
+            self::assertStringContainsString('Somebody was faster', $window->text());
+            self::assertSame($button, trim($window->filter('[data-testid="organization-collection-lend-submit"]')->text()));
+            self::assertCount(1, $window->filter('option[value="Late Lender"][selected]'));
+            self::assertSame('Two bags', $window->filter('textarea')->text());
+        };
+
+        // Lent meanwhile
+        $stale = $open();
+        $this->lendTo($browser, '#player1');
+        $window = $send($stale);
+        $refused($window, 'Pass it on');
+        self::assertSame(['player' => PlayerFixture::PLAYER_REGULAR, 'name' => null], $this->holder());
+        self::assertStringContainsString(PlayerFixture::PLAYER_REGULAR_NAME . ' has it now.', $window->filter('[data-testid="organization-collection-out"]')->text());
+
+        // Passed on meanwhile - and back to the same person, which is another loan of theirs
+        $stale = $open();
+        $this->lendTo($browser, 'Wanda Withoutaccount');
+        $refused($send($stale), 'Pass it on');
+        self::assertSame(['player' => null, 'name' => 'Wanda Withoutaccount'], $this->holder());
+        $this->lendTo($browser, '#player1');
+        $refused($send($stale), 'Pass it on');
+        self::assertSame(['player' => PlayerFixture::PLAYER_REGULAR, 'name' => null], $this->holder());
+
+        // Returned meanwhile
+        $stale = $open();
+        $browser->submit($browser->request('GET', self::LIST_URL)->filter('#organization-loan-' . self::PUZZLE . ' form')->form());
+        $window = $send($stale);
+        $refused($window, 'Lend');
+        self::assertSame(0, $this->database()->fetchOne('SELECT COUNT(*) FROM lent_puzzle WHERE organization_id = :org', ['org' => OrganizationFixture::ORGANIZATION_RIVERBEND]));
+
+        // Chosen again in the window that says how it is
+        $send($window->filter('[data-testid="organization-collection-lend-submit"]')->form()->disableValidation());
+        self::assertResponseIsSuccessful();
+        self::assertSame(['player' => null, 'name' => 'Late Lender'], $this->holder());
     }
 
     /**

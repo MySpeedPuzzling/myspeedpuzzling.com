@@ -24945,6 +24945,7 @@ organization_collection:
         not_on_shelf: "Tohle puzzle v kolekcích organizace není."
         loans_can_not_go_back: "Držitel půjčil puzzle z téhle kolekce i sám – nejdřív zapiš jeho vrácení."
         lent_out_already: "Tohle puzzle má právě %name%. Nejdřív zapiš jeho vrácení, pak si je půjč."
+        changed_meanwhile: "Někdo byl rychlejší: právě se to změnilo. Podívej se, kdo puzzle teď má, a vyber znovu."
     flash:
         attach: "Kolekce teď patří organizaci."
         detach: "Kolekce je zase vlastní kolekcí svého držitele."

@@ -23,6 +23,7 @@ use SpeedPuzzling\Web\Repository\OrganizationRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\PuzzleRepository;
 use SpeedPuzzling\Web\Services\CollectionAccess;
+use SpeedPuzzling\Web\Services\OrganizationCollections\ClubLoanLock;
 use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
 use SpeedPuzzling\Web\Value\TransferType;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
@@ -44,6 +45,7 @@ readonly final class LendOrganizationPuzzlesHandler
         private CollectionAccess $collectionAccess,
         private SecretPuzzleAccess $secretPuzzleAccess,
         private GetOrganizationCollectionLoans $getOrganizationCollectionLoans,
+        private ClubLoanLock $clubLoanLock,
         private MessageBusInterface $messageBus,
         private ClockInterface $clock,
     ) {
@@ -52,7 +54,7 @@ readonly final class LendOrganizationPuzzlesHandler
     /**
      * @throws CollectionNotFound not on the team (any more)
      * @throws OrganizationCollectionNotPossible a puzzle is in none of the organization's collections, or the acting player
-     *         would borrow one that is lent out
+     *         would borrow one that is lent out, or somebody lent, returned or passed one on since the sender looked
      * @throws PlayerNotFound
      * @throws PuzzleNotFound
      * @throws PuzzleNotRevealedYet
@@ -68,10 +70,21 @@ readonly final class LendOrganizationPuzzlesHandler
 
         $puzzleIds = array_values(array_unique(array_filter($message->puzzleIds, static fn (string $id): bool => Uuid::isValid($id))));
 
+        // Everything below is read under it: a loan or a return of somebody else is done by now, or waits for this one
+        $this->clubLoanLock->lockPuzzles($organizationId, $puzzleIds);
+
         $shelved = $this->getOrganizationCollectionLoans->onShelf($organizationId, $puzzleIds);
 
         if ($puzzleIds === [] || count($shelved) !== count($puzzleIds)) {
             throw OrganizationCollectionNotPossible::notOnShelf();
+        }
+
+        $states = $message->seen === [] ? [] : $this->getOrganizationCollectionLoans->states($organizationId, $puzzleIds);
+
+        foreach ($message->seen as $seen) {
+            if (($states[strtolower($seen->puzzleId)] ?? null) !== $seen->state) {
+                throw OrganizationCollectionNotPossible::lentOutAlready();
+            }
         }
 
         $borrower = $message->borrowerPlayerId !== null ? $this->playerRepository->get($message->borrowerPlayerId) : null;
@@ -83,9 +96,9 @@ readonly final class LendOrganizationPuzzlesHandler
         foreach ($puzzleIds as $puzzleId) {
             $puzzle = $this->puzzleRepository->get($puzzleId);
             $this->secretPuzzleAccess->assertPuzzleWritableBy($puzzle, $message->actingPlayerId);
-            $loan = $this->lentPuzzleRepository->findByOrganizationAndPuzzle($organization, $puzzle);
+            $loan = $this->lentPuzzleRepository->findByOrganizationAndPuzzleNow($organization, $puzzle);
 
-            // "Borrow it myself" from a page that is out of date: whoever has the puzzle would lose it without a word
+            // "Borrow it myself", or the own #code picked, of a puzzle that is out: whoever has the puzzle would lose it without a word
             if ($loan !== null && $borrower?->id->equals($actingPlayerId) === true) {
                 throw OrganizationCollectionNotPossible::lentOutAlready();
             }

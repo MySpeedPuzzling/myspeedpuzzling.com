@@ -16,6 +16,11 @@ readonly final class ClubLoanHolder
         public string $name,
         /** What "Who borrows it?" takes for them: `#CODE`, or the name of somebody without an account */
         public string $value,
+        /**
+         * This loan with this borrower: another one after every lend, pass and return. It names nobody, a form carries it to say
+         * what it was drawn with (ClubLoanSeen)
+         */
+        public string $state,
     ) {
     }
 

@@ -126,7 +126,12 @@ hand over, take out). `organization_collection_lend`, `organization_collection_r
 modal-frame`; the return form sits on the card): only `#organization-loan-<puzzle>` is replaced, so nothing else of the
 card is computed again; `organization_loan_controller.js` sets the card's `data-lent`, runs the filters, gives the focus
 back once the window has gone and writes the message into `#organization-collection-status` (`role="status"`). Without
-JavaScript both redirect with a flash. A refused form is the window again with 422, everything typed kept. **Who borrows
+JavaScript both redirect with a flash. A refused form is the window again with 422, everything typed kept. **A window open
+while the loan changed** (lent, returned, passed on by somebody else) is refused with `lent_out_already` and drawn again as things
+are: it carries `drawn_with`, the loan's latest hand-over (`ClubLoanHolder::$state` - an id that names nobody), which
+`LendOrganizationPuzzles::$seen` hands to the handler; one changed puzzle refuses the whole save. **One writer at a time**
+(`ClubLoanLock`): lending, passing on, returning, attaching and detaching lock per organization + puzzle and read the loan again
+under it; the order of locks is always the collection (`IdLock`), then the loans, sorted. Players' own loans take no lock. **Who borrows
 it?** in the lend modal is multiscan's person
 picker (`multiscan_picker_controller.js`, mode `person`): people the club has lent to before and the team member's favourites at once, players while typing
 (`player_search_autocomplete`), anything else typed is a #code or the name of somebody without an account; "Borrow it

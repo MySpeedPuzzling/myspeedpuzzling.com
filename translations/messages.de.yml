@@ -24945,6 +24945,7 @@ organization_collection:
         not_on_shelf: "Dieses Puzzle ist in keiner Sammlung der Organisation."
         loans_can_not_go_back: "Die Person, die sie führt, hat ein Puzzle dieser Sammlung auch selbst verliehen – trage zuerst diese Rückgabe ein."
         lent_out_already: "%name% hat dieses Puzzle gerade. Trage zuerst die Rückgabe ein, dann leih es dir aus."
+        changed_meanwhile: "Jemand war schneller: Das hat sich gerade geändert. Sieh nach, wer es jetzt hat, und wähle noch einmal."
     flash:
         attach: "Die Sammlung gehört jetzt zur Organisation."
         detach: "Die Sammlung gehört wieder der Person, die sie führt."

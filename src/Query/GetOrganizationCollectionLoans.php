@@ -20,6 +20,11 @@ use SpeedPuzzling\Web\Value\PlayerDisplayName;
  */
 readonly final class GetOrganizationCollectionLoans
 {
+    /**
+     * Of a loan `lp`: its latest hand-over - or the loan itself, one from before those were kept (ClubLoanHolder::$state).
+     */
+    private const string SQL_STATE = 'COALESCE((SELECT latest.id FROM lent_puzzle_transfer latest WHERE latest.lent_puzzle_id = lp.id ORDER BY latest.transferred_at DESC, latest.id DESC LIMIT 1), lp.id)';
+
     public function __construct(
         private Connection $database,
     ) {
@@ -195,9 +200,11 @@ SQL,
      */
     public function whoHas(string $organizationId, string $collectionId, string $puzzleId): null|ClubLoanHolder
     {
-        /** @var array{player_id: null|string, name: null|string, code: null|string}|false $row */
+        $state = self::SQL_STATE;
+
+        /** @var array{state: string, player_id: null|string, name: null|string, code: null|string}|false $row */
         $row = $this->database->executeQuery(<<<SQL
-SELECT holder.id AS player_id, COALESCE(holder.name, lp.current_holder_name) AS name, holder.code
+SELECT {$state} AS state, holder.id AS player_id, COALESCE(holder.name, lp.current_holder_name) AS name, holder.code
 FROM lent_puzzle lp
 LEFT JOIN player holder ON holder.id = lp.current_holder_player_id
 WHERE lp.organization_id = :organizationId
@@ -213,7 +220,27 @@ SQL, ['organizationId' => $organizationId, 'collectionId' => $collectionId, 'puz
             playerId: $row['player_id'],
             name: $row['code'] !== null ? PlayerDisplayName::of($row['name'], $row['code']) : ($row['name'] ?? ''),
             value: $row['code'] !== null ? '#' . $row['code'] : ($row['name'] ?? ''),
+            state: $row['state'],
         );
+    }
+
+    /**
+     * The state (ClubLoanHolder::$state) of those of these puzzles the organization has lent out - for the handler that
+     * compares it with what the sender saw.
+     *
+     * @param list<string> $puzzleIds
+     * @return array<string, string> puzzle id => state
+     */
+    public function states(string $organizationId, array $puzzleIds): array
+    {
+        /** @var array<string, string> $states */
+        $states = $this->database->executeQuery(
+            'SELECT lp.puzzle_id, ' . self::SQL_STATE . ' AS state FROM lent_puzzle lp WHERE lp.organization_id = :organizationId AND lp.puzzle_id IN (:puzzleIds)',
+            ['organizationId' => $organizationId, 'puzzleIds' => $puzzleIds],
+            ['puzzleIds' => ArrayParameterType::STRING],
+        )->fetchAllKeyValue();
+
+        return $states;
     }
 
     /**

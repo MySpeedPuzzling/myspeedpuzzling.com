@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Repository\CollectionRepository;
 use SpeedPuzzling\Web\Repository\LentPuzzleRepository;
 use SpeedPuzzling\Web\Services\CollectionAccess;
 use SpeedPuzzling\Web\Services\Doctrine\IdLock;
+use SpeedPuzzling\Web\Services\OrganizationCollections\ClubLoanLock;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 /**
@@ -31,6 +32,7 @@ readonly final class DetachCollectionFromOrganizationHandler
         private GetOrganizationCollectionLoans $getOrganizationCollectionLoans,
         private CollectionAccess $collectionAccess,
         private IdLock $idLock,
+        private ClubLoanLock $clubLoanLock,
         private ReturnLentPuzzleHandler $returnLentPuzzle,
     ) {
     }
@@ -59,6 +61,12 @@ readonly final class DetachCollectionFromOrganizationHandler
 
         $holderId = $collection->player->id->toString();
 
+        // One of these returned or passed on at this very moment: the lists below are read once that is done
+        $this->clubLoanLock->lockLoans(array_map($this->lentPuzzleRepository->get(...), [
+            ...$this->getOrganizationCollectionLoans->movingOnDetach($collectionId, $organizationId, $holderId),
+            ...$this->getOrganizationCollectionLoans->endingOnDetach($collectionId, $organizationId, $holderId),
+        ]));
+
         if ($this->getOrganizationCollectionLoans->blockingDetach($collectionId, $organizationId, $holderId) > 0) {
             throw OrganizationCollectionNotPossible::loansCanNotGoBack();
         }
@@ -66,7 +74,7 @@ readonly final class DetachCollectionFromOrganizationHandler
         $ending = $this->getOrganizationCollectionLoans->endingOnDetach($collectionId, $organizationId, $holderId);
 
         foreach ($this->getOrganizationCollectionLoans->movingOnDetach($collectionId, $organizationId, $holderId) as $loanId) {
-            $this->lentPuzzleRepository->get($loanId)->becomeThePlayers($collection->player);
+            $this->lentPuzzleRepository->getNow($loanId)->becomeThePlayers($collection->player);
         }
 
         foreach ($ending as $loanId) {

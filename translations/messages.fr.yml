@@ -24941,6 +24941,7 @@ organization_collection:
         not_on_shelf: "Ce puzzle n'est pas dans les collections de l'organisation."
         loans_can_not_go_back: "La personne qui la garde a aussi prêté elle-même un puzzle de cette collection – enregistrez d'abord ce retour."
         lent_out_already: "%name% a ce puzzle en ce moment. Enregistrez d'abord son retour, puis empruntez-le."
+        changed_meanwhile: "Quelqu'un a été plus rapide : cela vient de changer. Regardez qui l'a maintenant et choisissez à nouveau."
     flash:
         attach: "La collection appartient maintenant à l'organisation."
         detach: "La collection redevient celle de la personne qui la garde."

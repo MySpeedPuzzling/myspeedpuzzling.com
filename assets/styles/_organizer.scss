@@ -1385,6 +1385,36 @@ $mng-focus: 0 0 0 3px rgba(#c9393f, .28);
     padding: 0 .875rem .875rem 2.625rem;
 }
 
+// In a panel that is a box already: lines instead of cards in it, the radio says what is chosen
+.mng-options--list {
+    gap: 0;
+
+    > .mng-option,
+    > .mng-option:has(> .mng-option-label > input:checked) {
+        border: 0;
+        border-radius: 0;
+        background: none;
+        box-shadow: none;
+    }
+
+    > .mng-option:has(> .mng-option-label > input:focus-visible) {
+        border-radius: .5rem;
+        box-shadow: $mng-focus;
+    }
+
+    > .mng-option > .mng-option-label {
+        padding: .75rem 0;
+    }
+
+    > .mng-option + .mng-option > .mng-option-label {
+        border-top: 1px solid $mng-line;
+    }
+
+    > .mng-option > .mng-option-more {
+        padding: 0 0 1rem 1.75rem;
+    }
+}
+
 // … and nothing of it while another one is chosen
 .mng-option:not(:has(> .mng-option-label input:checked)) > .mng-option-more:has(> .mng-when-chosen) {
     display: none;
@@ -2135,6 +2165,7 @@ html:has(.has-bar) {
     background: $white;
     color: $mng-ink;
     font-size: .875rem;
+    text-decoration: none;
     cursor: pointer;
 
     @include media-breakpoint-up(md) {
@@ -2146,10 +2177,28 @@ html:has(.has-bar) {
     }
 
     &[aria-pressed='true'],
+    &[aria-current='true'],
     &:has(:checked) {
         border-color: $mng-ink;
         background: $mng-ink;
         color: $white;
+    }
+}
+
+// A second row of pills under another one: what is chosen inside the first row's choice, so quieter than it
+.mng-chips--second .mng-chip {
+    border-color: transparent;
+    background: $gray-200;
+
+    &:hover {
+        background: $gray-300;
+    }
+
+    &[aria-pressed='true'],
+    &[aria-current='true'] {
+        background: #ffecec;
+        color: $mng-coral-ink;
+        font-weight: 600;
     }
 }
 

@@ -44,6 +44,11 @@ final class LeagueRulesResponse
         public string $order,
         null|array $divisionScoring = null,
         null|LeagueRuleChoiceResponse $overall = null,
+        // Each side ranked on its own (`own`) and the table of everybody (side-tables.md) - left out when not set
+        #[Context(normalizationContext: ['skip_null_values' => true])]
+        public null|string $sideTables = null,
+        #[Context(normalizationContext: ['skip_null_values' => true])]
+        public null|LeagueRuleChoiceResponse $everybody = null,
     ) {
         $this->tieBreaks = $tieBreaks;
         $this->awards = $awards;

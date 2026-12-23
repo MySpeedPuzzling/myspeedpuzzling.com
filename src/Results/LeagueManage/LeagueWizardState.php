@@ -177,11 +177,31 @@ final readonly class LeagueWizardState
     }
 
     /**
+     * All groups playing every night in one round: its puzzles are set once, for all of them. A single evening shared by
+     * groups that otherwise play apart is not that
+     */
+    public function groupsShareRounds(): bool
+    {
+        $groupsOf = [];
+
+        foreach ($this->nights as $night) {
+            if ($night->makeUp === false && $night->divisionId !== null) {
+                $groupsOf[$night->roundId][$night->divisionId] = true;
+            }
+        }
+
+        return count($this->divisions) >= 2 && $groupsOf !== [] && array_all($groupsOf, fn (array $groups): bool => count($groups) === count($this->divisions));
+    }
+
+    /**
      * The viewer's own nights holding at least one puzzle
      */
     public function nightsWithPuzzles(): int
     {
-        return count(array_filter($this->editableNights(), static fn (LeagueWizardNightState $night): bool => $night->puzzleIds !== []));
+        return count(array_unique(array_map(
+            static fn (LeagueWizardNightState $night): string => $night->roundId,
+            array_filter($this->editableNights(), static fn (LeagueWizardNightState $night): bool => $night->puzzleIds !== []),
+        )));
     }
 
     /**
@@ -191,11 +211,12 @@ final readonly class LeagueWizardState
      */
     public function puzzleNights(): array
     {
-        $groups = array_fill_keys(array_column($this->divisions, 'id'), []);
+        $shared = $this->groupsShareRounds();
+        $groups = $shared ? [] : array_fill_keys(array_column($this->divisions, 'id'), []);
 
         foreach ($this->editableNights() as $night) {
             $key = $night->competitionId . '|' . self::dayAtPlace($night);
-            $group = $night->divisionId ?? '';
+            $group = $shared ? '' : ($night->divisionId ?? '');
             $groups[$group][$key] = ($groups[$group][$key] ?? true) && $night->puzzleIds !== [];
         }
 

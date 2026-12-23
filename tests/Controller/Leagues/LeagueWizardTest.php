@@ -472,6 +472,72 @@ final class LeagueWizardTest extends WebTestCase
         self::assertCount(0, $note->filter('a'));
     }
 
+    /**
+     * Towns that do not compete, each with a ranking of its own, and every group on one results list (side-tables.md):
+     * one round a night whose event has the groups as divisions - not a round for each group.
+     */
+    public function testTownsRankedApartWithTheGroupsOnOneResultsList(): void
+    {
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+        $leagueId = $this->startLeague('Two Towns League', RoundCategory::Team);
+        $crawler = $this->browser->request('GET', $this->placesUrl($leagueId));
+        // Both are off until the organiser asks for them
+        self::assertCount(0, $crawler->filter('[data-league-wizard-ranked-apart] input[checked], [data-league-wizard-share-round] input[checked]'));
+        $answers = $this->fill($this->values($crawler, 'form[data-league-wizard-places]'), [
+            'places' => [
+                ['name' => 'Harbour Hall', 'weekday' => '1', 'startTime' => '19:00', 'timezone' => 'Europe/London'],
+                ['name' => 'Old Mill', 'weekday' => '3', 'startTime' => '19:00', 'timezone' => 'Europe/London'],
+            ],
+            'firstNight' => self::FIRST_NIGHT,
+            'weeks' => '3',
+            'minutesLimit' => '60',
+            'hasDivisions' => '1',
+            'divisions' => ['Gold', 'Silver', 'Bronze'],
+        ]);
+        // A list for each group first - the page says how many that makes
+        self::assertStringContainsString('18 results lists in all: each night one for every group', $this->showNights($this->placesUrl($leagueId), $answers)->filter('[data-league-wizard-preview-rounds]')->text());
+
+        $answers = $this->fill($answers, ['placesRankedApart' => '1', 'groupsShareRound' => '1']);
+        $crawler = $this->showNights($this->placesUrl($leagueId), $answers);
+        self::assertStringContainsString('One results list a night for all groups (Gold, Silver, Bronze) - 6 in all', $crawler->filter('[data-league-wizard-preview-rounds]')->text());
+        self::assertCount(1, $crawler->filter('[data-league-wizard-preview-apart]'));
+        $this->createNights($this->placesUrl($leagueId), $answers);
+        self::assertResponseRedirects('/en/league-wizard/' . $leagueId . '/scoring');
+
+        // Two events of 3 rounds, every round in each of the league's three divisions
+        self::assertSame(18, $this->number('SELECT COUNT(*) FROM league_week_round lwr JOIN league_week lw ON lw.id = lwr.week_id WHERE lw.league_id = :id', ['id' => $leagueId]));
+        self::assertSame(2, $this->number('SELECT COUNT(DISTINCT cr.competition_id) FROM league_week_round lwr JOIN league_week lw ON lw.id = lwr.week_id JOIN competition_round cr ON cr.id = lwr.round_id WHERE lw.league_id = :id', ['id' => $leagueId]));
+        self::assertSame(6, $this->number('SELECT COUNT(DISTINCT lwr.round_id) FROM league_week_round lwr JOIN league_week lw ON lw.id = lwr.week_id WHERE lw.league_id = :id', ['id' => $leagueId]));
+        self::assertSame(18, $this->number('SELECT COUNT(*) FROM competition_round_division crd WHERE crd.round_id IN (SELECT lwr.round_id FROM league_week_round lwr JOIN league_week lw ON lw.id = lwr.week_id WHERE lw.league_id = :id)', ['id' => $leagueId]));
+        // The events' divisions are the league's, by themselves
+        self::assertSame(6, $this->number('SELECT COUNT(*) FROM league_division_event_division m JOIN league_division ld ON ld.id = m.league_division_id JOIN competition_division cd ON cd.id = m.competition_division_id WHERE ld.league_id = :id AND ld.name = cd.name', ['id' => $leagueId]));
+        self::assertSame(['event', 'own'], $this->divisionsAndSides($leagueId));
+        self::assertSame(['Harbour Hall', 'Old Mill'], $this->database->fetchFirstColumn('SELECT name FROM league_group WHERE league_id = :id ORDER BY position', ['id' => $leagueId]));
+        self::assertSame(0, $this->number('SELECT COUNT(*) FROM league_week_round lwr JOIN league_week lw ON lw.id = lwr.week_id LEFT JOIN league_group lg ON lg.id = lwr.league_group_id WHERE lw.league_id = :id AND lg.name IS DISTINCT FROM lwr.place', ['id' => $leagueId]));
+
+        // The scoring step keeps both, and the puzzles are asked once for all groups
+        $crawler = $this->browser->request('GET', '/en/league-wizard/' . $leagueId . '/scoring');
+        $this->browser->submit($crawler->filter('form[name="league_wizard_scoring_form"]')->form());
+        self::assertResponseRedirects();
+        self::assertSame(['event', 'own'], $this->divisionsAndSides($leagueId));
+        $crawler = $this->browser->request('GET', '/en/league-wizard/' . $leagueId . '/puzzles');
+        self::assertResponseIsSuccessful();
+        self::assertStringNotContainsString('Silver', $crawler->filter('form[name="league_wizard_puzzles_form"]')->text());
+
+        // Groups that share only some of their evenings are asked for one by one, as ever
+        self::getContainer()->get(Connection::class)->executeStatement(
+            "DELETE FROM league_week_round WHERE id = (SELECT lwr.id FROM league_week_round lwr JOIN league_week w ON w.id = lwr.week_id JOIN league_division d ON d.id = lwr.league_division_id WHERE w.league_id = :league AND w.position = 1 AND d.name = 'Silver' LIMIT 1)",
+            ['league' => $leagueId],
+        );
+        self::assertStringContainsString('Silver', $this->browser->request('GET', '/en/league-wizard/' . $leagueId . '/puzzles')->filter('form[name="league_wizard_puzzles_form"]')->text());
+        $crawler = $this->browser->request('GET', '/en/league-wizard/' . $leagueId . '/review');
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('Each side is ranked on its own', $crawler->filter('[data-league-wizard-page]')->text());
+        self::assertSame('none', $this->database->fetchOne("SELECT rules #>> '{sides,key}' FROM league WHERE id = :id", ['id' => $leagueId]), 'no place against another - nobody asked for it');
+        $this->browser->request('GET', '/en/manage-league/' . $leagueId . '/weeks');
+        self::assertResponseIsSuccessful();
+    }
+
     public function testACountryWithSeveralTimeZonesAsksForThePlacesZone(): void
     {
         TestingLogin::asPlayer($this->browser, self::ORGANISER);
@@ -1042,6 +1108,14 @@ SQL, ['player' => self::ORGANISER]);
         self::assertStringContainsString('Name at least two groups', $text);
         $this->assertNoInternalWords(new Crawler($text, 'http://localhost'));
         $this->assertShape($leagueId, events: 0, rounds: 0, weeks: 0);
+    }
+
+    /**
+     * @return list<mixed> the stored `divisionsFrom` and `sideTables`
+     */
+    private function divisionsAndSides(string $leagueId): array
+    {
+        return array_values($this->database->fetchAssociative("SELECT rules ->> 'divisionsFrom' AS divisions, rules ->> 'sideTables' AS sides FROM league WHERE id = :id", ['id' => $leagueId]) ?: []);
     }
 
     private function startLeague(string $name, RoundCategory $category): string

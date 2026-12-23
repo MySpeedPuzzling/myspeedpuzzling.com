@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Controller\Api\V1;
 
+use Doctrine\DBAL\Connection;
+use SpeedPuzzling\Web\Tests\Controller\InternalApi\InternalApiRequests;
 use SpeedPuzzling\Web\Tests\DataFixtures\LeagueFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OAuth2ClientFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
@@ -11,6 +13,7 @@ use SpeedPuzzling\Web\Tests\OAuth2TestHelper;
 use SpeedPuzzling\Web\Tests\OpenApiAssertions;
 use SpeedPuzzling\Web\Tests\PatTestHelper;
 use SpeedPuzzling\Web\Tests\QueryCountAssertions;
+use SpeedPuzzling\Web\Tests\Services\Leagues\LeagueReaderPartsTest;
 use SpeedPuzzling\Web\Tests\TestDouble\InMemoryApiUsageCounter;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -23,6 +26,7 @@ use Symfony\Component\HttpFoundation\Response;
  */
 final class LeaguesApiV1Test extends WebTestCase
 {
+    use InternalApiRequests;
     use OpenApiAssertions;
     use QueryCountAssertions;
 
@@ -123,6 +127,49 @@ final class LeaguesApiV1Test extends WebTestCase
         self::assertStringNotContainsString('Ivy Brook', (string) $browser->getResponse()->getContent());
         unset($everybody['Tea & Tiles']);
         self::assertSame($everybody, $forTheBlocker, 'the others keep their places');
+    }
+
+    /**
+     * A league shown in parts (leagues/side-tables.md): the part asked for, one week of everybody - and the token owner's
+     * blocks in each of them. A league without parts has none of the keys (testTheDetailIsThePublicView()).
+     */
+    public function testALeagueShownInParts(): void
+    {
+        $browser = self::createClient();
+        LeagueReaderPartsTest::sidesByVenue(self::getContainer()->get(Connection::class));
+        $uri = '/api/v1/leagues/' . LeagueFixture::LEAGUE_PAIRS;
+        $this->authenticatePat($browser);
+
+        $league = $this->fetch($browser, $uri);
+        self::assertSame('everybody', $league['part']);
+        self::assertSame(['everybody', 'north', 'south'], array_column(self::list($league['parts']), 'key'));
+        self::assertArrayNotHasKey('round_ranking', $league);
+        self::assertIsArray($league['rules']);
+        self::assertSame('own', $league['rules']['side_tables'] ?? null);
+
+        $ranking = $this->fetch($browser, $uri . '?table=everybody&round=1')['round_ranking'] ?? null;
+        self::assertIsArray($ranking);
+        self::assertSame([1, 'points'], [$ranking['week'], $ranking['format']]);
+        $names = array_column(self::list($ranking['rows']), 'rank', 'name');
+        self::assertCount(8, $names);
+        self::assertArrayHasKey('Tea & Tiles', $names, 'No canary');
+        self::assertCount(2, self::list($this->fetch($browser, $uri . '?table=north')['tables']));
+
+        $browser->restart();
+        $this->authenticatePat($browser, PlayerFixture::PLAYER_REGULAR);
+        $forTheBlocker = $this->fetch($browser, $uri . '?table=everybody&round=1')['round_ranking'] ?? null;
+        self::assertIsArray($forTheBlocker);
+        unset($names['Tea & Tiles']);
+        self::assertSame($names, array_column(self::list($forTheBlocker['rows']), 'rank', 'name'), 'the others keep their places');
+        self::assertStringNotContainsString('Ivy Brook', (string) $browser->getResponse()->getContent());
+
+        // The organiser's answer: the whole league without `?table=`, a part with it
+        $standings = '/internal-api/leagues/' . LeagueFixture::LEAGUE_PAIRS . '/standings';
+        $whole = self::callInternalApi($browser, 'GET', $standings);
+        self::assertArrayHasKey('part', $whole);
+        self::assertNull($whole['part']);
+        self::assertSame(['everybody', 'north', 'south'], array_column(self::list($whole['parts'] ?? null), 'key'));
+        self::assertSame('south', self::callInternalApi($browser, 'GET', $standings . '?table=south')['part'] ?? null);
     }
 
     public function testAnUnpublishedLeagueOrAHiddenHomeIsNotFound(): void
@@ -226,7 +273,9 @@ final class LeaguesApiV1Test extends WebTestCase
         $components = $document['components'];
         $schemas = $components['schemas'];
         self::assertSame(['leagues', 'count'], array_keys($schemas['LeagueList']['properties']));
-        self::assertSame(['weeks', 'tables', 'side_tables', 'awards', 'id', 'name', 'slug', 'category', 'description', 'home', 'rules', 'overall'], array_keys($schemas['LeagueDetail']['properties']), 'overall (moving-divisions.md P3) added last');
+        self::assertSame(['weeks', 'tables', 'side_tables', 'awards', 'id', 'name', 'slug', 'category', 'description', 'home', 'rules', 'overall'], array_values(array_diff(array_keys($schemas['LeagueDetail']['properties']), ['part', 'parts', 'round_ranking'])), 'overall (moving-divisions.md P3) added last');
+        self::assertSame([], array_diff(['part', 'parts', 'round_ranking'], array_keys($schemas['LeagueDetail']['properties'])), 'the parts (side-tables.md)');
+        $this->assertOpenApiHasParameters($browser, '/api/v1/leagues/{id}', ['table', 'round']);
     }
 
     private function authenticatePat(KernelBrowser $browser, string $player = PlayerFixture::PLAYER_WITH_STRIPE): void

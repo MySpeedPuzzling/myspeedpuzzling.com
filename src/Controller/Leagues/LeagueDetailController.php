@@ -66,14 +66,18 @@ final class LeagueDetailController extends AbstractController
 
         $all = $head->ranking !== null && $request->query->getBoolean('all');
 
+        // A league shown in parts (side-tables.md): `?table=` / `?round=`
+        $shown = $this->leaguePublicRenderer->shown($head, $request);
+
         $response = $this->render($head->ranking !== null ? 'league/ranking/detail.html.twig' : 'league/detail.html.twig', [
             'head' => $head,
             'home_url' => $head->home->kind === LeagueHome::SERIES
                 ? $this->generateUrl('competition_series_detail', ['slug' => $head->home->slug])
                 : $this->generateUrl('organization_detail', ['slug' => $head->home->slug]),
             'tables_html' => $preview
-                ? $this->leaguePublicRenderer->previewTablesHtml($head, $viewer->playerId, $all)
-                : $this->leaguePublicRenderer->tablesHtml($head, $request->getLocale(), $viewer?->playerId, $all),
+                ? $this->leaguePublicRenderer->previewTablesHtml($head, $viewer->playerId, $all, $shown)
+                : $this->leaguePublicRenderer->tablesHtml($head, $request->getLocale(), $viewer?->playerId, $all, $shown),
+            'shown' => $shown,
             'all' => $all,
             'live_topics' => LeaguePublicRenderer::liveTopics($head),
             'preview' => $preview,

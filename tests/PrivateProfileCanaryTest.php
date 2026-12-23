@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests;
 
+use SpeedPuzzling\Web\Tests\Services\Leagues\LeagueReaderPartsTest;
 use SpeedPuzzling\Web\Tests\Services\Leagues\Ranking\WithRankingData;
 use SpeedPuzzling\Web\Tests\DataFixtures\MarketplaceEventFixture;
 use Doctrine\DBAL\Connection;
@@ -2014,6 +2015,41 @@ final class PrivateProfileCanaryTest extends WebTestCase
                 self::assertStringNotContainsString($profileLink, $content, 'A stranger or guest is shown a private player: ' . $url);
                 self::assertStringNotContainsString(self::OWNER_NAME, $content, $url);
                 self::assertStringNotContainsString(self::OWNER, $content, $url);
+            }
+        }
+    }
+
+    /**
+     * The parts of a league (side-tables.md, `?table=`) and one date of everybody (`?round=`): the same rule, and the
+     * friend's view never reaches the guests' cached render.
+     */
+    public function testThePartsOfALeagueLinkHerProfileForTheFriendOnly(): void
+    {
+        $browser = self::createClient();
+        $browser->disableReboot();
+        self::getContainer()->set('competition_standings_cache', new TraceableAdapter(new FilesystemAdapter('lg_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/league-canary')));
+        LeagueReaderPartsTest::sidesByVenue(self::getContainer()->get(Connection::class));
+        $profileLink = 'href="/en/player-profile/' . self::OWNER . '"';
+
+        foreach ([self::FRIEND, null, ...array_values(self::STRANGERS)] as $viewer) {
+            $browser->restart();
+            if ($viewer !== null) {
+                TestingLogin::asPlayer($browser, $viewer);
+            }
+
+            foreach (['?table=north', '?table=everybody', '?table=everybody&round=1'] as $query) {
+                foreach (['/en/leagues/' . LeagueFixture::LEAGUE_PAIRS_SLUG, '/en/league-table/' . LeagueFixture::LEAGUE_PAIRS] as $url) {
+                    $content = $this->get($browser, $url . $query);
+
+                    if ($viewer === self::FRIEND) {
+                        self::assertStringContainsString($profileLink, $content, 'No canary: ' . $url . $query);
+                        continue;
+                    }
+
+                    self::assertStringContainsString('Ivy Brook', $content, 'No canary: ' . $url . $query);
+                    self::assertStringNotContainsString(self::OWNER, $content, $url . $query);
+                    self::assertStringNotContainsString(self::OWNER_NAME, $content, $url . $query);
+                }
             }
         }
     }

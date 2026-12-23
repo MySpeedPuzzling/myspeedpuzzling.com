@@ -19,13 +19,20 @@
 {% set overview_tables = league.result.tables|map((t, i) => {table: t, overall: false, state: tables.states[i] ?? null}) %}
 {% if overall %}{% set overview_tables = overall.first ? [{table: overall.table, overall: true, state: tables.overallState}]|merge(overview_tables) : overview_tables|merge([{table: overall.table, overall: true, state: tables.overallState}]) %}{% endif %}
 {% set switched = overview_tables|length > 1 %}
+{% set part_name = league.part ? league.part.name ?? ('league_public.parts.' ~ league.part.kind.value)|league_trans : null %}
 <section class="mng-section" data-controller="organizer-switch league-table">
     <noscript><style>.mng-table tr.is-more { display: grid !important; } .mng-all { display: none !important; }</style></noscript>
     {{ include('organizer/_section_head.html.twig', {title: 'league_manage.overview.preview'|trans, help: 'league_manage.overview.preview_help'|trans}, with_context: false) }}
+    {% if league.part %}
+        {# A league shown in parts (side-tables.md): one at a time, as on its page #}
+        <nav class="mng-chips mb-2" aria-label="{{ 'league_public.parts.label'|trans }}" id="league-parts">
+            {% for part in league.parts %}<a class="mng-chip" href="{{ path('league_manage', {leagueId: league.leagueId, table: part.key}) }}#league-parts" data-turbo-action="replace"{% if part.key == league.part.key %} aria-current="true"{% endif %} data-league-part-link="{{ part.key }}">{{ part.name ?? ('league_public.parts.' ~ part.kind.value)|league_trans }}</a>{% endfor %}
+        </nav>
+    {% endif %}
     {% if switched %}
         {# Without JavaScript every table stands here under its name #}
         <noscript><style>.mng-switch { display: none !important; } [data-organizer-switch-target=panel] { display: block !important; }</style></noscript>
-        <div class="mng-chips mng-switch" role="group" aria-label="{{ 'league_manage.tabs.divisions'|trans }}">
+        <div class="mng-chips mng-switch{{ league.part ? ' mng-chips--second' }}" role="group" aria-label="{{ 'league_manage.tabs.divisions'|trans }}">
             {% for entry in overview_tables %}<button type="button" class="mng-chip" aria-pressed="{{ loop.first ? 'true' : 'false' }}" data-organizer-switch-target="button" data-action="organizer-switch#show"{% if entry.overall %} data-league-overview-overall{% endif %}>{{ entry.overall ? overall_name : division_names[entry.table.divisionId] ?? '' }}</button>{% endfor %}
         </div>
     {% endif %}
@@ -37,8 +44,8 @@
         <div class="mng-card mng-card--list" data-league-table="{{ entry.overall ? 'overall' : table.divisionId ?? 'all' }}"{% if switched %} data-organizer-switch-target="panel"{% if not loop.first %} style="display: none;"{% endif %}{% endif %}>
             <div class="mng-card-head">
                 {# The division is what the switch above says #}
-                {% set division_name = entry.overall ? overall_name : (table.divisionId ? (division_names[table.divisionId] ?? '') : '') %}
-                <h3 class="mng-card-title">{{ switched or not division_name ? 'league_manage.overview.table'|trans : division_name }}{% if switched %}<span class="visually-hidden">: {{ division_name }}</span><noscript>: {{ division_name }}</noscript>{% endif %}</h3>
+                {% set division_name = entry.overall ? overall_name : (table.divisionId ? (division_names[table.divisionId] ?? '') : (part_name ?? '')) %}
+                <h3 class="mng-card-title">{{ part_name and switched ? part_name ~ ' · ' ~ division_name : (switched or not division_name ? 'league_manage.overview.table'|trans : division_name) }}{% if switched and not part_name %}<span class="visually-hidden">: {{ division_name }}</span><noscript>: {{ division_name }}</noscript>{% endif %}</h3>
                 <span class="mng-card-sub" data-league-table-progress>{{ 'league_manage.overview.weeks_counted'|league_trans({'%counted%': table.weeksCounted, '%counting%': table.weeksCounting}) }}</span>
                 {% if table.provisional %}<span class="mng-pill mng-pill--plain">{{ 'league_manage.overview.provisional'|trans }}</span>{% endif %}
             </div>

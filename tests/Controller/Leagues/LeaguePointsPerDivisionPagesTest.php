@@ -108,8 +108,9 @@ final class LeaguePointsPerDivisionPagesTest extends WebTestCase
             $ticked[$group] = ($ticked[$group] ?? 0) + ($checked ? 1 : 0);
         }
 
-        // afterTable (the league's, two divisions'), dropTiming, substituteNights, the overall table's position
-        self::assertCount(6, $ticked);
+        // afterTable (the league's, two divisions'), dropTiming, substituteNights, the overall table's position, the table of
+        // everybody's (position twice, afterTable)
+        self::assertCount(9, $ticked);
         self::assertSame([1], array_values(array_unique($ticked)), 'one answer each');
         $values = $refused->filter('[data-league-settings-save]')->form()->getValues();
         self::assertSame('1800', $values[$name . '[rules][missedWeek][params][fixed_penalty][seconds]'] ?? null, 'as typed');

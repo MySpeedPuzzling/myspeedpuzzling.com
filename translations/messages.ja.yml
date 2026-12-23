@@ -19418,6 +19418,50 @@ native_chrome:
 league:
     title: "リーグ"
     rules:
+        everybody:
+            default_name: "全員"
+            none:
+                name: "全員の表なし"
+                help: "リーグ本来の表だけです。"
+                explain: "全員の表なし"
+            own_points:
+                name: "独自のポイント"
+                help: "開催日ごとに全員をまとめて順位付けし、下のリストの順位に応じてポイントを付けます。ほかの表のポイントは変わりません。"
+                explain: "%name%: 全員を一緒に順位付けし、独自のポイントを使うもう1つの表"
+                params:
+                    table: "1位、2位、3位…のポイント"
+                    participationPoints: "参加した週ごとのポイント"
+                    afterTable: "表の範囲外の順位"
+                    name: "表の名前"
+                    n: "この表で数える週（空欄 = リーグと同じ）"
+                    minWeeks: "順位に必要な週の数"
+                    position: "表示位置"
+                params_help:
+                    name: "空欄 = 読む人の言語で「全員」。"
+                    minWeeks: "空欄 = リーグと同じ。"
+                choices:
+                    afterTable:
+                        zero: "0ポイント"
+                        last: "最後の数をもう一度"
+                    position:
+                        first: "最初"
+                        last: "最後"
+            league_scoring:
+                name: "リーグと同じ計算"
+                help: "開催日ごとに全員を一緒に順位付けし、リーグと同じ方法で計算します。"
+                explain: "%name%: 全員を一緒に順位付けし、リーグと同じ方法で計算するもう1つの表"
+                params:
+                    name: "表の名前"
+                    n: "この表で数える週（空欄 = リーグと同じ）"
+                    minWeeks: "順位に必要な週の数"
+                    position: "表示位置"
+                params_help:
+                    name: "空欄 = 読む人の言語で「全員」。"
+                    minWeeks: "空欄 = リーグと同じ。"
+                choices:
+                    position:
+                        first: "最初"
+                        last: "最後"
         scoring:
             total_time:
                 name: "合計タイム"
@@ -19505,6 +19549,7 @@ league:
                 params:
                     seconds: "欠場した週のタイム（秒）"
         together:
+            sides_own: "陣営ごとに順位を付けます"
             set_aside: "欠席した週は、出場した週より先に外されます"
             no_place:
                 solo: "1週でも欠席すると順位がつきません"
@@ -19541,6 +19586,10 @@ league:
                     team: "ディビジョンの表には、今そこにいるチームが、どこでプレイしたかに関わらずすべての週と一緒に載ります。"
             division_scoring: "%division%: %rule%"
         sides:
+            none:
+                name: "陣営は比べない"
+                help: "陣営ごとにチームがあり、陣営同士の表はありません。"
+                explain: "陣営同士は比べません"
             sum_top_equal:
                 name: "各サイドのベストチーム"
                 help: "各サイドは、小さい方のサイドの順位がついたチーム数と同じ数だけ、ベストチームの合計を足します。タイムのリーグでは小さい方、ポイントのリーグでは大きい方が勝ちです。"
@@ -19833,7 +19882,13 @@ league_manage:
         remove_night_help: "結果は順位表に集計されなくなります。夜と結果はイベントに残ります。もう一度追加できるのは、イベントを管理している人だけです。"
         remove_line_help: "この行の結果は順位表に集計されなくなります。夜はもう一方の行でリーグに残ります。"
     rules:
+        side_tables:
+            label: "表での陣営の扱い"
+            together: "すべての陣営を一緒に"
+            own: "陣営ごとに別の表"
+            help: "複数の街で行うリーグ向けです。別の表にすると、ある街の1位がほかの街の結果に左右されません。"
         family:
+            everybody: "全員の表"
             overall: "総合表"
             scoring: "週の採点方法"
             count: "集計する週"
@@ -19844,7 +19899,8 @@ league_manage:
             divisionsFrom: "ディビジョン間の移動"
             divisionTables: "ディビジョンの表"
         family_help:
-            overall: "すべてのディビジョンの結果を合計するもう一つの表です。プレイヤーがディビジョン間を移るリーグや、全員をまとめて順位付けしたいときに。"
+            everybody: "開催日ごとに、ディビジョンや陣営に関係なく全員をタイム順に1つの表で順位付けし直します。（上の総合表は、ディビジョンの結果を合計するだけです。）"
+            overall: "各プレイヤーがディビジョンで得た結果を合計するもう一つの表です。プレイヤーがディビジョン間を移るリーグに向いています。全員をまとめて順位付けするには、下の「全員の表」を使ってください。"
             scoring: "1週がチームにとってどれだけの価値か、週をどう合計するか。"
             count: "すべての週か、上位の週だけか。"
             missedWeek: "チームが参加しなかった週の価値。"
@@ -19898,6 +19954,7 @@ league_manage:
                 zero: "0"
                 last: "最後と同じ"
     warnings:
+        night_without_side: "%round%には陣営がないため、どの陣営の表にも数えられません。「週」のページで陣営を選んでください。"
         overall_needs_divisions: "総合表には2つ以上のディビジョンが必要です。リーグにディビジョンができるまで表示されません。"
         unlinked: "%week%の結果がまだリーグに入っていません。"
         conflict: "%week%で、1つの結果のメンバーが別々のチームに属しています。この結果は除外されます。"
@@ -19922,7 +19979,7 @@ league_manage:
         divisions_name: "ディビジョン名"
         divisions_placeholder: "例：競技"
         sides_title: "陣営"
-        sides_help: "チームは陣営として参加することもできます（例：2つの街の対抗戦）。チームの陣営はチームのページで、陣営の得点方法は設定で決めます。"
+        sides_help: "チームは陣営として参加することもできます（例：2つの街の対抗戦）。チームの陣営はチームのページで、陣営の得点方法は設定で決めます。陣営が2つ以上あれば、それぞれに表を持たせることができます（設定で選びます）。"
         sides_name: "陣営名"
         sides_placeholder: "例：北"
         saved_divisions: "ディビジョンを保存しました。"
@@ -20335,6 +20392,19 @@ league_manage:
         plays_in_now_help_now: "現在のディビジョンです。このディビジョンの表にだけ載ります。"
 
 league_public:
+    parts:
+        label: "リーグの表"
+        everybody: "全員"
+        divisions: "ディビジョン別"
+        league: "リーグ表"
+        season: "シーズン"
+        dates: "シーズンの1週"
+    week_ranking:
+        placed_by_puzzle: "この開催日は全員が同じパズルを組んだわけではありません。順位は同じパズルを組んだ人の中での順位です。"
+        result: "タイム"
+        points: "ポイント"
+        placed: "%count%ピース配置"
+        did_not_start: "不参加"
     manage: "リーグを管理"
     your_puzzle: "あなたのパズル"
     title: "リーグの順位表"
@@ -20368,6 +20438,7 @@ league_public:
         played_in_week: "%week%は%date%からの週に行われました。"
         played: "%week%は終了しました。"
         appears: "その夜の結果が公開されると、ここにタイムが表示されます。"
+        appears_everybody: "%week%はまだこの表に入っていません。その回の夜がすべて終わり、結果が公開されると追加されます。"
     # The rule chips above a table: a league that does not count a night played with a substitute (README "Who played")
     chip:
         substitute_not_counted: "代理ありの夜は数えません"
@@ -21240,6 +21311,15 @@ league_wizard:
         logo_goes_on_series: "%name% のロゴになります。独自のロゴがないイベントにはすべてこのロゴが表示されます。"
         logo_replaces: "ファイルを選ぶとこのロゴが置き換わります。"
     places:
+        ranked_apart: "会場ごとに順位を付ける"
+        ranked_apart_help: "別々の街の会場向けです。同じ会場の人とだけ順位を比べます。全員の表は、あとからリーグの設定で追加できます。"
+        share_round: "すべてのグループで1つの結果リストを使う"
+        share_round_help: "グループごとではなく、一晩に1つのリストです。結果ごとにグループが示され、シーズン中に別のグループへ移ることもできます。"
+        preview_rounds_shared: "全グループ（%groups%）で一晩に1件の結果リスト。全部で%count%件。"
+        preview_rounds_each: "グループ：%groups%。結果リストは全%count%件（毎回グループごとに1件）。"
+        preview_ranked_apart: "会場ごとに順位付け：%places%。それぞれに表があります。"
+        preview_ranked_apart_groups: "会場ごとに順位付け：%places%。それぞれにグループごとの表があります。"
+        preview_ranked_together: "すべての会場をまとめて順位付けします。"
         title: "どこで、いつ開催しますか？"
         where: "場所"
         where_help: "同じ場所で2つの曜日に開催しますか？曜日ごとに1回ずつ、2回追加してください。"
@@ -25137,6 +25217,16 @@ unofficial_results:
 league_round:
     league:
         rules:
+            everybody:
+                own_points:
+                    params:
+                        participationPoints: "参加した節ごとのポイント"
+                        n: "この表で数える節（空欄 = リーグと同じ）"
+                        minWeeks: "順位に必要な節の数"
+                league_scoring:
+                    params:
+                        n: "この表で数える節（空欄 = リーグと同じ）"
+                        minWeeks: "順位に必要な節の数"
             scoring:
                 total_time:
                     help: "各節、その節のチームの最も良いパズルのタイムを数えます。完成しなかったパズルは制限時間に、置けなかったピースごとのペナルティを加えて数えます。合計が最も小さいチームが勝ちです。"
@@ -25307,6 +25397,7 @@ league_round:
                 missedWeek: "チームが参加しなかった節の価値。"
             penalty_seconds_per_piece_help: "節をタイムで採点する場合、未完成のパズルは、制限時間に足りないピースごとのこの秒数を足したタイムとして扱われます。"
         warnings:
+            night_without_side: "%round%には陣営がないため、どの陣営の表にも数えられません。「節」のページで陣営を選んでください。"
             different_puzzles: "%week%ではチームごとに違うパズルを解きました。ポイントは節全体で比較されます。"
             conflict: "%week%で、1つの結果のメンバーが別々のチームに属しています。この結果は除外されます。"
             played_twice: "%team%は%week%に複数回参加しました。最良の結果が採用されます。"
@@ -25371,6 +25462,8 @@ league_round:
             nights_stay:
                 week: "この節を削除できるのは %home% の主催者だけです。削除すると、その夜がリーグから外れます。"
     league_public:
+        parts:
+            dates: "シーズンの1節"
         week: "第%number%節"
         progress:
             counted: "{1}<strong>%count%節中%counted%節</strong>を集計済み。|[0,Inf[<strong>%count%節中%counted%節</strong>を集計済み。"

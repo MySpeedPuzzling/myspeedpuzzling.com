@@ -373,17 +373,23 @@ final class LeagueWizardPuzzlesController extends AbstractController
     }
 
     /**
-     * A group per division (one without divisions): its regular nights and its weeks in order
+     * A group per division (one without divisions, or when they play in one round): its regular nights and its weeks in
+     * order, each round once
      *
      * @return list<LeagueWizardPuzzleGroup>
      */
     private static function groups(LeagueWizardState $state): array
     {
-        $divisions = $state->divisions === [] ? [['id' => null, 'name' => null]] : $state->divisions;
+        $shared = $state->groupsShareRounds();
+        $divisions = $state->divisions === [] || $shared ? [['id' => null, 'name' => null]] : $state->divisions;
         $groups = [];
 
         foreach ($divisions as $division) {
-            $nights = array_values(array_filter($state->editableNights(), static fn (LeagueWizardNightState $night): bool => $night->makeUp === false && $night->divisionId === $division['id']));
+            $nights = array_values(array_filter($state->editableNights(), static fn (LeagueWizardNightState $night): bool => $night->makeUp === false && ($shared || $night->divisionId === $division['id'])));
+
+            if ($shared) {
+                $nights = array_values(array_combine(array_map(static fn (LeagueWizardNightState $night): string => $night->roundId, $nights), $nights));
+            }
 
             if ($nights === []) {
                 continue;

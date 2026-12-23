@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Services\PuzzleIntelligence\PuzzleIntelligenceRecalculator
 use SpeedPuzzling\Web\Tests\ComparisonSeeding;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
+use SpeedPuzzling\Web\Tests\LiveComponentBrowserRequests;
 use SpeedPuzzling\Web\Tests\QueryCountAssertions;
 use SpeedPuzzling\Web\Tests\Services\PuzzleIntelligence\FitsThePredictionModel;
 use SpeedPuzzling\Web\Tests\TestClock;
@@ -36,6 +37,7 @@ final class LineUpEstimatesDisplayTest extends WebTestCase
 {
     use ComparisonSeeding;
     use FitsThePredictionModel;
+    use LiveComponentBrowserRequests;
     use QueryCountAssertions;
 
     private const string RANGE = '/^[\d:]+–[\d:]+ (min|h)$/';
@@ -81,6 +83,7 @@ final class LineUpEstimatesDisplayTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertCount(1, $page->filter('[data-testid="estimate-card-locked"]'));
         self::assertCount(0, $page->filter('[data-testid="estimate-card-tabs"], [data-testid="estimate-card-line-up"]'));
+        self::assertSame(['solo'], $this->openTimes($page), 'the times start on Solo as well');
         self::assertSame(0, $this->statementsWith($browser, self::FAKE));
 
         $browser->request('GET', '/en/puzzle/' . self::PUZZLE . '/line-ups?kind=pair');
@@ -126,6 +129,32 @@ final class LineUpEstimatesDisplayTest extends WebTestCase
         self::assertSame(1, $this->statementsWith($browser, 'habit AS ('), 'one statement for the line-ups');
     }
 
+    /** One switch for the prediction and everybody's times (docs/features/insights/estimates.md "One switch") */
+    public function testTheTimesOpenOnTheCardsTabAndRenderAgainWithoutTheCard(): void
+    {
+        $browser = $this->browser(self::MEMBER);
+        $this->seedLineUps();
+
+        $page = $browser->request('GET', '/en/puzzle/' . self::PUZZLE);
+        self::assertSame(['duo'], $this->openTimes($page));
+        self::assertCount(1, $page->filter('.puzzle-category-types'), 'one switch on the page');
+        self::assertCount(0, $page->filter('[data-testid="estimate-card-frame"] [name="tab"]'), 'none on the card');
+        self::assertCount(0, $page->filter('.puzzle-category-types .disabled'), 'the card has something to say about every kind');
+        self::assertCount(1, $page->filter('#puzzle-estimate[data-live-ignore] [data-testid="estimate-card"]'));
+
+        // A tap: the times change, the card's box comes back empty (the browser keeps what is in it) and nothing is estimated
+        $root = $page->filter('[data-live-name-value="PuzzleTimes"]');
+        $this->startCountingQueries($browser);
+        $times = $this->browserLiveRequest($browser, $root, 'changeResultsCategory', args: ['category' => 'group']);
+        self::assertSame(['group'], $this->openTimes($times));
+        self::assertCount(1, $times->filter('#puzzle-estimate[data-live-ignore]'));
+        self::assertCount(0, $times->filter('[data-testid="estimate-card"]'));
+        self::assertCount(3, $times->filter('form [name="tab"]'), 'still the switch of the card as well');
+        self::assertCount(0, $times->filter('.puzzle-category-types .disabled'));
+        self::assertSame(0, $this->statementsWith($browser, self::FAKE));
+        self::assertSame(0, $this->statementsWith($browser, 'habit AS ('));
+    }
+
     /**
      * The puzzle page's budget: + 1 statement for the line-ups (only for a member who has any - the profile row says so),
      * + 1 for the shown line-up's estimate (the forward path's one statement) on a Pair / Team tab
@@ -146,13 +175,15 @@ final class LineUpEstimatesDisplayTest extends WebTestCase
         $this->startCountingQueries($browser);
         $browser->request('GET', $url . '?estimates=solo');
         $soloTab = $this->queryCount($browser);
+        $soloStatements = $this->executedSql($browser);
 
         $this->startCountingQueries($browser);
         $browser->request('GET', $url);
-        $pairTab = $this->queryCount($browser);
 
         self::assertSame($withoutLineUps + 1, $soloTab, "the line-ups: {$withoutLineUps} → {$soloTab}");
-        self::assertSame($soloTab + 1, $pairTab, "the pair's estimate: {$soloTab} → {$pairTab}");
+        // The times open on Pair too - without a pair's row here, so its applause and comment counts are not even read
+        self::assertSame(['SELECT 1 AS ' . self::FAKE], array_values(array_diff($this->executedSql($browser), $soloStatements)), "only the pair's estimate comes on top");
+        self::assertLessThanOrEqual($soloTab + 1, $this->queryCount($browser));
     }
 
     /**
@@ -267,7 +298,7 @@ final class LineUpEstimatesDisplayTest extends WebTestCase
         self::assertSame('pair', $card->attr('data-tab'));
         self::assertCount(0, $card->filter('[data-testid="estimate-card-line-up-rough"]'), 'No canary: the pair\'s estimate must be measured');
         self::assertSame('14 together · measured', trim($card->filter('[data-testid="estimate-card-line-up-state"]')->text()));
-        self::assertStringContainsString('From your 14 results together.', $card->text());
+        self::assertStringNotContainsString('results together', $card->text(), 'said once, beside the names');
         self::assertDoesNotMatchRegularExpression('/\b(12|16)\b (results )?together/', $card->text(), 'neither the model\'s count nor every result');
 
         // The chooser
@@ -968,6 +999,14 @@ final class LineUpEstimatesDisplayTest extends WebTestCase
         TestingLogin::asPlayer($browser, $player);
 
         return $browser;
+    }
+
+    /**
+     * @return list<null|string>
+     */
+    private function openTimes(Crawler $page): array
+    {
+        return $page->filter('.puzzle-category-types .active')->each(static fn (Crawler $tab): null|string => $tab->attr('data-live-category-param'));
     }
 
     private function tabOf(KernelBrowser $browser, string $url): null|string

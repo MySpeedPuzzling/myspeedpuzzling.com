@@ -4299,7 +4299,6 @@ recap_progress:
   "remove_reservation":
     "button": "Zrušit rezervaci"
   "reservation_removed.success": "Puzzle již není rezervované a je opět dostupné."
-  "reserved": "REZERVOVÁNO"
   "reserved.success": "Nabídka byla označena jako rezervovaná."
   "settings_alert":
     "cta": "Dokončit nastavení"

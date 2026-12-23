@@ -4,14 +4,14 @@
     Required variables: puzzle_id, puzzle_statuses
 #}
 {% if puzzle_statuses.isOrdered(puzzle_id) %}
-    <span class="badge border border-info text-info rounded-pill"><i class="bi bi-truck"></i> {{ 'status.ordered'|trans }}</span>
+    {{ include('_label.html.twig', {kind: 'ordered'}, with_context = false) }}
 {% endif %}
 {% for list in puzzle_statuses.listsOf(puzzle_id) %}
-    <span class="badge border text-body rounded-pill collection-list-badge text-truncate"><i class="{{ list.look.icon.cssClass }}" style="color: {{ list.look.color.hex }}"></i> {{ list.name }}</span>
+    {{ include('_label.html.twig', {icon: list.look.icon.cssClass, icon_color: list.look.color.hex, label: list.name, class: 'collection-list-badge'}, with_context = false) }}
 {% endfor %}
 {% if puzzle_id in puzzle_statuses.borrowed %}
-    <span class="badge border border-dark text-dark rounded-pill"><i class="bi bi-box-arrow-in-left"></i> {{ 'status.borrowed'|trans }}</span>
+    {{ include('_label.html.twig', {kind: 'borrowed'}, with_context = false) }}
 {% endif %}
 {% if puzzle_statuses.isLent(puzzle_id) %}
-    <span class="badge border border-dark text-dark rounded-pill"><i class="bi bi-box-arrow-right"></i> {{ 'status.lent'|trans }}</span>
+    {{ include('_label.html.twig', {kind: 'lent'}, with_context = false) }}
 {% endif %}

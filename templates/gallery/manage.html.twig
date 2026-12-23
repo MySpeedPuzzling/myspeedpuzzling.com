@@ -55,7 +55,7 @@
         <div class="card-body">
             {% if gallery.linkPaused() %}
                 <p class="mb-2">
-                    <span class="badge bg-warning text-dark me-1">{{ 'photo_wall.paused_badge'|trans }}</span>
+                    {{ include('_label.html.twig', {icon: 'bi-pause-fill', label: 'photo_wall.paused_badge'|trans, class: 'me-1'}, with_context = false) }}
                     {{ 'photo_wall.paused_text'|trans }}
                 </p>
                 <div class="d-flex flex-wrap gap-2">

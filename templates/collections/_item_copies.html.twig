@@ -7,6 +7,6 @@
 #}
 <div id="collection-item-{{ item_id }}-copies">
     {%- if copies > 1 -%}
-        <div class="mt-1"><span class="badge bg-light text-dark border fw-normal" data-testid="collection-item-copies"><i class="bi bi-layers me-1" aria-hidden="true"></i>{{ 'your_copy.copies_count'|trans({'%count%': copies}) }}</span></div>
+        <div class="mt-1">{{ include('_label.html.twig', {icon: 'bi-layers', label: 'your_copy.copies_count'|trans({'%count%': copies}), attributes: {'data-testid': 'collection-item-copies'}}, with_context = false) }}</div>
     {%- endif -%}
 </div>

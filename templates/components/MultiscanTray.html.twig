@@ -69,7 +69,7 @@
         <div class="card-header d-flex align-items-center justify-content-between py-2 px-3">
             <span class="fw-medium">
                 {{ include('_puzzle_icon.html.twig', {class: 'me-1'}) }}{{ 'multiscan.tray.title'|trans }}
-                <span class="badge rounded-pill text-bg-primary ms-1">{{ actionable|length }}</span>
+                {{ include('_label.html.twig', {kind: 'count', label: actionable|length, class: 'ms-1'}, with_context = false) }}
             </span>
             {% if rows|length > 0 and not this.confirmingClear %}
                 <span class="d-flex align-items-center gap-2">
@@ -127,7 +127,7 @@
                                     </div>
                                     <div class="d-flex flex-wrap align-items-center gap-1 mt-1">
                                         {% if row.chip %}
-                                            <span class="badge rounded-pill multiscan-chip multiscan-chip-{{ row.chip }}">{{ ('multiscan.chip.' ~ row.chip)|trans(row.chipParams) }}</span>
+                                            {{ include('_label.html.twig', {kind: {in_library: 'collection', on_wishlist: 'wishlist', lent: 'lent', borrowed: 'borrowed'}[row.chip] ?? null, label: ('multiscan.chip.' ~ row.chip)|trans(row.chipParams)}, with_context = false) }}
                                         {% endif %}
                                         {% if row.moveFrom %}
                                             {% set target_name = this.targetCollectionName %}
@@ -182,7 +182,7 @@
                                             <span class="d-block small text-muted">{{ candidate.manufacturerName }} · {{ 'pieces_count'|trans({'%count%': candidate.piecesCount})|raw }}</span>
                                         </span>
                                         {% if this.hasInLibrary(candidate.puzzleId) %}
-                                            <span class="badge rounded-pill multiscan-chip multiscan-chip-in_library flex-shrink-0">{{ 'multiscan.chip.in_library'|trans }}</span>
+                                            {{ include('_label.html.twig', {kind: 'collection', label: 'multiscan.chip.in_library'|trans, class: 'flex-shrink-0', attributes: {'data-testid': 'multiscan-candidate-owned'}}, with_context = false) }}
                                         {% endif %}
                                         <i class="bi-check2"></i>
                                     </button>
@@ -246,7 +246,7 @@
                             {% if action.value == 'return' %}{{ ('multiscan.action.return_' ~ returnFace)|trans }}{% else %}{{ ('multiscan.action.' ~ action.value)|trans }}{% endif %}
                         </span>
                         {% if this.isSuggestion %}
-                            <span class="badge rounded-pill multiscan-suggested flex-shrink-0">{{ 'multiscan.bar.suggested'|trans }}</span>
+                            {{ include('_label.html.twig', {label: 'multiscan.bar.suggested'|trans, class: 'flex-shrink-0'}, with_context = false) }}
                         {% endif %}
                     {% else %}
                         <i class="bi-list-check flex-shrink-0"></i>
@@ -429,7 +429,7 @@
                         <span class="d-block">
                             {% if slug == 'return' %}{{ ('multiscan.action_menu.return_' ~ returnFace)|trans }}{% else %}{{ ('multiscan.action_menu.' ~ slug)|trans }}{% endif %}
                             {% if this.isSuggestion and action and action.value == slug %}
-                                <span class="badge rounded-pill multiscan-suggested ms-1">{{ 'multiscan.bar.suggested'|trans }}</span>
+                                {{ include('_label.html.twig', {label: 'multiscan.bar.suggested'|trans, class: 'ms-1'}, with_context = false) }}
                             {% endif %}
                         </span>
                         {% if entry.reason %}
@@ -519,7 +519,7 @@
                                     <span class="flex-grow-1 min-w-0">
                                         <span class="multiscan-two-lines">{{ candidate.puzzleName }}</span>
                                         <span class="d-block small text-muted">{{ candidate.manufacturerName }} · {{ 'pieces_count'|trans({'%count%': candidate.piecesCount})|raw }}</span>
-                                        <span class="badge text-bg-success-subtle text-success-emphasis fw-normal">{{ 'scan.suggestions.brand_code_matches'|trans }}{% if candidate.puzzleIdentificationNumber %} · {{ puzzle_brand_codes(candidate.puzzleIdentificationNumber)|join(', ') }}{% endif %}</span>
+                                        {{ include('_label.html.twig', {kind: 'done', label: 'scan.suggestions.brand_code_matches'|trans ~ (candidate.puzzleIdentificationNumber ? ' · ' ~ puzzle_brand_codes(candidate.puzzleIdentificationNumber)|join(', ') : '')}, with_context = false) }}
                                     </span>
                                     <span class="small text-primary text-nowrap"><i class="bi-link-45deg"></i> {{ 'scan.suggestions.this_one'|trans }}</span>
                                 </button>

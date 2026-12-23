@@ -129,9 +129,9 @@
                                             <span class="fw-semibold">{{ claim.displayName }}</span>
                                             <span class="text-muted small">· {{ claim.isRequest ? 'artists.for_artists.mine.kind_request'|trans : 'artists.for_artists.mine.kind_claim'|trans }}</span>
                                             {% if claim.status.value == 'pending' %}
-                                                <span class="badge bg-warning text-dark ms-1">{{ 'artists.for_artists.mine.pending'|trans }}</span>
+                                                {{ include('_label.html.twig', {kind: 'waiting', label: 'artists.for_artists.mine.pending'|trans, class: 'ms-1'}, with_context = false) }}
                                             {% else %}
-                                                <span class="badge bg-secondary ms-1">{{ 'artists.for_artists.mine.rejected'|trans }}</span>
+                                                {{ include('_label.html.twig', {kind: 'closed', label: 'artists.for_artists.mine.rejected'|trans, class: 'ms-1'}, with_context = false) }}
                                                 {% if claim.decisionNote is not null %}
                                                     <div class="small text-muted">{{ claim.decisionNote }}</div>
                                                 {% endif %}

@@ -242,7 +242,7 @@ final class MultiscanTrayTest extends WebTestCase
         self::assertSame('ambiguous', self::rows($tray)[0]['state']);
         $row = self::component($tray)->trayRows()[0];
         self::assertSame([PuzzleFixture::PUZZLE_5000, PuzzleFixture::PUZZLE_4000], array_map(static fn (PuzzleOverview $c): string => $c->puzzleId, $row->candidates));
-        self::assertStringContainsString('multiscan-chip-in_library', $tray->render()->toString());
+        self::assertCount(1, $tray->render()->crawler()->filter('[data-testid="multiscan-candidate-owned"]'));
     }
 
     public function testUnknownCodeOpensTheResolveSheetWithTheBrandDetected(): void

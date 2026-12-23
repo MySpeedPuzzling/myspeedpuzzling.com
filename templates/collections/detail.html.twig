@@ -48,7 +48,7 @@
             <h1 class="h3 mb-0 d-flex flex-wrap align-items-center">
                 <span class="d-inline-flex align-items-center gap-2">{{ include('collections/_look_tile.html.twig', {look: collection.look, size: 'sm'}) }}{{ collection.name }}</span>
                 {% if is_default_collection %}
-                    <span class="badge bg-primary rounded-pill fs-xs fw-normal ms-2" data-testid="default-collection-badge">{{ 'collections.default.badge'|trans }}</span>
+                    {{ include('_label.html.twig', {label: 'collections.default.badge'|trans, class: 'ms-2', attributes: {'data-testid': 'default-collection-badge'}}, with_context = false) }}
                 {% endif %}
                 {% if own_collection_page %}
                     <a href="{{ collection.collectionId ? path('edit_collection', {collectionId: collection.collectionId, returnTo: 'detail', 'return': path('collection_detail', {collectionId: collection.collectionId}), 'return_title': collection.name}) : path('edit_system_collection', {playerId: player.playerId, 'return': path('system_collection_detail', {playerId: player.playerId}), 'return_title': collection.name}) }}" data-turbo="true" data-turbo-frame="modal-frame" class="fs-sm fw-normal {{ collection.visibility.value == 'private' ? 'text-muted' : 'text-primary' }} ms-2 me-2 text-decoration-underline">

@@ -4125,7 +4125,6 @@ badges:
   "remove_reservation":
     "button": "Eliminar reserva"
   "reservation_removed.success": "El puzzle ya no está reservado y está disponible de nuevo."
-  "reserved": "RESERVADO"
   "reserved.success": "La oferta fue marcada como reservada."
   "settings_alert":
     "cta": "Completar configuración"

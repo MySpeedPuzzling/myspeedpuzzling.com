@@ -116,24 +116,14 @@
 
                                     <span class="event-offers-picker-badges">
                                         {% if choice.listingType.value != 'free' and choice.listingType.value != 'swap' and choice.price is not null and choice.price > 0 %}
-                                            <span class="badge bg-light text-dark border">{{ choice.price }} {{ currency }}</span>
+                                            {{ include('_label.html.twig', {label: choice.price ~ ' ' ~ currency}, with_context = false) }}
                                         {% endif %}
-                                        {% if choice.listingType.value == 'sell' %}
-                                            <span class="badge bg-success">{{ 'sell_swap_list.listing_type.sell'|trans }}</span>
-                                        {% elseif choice.listingType.value == 'swap' %}
-                                            <span class="badge bg-info">{{ 'sell_swap_list.listing_type.swap'|trans }}</span>
-                                        {% elseif choice.listingType.value == 'free' %}
-                                            <span class="badge bg-danger">{{ 'sell_swap_list.listing_type.free'|trans }}</span>
-                                        {% else %}
-                                            <span class="badge bg-primary">{{ 'sell_swap_list.listing_type.both'|trans }}</span>
-                                        {% endif %}
+                                        {{ include('_label.html.twig', {kind: choice.listingType.value}, with_context = false) }}
                                         {% if choice.reserved %}
-                                            <span class="badge bg-dark">{{ 'sell_swap_list.reserved'|trans }}</span>
+                                            {{ include('_label.html.twig', {kind: 'reserved'}, with_context = false) }}
                                         {% endif %}
                                         {% for other_event in choice.alsoAt %}
-                                            <span class="badge event-offers-picker-also-at">
-                                                <i class="bi bi-bag me-1" aria-hidden="true"></i>{{ 'marketplace_events.picker.also_at'|trans({'%event%': other_event}) }}
-                                            </span>
+                                            {{ include('_label.html.twig', {icon: 'bi-bag', label: 'marketplace_events.picker.also_at'|trans({'%event%': other_event})}, with_context = false) }}
                                         {% endfor %}
                                     </span>
                                 </label>

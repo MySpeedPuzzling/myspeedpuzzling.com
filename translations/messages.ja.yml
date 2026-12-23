@@ -4114,7 +4114,6 @@ badges:
   "remove_reservation":
     "button": "予約を解除"
   "reservation_removed.success": "パズルの予約が解除され、再び利用可能になりました。"
-  "reserved": "予約済み"
   "reserved.success": "リスティングが予約済みとしてマークされました。"
   "settings_alert":
     "cta": "設定を完了"

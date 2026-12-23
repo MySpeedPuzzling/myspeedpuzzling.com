@@ -64,7 +64,7 @@
                     {% elseif gallery.linkWorks() %}
                         <i class="bi bi-link-45deg me-1" aria-hidden="true"></i>{{ 'gallery.page.owner_bar'|trans }}
                     {% elseif gallery.linkPaused() %}
-                        <span class="badge bg-warning text-dark me-1">{{ 'photo_wall.paused_badge'|trans }}</span>{{ 'photo_wall.paused_text'|trans }}
+                        {{ include('_label.html.twig', {icon: 'bi-pause-fill', label: 'photo_wall.paused_badge'|trans, class: 'me-1'}, with_context = false) }}{{ 'photo_wall.paused_text'|trans }}
                     {% elseif visibility == 'chosen' %}
                         <i class="bi bi-people me-1" aria-hidden="true"></i>{{ 'gallery.page.owner_bar_chosen'|trans }}
                     {% elseif visibility == 'profile' %}

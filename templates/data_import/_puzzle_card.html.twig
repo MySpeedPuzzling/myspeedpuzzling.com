@@ -30,9 +30,7 @@
                 {{ include('data_import/_import_puzzle_said.html.twig', {card: card}, with_context = false) }}
             </div>
             {% if card.isDecided %}
-                <span class="badge flex-shrink-0 {{ card.choice == 'catalogue' ? 'bg-faded-success text-success' : 'bg-faded-primary text-primary' }}" data-testid="import-puzzle-state">
-                    <i class="bi {{ card.choice == 'catalogue' ? 'bi-check-lg' : (card.choice == 'left_out' ? 'bi-dash-circle' : 'bi-bookmark') }} me-1" aria-hidden="true"></i>{{ ('data_import.puzzles.card.state.' ~ card.choice)|trans }}
-                </span>
+                {{ include('_label.html.twig', {kind: card.choice == 'catalogue' ? 'done' : null, icon: card.choice == 'catalogue' ? null : (card.choice == 'left_out' ? 'bi-dash-circle' : 'bi-bookmark'), label: ('data_import.puzzles.card.state.' ~ card.choice)|trans, class: 'flex-shrink-0', attributes: {'data-testid': 'import-puzzle-state'}}, with_context = false) }}
             {% endif %}
         </div>
 

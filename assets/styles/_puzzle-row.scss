@@ -266,23 +266,20 @@ $puzzle-row-disc-shadow: 0 1px 2px rgba($gray-900, .2), 0 3px 8px rgba($gray-900
     gap: .25rem;
     margin-top: .125rem;
 
-    .badge {
+    .label-pill {
         margin-top: 2px !important;
-        padding: .1875rem .4375rem;
-        font-size: .6875rem;
-        font-weight: $font-weight-medium;
     }
 
-    .badge[data-status="solved"],
-    .badge[data-status="wishlist"] {
+    .label-pill[data-status="solved"],
+    .label-pill[data-status="wishlist"] {
         display: none;
     }
 
-    .badge[data-status="solved"] ~ .badge[data-status="wishlist"] {
-        display: inline-block;
+    .label-pill[data-status="solved"] ~ .label-pill[data-status="wishlist"] {
+        display: inline-flex;
     }
 
-    &:not(:has(.badge:not([data-status="solved"], [data-status="wishlist"]))):not(:has([data-status="solved"] ~ [data-status="wishlist"])) {
+    &:not(:has(.label-pill:not([data-status="solved"], [data-status="wishlist"]))):not(:has([data-status="solved"] ~ [data-status="wishlist"])) {
         display: none;
     }
 }

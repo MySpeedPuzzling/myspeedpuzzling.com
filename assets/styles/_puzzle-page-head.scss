@@ -207,7 +207,7 @@ $puzzle-head-chip-ground: $gray-200;
     gap: .375rem .5rem;
     margin-top: .375rem;
 
-    &:not(:has(.badge)) {
+    &:not(:has(.badge, .label-pill)) {
         display: none;
     }
 

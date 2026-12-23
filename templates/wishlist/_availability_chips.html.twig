@@ -17,7 +17,7 @@
                 </a>
                 {% if offers.shipsToViewer is not null %}
                     {% if offers.shipsToViewer > 0 %}
-                        <span class="badge rounded-pill bg-faded-success text-body">{{ 'wishlist_availability.ships_to_you'|trans }}</span>
+                        {{ include('_label.html.twig', {kind: 'ships', label: 'wishlist_availability.ships_to_you'|trans}, with_context = false) }}
                     {% else %}
                         <span class="text-muted fs-xs">{{ 'wishlist_availability.not_shipped_to_you'|trans }}</span>
                     {% endif %}

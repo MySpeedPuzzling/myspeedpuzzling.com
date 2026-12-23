@@ -50,6 +50,9 @@ $dark:                  $gray-800 !default;
 $primary-ink:           #c7393b !default;
 $text-soft:             #5b6478 !default;
 
+// The line around a white button, a shade darker than a card's border so the button is seen on white (DESIGN.md "edge")
+$edge:                  #cfd7e2 !default;
+
 // The soft lift of a white card, always our dark blue (DESIGN.md "Elevation & Depth"): a card, a big moment, the chosen
 // plate of a one-of-a-few switch
 $shadow-card:           0 0 0 1px rgba($gray-900, .05), 0 1px 2px rgba($gray-900, .1), 0 5px 14px rgba($gray-900, .1) !default;

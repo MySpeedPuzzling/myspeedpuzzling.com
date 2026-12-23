@@ -31,20 +31,18 @@ $ev-sticky-top: calc(var(--header-height, 101px) + var(--ev-toolbar-height, 0px)
 .ev-detail {
     --#{$prefix}link-color: #{$ev-coral-ink};
     --#{$prefix}link-hover-color: #{darken($ev-coral-ink, 8%)};
+    --btn-icon: #{$ev-coral-ink};
 
     .text-primary {
         color: $ev-coral-ink !important;
     }
 
+    // Its words are dark here too (components/_buttons.scss): only the icon and the filling take this coral
     .btn-outline-primary {
-        --#{$prefix}btn-color: #{$ev-coral-ink};
-        --#{$prefix}btn-border-color: #{$ev-coral-ink};
         --#{$prefix}btn-hover-bg: #{$ev-coral-ink};
         --#{$prefix}btn-hover-border-color: #{$ev-coral-ink};
         --#{$prefix}btn-active-bg: #{darken($ev-coral-ink, 6%)};
         --#{$prefix}btn-active-border-color: #{darken($ev-coral-ink, 6%)};
-        --#{$prefix}btn-disabled-color: #{$ev-coral-ink};
-        --#{$prefix}btn-disabled-border-color: #{$ev-coral-ink};
     }
 
     // The theme's success, danger and warning fail on white too (the puzzles' "Solved" / "For sale" pills 1.9:1 and
@@ -152,7 +150,11 @@ $ev-sticky-top: calc(var(--header-height, 101px) + var(--ev-toolbar-height, 0px)
     button:focus-visible {
         outline: 3px solid $ev-sky-ink;
         outline-offset: 2px;
-        border-radius: 6px;
+
+        // A button stays round
+        &:where(:not(.btn)) {
+            border-radius: 6px;
+        }
     }
 
     // Inline flags only - a flag that is a player's avatar stays round (.lb-avatar-img), e.g. the faces on the cards

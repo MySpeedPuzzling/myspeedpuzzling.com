@@ -138,6 +138,28 @@ final class BlocklistCanaryTest extends WebTestCase
      * The ladder once more with the shared board snapshot on (production's path): the bystander reads the snapshot, the
      * blocker the live board
      */
+    /**
+     * A tap on a name opens the player card (docs/features/players-page/README.md) - a blocked player's card has no
+     * address on the page either
+     */
+    public function testBlockedPlayersCardIsNowhereForTheBlocker(): void
+    {
+        $browser = self::createClient();
+        $this->block();
+        $card = 'data-player-card="/en/puzzler-card/' . self::BLOCKED . '"';
+
+        foreach (['/en/puzzle/' . PuzzleFixture::PUZZLE_500_02, '/en/ladder/solo/500-pieces', '/en/recent-activity'] as $url) {
+            TestingLogin::asPlayer($browser, self::BYSTANDER);
+            $browser->request('GET', $url);
+            self::assertStringContainsString($card, (string) $browser->getResponse()->getContent(), $url . ' is no canary');
+
+            TestingLogin::asPlayer($browser, self::BLOCKER);
+            $browser->request('GET', $url);
+            self::assertResponseIsSuccessful($url);
+            self::assertStringNotContainsString($card, (string) $browser->getResponse()->getContent(), $url);
+        }
+    }
+
     #[DataProvider('provideBoardPages')]
     public function testBlockedPlayerIsNowhereOnTheBoardWithTheSharedSnapshot(string $url): void
     {

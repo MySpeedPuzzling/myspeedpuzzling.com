@@ -31,12 +31,12 @@ final class RoundEntryMakersTest extends TestCase
 
     public function testEverybodyWhoRemovesAnEntryTellsTheRegistrations(): void
     {
-        $removers = array_diff_key($this->told('/articipantRoundRepository->delete\(|DELETE FROM competition_participant_round\b/', '/->entries(?:Removed|Changed)\(/'), array_flip(self::WHOLE_ROUNDS));
+        $removers = array_diff_key($this->told('/articipantRoundRepository->delete\(|->handOverTo\((?!\$newHolder)|DELETE FROM competition_participant_round\b/', '/->entries(?:Removed|Changed)\(/'), array_flip(self::WHOLE_ROUNDS));
 
         self::assertNotEmpty($removers);
 
         foreach ($removers as $file => [, $told]) {
-            self::assertGreaterThan(0, $told, $file . ' removes an entry of a round without RoundRegistrations::entriesRemoved()');
+            self::assertGreaterThan(0, $told, $file . ' removes an entry of a round (or hands one over) without RoundRegistrations::entriesRemoved()');
         }
     }
 

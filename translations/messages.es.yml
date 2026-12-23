@@ -6118,6 +6118,8 @@ competition_registration:
     releases_waitlist: "Al elegir un nombre de la lista del organizador sales de la lista de espera."
     releases_paid: "Pagaste tu propia inscripción. Al elegir un nombre de la lista del organizador se cancela y su plaza se libera. MySpeedPuzzling no procesa pagos: el organizador guarda el registro de tu pago, así que pregúntale por cualquier asunto relacionado con la cuota."
     releases_paid_confirm: "Cancelar mi inscripción pagada y conectarme con el nombre que elegí"
+    releases_paid_rounds: "Pagaste una ronda que elegiste tú. Si eliges otro nombre, ni tus rondas ni tu pago te acompañan. MySpeedPuzzling no procesa pagos, así que pregunta al organizador por cualquier asunto relacionado con la cuota."
+    releases_paid_rounds_confirm: "Renunciar a mis rondas pagadas y conectarme con el nombre que elegí"
 event_photos:
     native_title: "Fotos"
     page:

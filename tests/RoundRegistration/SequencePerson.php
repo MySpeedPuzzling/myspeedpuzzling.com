@@ -15,6 +15,7 @@ readonly final class SequencePerson
      * @param int $payments payments of theirs, whatever round each was made for
      * @param bool $isPaidForTheEvent said of the whole event, not of a round
      * @param list<string> $chosen rounds they asked for themselves on a name of the organiser's list
+     * @param bool $isHere checked in at the event - the host may let in somebody who only waits
      */
     public function __construct(
         public string $id,
@@ -27,6 +28,7 @@ readonly final class SequencePerson
         public int $payments,
         public bool $isPaidForTheEvent,
         public array $chosen,
+        public bool $isHere,
     ) {
     }
 

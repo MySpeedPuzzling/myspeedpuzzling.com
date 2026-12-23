@@ -92,7 +92,8 @@ process payments"), what happens (reserved, or the waitlist with the position) a
 confirmation form's POST with a CSRF token per event (`competition-register-<id>`); the name picker of a managed event
 carries the same token. An expired token is said ("The form expired - please confirm again"), never silently ignored.
 "Change" from the player's own registration to a listed name lets go of it: the page says so, and a **paid**
-self-registration is let go of only with the explicit `release_paid` checkbox (refused with a message otherwise). After it: reserved = main's
+self-registration - and paid rounds they chose themselves on another name of the organiser's list - is let go of only with the
+explicit `release_paid` checkbox (refused with a message otherwise; asked exactly where `GetOwnPaidRegistration` says so). After it: reserved = main's
 `afterJoin()` (marketplace picker or flash); waitlisted = a flash with the position, back to the event page, no
 marketplace step (not going). Every way out goes through `CompetitionDetailUrl`.
 The marketplace card of a managed event (`_event_offers.html.twig`) never says "Click “I'm going”" - there is no such
@@ -194,7 +195,9 @@ Two rows of the same person (an invitation, the venue's host, "Not on the list?"
 paid for one round on both rows = two payments, the second without a round. A registration the person ended keeps its date as
 the organiser's record ("Paid on …, before the registration was cancelled"). Somebody the organiser removed has their payments
 when they come back; so has whoever left with an event-level "paid" before the choice was switched on, as the removed row still
-says it.
+says it. After a substitution at the venue the payment stays with the person who paid (rule 1): the substitute owes their own.
+A claim the organiser approves in the sheet ends what the claimant said yes to losing (`givesUpPaid`), as picking the name
+themselves does; an organiser's own unlink or removal ends no payment.
 
 ### What always holds
 
@@ -209,9 +212,11 @@ way into or out of a round must keep them (and joins the test's steps):
    counts the payments of **each person** before and after every step.
 3. **A wait never disappears without the person or a named action** (a place given, the choice switched off, the round deleted,
    the row removed or somebody else's).
-4. **Nobody new passes the people waiting**, nor takes a place that is not there. Only the organiser may give one above the
+4. **Going means something**: a place, a payment, the organiser's list, the venue's host who let them in (until they take
+   it back), or nothing left at all - never only a wait, which is the event's waitlist (`settleTheSpot()`).
+5. **Nobody new passes the people waiting**, nor takes a place that is not there. Only the organiser may give one above the
    limit.
-5. A refused step changes nothing.
+6. A refused step changes nothing.
 
 "Their own paid registration" (`GetOwnPaidRegistration`) = paid for the event **or** for any round. Every page and message that
 could end one asks through it; the card's "Cancel registration" says that it is a paid one.
@@ -246,7 +251,8 @@ could end one asks through it; the card's "Cancel registration" says that it is 
   on it comes pre-ticked. Chosen again it goes on with them: its place or turn, and what they paid for it; at a full event the
   place becomes the turn they got it with. Not chosen it is given back, a paid one after the yes. Leaving the name on the card or
   with "Not me" gives back their unpaid rounds; paid ones stay with the name, for the organiser to sort out - so does what is
-  noted on it when the organiser unlinks them in the sheet or an import, or their account is deleted.
+  noted on it when the organiser unlinks them in the sheet or an import, or their account is deleted. A place the same save
+  puts into a pair or gives a division is the organiser's and stays too.
 - **Paid and checked in are per round** (`ManageRoundRegistration`). "Mark paid" of a person in the sheet means every round
   they hold. Whatever acts on one round
   only (a place, a check-in, one payment) is refused at the event's level with `RoundRegistrationRefused` (409, its reason is
@@ -264,7 +270,8 @@ could end one asks through it; the card's "Cancel registration" says that it is 
   The yes is for exactly what was shown (`RoundRemovalRegistrations::hash()`), compared again under the event's lock. The event wizard and the internal API refuse
   such a round (`CompetitionRoundHasRegistrations`, 409).
 - The online join link of a full round is refused (`OnlineJoinRefusal::RoundFull`), also when it is the event that is full.
-- A round somebody asked for is not moved to another event. A copy of an event takes the choice, the division question and the
+- A round somebody waits for or paid for is not moved to another event (nor is one with places); what is noted of people taken
+  out of it does not move along. A copy of an event takes the choice, the division question and the
   places along, never people.
 
 ### Pages
@@ -272,7 +279,8 @@ could end one asks through it; the card's "Cancel registration" says that it is 
 - **Settings** (Registration page, card "Rounds"): the switch "People choose their rounds", "Can be chosen" and "places" per
   round, "Set for all 24 rounds" (inactive while its number is empty), the months of a long season folded (the first two
   open), the division question when a round uses divisions. Turning a switch shows what it does to the people there already in
-  a box beside it (`round_places_controller.js`), with their numbers; nothing is said while it stays as it was. Sent as
+  a box beside it (`round_places_controller.js`), with their numbers; nothing is said while it stays as it was. Not shown for an
+  event without rounds, unless it is on - then it can be switched off. Sent as
   `RoundChoiceSettings` inside `ChangeCompetitionRegistrationSettings`.
 - **`choose_registration_rounds`** (`/en/choose-rounds/{competitionId}`): upcoming rounds by month, the first two open, chips by
   place when the rounds have more than one (the place of a published league's night, `league_week_round.place`). The place

@@ -87,6 +87,7 @@ readonly final class TakeBackVenueCheckInHandler
         }
 
         $changed = $this->teamWriter->takeBack($records, $participant, $now);
+        $this->roundRegistrations->notLetInAfterAll($participant);
 
         foreach ($records as $record) {
             $record->takeBack($host, $now);

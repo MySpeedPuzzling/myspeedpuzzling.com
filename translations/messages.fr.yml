@@ -6174,6 +6174,8 @@ competition_registration:
     releases_waitlist: "Choisir un nom dans la liste de l'organisateur vous retire de la liste d'attente."
     releases_paid: "Vous avez payé votre propre inscription. Choisir un nom dans la liste de l'organisateur l'annule et libère sa place. MySpeedPuzzling ne traite pas les paiements - l'organisateur conserve la trace de votre paiement, adressez-vous donc à lui pour tout ce qui concerne les frais."
     releases_paid_confirm: "Annuler mon inscription payée et me relier au nom choisi"
+    releases_paid_rounds: "Vous avez payé une manche que vous avez choisie vous-même. Si vous choisissez un autre nom, ni vos manches ni votre paiement ne vous suivent. MySpeedPuzzling ne traite pas les paiements : adressez-vous à l'organisateur pour tout ce qui concerne les frais."
+    releases_paid_rounds_confirm: "Renoncer à mes manches payées et me relier au nom choisi"
 event_photos:
     native_title: "Photos"
     page:

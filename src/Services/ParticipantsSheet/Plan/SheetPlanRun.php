@@ -68,7 +68,7 @@ use SpeedPuzzling\Web\Value\SheetChangeStatus;
  * @phpstan-type Team array{roundId: string, name: null|string, new: bool, deleted: bool, division: null|string}
  * @phpstan-type Round array{name: string, category: RoundCategory, teamSize: null|int}
  * @phpstan-type Request array{participantId: string, playerId: string, status: string, releasesOwnRegistration: bool}
- * @phpstan-type State array{people: array<string, Person>, entries: array<string, array<string, Entry>>, teams: array<string, Team>, members: array<string, array<string, true>>, rounds: array<string, Round>, nameKeys: array<string, string>, requests: array<string, Request>, notThem: array<string, true>}
+ * @phpstan-type State array{people: array<string, Person>, entries: array<string, array<string, Entry>>, teams: array<string, Team>, members: array<string, array<string, true>>, rounds: array<string, Round>, nameKeys: array<string, string>, requests: array<string, Request>, notThem: array<string, true>, givesUpPaid: array<string, true>}
  */
 final class SheetPlanRun
 {
@@ -110,6 +110,9 @@ final class SheetPlanRun
 
     /** @var array<string, true> participants whose link the organiser cleared as "Not this person" */
     private array $notThem = [];
+
+    /** @var array<string, true> rows an approved claim lets go of, whose player said yes to losing what they paid with them */
+    private array $givesUpPaid = [];
 
     /** @var array<string, null|string> participant id => registration status (unchanged by the sheet) */
     private array $registrationStatuses = [];
@@ -637,6 +640,10 @@ final class SheetPlanRun
             }
 
             $this->people[$otherId] = $other;
+
+            if ($request['releasesOwnRegistration']) {
+                $this->givesUpPaid[$otherId] = true;
+            }
         }
 
         return null;
@@ -1526,6 +1533,7 @@ final class SheetPlanRun
             'nameKeys' => $this->nameKeys,
             'requests' => $this->requests,
             'notThem' => $this->notThem,
+            'givesUpPaid' => $this->givesUpPaid,
         ];
     }
 
@@ -1542,6 +1550,7 @@ final class SheetPlanRun
         $this->nameKeys = $state['nameKeys'];
         $this->requests = $state['requests'];
         $this->notThem = $state['notThem'];
+        $this->givesUpPaid = $state['givesUpPaid'];
     }
 
     /**
@@ -1612,6 +1621,10 @@ final class SheetPlanRun
 
             if ($person['email'] !== $before['email']) {
                 $operation['email'] = $person['email'];
+            }
+
+            if (isset($this->givesUpPaid[$id])) {
+                $operation['givesUpPaid'] = true;
             }
 
             $participants[] = $operation;

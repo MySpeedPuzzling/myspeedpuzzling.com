@@ -17,7 +17,8 @@ namespace SpeedPuzzling\Web\Services\ParticipantImport\Plan;
  * `id` / `source` of a new participant, `reserve` (a new participant of an event managing registration holds a spot -
  * reserved, registered now), `disconnect` (the player link cleared), `organizerNote` (present = set to that value, null
  * clears), `leaveWaitlist` (a restored row of an event that does not manage registration), `id` of a new team,
- * `notThem` (the cleared link is the organiser's "Not this person", participant-linking.md D11) and `declinedRequests`
+ * `notThem` (the cleared link is the organiser's "Not this person", participant-linking.md D11), `givesUpPaid` (removed or
+ * unlinked by the claim of its own player, who said yes to losing what they paid - registration.md) and `declinedRequests`
  * (link requests the organiser declined, §5.3). `email` (present = set to that address, null clears) is the import's too
  * (its Email column) and the sheet's (participant-linking.md §7.1, §7.3).
  *
@@ -29,7 +30,7 @@ namespace SpeedPuzzling\Web\Services\ParticipantImport\Plan;
 readonly final class ParticipantImportOperations
 {
     /**
-     * @param list<array{key: string, name: string, country: null|string, externalId: null|string, connectPlayerId: null|string, markAsImported: bool, restore: bool, softDelete: bool, changed: bool, id?: string, source?: string, reserve?: bool, disconnect?: bool, notThem?: bool, organizerNote?: null|string, email?: null|string, leaveWaitlist?: bool}> $participants
+     * @param list<array{key: string, name: string, country: null|string, externalId: null|string, connectPlayerId: null|string, markAsImported: bool, restore: bool, softDelete: bool, changed: bool, id?: string, source?: string, reserve?: bool, disconnect?: bool, notThem?: bool, givesUpPaid?: bool, organizerNote?: null|string, email?: null|string, leaveWaitlist?: bool}> $participants
      *        created (key "new:…") or changed (key = participant id) participants; values are the state after the write,
      *        `changed` = a value the organiser sees changes (not only markAsImported())
      * @param list<array{key: string, roundId: string, name: null|string, id?: string}> $newTeams

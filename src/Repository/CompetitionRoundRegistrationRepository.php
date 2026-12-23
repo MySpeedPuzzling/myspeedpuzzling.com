@@ -91,7 +91,7 @@ readonly final class CompetitionRoundRegistrationRepository
         return $registrations;
     }
 
-    /** Somebody asked for the round and did not give it back, or paid for it */
+    /** Somebody waits for the round or paid for it - whoever has a place in it has an entry */
     public function isAskedFor(CompetitionRound $round): bool
     {
         return (int) $this->entityManager->createQueryBuilder()
@@ -99,7 +99,7 @@ readonly final class CompetitionRoundRegistrationRepository
             ->from(CompetitionRoundRegistration::class, 'registration')
             ->innerJoin('registration.participant', 'participant')
             ->where('registration.round = :round')
-            ->andWhere('registration.registeredAt IS NOT NULL OR registration.paidAt IS NOT NULL')
+            ->andWhere('registration.waitingSince IS NOT NULL OR registration.paidAt IS NOT NULL')
             ->andWhere('participant.deletedAt IS NULL')
             ->setParameter('round', $round->id->toString())
             ->getQuery()

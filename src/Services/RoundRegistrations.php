@@ -345,6 +345,27 @@ readonly final class RoundRegistrations
     }
 
     /**
+     * The venue's host let them in - going, whatever they had - and takes it back: with only a wait they wait again
+     */
+    public function notLetInAfterAll(CompetitionParticipant $participant): void
+    {
+        if ($participant->competition->takesRegistrationsByRound() === false) {
+            return;
+        }
+
+        // The places the check-in made are gone by now
+        $this->entityManager->flush();
+        $registrations = $this->registrationsOf($participant);
+        $this->settleTheSpot(
+            $participant,
+            $this->participantRoundRepository->ofParticipant($participant->id->toString()) !== [],
+            array_any($registrations->ofRounds(), static fn (CompetitionRoundRegistration $registration): bool => $registration->waitingSince !== null),
+            $registrations,
+            $this->clock->now(),
+        );
+    }
+
+    /**
      * Entries made another way than by the registration - the sheet, a join link, a recorded result, advancing, a check-in
      * at the venue. Every maker of an entry tells it here (RoundEntryMakersTest).
      */
@@ -522,23 +543,20 @@ readonly final class RoundRegistrations
     {
         $left = [];
         $people = $this->getRoundRegistrations->ofCompetition($round->competition->id->toString());
-        $here = $this->registrationRepository->ofRound($round);
-        $registrations = $this->registrationRepository->ofParticipants(array_map(static fn (CompetitionRoundRegistration $registration): CompetitionParticipant => $registration->participant, $here));
+        $here = [];
 
-        foreach ($here as $registration) {
-            $participant = $registration->participant;
+        // Whoever was put into it by hand has a place and nothing noted of it
+        foreach ([...$this->registrationRepository->ofRound($round), ...$this->participantRoundRepository->findByRound($round)] as $placeOrRegistration) {
+            if ($placeOrRegistration->participant->isDeleted() === false) {
+                $here[$placeOrRegistration->participant->id->toString()] = $placeOrRegistration->participant;
+            }
+        }
+
+        $registrations = $this->registrationRepository->ofParticipants(array_values($here));
+        $this->forgetRound($round);
+
+        foreach ($here as $participant) {
             $theirs = $people[$participant->id->toString()] ?? new PersonsRounds();
-
-            if ($registration->paidAt !== null) {
-                $registration->letGoOfTheRound();
-            } else {
-                $this->registrationRepository->delete($registration);
-            }
-
-            if ($participant->isDeleted()) {
-                continue;
-            }
-
             $isElsewhere = static fn (RoundRegistrant $registrant): bool => $registrant->roundId !== $round->id->toString();
             $isLeftWithNothing = array_any($theirs->rounds, $isElsewhere) === false && $theirs->payments() === [];
 
@@ -561,6 +579,20 @@ readonly final class RoundRegistrations
     }
 
     /**
+     * The round leaves the event: what people paid for it stays theirs, everything else noted of it is gone
+     */
+    public function forgetRound(CompetitionRound $round): void
+    {
+        foreach ($this->registrationRepository->ofRound($round) as $registration) {
+            if ($registration->paidAt !== null) {
+                $registration->letGoOfTheRound();
+            } else {
+                $this->registrationRepository->delete($registration);
+            }
+        }
+    }
+
+    /**
      * Somebody lets go of a name on the organiser's list, whose own rounds stay the organiser's: what the person asked for
      * themselves in rounds still ahead is given back. A place they cannot give back (in a pair or team, with a result) stays
      * with the name, but is nobody's own choice any more and nobody waits under it.
@@ -568,18 +600,19 @@ readonly final class RoundRegistrations
      * @param bool $withPayments they said yes to what they paid for these too - otherwise a paid place stays with the name,
      *     for the organiser to sort out
      * @param list<string> $exceptRoundIds these go on with them (moveOwnChoices())
+     * @param list<string> $placesKept rounds whose place the organiser uses in the same step - like one in a pair
      */
-    public function releaseOwnChoices(CompetitionParticipant $participant, bool $withPayments, array $exceptRoundIds = []): void
+    public function releaseOwnChoices(CompetitionParticipant $participant, bool $withPayments, array $exceptRoundIds = [], array $placesKept = []): void
     {
         $theirs = $this->getRoundRegistrations->ofParticipant($participant->competition->id->toString(), $participant->id->toString());
         $own = array_filter(
-            array_diff_key($this->ownChoices($theirs, $this->getRegistrationRounds->ofCompetition($participant->competition->id->toString())), array_flip($exceptRoundIds)),
+            array_diff_key($this->ownChoices($theirs, $this->getRegistrationRounds->ofCompetition($participant->competition->id->toString())), array_flip([...$exceptRoundIds, ...$placesKept])),
             static fn (RoundRegistrant $registrant): bool => $withPayments || $registrant->isPaid() === false,
         );
         $registrations = $this->registrationsOf($participant);
 
         foreach ($theirs->places() as $roundId => $registrant) {
-            if ($registrant->isFixed && $registrant->isPaid() === false) {
+            if (($registrant->isFixed || in_array($roundId, $placesKept, true)) && $registrant->isPaid() === false) {
                 $registrations->find($roundId)?->leaveToTheOrganiser();
             }
         }
@@ -601,11 +634,13 @@ readonly final class RoundRegistrations
 
     /**
      * These people are about to lose the player they are linked to, by somebody else's hand (the sheet, the venue's host, the
-     * account is deleted): what the player asked for themselves goes, but for what is paid.
+     * account is deleted): what the player asked for themselves goes, but for what is paid - that only where the player said
+     * yes to it (a claim the organiser approves).
      *
      * @param list<CompetitionParticipant> $participants
+     * @param array<string, list<string>> $placesKept participant id => rounds whose place is used in the same step
      */
-    public function releaseOwnChoicesOf(array $participants): void
+    public function releaseOwnChoicesOf(array $participants, bool $withPayments = false, array $placesKept = []): void
     {
         $participants = array_values(array_filter($participants, static fn (CompetitionParticipant $participant): bool => $participant->competition->takesRegistrationsByRound() && $participant->isDeleted() === false));
         $asked = array_filter(
@@ -615,7 +650,7 @@ readonly final class RoundRegistrations
 
         foreach ($participants as $participant) {
             if (isset($asked[$participant->id->toString()])) {
-                $this->releaseOwnChoices($participant, withPayments: false);
+                $this->releaseOwnChoices($participant, $withPayments, placesKept: $placesKept[$participant->id->toString()] ?? []);
             }
         }
     }
@@ -678,7 +713,7 @@ readonly final class RoundRegistrations
     public function endPayments(CompetitionParticipant $participant): void
     {
         if ($participant->competition->registrationManaged === false || ($participant->competition->registrationByRound === false && $participant->registrationStatus !== RegistrationStatus::Paid)) {
-            // Nobody told them of payments of rounds here - these are still theirs when the choice is on again
+            // The card says nothing of payments of rounds here - these are still theirs when the choice is on again
             return;
         }
 

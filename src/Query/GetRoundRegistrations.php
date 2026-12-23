@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Query;
 
 use DateTimeImmutable;
+use Collator;
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Results\PersonsRounds;
@@ -49,7 +50,11 @@ readonly final class GetRoundRegistrations
             }
         }
 
-        usort($registrants, static fn (RoundRegistrant $one, RoundRegistrant $other): int => ($one->waitlistPosition ?? 0) <=> ($other->waitlistPosition ?? 0));
+        $collator = new Collator('en');
+
+        usort($registrants, static fn (RoundRegistrant $one, RoundRegistrant $other): int => ($one->waitlistPosition ?? 0) <=> ($other->waitlistPosition ?? 0)
+            ?: (int) $collator->compare($one->name, $other->name)
+            ?: $one->participantId <=> $other->participantId);
 
         return $registrants;
     }

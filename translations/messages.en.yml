@@ -6655,6 +6655,8 @@ competition_registration:
         releases_waitlist: "Picking a name from the organiser's list takes you off the waitlist."
         releases_paid: "You paid for your own registration. Picking a name from the organiser's list cancels it and releases its spot. MySpeedPuzzling does not process payments - the organiser keeps the record of your payment, so ask them about anything to do with the fee."
         releases_paid_confirm: "Cancel my paid registration and connect me to the name I picked"
+        releases_paid_rounds: "You paid for a round you chose yourself. If you pick another name, neither your rounds nor your payment goes with you. MySpeedPuzzling does not process payments, so ask the organiser about anything to do with the fee."
+        releases_paid_rounds_confirm: "Give up my paid rounds and connect me to the name I picked"
     manage:
         mark_paid: "Mark paid"
     check_in:

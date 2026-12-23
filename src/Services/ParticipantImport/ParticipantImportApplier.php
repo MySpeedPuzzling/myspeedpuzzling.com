@@ -219,7 +219,18 @@ readonly final class ParticipantImportApplier
 
         /** @var array<string, CompetitionParticipant> $participants key => participant */
         $participants = $existing;
-        $this->roundRegistrations->releaseOwnChoicesOf(self::losingTheirPlayer($operations, $existing));
+        // Places these operations put into a pair or give a division: the organiser's from now on
+        $placesInUse = [];
+        foreach ([...$operations->entryTeams, ...$operations->entryDivisions] as $operation) {
+            if (isset($operation['entryId'])) {
+                $entry = $entries[$operation['entryId']];
+                $placesInUse[$entry->participant->id->toString()][] = $entry->round->id->toString();
+            }
+        }
+        $givesUpPaid = array_column(array_filter($operations->participants, static fn (array $operation): bool => $operation['givesUpPaid'] ?? false), 'key', 'key');
+        $losing = self::losingTheirPlayer($operations, $existing);
+        $this->roundRegistrations->releaseOwnChoicesOf(array_values(array_filter($losing, static fn (CompetitionParticipant $participant): bool => isset($givesUpPaid[$participant->id->toString()]) === false)), placesKept: $placesInUse);
+        $this->roundRegistrations->releaseOwnChoicesOf(array_values(array_filter($losing, static fn (CompetitionParticipant $participant): bool => isset($givesUpPaid[$participant->id->toString()]))), withPayments: true, placesKept: $placesInUse);
 
         foreach ($operations->participants as $operation) {
             if (str_starts_with($operation['key'], 'new:')) {
@@ -287,6 +298,10 @@ readonly final class ParticipantImportApplier
             }
 
             if ($operation['softDelete']) {
+                if (isset($givesUpPaid[$operation['key']])) {
+                    $this->roundRegistrations->endPayments($participant);
+                }
+
                 $participant->softDelete($now);
                 // Its pending link requests are nobody's to decide any more (participant-linking.md §11)
                 $this->participantLinks->participantRemoved($participant, $now);

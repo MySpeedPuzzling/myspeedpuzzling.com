@@ -70,7 +70,8 @@
                 <div class="mng-card mng-form-card" id="registration-places">{{ form_row(form.capacity) }}</div>
             </section>
 
-            {% if rounds is not empty %}
+            {# Switched on, it can always be switched off - also with every round deleted #}
+            {% if rounds is not empty or competition.registrationByRound %}
                 {{ include('event_manage/_registration_rounds.html.twig', {form: form, competition: competition, rounds: rounds, round_places: round_places, places_error: places_error, partly_paid: partly_paid, waits: waits, without_round: without_round, counts: counts, refused: refused}, with_context: false) }}
             {% else %}
                 {% do form.registrationByRound.setRendered %}

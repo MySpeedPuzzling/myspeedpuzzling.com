@@ -156,6 +156,10 @@ final class RoundRegistrationSequencesTest extends RoundRegistrationTestCase
             }
 
             self::assertFalse($this->isByRound && $person->isOnTheEventsWaitlist && $person->places !== [], $this->tell($person->name . ' is on the event\'s waitlist and has a place in a round'));
+            self::assertFalse(
+                $this->isByRound && $person->isTheirOwnRow && $person->isOnTheEventsWaitlist === false && $person->isHere === false && $person->places === [] && $person->asked !== [] && $person->payments === 0,
+                $this->tell($person->name . ' is going with nothing but a wait'),
+            );
             self::assertTrue($this->isByRound || $person->asked === [], $this->tell($person->name . ' waits for a round nobody chooses'));
         }
 
@@ -681,10 +685,10 @@ final class RoundRegistrationSequencesTest extends RoundRegistrationTestCase
      */
     private function people(): array
     {
-        /** @var list<array{id: string, player_id: null|string, name: string, source: string, registration_status: null|string, places: string, asked: string, payments: int, chosen: string}> $rows */
+        /** @var list<array{id: string, player_id: null|string, name: string, source: string, registration_status: null|string, places: string, asked: string, payments: int, chosen: string, is_here: bool}> $rows */
         $rows = $this->database->fetchAllAssociative(<<<SQL
 SELECT
-    cp.id, cp.player_id, cp.name, cp.source, cp.registration_status,
+    cp.id, cp.player_id, cp.name, cp.source, cp.registration_status, cp.checked_in_at IS NOT NULL AS is_here,
     (SELECT COALESCE(json_object_agg(cpr.round_id, cpr.team_id ORDER BY cpr.round_id), '{}') FROM competition_participant_round cpr WHERE cpr.participant_id = cp.id) AS places,
     (SELECT COALESCE(json_object_agg(crr.round_id, crr.id ORDER BY crr.round_id), '{}') FROM competition_round_registration crr WHERE crr.participant_id = cp.id AND crr.round_id IS NOT NULL AND crr.waiting_since IS NOT NULL) AS asked,
     (SELECT COUNT(*) FROM competition_round_registration crr WHERE crr.participant_id = cp.id AND crr.paid_at IS NOT NULL) AS payments,
@@ -707,6 +711,7 @@ SQL, ['eventId' => self::EVENT]);
                 payments: $row['payments'],
                 isPaidForTheEvent: $row['registration_status'] === 'paid',
                 chosen: array_keys(self::byRoundId($row['chosen'])),
+                isHere: $row['is_here'],
             );
         }
 

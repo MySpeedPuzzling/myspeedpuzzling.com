@@ -28,6 +28,7 @@ use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\PuzzleSolvingTimeRepository;
 use SpeedPuzzling\Web\Services\CompetitionSlugGenerator;
 use SpeedPuzzling\Web\Services\Restructuring\EventUrlRedirects;
+use SpeedPuzzling\Web\Services\RoundRegistrations;
 use SpeedPuzzling\Web\Value\EventUrlPath;
 use SpeedPuzzling\Web\Value\LiveVideoScope;
 use SpeedPuzzling\Web\Value\RoundNotMovableReason;
@@ -63,6 +64,7 @@ readonly final class MoveRoundToCompetitionHandler
         private CompetitionRoundDivisionRepository $roundDivisionRepository,
         private LiveVideoRoomRepository $liveVideoRoomRepository,
         private CompetitionRoundRegistrationRepository $roundRegistrationRepository,
+        private RoundRegistrations $roundRegistrations,
     ) {
     }
 
@@ -98,7 +100,7 @@ readonly final class MoveRoundToCompetitionHandler
         if (
             $this->participantRoundRepository->findByRound($round) !== []
             || $this->competitionTeamRepository->findByRound($round) !== []
-            // Somebody registered for it and waits (registration.md "Per round")
+            // Somebody waits for it or paid for it (registration.md "Per round")
             || $this->roundRegistrationRepository->isAskedFor($round)
         ) {
             throw new RoundNotMovable(RoundNotMovableReason::HasEntries);
@@ -135,6 +137,9 @@ readonly final class MoveRoundToCompetitionHandler
         if ($times !== [] && $target->isHiddenAsDraft()) {
             throw new RoundNotMovable(RoundNotMovableReason::DraftTargetWithResults);
         }
+
+        // Nobody waits for it or paid for it (refused above) - what is noted of people taken out of it stays with neither event
+        $this->roundRegistrations->forgetRound($round);
 
         $round->moveToCompetition($target, $this->freeSlug($round, $target));
 

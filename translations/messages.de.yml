@@ -6117,6 +6117,8 @@ competition_registration:
     releases_waitlist: "Wenn Sie einen Namen aus der Liste des Veranstalters wählen, werden Sie von der Warteliste genommen."
     releases_paid: "Sie haben Ihre eigene Anmeldung bezahlt. Wenn Sie einen Namen aus der Liste des Veranstalters wählen, wird sie storniert und ihr Platz frei. MySpeedPuzzling wickelt keine Zahlungen ab – der Veranstalter führt den Nachweis Ihrer Zahlung, fragen Sie ihn also bei allem rund um die Gebühr."
     releases_paid_confirm: "Meine bezahlte Anmeldung stornieren und mich mit dem gewählten Namen verknüpfen"
+    releases_paid_rounds: "Sie haben eine Runde bezahlt, die Sie selbst gewählt haben. Wenn Sie einen anderen Namen wählen, gehen weder Ihre Runden noch Ihre Zahlung mit. MySpeedPuzzling wickelt keine Zahlungen ab – fragen Sie bei allem rund um die Gebühr den Veranstalter."
+    releases_paid_rounds_confirm: "Meine bezahlten Runden aufgeben und mich mit dem gewählten Namen verknüpfen"
 event_photos:
     native_title: "Fotos"
     page:

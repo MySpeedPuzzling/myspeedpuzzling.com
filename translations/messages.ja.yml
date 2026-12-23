@@ -6107,6 +6107,8 @@ competition_registration:
     releases_waitlist: "主催者の名簿から名前を選ぶと、キャンセル待ちから外れます。"
     releases_paid: "ご自身の登録は支払い済みです。主催者の名簿から名前を選ぶと、その登録はキャンセルされ、枠は開放されます。MySpeedPuzzlingでは支払いを処理しません。お支払いの記録は主催者が保管していますので、参加費に関することは主催者にお尋ねください。"
     releases_paid_confirm: "支払い済みの登録をキャンセルして、選んだ名前に紐付ける"
+    releases_paid_rounds: "ご自身で選んだラウンドは支払い済みです。別の名前を選ぶと、選んだラウンドもお支払いも引き継がれません。MySpeedPuzzlingでは支払いを処理しませんので、参加費に関することは主催者にお尋ねください。"
+    releases_paid_rounds_confirm: "支払い済みのラウンドを手放して、選んだ名前に紐付ける"
 event_photos:
     native_title: "写真"
     page:

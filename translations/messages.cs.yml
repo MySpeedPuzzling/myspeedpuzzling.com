@@ -6183,6 +6183,8 @@ competition_registration:
     releases_waitlist: "Výběrem jména ze seznamu organizátora odejdete z čekací listiny."
     releases_paid: "Svou vlastní registraci jste zaplatili. Výběrem jména ze seznamu organizátora se zruší a její místo se uvolní. MySpeedPuzzling nezpracovává platby - záznam o vaší platbě vede organizátor, ptejte se ho proto na vše kolem poplatku."
     releases_paid_confirm: "Zrušit mou zaplacenou registraci a propojit mě s vybraným jménem"
+    releases_paid_rounds: "Zaplatili jste kolo, které jste si sami vybrali. Pokud si vyberete jiné jméno, vaše kola ani platba s vámi nepřejdou. MySpeedPuzzling nezpracovává platby, ptejte se proto na vše kolem poplatku organizátora."
+    releases_paid_rounds_confirm: "Vzdát se zaplacených kol a propojit mě s vybraným jménem"
 event_photos:
     native_title: "Fotky"
     page:

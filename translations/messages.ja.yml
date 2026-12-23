@@ -24258,6 +24258,11 @@ settings:
     save_failed: "保存できませんでした。元の状態に戻しました。もう一度お試しください。"
     saved_flash: "保存しました。"
     moved_flash: "この設定はこちらに移動しました。変更は保存されていませんので、もう一度設定してください。"
+    waiting:
+        results: "確認が必要な記録"
+        mail_bounces: "メールが届いていません"
+        mail_stopped: "メールの送信を停止しています"
+        mail_unconfirmed: "メールアドレスを確認してください"
     hub:
         public_messages_on: "公開プロフィール、メッセージはオン"
         public_messages_off: "公開プロフィール、メッセージはオフ"

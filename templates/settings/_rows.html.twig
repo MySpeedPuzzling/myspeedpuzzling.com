@@ -42,7 +42,7 @@
     <noscript><div class="ns-row"><button type="submit" class="btn btn-primary btn-sm">{{ 'forms.save'|trans }}</button></div></noscript>
 {% endmacro %}
 
-{# A row that opens a page. options: help, value, icon, tone ('rare' | 'danger'), testid, row_id, value_ok (a ✓ before the value) #}
+{# A row that opens a page. options: help, value, icon, tone ('rare' | 'danger' | 'waiting'), testid, row_id, value_ok (a ✓ before the value) #}
 {% macro open(href, label, options = {}) %}
     {%- set o = options -%}
     <a class="ns-row ns-row-open{{ o.tone|default(null) ? ' ns-row-' ~ o.tone }}" href="{{ href }}"{% if o.row_id|default(null) %} id="{{ o.row_id }}"{% endif %}{% if o.testid|default(null) %} data-testid="{{ o.testid }}"{% endif %}>

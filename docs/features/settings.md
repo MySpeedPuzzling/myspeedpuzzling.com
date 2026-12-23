@@ -7,7 +7,7 @@ developer tokens and the deletion of the account - about nine phone screens with
 
 | Page | Route | What it holds | How it saves |
 |---|---|---|---|
-| Settings | `settings` | the list: you (→ Edit profile), Privacy, Features, Notifications, Sign-in and security, My fields, For developers, Help and legal, Delete account | - |
+| Settings | `settings` | the list: you (→ Edit profile), only while true "Results to check" with their number (→ the review page) and "Our e-mails don't reach you" (→ change the e-mail) or "Confirm your e-mail" (→ Sign-in and security, where the link is sent again), Privacy, Features, Notifications, Sign-in and security, My fields, For developers, Help and legal, Delete account | - |
 | Edit profile | `edit_profile` | photo, profile link, what everyone sees, "Just for you" (time zone, year of birth) | one Save |
 | Privacy | `settings_privacy` | private profile and who still sees you, messages, blocked players, photos of results, your questions and tips | at once |
 | Features | `settings_features` | streak, rating and skill, XP, achievements, karma, predictions · applause, comments | at once |

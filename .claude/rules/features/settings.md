@@ -38,5 +38,7 @@ form only. A new setting goes to the page of its topic, never back to Edit profi
   on it, or the page thinks the player changed it. The browser's Back is held by listening to `popstate` before Turbo.
 - **The photo saves alone** ("Position your photo", `profile_photo_controller.js` + `assets/photo_position.js` →
   `ChangePlayerAvatarController`): the file field's `input` / `change` never reach the form around it.
+- **What waits for the player** (results to check, an address that bounces, else one not confirmed) is a line on top of the list, only while true: a page
+  shows one notice at a time, so the list is where none gets lost. A new waiting notice gets its line here.
 - A settings route that shows a modal-free page goes into `ResolveAnnouncementModal::QUIET_ROUTES`.
 - Tests: `tests/Controller/Settings/`, `SettingsPagesScriptTest`, `SettingsAutosaveScriptTest`.

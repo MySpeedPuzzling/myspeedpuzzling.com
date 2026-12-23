@@ -24558,6 +24558,11 @@ settings:
     save_failed: "Couldn't save, it's back as it was. Please try again."
     saved_flash: "Saved."
     moved_flash: "This setting has a new place: here. Nothing was changed, please set it once more."
+    waiting:
+        results: "Results to check"
+        mail_bounces: "Our e-mails don't reach you"
+        mail_stopped: "We don't send you e-mails any more"
+        mail_unconfirmed: "Confirm your e-mail"
     hub:
         public_messages_on: "Public profile, messages on"
         public_messages_off: "Public profile, messages off"

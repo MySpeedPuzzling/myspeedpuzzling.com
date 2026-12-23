@@ -24294,6 +24294,11 @@ settings:
     save_failed: "Nepodařilo se uložit, vše je zpět, jak bylo. Zkus to prosím znovu."
     saved_flash: "Uloženo."
     moved_flash: "Tohle nastavení má nové místo: tady. Nic se nezměnilo, nastav to prosím ještě jednou."
+    waiting:
+        results: "Výsledky ke kontrole"
+        mail_bounces: "Naše e-maily ti nechodí"
+        mail_stopped: "E-maily už ti neposíláme"
+        mail_unconfirmed: "Potvrď svůj e-mail"
     hub:
         public_messages_on: "Veřejný profil, zprávy zapnuté"
         public_messages_off: "Veřejný profil, zprávy vypnuté"

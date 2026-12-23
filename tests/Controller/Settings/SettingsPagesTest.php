@@ -5,7 +5,13 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Controller\Settings;
 
 use Doctrine\DBAL\Connection;
+use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Entity\EmailSuppression;
+use SpeedPuzzling\Web\Entity\Player;
+use SpeedPuzzling\Web\Entity\UserAccount;
+use SpeedPuzzling\Web\Query\GetPlayerReviewCounts;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\NativeAppPurchaseCanaryTest;
 use SpeedPuzzling\Web\Tests\TestClock;
@@ -100,6 +106,8 @@ final class SettingsPagesTest extends WebTestCase
         $links = $crawler->filter('[data-testid="settings"] a')->each(static fn (Crawler $link): string => (string) $link->attr('href'));
         self::assertSame([
             '/en/edit-profile',
+            // Results to check, the fixtures leave this player some
+            '/en/review-results',
             '/en/settings/privacy',
             '/en/settings/features',
             '/en/notification-settings',
@@ -112,6 +120,58 @@ final class SettingsPagesTest extends WebTestCase
         // The account menu has one door
         self::assertGreaterThan(0, $crawler->filter('header a[href="/en/settings"]')->count());
         self::assertCount(0, $crawler->filter('header a[href="/en/edit-profile"]'));
+    }
+
+    public function testWhatWaitsForThePlayerStandsOnTopOnlyWhileItIsTrue(): void
+    {
+        $browser = self::createClient();
+        $entityManager = $browser->getContainer()->get(EntityManagerInterface::class);
+        $newcomer = new Player(Uuid::uuid7(), 'nothingwaits', 'msp|' . Uuid::uuid7()->toString(), 'Nora Newcomer', TestClock::now());
+        $entityManager->persist($newcomer);
+        $entityManager->persist(new EmailSuppression(Uuid::uuid7(), PlayerFixture::PLAYER_REGULAR_EMAIL, TestClock::now(), 'NoEmail', null, 'unread_digest'));
+        $entityManager->flush();
+
+        TestingLogin::asPlayer($browser, $newcomer->id->toString());
+        $entityManager->getRepository(UserAccount::class)->findOneBy(['userId' => $newcomer->userId])?->markEmailVerified(TestClock::now());
+        $entityManager->flush();
+        self::assertCount(0, $browser->request('GET', '/en/settings')->filter('[data-testid="settings-waiting"]'));
+        self::assertResponseIsSuccessful();
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $waiting = $browser->request('GET', '/en/settings')->filter('[data-testid="settings-waiting"]');
+        self::assertResponseIsSuccessful();
+
+        // The fixtures leave the player several first tries of one puzzle
+        $count = $browser->getContainer()->get(GetPlayerReviewCounts::class)->forPlayer(PlayerFixture::PLAYER_REGULAR)->waiting();
+        self::assertGreaterThan(0, $count);
+        self::assertSame((string) $count, $waiting->filter('[data-testid="settings-results-to-check"] .ns-row-value')->text());
+        self::assertStringContainsString("Our e-mails don't reach you", $waiting->filter('[data-testid="settings-mail-problem"]')->text());
+        self::assertSame(['/en/review-results', '/en/edit-profile/change-email'], $waiting->filter('a')->extract(['href']));
+    }
+
+    public function testAnAddressNotConfirmedIsALineUnlessItBounces(): void
+    {
+        $browser = self::createClient();
+        $connection = $browser->getContainer()->get(Connection::class);
+        $connection->executeStatement('UPDATE user_account SET email_verified_at = NULL WHERE email = :email', ['email' => PlayerFixture::PLAYER_REGULAR_EMAIL]);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+
+        $line = $browser->request('GET', '/en/settings')->filter('[data-testid="settings-mail-unconfirmed"]');
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('Confirm your e-mail', $line->text());
+        self::assertStringContainsString(PlayerFixture::PLAYER_REGULAR_EMAIL, $line->text());
+
+        // Where it leads, the link is sent again
+        $crawler = $browser->request('GET', (string) $line->attr('href'));
+        self::assertCount(1, $crawler->filter('form[action="/resend-email-verification"][data-testid="settings-email-unconfirmed"]'));
+
+        $entityManager = $browser->getContainer()->get(EntityManagerInterface::class);
+        $entityManager->persist(new EmailSuppression(Uuid::uuid7(), PlayerFixture::PLAYER_REGULAR_EMAIL, TestClock::now(), 'NoEmail', null, 'unread_digest'));
+        $entityManager->flush();
+
+        $waiting = $browser->request('GET', '/en/settings')->filter('[data-testid="settings-waiting"]');
+        self::assertCount(1, $waiting->filter('[data-testid="settings-mail-problem"]'));
+        self::assertCount(0, $waiting->filter('[data-testid="settings-mail-unconfirmed"]'));
     }
 
     public function testTheOldAddressesStillLeadToTheSetting(): void

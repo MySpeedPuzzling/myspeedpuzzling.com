@@ -24294,6 +24294,11 @@ settings:
     save_failed: "Speichern hat nicht geklappt, alles ist wieder wie vorher. Bitte versuche es noch einmal."
     saved_flash: "Gespeichert."
     moved_flash: "Diese Einstellung hat einen neuen Platz: hier. Es wurde nichts geändert, bitte stelle sie noch einmal ein."
+    waiting:
+        results: "Ergebnisse zum Prüfen"
+        mail_bounces: "Unsere E-Mails kommen nicht bei dir an"
+        mail_stopped: "Wir senden dir keine E-Mails mehr"
+        mail_unconfirmed: "Bestätige deine E-Mail-Adresse"
     hub:
         public_messages_on: "Öffentliches Profil, Nachrichten an"
         public_messages_off: "Öffentliches Profil, Nachrichten aus"

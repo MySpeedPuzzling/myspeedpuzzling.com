@@ -246,6 +246,12 @@
     }
 }
 
+// Something waits for the player: the colours of a notice that waits
+.ns-row-waiting .ns-row-icon {
+    background: $warning-tint;
+    color: $warning-ink;
+}
+
 // A form with one button is a row of its own
 form.ns-row-action {
     margin: 0;
@@ -824,6 +830,11 @@ html.native-keyboard-up .set-save.is-stuck {
 
     .ns-row-danger .ns-row-icon {
         background: $danger;
+        color: $white;
+    }
+
+    .ns-row-waiting .ns-row-icon {
+        background: $warning-ink;
         color: $white;
     }
 

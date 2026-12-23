@@ -13944,7 +13944,7 @@ msp_rating:
       best_time: "ベストタイム"
       faster_than: "%percent%%より速い"
       difficulty: "難易度で%percent%%"
-      more: "ほか%count%件"
+      more: "ほか%count%件の結果"
 
 rank_share:
     fastest: "最速"

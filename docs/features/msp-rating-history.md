@@ -76,7 +76,7 @@ The rating card and the profile's rating block end with **What counts**, folded 
 results" on the profile, "**20 puzzles** count in this rating" on the card (a puzzle can count twice, with its first try and
 its best time; the card counts each puzzle once, `RatingWhatCounts::$puzzlesCounting`). Opened, it lists the 10 strongest entries the rating averages (`player_rating_entry.in_top`, as the last
 batch scored them, by points). Each row shows the puzzle, the portfolio (first try or best time), the time, "faster than
-N %" (the entry's percentile among everybody's times of that kind, floored, never 100 %) and the date. "and N more"
+N %" (the entry's percentile among everybody's times of that kind, floored, never 100 %) and the date. "and N more results"
 counts the rest. `GetRatingWhatCounts` reads it in one statement; only `MspRatingCardController` uses it.
 
 - **For everybody**, but only where the card exists: the controller has already turned away private, opted-out,

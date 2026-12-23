@@ -13948,7 +13948,7 @@ msp_rating:
       best_time: "Meilleur temps"
       faster_than: "plus rapide que %percent% %"
       difficulty: "%percent% % pour la difficulté"
-      more: "et 1 autre|et %count% autres"
+      more: "et 1 autre résultat|et %count% autres résultats"
 
 rank_share:
     fastest: "le plus rapide"

@@ -93,7 +93,7 @@ an icon that has one.
 | `pair` | pair |
 | `team` | team, community |
 | `photo` | photo |
-| `event` | event, competition, league |
+| `event` | event, competition, league (never the cup; a plain calendar, `cal`, is a date) |
 | `compare` | compare |
 | `thumb` | helpful, karma |
 | `hidden` | hidden, private, secret |

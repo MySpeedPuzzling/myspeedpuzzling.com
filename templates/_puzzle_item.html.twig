@@ -65,7 +65,7 @@
                cannot give a draft away. One line at 360 px in every locale, cut rather than wrapped. #}
             {% if puzzle_tags is not empty %}
                 <small class="puzzle-row-used-at text-truncate" title="{{ puzzle_tags|map(tag => tag.name)|join(', ') }}" data-puzzle-used-at-count="{{ puzzle_tags|length }}">
-                    <i class="ci-diamond" aria-hidden="true"></i> {{ 'puzzle_used_at_competitions'|trans({'%count%': puzzle_tags|length}) }}
+                    {{ own_icon('event', 'line', 'bi') }} {{ 'puzzle_used_at_competitions'|trans({'%count%': puzzle_tags|length}) }}
                 </small>
             {% endif %}
 

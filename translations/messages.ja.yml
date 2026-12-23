@@ -26313,6 +26313,7 @@ members_only:
 
 # The puzzle page's four round switches (docs/features/puzzle-page.md)
 puzzle_toggles:
+    kinds_label: "ソロ・ペア・チーム"
     undo: "元に戻す"
     solved: "完成"
     solved_times: "完成 %count%回"

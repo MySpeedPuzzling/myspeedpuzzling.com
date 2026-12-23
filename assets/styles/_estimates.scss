@@ -5,6 +5,9 @@
 // never does. Estimated vs measured is never colour alone: dashed outline + "?" + "estimated" in the accessible name.
 //
 
+// Shared card shadow - a local copy until the design tokens are on main
+$shadow-card: 0 0 0 1px rgba($gray-900, .05), 0 1px 2px rgba($gray-900, .1), 0 5px 14px rgba($gray-900, .1) !default;
+
 $est-ink: #2b3445;
 $est-muted: #6b7488;
 $est-ref: #4e54c8;
@@ -131,23 +134,22 @@ $est-mint-text: #116b48;
 // --- Puzzle page card ---------------------------------------------------------------------------------------------------
 
 .est-card {
-    margin: .75rem 0 .25rem;
-    padding: .75rem .875rem;
-    border: 1px solid $est-grid;
-    border-radius: .5rem;
+    margin: .625rem 0 .75rem;
+    padding: .75rem;
+    border-radius: 14px;
     background: #fff;
-    // White on white gets the soft card shadow (the Insights cards' own)
-    box-shadow: 0 .3rem 1.2rem -.4rem rgba(43, 52, 69, .14);
+    box-shadow: $shadow-card;
     color: $est-ink;
 
+    // Never colour alone: an estimated or rough time has a dashed outline
     &--estimated {
-        border-style: dashed;
+        outline: 1px dashed #a9b3c4;
+        outline-offset: -1px;
     }
 
     // Without a membership the lock is the card (members_only/_glass.html.twig)
     &--locked {
         padding: 0;
-        border: 0;
         background: none;
         box-shadow: none;
     }
@@ -168,8 +170,8 @@ $est-mint-text: #116b48;
 
     &__title {
         color: $est-ink;
-        font-size: .875rem;
-        font-weight: 600;
+        font-size: .9375rem;
+        font-weight: 500;
     }
 
     // The player's own best on the puzzle and one encouraging sentence
@@ -186,7 +188,7 @@ $est-mint-text: #116b48;
         font-size: .8125rem;
         line-height: 1.4;
 
-        > .bi {
+        > .own-icon {
             flex: 0 0 auto;
             color: $est-mint-text;
             font-size: 1.25rem;
@@ -216,22 +218,9 @@ $est-mint-text: #116b48;
         font-size: .8125rem;
     }
 
-    &__meta {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 6px;
-        margin-top: .375rem;
-    }
-
     &__context {
         color: $est-muted;
         font-size: .8125rem;
-    }
-
-    .est-chip {
-        height: 20px;
-        font-size: .75rem;
     }
 }
 
@@ -316,31 +305,10 @@ $est-mint-text: #116b48;
         opacity: .55;
         transition: opacity .2s ease .15s;
     }
-}
 
-// Solo · Pair · Team: the copuzzler switch's look, compact inside the card (still a 44 px touch target)
-.est-tabs {
-    margin-bottom: .625rem;
-
-    // Icon over label like the add form's switch: "Team" with three heads fits a 300 px card in every locale
-    .est-tabs__option {
-        min-height: 48px;
-        padding: .25rem;
-        text-decoration: none;
-
-        &[aria-current="true"] {
-            background: rgba($primary, .08);
-            color: $primary;
-            font-weight: 600;
-        }
-    }
-
-    .copuzzler-switch__icons {
-        font-size: .875rem;
-    }
-
-    .copuzzler-switch__label {
-        font-size: .8125rem;
+    // Asked for again behind the player's back (puzzle_kind_switch_controller.js)
+    &--quiet[aria-busy="true"] .est-card {
+        opacity: 1;
     }
 }
 
@@ -348,14 +316,13 @@ $est-mint-text: #116b48;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: .25rem .625rem;
-    margin-bottom: .375rem;
+    justify-content: space-between;
+    gap: 0 .625rem;
+    margin-bottom: .25rem;
 
     &__state {
         color: $est-muted;
-        font-size: .6875rem;
-        letter-spacing: .05em;
-        text-transform: uppercase;
+        font-size: .75rem;
     }
 }
 
@@ -365,24 +332,21 @@ $est-mint-text: #116b48;
     align-items: center;
     gap: .375rem;
     max-width: 100%;
-    min-height: 32px;
-    padding: .125rem .625rem .125rem .25rem;
-    border: 1px solid $est-grid;
+    min-height: 40px;
+    margin-inline-start: -.25rem;
+    padding: .125rem .5rem .125rem .25rem;
+    border: 0;
     border-radius: 999px;
-    background: #fff;
+    background: none;
     color: $est-ink;
-    font-size: .875rem;
+    font-size: .9375rem;
     font-weight: 500;
     text-decoration: none;
 
     &:hover,
-    &:focus-visible {
-        border-color: rgba($primary, .5);
-        color: $est-ink;
-    }
-
     &:active {
         background: rgba($primary, .06);
+        color: $est-ink;
     }
 
     &__label {
@@ -445,9 +409,7 @@ $est-mint-text: #116b48;
 }
 
 .lu-alone {
-    margin-top: .5rem;
-    padding-top: .5rem;
-    border-top: 1px solid $est-grid;
+    margin-top: .375rem;
     color: $est-muted;
     font-size: .8125rem;
     font-variant-numeric: tabular-nums;

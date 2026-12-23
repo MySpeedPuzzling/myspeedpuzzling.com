@@ -1,7 +1,7 @@
 {#
     The Pair / Team tab of the puzzle page's estimate card (docs/features/pair-team-predictions/README.md): the line-up as
-    a chip "with Anna ▾" that opens the chooser, then its estimate the way the Solo tab shows one - the range on its zones,
-    what it rests on - and "Alone 53–58 min" to compare. A rough estimate (D5: a new line-up, guests,
+    a chip "with Anna ▾" that opens the chooser with what the estimate rests on beside it, then the estimate the way the Solo
+    tab shows one - the range on its zones - and "You solo: 53–58 min" to compare. A rough estimate (D5: a new line-up, guests,
     teams until their slice proves itself) gets the dashed outline (the card's class and the box), "Our rough guess", "(estimated)"
     for screen readers and the sentence saying so - never colour alone.
 
@@ -60,7 +60,7 @@
     </div>
     {%- if estimate is null -%}
         <p class="est-card__note mb-0 mt-2" data-testid="estimate-card-line-up-none">
-            <i class="bi bi-hourglass-split me-1" aria-hidden="true"></i>{{ 'insights.line_up.none'|trans }}
+            {{ own_icon('time', 'line', 'me-1') }}{{ 'insights.line_up.none'|trans }}
         </p>
     {%- else -%}
         <div class="est-card__title" data-testid="estimate-card-line-up-title">
@@ -74,24 +74,15 @@
         {%- else -%}
             {{- include('insights/estimate/_zones.html.twig', {window: estimate.window, range80: estimate.range80}, with_context = false) -}}
         {%- endif -%}
-        <div class="est-card__lines">
-            {%- if estimate.rough -%}
-                {#- Why it is rough: a guest by name (no solo times - the model learns them from the results together), the
-                    puzzle or too few results together - one reason, never "or" (LineUp::roughNote()) -#}
-                {%- set rough_note = line_up.roughNote(estimate) -%}
+        {%- if estimate.rough -%}
+            {#- Why it is rough: a guest by name (no solo times - the model learns them from the results together), the
+                puzzle or too few results together - one reason, never "or" (LineUp::roughNote()). What a measured one
+                rests on is said once, beside the names -#}
+            {%- set rough_note = line_up.roughNote(estimate) -%}
+            <div class="est-card__lines">
                 <div class="est-card__note lu-rough" data-testid="estimate-card-line-up-rough" data-rough-reason="{{ rough_note.reason }}">{{ rough_note.key|trans(rough_note.params) }}</div>
-            {%- else -%}
-                <div class="est-card__note">
-                    {%- if estimate.basis.value == 'together' and line_up.resultsTogether > 0 -%}
-                        {{ 'insights.line_up.basis.together'|trans({'%count%': line_up.resultsTogether}) }}
-                    {%- elseif estimate.basis.value == 'together' -%}
-                        {{ 'insights.line_up.basis.members'|trans }}
-                    {%- else -%}
-                        {{ ('insights.line_up.basis.' ~ estimate.basis.value)|trans }}
-                    {%- endif -%}
-                </div>
-            {%- endif -%}
-        </div>
+            </div>
+        {%- endif -%}
     {%- endif -%}
     {%- if solo_estimate is not null -%}
         <div class="lu-alone" data-testid="estimate-card-alone">{{ 'insights.line_up.alone'|trans({'%time%': solo_estimate|estimate_range}) }}</div>

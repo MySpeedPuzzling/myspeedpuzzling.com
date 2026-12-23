@@ -26349,6 +26349,7 @@ members_only:
 
 # The puzzle page's four round switches (docs/features/puzzle-page.md)
 puzzle_toggles:
+    kinds_label: "Solo, Paar oder Team"
     undo: "Rückgängig"
     solved: "Gelöst"
     solved_times: "%count%× gelöst"

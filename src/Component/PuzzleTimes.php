@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Query\GetHiddenResults;
 use SpeedPuzzling\Web\Query\GetMyRelaxSolves;
 use SpeedPuzzling\Web\Query\GetPuzzleSolvers;
 use SpeedPuzzling\Web\Query\GetResultPhotoCounts;
+use SpeedPuzzling\Web\Results\EstimateCard;
 use SpeedPuzzling\Web\Results\HiddenResultRow;
 use SpeedPuzzling\Web\Results\MyRelaxSolve;
 use SpeedPuzzling\Web\Results\PlayersPerCountry;
@@ -24,6 +25,7 @@ use SpeedPuzzling\Web\Value\HiddenResultKind;
 use SpeedPuzzling\Web\Value\PuzzlingType;
 use SpeedPuzzling\Web\Value\CountryCode;
 use SpeedPuzzling\Web\Value\LeaderboardChartView;
+use SpeedPuzzling\Web\Value\LineUpKind;
 use SpeedPuzzling\Web\Value\LeaderboardPosition;
 use SpeedPuzzling\Web\Value\LeaderboardWindow;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -63,6 +65,21 @@ final class PuzzleTimes
 
     #[LiveProp]
     public string $category = 'solo';
+
+    /**
+     * The prediction card the page built (EstimateCardBuilder), printed under the switch by the first render only: its box is
+     * `data-live-ignore`, so no later render touches it - nor builds it again. The switch changes it by itself, as a form
+     * into the card's frame (puzzle_kind_switch_controller.js, docs/features/insights/estimates.md "One switch")
+     */
+    public null|EstimateCard $estimateCard = null;
+
+    // The page has a card: its box is there in every render
+    #[LiveProp]
+    public bool $hasEstimateCard = false;
+
+    // The card has something to say about every kind, so a tab without results can be opened too
+    #[LiveProp]
+    public bool $cardHasKinds = false;
 
     /**
      * The top rows shown. Not writable, like $belowOwnRow: changed only by the actions below, and back to the start
@@ -290,6 +307,47 @@ final class PuzzleTimes
         readonly private GetResultPhotoCounts $getResultPhotoCounts,
         readonly private GetHiddenResults $getHiddenResults,
     ) {
+    }
+
+    /** The times start on the card's tab: the kind chosen last, the viewer's habit, a link that asks for a kind */
+    #[PostMount(priority: 20)]
+    public function startWithTheCard(): void
+    {
+        if ($this->estimateCard === null) {
+            return;
+        }
+
+        $this->hasEstimateCard = true;
+        $this->cardHasKinds = $this->estimateCard->showsTabs();
+        $this->category = $this->estimateCard->tab->timesCategory();
+    }
+
+    /**
+     * The three tabs of the switch: results of each, and whether there is anything to open
+     *
+     * @return list<array{kind: LineUpKind, category: string, count: int, heads: int, isOpen: bool}>
+     */
+    public function kinds(): array
+    {
+        $kinds = [];
+
+        foreach (
+            [
+                [LineUpKind::Solo, $this->soloTimesCount + $this->soloUnfinishedCount, $this->soloRelaxRowsCount, 1],
+                [LineUpKind::Pair, $this->duoTimesCount + $this->duoUnfinishedCount, $this->duoRelaxRowsCount, 2],
+                [LineUpKind::Team, $this->groupTimesCount + $this->groupUnfinishedCount, $this->groupRelaxRowsCount, 4],
+            ] as [$kind, $count, $relaxCount, $heads]
+        ) {
+            $kinds[] = [
+                'kind' => $kind,
+                'category' => $kind->timesCategory(),
+                'count' => $count,
+                'heads' => $heads,
+                'isOpen' => $this->cardHasKinds || $count + $relaxCount > 0,
+            ];
+        }
+
+        return $kinds;
     }
 
     #[PostMount(priority: 10)]

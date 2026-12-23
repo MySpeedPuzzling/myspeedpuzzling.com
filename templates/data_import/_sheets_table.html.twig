@@ -21,7 +21,7 @@
                             <td class="ps-3 text-break">
                                 {% if sheet.title != '' %}{{ sheet.title }}{% else %}<span class="text-muted">{{ 'data_import.sheets.untitled'|trans }}</span>{% endif %}
                                 {% if sheet.hidden %}
-                                    <span class="badge bg-faded-warning text-warning ms-1" data-testid="import-sheet-hidden">{{ own_icon('hidden', 'line', 'bi me-1') }}{{ 'data_import.sheets.hidden'|trans }}</span>
+                                    {{ include('_label.html.twig', {kind: 'private', label: 'data_import.sheets.hidden'|trans, class: 'ms-1', attributes: {'data-testid': 'import-sheet-hidden'}}, with_context = false) }}
                                 {% endif %}
                                 {# What the import takes the sheet for and how its rows fared (docs/features/data-import/columns.md) - read only #}
                                 <div class="fs-sm text-muted" data-testid="import-sheet-state">

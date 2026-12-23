@@ -4172,7 +4172,6 @@ competition_referees:
   "remove_reservation":
     "button": "Supprimer la réservation"
   "reservation_removed.success": "Le puzzle n'est plus réservé et est à nouveau disponible."
-  "reserved": "RÉSERVÉ"
   "reserved.success": "L'offre a été marquée comme réservée."
   "listing_unavailable": "Cette offre n'est plus disponible — elle a peut-être déjà été vendue, échangée ou retirée."
   "settings_alert":

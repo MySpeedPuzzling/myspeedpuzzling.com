@@ -833,22 +833,6 @@
     column-gap: 0.25rem;
 }
 
-.previously-owned-how {
-    font-weight: 500;
-    background: $gray-100;
-    color: $gray-700;
-
-    &.previously-owned-how-sold {
-        background: rgba($success, 0.12);
-        color: darken($success, 10%);
-    }
-
-    &.previously-owned-how-swapped {
-        background: rgba($primary, 0.12);
-        color: darken($primary, 10%);
-    }
-}
-
 .previously-owned-sheet {
     .previously-owned-details {
         display: grid;

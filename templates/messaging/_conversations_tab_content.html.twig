@@ -8,7 +8,7 @@
             <a class="nav-link {{ active_tab == 'requests' ? 'active' : '' }}" href="{{ path('conversations_list', {tab: 'requests'}) }}">
                 {{ 'messaging.requests'|trans }}
                 {% if pending_count > 0 %}
-                    <span class="badge bg-danger ms-1">{{ pending_count }}</span>
+                    {{ include('_label.html.twig', {kind: 'unread', label: pending_count, class: 'ms-1'}, with_context = false) }}
                 {% endif %}
             </a>
         </li>
@@ -16,7 +16,7 @@
             <a class="nav-link {{ active_tab == 'ignored' ? 'active' : '' }}" href="{{ path('conversations_list', {tab: 'ignored'}) }}">
                 {{ 'messaging.ignored'|trans }}
                 {% if ignored_count > 0 %}
-                    <span class="badge bg-secondary ms-1">{{ ignored_count }}</span>
+                    {{ include('_label.html.twig', {kind: 'count', label: ignored_count, class: 'ms-1'}, with_context = false) }}
                 {% endif %}
             </a>
         </li>

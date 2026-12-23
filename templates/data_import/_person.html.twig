@@ -11,7 +11,7 @@
      data-name="{{ person.name }}" data-choice="{{ person.choice.value }}" data-how="{{ person.decidedHow.value }}" data-rows="{{ person.rowsCount }}" data-player="{{ person.playerId }}">
     <div class="d-flex justify-content-between align-items-start gap-2">
         <h2 class="h5 mb-1 text-break">{% if person.writtenAsPlayer and person.name matches '/^[a-zA-Z0-9]{3,8}$/' %}#{% endif %}{{ person.name }}</h2>
-        <span class="badge bg-light text-dark border text-nowrap">{{ 'data_import.people.rows'|trans({'%count%': person.rowsCount}) }}</span>
+        {{ include('_label.html.twig', {label: 'data_import.people.rows'|trans({'%count%': person.rowsCount}), class: 'flex-shrink-0'}, with_context = false) }}
     </div>
 
     <p class="fs-sm mb-2" data-testid="import-person-state">
@@ -85,7 +85,7 @@
                     <input class="form-check-input mt-0 flex-shrink-0" type="radio" name="answer" value="{{ suggestion.playerId }}" {{ not is_refused and person.isPlayer and person.playerId == suggestion.playerId ? 'checked' }}>
                     <span class="text-break">
                         {{ 'data_import.people.answer.player'|trans({'%player%': suggestion_label, '%code%': suggestion.code|upper}) }}
-                        {% if not suggestion.exact %}<span class="badge bg-light text-dark border ms-1">{{ 'data_import.people.maybe'|trans }}</span>{% endif %}
+                        {% if not suggestion.exact %}{{ include('_label.html.twig', {label: 'data_import.people.maybe'|trans, class: 'ms-1'}, with_context = false) }}{% endif %}
                         {% if suggestion.solvedTogether %}<span class="fs-xs text-muted d-block">{{ 'data_import.people.solved_together'|trans }}</span>{% endif %}
                     </span>
                 </label>

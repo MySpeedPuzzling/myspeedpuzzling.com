@@ -104,7 +104,7 @@
                             {% elseif column == 'solved' %}
                                 <td data-column="solved" class="text-nowrap">{{ _self.solved(row) }}</td>
                             {% elseif column == 'lent' %}
-                                <td data-column="lent">{% if row.lentOut %}<span class="badge bg-info text-dark fw-normal">{{ 'my_data.cell.lent'|trans }}</span>{% endif %}</td>
+                                <td data-column="lent">{% if row.lentOut %}{{ include('_label.html.twig', {kind: 'lent', label: 'my_data.cell.lent'|trans}, with_context = false) }}{% endif %}</td>
                             {% endif %}
                         {% endif %}
                     {% endfor %}

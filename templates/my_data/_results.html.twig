@@ -115,7 +115,7 @@
                             {% elseif column == 'photo' %}
                                 <td data-column="photo" class="text-center">{% if row.hasPhoto %}{{ own_icon('photo', 'line', 'bi') }}<span class="visually-hidden">{{ 'my_data.cell.ticked'|trans }}</span>{% endif %}</td>
                             {% elseif column == 'source' %}
-                                <td data-column="source">{% if row.source is not null %}<span class="badge bg-secondary text-dark fw-normal">{{ ('my_data.source.' ~ row.source.value)|trans }}</span>{% endif %}</td>
+                                <td data-column="source">{% if row.source is not null %}{{ include('_label.html.twig', {label: ('my_data.source.' ~ row.source.value)|trans}, with_context = false) }}{% endif %}</td>
                             {% elseif column == 'ppm' %}
                                 <td data-column="ppm" class="text-end text-nowrap">{% if row.ppm is not null %}{{ row.ppm|format_number({fraction_digit: 2}) }}{% endif %}</td>
                             {% endif %}

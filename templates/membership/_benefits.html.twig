@@ -78,7 +78,7 @@
                             <span class="membership-benefit-body">
                                 <span class="membership-benefit-title">
                                     {{ ('membership.benefits.items.' ~ item.key ~ '.title')|trans }}
-                                    {% if item.new ?? false %}<span class="badge bg-faded-primary text-primary ms-1">{{ 'membership.benefits.new'|trans }}</span>{% endif %}
+                                    {% if item.new ?? false %}{{ include('_label.html.twig', {kind: 'new', label: 'membership.benefits.new'|trans, class: 'ms-1'}, with_context = false) }}{% endif %}
                                 </span>
                                 <span class="membership-benefit-text">{{ ('membership.benefits.items.' ~ item.key ~ '.text')|trans }}</span>
                             </span>

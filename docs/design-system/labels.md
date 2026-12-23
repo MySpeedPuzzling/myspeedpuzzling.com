@@ -28,13 +28,24 @@ The icon and, where the meaning has only one name, the words come from the parti
 | `waiting` (nobody answered yet, not final yet) | `wait` | given |
 | `done` (agreed, final, sold) | tick | given |
 | `closed` (declined, withdrawn, expired, gone) | cross | given |
-| `lent`, `borrowed` | arrow out, arrow in | given |
+| `reserved` | `saved` | `marketplace.reserved_label` |
+| `solved`, `unsolved`, `collection`, `wishlist`, `ordered`, `offer` (a puzzle and you) | `solved`, `puzzle`, `list`, `wish`, `ship`, `offer` | `status.*` |
+| `lent`, `borrowed` | arrow out, arrow in | `status.*`; given where it says to whom |
+| `owned` (you have a copy) | `box` | given |
+| `ships` (ships to you) | `ship` | given |
 | `private` (only you, not shared, hidden until ...) | `hidden` - never the lock, that is "members only" | given |
 | `new` | none | `new_badge` |
 | none | none, or `icon` with a Bootstrap glyph | given |
 
 "Free" has no icon: the present of our set means referrals ([icons.md](icons.md)). The tick, the cross and the arrows are
 Bootstrap glyphs, our set has no drawing for them.
+
+A list of the player's own (`puzzle/_badges.html.twig`) keeps the icon and the colour they gave it: `icon` + `icon_color`,
+the only colour a label takes from outside. It is their choice, not a meaning.
+
+`puzzle/_badges.html.twig` and `puzzle/_status_pills.html.twig` are the statuses of a puzzle for the player who looks. Each
+pill of the first carries `data-status`; inside a `.puzzle-row` the solved and the wishlist pill are hidden, the picture has
+the tick or the heart there (`_puzzle-row.scss`). Styles and tests find a status by it, never by a colour.
 
 ## On which ground
 
@@ -53,4 +64,7 @@ size smaller, a whole one would cover the icon.
 - The mark of a members-only part: `members_only/_tag.html.twig`.
 - A problem that needs somebody to act (an import that failed, a sign-in that was not you): it keeps its warning colour.
 - A colour that carries data: a round's colour picked by the organiser, a difficulty, a calendar's legend.
+- "Needs verification" and an import's "check first" and "waiting for your answer": somebody has to act, the warning stays.
+- A label that is a link ("On marketplace", how a collection is shared, "ask to borrow"): not drawn yet, it keeps its look.
+- "EAN missing" and "Check the picture" on the list of puzzles that need improving: the same, they ask for help.
 - The organiser's own state pills (`mng-pill`) and the admin pages.

@@ -123,7 +123,7 @@
                                 <span class="membership-plan-radio" aria-hidden="true"></span>
                                 <span class="membership-plan-name">
                                     {{ ('membership.plans.' ~ product.plan)|trans }}
-                                    {% if product.plan == 'yearly' %}<span class="badge bg-faded-success text-success ms-1" data-role="badge" hidden>{{ 'membership.plans.yearly_badge'|trans }}</span>{% endif %}
+                                    {% if product.plan == 'yearly' %}{{ include('_label.html.twig', {label: 'membership.plans.yearly_badge'|trans, class: 'ms-1', attributes: {'data-role': 'badge', hidden: 'hidden'}}, with_context = false) }}{% endif %}
                                     <span class="membership-plan-note" data-role="note">{{ product.plan == 'monthly' ? 'membership.plans.monthly_note'|trans : '' }}</span>
                                 </span>
                                 <span class="membership-plan-price" data-role="price">

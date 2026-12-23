@@ -36,7 +36,7 @@ final class PuzzleListCardTest extends WebTestCase
         self::assertStringContainsString('Used at 2 competitions', $line->text());
         self::assertSame('National Championship, WJPC', $line->attr('title'));
         // No badge per competition any more
-        self::assertCount(0, $card->filter('.badge')->reduce(static fn (Crawler $badge): bool => str_contains($badge->text(), 'WJPC')));
+        self::assertCount(0, $card->filter('.badge, .label-pill')->reduce(static fn (Crawler $badge): bool => str_contains($badge->text(), 'WJPC')));
     }
 
     public function testAPuzzleOfNoCompetitionHasNoLine(): void

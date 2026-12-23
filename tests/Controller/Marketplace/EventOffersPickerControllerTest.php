@@ -153,9 +153,9 @@ final class EventOffersPickerControllerTest extends WebTestCase
         self::assertSame('Search your 7 offers…', $crawler->filter('input.event-offers-picker-search')->attr('placeholder'));
 
         self::assertStringContainsString('Also at Puzzle Meetup #1', $this->row($crawler, SellSwapListItemFixture::SELLSWAP_03)->text());
-        self::assertStringContainsString('RESERVED', $this->row($crawler, SellSwapListItemFixture::SELLSWAP_03)->text());
+        self::assertStringContainsString('Reserved', $this->row($crawler, SellSwapListItemFixture::SELLSWAP_03)->text());
         self::assertStringNotContainsString('Also at', $this->row($crawler, SellSwapListItemFixture::SELLSWAP_07)->text());
-        self::assertStringNotContainsString('RESERVED', $this->row($crawler, SellSwapListItemFixture::SELLSWAP_01)->text());
+        self::assertStringNotContainsString('Reserved', $this->row($crawler, SellSwapListItemFixture::SELLSWAP_01)->text());
 
         // Normal mode: Cancel back to the event, no "just joined" confirmation
         self::assertCount(0, $crawler->filter('.event-offers-picker-joined'));

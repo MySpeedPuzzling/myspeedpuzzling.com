@@ -44,13 +44,13 @@
             {% if is_authenticated and (suggestion.inMyCollection or suggestion.isBorrowed or suggestion.isLentOut) %}
                 <div class="mt-1">
                     {% if suggestion.inMyCollection %}
-                        <span class="badge border border-primary text-primary rounded-pill">{{ own_icon('list', 'line', 'bi') }} {{ 'status.collection'|trans }}</span>
+                        {{ include('_label.html.twig', {kind: 'collection'}, with_context = false) }}
                     {% endif %}
                     {% if suggestion.isBorrowed %}
-                        <span class="badge border border-dark text-dark rounded-pill"><i class="bi bi-box-arrow-in-left"></i> {{ 'status.borrowed'|trans }}</span>
+                        {{ include('_label.html.twig', {kind: 'borrowed'}, with_context = false) }}
                     {% endif %}
                     {% if suggestion.isLentOut %}
-                        <span class="badge border border-dark text-dark rounded-pill"><i class="bi bi-box-arrow-right"></i> {{ 'status.lent'|trans }}</span>
+                        {{ include('_label.html.twig', {kind: 'lent'}, with_context = false) }}
                     {% endif %}
                 </div>
             {% endif %}

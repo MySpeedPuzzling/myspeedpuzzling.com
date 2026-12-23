@@ -145,16 +145,6 @@ $event-offers-success-soft: #e8faf2;
         grid-column: auto;
         align-items: flex-end;
     }
-
-    .badge {
-        font-size: .6875rem;
-        font-weight: 500;
-    }
-}
-
-.event-offers-picker-also-at {
-    background: $event-offers-dark;
-    color: #fff;
 }
 
 .event-offers-picker-no-match {

@@ -126,13 +126,8 @@ export function readClock(state) {
         limitMs,
         endsAtMs,
     };
-    // The state's own (RoundClock), else its settings' minutes - a phone whose fetches failed since the start still knows it
-    const extraMinutes = finiteOrNull(round.settings?.extraMinutes);
-    const extraEndsAtMs = extraEndOf(
-        finiteOrNull(round.extraEndsAtMs) ?? (endsAtMs !== null && extraMinutes !== null && extraMinutes > 0 ? endsAtMs + extraMinutes * 60000 : null),
-        endsAtMs,
-        clock.stoppedAtMs,
-    );
+    // The state's own (RoundClock) only: a state without it (practice, a solve in advance) keeps the hard limit
+    const extraEndsAtMs = extraEndOf(finiteOrNull(round.extraEndsAtMs), endsAtMs, clock.stoppedAtMs);
 
     // Only in a round with extra time - every other clock keeps its keys
     if (extraEndsAtMs !== null) {

@@ -202,11 +202,11 @@ const scenarios = {
         assert.equal(seen.draw(), 'finished');
     },
 
-    'a phone that missed every state since the start knows the extra time from its settings'() {
+    'a state without the extra end keeps the hard limit, whatever its settings say (practice, a solve in advance)'() {
         const old = state();
         delete old.round.extraEndsAtMs;
-        assert.equal(readClock(old).extraEndsAtMs, EXTRA_END);
-        assert.equal(deriveView(old, LIMIT + 1_000).inExtraTime, true);
+        assert.equal(readClock(old).extraEndsAtMs, undefined);
+        assert.equal(deriveView(old, LIMIT + 1_000).inExtraTime, undefined);
     },
 
     '"I have not finished": the pieces question; sent = done; taken back = the round screen again'() {
@@ -290,6 +290,7 @@ const scenarios = {
         const late = page({ nowMs: LIMIT + 60_000 });
         late.draw();
         assert.deepEqual(late.sounds, []);
+        assert.deepEqual(late.stills, [], 'a frame of now is no picture of the limit');
     },
 
     '"I have not finished": sent at once with its moment, the pieces question with the way back; its undo takes the pieces along'() {
@@ -355,6 +356,15 @@ const scenarios = {
         assert.equal(kept.shown('stillGoing'), false, 'no way back once it is over');
         assert.equal(kept.shown('timeupStop'), true);
         assert.equal(kept.document.body.dataset.extra, 'off');
+
+        // Stopped by themselves and still on the pieces question: no alarm, no "Stop puzzling." - the photo all the same
+        const stopped = page({ nowMs: LIMIT + 30_000 });
+        stopped.draw();
+        stopped.controller.stopPuzzling(undefined);
+        assert.equal(stopped.at(EXTRA_END + 100), 'timeup');
+        assert.deepEqual(stopped.sounds, [], 'opened 30 s after the limit: no limit alarm either');
+        assert.equal(stopped.shown('timeupStop'), false);
+        assert.deepEqual(stopped.stills.at(-1), ['end', EXTRA_END]);
 
         const done = page({ nowMs: EXTRA_END + 100, progress: ready({ finishes: [{ eventId: 'tap-1', momentMs: LIMIT + 30_000, undone: false, continued: false }] }) });
         assert.equal(done.draw(), 'after');

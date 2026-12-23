@@ -101,7 +101,7 @@ off unchanged, the `extra_time` field's rules), `tests/Value/OnlineExtraTimeTest
 the extra time) and `entry.runStops` (every `timeup.stopped` of the run, any device: `{eventId, momentMs, deviceId,
 undone}`) - **both only in a round with extra time**, so every other round's state keeps its keys. A stop and its undo
 signal the entry's other devices (`RecordOnlineEntryEventsHandler`, as a Done does). `round_state.js` `readClock()` takes
-the extra end (else the settings' minutes, for a phone whose fetches failed); `deriveView()` stays `ended` at the limit,
+the extra end from the state only (practice and a solve in advance keep the hard limit); `deriveView()` stays `ended` at the limit,
 as the server says, and adds `inExtraTime`, `extraLeftMs`, `totalMs` - a reader that means "still competing" asks
 `view.inExtraTime` too (heartbeat, state check, video, the pairing and desk polls, camera lost, the reload event,
 "keep this page open").
@@ -109,7 +109,7 @@ as the server says, and adds `inExtraTime`, `extraLeftMs`, `totalMs` - a reader 
 **The screens** (`compete_flow.js` `screenFor()`, extra branch):
 - At the limit the page stays on the round screen: **one alarm** (`away.alarm()`, the time's-up sound, only with the
   "Beeps before the start" switch on, the device with the sound, through the silent switch, not when the page came
-  more than 10 s after the limit) and an end photo at the limit; the clock runs on as the total time in the warning
+  more than 10 s after the limit) and, on the same terms, an end photo at the limit; the clock runs on as the total time in the warning
   colour, "Time is up · up to 1:48 more" under it (one line, fits 360 px in every locale). Finished stays, unchanged.
 - **"I have not finished"** (`btn-outline-secondary` under Finished, a completed tap like Finished - `FinishTap`, never
   on pointerdown; ignored for 1.5 s after the limit) sends `timeup.stopped` at once and opens the pieces question
@@ -121,8 +121,8 @@ as the server says, and adds `inExtraTime`, `extraLeftMs`, `totalMs` - a reader 
 - A Finished tap in the extra time = the round's usual finish screen with its undo, then "Thank you!". A finish within
   the limit goes to "Thank you!" at the limit once its undo window passed, as without extra time; a person's decision
   too.
-- **The extra time's end** = today's time's up: the alarm (sound device only) and an end photo at the extra end, then
-  the pieces question.
+- **The extra time's end** = today's time's up: the alarm (sound device only; not for someone already on the pieces
+  question by their own stop, nor "Stop puzzling.") and an end photo at the extra end, then the pieces question.
 - Never shown: the group, the grace. Practice keeps the hard limit (no practice button in the extra time).
 
 **Tests.** `tests/online-extra-time-harness.mjs` (`OnlineExtraTimeScriptTest`: the view, the screens with the setting on

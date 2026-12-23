@@ -3444,8 +3444,13 @@ export default class extends Controller {
                 return;
             }
 
-            // A page opened long after the limit does not beep for it
-            if (serverNow - view.endsAtMs < LIMIT_BEEP_WITHIN_MS && startBeepsHere(this.deviceStorage, this.soundsHere())) {
+            // A page opened long after the limit neither beeps for it nor takes its photo (a frame of now is no picture of
+            // the limit)
+            if (serverNow - view.endsAtMs >= LIMIT_BEEP_WITHIN_MS) {
+                return;
+            }
+
+            if (startBeepsHere(this.deviceStorage, this.soundsHere())) {
                 this.away.alarm();
             }
 
@@ -3457,7 +3462,8 @@ export default class extends Controller {
         }
 
         this.once(`extraEnd:${startKey}`, () => {
-            if (screen === 'timeup' && this.soundsHere()) {
+            // Already on the pieces question by their own "I have not finished": no alarm to stop them
+            if (screen === 'timeup' && this.soundsHere() && pageStop(this.state, this.progress) === null) {
                 this.away.alarm();
             }
 
@@ -3669,12 +3675,14 @@ export default class extends Controller {
         }
 
         const competes = this.competesHere() && this.practice === null;
-        const stop = extraTime ? pageStop(this.state, this.progress) : null;
+        const standing = Number.isFinite(view.extraEndsAtMs) ? pageStop(this.state, this.progress) : null;
+        const stop = extraTime ? standing : null;
         const back = stopBack(stop, this.progress.pieces, serverNow);
         this.setData('extra', extraTime && ['running', 'finished'].includes(screen) ? 'on' : 'off');
         this.setShown('extraTime', extraTime);
         this.setShown('notFinished', extraTime && screen === 'running' && competes);
-        this.setShown('timeupStop', !(extraTime && screen === 'timeup'));
+        // "Stop puzzling." never to someone who stopped by themselves, also once the extra time is over
+        this.setShown('timeupStop', !(screen === 'timeup' && (extraTime || standing !== null)));
         this.setShown('stillGoing', extraTime && screen === 'timeup' && competes && back.shown);
         this.setDisabled('stillGoing', back.guardLeftMs > 0);
         this.setShown('stillGoingAfter', extraTime && screen === 'after' && competes && back.shown && back.leftMs !== null);

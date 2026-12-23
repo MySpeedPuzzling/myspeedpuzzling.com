@@ -12,7 +12,7 @@
             <input type="hidden" name="context" value="wishlist-toggle">
             <button type="submit" class="btn btn-outline-primary shadow btn-xs" aria-pressed="true"{% if is_native_app() %} data-native-haptic="light"{% endif %}
                     title="{{ 'wish_list.remove.button'|trans }}" aria-label="{{ 'wish_list.remove.button'|trans }}">
-                <i class="bi bi-heart-fill" aria-hidden="true"></i>
+                {{ own_icon('wish', 'on', 'bi own-icon--empty') }}
             </button>
         </form>
     {% elseif puzzle_id in puzzle_statuses.collection or puzzle_id in puzzle_statuses.borrowed %}
@@ -27,7 +27,7 @@
             <input type="hidden" name="context" value="wishlist-toggle">
             <button type="submit" class="btn btn-outline-primary shadow btn-xs" aria-pressed="false"{% if is_native_app() %} data-native-haptic="success"{% endif %}
                     title="{{ 'wish_list.add.button'|trans }}" aria-label="{{ 'wish_list.add.button'|trans }}">
-                <i class="bi bi-heart" aria-hidden="true"></i>
+                {{ own_icon('wish', 'off', 'bi own-icon--empty') }}
             </button>
         </form>
     {% endif %}

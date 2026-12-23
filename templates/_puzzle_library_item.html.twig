@@ -388,7 +388,7 @@
                 {% if isOnWishlist and page_context != 'wishlist' and not (list_type is not null and list_type.countsAsWished) and not (isOwnProfile and mark_statuses.isSolved(item.puzzleId) == false) %}
                     <div class="mt-1">
                         <span class="badge bg-danger">
-                            <i class="bi bi-heart-fill me-1"></i>{{ 'wish_list.on_wishlist'|trans }}
+                            {{ own_icon('wish', 'line', 'bi me-1 own-icon--solid') }}{{ 'wish_list.on_wishlist'|trans }}
                         </span>
                     </div>
                 {% endif %}

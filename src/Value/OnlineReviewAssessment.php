@@ -1011,7 +1011,7 @@ final readonly class OnlineReviewAssessment
             return $tap === null ? null : OnlineLateReport::of(OnlineLateReport::DONE, $tap->eventId, $tap->momentMs, $tap->receivedAtMs);
         }
 
-        return $reportedPieces === null ? null : OnlineLateReport::ofPieces($events, $startMs);
+        return $reportedPieces === null ? null : OnlineLateReport::ofPiecesOrStop($events, $startMs);
     }
 
     /**

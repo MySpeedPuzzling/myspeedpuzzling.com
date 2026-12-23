@@ -87,7 +87,8 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
 - **Extra time** (`online_round.extra_minutes`, off by default, internal API only until the settings row;
   `docs/features/online-competitions/extra-time.md` "As built" - read it first): `RoundClock` keeps ended = the limit,
   `extraEndsAtMs` / `finalEndsAtMs()` on top; the mark `result_in_extra_time` (field `extra_time`, never in the wire
-  format) set by `OnlineExtraTime` (2-min stop grace); four ranking groups in `OfficialResultsRanking` + JS twin; leagues
+  format) set by `OnlineExtraTime` (2-min grace for an explicit stop told in time - pieces are never a stop; its undo
+  voids the pieces); every clock of an online round's run reads `extra_minutes` (`ofOnlineRound()`); four ranking groups in `OfficialResultsRanking` + JS twin; leagues
   strip the mark. A rule that waits for the round's end decides whether it is the limit or the extra time's end.
 - **Finished / Done counts a completed tap, at its touch** (`FinishTap`, compete_flow.js; round, practice and advance pages):
   pointerdown only keeps its moment, the click records the finish at it (within `FINISH_TAP_MS`), pointercancel (a scroll

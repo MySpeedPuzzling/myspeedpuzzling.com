@@ -10,11 +10,11 @@ namespace SpeedPuzzling\Web\Value;
  * round with extra time (a clock with `extraEndsAtMs`) marks anything: with the setting off every answer is false.
  *
  * - A finish is in extra time when its moment lies after the time limit (RoundClock::isInExtraTimeAt()).
- * - An unfinished result is in extra time when the puzzler kept going: they did not stop within STOP_GRACE_MS after the
- *   limit. Doing nothing at time-up means keeping going. The stop is the moment of "I have not finished"
- *   (`timeup.stopped`, its undo `timeup.stopped.undone` takes it back), else the first pieces report of the run
- *   (`timeup.pieces` - a page from before extra time asks for the pieces at the limit). The pieces may come minutes
- *   later: counting them is no puzzling.
+ * - An unfinished result is in extra time when the puzzler kept going. Only an explicit "I have not finished"
+ *   (`timeup.stopped`) not taken back (`timeup.stopped.undone`), tapped within STOP_GRACE_MS after the limit and told to
+ *   the server in time (OnlineTimeUpStop::isLate()), counts as stopping at the limit. Doing nothing means keeping going,
+ *   and so do pieces reported without a stop - the pieces the phone asks for when the extra time runs out fall inside
+ *   the grace when the extra time is that short, and still belong to whoever kept going.
  */
 final readonly class OnlineExtraTime
 {
@@ -27,28 +27,29 @@ final readonly class OnlineExtraTime
     }
 
     /**
-     * @param null|int $stoppedAtMs stopMomentMs() - null: never stopped (kept going until the extra time ran out)
+     * @param null|OnlineTimeUpStop $stop standingStop() - null: never stopped (kept going until the extra time ran out)
      */
-    public static function keptGoing(RoundClock $clock, null|int $stoppedAtMs): bool
+    public static function keptGoing(RoundClock $clock, null|OnlineTimeUpStop $stop): bool
     {
         if ($clock->extraEndsAtMs === null || $clock->endsAtMs === null) {
             return false;
         }
 
-        return $stoppedAtMs === null || $stoppedAtMs > $clock->endsAtMs + self::STOP_GRACE_MS;
+        return $stop === null
+            || $stop->isLate()
+            || $stop->momentMs > $clock->endsAtMs + self::STOP_GRACE_MS;
     }
 
     /**
-     * When the puzzler stopped in the run that began at $runStartedAtMs: the last "I have not finished" not taken back,
-     * else the first pieces report - null: neither
+     * The last "I have not finished" of the run that began at $runStartedAtMs that was not taken back - null: none
      *
-     * @param iterable<array{id: string, type: string, client_ms: int, payload: array<string, mixed>}> $events the entry's events, any order
+     * @param iterable<array{id: string, type: string, client_ms: int, received_at_ms: int, payload: array<string, mixed>, ...}> $events the entry's events, any order
      */
-    public static function stopMomentMs(iterable $events, int $runStartedAtMs): null|int
+    public static function standingStop(iterable $events, int $runStartedAtMs): null|OnlineTimeUpStop
     {
+        /** @var array<string, OnlineTimeUpStop> $stops */
         $stops = [];
         $undone = [];
-        $firstPiecesMs = null;
 
         foreach ($events as $event) {
             if ($event['client_ms'] < $runStartedAtMs) {
@@ -56,16 +57,21 @@ final readonly class OnlineExtraTime
             }
 
             if ($event['type'] === OnlineEventType::TimeUpStopped->value) {
-                $stops[strtolower($event['id'])] = $event['client_ms'];
+                $id = strtolower($event['id']);
+                $stops[$id] = new OnlineTimeUpStop($id, $event['client_ms'], $event['received_at_ms']);
             } elseif ($event['type'] === OnlineEventType::TimeUpStoppedUndone->value && is_string($event['payload']['eventId'] ?? null)) {
                 $undone[strtolower($event['payload']['eventId'])] = true;
-            } elseif ($event['type'] === OnlineEventType::TimeUpPieces->value) {
-                $firstPiecesMs = $firstPiecesMs === null ? $event['client_ms'] : min($firstPiecesMs, $event['client_ms']);
             }
         }
 
-        $standing = array_diff_key($stops, $undone);
+        $standing = null;
 
-        return $standing === [] ? $firstPiecesMs : max($standing);
+        foreach (array_diff_key($stops, $undone) as $stop) {
+            if ($standing === null || [$stop->momentMs, $stop->receivedAtMs] > [$standing->momentMs, $standing->receivedAtMs]) {
+                $standing = $stop;
+            }
+        }
+
+        return $standing;
     }
 }

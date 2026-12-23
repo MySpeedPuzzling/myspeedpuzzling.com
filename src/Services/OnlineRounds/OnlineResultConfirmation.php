@@ -127,7 +127,7 @@ readonly final class OnlineResultConfirmation
 
             // Kept going past the limit and did not finish: after everybody who stopped at it (extra-time.md)
             $keptGoing = $clock->extraEndsAtMs !== null
-                && OnlineExtraTime::keptGoing($clock, $this->getOnlineEntryRecordedMoments->stopMomentMs($onlineEntry->id->toString(), $startedAtMs));
+                && OnlineExtraTime::keptGoing($clock, $this->getOnlineEntryRecordedMoments->standingStop($onlineEntry->id->toString(), $startedAtMs));
 
             return [RoundEntryResult::unfinished($pieces)->withExtraTime($keptGoing), null, OnlineConfirmedSource::Reviewer];
         }

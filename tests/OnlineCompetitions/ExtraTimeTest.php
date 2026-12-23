@@ -10,9 +10,11 @@ use SpeedPuzzling\Web\Entity\OnlineEntry;
 use SpeedPuzzling\Web\Entity\OnlineRound;
 use SpeedPuzzling\Web\Message\AutoConfirmOnlineRound;
 use SpeedPuzzling\Web\Message\PublishOnlineRoundWhenDone;
+use SpeedPuzzling\Web\Message\RecordOnlineEntryEvents;
 use SpeedPuzzling\Web\Message\RecordRoundResults;
 use SpeedPuzzling\Web\Query\GetRoundResultEntries;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
+use SpeedPuzzling\Web\Results\RecordedOnlineEntryEvents;
 use SpeedPuzzling\Web\Results\RecordedRoundResults;
 use SpeedPuzzling\Web\Results\RoundResultEntry;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineRoundEndSafetyNet;
@@ -116,6 +118,103 @@ final class ExtraTimeTest extends KernelTestCase
         $this->handle(new AutoConfirmOnlineRound(self::COMPETITION, self::ROUND));
 
         self::assertSame([300, true], $this->officialPieces(self::OLIVIA));
+    }
+
+    /**
+     * The pieces sent with a stop go with its undo - also when they reached the server before it: neither the automatic
+     * confirmation (queued 30 s after them) nor the ranking counts them, and a later Finished is the result. Separate
+     * batches (Olivia) and one batch from a phone that was offline (Arthur).
+     */
+    public function testATakenBackStopTakesItsPiecesAlong(): void
+    {
+        $this->setUpRound(extraMinutes: 10);
+        $startMs = $this->startOnlineRound(75 * 60);
+        $limitMs = $startMs + self::LIMIT_MS;
+
+        $stop = self::input('timeup.stopped', $limitMs + 10_000);
+        $this->send(OnlineRoundsFixture::PARTICIPANT_CONNECTED, OnlineRoundsFixture::DEVICE_CONNECTED, [$stop]);
+        $this->send(OnlineRoundsFixture::PARTICIPANT_CONNECTED, OnlineRoundsFixture::DEVICE_CONNECTED, [self::input('timeup.pieces', $limitMs + 15_000, ['pieces' => 300])]);
+        self::assertSame(300, $this->reportedPieces(self::OLIVIA));
+        $this->send(OnlineRoundsFixture::PARTICIPANT_CONNECTED, OnlineRoundsFixture::DEVICE_CONNECTED, [self::input('timeup.stopped.undone', $limitMs + 20_000, ['eventId' => $stop['id']])]);
+        self::assertNull($this->reportedPieces(self::OLIVIA), 'The undo takes the pieces back');
+
+        $arthurStop = self::input('timeup.stopped', $limitMs + 10_000);
+        $this->send(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, 'phone-a', [
+            $arthurStop,
+            self::input('timeup.pieces', $limitMs + 15_000, ['pieces' => 400]),
+            self::input('timeup.stopped.undone', $limitMs + 20_000, ['eventId' => $arthurStop['id']]),
+        ]);
+        self::assertNull($this->reportedPieces(self::ARTHUR));
+
+        // The automatic confirmation the pieces queued finds nothing to record ...
+        $this->handle(new AutoConfirmOnlineRound(self::COMPETITION, self::ROUND));
+        self::assertSame([null, false], $this->officialPieces(self::OLIVIA));
+
+        // ... and the Finished after it counts, in the extra time
+        $this->finishTap($this->onlineEntryOf(self::OLIVIA), $limitMs + 300_000);
+        $this->handle(new AutoConfirmOnlineRound(self::COMPETITION, self::ROUND));
+        self::assertSame([3900, true], $this->official(self::OLIVIA));
+    }
+
+    /**
+     * Extra time of 2 minutes or less: who kept going reports the pieces when it runs out - inside the grace. Only an
+     * explicit "I have not finished" is a stop, so those pieces are group 4 whatever the length.
+     */
+    public function testPiecesWhenAShortExtraTimeRunsOutMeanKeepingGoing(): void
+    {
+        $this->setUpRound(extraMinutes: 2);
+        $startMs = $this->startOnlineRound(63 * 60);
+        $limitMs = $startMs + self::LIMIT_MS;
+        $this->reportPieces($this->onlineEntryOf(self::OLIVIA), $limitMs + 120_000, 400);
+        $this->stopped($this->onlineEntryOf(self::ARTHUR), $limitMs + 30_000, 300);
+
+        $this->handle(new AutoConfirmOnlineRound(self::COMPETITION, self::ROUND));
+
+        self::assertSame([400, true], $this->officialPieces(self::OLIVIA));
+        self::assertSame([300, false], $this->officialPieces(self::ARTHUR));
+        $entries = $this->deskEntries();
+        self::assertSame(1, $entries[self::ARTHUR]->rank);
+        self::assertSame(2, $entries[self::OLIVIA]->rank);
+    }
+
+    /**
+     * A stop that claims a moment inside the grace but reached the server 10 minutes later, with pieces told on time:
+     * more than 15 s late, so a host decides - never group 3 by itself, and the round does not publish without them
+     */
+    public function testABackdatedStopWaitsForAHost(): void
+    {
+        $this->setUpRound(extraMinutes: 10, publishesItself: true);
+        $startMs = $this->startOnlineRound(76 * 60);
+        $limitMs = $startMs + self::LIMIT_MS;
+        $olivia = $this->onlineEntryOf(self::OLIVIA);
+        $this->phoneEvent($olivia, OnlineEventType::TimeUpStopped, $limitMs + 10_000, receivedAtMs: $limitMs + 600_000);
+        $this->reportPieces($olivia, $limitMs + 600_000, 300);
+        $this->finishTap($this->onlineEntryOf(self::ARTHUR), $limitMs - 300_000);
+
+        $this->handle(new AutoConfirmOnlineRound(self::COMPETITION, self::ROUND));
+
+        self::assertSame([null, false], $this->officialPieces(self::OLIVIA), 'Not recorded by itself');
+        self::assertNull($this->publish($limitMs + 600_000));
+        self::assertNull($this->publishedAt());
+    }
+
+    /**
+     * A finish in the extra time that waits for a host (it arrived late) is a row of the board: the round does not
+     * publish itself without it
+     */
+    public function testAnExtraTimeFinishWaitingForAHostHoldsThePublishing(): void
+    {
+        $this->setUpRound(extraMinutes: 10, publishesItself: true);
+        $startMs = $this->startOnlineRound(76 * 60);
+        $limitMs = $startMs + self::LIMIT_MS;
+        $this->finishTap($this->onlineEntryOf(self::OLIVIA), $limitMs + 150_000, receivedAtMs: $limitMs + 210_000);
+        $this->finishTap($this->onlineEntryOf(self::ARTHUR), $limitMs - 300_000);
+
+        $this->handle(new AutoConfirmOnlineRound(self::COMPETITION, self::ROUND));
+        self::assertSame([null, false], $this->official(self::OLIVIA));
+
+        self::assertNull($this->publish($limitMs + 600_000));
+        self::assertNull($this->publishedAt());
     }
 
     public function testTheEndOfTheExtraTimeIsPlannedOnTheServer(): void
@@ -253,6 +352,38 @@ final class ExtraTimeTest extends KernelTestCase
         $onlineEntry->reportedPieces = $placed;
         $onlineEntry->reportedMeasure = OnlineUnfinishedMeasure::PiecesPlaced;
         $this->entityManager()->flush();
+    }
+
+    /**
+     * @param list<array<string, mixed>> $events
+     */
+    private function send(string $participantId, string $deviceId, array $events): void
+    {
+        $recorded = self::getContainer()->get(MessageBusInterface::class)->dispatch(new RecordOnlineEntryEvents(
+            participantId: $participantId,
+            roundId: self::ROUND,
+            deviceId: $deviceId,
+            events: $events,
+        ))->last(HandledStamp::class)?->getResult();
+        self::assertInstanceOf(RecordedOnlineEntryEvents::class, $recorded);
+        self::assertSame([], $recorded->refused);
+        $this->entityManager()->clear();
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     * @return array{id: string, type: string, clientMs: int, offsetMs: float, rttMs: int, data: array<string, mixed>}
+     */
+    private static function input(string $type, int $clientMs, array $data = []): array
+    {
+        return ['id' => Uuid::uuid7()->toString(), 'type' => $type, 'clientMs' => $clientMs, 'offsetMs' => -3.25, 'rttMs' => 22, 'data' => $data];
+    }
+
+    private function reportedPieces(string $entryId): mixed
+    {
+        $pieces = self::getContainer()->get(Connection::class)->fetchOne('SELECT reported_pieces FROM online_entry WHERE entry_id = :entry', ['entry' => $entryId]);
+
+        return $pieces === false ? null : $pieces;
     }
 
     private function handle(AutoConfirmOnlineRound $message): void

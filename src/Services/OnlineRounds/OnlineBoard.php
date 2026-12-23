@@ -157,7 +157,7 @@ final readonly class OnlineBoard
 
         $now = $this->clock->now();
         $nowMs = RoundClock::milliseconds($now);
-        $clock = RoundClock::fromStopwatch($round['stopwatchStatus'], $round['startedAt'], $round['stoppedAt'], $round['minutesLimit'], $now);
+        $clock = RoundClock::fromStopwatch($round['stopwatchStatus'], $round['startedAt'], $round['stoppedAt'], $round['minutesLimit'], $now, $round['extraMinutes']);
         $runStartedAtMs = $clock->isWaiting() ? null : $clock->startedAtMs;
         $entries = $this->getOnlineBoardRows->entries($round['roundId'], $round['teams'], $runStartedAtMs);
         $review = $round['confirmation'] === OnlineConfirmation::Review->value;

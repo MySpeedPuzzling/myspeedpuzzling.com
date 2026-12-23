@@ -24653,6 +24653,7 @@ online_devices:
             waiting: "Wartet auf Sie: Dieses Ergebnis wurde nicht von selbst erfasst"
             done: "„Fertig“ bei %moment%, angekommen bei %arrived%: %late% später."
             pieces: "Teile gemeldet bei %moment%, angekommen bei %arrived%: %late% später."
+            stopped: "„Ich bin nicht fertig“ um %moment%, angekommen um %arrived%: %late% später. Bestätigt zählt es als Weiterpuzzeln, bis Sie es ändern."
             why: "So spät schickt ein Gerät ohne Verbindung ein Ergebnis. Sehen Sie sich die Fotos aus dieser Zeit an und bestätigen Sie es dann."
             row: "Kam %late% später an"
             why_timer: "So spät schickt ein Gerät ohne Verbindung ein Ergebnis. Prüfen Sie den Zeitpunkt und bestätigen Sie es dann."

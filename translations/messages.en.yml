@@ -24917,6 +24917,7 @@ online_devices:
             waiting: "Waiting for you: this result was not recorded by itself"
             done: "Finished at %moment%, arrived at %arrived%: %late% later."
             pieces: "Pieces reported at %moment%, arrived at %arrived%: %late% later."
+            stopped: "\"I have not finished\" at %moment%, arrived at %arrived%: %late% later. Confirmed, it counts as keeping going until you change it."
             why: "A device without a connection sends a result late like this. Look at the photos from that time, then confirm it."
             row: "Came %late% late"
             why_timer: "A device without a connection sends a result late like this. Check the moment, then confirm it."

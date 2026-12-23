@@ -44,7 +44,9 @@ while it runs; they reach the phone with the settings hash.
 | Finished taps count | `OnlineResultConfirmation::decide()`, `OnlineReviewAssessment::window()` | until the extra time ends |
 | Safety net `AutoConfirmOnlineRound` | `OnlineRoundEndSafetyNet::plan()` | at the limit as ever, and again at the extra time's end |
 | Publishing by itself | `planPublishing()`, `PublishOnlineRoundWhenDoneHandler`, `OnlineRoundDecided` | from the extra time's end (the message carries that end) |
-| Time-lapses of the round | `planTimelapses()` | from the extra time's end |
+| Time-lapses of the round | `planTimelapses()`, `PlanOnlineTimelapseRenderHandler`, chunks in `RegisterOnlineMediaHandler` | from the extra time's end |
+| Finish pictures of an automatic result | `RegisterOnlineMediaHandler::isOfAnOpenRun()` | until the extra time's end |
+| The live board's rows (publishing waits for them) | `OnlineBoard` (its clock reads `extra_minutes`) | finishes until the extra time ends |
 | Page hold, next round | `OnlineAccess::endMs()` | from the extra time's end |
 | Late-times window | `UnofficialResultWindow` (+ its two queries read `extra_minutes`) | opens at the extra time's end |
 | Release of solves in advance, join link "closes at round end" | unchanged | at the limit |
@@ -52,10 +54,20 @@ while it runs; they reach the phone with the settings hash.
 **Who is in extra time** - one rule, `OnlineExtraTime`, written by the online confirmation:
 
 - a finish whose moment lies after the limit (`isInExtraTimeAt()`);
-- an unfinished result whose puzzler did not stop within `STOP_GRACE_MS` (2 min) after the limit. The stop is the last
-  `timeup.stopped` not taken back by `timeup.stopped.undone` (`{eventId}`), else the first `timeup.pieces` of the run
-  (`GetOnlineEntryRecordedMoments::stopMomentMs()`, one statement, asked only in a round with extra time). No stop at
-  all = kept going. PR 3's phone sends `timeup.stopped` at "I have not finished"; nothing on the server waits for it.
+- an unfinished result unless its puzzler said "I have not finished" within `STOP_GRACE_MS` (2 min) after the limit:
+  the last `timeup.stopped` not taken back by `timeup.stopped.undone` (`{eventId}`) - `OnlineExtraTime::standingStop()`
+  via `GetOnlineEntryRecordedMoments::standingStop()`, one statement, asked only in a round with extra time. **Pieces
+  are never a stop**: the pieces the phone asks for when the extra time runs out fall inside the grace when the extra
+  time is 2 minutes or less, and still mean keeping going. No stop = kept going.
+- **A stop told late** (received more than `MAX_LATE_MS` = 15 s after its claimed moment, `OnlineTimeUpStop::isLate()`)
+  never counts as stopping at the limit, and the result waits for a host (`OnlineLateReport::ofPiecesOrStop()`, kind
+  `stopped`, review text `online_devices.late.review.stopped`; the board's and the phone's finish events read the stop
+  types for it). Confirmed by a host it is marked as kept going; the desk takes the mark off.
+- **An undo takes the pieces along**: `RecordOnlineEntryEventsHandler` clears the entry's reported pieces sent from the
+  stop on (also in one batch from a phone that was offline), so the automatic confirmation the pieces queued finds
+  nothing and a later Finished is the result. An undo after that confirmation (30 s) leaves the result to a host.
+- PR 3's phone sends `timeup.stopped` at "I have not finished". The phone needs no twin of the grace rule: it never
+  shows the group, only the server's mark after the confirmation.
 
 `OnlineResultConfirmation::write()` sends the `extra_time` change next to the result in a round with extra time (or
 to clear a mark the entry had) - a round without it writes exactly the one change it always wrote.

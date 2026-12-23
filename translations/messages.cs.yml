@@ -24653,6 +24653,7 @@ online_devices:
             waiting: "Čeká na vás: tento výsledek se nezapsal sám"
             done: "Hotovo v %moment%, dorazilo v %arrived%: o %late% později."
             pieces: "Počet dílků nahlášený v %moment%, dorazil v %arrived%: o %late% později."
+            stopped: "„Nedokončil(a) jsem“ v %moment%, dorazilo v %arrived%: o %late% později. Po potvrzení se počítá jako skládání dál, dokud to nezměníš."
             why: "Takhle pozdě posílá výsledek zařízení bez připojení. Podívejte se na fotky z té doby a pak ho potvrďte."
             row: "Dorazilo o %late% později"
             why_timer: "Takhle pozdě posílá výsledek zařízení bez připojení. Zkontrolujte okamžik a pak ho potvrďte."

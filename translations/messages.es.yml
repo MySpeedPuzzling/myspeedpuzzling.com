@@ -24656,6 +24656,7 @@ online_devices:
             waiting: "Te espera: este resultado no se registró solo"
             done: "«Terminado» en %moment%, llegó en %arrived%: %late% después."
             pieces: "Piezas indicadas en %moment%, llegaron en %arrived%: %late% después."
+            stopped: "«No he terminado» a las %moment%, llegó a las %arrived%: %late% más tarde. Confirmado, cuenta como seguir montando hasta que lo cambies."
             why: "Un dispositivo sin conexión envía así de tarde un resultado. Mira las fotos de ese momento y luego confírmalo."
             row: "Llegó %late% tarde"
             why_timer: "Un dispositivo sin conexión envía así de tarde un resultado. Comprueba el momento y luego confírmalo."

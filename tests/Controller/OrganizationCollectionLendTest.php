@@ -229,8 +229,8 @@ final class OrganizationCollectionLendTest extends WebTestCase
 
         // A librarian lends too (O23): the same count
         $this->database()->executeStatement(
-            'INSERT INTO collection_librarian (id, collection_id, player_id, added_at) VALUES (:id, :collection, :player, NOW())',
-            ['id' => Uuid::uuid7()->toString(), 'collection' => self::COLLECTION, 'player' => PlayerFixture::PLAYER_PRIVATE],
+            'INSERT INTO collection_librarian (id, collection_id, player_id, added_at) VALUES (:id, :collection, :player, :now)',
+            ['id' => Uuid::uuid7()->toString(), 'collection' => self::COLLECTION, 'player' => PlayerFixture::PLAYER_PRIVATE, 'now' => TestClock::sqlParameter()],
         );
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_PRIVATE);
         self::assertStringContainsString('Lent out: 1', $lent()->text());

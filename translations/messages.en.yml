@@ -25131,14 +25131,14 @@ organization_collection:
             help: "The puzzles move to their account. The previous keeper's own fields and photos of these copies are deleted."
             nobody: "Nobody else is on the team yet."
             confirm: "Hand %collection% over? The fields and photos that %name% added to these copies for themselves are deleted for good. The puzzles, their comments, who added them and the loans stay."
-            confirm_librarians: "{1}Its librarian stays too.|]1,Inf[Its %count% librarians stay too."
+            confirm_librarians: "{1}Its librarian stays too.|[0,Inf[Its %count% librarians stay too."
         detach:
             title: "Take it out of the organization"
             lead: "The collection becomes its keeper's own again and leaves the page of %organization%."
             loans_going_back: "{1}One puzzle the organization lent out goes back to the keeper's own loans.|[0,Inf[%count% puzzles the organization lent out go back to the keeper's own loans."
             button: "Take it out"
             confirm: "Take %collection% out of %organization%? The team can no longer add, edit or lend its puzzles, and it leaves the organization's page. It stays with %name%: the puzzles, their comments and who can see it do not change."
-            confirm_librarians: "{1}Its librarian stops looking after it.|]1,Inf[Its %count% librarians stop looking after it."
+            confirm_librarians: "{1}Its librarian stops looking after it.|[0,Inf[Its %count% librarians stop looking after it."
     attach:
         title: "Belongs to an organization"
         lead: "Give %collection% to an organization you are on the team of: its puzzles become the organization's shelf to lend."

@@ -24866,14 +24866,14 @@ organization_collection:
             help: "Puzzle se přesunou k účtu nového držitele. Vlastní pole a fotky těchto kusů od předchozího držitele se smažou."
             nobody: "V týmu zatím nikdo další není."
             confirm: "Předat kolekci %collection%? Vlastní pole a fotky, které má u těchto kusů %name%, se nadobro smažou. Puzzle, komentáře k nim, údaj, kdo je přidal, i výpůjčky zůstanou."
-            confirm_librarians: "{1}Zůstane i knihovník.|[2,4]Zůstanou i %count% knihovníci.|[5,Inf[Zůstane i %count% knihovníků."
+            confirm_librarians: "{1}Zůstane i knihovník.|[2,4]Zůstanou i %count% knihovníci.|[0,Inf[Zůstane i %count% knihovníků."
         detach:
             title: "Vyjmout z organizace"
             lead: "Kolekce bude zase vlastní kolekcí svého držitele a zmizí ze stránky organizace %organization%."
             loans_going_back: "{1}Jedno puzzle půjčené organizací se vrátí mezi výpůjčky držitele.|[2,4]%count% puzzle půjčená organizací se vrátí mezi výpůjčky držitele.|[0,Inf[%count% puzzlí půjčených organizací se vrátí mezi výpůjčky držitele."
             button: "Vyjmout"
             confirm: "Vyjmout kolekci %collection% z organizace %organization%? Tým už její puzzle nebude moct přidávat, upravovat ani půjčovat a kolekce zmizí ze stránky organizace. Zůstane u držitele (%name%): puzzle, komentáře i to, kdo ji vidí, se nezmění."
-            confirm_librarians: "{1}Knihovník se o ni přestane starat.|[2,4]%count% knihovníci se o ni přestanou starat.|[5,Inf[%count% knihovníků se o ni přestane starat."
+            confirm_librarians: "{1}Knihovník se o ni přestane starat.|[2,4]%count% knihovníci se o ni přestanou starat.|[0,Inf[%count% knihovníků se o ni přestane starat."
     attach:
         title: "Patří organizaci"
         lead: "Dej kolekci %collection% organizaci, v jejímž týmu jsi: její puzzle budou police organizace k půjčování."

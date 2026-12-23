@@ -24866,14 +24866,14 @@ organization_collection:
             help: "Die Puzzles wandern zu diesem Konto. Eigene Felder und Fotos dieser Exemplare der bisherigen Person werden gelöscht."
             nobody: "Noch ist niemand sonst im Team."
             confirm: "%collection% übergeben? Die eigenen Felder und Fotos, die %name% zu diesen Exemplaren hat, werden endgültig gelöscht. Die Puzzles, ihre Kommentare, wer sie hinzugefügt hat und die Verleihungen bleiben."
-            confirm_librarians: "{1}Auch die Person, die sie betreut, bleibt.|]1,Inf[Auch die %count% Personen, die sie betreuen, bleiben."
+            confirm_librarians: "{1}Auch die Person, die sie betreut, bleibt.|[0,Inf[Auch die %count% Personen, die sie betreuen, bleiben."
         detach:
             title: "Aus der Organisation lösen"
             lead: "Die Sammlung gehört wieder der Person, die sie führt, und verschwindet von der Seite von %organization%."
             loans_going_back: "{1}Ein von der Organisation verliehenes Puzzle geht zurück zu den eigenen Verleihungen.|[0,Inf[%count% von der Organisation verliehene Puzzles gehen zurück zu den eigenen Verleihungen."
             button: "Lösen"
             confirm: "%collection% aus %organization% herausnehmen? Das Team kann ihre Puzzles nicht mehr hinzufügen, bearbeiten oder verleihen, und sie verschwindet von der Seite der Organisation. Sie bleibt bei %name%: Puzzles, Kommentare und wer sie sieht, ändern sich nicht."
-            confirm_librarians: "{1}Die Person, die sie betreut, tut das dann nicht mehr.|]1,Inf[Die %count% Personen, die sie betreuen, tun das dann nicht mehr."
+            confirm_librarians: "{1}Die Person, die sie betreut, tut das dann nicht mehr.|[0,Inf[Die %count% Personen, die sie betreuen, tun das dann nicht mehr."
     attach:
         title: "Gehört zu einer Organisation"
         lead: "Gib %collection% einer Organisation, in deren Team du bist: Ihre Puzzles werden das Regal der Organisation zum Verleihen."

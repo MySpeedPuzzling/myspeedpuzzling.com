@@ -24862,14 +24862,14 @@ organization_collection:
             help: "Les puzzles passent dans son compte. Les champs personnels et les photos de ces exemplaires de la personne précédente sont supprimés."
             nobody: "Personne d'autre n'est encore dans l'équipe."
             confirm: "Confier %collection% à quelqu'un d'autre ? Les champs personnels et les photos que %name% a ajoutés à ces exemplaires sont supprimés définitivement. Les puzzles, leurs commentaires, qui les a ajoutés et les prêts restent."
-            confirm_librarians: "{1}Sa personne responsable reste aussi.|]1,Inf[Ses %count% responsables restent aussi."
+            confirm_librarians: "{1}Sa personne responsable reste aussi.|[0,Inf[Ses %count% responsables restent aussi."
         detach:
             title: "La retirer de l'organisation"
             lead: "La collection redevient celle de la personne qui la garde et quitte la page de %organization%."
             loans_going_back: "{1}Un puzzle prêté par l'organisation revient dans les prêts personnels de la personne qui la garde.|[0,Inf[%count% puzzles prêtés par l'organisation reviennent dans les prêts personnels de la personne qui la garde."
             button: "La retirer"
             confirm: "Retirer %collection% de %organization% ? L'équipe ne pourra plus ajouter, modifier ni prêter ses puzzles, et elle disparaît de la page de l'organisation. Elle reste chez %name% : les puzzles, leurs commentaires et les personnes qui la voient ne changent pas."
-            confirm_librarians: "{1}Sa personne responsable ne s'en occupe plus.|]1,Inf[Ses %count% responsables ne s'en occupent plus."
+            confirm_librarians: "{1}Sa personne responsable ne s'en occupe plus.|[0,Inf[Ses %count% responsables ne s'en occupent plus."
     attach:
         title: "Appartient à une organisation"
         lead: "Confiez %collection% à une organisation dont vous êtes dans l'équipe : ses puzzles deviennent l'étagère de prêt de l'organisation."

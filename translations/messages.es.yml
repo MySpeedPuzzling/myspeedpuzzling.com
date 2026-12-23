@@ -24869,14 +24869,14 @@ organization_collection:
             help: "Los puzzles pasan a su cuenta. Se borran los campos propios y las fotos de estas copias de quien la guardaba."
             nobody: "Todavía no hay nadie más en el equipo."
             confirm: "¿Entregar %collection%? Los campos propios y las fotos que %name% tiene de estos ejemplares se borran para siempre. Los puzzles, sus comentarios, quién los añadió y los préstamos se quedan."
-            confirm_librarians: "{1}También sigue su responsable.|]1,Inf[También siguen sus %count% responsables."
+            confirm_librarians: "{1}También sigue su responsable.|[0,Inf[También siguen sus %count% responsables."
         detach:
             title: "Sacarla de la organización"
             lead: "La colección vuelve a ser de quien la guarda y deja la página de %organization%."
             loans_going_back: "{1}Un puzzle prestado por la organización vuelve a los préstamos propios de quien la guarda.|[0,Inf[%count% puzzles prestados por la organización vuelven a los préstamos propios de quien la guarda."
             button: "Sacarla"
             confirm: "¿Sacar %collection% de %organization%? El equipo ya no podrá añadir, editar ni prestar sus puzzles, y desaparece de la página de la organización. Se queda con %name%: los puzzles, sus comentarios y quién la ve no cambian."
-            confirm_librarians: "{1}Su responsable deja de cuidarla.|]1,Inf[Sus %count% responsables dejan de cuidarla."
+            confirm_librarians: "{1}Su responsable deja de cuidarla.|[0,Inf[Sus %count% responsables dejan de cuidarla."
     attach:
         title: "Pertenece a una organización"
         lead: "Da %collection% a una organización de cuyo equipo formas parte: sus puzzles serán la estantería de la organización para prestar."

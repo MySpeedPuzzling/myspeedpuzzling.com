@@ -337,16 +337,18 @@ final class CollectionLibrariansTest extends WebTestCase
         $this->put(PuzzleFixture::PUZZLE_500_01, self::OTHER_COLLECTION, '-3 days');
         $this->database()->update('collection_item', ['added_at' => TestClock::now()->modify('-3 days')->format('Y-m-d H:i:s')], ['collection_id' => self::COLLECTION, 'puzzle_id' => self::PUZZLE]);
 
-        foreach (
-            [
-            [self::PUZZLE, 'Numbat Borrower', null, '-1 day'],
-            [self::PUZZLE, 'Emu Borrower', null, '-9 days'],
-            [self::PUZZLE, null, PlayerFixture::PLAYER_PRIVATE, '-1 day'],
-            [self::NEW_PUZZLE, 'Wombat Borrower', null, '-1 day'],
-            [PuzzleFixture::PUZZLE_500_01, 'Quokka Borrower', null, '-1 day'],
-            ] as [$puzzleId, $name, $playerId, $when]
-        ) {
-            $this->database()->insert('lent_puzzle_transfer', ['id' => Uuid::uuid7()->toString(), 'to_player_name' => $name, 'to_player_id' => $playerId, 'transferred_at' => TestClock::now()->modify($when)->format('Y-m-d H:i:s'), 'transfer_type' => 'initial_lend', 'puzzle_id' => $puzzleId, 'organization_id' => self::ORGANIZATION]);
+        $yesterday = TestClock::now()->modify('-1 day');
+        $beforeItWasThere = TestClock::now()->modify('-9 days');
+        $loans = [
+            [self::PUZZLE, 'Numbat Borrower', null, $yesterday],
+            [self::PUZZLE, 'Emu Borrower', null, $beforeItWasThere],
+            [self::PUZZLE, null, PlayerFixture::PLAYER_PRIVATE, $yesterday],
+            [self::NEW_PUZZLE, 'Wombat Borrower', null, $yesterday],
+            [PuzzleFixture::PUZZLE_500_01, 'Quokka Borrower', null, $yesterday],
+        ];
+
+        foreach ($loans as [$puzzleId, $name, $playerId, $when]) {
+            $this->database()->insert('lent_puzzle_transfer', ['id' => Uuid::uuid7()->toString(), 'to_player_name' => $name, 'to_player_id' => $playerId, 'transferred_at' => $when->format('Y-m-d H:i:s'), 'transfer_type' => 'initial_lend', 'puzzle_id' => $puzzleId, 'organization_id' => self::ORGANIZATION]);
         }
 
         $offered = function (string $playerId) use ($browser): array {

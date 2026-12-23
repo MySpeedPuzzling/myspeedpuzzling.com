@@ -24830,14 +24830,14 @@ organization_collection:
             help: "パズルはその人のアカウントに移ります。前の管理者の独自フィールドとこれらの品の写真は削除されます。"
             nobody: "チームにはまだほかに誰もいません。"
             confirm: "%collection% を引き継ぎますか？%name% さんがこれらのパズルに付けた自分用の項目と写真は完全に削除されます。パズル、コメント、追加した人の記録、貸出はそのまま残ります。"
-            confirm_librarians: "{1}係もそのままです。|]1,Inf[係 %count% 人もそのままです。"
+            confirm_librarians: "{1}係もそのままです。|[0,Inf[係 %count% 人もそのままです。"
         detach:
             title: "団体から外す"
             lead: "コレクションは管理者自身のものに戻り、%organization% のページから消えます。"
             loans_going_back: "団体が貸し出したパズル %count% 個は、管理者自身の貸出に戻ります。"
             button: "外す"
             confirm: "%collection% を %organization% から外しますか？チームはパズルの追加・編集・貸出ができなくなり、団体のページからも消えます。コレクションは %name% さんのもとに残り、パズル、コメント、見られる人は変わりません。"
-            confirm_librarians: "{1}係は担当から外れます。|]1,Inf[係 %count% 人は担当から外れます。"
+            confirm_librarians: "{1}係は担当から外れます。|[0,Inf[係 %count% 人は担当から外れます。"
     attach:
         title: "団体に所属させる"
         lead: "%collection% を、あなたがチームにいる団体に渡します。パズルは団体の貸出用の棚になります。"

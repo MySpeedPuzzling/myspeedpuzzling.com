@@ -554,13 +554,6 @@ a.popular-event-link:hover .popular-event-name {
 .popular-row-brand {
     position: relative;
     z-index: 2;
-    color: inherit;
-    text-decoration: none;
-
-    &:hover {
-        color: $gray-900;
-        text-decoration: underline;
-    }
 }
 
 // Week and month count people: "122 puzzlers" in words

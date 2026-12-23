@@ -63,7 +63,7 @@ abstract class AbstractPantherTestCase extends PantherTestCase
      */
     protected static function openCardMenu(Client $client, string $cardSelector): void
     {
-        $toggleSelector = $cardSelector . ' .dropdown-toggle';
+        $toggleSelector = $cardSelector . ' [data-bs-toggle="dropdown"]';
 
         $client->executeScript(
             'document.querySelector(arguments[0]).scrollIntoView({block: "center", inline: "nearest"});',

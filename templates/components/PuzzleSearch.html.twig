@@ -377,7 +377,7 @@
     {% else %}
         <div id="puzzle-search-results" data-controller="puzzle-load-more">
             {# All time on the starting view: the same chart rows (no movement); a search or a filter: the cards #}
-            <div class="row {{ ps_popular is not null ? 'popular-rows popular-rows-' ~ ps_platform : 'g-2 g-md-3' }}" data-skip-morph data-puzzle-load-more-target="grid">
+            <div class="row {{ ps_popular is not null ? 'popular-rows popular-rows-' ~ ps_platform : 'puzzle-rows' }}" data-skip-morph data-puzzle-load-more-target="grid">
                 {{ include('puzzle/_search_result_items.html.twig', {
                     'puzzles': this.puzzles,
                     'search': this.search,
@@ -486,19 +486,15 @@
             </div>
         </div>
 
-        <div class="row g-2 g-md-3">
+        <div class="row puzzle-rows">
             {% for i in 1..8 %}
                 <div class="col-12 col-lg-6">
-                    <div class="card card-body shadow p-2 puzzle-list-item">
-                        <div class="d-flex">
-                            <div style="width: 90px;">
-                                <span class="rounded-2 d-block" style="width: 90px; height: 68px; background: #e9ecef;"></span>
-                            </div>
-                            <div class="ps-2 flex-grow-1">
-                                <span class="placeholder" style="width: 65%;"></span><br>
-                                <span class="placeholder placeholder-sm" style="width: 40%;"></span><br>
-                                <span class="placeholder placeholder-sm" style="width: 55%;"></span>
-                            </div>
+                    <div class="puzzle-row puzzle-list-item">
+                        <span class="puzzle-row-picture"><span class="puzzle-row-image-box d-block" style="width: 84px; height: 63px; background: #e9ecef;"></span></span>
+                        <div class="puzzle-row-body">
+                            <span class="puzzle-row-name"><span class="placeholder" style="width: 65%;"></span></span>
+                            <span class="puzzle-row-meta"><span class="placeholder placeholder-sm" style="width: 55%;"></span></span>
+                            <span class="puzzle-row-facts"><span class="placeholder placeholder-sm" style="width: 40%;"></span></span>
                         </div>
                     </div>
                 </div>

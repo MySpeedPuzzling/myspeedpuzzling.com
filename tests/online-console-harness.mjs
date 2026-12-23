@@ -1,7 +1,8 @@
 // Runs the pure parts of the moderators' console and the host's studio page (docs/features/online-competitions/
 // contracts/phase-1b.md stream VM) under node: the grid's order, paging and which cameras are received at which size
-// (assets/online/console_grid.js), push-to-talk (console_talk.js), the studio's invitations (console_invites.js) and
-// the studio page's audience, stage and lists (console_studio.js). Prints {scenario: "ok" | error} as JSON;
+// (assets/online/console_grid.js), push-to-talk (console_talk.js), the studio's invitations (console_invites.js), the
+// control room's "Bring to the stage" (console_invites.js stage*, console_room.js StageReader, console_video.js
+// renderStage()) and the studio page's audience, stage and lists (console_studio.js). Prints {scenario: "ok" | error} as JSON;
 // tests/OnlineConsoleScriptTest.php asserts every one is "ok".
 
 import assert from 'node:assert/strict';
@@ -19,7 +20,7 @@ import {
     TILE_DIMENSIONS,
     tileVideoState,
 } from '../assets/online/console_grid.js';
-import { STUDIO_HINT_MS, StudioInvites } from '../assets/online/console_room.js';
+import { STUDIO_HINT_MS, StageReader, stageRefusal, StudioInvites } from '../assets/online/console_room.js';
 import { ConsoleVideo, OTHERS_SPOKE_MS } from '../assets/online/console_video.js';
 import { formatOnAir, INITIAL_TALK, isOnAir, spaceTalks, talkReducer } from '../assets/online/console_talk.js';
 import {
@@ -33,6 +34,13 @@ import {
     mergeInvites,
     OPEN_POLL_MS,
     studioPollDelay,
+    newerStage,
+    STAGE_IDLE_POLL_MS,
+    STAGE_OPEN_POLL_MS,
+    stageLinkView,
+    stagePollDelay,
+    stageSnapshot,
+    stageTileView,
 } from '../assets/online/console_invites.js';
 import { audienceOf, guestLine, inviteOfGuest, stageOf, studioSections } from '../assets/online/console_studio.js';
 import { isUnreachable, UNREACHABLE_AFTER } from '../assets/online/video_reach.js';
@@ -733,6 +741,197 @@ const scenarios = {
         console_.dispatchTalk({ type: 'latch' });
         console_.dispatchTalk({ type: 'latch' });
         assert.equal(console_.hintKind(), false, 'a latch shut by the page (a phone in a pocket) is not the host\'s');
+    },
+    async 'stage: a snapshot of the state replaces the older one whole, an older answer never takes back a newer one'() {
+        const state = (serverNowMs, guests, extra = {}) => ({ serverNowMs, live: true, maxGuests: 4, stage: { scene: 'host' }, guests, ...extra });
+        const asked = { inviteId: 'i-1', participantId: 'P-OLIVIA', name: 'Olivia', onStage: false, expiresAtMs: NOW + 100_000 };
+        const first = stageSnapshot(state(NOW, [asked, { inviteId: 'x' }, null]));
+        assert.deepEqual([...first.guests.keys()], ['p-olivia'], 'by participant, lower case; broken rows left out');
+        assert.equal(first.live, true);
+        assert.equal(first.shown, true);
+        assert.equal(first.max, 4);
+        assert.equal(stageSnapshot({ guests: [] }), null, 'no server time: no snapshot');
+        assert.equal(stageSnapshot({ error: 'forbidden' }), null);
+        assert.equal(stageSnapshot(null), null);
+        // The stage shows its people only in a scene that has them - nobody in the break, nobody with no scene
+        assert.equal(stageSnapshot(state(NOW, [], { stage: { scene: 'break' } })).shown, false);
+        assert.equal(stageSnapshot(state(NOW, [], { stage: null })).shown, false);
+        assert.equal(stageSnapshot(state(NOW, [], { stage: { scene: 'live' } })).shown, true);
+
+        const later = stageSnapshot(state(NOW + 3_000, []));
+        assert.equal(newerStage(first, later), true, 'the answer of a Withdraw: nobody asked any more');
+        assert.equal(newerStage(later, first), false, 'a slow poll of before never brings the asked one back');
+        assert.equal(newerStage(null, first), true);
+        assert.equal(newerStage(first, null), false);
+    },
+
+    async 'stage: what a tile offers - bring a finisher, withdraw an asked one, thank one on the stage, never while solving'() {
+        const snapshot = (guests, shown = true, max = 4) => ({ serverNowMs: NOW, live: shown, shown, max, guests: new Map(guests.map((g) => [g.participantId, g])) });
+        const guest = (participantId, onStage, expiresAtMs = null) => ({ inviteId: `i-${participantId}`, participantId, onStage, expiresAtMs });
+
+        // Not answered yet: nothing offered (never a button that may be wrong)
+        assert.deepEqual(stageTileView(null, 'p', true, NOW), { status: null, remainingMs: null, canBring: false, full: false, canWithdraw: false, canThank: false, unknown: true });
+
+        const quiet = snapshot([]);
+        assert.equal(stageTileView(quiet, 'p', true, NOW).canBring, true, 'a finisher');
+        assert.equal(stageTileView(quiet, 'p', false, NOW).canBring, false, 'still solving (or not started): the stage refuses, so nothing to click');
+
+        const asked = stageTileView(snapshot([guest('p', false, NOW + 90_000)]), 'P', true, NOW);
+        assert.deepEqual([asked.status, asked.remainingMs, asked.canWithdraw, asked.canBring, asked.canThank], ['asked', 90_000, true, false, false]);
+        // Two minutes over before the next read: they may be brought again
+        assert.deepEqual([stageTileView(snapshot([guest('p', false, NOW - 1)]), 'p', true, NOW).status, stageTileView(snapshot([guest('p', false, NOW - 1)]), 'p', true, NOW).canBring], [null, true]);
+
+        const standing = stageTileView(snapshot([guest('p', true)]), 'p', true, NOW);
+        assert.deepEqual([standing.status, standing.canThank, standing.canWithdraw, standing.canBring], ['on_stage', true, false, false]);
+        // On the stage while it shows nobody (off air, a break): said as that, Thank you still there
+        assert.deepEqual([stageTileView(snapshot([guest('p', true)], false), 'p', true, NOW).status, stageTileView(snapshot([guest('p', true)], false), 'p', true, NOW).canThank], ['on_stage_hidden', true]);
+
+        // Full: 4 standing or asked - bring is there but disabled, with the reason
+        const full = snapshot([guest('a', true), guest('b', true), guest('c', false, NOW + 1_000), guest('d', true)]);
+        assert.deepEqual([stageTileView(full, 'p', true, NOW).canBring, stageTileView(full, 'p', true, NOW).full], [true, true]);
+        assert.equal(stageTileView(full, 'a', true, NOW).full, false, 'one of them: Thank you, never "full"');
+        assert.equal(stageTileView(full, 'p', true, NOW + 2_000).full, false, 'the asked one ran out: a place again');
+        assert.equal(stageTileView(full, 'p', false, NOW).full, false, 'nothing to say to somebody solving');
+    },
+
+    async 'stage: read often only while somebody is asked or on it; the top bar says live and how many'() {
+        const snapshot = (guests, live = false) => ({ serverNowMs: NOW, live, shown: live, max: 4, guests: new Map(guests.map((g) => [g.participantId, g])) });
+        assert.equal(stagePollDelay(snapshot([]), NOW), STAGE_IDLE_POLL_MS);
+        assert.equal(stagePollDelay(null, NOW), STAGE_IDLE_POLL_MS);
+        assert.equal(stagePollDelay(snapshot([{ participantId: 'p', onStage: false, expiresAtMs: NOW + 5_000 }]), NOW), STAGE_OPEN_POLL_MS);
+        assert.equal(stagePollDelay(snapshot([{ participantId: 'p', onStage: false, expiresAtMs: NOW - 5_000 }]), NOW), STAGE_IDLE_POLL_MS);
+        assert.equal(stagePollDelay(snapshot([{ participantId: 'p', onStage: true, expiresAtMs: null }]), NOW), STAGE_OPEN_POLL_MS);
+        assert.equal(STAGE_OPEN_POLL_MS < STAGE_IDLE_POLL_MS, true);
+
+        assert.deepEqual(stageLinkView(null, NOW), { known: false, live: false, onStage: 0, asked: 0 });
+        assert.deepEqual(stageLinkView(snapshot([
+            { participantId: 'a', onStage: true, expiresAtMs: null },
+            { participantId: 'b', onStage: true, expiresAtMs: null },
+            { participantId: 'c', onStage: false, expiresAtMs: NOW + 9_000 },
+            { participantId: 'd', onStage: false, expiresAtMs: NOW - 9_000 },
+        ], true), NOW), { known: true, live: true, onStage: 2, asked: 1 });
+    },
+
+    async 'stage: the reader keeps the newest snapshot - its polls, an act\'s answer and a refusal\'s alike'() {
+        const saved = { document: globalThis.document, window: globalThis.window, fetch: globalThis.fetch };
+        const timers = [];
+        const seen = [];
+        let answer = { serverNowMs: NOW, live: false, guests: [] };
+        globalThis.document = { visibilityState: 'visible', addEventListener() {}, removeEventListener() {} };
+        globalThis.window = { setTimeout: (callback, ms) => timers.push({ callback, ms }), clearTimeout() {} };
+        globalThis.fetch = async () => ({ ok: true, status: 200, type: 'basic', headers: { get: () => 'application/json' }, json: async () => answer });
+
+        try {
+            const reader = new StageReader({ url: '/stage/state?day=hall:e:2027-02-24', onChange: (stage) => seen.push(stage) });
+            await reader.refresh();
+            assert.equal(seen.length, 1);
+            assert.equal(timers.at(-1).ms, STAGE_IDLE_POLL_MS);
+
+            // "Bring to the stage" answered: the asked one at once, and the reads become frequent
+            assert.equal(reader.apply({ serverNowMs: NOW + 2_000, guests: [{ inviteId: 'i', participantId: 'p', onStage: false, expiresAtMs: NOW + 122_000 }] }), true);
+            assert.equal(reader.stage.guests.has('p'), true);
+            reader.schedule();
+            assert.equal(timers.at(-1).ms, STAGE_OPEN_POLL_MS);
+
+            // A poll sent before the click answers after it: dropped
+            await reader.refresh();
+            assert.equal(reader.stage.guests.has('p'), true, 'the older read never takes the asked one back');
+            assert.equal(seen.length, 2);
+            // Not the stage's answer (an error without the state): nothing changes
+            assert.equal(reader.apply({ error: 'forbidden' }), false);
+            reader.close();
+            assert.equal(reader.apply({ serverNowMs: NOW + 9_000, guests: [] }), false, 'closed');
+        } finally {
+            Object.assign(globalThis, saved);
+        }
+    },
+
+    async 'stage: a refused act says the server\'s own words, else the console\'s'() {
+        assert.deepEqual(stageRefusal({ kind: 'client', status: 409, data: { error: 'still_solving', message: 'They are still solving. Ask them after their Done.' } }), { message: 'They are still solving. Ask them after their Done.' });
+        assert.deepEqual(stageRefusal({ kind: 'client', status: 404, data: { error: 'no_day' } }), { key: 'failed' });
+        assert.deepEqual(stageRefusal({ kind: 'auth' }), { key: 'sign_in' });
+        assert.deepEqual(stageRefusal({ kind: 'forbidden', data: { error: 'forbidden' } }), { key: 'forbidden' });
+        assert.deepEqual(stageRefusal({ kind: 'offline' }), { key: 'offline' });
+        assert.deepEqual(stageRefusal({ kind: 'server', status: 503 }), { key: 'failed' });
+    },
+
+    async 'stage: the tile\'s Bring posts ask_guest on the round\'s day, Thank you thank_guest with the invitation; a refusal stands on the tile'() {
+        const saved = { document: globalThis.document, window: globalThis.window, fetch: globalThis.fetch };
+        const node = (tag) => ({
+            tag, children: [], dataset: {}, attributes: {}, hidden: false, disabled: false, className: '', textContent: '',
+            append(...nodes) { this.children.push(...nodes); },
+            replaceChildren(...nodes) { this.children = nodes; },
+            setAttribute(name, value) { this.attributes[name] = value; },
+        });
+        const text = (n) => (n.textContent || '') + n.children.map((c) => (typeof c === 'string' ? c : (c.text ?? text(c)))).join('');
+        const posts = [];
+        let answer = { status: 200, body: {} };
+        globalThis.document = {
+            visibilityState: 'visible', addEventListener() {}, removeEventListener() {},
+            createElement: node,
+            createTextNode: (value) => ({ text: value, children: [] }),
+        };
+        globalThis.window = { setTimeout: () => 1, clearTimeout() {}, setInterval: () => 1, clearInterval() {} };
+        globalThis.fetch = async (url, init) => {
+            posts.push({ url, body: JSON.parse(init.body) });
+
+            return { ok: answer.status < 300, status: answer.status, type: 'basic', headers: { get: () => 'application/json' }, json: async () => answer.body };
+        };
+
+        try {
+            const console_ = new ConsoleVideo({
+                element: { querySelector: () => null },
+                grid: null,
+                config: { urls: { stageAct: '/stage/act', stageState: '/stage/state' }, stageDay: 'hall:e:2027-02-24', csrfToken: 't' },
+                t: (key, params = {}) => key + (params.time ? ` ${params.time}` : '') + (params.count !== undefined ? ` ${params.count}` : ''),
+                serverNow: () => NOW,
+                render: () => {},
+            });
+            console_.stageReader = new StageReader({ url: '/stage/state', onChange: (stage) => { console_.stage = stage; } });
+            const container = node('div');
+            const holder = {};
+            const draw = () => console_.renderStage(container, 'p-olivia', { finished: true }, holder);
+
+            // Before the stage answered: nothing
+            draw();
+            assert.equal(container.hidden, true);
+
+            console_.stageReader.apply({ serverNowMs: NOW, live: true, stage: { scene: 'host' }, maxGuests: 4, guests: [] });
+            draw();
+            assert.equal(container.children.length, 1);
+            assert.equal(container.children[0].dataset.consoleAction, 'stage-bring');
+            assert.equal(text(container.children[0]), 'video_stage_bring');
+
+            // Bring: the stage's own act on the round's day, its answer (the state) shows them asked with the time left
+            answer = { status: 200, body: { serverNowMs: NOW + 1, live: true, stage: { scene: 'host' }, maxGuests: 4, guests: [{ inviteId: 'inv-1', participantId: 'p-olivia', onStage: false, expiresAtMs: NOW + 120_000 }] } };
+            await console_.bring('p-olivia');
+            assert.deepEqual(posts.at(-1), { url: '/stage/act', body: { act: 'ask_guest', day: 'hall:e:2027-02-24', participantId: 'p-olivia' } });
+            draw();
+            assert.equal(container.children[0].dataset.stage, 'asked');
+            assert.equal(container.children[0].textContent, 'video_stage_asked 2:00');
+            assert.equal(container.children[1].dataset.consoleAction, 'stage-end');
+            assert.equal(text(container.children[1]), 'video_stage_withdraw');
+
+            // Joined: on the stage, Thank you sends the invitation's id
+            console_.stageReader.apply({ serverNowMs: NOW + 5_000, live: true, stage: { scene: 'host' }, maxGuests: 4, guests: [{ inviteId: 'inv-1', participantId: 'p-olivia', onStage: true, expiresAtMs: null }] });
+            draw();
+            assert.equal(container.children[0].dataset.stage, 'on_stage');
+            assert.equal(text(container.children[1]), 'video_stage_thank_you');
+            answer = { status: 200, body: { serverNowMs: NOW + 6_000, live: true, stage: { scene: 'host' }, maxGuests: 4, guests: [] } };
+            await console_.endGuest('p-olivia');
+            assert.deepEqual(posts.at(-1).body, { act: 'thank_guest', day: 'hall:e:2027-02-24', inviteId: 'inv-1' });
+            draw();
+            assert.equal(container.children[0].dataset.consoleAction, 'stage-bring', 'thanked: may be brought again');
+
+            // Refused by the stage's rules: the server's words on the tile, the state it carried kept
+            answer = { status: 409, body: { serverNowMs: NOW + 7_000, live: true, stage: { scene: 'host' }, maxGuests: 4, guests: [], error: 'not_in_room', message: 'They are not in the venue\'s video now - nobody could see or hear them.' } };
+            await console_.bring('p-olivia');
+            draw();
+            assert.equal(container.children.at(-1).textContent, 'They are not in the venue\'s video now - nobody could see or hear them.');
+            assert.equal(console_.stage.serverNowMs, NOW + 7_000);
+        } finally {
+            Object.assign(globalThis, saved);
+        }
     },
 };
 

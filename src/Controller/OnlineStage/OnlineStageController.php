@@ -28,7 +28,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
  * day shows - a host speaking, slides, a shared screen, the results, a break - set here: scenes, Go live / Off air,
  * Join / Leave the stage, Next / Back, the slides (upload, order, "Not before the start", remove) and the host's own
  * camera, microphone and screen in the day's hall (assets/controllers/online_stage_controller.js). One device is in one
- * meeting: this page and the round's studio ("Public broadcast", online_studio) are two tabs, two pages.
+ * meeting. The round's old studio ("Public broadcast", online_studio) answers 302 here (design/stage-and-broadcast.md §10 A3);
+ * `?round=` (the control room's Stage link) opens that round's day.
  *
  * The event's hosts only (COMPETITION_EDIT + ONLINE_ROUNDS_MANAGE: another event's organiser 403) - a draft event too:
  * its stage is for its hosts only, no compete page shows it. Never cached; the video's SDK gets our host, never the page.

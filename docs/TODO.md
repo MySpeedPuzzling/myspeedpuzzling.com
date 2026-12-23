@@ -113,6 +113,11 @@ that would otherwise be forgotten. Newest section on top.
   `LegalTextTwigExtension` cannot do that yet (venue.md §7 "A part stays visible until its data is gone")
 - [x] "Ask to the stage": spotlight writes + `StudioInvite` with `place = stage`, at most 4 beside the hosts (As built: E2, PR #1114 - not released before 24 Dec)
 - [ ] People on the stage: the guest's phone shows no countdown of the 2-minute invitation - As built: E2 "Known limits"
+- [x] The control room's camera tile brings people to the stage, "Stage" in its top bar (2026-12-24, §3 "As built: Bring to the stage")
+- [ ] After 28 Feb 2027: remove the retired studio - `studio.html.twig` + `studio_texts`, `online_studio_controller.js`,
+  `StudioInvites` / `console_studio.js` / `studioRefusal()`, the studio JSON branch of `OnlineStudioController`,
+  `OnlineStudioInviteController` (409 `studio_retired`), `online_studio_end`, `InviteToStudio`, the phone's studio code,
+  `online_rounds.console.studio.*` + the tile's `in_studio` key (§3 "As built: Bring to the stage")
 - [x] People on the stage in a simple-timer round: traced 2026-12-21 - such a round has no live video (`OnlineRound::changeSettings()`), the E2 walk had forced it on by SQL; nobody of it is asked (`not_in_room`). Whether a simple-timer person should ever have a camera in the lounge is a product question, not a bug
 - [x] Walk a guest's picture on the stage in a camera round (hosts' preview and finished phones) - walked 2026-12-21 on RealtimeKit: 0 bytes of the guest's (or anybody's) picture on the solving phone, "Participants see each other" off and on - venue-parts.md §3 "As built: E" "Walk of a camera round"
 - [x] Held slides: free on a day once its first online round started (2026-12-21, back from "every round of the event"); one line in the Slides section for events of several days

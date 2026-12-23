@@ -9,14 +9,17 @@
  *   layer (console_grid.js subscriptionPlan()) - a camera nobody watches is not sent.
  * - The grid is the control room's own (one tile per participant, its status chips): finished first, the newest tap on
  *   top, PAGE_SIZE tiles a page; each tile gets the camera, a badge saying why there is none, a spotlight button
- *   (click / Enter; ← → step through, Esc closes) and the studio's invitation.
+ *   (click / Enter; ← → step through, Esc closes) and "Bring to the stage".
  * - Push-to-talk into the hall: the microphone is turned on by a click and published muted, with every participant
  *   allowed to hear it (contract §8); it is open only while the button or the Space key is
  *   held, or while "Keep talking" is on (console_talk.js), with an on-air indicator.
- * - "Invite to the studio" on every finisher (`online_studio_invite`), the invitation's state on the tile, "Withdraw" /
- *   "Thank you" (`online_studio_end`); the states come from those answers and from the studio's JSON (`online_studio`),
- *   read often while an invitation is open, rarely otherwise, and at once when a participant's camera leaves or comes
- *   back to the hall (their phone moves to the studio) - console_invites.js.
+ * - "Bring to the stage" on every finisher - the participants' stage of the round's day, the same acts as the Lounge
+ *   moderation's "Ask to the stage" (`online_stage_act` `ask_guest` / `thank_guest`, design/stage-and-broadcast.md §10
+ *   A3): asked (time left to answer, "Withdraw"), on the stage ("Thank you"; said when the stage shows nobody now), the
+ *   stage full; never for somebody still solving. The states come from those answers and from the stage's state
+ *   (`online_stage_state`, its `guests`), read often while somebody is asked or on the stage, rarely otherwise
+ *   (console_room.js StageReader, console_invites.js stageTileView()). The page's top bar links the Stage with its state
+ *   (live, how many on it). The guest stays in the hall: their tile keeps its camera.
  * - While the call is open (isCallOpen()) the host never drops it by a click (venue-parts.md §3 "As built: the host
  *   stays on air"): the call bar at the bottom (the microphone open / muted = the latch, Cmd/Ctrl+D; a red Leave that
  *   hangs up), the tools' links in a new tab on the web, every other way off the page asks first (OnAirGuard).
@@ -32,8 +35,8 @@ import { formatOnAir, INITIAL_TALK, isCallOpen, isOnAir, spaceTalks, talkReducer
 import { OnAirGuard } from './on_air_guard.js';
 import { askInDialog } from './leave_question.js';
 import { callShortcut, shortcutLabel } from './call_keys.js';
-import { formatRemaining, inviteView } from './console_invites.js';
-import { endInvite, RoomLink, sendInvite, StudioInvites, studioRefusal } from './console_room.js';
+import { formatRemaining, stageLinkView, stageTileView } from './console_invites.js';
+import { RoomLink, stageAct, StageReader, stageRefusal } from './console_room.js';
 import { PEOPLE_MESSAGE, PeopleDirectory, readPeople } from './people.js';
 import { scrollBehavior } from '../reduced_motion.js';
 import { isMobileDevice } from './mobile_device.js';
@@ -42,20 +45,16 @@ import { constraintFor, storedDevices } from './call_devices.js';
 import { CallDevicesUi } from './call_devices_ui.js';
 import { deviceStorage } from './round_settings.js';
 
-// How long a refused invitation's message stays on its tile
-const INVITE_ERROR_MS = 8000;
+// How long a refused "Bring to the stage" / "Thank you"'s message stays on its tile
+const STAGE_ERROR_MS = 8000;
 // Somebody else on the call spoke this recently: the host talking into the resting microphone may be answering them
 export const OTHERS_SPOKE_MS = 10000;
 
+// The tile's stage chip (stageTileView() status): asked waits, on the stage is on air, shown nowhere now is grey
 const STATE_CHIP = {
-    invited: 'warn',
-    joined: 'info',
-    on_air: 'bad',
-    declined: '',
-    expired: '',
-    ended: 'ok',
-    lost: 'warn',
-    withdrawn: '',
+    asked: 'warn',
+    on_stage: 'bad',
+    on_stage_hidden: '',
 };
 
 export class ConsoleVideo {
@@ -63,7 +62,7 @@ export class ConsoleVideo {
      * @param {object} options
      * @param {HTMLElement} options.element      the control room (the controller's element)
      * @param {HTMLElement} options.grid         the grid of tiles
-     * @param {object} options.config            data-online-control-video-value: {urls: {token, people, invite, end, studio}, placeholder, csrfToken, pageSize}
+     * @param {object} options.config            data-online-control-video-value: {urls: {token, people, stageState, stageAct}, stageDay, csrfToken, pageSize}
      * @param {function(string, object=): string} options.t
      * @param {function(): number} options.serverNow
      * @param {function(): void} options.render  draws the grid again (the controller's renderGrid())
@@ -111,9 +110,11 @@ export class ConsoleVideo {
         this.othersSpeaking = false;
         this.othersSpokeAt = null;
 
-        this.invites = new Map();
-        this.busyInvites = new Set();
-        this.inviteErrors = new Map();
+        // The day's stage (console_invites.js stageSnapshot(), null until it answered), the tiles waiting for an act's
+        // answer, a refused act's message per participant
+        this.stage = null;
+        this.busyStage = new Set();
+        this.stageErrors = new Map();
     }
 
     // ---------------------------------------------------------------- life
@@ -139,6 +140,8 @@ export class ConsoleVideo {
             barHint: part('barHint'),
             barNotice: part('barNotice'),
             leaveDialog: part('leaveDialog'),
+            stageLink: part('stageLink'),
+            stageState: part('stageState'),
         };
         this.quality = 'unknown';
 
@@ -201,11 +204,11 @@ export class ConsoleVideo {
             onLost: () => this.lost(),
             onStatus: (status) => this.setConnection(status),
         });
-        this.studio = new StudioInvites({
-            url: this.urls.studio,
-            serverNow: this.serverNow,
-            onChange: (invites) => {
-                this.invites = invites;
+        this.stageReader = new StageReader({
+            url: this.urls.stageState,
+            onChange: (stage) => {
+                this.stage = stage;
+                this.renderStageLink();
                 this.render();
             },
         });
@@ -235,7 +238,8 @@ export class ConsoleVideo {
         this.renderConnection();
         this.renderTalk();
         this.link.connect();
-        this.studio.start();
+        this.stageReader.start();
+        this.renderStageLink();
     }
 
     /**
@@ -251,7 +255,7 @@ export class ConsoleVideo {
         this.closed = true;
         window.clearInterval(this.timers.onAir);
         this.offs.splice(0).forEach((off) => off());
-        this.studio?.close();
+        this.stageReader?.close();
         // Lets go of the tiles, the spotlight and the microphone (lost()), then leaves the hall
         this.link?.close();
     }
@@ -323,15 +327,16 @@ export class ConsoleVideo {
             }
         }
 
-        // A camera device left the hall or came back: an invited participant's phone moving to the studio, or back
+        // A camera device left the hall or came back: a guest of the stage whose page went (off the stage after 62 s) or
+        // came back - the stage is read again soon
         const moved = [...cameras.keys()].filter((id) => !this.cameras.has(id))
             .concat([...this.cameras.keys()].filter((id) => !cameras.has(id)));
 
         this.cameras = cameras;
         this.moderators = moderators;
 
-        if (moved.some((id) => this.invites.has(id))) {
-            this.studio.hint();
+        if (moved.some((id) => this.stage?.guests.has(id) === true)) {
+            this.stageReader.hint();
         }
 
         this.renderOthersTalking();
@@ -402,7 +407,7 @@ export class ConsoleVideo {
         tile.console.view = view;
         this.tiles.set(participant.participantId, tile);
         this.syncTileVideo(tile);
-        this.renderStudio(tile.console.studio, participant.participantId, view, tile.console);
+        this.renderStage(tile.console.studio, participant.participantId, view, tile.console);
     }
 
     dropTile(tile) {
@@ -422,6 +427,8 @@ export class ConsoleVideo {
 
         this.renderPager();
         this.renderSpotlight();
+        // An asked one's two minutes ran out: no longer counted on the top bar's link
+        this.renderStageLink();
     }
 
     decorate(tile, participant) {
@@ -506,7 +513,7 @@ export class ConsoleVideo {
         // say nothing
         const state = this.videoGone()
             ? 'off'
-            : tileVideoState({ connected, entry, playing: c.playing && c.track !== null, inStudio: this.inStudio(c.participantId), unreachable: this.connection === 'unreachable' });
+            : tileVideoState({ connected, entry, playing: c.playing && c.track !== null, unreachable: this.connection === 'unreachable' });
 
         if (c.state !== state) {
             c.state = state;
@@ -522,13 +529,6 @@ export class ConsoleVideo {
      */
     videoGone() {
         return ['unavailable', 'sign_in', 'forbidden'].includes(this.connection);
-    }
-
-    /**
-     * Their phone is in the studio: a joined invitation (console_invites.js)
-     */
-    inStudio(participantId) {
-        return inviteView(this.invites.get(participantId) ?? null, this.serverNow(), false).status === 'joined';
     }
 
     detachTile(tile) {
@@ -769,7 +769,7 @@ export class ConsoleVideo {
             }
         }
 
-        const state = tileVideoState({ connected, entry, playing: spot.playing && spot.track !== null, inStudio: this.inStudio(id), unreachable: this.connection === 'unreachable' });
+        const state = tileVideoState({ connected, entry, playing: spot.playing && spot.track !== null, unreachable: this.connection === 'unreachable' });
         spot.section.dataset.video = state;
         spot.badge.textContent = this.t(`video_tile_${state}`);
         spot.badge.className = `online-tile-video-state online-tile-video-state--${state}`;
@@ -790,7 +790,7 @@ export class ConsoleVideo {
 
         spot.previous.disabled = this.orderedIds[0] === id;
         spot.next.disabled = this.orderedIds[this.orderedIds.length - 1] === id;
-        this.renderStudio(spot.studio, id, item?.view ?? null, spot);
+        this.renderStage(spot.studio, id, item?.view ?? null, spot);
     }
 
     // ---------------------------------------------------------------- clicks and keys
@@ -824,11 +824,11 @@ export class ConsoleVideo {
             case 'page-next':
                 this.goToPage(this.page + 1);
                 break;
-            case 'invite':
-                this.invite(participantId);
+            case 'stage-bring':
+                this.bring(participantId);
                 break;
-            case 'end':
-                this.end(participantId);
+            case 'stage-end':
+                this.endGuest(participantId);
                 break;
             default:
                 break;
@@ -1422,26 +1422,28 @@ export class ConsoleVideo {
         }
     }
 
-    // ---------------------------------------------------------------- the studio's invitations
+    // ---------------------------------------------------------------- the day's stage ("Bring to the stage")
 
-    renderStudio(container, participantId, view, holder) {
+    /**
+     * The tile's part about the stage (console_invites.js stageTileView()): its chip - asked with the time left, on the
+     * stage, on it but shown nowhere now - and the one thing to do: "Bring to the stage" (a finisher; disabled while
+     * the stage is full), "Withdraw" (asked), "Thank you" (on the stage). Drawn anew only when that changes - only the
+     * countdown's text moves, never a button under a pointer about to click it.
+     */
+    renderStage(container, participantId, view, holder) {
         if (!container) {
             return;
         }
 
-        const invite = this.invites.get(participantId) ?? null;
         const serverNow = this.serverNow();
-        const state = inviteView(invite, serverNow, view?.finished === true);
-        const busy = this.busyInvites.has(participantId);
-        const error = this.inviteErrors.get(participantId) ?? null;
+        const state = stageTileView(this.stage, participantId, view?.finished === true, serverNow);
+        const busy = this.busyStage.has(participantId);
+        const error = this.stageErrors.get(participantId) ?? null;
         const errorText = error !== null && error.until > Date.now() ? error.text : '';
-        const status = state.status === 'joined' && state.onAir ? 'on_air' : state.status;
-        const remaining = state.status === 'invited' ? formatRemaining(state.remainingMs) : '';
-        const chipText = status === null ? '' : this.t(`video_studio_${status}`, { time: remaining });
-        const key = JSON.stringify([status, state.canInvite, state.canEnd, busy, errorText]);
+        const chipText = state.status === null ? '' : this.t(`video_stage_${state.status}`, { time: formatRemaining(state.remainingMs) });
+        const key = JSON.stringify([state.status, state.canBring, state.full, state.canWithdraw, state.canThank, busy, errorText]);
 
         if (holder.studioKey === key) {
-            // Only the countdown moves: its text, never new buttons under a pointer about to click them
             if (holder.studioChip && holder.studioChip.textContent !== chipText) {
                 holder.studioChip.textContent = chipText;
             }
@@ -1453,29 +1455,34 @@ export class ConsoleVideo {
         holder.studioChip = null;
         const nodes = [];
 
-        if (status !== null) {
+        if (state.status !== null) {
             const chip = document.createElement('span');
-            chip.className = `online-chip online-chip--${STATE_CHIP[status] || 'muted'} online-studio-chip`;
-            chip.dataset.studio = status;
+            chip.className = `online-chip online-chip--${STATE_CHIP[state.status] || 'muted'} online-studio-chip`;
+            chip.dataset.stage = state.status;
             chip.textContent = chipText;
             holder.studioChip = chip;
             nodes.push(chip);
         }
 
-        if (state.canInvite) {
-            nodes.push(this.studioButton('invite', participantId, this.t(status === null ? 'video_studio_invite' : 'video_studio_invite_again'), 'btn-outline-primary', busy, 'bi-camera-reels'));
+        if (state.canBring) {
+            nodes.push(this.stageButton('stage-bring', participantId, this.t('video_stage_bring'), 'btn-outline-primary', busy || state.full, 'bi-easel'));
         }
 
-        if (state.canEnd) {
-            const thanks = state.status === 'joined';
-            nodes.push(this.studioButton('end', participantId, this.t(thanks ? 'video_studio_thank_you' : 'video_studio_withdraw'), thanks ? 'btn-success' : 'btn-outline-secondary', busy, thanks ? 'bi-hand-thumbs-up' : 'bi-x-lg'));
+        if (state.full) {
+            nodes.push(this.stageNote(this.t('video_stage_full')));
+        }
+
+        if (state.canWithdraw) {
+            nodes.push(this.stageButton('stage-end', participantId, this.t('video_stage_withdraw'), 'btn-outline-secondary', busy, 'bi-x-lg'));
+        }
+
+        if (state.canThank) {
+            nodes.push(this.stageButton('stage-end', participantId, this.t('video_stage_thank_you'), 'btn-success', busy, 'bi-hand-thumbs-up'));
         }
 
         if (errorText !== '') {
-            const message = document.createElement('span');
-            message.className = 'online-studio-error small';
+            const message = this.stageNote(errorText);
             message.setAttribute('role', 'status');
-            message.textContent = errorText;
             nodes.push(message);
         }
 
@@ -1483,68 +1490,99 @@ export class ConsoleVideo {
         container.hidden = nodes.length === 0;
     }
 
-    studioButton(action, participantId, label, style, busy, icon) {
+    stageNote(text) {
+        const note = document.createElement('span');
+        note.className = 'online-studio-error small';
+        note.textContent = text;
+
+        return note;
+    }
+
+    stageButton(action, participantId, label, style, disabled, icon) {
         const button = document.createElement('button');
         button.type = 'button';
         button.className = `btn btn-sm ${style}`;
         button.dataset.consoleAction = action;
         button.dataset.participantId = participantId;
-        button.disabled = busy;
+        button.disabled = disabled;
 
         const symbol = document.createElement('i');
         symbol.className = `bi ${icon} me-1`;
         symbol.setAttribute('aria-hidden', 'true');
-        button.append(symbol, document.createTextNode(busy ? this.t('video_studio_working') : label));
+        button.append(symbol, document.createTextNode(this.busyStage.has(participantId) ? this.t('video_stage_working') : label));
 
         return button;
     }
 
-    async invite(participantId) {
-        if (typeof participantId !== 'string' || this.busyInvites.has(participantId)) {
+    /**
+     * The top bar's "Stage" link: its state beside the name - "Live" while the hosts are on air, how many stand on it and
+     * wait for their answer; nothing while the stage is quiet (or has not answered yet)
+     */
+    renderStageLink() {
+        const link = this.panel?.stageLink;
+        const state = this.panel?.stageState;
+
+        if (!link || !state) {
             return;
         }
 
-        this.busyInvites.add(participantId);
-        this.inviteErrors.delete(participantId);
-        this.render();
+        const view = stageLinkView(this.stage, this.serverNow());
+        const parts = [
+            view.live ? this.t('video_stage_link_live') : null,
+            view.onStage > 0 ? this.t('video_stage_link_on_stage', { count: view.onStage }) : null,
+            view.asked > 0 ? this.t('video_stage_link_asked', { count: view.asked }) : null,
+        ].filter((part) => part !== null);
+        const text = parts.join(' · ');
 
-        this.studioAnswered(participantId, await sendInvite({ url: this.urls.invite, csrfToken: this.config.csrfToken }, participantId));
+        if (state.textContent !== text) {
+            state.textContent = text;
+        }
+
+        state.hidden = text === '';
+        link.dataset.stageLive = view.live ? 'true' : 'false';
     }
 
-    async end(participantId) {
-        const invite = typeof participantId === 'string' ? this.invites.get(participantId) : null;
-
-        if (!invite || this.busyInvites.has(participantId)) {
+    async bring(participantId) {
+        if (typeof participantId !== 'string' || this.busyStage.has(participantId)) {
             return;
         }
 
-        this.busyInvites.add(participantId);
-        this.inviteErrors.delete(participantId);
-        this.render();
-
-        this.studioAnswered(participantId, await endInvite({ url: this.urls.end, placeholder: this.config.placeholder, csrfToken: this.config.csrfToken }, invite));
+        await this.act(participantId, 'ask_guest', { participantId });
     }
 
-    studioAnswered(participantId, answer) {
-        this.busyInvites.delete(participantId);
+    async endGuest(participantId) {
+        const guest = typeof participantId === 'string' ? this.stage?.guests.get(participantId.toLowerCase()) ?? null : null;
+
+        if (guest === null || this.busyStage.has(participantId)) {
+            return;
+        }
+
+        await this.act(participantId, 'thank_guest', { inviteId: guest.inviteId });
+    }
+
+    async act(participantId, act, fields) {
+        this.busyStage.add(participantId);
+        this.stageErrors.delete(participantId);
+        this.render();
+
+        const answer = await stageAct({ url: this.urls.stageAct, day: this.config.stageDay, csrfToken: this.config.csrfToken }, act, fields);
+        this.busyStage.delete(participantId);
 
         if (this.closed) {
             return;
         }
 
         if (answer.kind !== 'ok') {
-            this.inviteErrors.set(participantId, { text: this.t(`video_studio_error_${studioRefusal(answer)}`), until: Date.now() + INVITE_ERROR_MS });
-            window.setTimeout(() => this.render(), INVITE_ERROR_MS + 50);
+            const refusal = stageRefusal(answer);
+            this.stageErrors.set(participantId, { text: refusal.message ?? this.t(`video_stage_error_${refusal.key}`), until: Date.now() + STAGE_ERROR_MS });
+            window.setTimeout(() => this.render(), STAGE_ERROR_MS + 50);
         }
 
-        // The invitation as it is now - also with `already_invited`, which carries the open one
-        if (answer.data?.invite) {
-            this.studio.merge(answer.data.invite);
-        } else {
+        // Accepted or refused, the answer carries the stage as it is now (a refusal of the stage's rules too)
+        if (!this.stageReader.apply(answer.data)) {
             this.render();
         }
 
-        this.studio.hint();
+        this.stageReader.hint();
     }
-
 }

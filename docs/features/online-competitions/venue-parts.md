@@ -1540,6 +1540,39 @@ Jan: "i will eventually want co-host so we will be 2 (usually comentator + host)
 - A private host's tile has no name for others (`people`' `hosts`: name null for a private one, as designed).
 - **Open**: a real two-room echo test; the headset guess against real device names (Windows, Android).
 
+### As built: Bring to the stage (2026-12-24, A3 of design/stage-and-broadcast.md §10)
+
+In a demo the control room's "Invite to the studio" sent a finisher to the round's public watch-page meeting, where
+nobody in the event saw them. Jan: the control room brings people to **the participants' stage** instead.
+
+- **The camera tile's button is "Bring to the stage"** (`console_video.js renderStage()`): the same acts as the lounge
+  moderation's "Ask to the stage" - `online_stage_act` `ask_guest` (participantId) / `thank_guest` (inviteId) on the
+  round's day (`stage_day` = `LiveVideoScope::hall($round)->value`, in the console's video value as `stageDay`), so
+  every rule is `StageGuestRules`' and a refusal shows the server's own words (`online_stage.guests.refused.*`) on the tile.
+- **The tile says what is true** (`console_invites.js stageTileView()` over the stage state's `guests`):
+  a finisher = Bring (disabled with "The stage is full - thank somebody first." at `maxGuests`); still solving or not
+  started = nothing (the stage refuses `still_solving`); asked = "Asked to the stage - 1:35 left to answer" + Withdraw;
+  on the stage = "On the stage" + Thank you, or "On the stage - nobody sees it now" while the stage's scene shows no
+  people (none, break - `SCENES_WITH_PEOPLE` = host / presentation / results / live, as `stage_layout.js`).
+- **The stage state is read by `StageReader`** (`console_room.js`): `online_stage_state?day=` every 15 s, every 3 s while
+  somebody is asked or on it, only while the page is shown; a snapshot replaces the older one whole and an older answer
+  never takes back a newer one (`newerStage()`); an act's answer (200 or 409 - both carry the state) is applied at once.
+- **"Stage" in the control room's top bar** (`control.html.twig`, `data-online-tool="stage"`, new tab) - for every round;
+  with video it carries the state: "Live · On the stage: 2 · Asked: 1" (`stageLinkView()`), red while live. The ways
+  row and the ⋯ menu lose their Stage item (`control_video_tool.html.twig` deleted).
+- **The studio is retired from the control room**: `POST online_studio_invite` answers 409 `studio_retired` after the
+  same authorisation (an old page open at the deploy says so, nothing is created); `GET online_studio` (the page) 302 to
+  the day's Stage (`?round=`), so the Stage page lost its "Public broadcast" tab (B1 brings a Broadcast tab back). Kept
+  until after 28 Feb for phones and pages of before: the studio JSON branch (`online_studio` with JSON), "Thank you"
+  (`online_studio_end`), the phone's studio code, `InviteToStudio`, `studio.html.twig` + its texts and controller.
+- Tests: `OnlineConsoleScriptTest` (snapshot, tile states, poll pace, link, reader order, refusals, the real
+  `renderStage()` + acts), `OnlineControlRoomVideoTest` (config, top-bar link, texts, no studio trace),
+  `OnlineStudioControllersTest` (409 `studio_retired`, ending an invitation of before), `OnlineStudioPageTest` and
+  `OnlineTimingMenusTest` (the 302, one tab).
+- Walk (headless Chrome, fake RealtimeKit keys, 1280 + 390): a finisher's tile, a real `ask_guest` refused with
+  `not_in_room` (no hall camera without real video), asked and the Live link from real rows, on the stage and on the
+  stage unseen from a rewritten state answer (a guest standing needs a phone in the hall), `/studio` → the Stage.
+
 ## 4. Part F - lounge, chat, tables, moderation
 
 ### Who gets in

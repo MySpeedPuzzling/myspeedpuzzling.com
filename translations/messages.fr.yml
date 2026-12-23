@@ -12992,6 +12992,24 @@ online_rounds:
                 mic_missing: "Aucun micro n'a été trouvé."
                 mic_failed: "Le micro n'a pas pu être activé – réessayez."
                 not_connected: "La vidéo n'est pas encore connectée – réessayez dans un instant."
+        # "Bring to the stage" on a camera tile of the control room (design/stage-and-broadcast.md §10 A3)
+        stage:
+            bring: "Faire monter sur scène"
+            withdraw: "Retirer"
+            thank_you: "Merci"
+            working: "Un instant…"
+            asked: "Invité(e) sur la scène – encore %time% pour répondre"
+            on_stage: "Sur la scène"
+            on_stage_hidden: "Sur la scène – personne ne la voit en ce moment (hôtes hors antenne ou pause)"
+            full: "La scène est pleine – remerciez d'abord quelqu'un."
+            error:
+                sign_in: "Vous avez été déconnecté(e) – reconnectez-vous et rechargez la page."
+                forbidden: "Vous ne pouvez plus gérer la scène de cet événement."
+                offline: "Pas de connexion – réessayez une fois en ligne."
+                failed: "Cela n'a pas fonctionné – réessayez."
+            link_live: "En direct"
+            link_on_stage: "Sur la scène : %count%"
+            link_asked: "Invités : %count%"
         studio:
             invite: "Inviter au studio"
             invite_again: "Inviter à nouveau"

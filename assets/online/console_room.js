@@ -8,13 +8,15 @@
  *   says there is no video (`video_unavailable`), signed out, or forbidden.
  * - StudioInvites: the round's invitations to the studio (console_invites.js), read from the studio's JSON
  *   (`online_studio` asked for JSON) - often while one is open, rarely otherwise, at once on a hint - and from the
- *   answers of `online_studio_invite` / `online_studio_end`.
- * - studioRefusal(): the text key of a refused invite / end.
+ *   answers of `online_studio_end`. Only the host's studio page still reads them (gone after 28 Feb).
+ * - studioRefusal(): the text key of a refused end.
+ * - StageReader, stageAct(), stageRefusal(): the control room's "Bring to the stage" (design/stage-and-broadcast.md
+ *   §10 A3) - the day's stage state (its `guests`, `live`) and its acts `ask_guest` / `thank_guest`.
  */
 
 import { joinRoom, keyOptions } from './live_session.js';
 import { officialResultsRequest } from '../official_results_api.js';
-import { hiddenStudioPollDelay, mergeInvites, studioPollDelay } from './console_invites.js';
+import { hiddenStudioPollDelay, mergeInvites, newerStage, stagePollDelay, stageSnapshot, studioPollDelay } from './console_invites.js';
 import { isUnreachable } from './video_reach.js';
 
 // Why a session ended - what changes what happens next (realtimekit_session.js)
@@ -359,6 +361,131 @@ export class StudioInvites {
     }
 }
 
+export class StageReader {
+    /**
+     * The day's stage as the control room follows it (console_invites.js stageSnapshot()): read from `online_stage_state`
+     * of the round's day - often while somebody is asked or on the stage, rarely otherwise, at once on a hint - and from
+     * every answer of an act (accepted or refused, both carry the state). Only while the page is shown; a newer snapshot
+     * replaces the older one, an older one is dropped.
+     *
+     * @param {object} options
+     * @param {string} options.url               online_stage_state?day=…
+     * @param {function(object): void} options.onChange  the snapshot now
+     */
+    constructor({ url, onChange }) {
+        this.url = url;
+        this.onChange = onChange;
+        this.stage = null;
+        this.polling = false;
+        this.closed = false;
+        this.timers = { poll: null, hint: null };
+        this.onVisibility = () => {
+            if (document.visibilityState === 'visible') {
+                this.refresh();
+            }
+        };
+    }
+
+    start() {
+        document.addEventListener('visibilitychange', this.onVisibility);
+        this.refresh();
+    }
+
+    close() {
+        this.closed = true;
+        window.clearTimeout(this.timers.poll);
+        window.clearTimeout(this.timers.hint);
+        document.removeEventListener('visibilitychange', this.onVisibility);
+    }
+
+    /**
+     * An answer that carries the stage's state (a read, an act's answer, a refusal's) - kept when not older
+     */
+    apply(data) {
+        const incoming = stageSnapshot(data);
+
+        if (this.closed || !newerStage(this.stage, incoming)) {
+            return false;
+        }
+
+        this.stage = incoming;
+        this.onChange?.(incoming);
+
+        return true;
+    }
+
+    hint() {
+        window.clearTimeout(this.timers.hint);
+        this.timers.hint = window.setTimeout(() => this.refresh(), STUDIO_HINT_MS);
+    }
+
+    schedule() {
+        window.clearTimeout(this.timers.poll);
+
+        if (!this.closed) {
+            this.timers.poll = window.setTimeout(() => this.refresh(), stagePollDelay(this.stage, this.stage?.serverNowMs ?? 0));
+        }
+    }
+
+    async refresh() {
+        if (this.closed) {
+            return;
+        }
+
+        if (this.polling || document.visibilityState !== 'visible') {
+            this.schedule();
+
+            return;
+        }
+
+        this.polling = true;
+        const answer = await officialResultsRequest(this.url);
+        this.polling = false;
+
+        if (this.closed) {
+            return;
+        }
+
+        if (answer.kind === 'ok') {
+            this.apply(answer.data);
+        }
+
+        this.schedule();
+    }
+}
+
+/**
+ * "Bring to the stage" (`ask_guest` + participantId) / "Withdraw" and "Thank you" (`thank_guest` + inviteId): the stage's
+ * own acts (`online_stage_act`), on the round's day
+ */
+export function stageAct({ url, day, csrfToken }, act, fields) {
+    return officialResultsRequest(url, { method: 'POST', body: { act, day, ...fields }, csrfToken });
+}
+
+/**
+ * What to say about a refused act: the server's own words when it gave them (a 409 of the stage's rules carries
+ * `message`, online_stage.guests.refused.*), else the key (after `…_error_`) of the console's text
+ *
+ * @returns {{message: string}|{key: string}}
+ */
+export function stageRefusal(answer) {
+    if (answer?.kind === 'auth') {
+        return { key: 'sign_in' };
+    }
+
+    if (answer?.kind === 'forbidden') {
+        return { key: 'forbidden' };
+    }
+
+    if (answer?.kind === 'offline') {
+        return { key: 'offline' };
+    }
+
+    const message = answer?.data?.message;
+
+    return typeof message === 'string' && message !== '' ? { message } : { key: 'failed' };
+}
+
 /**
  * The text key (after `…_error_`) of a refused invite / end, from what officialResultsRequest() resolved to
  */
@@ -387,11 +514,4 @@ export function studioRefusal(answer) {
  */
 export function endInvite({ url, placeholder, csrfToken }, invite) {
     return officialResultsRequest(String(url).replace(placeholder, invite.id), { method: 'POST', body: {}, csrfToken });
-}
-
-/**
- * "Invite to the studio": `online_studio_invite`
- */
-export function sendInvite({ url, csrfToken }, participantId) {
-    return officialResultsRequest(url, { method: 'POST', body: { participantId }, csrfToken });
 }

@@ -12988,6 +12988,24 @@ online_rounds:
                 mic_missing: "マイクが見つかりませんでした。"
                 mic_failed: "マイクをオンにできませんでした。もう一度お試しください。"
                 not_connected: "映像はまだ接続されていません。少し待ってから、もう一度お試しください。"
+        # "Bring to the stage" on a camera tile of the control room (design/stage-and-broadcast.md §10 A3)
+        stage:
+            bring: "ステージに上げる"
+            withdraw: "取り消す"
+            thank_you: "ありがとう"
+            working: "お待ちください…"
+            asked: "ステージに招待済み - 回答まで残り%time%"
+            on_stage: "ステージ上"
+            on_stage_hidden: "ステージ上 - いまは誰にも見えていません(ホストがオフエアか休憩中)"
+            full: "ステージは満員です - 先に誰かにお礼を言ってください。"
+            error:
+                sign_in: "サインアウトされています。再度サインインして、ページを再読み込みしてください。"
+                forbidden: "このイベントのステージを管理する権限がなくなりました。"
+                offline: "接続がありません。オンラインに戻ったら、もう一度お試しください。"
+                failed: "うまくいきませんでした。もう一度お試しください。"
+            link_live: "ライブ"
+            link_on_stage: "ステージ上: %count%"
+            link_asked: "招待中: %count%"
         studio:
             invite: "スタジオに招待"
             invite_again: "もう一度招待"

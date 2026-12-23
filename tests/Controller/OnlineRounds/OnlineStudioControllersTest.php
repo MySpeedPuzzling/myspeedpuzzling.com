@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Controller\OnlineRounds;
 
 use Doctrine\DBAL\Connection;
+use SpeedPuzzling\Web\Entity\StudioInvite;
 use SpeedPuzzling\Web\Message\AnswerStudioInvite;
-use SpeedPuzzling\Web\Services\OfficialResultsSubscription;
+use SpeedPuzzling\Web\Message\InviteToStudio;
+use SpeedPuzzling\Web\Services\LiveVideo\StudioLiveUpdates;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccessLight;
 use SpeedPuzzling\Web\Tests\DataFixtures\OfficialResultsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
@@ -20,12 +22,14 @@ use SpeedPuzzling\Web\Value\StudioInviteAnswer;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\HandledStamp;
 
 /**
- * "Invite to the studio" and "Thank you" (contract phase-1b.md §4, §5 `online_studio_invite`, `online_studio_end`): the
- * invitation's rules answered in JSON, and what follows the commit - the heartbeat's signal and the hint to ask for it
- * after an invitation, the guest taken out of the studio after an end. Neither a RealtimeKit nor a live hub that fails
- * ever fails the request.
+ * The old "Invite to the studio" and "Thank you" (contract phase-1b.md §4, §5 `online_studio_invite`,
+ * `online_studio_end`): the invitation is retired (design/stage-and-broadcast.md §5.3, §10 A3 - the control room brings
+ * people to the stage instead), so a control room opened before the deploy gets a clear 409 `studio_retired` after the
+ * same authorisation as ever, and nothing is created. "Thank you" stays for the invitations still open at the deploy:
+ * the guest taken out of the studio after an end. A RealtimeKit that fails never fails the request.
  */
 final class OnlineStudioControllersTest extends WebTestCase
 {
@@ -47,85 +51,26 @@ final class OnlineStudioControllersTest extends WebTestCase
         parent::tearDown();
     }
 
-    public function testAnInvitationReachesTheParticipantsPhone(): void
+    public function testTheRetiredInvitationAnswersAClearConflictAndCreatesNothing(): void
     {
         $browser = $this->signedIn(PlayerFixture::PLAYER_ADMIN);
-        self::turnRoundVideoOn($this->connection($browser));
         $hub = self::hub($browser);
         $hub->reset();
 
+        // With the round's video off as with it on: the same answer, whatever the body
         $this->post($browser, self::INVITE, ['participantId' => self::OLIVIA]);
-
-        self::assertResponseIsSuccessful();
-        $invite = $this->json($browser)['invite'] ?? null;
-        self::assertIsArray($invite);
-        self::assertSame(['id', 'participantId', 'status', 'invitedAtMs', 'expiresAtMs', 'onAirFromMs', 'onAirToMs'], array_keys($invite));
-        self::assertIsString($invite['id']);
-        self::assertSame(self::OLIVIA, $invite['participantId']);
-        self::assertSame('invited', $invite['status']);
-        self::assertIsInt($invite['invitedAtMs']);
-        self::assertSame($invite['invitedAtMs'] + 120_000, $invite['expiresAtMs']);
-        self::assertNull($invite['onAirFromMs']);
-
-        // A hint for every phone of the round to ask its heartbeat now - public, so it names nobody
-        $updates = $hub->getPublishedUpdates();
-        self::assertCount(1, $updates);
-        self::assertSame([OfficialResultsSubscription::stopwatchTopic(self::ROUND)], $updates[0]->getTopics());
-        self::assertFalse($updates[0]->isPrivate());
-        self::assertSame(['type' => 'online.studio', 'roundId' => self::ROUND], json_decode($updates[0]->getData(), true));
-        self::assertSame([], RealtimeKitHttpMock::requests());
-
-        // The heartbeat's signal: Olivia's next beat carries it
-        self::assertSame($invite['id'], (new InMemoryStudioInviteSignal())->open(self::ROUND, self::OLIVIA));
-        $browser->getContainer()->get(OnlineAccessLight::class)->forget(OnlineRoundsFixture::TOKEN_CONNECTED);
-        $browser->request('POST', '/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/heartbeat', server: ['CONTENT_TYPE' => 'application/json'], content: json_encode(['deviceId' => OnlineRoundsFixture::DEVICE_CONNECTED], JSON_THROW_ON_ERROR));
-        self::assertResponseIsSuccessful();
-        self::assertSame($invite['id'], $this->json($browser)['studioInviteId']);
-    }
-
-    public function testAHintNobodyGotFailsNothing(): void
-    {
-        $browser = $this->signedIn(PlayerFixture::PLAYER_ADMIN);
+        self::assertRefusal($browser, 409, 'studio_retired');
         self::turnRoundVideoOn($this->connection($browser));
-        self::hub($browser)->failWith(new \RuntimeException('The hub is down'));
 
-        $this->post($browser, self::INVITE, ['participantId' => self::OLIVIA]);
-
-        self::assertResponseIsSuccessful();
-        self::assertNotNull((new InMemoryStudioInviteSignal())->open(self::ROUND, self::OLIVIA), 'the heartbeat brings it');
-    }
-
-    public function testTheInvitationsRules(): void
-    {
-        $browser = $this->signedIn(PlayerFixture::PLAYER_ADMIN);
-
-        $this->post($browser, self::INVITE, ['participantId' => self::OLIVIA]);
-        self::assertRefusal($browser, 409, 'video_unavailable');
-
-        self::turnRoundVideoOn($this->connection($browser));
-        $this->post($browser, self::INVITE, ['participantId' => self::OLIVIA]);
-        self::assertResponseIsSuccessful();
-        $first = $this->json($browser)['invite'] ?? null;
-        self::assertIsArray($first);
-
-        $this->post($browser, self::INVITE, ['participantId' => strtoupper(self::OLIVIA)]);
-        self::assertRefusal($browser, 409, 'already_invited');
-        $open = $this->json($browser)['invite'] ?? null;
-        self::assertIsArray($open);
-        self::assertSame($first['id'], $open['id']);
-
-        $this->post($browser, self::INVITE, ['participantId' => OnlineRoundsFixture::PARTICIPANT_WITHOUT_TOKEN]);
-        self::assertRefusal($browser, 409, 'not_entered');
-
-        $this->post($browser, self::INVITE, ['participantId' => OfficialResultsFixture::PARTICIPANT_ANNA]);
-        self::assertRefusal($browser, 404, 'participant_not_found');
-
-        foreach ([[], ['participantId' => 'olivia'], ['participantId' => 7]] as $body) {
+        foreach ([['participantId' => self::OLIVIA], [], ['participantId' => OfficialResultsFixture::PARTICIPANT_ANNA]] as $body) {
             $this->post($browser, self::INVITE, $body);
-            self::assertRefusal($browser, 422, 'invalid_fields');
+            self::assertRefusal($browser, 409, 'studio_retired');
         }
 
-        self::assertSame(1, $this->connection($browser)->fetchOne('SELECT COUNT(*) FROM studio_invite'));
+        self::assertSame(0, $this->connection($browser)->fetchOne('SELECT COUNT(*) FROM studio_invite'));
+        self::assertNull((new InMemoryStudioInviteSignal())->open(self::ROUND, self::OLIVIA));
+        self::assertSame([], $hub->getPublishedUpdates());
+        self::assertSame([], RealtimeKitHttpMock::requests());
     }
 
     public function testOnlyTheRoundsOrganisersWithTheCsrfHeader(): void
@@ -249,7 +194,7 @@ final class OnlineStudioControllersTest extends WebTestCase
         self::assertRefusal($browser, 409, 'video_unavailable');
 
         $this->post($browser, self::INVITE, ['participantId' => self::OLIVIA]);
-        self::assertRefusal($browser, 409, 'video_unavailable');
+        self::assertRefusal($browser, 409, 'studio_retired');
     }
 
     private static function hub(KernelBrowser $browser): NullMercureHub
@@ -277,15 +222,22 @@ final class OnlineStudioControllersTest extends WebTestCase
         RealtimeKitHttpMock::reset();
     }
 
+    /**
+     * An invitation of before the deploy (the console's invite is retired): Olivia invited by the admin, her phone told
+     */
     private function invite(KernelBrowser $browser): string
     {
-        $this->post($browser, self::INVITE, ['participantId' => self::OLIVIA]);
-        self::assertResponseIsSuccessful();
-        $invite = $this->json($browser)['invite'] ?? null;
-        self::assertIsArray($invite);
-        self::assertIsString($invite['id']);
+        $invite = $browser->getContainer()->get(MessageBusInterface::class)->dispatch(new InviteToStudio(
+            competitionId: OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP,
+            roundId: self::ROUND,
+            participantId: self::OLIVIA,
+            actingPlayerId: PlayerFixture::PLAYER_ADMIN,
+        ))->last(HandledStamp::class)?->getResult();
+        self::assertInstanceOf(StudioInvite::class, $invite);
+        // ... and its phone heard of it, as the controller of then did
+        $browser->getContainer()->get(StudioLiveUpdates::class)->invited($invite);
 
-        return $invite['id'];
+        return $invite->id->toString();
     }
 
     private function signedIn(string $playerId): KernelBrowser

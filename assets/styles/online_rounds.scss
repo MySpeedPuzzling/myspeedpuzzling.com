@@ -1191,6 +1191,28 @@ $online-danger: #b92740;
     font-size: .875rem;
 }
 
+// The top bar's Stage link (design/stage-and-broadcast.md §4.1) and its state with live video: "Live · On the stage: 2"
+.online-control-stage {
+    margin-right: -.625rem;
+}
+
+.online-control-stage-state {
+    color: $online-muted;
+    font-size: .8125rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+
+    &::before {
+        content: "·";
+        margin-right: .375rem;
+        color: $online-muted;
+    }
+
+    [data-stage-live="true"] > & {
+        color: $online-danger;
+    }
+}
+
 // The clock's card: its line, the start's reach, then the one thing to do now
 .online-control-line {
     margin: 0 0 .5rem;

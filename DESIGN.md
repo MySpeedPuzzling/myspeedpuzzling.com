@@ -11,6 +11,7 @@ colors:
   quiet: "#7d879c"
   soft: "#5b6478"
   line: "#e3e9ef"
+  edge: "#cfd7e2"
   ground: "#f3f5f9"
   white: "#ffffff"
   success: "#42d697"
@@ -36,6 +37,17 @@ typography:
   row:
     fontFamily: "Rubik, sans-serif"
     fontSize: "0.9375rem"
+  number:
+    fontFamily: "Rubik, sans-serif"
+    fontSize: "1.0625rem"
+    fontWeight: 500
+  number-big:
+    fontFamily: "Rubik, sans-serif"
+    fontSize: "1.625rem"
+    fontWeight: 500
+  control:
+    fontFamily: "Rubik, sans-serif"
+    fontSize: "0.875rem"
   meta:
     fontFamily: "Rubik, sans-serif"
     fontSize: "0.8125rem"
@@ -48,8 +60,8 @@ typography:
     fontWeight: 500
 rounded:
   control: "8px"
-  card: "12px"
-  sheet: "16px"
+  card: "14px"
+  card-big: "16px"
   pill: "999px"
 spacing:
   hair: "0.25rem"
@@ -78,7 +90,7 @@ components:
   switch:
     backgroundColor: "{colors.ground}"
     textColor: "{colors.text}"
-    typography: "{typography.meta}"
+    typography: "{typography.control}"
     rounded: "{rounded.pill}"
 ---
 
@@ -94,8 +106,11 @@ it, one tap does the next thing. Whatever does neither moves lower, folds away o
 The look follows: a quiet white page, dark words, air between groups and little inside them. The puzzle picture and the
 time stand out. This is where we are going, not a record of today; a page moves here when we work on it, and only after
 Jan has seen it (`docs/design-system/page-review.md`). **Copy from:** Settings, Statistics, the organiser pages; the order and
-density of the Home feed. The components below are Jan's picks from the design lab (2026-12-22/23); they reach the site part by
-part. **Not decided yet:** the menu, the Me page, dialogs.
+density of the Home feed. Most components below are Jan's picks from the design lab (2026-12-22/23) and reach the site part by
+part; result lines, fields, tables, charts and motion are our working rules.
+
+**Not decided yet (2026-12-24):** the menu, the Me page, the top and bottom bar, windows (dialogs, sheets), flash messages and
+toasts. Nothing below decides them; they keep today's look.
 
 **The Familiar Rule.** People know our pages by heart. The names, the order and the places of the main things stay, unless
 one sentence says what gets easier. Calm a page down; do not reinvent it.
@@ -108,12 +123,14 @@ above everything that explains, advertises or configures.
 ## Colors
 
 **The Coral Points Rule.** Coral has four jobs: the main action and links, what is selected, *you* among others (your row,
-your bar), and a small icon that leads a row or a button. Never on table heads, ⋯ buttons, plain numbers or frames.
+your bar, your time), and a small icon that leads a row or a button or marks a win. Never on table heads, ⋯ buttons, plain numbers or frames.
 
-- White on `coral`; small coral words on `coral-tint` are `coral-ink`. Never dark text on coral, never a new red.
+- White on `coral`; small coral words that tell something are `coral-ink`, on white and on `coral-tint`. Never dark text on coral, never a new red.
 - `icon-on` is only the solid fill of an icon that is on (The Icon Rule), never a button, a word or a frame.
-- `ink`: titles, names, numbers. `text`: sentences. `quiet`: the second line. `soft`: the second line on grey or a tint.
-- `success`, `info`, `warning`, `danger` only say a state: an icon or a tint with dark words. Never orange words on orange.
+- `ink`: titles, names, numbers. `text`: sentences. `soft`: the second line. `quiet`: ⋯ and
+  placeholders, and the second line on pages not moved yet.
+- `success`, `info`, `warning`, `danger` only say a state: an icon or a tint. Words on a tint are `ink`
+  or that colour's own `-ink`, never the colour itself.
 - A colour that means nothing (another tile colour per list) goes.
 
 **The White Rule.** Cards stay white. No tints taken from puzzle pictures (Jan, 2026-12-22: "i do not like so many different
@@ -121,21 +138,23 @@ colors"). The one place a picture's colours may spill is the glow of The Lift Ru
 
 ## Typography
 
-**The Six Sizes Rule.** Rubik in six sizes, and the pill. `title` once per page, and for the one big number. `heading` for
-sections and cards. `body` for sentences and fields, `row` for lists and buttons (names 500), `meta` for the second line,
-`tiny` for dates and axis labels. Unsure between two: the smaller one, heavier. Numbers use tabular figures.
+**The Few Sizes Rule.** Rubik only in the sizes above. `title` once per page. `heading` for sections and cards. `body` for
+sentences, fields and a puzzle's name in a list; `row` for other lists and buttons (names 500); `control` for switches and filter
+pills; `meta` for the second line; `tiny` for dates and axis labels; `pill` for result pills. A time or a price is `number`, the
+one of a big moment `number-big`. Unsure between two: the smaller one, heavier. Numbers use tabular figures.
 
-**The Full Name Rule.** Names of players, puzzles, brands and events, and piece counts, wrap; they never end in "…". No room?
-Say something shorter that is whole: "Used at 2 competitions" instead of half a name.
+**The Full Name Rule.** Names of players, puzzles, brands and events, and piece counts, wrap; they do not end in "…". Only a
+puzzle's name in a list stops after three lines, and its page says it whole. No room? Say something shorter that is whole: "Used at 2 competitions" instead of half a name.
 
-**The Plain Heading Rule.** Sentence case, no small label above it, no icon beside it. No capitals for style.
+**The Plain Heading Rule.** A section heading: sentence case, no small label above it, no icon beside it. No capitals for style.
 
 ## Layout
 
 **The Three Distances Rule.** `inside` a group, `between` neighbours, `section` between sections. `hair` and `row` are for the
-inside of a row, `chapter` for long pages. No other gaps.
+inside of a row, `chapter` for long pages. Between groups use only these.
 
-**The One Notice Rule.** At most one banner, hint or promotion above the content. The next one waits its turn.
+**The One Notice Rule.** At most one banner, hint or promotion above the content. The next one waits its turn. Flash
+messages do not count.
 
 **The Free View Rule.** At most one floating thing, and it never covers data: the list ends above it.
 
@@ -150,25 +169,26 @@ inside of a row, `chapter` for long pages. No other gaps.
 picture of a big moment has a glow: the picture itself, blurred behind it, over a faint dark blue shadow so a white box stands
 out too. Never around the card, never in a small row; no picture, no glow.
 
-**The One Box Rule.** A white card with the soft shadow (`$box-shadow-sm`) and at most a hairline edge; inside it nothing is
-boxed again except fields and grey tiles. No coloured frames. Buttons have no shadow. Menus, sheets and dialogs:
-`$box-shadow-lg`.
+**The One Box Rule.** A white card with `$shadow-card` (a big moment `$shadow-card-big`), never the black `$box-shadow*` on a new
+card. Inside it nothing is boxed again except fields and grey tiles; option cards on organiser pages stay cards (Jan, 2026-12-23).
+No coloured frames. Buttons have no shadow. Menus and windows keep today's shadow until they are decided.
 
 ## Shapes
 
-Four corners: `control` (fields, tiles, pictures), `card`, `sheet`, `pill` (buttons, search, chips, switches, pills). Avatars are round.
+Four corners: `control` (fields, tiles, pictures), `card`, `card-big` (a big moment, a members-only panel), `pill` (buttons, search,
+switches, filter pills; those are 8px on Android). Avatars are round.
 
 ## Components
 
-**The Big Moment Rule.** A list of equals is dull. What is worth a look (a record, a personal best, a photo) gets the
-big picture; everything else stays one compact line. The order stays newest first.
-A fastest time is a big moment only from `FeedWeight::MIN_SOLVERS_RECORD` puzzlers on.
-A personal best (`pb_previous`: their fastest solo time at that piece count) always is. The viewer's own time is on the card.
+**The Big Moment Rule.** A list of equals is dull. A fastest time (from `FeedWeight::MIN_SOLVERS_RECORD` puzzlers on) and every
+personal best (`pb_previous`: their fastest solo time at that piece count) get the big picture in its own light; other finishes stay
+one compact row. A finish with photos shows its photos, without the glow. The order stays newest first. The viewer's own time
+is on the card.
 
 **The Icon Rule.** One icon, one meaning, on every page (dictionary: `docs/design-system/icons.md`). Three looks: *off* = line
 with soft coral, *on* = solid `icon-on` with white inner lines, *line* = plain, for what only tells something. "On" always has
 a second sign (a tick, an edge, a changed word). A heart or a star without a word is empty when off. The word stays beside an
-icon unless everybody knows it. 24 px where the icon is what you recognise: some of us see badly.
+icon unless everybody knows it. 24 px where the icon is what you recognise, so it helps people with poor sight.
 
 **The Puzzle Line Rule.** Picture, name, pieces and brand, then one line of facts with icons (time, solves). Difficulty sits on
 the picture's lower corner, solved or the wishlist heart on the upper one. No difficulty for people without a membership.
@@ -179,29 +199,47 @@ the picture's lower corner, solved or the wishlist heart on the upper one. No di
 you've both solved") and shortcuts, never best times side by side. The rating page shows the rating and its history in it.
 
 **The Result Line Rule.** Our signature: the picture left in its own proportions (56-64 px), the name,
-one `meta` line of facts, the time right in `ink`. Pills stand under the name, at most three. The whole line opens; other
+one `meta` line of facts, the time right in `ink`. Pills stand under the name. The whole line opens; other
 actions wait behind one grey ⋯. Rankings put the place first and the player's face where the picture is.
 
-**The One Button Rule.** One solid coral button per screen, for what most people came to do. The others are white with a grey
-edge, dark words and at most a coral icon; the quietest is plain text. Round ends, room left and right, always one row: what does
-not fit on a phone is a round button with only its icon. 44 px to touch (48 on Android). The label says what happens.
+**The Prediction Rule.** One Solo / Pair / Team switch drives the prediction and the times. The difficulty is said once.
+
+**The One Button Rule.** One solid coral button per screen, for what most people came to do. The others are white with an `edge`
+line, dark words and at most a coral icon; the quietest is plain text. Round ends, room left and right, always one row: what does
+not fit on a phone is a round button with only its icon. The label says what happens.
+
+- 44 px high (48 on Android), `row` at 500, 1.125rem at both ends (1rem on an icon's side), .375rem between buttons.
+- Only the stopwatch and ⋯ go without a word, always with an `aria-label`. If a long label does not fit, its plus goes first.
+- Hover, pressed, focus, disabled, loading and danger are not drawn yet: keep today's.
 
 **The One Look Per Choice Rule.** *One of a few* (Solo / Pair / Team, Week / Month): a grey track; the chosen one is a white
 plate with a coral edge and a soft shadow, on Android tinted in Material's joined shape. An icon above the word where one helps
-(solo, pair, team), never for periods. *Sister pages*: underlined tabs. *Many options*: a select or a sheet.
+(solo, pair, team), never for periods.
+
+- Track `ground`, 3px inside. Words only: 40 px high, round ends. With icons: 56 px high, track corners 19px, plate 16px, `meta`
+  words, icon 24 px without filling when off.
+- Chosen: `$shadow-chosen` and `ink` words. Android: separate pieces 4px apart, corners 8px inside and 20px outside, chosen on
+  `coral-tint`. Always `aria-pressed`, `aria-current` or a radio: the edge alone is too faint.
+
+Other choices: *sister pages*: underlined tabs. *Many options*: a select or a sheet.
 
 **The Filter Rule.** The same everywhere: search on top (with the scanner where people look for a puzzle), under it one row of pills,
 "Filters" first, the order at the right of the count. A pill with a value is tinted and says it. On a phone "Filters" opens a sheet:
 short choices open, long ones as a line. A computer shows the same row. Kept on Back, empty on a fresh visit.
 
+- A pill is 36 px high in a 44 px touch area (48 on Android), `control` words, an `edge` line. Chosen ones come right after
+  "Filters", on `coral-tint`, each with its own ×. "Filters" counts what is on; "Clear all" stands by the count.
+- A page with few filters shows only the pills. Search text is 16 px, or iOS zooms in.
+
 **The Glass Rule.** Locked for members: made-up shapes, blurred, the words and one button below. Never real data behind it, never
 numbers one could read. In small places a lock and "Members". A person's own true count in plain words may invite.
+Use `members_only/_glass.html.twig`, which takes no data (`MembersOnlyCanaryTest`).
 
-**The Tap To Change Rule.** What a puzzle is to you (solved, wishlist, collection, for sale) are round toggles under its name. They
-change at once, with Undo.
+**The Tap To Change Rule.** What a puzzle is to you (solved, wishlist, collection, sell or lend) are four round toggles under
+its facts. Wishlist and collection change at once, with Undo; what Undo could not bring back (notes, photos, an offer) asks first.
 
-- **Pills** say what a thing is, in one or two words (`docs/features/result-badges.md`). What it is *to you* (solved, on your
-  wishlist) is one grey line with icons, never a row of coloured pills.
+- **Pills** say what a thing is, in one or two words (`docs/features/result-badges.md`). What it is *to you* is a mark on
+  the picture's corner in a list and a round toggle on the puzzle page, never a row of coloured pills.
 - **Fields.** Label above. Mark what is optional, not what is required. A hint only where people really go wrong; the error
   says what to do. Rare fields fold behind "More details".
 - **Numbers** come with a comparison (last month, the median). **Charts:** you in coral, others grey-blue, labels on the chart.
@@ -221,10 +259,10 @@ change at once, with Undo.
 
 ### Don't:
 
-- **Don't** ship a visible change Jan has not seen before and after.
+- **Don't** ship a visible change that is neither one of Jan's picks nor seen by him before and after.
 - **Don't** lose what helped people on the old page.
 - **Don't** build a page of equal cards with icon, heading and sentence.
-- **Don't** decorate with gradients, glow (except The Lift Rule), glass, blobs, 3D props or jigsaw patterns.
+- **Don't** decorate with gradients, glow (except The Lift Rule), glass (except The Glass Rule), blobs, 3D props or jigsaw patterns.
 - **Don't** explain a control; make it clear.
 - **Don't** shrink type to fit; cut words.
 

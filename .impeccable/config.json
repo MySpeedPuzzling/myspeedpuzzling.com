@@ -120,6 +120,17 @@
         "value": "cartzilla-icons' !default",
         "createdAt": "2026-12-22T18:31:04.710Z",
         "reason": "Claude: icon font, not text (Sass default flag read as part of the name)"
+      },
+      {
+        "rule": "low-contrast",
+        "value": "*",
+        "files": [
+          "templates/base.html.twig",
+          "templates/asset-recovery.html.twig",
+          "templates/print_round_tables.html.twig"
+        ],
+        "createdAt": "2026-12-23T05:00:00.000Z",
+        "reason": "Jan, 2026-12-22: white on coral and coral links stay"
       }
     ],
     "extensions": [

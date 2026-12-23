@@ -80,6 +80,7 @@ own collection are one connected thing: a time means something because others so
 
 ## Accessibility & Inclusion
 
-- **Text people read meets WCAG AA contrast.** The brand coral is the exception Jan chose on 2026-12-22 after seeing the
-  alternatives: white on coral buttons and coral links stay. So coral never carries information alone.
+- **Text people read meets WCAG AA contrast**, with two exceptions Jan chose on 2026-12-22 after seeing the alternatives: coral
+  (white on coral buttons, coral links) stays, and so does the grey #7d879c on pages not moved yet. Coral never carries information
+  alone.
 - Touch targets of 44 px, visible keyboard focus, meaning never carried by colour alone, reduced motion respected.

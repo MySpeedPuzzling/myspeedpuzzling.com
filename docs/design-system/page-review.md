@@ -17,7 +17,7 @@ users are already used to our design".
 5. Shared parts touch other people's work: tell the other sessions which page or component comes next, before it starts.
 6. After the deploy the changed pages are looked at on production.
 
-What the native shells draw (bars, tabs, search, menus, sheets) is not drawn again in the web.
+What the native shells draw (bars, tabs, Back, the search screen) is not drawn again in the web.
 
 ## You worked on a page: review it
 

@@ -11,9 +11,10 @@ paths:
 
 ## Design work (`docs/design-system/impeccable.md`)
 Jan does not type design commands: pick the step by the size of the change and just do it. He sees the result, not the process.
-- **Every change of a look waits for Jan's yes** (2026-12-22: "users are already used to our design"): before / after pictures at
-  390 px and wide, and the apps where they differ, in the PR; no merge before. Never restyle as a side effect.
-- **You touched a page: review it** against `DESIGN.md` with the list in `docs/design-system/page-review.md`. Fix small gaps in what
+- **A look Jan has not picked waits for his yes** (2026-12-22: "users are already used to our design"): before / after pictures at
+  390 px and wide, and the apps where they differ; no merge before. A pick from the design lab is his yes for what its picture shows;
+  a state no picture shows keeps today's look or is asked about. Never restyle as a side effect.
+- **You changed how a page looks: review it** against `DESIGN.md` with the list in `docs/design-system/page-review.md`. Fix small gaps in what
   you touched, write bigger ones into its table; the add-result form only with its own PR.
 - **Small fix** (a text, a gap, a bug): reuse what is there; the hook is enough.
 - **A visible change to a screen**: read `DESIGN.md`, reuse the shared partial, then cut: what can go, fold away or be said in
@@ -24,7 +25,7 @@ Jan does not type design commands: pick the step by the size of the change and j
 - **One coral**: buttons (white label) and links are `$primary`. Never dark text on coral, never a new hand-typed red or grey;
   contrast findings about coral or `$gray-600` are settled (`docs/design-system/colour-unification.md`).
 - A real finding in lines you touched is fixed; a false alarm gets `hooks ignore-value ... --file ... --reason`; old findings
-  elsewhere never widen the PR. Mention findings to Jan only when he has to decide.
+  never widen the PR, also when the hook names them in a file you only touched. Mention findings to Jan only when he has to decide.
 
 ## Turbo Configuration
 - **Turbo Drive is globally enabled** for SPA-like forward navigation

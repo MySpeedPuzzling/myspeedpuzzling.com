@@ -19,11 +19,11 @@ So this is a clean-up, not a new look: what is coral stays coral, and the many h
 | Buttons (white label), links, outlines, selected state, icons, tints, charts | #fe696a | `$primary` |
 | Small coral text on a tint | #c7393b | `$primary-ink` |
 | The solid fill of an icon that is on, nothing else | #ee5253 | see `icons.md` |
-| Secondary text | #7d879c | `$gray-600` |
-| Secondary text on grey or a tint | #5b6478 | `$text-soft` |
+| Secondary text in new parts | #5b6478 | `$text-soft` |
+| Secondary text on pages not moved yet, ⋯, placeholders | #7d879c | `$gray-600` |
 
 `$primary-ink` is #c7393b and not the more frequent #d63c42, because it is readable on white (5.15:1), grey (4.72) and pale
-coral (4.65); #d63c42 only on white.
+coral (4.56); #d63c42 only on white.
 
 ## Steps
 

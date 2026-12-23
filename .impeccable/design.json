@@ -34,9 +34,9 @@
           "hsl(359 56% 95%)"
         ]
       },
-      "soft-ink": {
+      "soft": {
         "role": "neutral",
-        "displayName": "Soft ink",
+        "displayName": "Soft",
         "canonical": "#5b6478",
         "tonalRamp": [
           "hsl(221 14% 15%)",
@@ -51,8 +51,8 @@
       }
     },
     "typographyMeta": {
-      "headline": {
-        "displayName": "Headline",
+      "title": {
+        "displayName": "Title",
         "purpose": "The page title, once."
       },
       "body": {
@@ -71,14 +71,9 @@
         "purpose": "A white card lifts softly off the page, always our dark blue."
       },
       {
-        "name": "raised",
-        "value": "0 .25rem .5625rem -.0625rem rgba(0,0,0,.03), 0 .275rem 1.25rem -.0625rem rgba(0,0,0,.05)",
-        "purpose": "Above its neighbours."
-      },
-      {
-        "name": "over-page",
-        "value": "0 .3rem 1.525rem -.375rem rgba(0,0,0,.1)",
-        "purpose": "Sheets, menus, dialogs."
+        "name": "card-big",
+        "value": "0 0 0 1px rgba(43,52,69,.05), 0 1px 2px rgba(43,52,69,.08), 0 6px 14px rgba(43,52,69,.08), 0 18px 32px -10px rgba(43,52,69,.2)",
+        "purpose": "A big moment."
       },
       {
         "name": "chosen",
@@ -123,7 +118,7 @@
       "refersTo": "button-primary",
       "description": "The one main action of a view. Round ends, one row.",
       "html": "<button class=\"ds-btn\">Add result</button>",
-      "css": ".ds-btn{font-family:Rubik,sans-serif;min-height:44px;padding:.625rem 1.125rem;border:1px solid #fe696a;border-radius:999px;background:#fe696a;color:#fff;font-size:.9375rem;transition:background-color .25s ease-in-out}.ds-btn:hover{background:#fe3638}.ds-btn:focus-visible{outline:2px solid #373f50;outline-offset:2px}"
+      "css": ".ds-btn{font-family:Rubik,sans-serif;min-height:44px;padding:.625rem 1.125rem;border:1px solid #fe696a;border-radius:999px;background:#fe696a;color:#fff;font-size:.9375rem;transition:background-color .25s ease-in-out}.ds-btn:focus-visible{outline:2px solid #373f50;outline-offset:2px}"
     },
     {
       "name": "One of a few",
@@ -131,7 +126,7 @@
       "refersTo": "switch",
       "description": "Grey track, white chosen plate with a coral edge and a soft shadow.",
       "html": "<div class=\"ds-sw\"><b>Solo</b><span>Pair</span><span>Team</span></div>",
-      "css": ".ds-sw{font-family:Rubik,sans-serif;display:flex;padding:3px;border-radius:999px;background:#f3f5f9;color:#4b566b;font-size:.8125rem}.ds-sw>*{flex:1;min-height:44px;display:grid;place-items:center;border-radius:999px;font-weight:500}.ds-sw b{background:#fff;color:#2b3445;box-shadow:inset 0 0 0 2px #fe696a, 0 1px 2px rgba(43,52,69,.16), 0 5px 12px rgba(43,52,69,.2)}"
+      "css": ".ds-sw{font-family:Rubik,sans-serif;display:flex;padding:3px;border-radius:999px;background:#f3f5f9;color:#4b566b;font-size:.875rem}.ds-sw>*{flex:1;min-height:40px;display:grid;place-items:center;border-radius:999px;font-weight:500}.ds-sw b{background:#fff;color:#2b3445;box-shadow:inset 0 0 0 2px #fe696a, 0 1px 2px rgba(43,52,69,.16), 0 5px 12px rgba(43,52,69,.2)}"
     },
     {
       "name": "Card",
@@ -139,19 +134,18 @@
       "refersTo": "card",
       "description": "White on white, always with the soft shadow.",
       "html": "<div class=\"ds-card\"><b>Today in the community</b><p>The latest solves.</p></div>",
-      "css": ".ds-card{font-family:Rubik,sans-serif;padding:1rem;border-radius:.75rem;background:#fff;color:#4b566b;box-shadow:0 0 0 1px rgba(43,52,69,.05), 0 1px 2px rgba(43,52,69,.1), 0 5px 14px rgba(43,52,69,.1)}.ds-card b{font-weight:500;color:#373f50}.ds-card p{margin:.25rem 0 0;font-size:.875rem;color:#7d879c}"
+      "css": ".ds-card{font-family:Rubik,sans-serif;padding:1rem;border-radius:14px;background:#fff;color:#4b566b;box-shadow:0 0 0 1px rgba(43,52,69,.05), 0 1px 2px rgba(43,52,69,.1), 0 5px 14px rgba(43,52,69,.1)}.ds-card b{font-weight:500;color:#373f50}.ds-card p{margin:.25rem 0 0;font-size:.875rem;color:#5b6478}"
     },
     {
       "name": "Puzzle row",
       "kind": "custom",
       "description": "Picture, name, pieces and brand, one line of facts with icons.",
-      "html": "<div class=\"ds-row\"><span class=\"ds-pic\"></span><span class=\"ds-main\"><b>Camp Sight</b><small>Ravensburger · 500 pieces</small></span><span class=\"ds-val\">1:02:14</span></div>",
-      "css": ".ds-row{font-family:Rubik,sans-serif;display:flex;align-items:center;gap:.75rem;padding:.625rem 0;border-bottom:1px solid #e3e9ef;color:#373f50}.ds-pic{width:56px;height:42px;border-radius:4px;background:#e3e9ef}.ds-main{flex:1;min-width:0}.ds-main b{display:block;font-weight:500;font-size:.9375rem}.ds-main small{font-size:.8125rem;color:#7d879c}.ds-val{font-weight:500;font-variant-numeric:tabular-nums}"
+      "html": "<div class=\"ds-row\"><span class=\"ds-pic\"></span><span class=\"ds-main\"><b>Old Harbour</b><small><i>500 pieces</i> · Ravensburger</small><small>55 min · 200×</small></span></div>",
+      "css": ".ds-row{font-family:Rubik,sans-serif;display:flex;align-items:center;gap:.875rem;padding:.75rem 0;border-bottom:1px solid #e3e9ef;color:#2b3445}.ds-pic{width:84px;height:63px;border-radius:8px;background:#e3e9ef}.ds-main{flex:1;min-width:0}.ds-main b{display:block;font-weight:500;font-size:1rem}.ds-main small{display:block;font-size:.8125rem;color:#5b6478}.ds-main i{font-style:normal;font-weight:500;color:#2b3445}"
     },
     {
       "name": "Result pills",
       "kind": "chip",
-      "refersTo": "result-pill",
       "description": "What a result is; facts follow as text.",
       "html": "<span class=\"ds-pill ds-first\">1st try</span> <span class=\"ds-pill ds-unboxed\">Unboxed</span> <span class=\"ds-pill\">Relax</span>",
       "css": ".ds-pill{font-family:Rubik,sans-serif;display:inline-flex;padding:1px 6px;border:1.5px solid #dae1e7;border-radius:999px;background:#fff;color:#4b566b;font-size:.6875rem;font-weight:500;line-height:1.2}.ds-first{border-color:#69b3fe;background:#f0f7ff;color:#0f65bd}.ds-unboxed{border-color:#fea569;background:#fff6f0;color:#aa4d0e}"
@@ -161,7 +155,7 @@
       "kind": "input",
       "description": "Label above, hint below.",
       "html": "<label class=\"ds-field\">Puzzle name<input placeholder=\"Name, code, EAN\"></label>",
-      "css": ".ds-field{font-family:Rubik,sans-serif;display:block;font-size:.875rem;color:#373f50}.ds-field input{display:block;box-sizing:border-box;width:100%;min-height:44px;margin-top:.25rem;padding:.625rem 1rem;border:1px solid #dae1e7;border-radius:.3125rem;font:inherit;font-size:1rem;color:#4b566b}.ds-field input::placeholder{color:#7d879c}.ds-field input:focus-visible{outline:none;border-color:#fe696a}"
+      "css": ".ds-field{font-family:Rubik,sans-serif;display:block;font-size:.875rem;color:#373f50}.ds-field input{display:block;box-sizing:border-box;width:100%;min-height:44px;margin-top:.25rem;padding:.625rem 1rem;border:1px solid #dae1e7;border-radius:8px;font:inherit;font-size:1rem;color:#4b566b}.ds-field input::placeholder{color:#7d879c}.ds-field input:focus-visible{outline:none;border-color:#fe696a}"
     }
   ],
   "narrative": {
@@ -177,7 +171,7 @@
     "rules": [
       {
         "name": "The Coral Points Rule",
-        "body": "Coral has four jobs: the main action and links, what is selected, you among others, and a small leading icon. White on coral, never dark text on coral, never a new red.",
+        "body": "Coral has four jobs: the main action and links, what is selected, you among others, and a small icon that leads or marks a win. White on coral, never dark text on coral, never a new red.",
         "section": "colors"
       },
       {
@@ -187,7 +181,7 @@
       },
       {
         "name": "The Full Name Rule",
-        "body": "Names of players, puzzles, brands and events, and piece counts, wrap; they never end in an ellipsis.",
+        "body": "Names of players, puzzles, brands and events, and piece counts, wrap. Only a puzzle's name in a list stops after three lines.",
         "section": "typography"
       },
       {

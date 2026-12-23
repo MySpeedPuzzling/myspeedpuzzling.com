@@ -16,7 +16,8 @@ files after every edit.
 
 The hook itself is installed for the user (`~/.claude/settings.json`), so it runs in every worktree. It says nothing when an
 edit is clean (`hook.quiet`), names clear mistakes at once (contrast, tiny text, missing pictures) and the taste rules once at
-the end of a turn. **Twig files are checked only because `detector.extensions` lists `.html.twig`.**
+the end of a turn. **Twig files are checked only because `detector.extensions` lists `.html.twig`.** Sizes, corners
+and colours outside `DESIGN.md` are listed only by `detect`, never by the hook.
 
 ## Nobody has to type a command
 

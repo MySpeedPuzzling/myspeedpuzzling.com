@@ -1783,6 +1783,9 @@ puzzle_box:
         pieces_each: "%count% pieces each"
         progress: "%solved% of %count% solved"
         add: "Add the box to my collection"
+        missing: "We know %known% of the %total% puzzles in this box."
+        add_missing: "Add a missing puzzle"
+        picture: "Photo of the box %name%"
     add_form:
         in_box: "It comes in the box %box%"
         with_puzzle: "It comes in one box with %puzzle%"

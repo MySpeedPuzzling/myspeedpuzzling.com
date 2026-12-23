@@ -1338,6 +1338,9 @@ competition_referees:
     "pieces_each": "každé má %count% dílků"
     "progress": "%solved% z %count% složeno"
     "add": "Přidat krabici do sbírky"
+    "missing": "Ze %total% puzzle v téhle krabici jich známe %known%."
+    "add_missing": "Přidat chybějící puzzle"
+    "picture": "Fotka krabice %name%"
   "add_form":
     "in_box": "Je v krabici %box%"
     "with_puzzle": "Je v jedné krabici s puzzle %puzzle%"

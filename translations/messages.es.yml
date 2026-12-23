@@ -1009,6 +1009,9 @@
     "pieces_each": "%count% piezas cada uno"
     "progress": "%solved% de %count% resueltos"
     "add": "Añadir la caja a la colección"
+    "missing": "Conocemos %known% de los %total% puzzles de esta caja."
+    "add_missing": "Añadir un puzzle que falta"
+    "picture": "Foto de la caja %name%"
   "add_form":
     "in_box": "Viene en la caja %box%"
     "with_puzzle": "Viene en la misma caja que %puzzle%"

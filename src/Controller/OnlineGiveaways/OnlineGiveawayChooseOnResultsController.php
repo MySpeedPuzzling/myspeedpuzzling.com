@@ -58,6 +58,7 @@ final class OnlineGiveawayChooseOnResultsController extends AbstractController
     )]
     public function __invoke(Request $request, string $competitionId): RedirectResponse
     {
+        $competitionId = strtolower($competitionId);
         $back = new RedirectResponse((string) (ReturnUrl::tryFrom($request->request->getString('return')) ?? $this->generateUrl('events')), Response::HTTP_SEE_OTHER);
         $profile = $this->retrieveLoggedUserProfile->getProfile();
 

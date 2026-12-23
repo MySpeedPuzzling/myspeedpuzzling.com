@@ -812,6 +812,41 @@ final class PrivateProfileCanaryTest extends WebTestCase
     }
 
     /**
+     * A tap on a name opens the player card (docs/features/players-page/README.md): the card's address is on her name for
+     * the friend and nowhere for anybody else, and a name never opens somebody else's card
+     */
+    public function testHerNameOpensHerCardForTheFriendOnly(): void
+    {
+        $browser = self::createClient();
+        self::getContainer()->get(Connection::class)->executeStatement(
+            'UPDATE competition_round SET results_published_at = ' . TestClock::SQL_NOW . ' WHERE id = :id',
+            ['id' => OfficialResultsFixture::ROUND_GROUP_B],
+        );
+
+        $pages = [
+            'puzzle page' => '/en/puzzle/' . PuzzleFixture::PUZZLE_1000_01,
+            'times board' => '/en/ladder/pairs/1000-pieces',
+            'recent activity' => '/en/recent-activity',
+            'result detail' => '/en/result/' . PuzzleSolvingTimeFixture::TIME_12,
+            'official results' => '/en/events/results-cup/results/group-b',
+        ];
+
+        foreach ($pages as $page => $url) {
+            $browser->getCookieJar()->clear();
+            $this->assertOnlyTheFriendSees($browser, $url, 'data-player-card="/en/puzzler-card/' . self::OWNER . '"');
+
+            foreach ($browser->getCrawler()->filter('a[data-player-card]') as $link) {
+                self::assertInstanceOf(\DOMElement::class, $link);
+                self::assertSame(
+                    basename((string) parse_url($link->getAttribute('href'), PHP_URL_PATH)),
+                    basename($link->getAttribute('data-player-card')),
+                    $page . ': the name leads to one player and opens the card of another',
+                );
+            }
+        }
+    }
+
+    /**
      * @return iterable<string, array{0: string, 1?: string}>
      */
     public static function providePagesWhereFriendsSeeThePrivatePlayer(): iterable

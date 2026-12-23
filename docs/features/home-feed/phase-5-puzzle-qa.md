@@ -392,6 +392,9 @@ Android - each pane its own URL with `data-turbo-action="replace"`, so Back, the
 right and nothing jumps. Web: an ordinary page with the puzzle's mini header and a back link; apps: pushed, in
 `NativeSnapshotPolicy::REFRESH_ROUTES` (counts move) with its description. `noindex, follow`.
 
+The page has no `#puzzle-qa` section, so a write answers with the changed tip's own row too (`.qa-page #qa-entry-{id}`,
+`_changed.stream.html.twig`): "Helpful" and an edited tip show at once, also in rows loaded by "Show more".
+
 ### "Your questions and tips" (`puzzle_qa_mine`, `/en/my-questions` - the `/my-comments` precedent)
 
 A small own-data page ([D-mine](#decisions)), linked from Features options and from the "Ask me about puzzles I solved"

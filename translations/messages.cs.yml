@@ -26346,3 +26346,20 @@ members_only:
     stopwatch_rank:
         title: "Tvoje pořadí už při skládání"
         text: "Členové vidí, čí čas je další na řadě"
+
+# The puzzle page's four round switches (docs/features/puzzle-page.md)
+puzzle_toggles:
+    undo: "Vrátit"
+    solved: "Složeno"
+    solved_times: "Složeno %count%×"
+    not_solved: "Nesloženo"
+    wishlist: "Přání"
+    on_wishlist: "V přáních"
+    collection: "Sbírka"
+    in_collection: "Ve sbírce"
+    sell_or_lend: "Prodat, půjčit"
+    for_sale: "Na prodej"
+    kept: "Máš u něj víc: poznámku, fotky nebo nabídku. Ze sbírky ho odebereš v nabídce."
+    failed: "Tohle se nepovedlo. Zkontroluj připojení a zkus to znovu."
+    owned_already: "Už ho máš ve sbírce."
+    borrowed_already: "Máš ho půjčené."

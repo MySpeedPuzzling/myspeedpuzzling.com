@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Query;
 
+use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Results\PuzzleCollectionOverview;
+use SpeedPuzzling\Web\Value\BareCollectionItem;
 use SpeedPuzzling\Web\Value\CollectionVisibility;
 use SpeedPuzzling\Web\Value\OpenCollectionItem;
+use SpeedPuzzling\Web\Value\OwnedCollectionItem;
 
 readonly final class GetPuzzleCollections
 {
@@ -17,23 +20,31 @@ readonly final class GetPuzzleCollections
     }
 
     /**
-     * @return array<PuzzleCollectionOverview>
+     * The open items of the puzzle, on every list of the player.
+     *
+     * @return list<PuzzleCollectionOverview>
      */
     public function byPlayerAndPuzzle(string $playerId, string $puzzleId): array
     {
         // Finished on a list = no longer on it (OpenCollectionItem)
         $open = OpenCollectionItem::joinedCondition('ci', 'c');
 
+        $owned = OwnedCollectionItem::joinedCondition('c');
+        $bare = BareCollectionItem::condition('ci');
+
         $query = <<<SQL
-SELECT 
+SELECT
     ci.id as collection_item_id,
     c.id as collection_id,
     c.name as collection_name,
-    c.visibility
+    c.visibility,
+    ci.added_at,
+    {$owned} AS is_owned,
+    {$bare} AS is_bare
 FROM collection_item ci
 LEFT JOIN collection c ON ci.collection_id = c.id
 WHERE ci.player_id = :playerId AND ci.puzzle_id = :puzzleId AND {$open}
-ORDER BY 
+ORDER BY
     CASE WHEN ci.collection_id IS NULL THEN 0 ELSE 1 END,
     c.name ASC
 SQL;
@@ -51,6 +62,9 @@ SQL;
              *     collection_id: string|null,
              *     collection_name: string|null,
              *     visibility: string|null,
+             *     added_at: string,
+             *     is_owned: bool,
+             *     is_bare: bool,
              * } $row
              */
 
@@ -59,6 +73,9 @@ SQL;
                 collectionId: $row['collection_id'],
                 collectionName: $row['collection_name'] ?? 'Puzzle Collection',
                 visibility: $row['visibility'] !== null ? CollectionVisibility::from($row['visibility']) : CollectionVisibility::Private,
+                addedAt: new DateTimeImmutable($row['added_at']),
+                isOwned: $row['is_owned'],
+                isBare: $row['is_bare'],
             );
         }, $data);
     }

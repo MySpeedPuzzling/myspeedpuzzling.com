@@ -53,7 +53,7 @@ readonly final class AddPuzzleToWishListHandler
             $player,
             $puzzle,
             $message->removeOnCollectionAdd,
-            $this->clock->now(),
+            min($message->wishedAt ?? $this->clock->now(), $this->clock->now()),
         );
 
         $this->wishListItemRepository->save($wishListItem);

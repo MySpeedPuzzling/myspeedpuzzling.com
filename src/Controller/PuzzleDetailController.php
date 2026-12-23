@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller;
 
 use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
+use SpeedPuzzling\Web\Services\WholeBox;
 use SpeedPuzzling\Web\Exceptions\PuzzleNotFound;
 use SpeedPuzzling\Web\Query\GetPendingPuzzleProposals;
 use SpeedPuzzling\Web\Query\GetPuzzleBoxes;
+use SpeedPuzzling\Web\Query\GetSolveXpDisplayInfo;
 use SpeedPuzzling\Web\Query\GetPuzzleCollections;
 use SpeedPuzzling\Web\Query\GetPuzzleDifficulty;
 use SpeedPuzzling\Web\Query\GetPuzzleOverview;
@@ -66,6 +68,7 @@ final class PuzzleDetailController extends AbstractController
         readonly private GetPuzzleQa $getPuzzleQa,
         readonly private GetPuzzleQaWriteContext $getPuzzleQaWriteContext,
         readonly private GetPuzzleBoxes $getPuzzleBoxes,
+        readonly private GetSolveXpDisplayInfo $getSolveXpDisplayInfo,
     ) {
     }
 
@@ -188,11 +191,15 @@ final class PuzzleDetailController extends AbstractController
                 && $this->getPuzzleQaWriteContext->hasSolved($loggedPlayer->playerId, $puzzleId);
         }
 
+        $puzzleBoxes = $this->getPuzzleBoxes->ofPuzzle($puzzleId);
+
         return $this->render('puzzle_detail.html.twig', [
             'puzzle' => $puzzle,
             'puzzle_statuses' => $puzzleStatuses,
             'tags' => $this->getTags->forPuzzle($puzzleId),
             'puzzle_collections' => $puzzleCollections,
+            // "Solved 3×" and the XP of the next solve - counted once for both
+            'solve_count' => $loggedPlayer === null ? 0 : $this->getSolveXpDisplayInfo->countPlayerSolvesOfPuzzle($loggedPlayer->playerId, $puzzleId),
             'logged_player' => $loggedPlayer,
             'offers_count' => $this->getSellSwapListItems->countByPuzzleId($puzzleId),
             'marketplace_offers' => $marketplaceOffers,
@@ -213,7 +220,8 @@ final class PuzzleDetailController extends AbstractController
             // for the link under the puzzle's box
             'result_photos' => $this->getSharedResultPhotos->summaryOfPuzzle($puzzleId),
             // The other puzzles of its box (docs/features/multi-box/README.md) - nothing for a puzzle sold alone
-            'puzzle_boxes' => $this->getPuzzleBoxes->ofPuzzle($puzzleId),
+            'puzzle_boxes' => $puzzleBoxes,
+            'is_in_shared_box' => WholeBox::withOthers($puzzleBoxes, $puzzleId) !== [],
             'puzzle_qa' => $puzzleQa,
             'puzzle_qa_solved' => $puzzleQaSolved,
         ]);

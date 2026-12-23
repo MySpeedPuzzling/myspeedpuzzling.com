@@ -26310,3 +26310,20 @@ members_only:
     stopwatch_rank:
         title: "パズル中のあなたの順位"
         text: "メンバーは次が誰のタイムかわかります"
+
+# The puzzle page's four round switches (docs/features/puzzle-page.md)
+puzzle_toggles:
+    undo: "元に戻す"
+    solved: "完成"
+    solved_times: "完成 %count%回"
+    not_solved: "未完成"
+    wishlist: "ウィッシュリスト"
+    on_wishlist: "ウィッシュリスト入り"
+    collection: "コレクション"
+    in_collection: "コレクション内"
+    sell_or_lend: "売る・貸す"
+    for_sale: "販売中"
+    kept: "メモ、写真、または出品があります。外すときはメニューから操作してください。"
+    failed: "うまくいきませんでした。接続を確認して、もう一度お試しください。"
+    owned_already: "すでにコレクションにあります。"
+    borrowed_already: "借りているパズルです。"

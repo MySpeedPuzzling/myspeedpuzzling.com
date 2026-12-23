@@ -93,7 +93,7 @@
         {% set isNewPb = timedCount > 1 and myLast.time == myBest.time %}
         {% set collapseId = 'my-attempts-collapse-' ~ this.category %}
 
-        <div class="lb-mine fs-sm" data-nosnippet>
+        <div class="lb-mine fs-sm" id="my-times" data-nosnippet>
             {% for hidden_row in this.myHiddenAttempts %}
                 {{ include('hidden_results/_attempt_row.html.twig', {row: hidden_row, standing: this.hiddenAttemptStandings[hidden_row.id] ?? null, pieces_count: this.piecesCount, separated: not loop.first, return_url: path('puzzle_detail', {puzzleId: this.puzzleId})}) }}
             {% endfor %}

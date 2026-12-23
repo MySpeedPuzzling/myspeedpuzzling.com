@@ -376,6 +376,7 @@
                         <twig:XpPuzzleEstimate
                             puzzleId="{{ puzzle.puzzleId }}"
                             :piecesCount="puzzle.piecesCount"
+                            :viewerSolveCount="solve_count"
                             :difficultyTier="puzzle_difficulty is not null and puzzle_difficulty.difficultyTier is not null ? puzzle_difficulty.difficultyTier.value : null"
                         />
                         {% if offers_count > 0 %}
@@ -396,14 +397,11 @@
                         {% endif %}
                     </div>
 
-                    {# What the puzzle is to the viewer. Turbo streams put the whole content of #puzzle-badges-… anew (wishlist,
-                       collection, for sale, lending) - nothing else may stand in it, it would be gone after the first change #}
+                    {# What the switches below do not say: ordered, own lists, borrowed, lent. Turbo streams put the whole content of
+                       .puzzle-pills-… anew - nothing else may stand in it, it would be gone after the first change #}
                     <div class="puzzle-head-pills" data-nosnippet>
-                        <div class="puzzle-head-badges" id="puzzle-badges-{{ puzzle.puzzleId }}">
-                            {{ include('puzzle/_badges.html.twig', {
-                                puzzle_id: puzzle.puzzleId,
-                                puzzle_statuses: puzzle_statuses,
-                            }) }}
+                        <div class="puzzle-head-badges puzzle-pills-{{ puzzle.puzzleId }}">
+                            {{- include('puzzle/_status_pills.html.twig', {puzzle_id: puzzle.puzzleId, puzzle_statuses: puzzle_statuses}, with_context = false) -}}
                         </div>
                         {% if has_pending_proposals %}
                             <a href="{{ path('puzzle_pending_proposals', {puzzleId: puzzle.puzzleId}) }}"
@@ -418,6 +416,18 @@
                     </div>
                 </div>
             </div>
+
+            {# What the puzzle is to the viewer, and the way to change it. Not while a competition keeps it secret: every tap would be
+               refused. Nothing for a guest #}
+            {% if is_shareable %}
+                <twig:PuzzleStatusToggles
+                    puzzleId="{{ puzzle.puzzleId }}"
+                    :statuses="puzzle_statuses"
+                    :collections="puzzle_collections"
+                    :solveCount="solve_count"
+                    :isInSharedBox="is_in_shared_box"
+                />
+            {% endif %}
 
             {# What people come here to do, in one row: the stopwatch is only its icon on a phone, a long label does without its plus #}
             {% set add_label = 'add_solving'|trans %}
@@ -596,7 +606,7 @@
             {% if estimate_card|default(null) is not null %}{{ include('insights/estimate/_card.html.twig', {card: estimate_card}, with_context = false) }}{% endif %}
         </aside>
 
-        <div class="puzzle-main">
+        <div class="puzzle-main" id="puzzle-times">
             <twig:PuzzleTimes puzzleId="{{ puzzle.puzzleId }}" piecesCount="{{ puzzle.piecesCount }}" />
         </div>
         {#- "Tips and questions" (docs/features/home-feed/phase-5-puzzle-qa.md "Placement"): after the leaderboard in the

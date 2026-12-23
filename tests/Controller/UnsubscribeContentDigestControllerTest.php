@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Tests\Controller;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Services\ContentDigestUnsubscribeUrl;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\OneThingPageAssertions;
 use SpeedPuzzling\Web\Value\ContentDigestFrequency;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -18,6 +19,8 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  */
 final class UnsubscribeContentDigestControllerTest extends WebTestCase
 {
+    use OneThingPageAssertions;
+
     private const string PLAYER = PlayerFixture::PLAYER_REGULAR;
 
     public function testOneClickPostSwitchesOffOnlyTheContentDigest(): void
@@ -38,7 +41,7 @@ final class UnsubscribeContentDigestControllerTest extends WebTestCase
 
         $crawler = $browser->request('GET', $url);
         $this->assertResponseIsSuccessful();
-        self::assertCount(1, $crawler->filter('[data-testid="content-digest-unsubscribed"]'));
+        self::assertSaysOneThing($crawler, 'content-digest-unsubscribed', 'No more activity e-mails', '/');
         self::assertCount(0, $crawler->filter('[data-testid="content-digest-unsubscribe-form"]'));
     }
 
@@ -58,6 +61,7 @@ final class UnsubscribeContentDigestControllerTest extends WebTestCase
         );
 
         // The page's button posts to the very same signed link
+        self::assertSaysOneThing($crawler, null, 'Stop the activity e-mail?', $url, '/en/email-preferences/');
         $form = $crawler->filter('[data-testid="content-digest-unsubscribe-form"]')->form();
         $browser->submit($form);
 

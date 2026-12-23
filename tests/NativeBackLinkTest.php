@@ -44,10 +44,8 @@ final class NativeBackLinkTest extends KernelTestCase
         'account_deleted.html.twig' => 'after a deletion there is nothing to go back to',
         'admin/puzzle_approval_detail.html.twig' => 'inside the "already approved" sentence',
         'badge_reveals.html.twig' => 'on to the profile once every badge is revealed',
-        'newsletter/' => 'opened from an e-mail',
         'online_rounds/watch_unavailable.html.twig' => 'opened from a shared link: on to the event',
         'players/set_country_failed.html.twig' => 'answered in place on the Community tab, whose root has no native Back',
-        'unsubscribe_content_digest.html.twig' => 'opened from an e-mail',
 
         // The phones trail of a directory: `compact` renders nothing at all in the apps
         '_breadcrumb.html.twig' => 'not rendered in the apps (is_native_app() in the template)',

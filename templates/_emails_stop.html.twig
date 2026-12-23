@@ -1,0 +1,23 @@
+{#
+    The page behind "unsubscribe" of one kind of our e-mails, before and after. The sentence is true for both: what still
+    comes. A form, never a link: a mail scanner opens every link of an e-mail.
+
+    subscribed: bool, action_url: string (signed)
+    words: the group of translations with `headline` (the question), `done` (no more of them) and `text`
+    test_id: the page's prefix, `…-unsubscribe-form` and `…-unsubscribed`
+#}
+{{ include('_one_thing.html.twig', subscribed ? {
+    icon: 'mail',
+    title: (words ~ '.headline')|trans,
+    text: (words ~ '.text')|trans,
+    note: 'emails_stop.back_on'|trans,
+    form: {url: action_url, label: 'emails_stop.confirm'|trans, test_id: test_id ~ '-unsubscribe-form'},
+} : {
+    glyph: 'bi bi-check-lg',
+    tone: 'ok',
+    title: (words ~ '.done')|trans,
+    text: (words ~ '.text')|trans,
+    note: 'emails_stop.back_on'|trans,
+    button: {url: path('homepage'), label: 'one_thing.to_home'|trans},
+    test_id: test_id ~ '-unsubscribed',
+}, with_context = false) }}

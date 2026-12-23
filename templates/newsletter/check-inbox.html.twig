@@ -4,28 +4,12 @@
 {% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
 
 {% block content %}
-    <div class="row gy-3 pb-4">
-        <div class="col-lg-6 col-md-8">
-            <h1 class="h2">{{ 'newsletter.check_inbox.headline'|trans }}</h1>
-
-            <div class="alert alert-success" role="alert">
-                {{ own_icon('mail', 'line', 'bi me-2') }}
-                {{ 'newsletter.check_inbox.sent'|trans }}
-            </div>
-
-            <p>{{ 'newsletter.check_inbox.spam_hint'|trans }}</p>
-
-            <p class="fs-sm text-muted">{{ 'newsletter.check_inbox.expires'|trans({'%hours%': expiresHours}) }}</p>
-
-            <p>
-                <a class="btn btn-primary" href="{{ path('homepage') }}">
-                    {{ 'newsletter.check_inbox.cta_homepage'|trans }}
-                </a>
-            </p>
-        </div>
-
-        <div class="col-lg-5 offset-lg-1 col-md-4 text-center d-none d-md-block">
-            <img class="img-fluid" src="{{ asset('img/puzzlie-1.png') }}" alt="" width="1000" height="949">
-        </div>
-    </div>
+    {{ include('_one_thing.html.twig', {
+        icon: 'mail',
+        title: 'newsletter.check_inbox.headline'|trans,
+        text: 'newsletter.check_inbox.sent'|trans,
+        note: 'newsletter.check_inbox.hint'|trans({'%hours%': expiresHours}),
+        button: {url: path('homepage'), label: 'newsletter.check_inbox.cta_homepage'|trans},
+        test_id: 'newsletter-check-inbox',
+    }, with_context = false) }}
 {% endblock %}

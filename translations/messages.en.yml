@@ -7848,7 +7848,6 @@ activity_calendar:
     hour_of_day_hint: "Which hours of the day did you log solves in this month?"
     stats_locked_title: "Members-only insights"
     stats_locked_text: "Streak tracking, day-of-week heatmap and hour-of-day rhythm are available to members."
-    stats_locked_cta: "Become a member"
     monday_short: "Mon"
     tuesday_short: "Tue"
     wednesday_short: "Wed"

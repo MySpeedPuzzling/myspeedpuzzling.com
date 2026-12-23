@@ -4191,7 +4191,7 @@ competition_referees:
     "subtitle": "Si vous souhaitez publier des offres sur le Marketplace, veuillez d'abord compléter ces étapes."
     "title": "Presque terminé !"
 "puzzler_offers":
-  "badge": "%count% offres"
+  "badge": "{1}%count% offre|[0,Inf[%count% offres"
   "badge_from": "{1}%count% offre dès %price%|[0,Inf[%count% offres dès %price%"
   "title": "Offres de puzzlers"
   "meta":
@@ -21952,7 +21952,7 @@ community_today:
     "usual": "%count% · d'habitude %usual% par semaine"
     "usual_under_one": "%count% · d'habitude moins de 1 par semaine"
   "move":
-    "new": "Nouveau"
+    "new": "Nouv."
     "week":
       "up": "Monte de %count% place par rapport à la semaine d'avant|Monte de %count% places par rapport à la semaine d'avant"
       "down": "Descend de %count% place par rapport à la semaine d'avant|Descend de %count% places par rapport à la semaine d'avant"

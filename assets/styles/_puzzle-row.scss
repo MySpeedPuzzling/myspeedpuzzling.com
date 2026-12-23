@@ -80,6 +80,25 @@ $puzzle-row-disc-shadow: 0 1px 2px rgba($gray-900, .2), 0 3px 8px rgba($gray-900
     line-height: 1;
 }
 
+// "3 ▲ 2": the place and its change in one pill. It has 72px before the tick or heart on the other corner (84px box,
+// both hang out 6px, a 24px disc) - keep `popular_puzzles.move.new` a short word in every language
+.puzzle-row-place-moved {
+    gap: .25rem;
+    padding: 0 .4375rem;
+    white-space: nowrap;
+
+    .lb-move {
+        margin: 0;
+        line-height: 1;
+    }
+
+    // Place 100, the last of the chart: with "Nuevo" beside it the pill would touch the disc
+    &.puzzle-row-place-long {
+        gap: .125rem;
+        padding: 0 .3125rem;
+    }
+}
+
 // The ⋯ comes last in the page and stands on the name's line
 .puzzle-row-body {
     display: grid;

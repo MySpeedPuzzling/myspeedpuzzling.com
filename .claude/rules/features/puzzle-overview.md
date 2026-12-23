@@ -60,9 +60,10 @@ Loaded when you touch the puzzle list's starting view. Design of record: `docs/f
 - **Look: direction A · Chart** (Jan 2026-12-07, doc "Visual direction A"): chart rows `puzzle/_popular_row.html.twig`
   for week, month and All time on the starting view (`_search_result_items` `starting_view: true` + `rank_offset`, from
   the component and both `puzzle_search_items` branches; search/filter results keep `_puzzle_item.html.twig`): the shared
-  puzzle row (`.puzzle-row`, below) with the place as a disc on the picture; facts on week
-  and month = time, "N puzzlers" in words (people, never "×"), movement (`PopularMove` against the previous window of the
-  same length, ranked in the refresh under today's visibility rule, `.lb-move-*` look), one chip; All time = time + "N×",
+  puzzle row (`.puzzle-row`, below) with the place and its movement in one pill on the picture
+  ("3 ▲ 2", All time the place alone; must end before the tick disc - measured, doc "Rank movement"); facts on week
+  and month = time, "N puzzlers" in words (people, never "×"); one chip; movement = `PopularMove` (against the previous window
+  of the same length, ranked in the refresh under today's visibility rule, `.lb-move-*` look); All time = time + "N×",
   no movement; a borderless ⋯ on the name's line (Android ⋮); the whole row opens the
   puzzle (stretched name link; brand, chip, menu above). In an app with `link-menu` the name link carries
   `data-native-link-menu-actions` (the ⋯ menu's Add solving + Start solving) - a long press offers them natively. On the desktop web the list sits in one white card with the homepage's shadow. Trending tiles:

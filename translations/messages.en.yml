@@ -4782,7 +4782,7 @@ sell_swap_list:
         unknown_buyer: "Unknown"
 
 puzzler_offers:
-    badge: "%count% offers"
+    badge: "{1}%count% offer|[0,Inf[%count% offers"
     badge_from: "{1}%count% offer from %price%|[0,Inf[%count% offers from %price%"
     title: "Puzzler Offers"
     meta:

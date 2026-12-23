@@ -1,8 +1,10 @@
 {#-
-    A popular row's movement under its place (docs/features/puzzle-overview/popular-puzzles.md "Rank movement"), the
-    MSP rating ladder's look (leaderboards/_rating_move.html.twig, the `.lb-move-*` colours): "▲ 3" (up, green), "▼ 2"
-    (down, quiet grey), "New" (not in the previous window's top 100); the same place shows nothing but a sentence for
-    screen readers. move: PopularMove or null (All time - nothing rendered).
+    A popular row's movement, behind its place in the pill on the picture
+    (docs/features/puzzle-overview/popular-puzzles.md "Rank movement"), the MSP rating ladder's look
+    (leaderboards/_rating_move.html.twig, the `.lb-move-*` colours): "▲ 3" (up, green), "▼ 2" (down, quiet grey), "New"
+    (not in the previous window's top 100); the same place shows nothing but a sentence for screen readers. Keep the
+    word short: the pill ends before the disc on the picture's other corner (_puzzle-row.scss).
+    move: PopularMove or null (All time - nothing rendered).
 -#}
 {%- if move is not null -%}
     {%- set period = move.window.value -%}

@@ -335,9 +335,10 @@ final class HomeFeedRankingTest extends WebTestCase
 
         // A guest sees the new puzzler, never anybody's own time
         $browser->getCookieJar()->clear();
-        $browser->request('GET', '/en/hub');
+        $crawler = $browser->request('GET', '/en/hub');
         self::assertResponseIsSuccessful();
         self::assertStringNotContainsString('You: ', (string) $browser->getResponse()->getContent());
+        self::assertCount(0, $crawler->filter('.hf-own-time'));
 
         // The other chips say it too - Market has no finishes and asks nothing
         $this->markAsPersonalBest($database, PlayerFixture::PLAYER_ADMIN, $puzzle);
@@ -350,9 +351,10 @@ final class HomeFeedRankingTest extends WebTestCase
         }
 
         $browser->getCookieJar()->clear();
-        $browser->request('GET', '/en/hub/feed?chip=records');
+        $crawler = $browser->request('GET', '/en/hub/feed?chip=records');
         self::assertResponseIsSuccessful();
         self::assertStringNotContainsString('You: ', (string) $browser->getResponse()->getContent());
+        self::assertCount(0, $crawler->filter('.hf-own-time'));
     }
 
     private function markAsPersonalBest(Connection $database, string $playerId, string $puzzleId): void

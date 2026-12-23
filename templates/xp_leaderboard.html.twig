@@ -161,7 +161,7 @@
                 {{ _self.not_on_board(not_on_board, tab, selected_country_name) }}
             {% endif %}
             <div class="xp-teaser">
-                <i class="ci-star" aria-hidden="true"></i>
+                {{ own_icon('place', 'line', 'bi') }}
                 <span>
                     {%- if xp_period.value == 'month' and selected_country_name is null and not favorites_only -%}
                         {{ 'xp.leaderboard.month_empty'|trans }}

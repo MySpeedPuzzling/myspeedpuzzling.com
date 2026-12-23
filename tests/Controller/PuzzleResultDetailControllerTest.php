@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Controller;
 
-use SpeedPuzzling\Web\Tests\TestClock;
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Message\AddPuzzleSolvingTime;
@@ -12,7 +11,9 @@ use SpeedPuzzling\Web\Tests\ClonesSolvingTimes;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
+use SpeedPuzzling\Web\Tests\OwnIconFinder;
 use SpeedPuzzling\Web\Tests\QueryCountAssertions;
+use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -88,14 +89,14 @@ final class PuzzleResultDetailControllerTest extends WebTestCase
         self::assertStringContainsString('00:40:00', $attempts->eq(0)->text());
         self::assertStringContainsString('+11:40', $attempts->eq(0)->filter('.text-danger')->first()->text());
         // The best: 28:20, 3:20 faster than the attempt before it
-        self::assertCount(1, $attempts->eq(1)->filter('.bi-star-fill'));
+        self::assertCount(1, OwnIconFinder::find($attempts->eq(1)->filter('[role="img"][aria-label="Personal best"]'), 'best'));
         self::assertStringContainsString('-03:20', $attempts->eq(1)->filter('.text-success')->text());
 
         // Leaderboard for a guest: 22:30, 28:20, 33:20, 35:00
         $text = $crawler->text();
         self::assertStringContainsString('00:28:20', $text);
         self::assertStringContainsString('#2 of 4', $text);
-        self::assertStringContainsString('+05:50', $crawler->filter('.bi-1-circle')->closest('span')?->text() ?? '');
+        self::assertStringContainsString('+05:50', OwnIconFinder::find($crawler, 'place')->closest('span')?->text() ?? '');
         self::assertCount(0, $crawler->filter('.bi-arrow-up'), 'The next faster time is the leader');
     }
 
@@ -107,7 +108,7 @@ final class PuzzleResultDetailControllerTest extends WebTestCase
         $crawler = $this->modal($browser, $timeId);
 
         self::assertStringContainsString('#3 of 4', $crawler->text());
-        self::assertStringContainsString('+10:50', $crawler->filter('.bi-1-circle')->closest('span')?->text() ?? '');
+        self::assertStringContainsString('+10:50', OwnIconFinder::find($crawler, 'place')->closest('span')?->text() ?? '');
         self::assertStringContainsString('+05:00', $crawler->filter('.bi-arrow-up')->closest('span')?->text() ?? '');
     }
 
@@ -132,7 +133,7 @@ final class PuzzleResultDetailControllerTest extends WebTestCase
         $crawler = $this->modal($browser, $otherPairTime);
         self::assertCount(1, $crawler->filter('li.pr-attempt'));
         self::assertStringContainsString('#2 of 2', $crawler->text());
-        self::assertStringContainsString('+35:00', $crawler->filter('.bi-1-circle')->closest('span')?->text() ?? '');
+        self::assertStringContainsString('+35:00', OwnIconFinder::find($crawler, 'place')->closest('span')?->text() ?? '');
     }
 
     public function testPrivatePlayerIsNotFoundForStrangersButShownToTheOwnerAndTheFriend(): void

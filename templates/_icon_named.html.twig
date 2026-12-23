@@ -1,0 +1,16 @@
+{#
+    An icon whose name comes in a variable (a list of tiles, an enum): one of our own by its bare name ('place'), a glyph of
+    the icon fonts by its class ('bi-image', 'bi bi-image', 'ci-time') while its meaning has no drawing or has not moved
+    yet. A name that is known where it is printed goes straight into own_icon() (docs/design-system/icons.md).
+
+    Inputs:
+      - name: 'place' | 'bi-image' | 'bi bi-image' | 'ci-time'; an unknown bare name throws
+      - look: 'line' (default) | 'off' | 'on' - our own icons only
+      - class (optional): the glyph's other classes
+-#}
+{%- set class = class|default('') -%}
+{%- if name starts with 'bi-' or name starts with 'bi ' or name starts with 'ci-' -%}
+    <i class="{{ ((name starts with 'bi-' ? 'bi ') ~ name ~ ' ' ~ class)|trim }}" aria-hidden="true"></i>
+{%- else -%}
+    {{- own_icon(name, look|default('line'), ('bi ' ~ class)|trim) -}}
+{%- endif -%}

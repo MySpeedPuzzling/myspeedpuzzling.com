@@ -236,7 +236,7 @@
                             {% if my_time.fastestSeconds is not null %}
                                 <div class="collection-my-times-solo">
                                     <i class="bi bi-person me-1" aria-hidden="true"></i>{{ 'collections.display.solo'|trans }}
-                                    <span class="collection-my-times-fastest">{{ 'collections.display.fastest'|trans({'%time%': my_time.fastestSeconds|puzzlingTime}) }} <i class="bi bi-star-fill text-warning"></i></span>
+                                    <span class="collection-my-times-fastest">{{ 'collections.display.fastest'|trans({'%time%': my_time.fastestSeconds|puzzlingTime}) }} {{ own_icon('best', 'line', 'bi text-primary') }}</span>
                                     {% if my_time.latestDiffersFromFastest %}
                                         <span class="text-muted">·</span>
                                         <span class="collection-my-times-latest">{{ 'collections.display.latest'|trans({'%time%': my_time.latestSeconds|puzzlingTime}) }}</span>
@@ -260,7 +260,7 @@
                         {% if practice is null %}
                             <span class="text-muted">{{ 'collections.practice.none'|trans }}</span>
                         {% else %}
-                            {% if practice.fastestSeconds is not null %}<span class="fw-semibold"><i class="bi bi-trophy text-warning me-1" aria-hidden="true"></i>{{ 'collections.practice.best'|trans({'%time%': practice.fastestSeconds|puzzlingTime}) }}</span> <span class="text-muted">·</span>{% endif %}
+                            {% if practice.fastestSeconds is not null %}<span class="fw-semibold">{{ own_icon('best', 'line', 'bi text-primary me-1') }}{{ 'collections.practice.best'|trans({'%time%': practice.fastestSeconds|puzzlingTime}) }}</span> <span class="text-muted">·</span>{% endif %}
                             {{ 'collections.practice.attempts'|trans({'%count%': practice.solveCountAny}) }}
                         {% endif %}
                     </div>

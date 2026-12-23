@@ -64,6 +64,48 @@ final class OwnIconMeaningsTest extends TestCase
             'instead' => "own_icon('unboxed')",
             'old' => '<i class="bi bi-eye-slash"></i> {{ \'unboxed\'|trans }}',
         ];
+
+        yield 'A personal best is the lightning, a fastest time the cup - no star (favourite player), no trophy glyph' => [
+            'glyph' => '~\b(?:bi|ci)-(?:star|trophy)(?!s)~',
+            'words' => '~personal_?best|is_?best|my_?best|own_best|best_leads|practice\.best|fastest|gap_?to_?(?:best|leader)|puzzle_?record|beat_?my_?record~i',
+            'allowed' => [],
+            'instead' => "own_icon('best') or own_icon('place')",
+            'old' => '{% if row.isBest %}<i class="bi bi-star-fill text-warning"></i>{% endif %}',
+        ];
+
+        yield 'The lightning is a personal best and is drawn by our own set - never speed, power or XP' => [
+            'glyph' => '~\b(?:bi|ci)-lightning~',
+            'words' => null,
+            'allowed' => [
+                'templates/home_feed/cards/beat.html.twig' => 'how much faster somebody else was: no icon of the set says it, choices to be drawn',
+                'templates/guides/_guide_base.html.twig' => 'a guide about getting faster: choices to be drawn',
+                'templates/methodology/index.html.twig' => 'a large picture for the MSP Rating: choices to be drawn',
+                'templates/puzzle-tracker-app.html.twig' => 'a large picture for people who like speed: choices to be drawn',
+            ],
+            'instead' => "own_icon('best'), nothing beside XP",
+            'old' => '<i class="bi bi-lightning-charge-fill"></i> 120 XP',
+        ];
+
+        yield 'A 1 in a circle was the fastest time in one place and the 1st try in another' => [
+            'glyph' => '~\b1-circle\b~',
+            'words' => null,
+            'allowed' => [],
+            'instead' => "own_icon('place') or own_icon('first')",
+            'old' => '<i class="bi bi-1-circle"></i>',
+        ];
+
+        yield 'The target is the 1st try' => [
+            'glyph' => '~\bbi-bullseye\b~',
+            'words' => null,
+            'allowed' => [
+                'templates/puzzle/_difficulty_section.html.twig' => 'how predictable a puzzle is: choices to be drawn',
+                'templates/methodology/index.html.twig' => 'how predictable a puzzle is: choices to be drawn',
+                'templates/online_rounds/control.html.twig' => self::ORGANISER,
+                'templates/online_rounds/review.html.twig' => self::ORGANISER,
+            ],
+            'instead' => "own_icon('first')",
+            'old' => '<i class="bi bi-bullseye"></i>',
+        ];
     }
 
     /**

@@ -30,7 +30,7 @@
         {#- Their own best where our range is no better than it - as on the puzzle page (prediction-feel.md, decision 13) -#}
         {%- set best_leads = estimate.leadsWithOwnBest and not range_first|default(false) -%}
         {%- if best_leads -%}
-            <i class="bi bi-trophy-fill est-line__icon est-line__icon--best" aria-hidden="true"></i>
+            {{ own_icon('best', 'line', 'bi est-line__icon est-line__icon--best') }}
             <span class="est-line__time">{{ estimate.bestSeconds|shortTime }}</span>
         {%- else -%}
             <span class="est-line__time{{ estimate.isCommunity ? '' : ' range-chip' }}{{ estimate.isEstimated ? ' range-chip--rough' }}">{{ estimate|estimate_range }}</span>

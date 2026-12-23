@@ -25,17 +25,18 @@
     {% endif %}
     {% if reserved_at_event is not null %}
         {% set reserved_label = 'marketplace_events.label.reserved_for_you'|trans({'%event%': reserved_at_event.shortName, '%date%': event_dates(reserved_at_event.dateFrom, reserved_at_event.dateTo)}) %}
-        <div class="position-absolute start-0 top-0 mpe-reserved-for-you" style="z-index: 2;{{ buyer_selectable ? ' margin-left: 1.25rem;' }}">
+        <div class="position-absolute start-0 top-0 mpe-reserved-for-you" data-testid="listing-reserved" style="z-index: 2;{{ buyer_selectable ? ' margin-left: 1.25rem;' }}">
             <span class="badge bg-dark text-light px-2 py-1 mt-2 mpe-badge" style="border-radius: 0 0 0.375rem 0; font-size: 0.8rem;" title="{{ reserved_label }}">
                 {{- 'marketplace_events.label.reserved_for_you'|trans({'%event%': '<span class="mpe-badge-event">' ~ reserved_at_event.shortName|e ~ '</span>', '%date%': event_dates(reserved_at_event.dateFrom, reserved_at_event.dateTo)|e})|raw -}}
             </span>
         </div>
     {% elseif item.reserved %}
-        <div class="position-absolute start-0 top-0" style="z-index: 2;{{ buyer_selectable ? ' margin-left: 1.25rem;' }}">
+        <div class="position-absolute start-0 top-0" data-testid="listing-reserved" style="z-index: 2;{{ buyer_selectable ? ' margin-left: 1.25rem;' }}">
             {% if logged_user.profile is not null and logged_user.profile.playerId is same as item.sellerId and item.reservedForPlayerName is not null %}
                 <a href="{{ path('start_marketplace_conversation', {sellSwapListItemId: item.itemId}) }}"
                    class="badge bg-dark text-light px-2 py-1 mt-2 text-decoration-none"
                    style="border-radius: 0 0 0.375rem 0; font-size: 0.8rem; letter-spacing: 0.03em;"
+                   data-testid="listing-reserved-for"
                    data-turbo="true"
                    data-turbo-frame="modal-frame">{{ 'marketplace.reserved'|trans }}<br><i class="bi bi-envelope me-1"></i>{{ item.reservedForPlayerName|length > 10 ? item.reservedForPlayerName|slice(0, 10) ~ '…' : item.reservedForPlayerName }}</a>
             {% else %}
@@ -45,7 +46,7 @@
     {% endif %}
 
     {% if logged_user.profile is not null and logged_user.profile.playerId is same as item.sellerId %}
-        <div class="dropdown position-absolute" style="top: 0.25rem; right: 0.25rem;">
+        <div class="dropdown position-absolute" data-testid="listing-own-menu" style="top: 0.25rem; right: 0.25rem;">
             <button class="btn btn-outline-primary shadow btn-xs dropdown-toggle"
                     type="button" data-bs-toggle="dropdown" aria-label="{{ 'accessibility.actions_menu'|trans }}" data-bs-strategy="fixed">
                 <i class="ci-menu" aria-hidden="true"></i>
@@ -132,40 +133,40 @@
                     </div>
 
                     {% if item.onViewerWishlist %}
-                        <div class="fs-xs text-primary fw-medium"><i class="bi bi-heart-fill me-1"></i>{{ 'marketplace.on_your_wishlist'|trans }}</div>
+                        <div class="fs-xs text-primary fw-medium" data-testid="listing-wished"><i class="bi bi-heart-fill me-1"></i>{{ 'marketplace.on_your_wishlist'|trans }}</div>
                     {% endif %}
 
                     <div class="mt-1 d-flex align-items-center flex-wrap gap-1">
                         {% if item.listingType != 'free' and item.listingType != 'swap' %}
                             {% if item.price is not null and item.price > 0 %}
-                                <span class="fw-bold text-dark" style="font-size: 0.8rem;">{{ item.price }} {{ item.sellerCustomCurrency ?? item.sellerCurrency ?? '' }}</span>
+                                <span class="fw-bold text-dark" style="font-size: 0.8rem;" data-testid="listing-price">{{ item.price }} {{ item.sellerCustomCurrency ?? item.sellerCurrency ?? '' }}</span>
                             {% else %}
-                                <small class="text-muted"><i class="bi bi-exclamation-circle me-1"></i>{{ 'marketplace.price_not_disclosed'|trans }}</small>
+                                <small class="text-muted" data-testid="listing-price"><i class="bi bi-exclamation-circle me-1"></i>{{ 'marketplace.price_not_disclosed'|trans }}</small>
                             {% endif %}
                         {% endif %}
 
                         {% if item.listingType == 'sell' %}
-                            <span class="badge bg-success" style="font-size: 0.75rem;">{{ 'marketplace.listing_type.sell'|trans }}</span>
+                            <span class="badge bg-success" style="font-size: 0.75rem;" data-testid="listing-type">{{ 'marketplace.listing_type.sell'|trans }}</span>
                         {% elseif item.listingType == 'swap' %}
-                            <span class="badge bg-info" style="font-size: 0.75rem;">{{ 'marketplace.listing_type.swap'|trans }}</span>
+                            <span class="badge bg-info" style="font-size: 0.75rem;" data-testid="listing-type">{{ 'marketplace.listing_type.swap'|trans }}</span>
                         {% elseif item.listingType == 'both' %}
-                            <span class="badge bg-primary" style="font-size: 0.75rem;">{{ 'marketplace.listing_type.both'|trans }}</span>
+                            <span class="badge bg-primary" style="font-size: 0.75rem;" data-testid="listing-type">{{ 'marketplace.listing_type.both'|trans }}</span>
                         {% elseif item.listingType == 'free' %}
-                            <span class="badge bg-danger" style="font-size: 0.75rem;">{{ 'marketplace.listing_type.free'|trans }}</span>
+                            <span class="badge bg-danger" style="font-size: 0.75rem;" data-testid="listing-type">{{ 'marketplace.listing_type.free'|trans }}</span>
                         {% endif %}
 
                         {{ include('sell-swap/_listing_photos_badge.html.twig', {count: item.photoCount|default(0)}, with_context = false) }}
 
                         {% if item.condition == 'new' %}
-                            <span class="badge bg-secondary" style="font-size: 0.75rem;">{{ 'marketplace.condition.new'|trans }}</span>
+                            <span class="badge bg-secondary" style="font-size: 0.75rem;" data-testid="listing-condition">{{ 'marketplace.condition.new'|trans }}</span>
                         {% elseif item.condition == 'like_new' %}
-                            <span class="badge bg-secondary" style="font-size: 0.75rem;">{{ 'marketplace.condition.like_new'|trans }}</span>
+                            <span class="badge bg-secondary" style="font-size: 0.75rem;" data-testid="listing-condition">{{ 'marketplace.condition.like_new'|trans }}</span>
                         {% elseif item.condition == 'normal' %}
-                            <span class="badge bg-secondary" style="font-size: 0.75rem;">{{ 'marketplace.condition.normal'|trans }}</span>
+                            <span class="badge bg-secondary" style="font-size: 0.75rem;" data-testid="listing-condition">{{ 'marketplace.condition.normal'|trans }}</span>
                         {% elseif item.condition == 'not_so_good' %}
-                            <span class="badge bg-secondary" style="font-size: 0.75rem;">{{ 'marketplace.condition.not_so_good'|trans }}</span>
+                            <span class="badge bg-secondary" style="font-size: 0.75rem;" data-testid="listing-condition">{{ 'marketplace.condition.not_so_good'|trans }}</span>
                         {% elseif item.condition == 'missing_pieces' %}
-                            <span class="badge bg-secondary" style="font-size: 0.75rem;">{{ 'marketplace.condition.missing_pieces'|trans }}</span>
+                            <span class="badge bg-secondary" style="font-size: 0.75rem;" data-testid="listing-condition">{{ 'marketplace.condition.missing_pieces'|trans }}</span>
                         {% endif %}
                     </div>
                 </div>
@@ -199,18 +200,18 @@
         {# Row 2: Comment #}
         {% if item.comment %}
             {% if item.comment|length > 80 %}
-                <div class="fs-xs text-muted mb-1">
+                <div class="fs-xs text-muted mb-1" data-testid="listing-comment">
                     <span class="js-comment-short">{{ item.comment|slice(0, 77) ~ '...' }} <a href="#" class="js-comment-toggle text-primary" onclick="event.preventDefault(); var p=this.closest('div'); p.querySelector('.js-comment-short').hidden=true; p.querySelector('.js-comment-full').hidden=false;">{{ 'show_more'|trans }}</a></span>
                     <span class="js-comment-full" hidden>{{ item.comment }} <a href="#" class="js-comment-toggle text-primary" onclick="event.preventDefault(); var p=this.closest('div'); p.querySelector('.js-comment-full').hidden=true; p.querySelector('.js-comment-short').hidden=false;">{{ 'show_less'|trans }}</a></span>
                 </div>
             {% else %}
-                <div class="fs-xs text-muted mb-1">{{ item.comment }}</div>
+                <div class="fs-xs text-muted mb-1" data-testid="listing-comment">{{ item.comment }}</div>
             {% endif %}
         {% endif %}
 
         {# Row 3: Seller + Rating #}
         <div class="mt-auto d-flex align-items-center pt-1">
-            <a href="{{ path('sell_swap_list_detail', {playerId: item.sellerId, return: marketplaceReturnUrl|default(path('marketplace')), return_title: 'marketplace.title'|trans}) }}" class="d-flex align-items-center min-width-0 text-primary text-decoration-underline">
+            <a href="{{ path('sell_swap_list_detail', {playerId: item.sellerId, return: marketplaceReturnUrl|default(path('marketplace')), return_title: 'marketplace.title'|trans}) }}" class="d-flex align-items-center min-width-0 text-primary text-decoration-underline" data-testid="listing-seller">
                 {{ include('_player_avatar.html.twig', {
                     player_id: item.sellerId,
                     name: player_display_name(item.sellerName, item.sellerCode),
@@ -221,7 +222,7 @@
                 <small class="text-truncate ms-2">{{ player_display_name(item.sellerName, item.sellerCode) }}</small>
             </a>
             {% if item.sellerRatingCount is defined and item.sellerRatingCount > 0 %}
-                <a href="{{ path('player_ratings', {playerId: item.sellerId}) }}" class="btn btn-outline-warning btn-sm ms-1 flex-shrink-0 py-0 px-1" style="font-size: 0.7rem;" title="{{ item.sellerAverageRating|number_format(1) }} ({{ item.sellerRatingCount }})" data-turbo="true" data-turbo-frame="modal-frame">
+                <a href="{{ path('player_ratings', {playerId: item.sellerId}) }}" class="btn btn-outline-warning btn-sm ms-1 flex-shrink-0 py-0 px-1" style="font-size: 0.7rem;" title="{{ item.sellerAverageRating|number_format(1) }} ({{ item.sellerRatingCount }})" data-testid="listing-rating" data-turbo="true" data-turbo-frame="modal-frame">
                     <i class="bi bi-star-fill"></i> {{ item.sellerAverageRating|number_format(1) }}
                 </a>
             {% endif %}
@@ -252,7 +253,7 @@
     </div>
 
     {% if logged_user.profile is not null and logged_user.profile.playerId is not same as item.sellerId %}
-        <a href="{{ path('start_marketplace_conversation', {sellSwapListItemId: item.itemId}) }}" class="btn btn-outline-primary shadow btn-xs position-absolute" style="top: 0.25rem; right: 0.25rem;" title="{{ 'marketplace.contact_seller'|trans }}" data-turbo="true" data-turbo-frame="modal-frame">
+        <a href="{{ path('start_marketplace_conversation', {sellSwapListItemId: item.itemId}) }}" class="btn btn-outline-primary shadow btn-xs position-absolute" style="top: 0.25rem; right: 0.25rem;" title="{{ 'marketplace.contact_seller'|trans }}" data-testid="listing-message" data-turbo="true" data-turbo-frame="modal-frame">
             <i class="bi bi-envelope"></i>
         </a>
     {% endif %}

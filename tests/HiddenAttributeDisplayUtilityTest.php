@@ -28,23 +28,19 @@ final class HiddenAttributeDisplayUtilityTest extends TestCase
         $offenders = [];
 
         foreach ($this->templates() as $path => $source) {
-            foreach (self::tags($source) as [$line, $attributes]) {
-                // Attribute values out of the way: `aria-hidden="true"`, `data-action="…"` never count
-                $outsideValues = (string) preg_replace('/"[^"]*"/', '""', $attributes);
-
-                if (preg_match('/(?<![\w.-])hidden(?![\w-])/', $outsideValues) !== 1) {
-                    continue;
-                }
-
-                $utilities = self::displayUtilities($attributes);
-
-                if ($utilities !== []) {
-                    $offenders[] = sprintf('%s:%d (%s)', $path, $line, implode(' ', $utilities));
-                }
+            foreach (self::hiddenWithADisplayUtility($source) as [$line, $utilities]) {
+                $offenders[] = sprintf('%s:%d (%s)', $path, $line, implode(' ', $utilities));
             }
         }
 
         self::assertSame([], $offenders, 'Move `hidden` to a wrapper element - the display utility wins over it');
+    }
+
+    public function testTheScanTellsTheAttributeFromATwigArgument(): void
+    {
+        self::assertSame([[1, ['d-flex']]], self::hiddenWithADisplayUtility('<div class="d-flex" hidden>'));
+        self::assertSame([[1, ['d-flex']]], self::hiddenWithADisplayUtility('<div class="d-flex"{{ x ? \' hidden\' }}>'));
+        self::assertSame([], self::hiddenWithADisplayUtility('<a class="d-flex" href="#"{{ player_card(id, hidden: false) }}>'));
     }
 
     public function testNoStimulusTargetShownAndHiddenByItsControllerCarriesADisplayUtility(): void
@@ -79,6 +75,32 @@ final class HiddenAttributeDisplayUtilityTest extends TestCase
         }
 
         self::assertSame([], $offenders, 'The controller toggles `hidden` on these - move the display utility to a child element');
+    }
+
+    /**
+     * @return list<array{int, list<string>}> line and display utilities of every tag that carries `hidden` with one
+     */
+    private static function hiddenWithADisplayUtility(string $source): array
+    {
+        $found = [];
+
+        foreach (self::tags($source) as [$line, $attributes]) {
+            // Attribute values out of the way: `aria-hidden="true"`, `data-action="…"` never count
+            $outsideValues = (string) preg_replace('/"[^"]*"/', '""', $attributes);
+
+            // `hidden:` is a named Twig argument - `player_card(id, hidden: …)`
+            if (preg_match('/(?<![\w.-])hidden(?![\w:-])/', $outsideValues) !== 1) {
+                continue;
+            }
+
+            $utilities = self::displayUtilities($attributes);
+
+            if ($utilities !== []) {
+                $found[] = [$line, $utilities];
+            }
+        }
+
+        return $found;
     }
 
     /**

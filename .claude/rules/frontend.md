@@ -40,6 +40,17 @@ Jan does not type design commands: pick the step by the size of the change and j
 - See `.claude/symfony-ux-hotwire-architecture-guide.md` for modal architecture patterns and the full Gotchas list
 
 
+## Messages (DESIGN.md "The Message Rule")
+
+- **The one floating message**: `templates/_floating_message.html.twig` + `assets/styles/_floating-message.scss` +
+  `toast_controller.js` on `<body>`. From a stream `_toast_stream.html.twig`, from a script `say(text, type)` of
+  `assets/floating_message.js` (clones the `<template>` in `base.html.twig`), from a Live Component the browser event
+  `toast:show`. Never build another one, never pass a duration: 6 s, 10 s with an action, longer while touched, hovered or focused.
+- One at a time: a newer one replaces it; two within 500 ms are one answer and follow each other, but one with
+  a form (Undo) never waits. It stays until its Undo is answered. It measures what bar lies
+  at the bottom (any `fixed` / `sticky` element lower than 40 % of the screen) and stands above it, so a new bar needs
+  nothing. An open `<dialog>` takes it in (outside it is inert). `body:has(.rpe)` keeps it at the top.
+
 ## Private addresses
 A page whose address carries a secret (a personal competition link, a claim link, a password reset, a gallery) tells the
 address to nobody. Two independent halves:

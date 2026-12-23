@@ -83,7 +83,7 @@
                             <span class="ss-row-meta">#{{ highlight(player.playerCode|upper, q|trim('#', 'left')) }}{% if player.isPrivate %} · {{ 'site_search.private_profile'|trans }}{% endif %}</span>
                         </span>
                         {% if logged_user.profile is not null and player.playerId in logged_user.profile.favoritePlayers %}
-                            <i class="ci-star-filled ss-row-star" role="img" aria-label="{{ 'site_search.favorite'|trans }}"></i>
+                            <span class="ss-row-star" role="img" aria-label="{{ 'site_search.favorite'|trans }}">{{ own_icon('fav', 'on', 'bi') }}</span>
                         {% endif %}
                     </a>
                 {% endfor %}
@@ -138,7 +138,7 @@
                 <h2 class="ss-label" id="ss-g-events" aria-hidden="true">{{ 'site_search.groups.events'|trans }}</h2>
                 {% for event in results.events %}
                     <a class="ss-row" role="option" data-site-search-option data-site-search-hit href="{{ event.url }}">
-                        <span class="ss-thumb ss-thumb-round{{ event.isUpcoming ? ' ss-thumb-accent' }}" aria-hidden="true"><i class="{{ event.isSeries ? 'bi-collection' : 'ci-calendar' }}"></i></span>
+                        <span class="ss-thumb ss-thumb-round{{ event.isUpcoming ? ' ss-thumb-accent' }}" aria-hidden="true">{% if event.isSeries %}<i class="bi-collection"></i>{% else %}{{ own_icon('event', 'line', 'bi') }}{% endif %}</span>
                         <span class="ss-row-text">
                             <span class="ss-row-title">{{ highlight(event.name, q) }}</span>
                             <span class="ss-row-meta">
@@ -164,7 +164,7 @@
                 <h2 class="ss-label" id="ss-g-artists" aria-hidden="true">{{ 'artists.global_search.title'|trans }}</h2>
                 {% for artist in results.artists %}
                     <a class="ss-row" role="option" data-site-search-option data-site-search-hit href="{{ path('artist_detail', {slug: artist.slug}) }}">
-                        <span class="ss-thumb ss-thumb-round" aria-hidden="true"><i class="bi-palette"></i></span>
+                        <span class="ss-thumb ss-thumb-round" aria-hidden="true">{{ own_icon('artist', 'line', 'bi') }}</span>
                         <span class="ss-row-text">
                             <span class="ss-row-title">{{ highlight(artist.name, q) }}</span>
                             {#- Found by one of the artist's other names (docs/features/artists/other-names.md); highlight() escapes it -#}

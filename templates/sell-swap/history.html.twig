@@ -20,7 +20,7 @@
     {% if items is empty %}
         <div class="text-center py-5">
             <div class="mb-3">
-                <i class="bi bi-clock-history fs-1 text-muted"></i>
+                {{ own_icon('period', 'line', 'bi fs-1 text-muted') }}
             </div>
             <h4 class="text-muted">{{ 'sell_swap_list.history.empty'|trans }}</h4>
         </div>
@@ -64,15 +64,7 @@
                                     </div>
                                 </td>
                                 <td>
-                                    {% if item.listingType.value == 'swap' %}
-                                        <span class="badge bg-info">{{ 'sell_swap_list.listing_type.swap'|trans }}</span>
-                                    {% elseif item.listingType.value == 'sell' %}
-                                        <span class="badge bg-success">{{ 'sell_swap_list.listing_type.sell'|trans }}</span>
-                                    {% elseif item.listingType.value == 'free' %}
-                                        <span class="badge bg-danger">{{ 'sell_swap_list.listing_type.free'|trans }}</span>
-                                    {% else %}
-                                        <span class="badge bg-primary">{{ 'sell_swap_list.listing_type.both'|trans }}</span>
-                                    {% endif %}
+                                    {{ include('_label.html.twig', {kind: item.listingType.value}, with_context = false) }}
                                 </td>
                                 <td>
                                     {% if item.price and item.price > 0 %}
@@ -83,7 +75,7 @@
                                 </td>
                                 <td>
                                     {% if item.buyerPlayerId %}
-                                        <a href="{{ path('player_profile', {playerId: item.buyerPlayerId}) }}">
+                                        <a href="{{ path('player_profile', {playerId: item.buyerPlayerId}) }}"{{ player_card(item.buyerPlayerId, hidden: item.buyerPlayerIsPrivate) }}>
                                             {{ player_display_name(item.buyerPlayerName, item.buyerPlayerCode) }}
                                         </a>
                                     {% elseif item.buyerName %}

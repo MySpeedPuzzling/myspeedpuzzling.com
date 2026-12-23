@@ -1,13 +1,13 @@
 // Home's feed (templates/home_feed/, docs/features/home-feed/phase-2-feed.md). Light only (the apps and the site have no
 // dark theme). Stacking, bottom to top: cards (a card with its ⋯ dropdown open: 5) → sticky chips (1010) → "↑ N new"
 // (1015) → header / tab bar (1030) → Bootstrap's offcanvas backdrop (1079) → the ⋯ sheet (Bootstrap's offcanvas, 1080 -
-// above its own backdrop, else every tap closes it) → toasts (1090).
+// above its own backdrop, else every tap closes it) → the floating message ($zindex-floating-message).
 
 // Colours (Jan 2026-12-09): the site's primary coral and its tint only - no darkened reds, no new values. Coral text is
 // 2.8:1 on white, so a selected chip or tag keeps neutral dark text ($gray-900) with the coral icon and indicator; links
 // are coral, the site's link colour, at the semi-bold size the site already uses for them.
 $hf-tint: rgba($primary, .12);
-$hf-card-radius: .875rem;
+$hf-card-radius: $card-border-radius;
 
 // --- Layout: phones and the apps one column; the web from 992 px a left list, from 1200 px a right rail -------------
 
@@ -73,7 +73,9 @@ $hf-card-radius: .875rem;
     // Up and down only: the left list's row once took 202 px of the 200 px column and showed a sideways scrollbar under
     // its last link with "always show scroll bars" (Jan, 2026-12-09)
     overflow: hidden auto;
-    padding-top: 1rem;
+    // The clip leaves room for the cards' shadow, taken back by the margins
+    margin: 0 -.875rem -.75rem;
+    padding: 1rem .875rem .75rem;
 
     // The focus ring inside the box, so the clip never cuts it
     a:focus-visible {
@@ -102,10 +104,7 @@ $hf-card-radius: .875rem;
 .hf-rail-card {
     margin-bottom: .5rem;
     padding: .75rem;
-    border: $card-border-width solid $card-border-color;
-    border-radius: $hf-card-radius;
-    background: $white;
-    box-shadow: $box-shadow-sm;
+    @include white-card;
 }
 
 .hf-rail-title {
@@ -602,7 +601,7 @@ $hf-chips-fade: 28px;
     gap: .5rem;
     padding-top: .25rem;
     // The web ends like other pages; the apps keep room so their floating tab bar never covers the last card, the
-    // sentinel or a toast (on the web a 5 rem band made a ~300 px gap above the footer on desktop)
+    // sentinel (on the web a 5 rem band made a ~300 px gap above the footer on desktop)
     padding-bottom: .5rem;
     transition: opacity .15s;
 
@@ -614,11 +613,7 @@ $hf-chips-fade: 28px;
 .hf-card {
     position: relative;
     padding: .75rem;
-    // The site's white card: Bootstrap's card border + .shadow-sm (the Community and player cards)
-    border: $card-border-width solid $card-border-color;
-    border-radius: $hf-card-radius;
-    background: $white;
-    box-shadow: $box-shadow-sm;
+    @include white-card;
     // Break a word only when it cannot fit on a line alone ("Ravensbur-ger" never)
     overflow-wrap: break-word;
 
@@ -1595,7 +1590,7 @@ $hf-chips-fade: 28px;
     }
 }
 
-// --- The ⋯ sheet and the toasts --------------------------------------------------------------------------------------
+// --- The ⋯ sheet ---------------------------------------------------------------------------------------------------
 
 .hf-sheet {
     position: fixed;
@@ -1656,54 +1651,6 @@ $hf-chips-fade: 28px;
             background: $gray-100;
         }
     }
-}
-
-.hf-toasts {
-    position: fixed;
-    right: 1rem;
-    bottom: calc(env(safe-area-inset-bottom, 0px) + 5.5rem);
-    left: 1rem;
-    z-index: 1090;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: .5rem;
-    pointer-events: none;
-}
-
-.hf-toast {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: .25rem .75rem;
-    max-width: 560px;
-    padding: .625rem .75rem .625rem 1rem;
-    border-radius: .75rem;
-    background: $gray-900;
-    color: $white;
-    font-size: .9375rem;
-    box-shadow: $box-shadow-lg;
-    pointer-events: auto;
-}
-
-.hf-toast-text {
-    margin: 0;
-}
-
-.hf-toast-actions {
-    display: flex;
-    gap: .25rem;
-
-    form {
-        display: inline;
-    }
-}
-
-.hf-toast-button {
-    min-height: 36px;
-    color: $primary;
-    font-weight: $font-weight-semibold;
-    text-decoration: none;
 }
 
 // --- Customize feed ----------------------------------------------------------------------------------------------------
@@ -1918,7 +1865,7 @@ $hf-chips-fade: 28px;
 }
 
 .hf-card.is-followed {
-    box-shadow: inset 3px 0 0 rgba($primary, .55), $box-shadow-sm;
+    box-shadow: inset 3px 0 0 rgba($primary, .55), $shadow-card;
 }
 
 @media (max-width: 459.98px) {
@@ -2153,7 +2100,7 @@ $hf-chips-fade: 28px;
 // file once more behind it, blurred. The light has a layer of its own that ends at the card's edge; the card itself never
 // clips, its ⋯ dropdown opens over the next one
 
-$hf-moment-radius: 1rem;
+$hf-moment-radius: $card-border-radius-big;
 
 .hf-list > .hf-card.is-moment {
     margin-bottom: 1rem;

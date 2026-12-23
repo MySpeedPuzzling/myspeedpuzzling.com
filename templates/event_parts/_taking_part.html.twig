@@ -36,7 +36,7 @@
         {#- Once: the header has it when the event is over or has no rounds (_event_header_actions.html.twig) -#}
         {% if can_add_time and (series ?? null) is null and not (event_title.isPast or not timeline.hasRounds) %}
             <a href="{{ path('puzzle_add', {competition: event.id}) }}" class="btn btn-sm btn-outline-primary text-wrap">
-                <i class="bi bi-stopwatch me-1" aria-hidden="true"></i>{{ 'events.add_my_time'|trans }}
+                {{ own_icon('time', 'line', 'bi me-1') }}{{ 'events.add_my_time'|trans }}
             </a>
         {% endif %}
     </div>

@@ -21,16 +21,16 @@
         {%- set parts = parts|merge([{icon: null, text: 'home_feed.moment.faster_than_before'|trans({'%delta%': home_feed_delta(facts.pbPrevious - row.seconds), '%pieces%': row.piecesCount|format_number}), win: false}]) -%}
     {%- endif -%}
 {%- elseif facts.puzzleRecord -%}
-    {%- set parts = parts|merge([{icon: 'bi-trophy-fill', text: 'home_feed.fact.puzzle_record'|trans, win: true}]) -%}
+    {%- set parts = parts|merge([{icon: 'place', text: 'home_feed.fact.puzzle_record'|trans, win: true}]) -%}
 {%- elseif facts.rank is not null and place_shown -%}
-    {%- set parts = parts|merge([{icon: 'bi-bar-chart', text: 'home_feed.fact.rank'|trans({'%rank%': facts.rank|format_number, '%of%': facts.of|format_number}), win: facts.rank <= 3}]) -%}
+    {%- set parts = parts|merge([{icon: 'place', text: 'home_feed.fact.rank'|trans({'%rank%': facts.rank|format_number, '%of%': facts.of|format_number}), win: facts.rank <= 3}]) -%}
 {%- endif -%}
 {#- Not again what the card has said: a personal best in the headline, their own earlier time as the old record -#}
 {%- set said_best = moment is not null and moment.value == 'personal_best' -%}
 {%- set said_own = moment is not null and facts.ownBestPrevious == facts.recordPrevious -%}
 {%- if facts.pbPrevious is not null and row.seconds is not null -%}
     {%- if not said_best -%}
-        {%- set parts = parts|merge([{icon: moment is null ? 'bi-lightning-charge-fill' : 'best', text: 'home_feed.fact.pb'|trans({'%delta%': home_feed_delta(facts.pbPrevious - row.seconds), '%pieces%': row.piecesCount|format_number}), win: true}]) -%}
+        {%- set parts = parts|merge([{icon: 'best', text: 'home_feed.fact.pb'|trans({'%delta%': home_feed_delta(facts.pbPrevious - row.seconds), '%pieces%': row.piecesCount|format_number}), win: true}]) -%}
     {%- endif -%}
 {%- elseif facts.ownBestPrevious is not null and row.seconds is not null and not said_own -%}
     {%- set parts = parts|merge([{icon: 'bi-arrow-repeat', text: 'home_feed.fact.own_best'|trans({'%delta%': home_feed_delta(facts.ownBestPrevious - row.seconds)}), win: false}]) -%}
@@ -45,18 +45,18 @@
     {%- set parts = parts|merge([{icon: 'bi-flag', text: 'home_feed.fact.first_of_pieces'|trans({'%pieces%': facts.firstOfPieces|format_number}), win: true}]) -%}
 {%- endif -%}
 {%- if facts.nthOfBrand is not null and row.brandName is not null -%}
-    {%- set parts = parts|merge([{icon: 'bi-collection', text: 'home_feed.fact.nth_of_brand'|trans({'%n%': facts.nthOfBrand|format_number, '%brand%': row.brandName}), win: false}]) -%}
+    {%- set parts = parts|merge([{icon: 'brand', text: 'home_feed.fact.nth_of_brand'|trans({'%n%': facts.nthOfBrand|format_number, '%brand%': row.brandName}), win: false}]) -%}
 {%- endif -%}
 {#- A new puzzler's first result is the "New" tag after the name (cards/finish.html.twig), not a fact -#}
 {%- if viewer_seconds|default(null) is not null -%}
-    {%- set parts = parts|merge([{icon: 'bi-person', text: 'home_feed.fact.your_time'|trans({'%time%': home_feed_delta(viewer_seconds)}), win: false}]) -%}
+    {%- set parts = parts|merge([{icon: 'one', text: 'home_feed.fact.your_time'|trans({'%time%': home_feed_delta(viewer_seconds)}), win: false}]) -%}
 {%- endif -%}
 {%- if facts.firstTry or facts.unboxed or parts is not empty -%}
     <p class="hf-facts">
         {%- if facts.firstTry %}{{ include('_result_pill.html.twig', {kind: 'first_try'}) }}{% endif -%}
         {%- if facts.unboxed %}{{ include('_result_pill.html.twig', {kind: 'unboxed'}) }}{% endif -%}
         {%- for part in parts -%}
-            <span class="result-fact{{ part.win ? ' result-fact-win' }}">{% if part.icon == 'best' %}{{ own_icon('best') }}{% elseif part.icon is not null %}<i class="bi {{ part.icon }}" aria-hidden="true"></i>{% endif %}<span>{{ part.text }}</span></span>
+            <span class="result-fact{{ part.win ? ' result-fact-win' }}">{% if part.icon is not null %}{{ include('_icon_named.html.twig', {name: part.icon}, with_context = false) }}{% endif %}<span>{{ part.text }}</span></span>
         {%- endfor -%}
     </p>
 {%- endif -%}

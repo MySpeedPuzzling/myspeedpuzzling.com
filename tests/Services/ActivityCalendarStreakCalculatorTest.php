@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Services;
 
+use DateTimeImmutable;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use SpeedPuzzling\Web\Services\ActivityCalendarStreakCalculator;
 use Symfony\Component\Clock\MockClock;
@@ -68,6 +70,26 @@ final class ActivityCalendarStreakCalculatorTest extends TestCase
         self::assertSame(3, $streak->longest);
         self::assertSame(['2026-04-13', '2026-04-14', '2026-04-15'], $streak->currentStreakDates);
         self::assertSame(['2026-04-13', '2026-04-14', '2026-04-15'], $streak->longestStreakDates);
+    }
+
+    /**
+     * The flame is red once the player has puzzled today, a line until then
+     *
+     * @param list<string> $days
+     */
+    #[TestWith([['2026-04-15', '2026-04-16'], null, 2, true])]
+    #[TestWith([['2026-04-14', '2026-04-15'], null, 2, false])]
+    #[TestWith([['2026-04-13', '2026-04-14'], null, 0, false])]
+    #[TestWith([[], null, 0, false])]
+    #[TestWith([['2026-04-15', '2026-04-16'], '2026-04-17', 2, false])]
+    public function testAStreakKnowsWhetherItHasReachedToday(array $days, null|string $today, int $current, bool $puzzledToday): void
+    {
+        $calculator = new ActivityCalendarStreakCalculator(new MockClock('2026-04-16 12:00:00'));
+
+        $streak = $calculator->calculate($days, $today === null ? null : new DateTimeImmutable($today));
+
+        self::assertSame($current, $streak->current);
+        self::assertSame($puzzledToday, $streak->puzzledToday);
     }
 
     public function testStreakEndingTwoDaysAgoIsNotCurrent(): void

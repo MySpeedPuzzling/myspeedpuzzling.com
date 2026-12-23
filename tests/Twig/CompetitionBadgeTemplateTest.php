@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Twig;
 
+use SpeedPuzzling\Web\Tests\OwnIconFinder;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 use Twig\Environment;
 
 final class CompetitionBadgeTemplateTest extends KernelTestCase
@@ -49,7 +51,8 @@ final class CompetitionBadgeTemplateTest extends KernelTestCase
 
         self::assertStringStartsWith('<div class="lb-event">', $html);
         self::assertStringContainsString('<a class="lb-event-link" href="/en/events/wjpc-2024"', $html);
-        self::assertStringContainsString('<i class="bi bi-trophy-fill" aria-hidden="true"></i><span class="lb-event-name">WJPC24</span>', $html);
+        self::assertCount(1, OwnIconFinder::find(new Crawler($html), 'event'));
+        self::assertStringContainsString('</i><span class="lb-event-name">WJPC24</span>', $html);
         self::assertStringContainsString('</a>', $html);
         self::assertStringNotContainsString('WJPC 2024', $html);
     }

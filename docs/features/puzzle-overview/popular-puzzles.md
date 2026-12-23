@@ -127,7 +127,7 @@ data extras, advent days not collapsed.** Clean, compact, minimal (on a phone at
 - **Trending pictures in a square grey box**, the picture centred in it, as in the rows of recent activity
   (`lazy_puzzle_image`'s own wrapper and its #e9ecef placeholder, no longer `shaped`); tiles a bit wider: web 124,
   iOS 128, Android 132 (the helper's `lazy-img-100` cap is lifted for this box).
-- **Event cards and, on a desktop web page, the Popular list sit on cards with the homepage's soft shadow**; the events
+- **Event cards and, on a desktop web page, the Popular list are the site's white card (`white-card`)**; the events
   scroller leaves room for the shadow. iOS and Android event cards are white with the same lift (no grey fill, no
   outline).
 - **The row's ⋯ is a small outlined button** (until 2026-12-23, "Facts with icons"; coral, like the puzzle cards' actions menu; Android: a round M3 outlined
@@ -342,8 +342,9 @@ Plan first, then what the build did where it differs. The look of the rows, the 
   Material 3 single-select filter chips in a scrolling row (four long labels don't fit 360 dp as segmented buttons);
   web - Bootstrap button group. No spinner on a switch (one cache read), no blips, row DOM ids = puzzle ids (stable for
   the apps' background refresh - `NativeSnapshotPolicy` class B entry for `puzzles` updated if needed).
-  **As built:** `puzzle/_popular_switch.html.twig` (`.popular-switch-ios|android|web`, `data-skip-morph`, `aria-current`
-  on the shown window; Android chips show a check on the selected one). `data-msp-quiet-render` now hides
+  **As built:** `puzzle/_popular_switch.html.twig` = the shared switch `_seg_switch.html.twig` since 2026-12-23 (one look on
+  the web and iOS, connected segments on Android - three labels fit 360 dp; `data-skip-morph`, `aria-current` on the
+  shown window). `data-msp-quiet-render` now hides
   `[data-loading]` on the web too (`_native-app.scss`). Ids pinned in `RefreshedPageRowIdsTest`.
 - SEO: default view stays server-rendered (crawlable links in the first HTML); robots and canonical unchanged.
 - Translations: new keys in all 6 locales (en first, then cs, de, es, fr, ja) - `.claude/rules/translations.md`.

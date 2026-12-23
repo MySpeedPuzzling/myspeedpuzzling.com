@@ -56,7 +56,7 @@
                         {{- include('_player_avatar.html.twig', {player_id: player.playerId, name: display_name, avatar: player.avatar, country_code: null, size: 'xl'}, with_context = false) -}}
                     </span>
                     <div>
-                        <label class="btn btn-outline-secondary ns-btn" for="{{ form.avatar.vars.id }}"><i class="bi bi-camera me-2" aria-hidden="true"></i><span data-profile-photo-target="label" data-change="{{ 'settings.profile.change_photo'|trans }}">{{ (player.avatar is null ? 'settings.profile.add_photo' : 'settings.profile.change_photo')|trans }}</span></label>
+                        <label class="btn btn-outline-secondary ns-btn" for="{{ form.avatar.vars.id }}">{{ own_icon('photo', 'line', 'bi me-2') }}<span data-profile-photo-target="label" data-change="{{ 'settings.profile.change_photo'|trans }}">{{ (player.avatar is null ? 'settings.profile.add_photo' : 'settings.profile.change_photo')|trans }}</span></label>
                         {{ form_widget(form.avatar, {attr: {class: 'visually-hidden', accept: 'image/*', 'data-profile-photo-target': 'input'}}) }}
                         {{ form_errors(form.avatar) }}
                         <p class="set-photo-said" role="status"><span data-profile-photo-target="said" hidden><i class="bi bi-check2" aria-hidden="true"></i> {{ 'settings.photo.saved'|trans }}</span></p>

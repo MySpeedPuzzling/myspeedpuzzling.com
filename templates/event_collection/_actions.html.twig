@@ -10,5 +10,5 @@
 {% endif %}
 {% if total > 1 %}
     {# A signed-in draw carries its seed from the start: without one it is redirected to it, which the apps render twice #}
-    <a class="btn btn-outline-primary {{ size|default('') }}" href="{{ path('puzzle_picker', {event_collection: collection.collectionId}|merge(collection.viewerId is not null ? {seed: '%08x'|format(random(0, 4294967295))} : {})) }}" rel="nofollow"><i class="bi bi-shuffle me-1" aria-hidden="true"></i>{{ 'event_collection.pick'|trans }}</a>
+    <a class="btn btn-outline-primary {{ size|default('') }}" href="{{ path('puzzle_picker', {event_collection: collection.collectionId}|merge(collection.viewerId is not null ? {seed: '%08x'|format(random(0, 4294967295))} : {})) }}" rel="nofollow">{{ own_icon('next', 'line', 'bi me-1') }}{{ 'event_collection.pick'|trans }}</a>
 {% endif %}

@@ -37,12 +37,12 @@
                 <p class="pf-lead">{{ 'partner_finder.page.lead'|trans({'%event%': event_name}) }}</p>
                 {%- set found_count = listings ? listings.foundCount : teaser.foundCount -%}
                 {% if found_count > 0 %}
-                    <p class="pf-found"><i class="bi bi-people-fill" aria-hidden="true"></i> {{ 'partner_finder.page.found_here'|trans({'%count%': found_count}) }}</p>
+                    <p class="pf-found">{{ own_icon('pplus', 'line', 'bi') }} {{ 'partner_finder.page.found_here'|trans({'%count%': found_count}) }}</p>
                 {% endif %}
             </div>
             {% if listings and own is null %}
                 <a class="btn btn-primary pf-list-me" href="{{ list_me_url }}" data-turbo-frame="modal-frame" rel="nofollow">
-                    <i class="bi bi-person-plus me-1" aria-hidden="true"></i>{{ 'partner_finder.page.list_me'|trans }}
+                    {{ own_icon('pplus', 'line', 'bi me-1') }}{{ 'partner_finder.page.list_me'|trans }}
                 </a>
             {% endif %}
         </header>
@@ -62,7 +62,7 @@
 
             {% if others is empty %}
                 <div class="pf-empty">
-                    <i class="bi bi-people pf-empty-icon" aria-hidden="true"></i>
+                    {{ own_icon('pplus', 'line', 'bi pf-empty-icon') }}
                     <p class="pf-empty-title">{{ 'partner_finder.page.empty_title'|trans }}</p>
                     <p class="pf-empty-text">{{ (own ? 'partner_finder.page.empty_text_listed' : 'partner_finder.page.empty_text')|trans }}</p>
                     {% if own is null %}

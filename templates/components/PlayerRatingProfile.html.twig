@@ -2,14 +2,14 @@
     {% if ratings is not empty %}
         {# Ranked — card banner matching rating ladder style #}
         {% for pc, data in ratings %}
-            <div class="card shadow-custom flex-shrink-0 flex-grow-0 border-primary d-flex h-100">
+            <div class="card flex-shrink-0 flex-grow-0 d-flex h-100">
                 <div class="card-body py-2 px-3 d-flex flex-column">
                     <div class="d-flex align-items-center justify-content-between mb-1">
                         <div class="d-flex align-items-center gap-2">
-                            <i class="bi bi-trophy text-primary flex-shrink-0" style="font-size: 1.2rem;"></i>
+                            {{ own_icon('place', 'line', 'bi fs-5 text-primary flex-shrink-0') }}
                             <small class="fw-medium">{{ 'puzzle_intelligence.elo.qualification_title'|trans }}</small>
                         </div>
-                        <a href="{{ path('methodology', {return: path('player_profile', {playerId: this.playerId}), return_title: 'menu.profile'|trans}) }}#msp-rating" class="progress-help-link" rel="nofollow" aria-label="{{ 'player_progress.how_it_works'|trans }}" title="{{ 'player_progress.how_it_works'|trans }}"><i class="bi bi-question-circle" aria-hidden="true"></i></a>
+                        <a href="{{ path('methodology', {return: path('player_profile', {playerId: this.playerId}), return_title: 'menu.profile'|trans}) }}#msp-rating" class="progress-help-link" rel="nofollow" aria-label="{{ 'player_progress.how_it_works'|trans }}" title="{{ 'player_progress.how_it_works'|trans }}">{{ own_icon('help', 'line', 'bi') }}</a>
                     </div>
                     <div class="mt-auto">
                     <small class="text-muted" style="font-size: 0.7rem;">{{ 'puzzle_intelligence.elo.ranked_out_of'|trans({'%total%': data.total}) }}</small>
@@ -31,10 +31,10 @@
             <div class="card-body py-2 px-3">
                 <div class="d-flex align-items-center justify-content-between mb-1">
                     <div class="d-flex align-items-center gap-2">
-                        <i class="bi bi-trophy text-primary flex-shrink-0" style="font-size: 1.2rem;"></i>
+                        {{ own_icon('place', 'line', 'bi fs-5 text-primary flex-shrink-0') }}
                         <small class="fw-medium">{{ 'puzzle_intelligence.elo.qualification_title'|trans }}</small>
                     </div>
-                    <a href="{{ path('methodology', {return: path('player_profile', {playerId: this.playerId}), return_title: 'menu.profile'|trans}) }}#msp-rating" class="progress-help-link" rel="nofollow" aria-label="{{ 'player_progress.how_it_works'|trans }}" title="{{ 'player_progress.how_it_works'|trans }}"><i class="bi bi-question-circle" aria-hidden="true"></i></a>
+                    <a href="{{ path('methodology', {return: path('player_profile', {playerId: this.playerId}), return_title: 'menu.profile'|trans}) }}#msp-rating" class="progress-help-link" rel="nofollow" aria-label="{{ 'player_progress.how_it_works'|trans }}" title="{{ 'player_progress.how_it_works'|trans }}">{{ own_icon('help', 'line', 'bi') }}</a>
                 </div>
                 <div class="d-flex align-items-center gap-2 mb-1">
                     <small class="text-muted" style="min-width: 100px;">
@@ -72,10 +72,10 @@
             <div class="card-body py-2 px-3 d-flex flex-column">
                 <div class="d-flex align-items-center justify-content-between mb-1">
                     <div class="d-flex align-items-center gap-2">
-                        <i class="bi bi-trophy text-muted flex-shrink-0" style="font-size: 1.2rem;"></i>
+                        {{ own_icon('place', 'line', 'bi fs-5 text-muted flex-shrink-0') }}
                         <small class="fw-medium">{{ 'puzzle_intelligence.elo.qualification_title'|trans }}</small>
                     </div>
-                    <a href="{{ path('methodology', {return: path('player_profile', {playerId: this.playerId}), return_title: 'menu.profile'|trans}) }}#msp-rating" class="progress-help-link" rel="nofollow" aria-label="{{ 'player_progress.how_it_works'|trans }}" title="{{ 'player_progress.how_it_works'|trans }}"><i class="bi bi-question-circle" aria-hidden="true"></i></a>
+                    <a href="{{ path('methodology', {return: path('player_profile', {playerId: this.playerId}), return_title: 'menu.profile'|trans}) }}#msp-rating" class="progress-help-link" rel="nofollow" aria-label="{{ 'player_progress.how_it_works'|trans }}" title="{{ 'player_progress.how_it_works'|trans }}">{{ own_icon('help', 'line', 'bi') }}</a>
                 </div>
                 <small class="text-muted mt-auto">
                     {{ 'puzzle_intelligence.elo.not_ranked_yet'|trans }}

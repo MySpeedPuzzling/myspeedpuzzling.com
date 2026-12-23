@@ -17,7 +17,7 @@ const REPEAT_MS = 1500;
  * page clicks the link: the same Turbo visit a tap makes (a player's link, whose tap opens their card, is visited). Any
  * other long press is left alone - text selection, the picture's own menu.
  * A link may add its own actions (`data-native-link-menu-actions`, JSON [{title, url, icon}] - a puzzle row's "Add
- * solving" and "Start solving"): sent as `actions` with absolute URLs; the shell checks them again and routes a picked
+ * solving" and "Stopwatch"): sent as `actions` with absolute URLs; the shell checks them again and routes a picked
  * one itself, as it routes any visit.
  */
 export default class extends BridgeComponent {

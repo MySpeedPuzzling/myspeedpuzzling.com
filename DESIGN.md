@@ -14,6 +14,8 @@ colors:
   edge: "#cfd7e2"
   ground: "#f3f5f9"
   white: "#ffffff"
+  on-dark: "#ffb3b3"
+  on-dark-success: "#7fe3b8"
   success: "#42d697"
   info: "#69b3fe"
   info-ink: "#0f65bd"
@@ -109,8 +111,8 @@ Jan has seen it (`docs/design-system/page-review.md`). **Copy from:** Settings, 
 density of the Home feed. Most components below are Jan's picks from the design lab (2026-12-22/23) and reach the site part by
 part; result lines, fields, tables, charts and motion are our working rules.
 
-**Not decided yet (2026-12-24):** the menu, the Me page, the top and bottom bar, windows (dialogs, sheets), flash messages and
-toasts. Nothing below decides them; they keep today's look.
+**Not decided yet (2026-12-24):** the menu, the Me page, the top and bottom bar, windows (dialogs, sheets).
+Nothing below decides them; they keep today's look.
 
 **The Familiar Rule.** People know our pages by heart. The names, the order and the places of the main things stay, unless
 one sentence says what gets easier. Calm a page down; do not reinvent it.
@@ -159,8 +161,8 @@ messages do not count.
 **The Edge to Edge Rule.** On a phone (below 576 px) every list runs from one side of the screen to the other: puzzles, results,
 times, offers. The rows and the lines between them reach both edges, the content stands 10 px from them, a small disc on a
 picture may hang out into that room. Forms, single cards, notices, headings and the buttons above a list keep the page's gap, and
-so does a list in a window or a sheet. In code: the mixin `list-edge-to-edge` (`assets/styles/_mixins.scss`), never margins of a
-list's own.
+so does a list in a window or a sheet. Cards that have lines of their own inside (offers) stand apart by a grey gap instead of a
+line. In code: the mixin `list-edge-to-edge` (`assets/styles/_mixins.scss`; the gap is its `$gap`), never margins of a list's own.
 
 **The Free View Rule.** At most one floating thing, and it never covers data: the list ends above it.
 
@@ -245,11 +247,24 @@ short choices open, long ones as a line. A computer shows the same row. Kept on 
 numbers one could read. In small places a lock and "Members". A person's own true count in plain words may invite.
 Use `members_only/_glass.html.twig`, which takes no data (`MembersOnlyCanaryTest`).
 
+**The Message Rule.** What the site says after you did something has three kinds:
+
+- *At the place*, when the thing is on the screen: a line beside or under it ("Saved", what is wrong with a field).
+- *Floating*, when it left the screen or can be undone: short, `ink` ground, white words, a green tick or a light coral triangle,
+  bottom centre. One at a time, one action at most (`on-dark`). It stays 6 s, 10 s with an action, and waits while touched.
+  `_toast_stream.html.twig`, or `say()` in a script; never a second one built by a page.
+- *A notice on the page*, when it must be read: money, the account, a page that is not there, anything over 120 characters.
+
+Trouble floats only as "Couldn't save, try again". Never rely on the colour: the icon and the words say it.
+
 **The Tap To Change Rule.** What a puzzle is to you (solved, wishlist, collection, sell or lend) are four round toggles under
 its facts. Wishlist and collection change at once, with Undo; what Undo could not bring back (notes, photos, an offer) asks first.
 
-- **Pills** say what a thing is, in one or two words (`docs/features/result-badges.md`). What it is *to you* is a mark on
-  the picture's corner in a list and a round toggle on the puzzle page, never a row of coloured pills.
+- **Labels** say what a thing is, in one or two words: for sale, waiting, reserved, private (`_label.html.twig`,
+  `docs/design-system/labels.md`). A grey line is a fact, a coral line is about you, solid coral is new for you. No green,
+  orange or blue: the word says it and its icon helps. Only a result's 1st try and Unboxed keep a colour
+  (`docs/features/result-badges.md`). What a puzzle is *to you* is a mark on the picture's corner in a list and a round
+  toggle on the puzzle page, never a row of pills.
 - **Fields.** Label above. Mark what is optional, not what is required. A hint only where people really go wrong; the error
   says what to do. Rare fields fold behind "More details".
 - **Numbers** come with a comparison (last month, the median). **Charts** keep the look they have

@@ -307,7 +307,6 @@
     justify-content: center;
     gap: .5rem;
     min-height: 3rem;
-    border-radius: $border-radius-xl;
     font-weight: 600;
   }
 
@@ -795,7 +794,7 @@
 
   .bi {
     margin-right: .25rem;
-    color: $warning;
+    color: $primary;
     font-size: .75rem;
   }
 }

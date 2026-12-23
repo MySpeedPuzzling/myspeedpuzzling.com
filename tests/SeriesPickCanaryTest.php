@@ -287,10 +287,7 @@ final class SeriesPickCanaryTest extends WebTestCase
      */
     private function copyEvents(Crawler $crawler): array
     {
-        $sets = implode('', $crawler->filter('[data-testid="duplicate-set"]')->each(static fn (Crawler $set): string => $set->html()));
-        preg_match_all('~<i class="bi bi-trophy me-1"></i>([^<]+)~', $sets, $events);
-
-        return array_map(static fn (string $event): string => html_entity_decode(trim($event)), $events[1]);
+        return $crawler->filter('[data-testid="duplicate-set"] [data-testid="review-copy-event"]')->each(static fn (Crawler $event): string => trim($event->text()));
     }
 
     private function seriesIdOf(string $timeId): string

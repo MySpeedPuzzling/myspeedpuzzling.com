@@ -11,6 +11,11 @@ use Symfony\Component\Translation\TranslatableMessage;
  * Lives in the preview's URL: `map[<column index>]=<field value>`, `team_in_round:<round id>` for a round's team column,
  * `division_in_round:<round id>` for a round's division column.
  *
+ * A team column of a round name the event has no round of (`Team: Pairs 1` while the round is "Pairs") is
+ * `team_in_round:<RoundNameChoices::keyOf(name)>`: it is the team column of the round the organiser chose (or the
+ * planner guessed) for that name - PlanBuilder resolves it (participant-import-preview.md "As built: round names the
+ * event does not have").
+ *
  * Divisions (shared-puzzles-and-divisions.md §3.5): `division` / `divisions` are the Rounds column of an event without
  * a division list - as always (WJPC lists call their rounds divisions) - and the Division column of an event with one;
  * `<round> division` / `division: <round>` is that round's division (a round that uses divisions).
@@ -182,6 +187,20 @@ readonly final class ColumnMapping
                 continue;
             }
 
+            // "Team: Pairs 1" - the team column of a round name the file uses and the event has no round of
+            $fileRound = self::fileRoundOfTeamHeader($key, $rounds);
+
+            if ($fileRound !== null) {
+                $fileRoundKey = RoundNameChoices::keyOf($fileRound);
+
+                if (!in_array($fileRoundKey, $teamRounds, true)) {
+                    $fields[$index] = ParticipantImportField::TeamInRound;
+                    $teamRounds[$index] = $fileRoundKey;
+                }
+
+                continue;
+            }
+
             $round = $hasDivisions ? self::divisionRoundOf($key, $rounds) : null;
 
             if ($round !== null) {
@@ -274,7 +293,8 @@ readonly final class ColumnMapping
             if (str_starts_with($value, self::TEAM_IN_ROUND_PREFIX)) {
                 $roundId = substr($value, strlen(self::TEAM_IN_ROUND_PREFIX));
 
-                if (in_array($roundId, $teamRoundIds, true)) {
+                // A round of the event, or a round name of the file the event has no round of (RoundNameChoices::keyOf())
+                if (in_array($roundId, $teamRoundIds, true) || RoundNameChoices::isKey($roundId)) {
                     $fields[$index] = ParticipantImportField::TeamInRound;
                     $teamRounds[$index] = $roundId;
                 }
@@ -914,6 +934,52 @@ readonly final class ColumnMapping
         }
 
         return null;
+    }
+
+    /**
+     * "team name: <name>" or "team: <name>" where the name is no round of the event - the file's own round name, null
+     * otherwise. Only the forms with a colon: "<something> team" is too common a header to read as a round's team.
+     *
+     * @param list<ParticipantImportRound> $rounds
+     */
+    private static function fileRoundOfTeamHeader(string $normalisedHeader, array $rounds): null|string
+    {
+        if (preg_match('/^team(?: name)?: (.+)$/u', $normalisedHeader, $matches) !== 1) {
+            return null;
+        }
+
+        $name = trim($matches[1]);
+
+        foreach ($rounds as $round) {
+            if (self::normaliseHeader($round->name) === $name) {
+                return null;
+            }
+        }
+
+        return $name !== '' ? $name : null;
+    }
+
+    /**
+     * The team columns of round names the file uses and the event has no round of, with the name their header gives
+     * (the preview's option for them) - RoundNameChoices::keyOf() => name.
+     *
+     * @param list<string> $headers
+     * @return array<string, string>
+     */
+    public function fileRoundTeamColumns(array $headers): array
+    {
+        $columns = [];
+
+        foreach ($this->teamRounds as $column => $key) {
+            if (!RoundNameChoices::isKey($key)) {
+                continue;
+            }
+
+            $header = $headers[$column] ?? '';
+            $columns[$key] = preg_match('/^\s*team(?:[\s_\-]+name)?\s*:\s*(.+)$/iu', $header, $matches) === 1 ? trim($matches[1]) : $header;
+        }
+
+        return $columns;
     }
 
     /**

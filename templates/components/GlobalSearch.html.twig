@@ -37,7 +37,7 @@
 
         {% if this.query %}
             <div class="global-search-results" data-skip-morph data-barcode-scanner-target="results">
-                <h3 class="h6 mb-2"><i class="bi-people"></i> {{ 'menu.players'|trans }}</h3>
+                <h3 class="h6 mb-2">{{ own_icon('team', 'line', 'bi') }} {{ 'menu.players'|trans }}</h3>
 
                 {% if computed.players|length == 0 %}
                     <p class="small text-muted mt-2 mb-0">{{ 'global_search.no_player_found'|trans }}</p>
@@ -47,7 +47,7 @@
                     <span class="pb-1 pe-3 d-inline-block">
                         <a href="{{ path('player_profile', {playerId: player.playerId}) }}">
                             {% if logged_user.profile is not null and player.playerId in logged_user.profile.favoritePlayers %}
-                                <i class="ci-star-filled text-warning"></i>
+                                {{ own_icon('fav', 'on', 'bi') }}
                             {% endif %}
 
                             {{ highlight(player.playerName, this.query) }}
@@ -63,7 +63,7 @@
 
                 {# Artists whose name matches (docs/features/artists/README.md "Search") - only when there are some #}
                 {% if computed.artists|length > 0 %}
-                    <h3 class="h6 mb-2"><i class="bi-palette"></i> {{ 'artists.global_search.title'|trans }}</h3>
+                    <h3 class="h6 mb-2">{{ own_icon('artist', 'line', 'bi') }} {{ 'artists.global_search.title'|trans }}</h3>
 
                     {% for artist in computed.artists %}
                         <span class="pb-1 pe-3 d-inline-block global-search-artist">
@@ -110,7 +110,7 @@
                                     <a class="text-decoration-underline fs-sm low-line-height d-inline-block mb-1" data-turbo-frame="_top" href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}">
                                         {{ highlight(puzzle.puzzleName, this.query) }}
                                         {#
-                                            {% if puzzle.puzzleId in puzzles_solved_by_user %}<i class="ms-1 text-decoration-none ci-check-circle text-success"></i>{% endif %}
+                                            {% if puzzle.puzzleId in puzzles_solved_by_user %}{{ own_icon('solved', 'on', 'bi ms-1') }}<span class="visually-hidden"> {{ 'status.solved'|trans }}</span>{% endif %}
                                         #}
                                     </a>
 
@@ -142,7 +142,7 @@
 
                                 <div class="text-md-center">
                                     {% for tag in tags[puzzle.puzzleId] ?? [] %}
-                                        <span class="badge text-wrap bg-primary rounded-pill mt-1"><i class="ci-diamond"></i> {{ tag.name }}</span>
+                                        <span class="badge text-wrap bg-primary rounded-pill mt-1">{{ own_icon('event', 'line', 'bi') }} {{ tag.name }}</span>
                                     {% endfor %}
                                 </div>
                             </div>

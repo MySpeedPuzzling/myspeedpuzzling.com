@@ -17,16 +17,17 @@
     {% if has_group %}
         <fieldset class="pf-form-field">
             <legend class="pf-form-label">{{ 'partner_finder.form.i_am'|trans }}</legend>
-            <div class="pf-seg pf-seg-form">
-                {% for child in form.iAm %}
-                    <label class="pf-seg-option">
-                        <input type="radio" class="pf-choice-input" id="{{ child.vars.id }}" name="{{ child.vars.full_name }}" value="{{ child.vars.value }}"{{ child.vars.checked ? ' checked' }}
-                            data-partner-listing-form-target="iAm" data-action="partner-listing-form#update">
-                        <span>{{ child.vars.label|trans }}</span>
-                    </label>
-                    {% do child.setRendered %}
-                {% endfor %}
-            </div>
+            {% set i_am_options = [] %}
+            {% for child in form.iAm %}
+                {% set i_am_options = i_am_options|merge([{
+                    label: child.vars.label|trans,
+                    selected: child.vars.checked,
+                    input: {id: child.vars.id, name: child.vars.full_name, value: child.vars.value},
+                    attributes: {'data-partner-listing-form-target': 'iAm', 'data-action': 'partner-listing-form#update'},
+                }]) %}
+                {% do child.setRendered %}
+            {% endfor %}
+            {{ include('_seg_switch.html.twig', {role: false, fit: true, options: i_am_options}, with_context = false) }}
             {% do form.iAm.setRendered %}
 
             <div class="pf-form-group-fields" data-partner-listing-form-target="groupFields"
@@ -44,7 +45,6 @@
                 data-partner-co-members-texts-value="{{ {
                     placeholder: 'partner_finder.form.co_members_placeholder'|trans,
                     noResults: 'partner_finder.form.co_members_no_results'|trans,
-                    favorite: 'partner_finder.form.co_members_favorite'|trans,
                     full: 'partner_finder.form.co_members_full'|trans,
                 }|json_encode }}">
                 <label class="pf-form-inline">
@@ -63,6 +63,7 @@
                 {# Who else is in the group (optional, registered players): favorites and co-puzzlers first, anybody by name
                    or code - shown on the listing, and each one added is told (PartnerGroupMember) #}
                 <div class="pf-co-members" data-partner-co-members-target="field" hidden>
+                    <template data-partner-co-members-target="favoriteIcon"><span class="ms-1" role="img" title="{{ 'partner_finder.form.co_members_favorite'|trans }}" aria-label="{{ 'partner_finder.form.co_members_favorite'|trans }}">{{ own_icon('fav', 'on', 'bi') }}</span></template>
                     <label class="pf-form-sublabel" for="pf-co-members-picker">{{ 'partner_finder.form.co_members'|trans }} <span class="pf-form-optional">{{ 'partner_finder.form.optional'|trans }}</span></label>
                     <input type="text" id="pf-co-members-picker" autocomplete="off" data-partner-co-members-target="picker">
                     {{ form_widget(form.coMembers, {attr: {'data-partner-co-members-target': 'value'}}) }}

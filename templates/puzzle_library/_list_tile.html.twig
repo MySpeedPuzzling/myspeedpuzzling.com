@@ -4,14 +4,14 @@
     Parameters: list (CollectionOverviewWithCount), player, isOwnProfile.
 #}
 {% set kind = list.isLendBorrowList ? {name: 'lend-borrow', color: 'purple', icon: 'bi bi-box-arrow-right', url: path('lend_borrow_list_detail', {playerId: player.playerId}), edit: 'edit_lend_borrow_list_settings'}
-    : list.isSellSwapList ? {name: 'sell-swap', color: 'success', icon: 'bi bi-shop', url: path('sell_swap_list_detail', {playerId: player.playerId}), edit: 'edit_sell_swap_list_settings'}
-    : list.isWishList ? {name: 'wish-list', color: 'info', icon: 'bi bi-heart', url: path('wish_list_detail', {playerId: player.playerId}), edit: 'edit_wish_list'}
-    : list.isSolvedPuzzles ? {name: 'solved', color: 'teal', icon: 'bi bi-check2-circle', url: path('solved_puzzles_detail', {playerId: player.playerId}), edit: 'edit_solved_puzzles'}
+    : list.isSellSwapList ? {name: 'sell-swap', color: 'success', icon: 'offer', url: path('sell_swap_list_detail', {playerId: player.playerId}), edit: 'edit_sell_swap_list_settings'}
+    : list.isWishList ? {name: 'wish-list', color: 'info', icon: 'wish', url: path('wish_list_detail', {playerId: player.playerId}), edit: 'edit_wish_list'}
+    : list.isSolvedPuzzles ? {name: 'solved', color: 'teal', icon: 'solved', url: path('solved_puzzles_detail', {playerId: player.playerId}), edit: 'edit_solved_puzzles'}
     : {name: 'unsolved', color: 'warning', icon: 'ci-time', url: path('unsolved_puzzles_detail', {playerId: player.playerId}), edit: 'edit_unsolved_puzzles'} %}
 {# Lending and selling are for members: the settings behind ⋯ would only open the same offer #}
 {% set locked = isOwnProfile and (list.isLendBorrowList or list.isSellSwapList) and not logged_user.profile.activeMembership %}
 <li class="library-item library-tile" data-testid="library-list-{{ kind.name }}">
-    <span class="library-mark bg-{{ kind.color }}" aria-hidden="true"><i class="{{ kind.icon }}"></i></span>
+    <span class="library-mark bg-{{ kind.color }}" aria-hidden="true">{{ include('_icon_named.html.twig', {name: kind.icon}, with_context = false) }}</span>
     <span class="library-text">
         <a href="{{ kind.url }}" class="library-name stretched-link">{# A break after the slash of "Sell/Swap" in a narrow tile #}{{ list.name|e|replace({'/': '/<wbr>'})|raw }}</a>
         <span class="library-meta">
@@ -41,7 +41,7 @@
                 {% if list.isSellSwapList %}
                     <li>
                         <a class="dropdown-item" href="{{ path('sold_swapped_history', {playerId: player.playerId}) }}">
-                            <i class="bi bi-clock-history me-2" aria-hidden="true"></i>{{ 'sell_swap_list.history.menu'|trans }}
+                            {{ own_icon('period', 'line', 'bi me-2') }}{{ 'sell_swap_list.history.menu'|trans }}
                         </a>
                     </li>
                 {% endif %}

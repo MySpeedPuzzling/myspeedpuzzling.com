@@ -27,23 +27,28 @@
 
             <nav class="d-flex align-items-center gap-2 flex-wrap" aria-label="{{ 'my_activity.navigation'|trans }}">
                 {% if previous_period %}
-                    <a class="btn btn-outline-secondary my-activity-step" href="{{ path('my_activity', {period: previous_period.key}) }}" rel="prev" data-testid="my-activity-previous">
+                    <a class="btn btn-icon btn-outline-secondary" href="{{ path('my_activity', {period: previous_period.key}) }}" rel="prev" data-testid="my-activity-previous">
                         <i class="ci-arrow-left" aria-hidden="true"></i><span class="visually-hidden">{{ ('my_activity.previous.' ~ length)|trans }}</span>
                     </a>
                 {% endif %}
 
-                <div class="btn-group flex-grow-1" role="group" aria-label="{{ 'my_activity.length_label'|trans }}">
-                    {% for length_value, length_period in lengths %}
-                        <a class="btn btn-sm {{ length_value == length ? 'btn-primary' : 'btn-outline-primary' }} my-activity-length"
-                           href="{{ path('my_activity', {period: length_period.key}) }}"
-                           {% if length_value == length %}aria-current="page"{% endif %}>
-                            {{ ('my_activity.length.' ~ length_value)|trans }}
-                        </a>
-                    {% endfor %}
-                </div>
+                {% set length_options = [] %}
+                {% for length_value, length_period in lengths %}
+                    {% set length_options = length_options|merge([{
+                        label: ('my_activity.length.' ~ length_value)|trans,
+                        selected: length_value == length,
+                        href: path('my_activity', {period: length_period.key}),
+                    }]) %}
+                {% endfor %}
+                {{ include('_seg_switch.html.twig', {
+                    label: 'my_activity.length_label'|trans,
+                    class: 'flex-grow-1',
+                    chosen: {'aria-current': 'page'},
+                    options: length_options,
+                }, with_context = false) }}
 
                 {% if next_period %}
-                    <a class="btn btn-outline-secondary my-activity-step" href="{{ path('my_activity', {period: next_period.key}) }}" rel="next" data-testid="my-activity-next">
+                    <a class="btn btn-icon btn-outline-secondary" href="{{ path('my_activity', {period: next_period.key}) }}" rel="next" data-testid="my-activity-next">
                         <span class="visually-hidden">{{ ('my_activity.next.' ~ length)|trans }}</span><i class="ci-arrow-right" aria-hidden="true"></i>
                     </a>
                 {% endif %}
@@ -228,9 +233,9 @@
                                 {#- The result's pills first, then its facts as text (docs/features/result-badges.md) -#}
                                 <span class="result-pills mt-1">
                                     {%- if result.firstAttempt %}{{ include('_result_pill.html.twig', {kind: 'first_try'}) }}{% endif -%}
-                                    {%- if not result.isSolo() %}{{ include('_result_pill.html.twig', {kind: 'team', label: ('my_activity.mark.' ~ (result.puzzlersCount == 2 ? 'pair' : 'team'))|trans}) }}{% endif -%}
+                                    {%- if not result.isSolo() %}{{ include('_result_pill.html.twig', {kind: 'team', pair: result.puzzlersCount == 2, label: ('my_activity.mark.' ~ (result.puzzlersCount == 2 ? 'pair' : 'team'))|trans}) }}{% endif -%}
                                     {%- if result.awaitingVerification %}{{ include('_result_pill.html.twig', {kind: 'verification', label: 'my_activity.mark.awaiting_verification'|trans}) }}{% endif -%}
-                                    {%- if result.personalBest %}<span class="result-fact result-fact-win fs-xs ms-1"><i class="bi bi-lightning-charge-fill" aria-hidden="true"></i>{{ 'my_activity.mark.personal_best'|trans }}</span>{% endif -%}
+                                    {%- if result.personalBest %}<span class="result-fact result-fact-win fs-xs ms-1">{{ own_icon('best', 'line', 'bi') }}{{ 'my_activity.mark.personal_best'|trans }}</span>{% endif -%}
                                 </span>
                             </div>
                             <div class="text-end flex-shrink-0">
@@ -258,7 +263,7 @@
                 <ul class="list-unstyled mb-0">
                     {% for favorite in activity.favoritesActivity %}
                         <li>
-                            <a class="d-flex justify-content-between py-2 border-bottom my-activity-link" href="{{ path('player_profile', {playerId: favorite.playerId}) }}">
+                            <a class="d-flex justify-content-between py-2 border-bottom my-activity-link" href="{{ path('player_profile', {playerId: favorite.playerId}) }}"{{ player_card(favorite.playerId, hidden: false) }}>
                                 <span>{{ favorite.name }}</span>
                                 <span class="text-body-secondary">{{ 'my_activity.favorite_solves'|trans({'%count%': favorite.solves}) }}</span>
                             </a>

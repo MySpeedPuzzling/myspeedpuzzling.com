@@ -7,6 +7,9 @@ paths:
   - "templates/home_feed/_facts.html.twig"
   - "assets/styles/_result-pills.scss"
   - "docs/features/result-badges.md"
+  - "templates/_label.html.twig"
+  - "assets/styles/_labels.scss"
+  - "docs/design-system/labels.md"
 ---
 
 # Result badges (pills + facts)
@@ -19,9 +22,9 @@ Design of record: `docs/features/result-badges.md` (Jan, 2026-12-09, variant D).
   needs verification. Facts (rank, personal best, record, milestones, prediction) follow as **icon + grey text**
   (`.result-fact`, regular weight; `.result-fact-win` = a coral `$primary` icon on a record, personal best, top-3 rank)
   - never a pill. A new surface showing any of these uses the partial, never its own `badge bg-*`.
-- **1st try** = `$info` outline + 10 % tint + ink `#0f65bd`, `bi-bullseye`, words `first_attempt` everywhere (the feed
-  too); **Unboxed** = `$warning` outline + tint + ink `#aa4d0e`, `bi-eye-slash` (never `bi-box-seam` = "your copy";
-  never `bi-1-circle` for 1st try = "gap to the leader"). The theme colours fail as text (≤ 2.82:1) - the inks pass AA
+- **1st try** = `$info` outline + 10 % tint + ink `#0f65bd`, `own_icon('first')`, the target, words `first_attempt` everywhere (the feed
+  too); **Unboxed** = `$warning` outline + tint + ink `#aa4d0e`, `own_icon('unboxed')`, the crossed picture
+  (never a crossed eye = hidden, never a box = "your copy"). The theme colours fail as text (≤ 2.82:1) - the inks pass AA
   on white, the tint, the striped and the own row (≥ 4.79:1); no other new colours ("stick to primary").
 - **Needs verification** = grey, dashed, `bi-hourglass-split` - never the orange of Unboxed, never "suspicious".
 - **Ranking rows** (`_leaderboard_time_badges.html.twig`: puzzle page, times boards, recent activity, profile results,
@@ -30,3 +33,11 @@ Design of record: `docs/features/result-badges.md` (Jan, 2026-12-09, variant D).
   block, printed as is (never `|trim` it: that turns it into escaped text).
 - Team names on event results and standings are the same grey pill (`result-pill-neutral result-pill-wraps`);
   `standing_embed.scss` imports `_result-pills.scss`.
+
+## Labels: every other small word (for sale, waiting, private, New ...)
+
+Design of record: `docs/design-system/labels.md`. `_label.html.twig` + `_labels.scss`, always
+`include(…, with_context = false)` with a `kind`, never a new `badge bg-*` on a page for players. Grey line = a fact, coral
+line = about you, solid coral = new for you; no other colour. The icon comes from the kind: `private` is the crossed eye
+(`hidden`), never the lock (members only). `class` is for a margin or a place only. Problems that need somebody to act,
+`mng-pill`, admin pages and colours that carry data (round colours, difficulty) are not labels.

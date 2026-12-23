@@ -10,8 +10,6 @@ $shelf-ink: #373f50;
 // the coral ink where it is text or a border on white (#fe696a is 2.8:1, this is 4.6:1)
 $shelf-progress: $primary;
 $shelf-mine: #d63c42;
-// A small lift for the cards (shelf cells, reference cards, holders tier cards) - the one of the profile showcase
-$shelf-shadow: $progression-card-shadow;
 $shelf-tint: #f6f9fc;
 $shelf-press: scale(.97);
 
@@ -257,10 +255,8 @@ $shelf-press: scale(.97);
     gap: .25rem;
     min-width: 0;
     padding: .75rem .5rem .625rem;
-    border: 1px solid $shelf-line;
-    border-radius: .875rem;
-    background: #fff;
-    box-shadow: $shelf-shadow;
+    @include white-card;
+    border: 1px solid transparent; // a line on hover
     color: inherit;
     text-align: center;
     text-decoration: none;
@@ -489,10 +485,7 @@ $shelf-press: scale(.97);
     --tier-ink: #{$shelf-ink};
 
     margin-top: 1.25rem;
-    border: 1px solid $shelf-line;
-    border-radius: .875rem;
-    background: #fff;
-    box-shadow: $shelf-shadow;
+    @include white-card;
     // The sticky header needs the card's own clipping off; its corners are rounded on the header itself
     scroll-margin-top: calc(var(--header-height, 101px) + .75rem);
 
@@ -503,8 +496,7 @@ $shelf-press: scale(.97);
     &.tier-5 { --tier-tint: linear-gradient(100deg, #fde9ee, #efeafd 40%, #e4f3fb 75%, #e8f8ef); --tier-ink: #3a3f6b; }
 
     &.is-mine {
-        border-color: $shelf-mine;
-        box-shadow: 0 0 0 1px $shelf-mine, $shelf-shadow;
+        box-shadow: 0 0 0 2px $shelf-mine, $shadow-card;
     }
 
     > turbo-frame {
@@ -523,7 +515,7 @@ $shelf-press: scale(.97);
     align-items: center;
     margin-bottom: .25rem;
     padding: .75rem;
-    border-radius: calc(.875rem - 1px) calc(.875rem - 1px) 0 0;
+    border-radius: $card-border-radius $card-border-radius 0 0;
     background: var(--tier-tint);
 
     .badge-art {
@@ -730,10 +722,7 @@ $shelf-press: scale(.97);
 }
 
 .achievement-ref {
-    border: 1px solid $shelf-line;
-    border-radius: .875rem;
-    background: #fff;
-    box-shadow: $shelf-shadow;
+    @include white-card;
     scroll-margin-top: calc(var(--header-height, 101px) + .75rem);
 }
 

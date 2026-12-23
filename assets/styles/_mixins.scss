@@ -27,11 +27,15 @@
 // bring their own small side room; a disc may hang out into it. `$rows`: the selector of the rows or cards inside the list,
 // its gaps from Bootstrap's `.row` go. Not in a window or a sheet: they are narrower than the screen.
 //
-//   .offer-list { @include list-edge-to-edge('> * > .offer'); }
+//   .offer-list { @include list-edge-to-edge('> * > .offer', $gap: true); }
+//
+// `$gap`: cards that have lines of their own inside (offers) stand apart by a grey gap, a line between two of them would read
+// like one more of those. The cards draw it themselves, so one that a filter hides leaves none.
 
 $list-edge-room: 10px;
+$list-edge-gap: .5rem;
 
-@mixin list-edge-to-edge($rows) {
+@mixin list-edge-to-edge($rows, $gap: false) {
   @media (max-width: 575.98px) {
     @include edge-to-edge;
     --#{$prefix}gutter-x: 0;
@@ -40,6 +44,15 @@ $list-edge-room: 10px;
     #{$rows} {
       padding-right: max(var(--list-edge-room), env(safe-area-inset-right));
       padding-left: max(var(--list-edge-room), env(safe-area-inset-left));
+
+      @if $gap {
+        border-radius: 0;
+        box-shadow: 0 #{$list-edge-gap} 0 $gray-200, 0 (-$list-edge-gap) 0 $gray-200;
+      }
+    }
+
+    @if $gap {
+      --#{$prefix}gutter-y: #{$list-edge-gap};
     }
   }
 
@@ -47,6 +60,24 @@ $list-edge-room: 10px;
   @media (max-width: 575.98px) and (hover: hover) and (pointer: fine) {
     --list-edge-room: #{$list-edge-room + 8px};
   }
+}
+
+
+// The white card (DESIGN.md "The One Box Rule") for a box that cannot carry Bootstrap's .card (components/_card.scss):
+// the same corner, ground and lift from the same variables, no line around it
+
+@mixin white-card {
+  border: 0;
+  border-radius: $card-border-radius;
+  background: $white;
+  box-shadow: $shadow-card;
+}
+
+// The same card where it has to stand out: a big moment in the feed, the guests' home
+@mixin white-card-big {
+  @include white-card;
+  border-radius: $card-border-radius-big;
+  box-shadow: $shadow-card-big;
 }
 
 

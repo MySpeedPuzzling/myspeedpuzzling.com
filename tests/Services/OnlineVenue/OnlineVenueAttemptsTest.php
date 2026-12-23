@@ -103,6 +103,25 @@ final class OnlineVenueAttemptsTest extends TestCase
         self::assertSame(VenueAttempt::Passed, $attempts->attempt($this->venue(), self::PASSCODE, '203.0.113.7'));
     }
 
+    /**
+     * A late time (venue-parts.md §5 "As built: late times"): closing check-in stops only new arrivals, so the passcode
+     * opens "Send your time" while check-in is closed - and a guesser there is counted and stopped as at an open door
+     */
+    public function testALateTimeIgnoresAClosedCheckInAndAGuesserThereStillWaits(): void
+    {
+        $attempts = $this->attempts(wrong: 2, all: 100, venue: 100);
+        $closed = $this->venue(open: false);
+
+        self::assertSame(VenueAttempt::Passed, $attempts->attemptLateTime($closed, self::PASSCODE, '203.0.113.7'));
+        self::assertSame(VenueAttempt::Door, $attempts->attempt($closed, self::PASSCODE, '203.0.113.7'), 'a check-in stays refused');
+
+        self::assertSame(VenueAttempt::Door, $attempts->attemptLateTime($closed, 'one', '203.0.113.8'));
+        self::assertSame(VenueAttempt::Door, $attempts->attemptLateTime($closed, 'two', '203.0.113.8'));
+        self::assertSame(VenueAttempt::TooMany, $attempts->attemptLateTime($closed, 'three', '203.0.113.8'));
+        self::assertSame(VenueAttempt::TooMany, $attempts->attemptLateTime($closed, self::PASSCODE, '203.0.113.8'));
+        self::assertSame(VenueAttempt::Passed, $attempts->attemptLateTime($closed, self::PASSCODE, '203.0.113.9'));
+    }
+
     public function testADeviceThatNamesPartnersAgainAndAgainStopsAloneAndAnAddressEndsSomewhere(): void
     {
         $attempts = $this->attempts(wrong: 100, all: 100, venue: 100, partners: 2, partnersOfAddress: 4, partnersUnknown: 3);

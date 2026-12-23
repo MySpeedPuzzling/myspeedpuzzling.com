@@ -109,9 +109,7 @@ $msp-teal: #1d6f6b;
 // "Get your MSP Rating": folds to one line, remembered (collapsible_hint_controller.js)
 .msp-qualify {
     margin-bottom: 1rem;
-    border-radius: 12px;
-    background: #fff;
-    box-shadow: 0 .25rem .75rem rgba(0, 0, 0, .06), 0 0 0 1px rgba(254, 105, 106, .18);
+    @include white-card;
 
     &[open] .msp-qualify-chevron {
         transform: rotate(180deg);
@@ -133,7 +131,7 @@ $msp-teal: #1d6f6b;
         display: none;
     }
 
-    .bi-trophy {
+    .own-icon {
         font-size: 1.125rem;
     }
 }
@@ -547,12 +545,14 @@ $msp-teal: #1d6f6b;
 // The profile's block
 .msp-profile-history {
     display: grid;
+    // Here and on the charts' own grid: never wider than the card, at 320 px the charts stuck out of it
+    grid-template-columns: minmax(0, 1fr);
     gap: .75rem;
     margin-bottom: .5rem;
     padding: .75rem 1rem;
-    border-radius: .5rem;
-    background: #fff;
-    box-shadow: 0 .125rem .5rem rgba($gray-900, .08);
+    @include white-card;
+
+    .msp-story-charts { grid-template-columns: minmax(0, 1fr); }
 
     .msp-story-canvas { height: 9rem; }
 }

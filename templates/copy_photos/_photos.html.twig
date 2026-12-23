@@ -20,7 +20,7 @@
          data-testid="copy-photos">
     <div class="d-flex align-items-baseline justify-content-between gap-2 mb-1">
         <h2 class="copy-photos-title mb-0" id="copy-photos-title-{{ item_id }}">
-            <i class="bi bi-camera me-1" aria-hidden="true"></i>{{ 'copy_photos.title'|trans }}
+            {{ own_icon('photo', 'line', 'bi me-1') }}{{ 'copy_photos.title'|trans }}
         </h2>
         <span class="copy-photos-counter small text-muted" data-testid="copy-photos-counter">
             {%- if photo_count > max_photos -%}
@@ -123,7 +123,7 @@
                     {% endif %}
                     <div class="d-flex gap-1 mt-1">
                         <button type="submit" class="btn btn-primary btn-sm flex-grow-1">{{ 'forms.save'|trans }}</button>
-                        <button type="button" class="btn btn-outline-secondary btn-sm" data-copy-photos-js-only hidden data-action="copy-photos#cancelCaption" aria-label="{{ 'forms.cancel'|trans }}"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+                        <button type="button" class="btn btn-icon btn-outline-secondary btn-sm" data-copy-photos-js-only hidden data-action="copy-photos#cancelCaption" aria-label="{{ 'forms.cancel'|trans }}"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
                     </div>
                 </form>
             </li>

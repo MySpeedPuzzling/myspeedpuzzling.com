@@ -26,36 +26,6 @@ $pstats-soft: #fff0f0;
     margin-bottom: .75rem;
 }
 
-.pstats-segmented {
-    display: inline-flex;
-    padding: .1875rem;
-    border-radius: 999px;
-    background: $pstats-track;
-}
-
-.pstats-segmented__option {
-    min-height: 32px;
-    padding: 0 .75rem;
-    border: 0;
-    border-radius: 999px;
-    background: transparent;
-    color: $pstats-ink-2;
-    font-size: .8125rem;
-    font-weight: $font-weight-medium;
-    white-space: nowrap;
-
-    &.is-active {
-        background: $white;
-        box-shadow: $box-shadow-sm;
-        color: $pstats-ink;
-    }
-
-    &:focus-visible {
-        outline: 2px solid $primary;
-        outline-offset: 1px;
-    }
-}
-
 .pstats-stepper {
     display: inline-flex;
     align-items: center;
@@ -91,7 +61,7 @@ $pstats-soft: #fff0f0;
     font-weight: $font-weight-medium;
     font-size: .9375rem;
 
-    .ci-calendar {
+    .own-icon {
         color: $primary;
     }
 }
@@ -365,7 +335,7 @@ button.pstats-chip {
     flex-direction: column;
     gap: .125rem;
     padding: .75rem .875rem;
-    border-radius: $card-border-radius;
+    border-radius: $border-radius-lg;
     background: $white;
     box-shadow: $box-shadow-sm;
 
@@ -444,10 +414,6 @@ button.pstats-chip {
     margin: 0 0 1rem;
     font-size: .875rem;
 
-    .bi-fire {
-        color: $primary;
-    }
-
     strong {
         color: $pstats-ink;
     }
@@ -482,9 +448,7 @@ button.pstats-chip {
 .pstats-card {
     margin-bottom: 1rem;
     padding: 1rem;
-    border-radius: $card-border-radius;
-    background: $white;
-    box-shadow: $box-shadow-sm;
+    @include white-card;
 
     @include media-breakpoint-up(md) {
         padding: 1.25rem;
@@ -1104,9 +1068,7 @@ button.pstats-chip {
 .pstats-empty {
     margin-bottom: 1rem;
     padding: 1rem;
-    border-radius: $card-border-radius;
-    background: $white;
-    box-shadow: $box-shadow-sm;
+    @include white-card;
 }
 
 .pstats-cross-link {

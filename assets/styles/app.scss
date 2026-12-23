@@ -37,7 +37,6 @@
 @import 'bootstrap/scss/progress';
 @import 'bootstrap/scss/list-group';
 @import 'bootstrap/scss/close';
-@import 'bootstrap/scss/toasts';
 @import 'bootstrap/scss/modal';
 @import 'bootstrap/scss/spinners';
 @import 'bootstrap/scss/placeholders';
@@ -51,6 +50,8 @@
 
 // Our own icon set (docs/design-system/icons.md)
 @import 'own-icons';
+// The one floating message of the site
+@import 'floating-message';
 
 // User custom styles
 @import 'user';
@@ -68,6 +69,7 @@
 @import 'auth';
 @import 'multiscan';
 @import 'result-pills';
+@import 'labels';
 @import 'leaderboard';
 @import 'comparison';
 @import 'compact-bar';
@@ -149,6 +151,9 @@
 @import "organizer-toolkit";
 // "People choose their rounds" (docs/features/competitions-management/registration.md)
 @import "registration-rounds";
+
+// One of a few (templates/_seg_switch.html.twig) - before the pages that place it
+@import "seg-switch";
 
 // Public league page and its embed (docs/features/leagues/README.md "Public")
 @import "league";
@@ -552,7 +557,7 @@ td.rank {
 
 .btn-xs {
     font-size: 12px;
-    padding: 4px 8px;
+    padding: 4px 10px;
 }
 
 .file-drop-area:has(.is-invalid) {
@@ -1085,15 +1090,15 @@ td.rank {
         gap: .25rem;
 
         .btn {
-            --#{$prefix}btn-padding-x: .375rem;
+            --#{$prefix}btn-padding-x: .625rem;
             --#{$prefix}btn-padding-y: .375rem;
             --#{$prefix}btn-font-size: .75rem;
         }
 
         // The theme pads the split toggle directly, not through the button variables
         .btn + .dropdown-toggle-split {
-            padding-right: .375rem;
-            padding-left: .375rem;
+            padding-right: .625rem;
+            padding-left: .5rem;
         }
 
         // Decorative only - the bookmark icon stays, it is what identifies the collection action
@@ -1241,44 +1246,6 @@ button[data-submit-prevention-target] {
                 text-overflow: ellipsis;
             }
         }
-    }
-}
-
-.btn-outline-primary {
-    $soft-lift: 0 .375rem .875rem -.5rem rgba($primary, .55);
-    // The theme has no focus ring ($input-btn-focus-width: 0) and Bootstrap's `.btn:focus-visible` would drop the soft
-    // lift silently: keyboard focus gets a ring of its own, on this button only - a mouse never shows it
-    $focus-ring: 0 0 0 .2rem rgba($primary, .35);
-
-    background: #fff;
-    // A soft lift so the second button stands out from the page a little (Jan, 2026-12-07); none where buttons
-    // are joined into a group or onto an input, none when disabled
-    box-shadow: $soft-lift;
-
-    &:hover {
-        background: $primary;
-    }
-
-    .btn-group > &,
-    .btn-group-vertical > &,
-    .input-group > &,
-    &:disabled,
-    &.disabled {
-        box-shadow: none;
-    }
-
-    &:focus-visible,
-    .btn-check:focus-visible + & {
-        box-shadow: $focus-ring, $soft-lift;
-    }
-
-    // Joined ones have no lift, so the ring alone
-    .btn-group > &:focus-visible,
-    .btn-group-vertical > &:focus-visible,
-    .input-group > &:focus-visible,
-    .btn-group > .btn-check:focus-visible + &,
-    .btn-group-vertical > .btn-check:focus-visible + & {
-        box-shadow: $focus-ring;
     }
 }
 
@@ -1824,67 +1791,6 @@ html.native-app .global-search-shown .global-search-overlay {
     display: contents;
 }
 
-.puzzle-category-types {
-    display: flex;
-    flex-wrap: nowrap;
-    justify-items: baseline;
-    justify-content: space-between;
-
-    .btn {
-        border: 0;
-        border-bottom: 2px solid #ccc;
-        padding: 6px 0;
-        border-radius: 0;
-        flex-shrink: 0;
-        flex-grow: 1;
-        font-size: 13px;
-        font-weight: bold;
-
-        &.active {
-            color: $primary;
-            border-bottom-color: $primary;
-        }
-
-        .users-icons {
-            display: block;
-            letter-spacing: 0;
-        }
-
-        i {
-            font-size: 14px;
-
-            + i {
-                padding-left: 2px;
-            }
-        }
-    }
-
-    @media (min-width: 479px) {
-        .btn {
-            font-size: 15px;
-            padding: 8px;
-
-            i {
-                font-size: 17px;
-
-                + i {
-                    padding-left: 4px;
-                }
-            }
-        }
-    }
-
-    @media (min-width: 800px) {
-        .btn {
-            font-size: 17px;
-
-            i {
-                font-size: 20px;
-            }
-        }
-    }
-}
-
 .blinking {
     animation: blinking 1s infinite
 }
@@ -2010,24 +1916,6 @@ $live-dot-red: #e0262d;
 @keyframes live-dot-ring {
     0% { opacity: 1; transform: scale(1); }
     70%, 100% { opacity: 0; transform: scale(2.5); }
-}
-
-.toast-body {
-    color: #fff !important;
-    font-weight: bold;
-}
-
-.toast-container {
-    top: calc(var(--header-height) + 3px);
-    right: 0;
-
-    @media (max-width: 767px) {
-        top: auto;
-        bottom: 15px;
-        left: 50%;
-        right: auto;
-        transform: translateX(-50%);
-    }
 }
 
 .shadow-primary {

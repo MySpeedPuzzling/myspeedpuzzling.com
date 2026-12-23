@@ -40,17 +40,17 @@ enum PuzzlePickerPreset: string
     }
 
     /**
-     * Bootstrap icon class of the chip.
+     * The chip's icon by the name _icon_named.html.twig takes: one of our own set, or a Bootstrap Icons class.
      */
     public function icon(): string
     {
         return match ($this) {
-            self::SurpriseMe => 'bi-shuffle',
+            self::SurpriseMe => 'next',
             self::SomethingNew => 'bi-stars',
-            self::QuickOne => 'bi-lightning-charge',
+            self::QuickOne => 'time',
             self::DustOffTheShelf => 'bi-hourglass-split',
             self::RatingGrind => 'bi-graph-up-arrow',
-            self::BeatMyRecord => 'bi-trophy',
+            self::BeatMyRecord => 'best',
         };
     }
 }

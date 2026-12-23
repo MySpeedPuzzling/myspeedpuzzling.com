@@ -205,7 +205,7 @@ final class OnlineRoundSettingsController extends AbstractController
                         cameraMode: $detectionLocked ? $this->submittedCameraMode($request, $form->getName()) ?? $data->cameraMode : $data->cameraMode,
                         confirmation: $data->confirmation,
                         publishesItself: $data->publishesItself,
-                        unofficialDays: $data->unofficialDays,
+                        unofficialDays: $data->lateTimeDays(),
                         asksReady: $data->asksReady,
                     ));
 
@@ -322,7 +322,7 @@ final class OnlineRoundSettingsController extends AbstractController
             $before->participantsSeeEachOther !== $after->participantsSeeEachOther => 'setting-video',
             $before->asksReady !== $after->asksReady => 'setting-ready-step',
             $before->publishesItself !== $after->publishesItself => 'setting-publishing',
-            $before->unofficialDays !== $after->unofficialDays => 'setting-unofficial-days',
+            $before->lateTimeDays() !== $after->lateTimeDays() => 'setting-unofficial-days',
             default => 'setting-camera-mode',
         };
     }

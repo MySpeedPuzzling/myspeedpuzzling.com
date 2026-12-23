@@ -3,8 +3,9 @@
 75 icons drawn for MySpeedPuzzling, picked by Jan on 2026-12-23. **One icon has one meaning everywhere**, and the
 word stays next to it except for the few everybody knows. As built: the drawings are in `src/Value/OwnIcons.php`, the Twig function
 in `OwnIconTwigExtension`, the colours in `assets/styles/_own-icons.scss`. The player card, the marketplace cards and the
-puzzle rows use the set already; the other pages move to it one by one, and Bootstrap Icons stay for what has no drawing here (scan, filters, sort, close, more, share, delete, settings,
-report, warning, the plain tick and arrows).
+puzzle rows use the set already; the other pages move to it one meaning at a time, and `OwnIconMeaningsTest` keeps a finished
+meaning from getting its old glyph back. Bootstrap Icons stay for what has no drawing here (scan, filters, sort, close, more,
+share, delete, settings, report, warning, the plain tick and arrows).
 
 ## Print an icon
 
@@ -22,13 +23,19 @@ report, warning, the plain tick and arrows).
 | `on` | solid red (`$icon-on`, #ee5253), the lines on it white | chosen, or yours |
 
 - It prints an `<i>` with a 1em SVG and stands exactly where a Bootstrap Icons glyph stood, sized by `font-size`. When it replaces a
-  glyph, hand it the glyph's classes without `bi-…` and keep `bi`: the page's own `.bi` rules go on applying.
+  glyph, hand it the glyph's classes without `bi-…` and keep `bi`: the page's own `.bi` rules go on applying, and the drawing is
+  as large as the glyph was (1.25em in the place of 1em, `_own-icons.scss`), so nothing around it moves. A new component
+  that sets its own size leaves `bi` out.
 - It is decoration (`aria-hidden`). An icon without a word needs its name on the button around it (`aria-label`) or as
   `visually-hidden` text, and "on" also needs a sign for screen readers (`aria-pressed`, `aria-current`).
 - A heart or a star **without a word** is empty when off: add `own-icon--empty` in both states. The streak flame is
   `line` until the player has puzzled today, then `on` (with `own-icon--empty` if a script may switch it back).
+- On **inside a filled button** (coral, red, dark) a heart or a star is solid in the button's own colour:
+  `own_icon('fav', 'line', 'bi own-icon--solid')`. The state never hangs on the button's fill alone.
 - An unknown name or look throws. Write names as literals (a condition or a map of literals is fine): `OwnIconNamesTest`
   then checks them without rendering the page.
+- A name that comes in a variable (a list of tiles, an enum of PHP) goes through `_icon_named.html.twig`: a bare name is one of
+  these icons, `bi-…` / `ci-…` a glyph whose meaning has not moved yet. The test also reads the lists (`icon: 'place'`).
 - "On" is only for the first group below; the others were drawn to be `off` or `line`, and some lose a detail in red.
 - The line and its colour are in the SVG, the coral and the red come with `app.css`. A page that does not load it shows the
   plain line, or imports `own-icons` after the theme's variables. Not for e-mails.
@@ -46,11 +53,14 @@ An icon printed as `off` or `on` goes back to soft coral, one printed as `line` 
 A controller that builds its own rows clones an icon the page printed - there is no second copy of the drawings in JavaScript:
 
 ```twig
-<template data-my-list-target="icon">{{ own_icon('fav', 'on', 'me-1') }}</template>
+<template data-my-list-target="favoriteIcon">{{ own_icon('fav', 'on', 'bi me-1') }}</template>
 ```
 ```js
-row.prepend(this.iconTarget.content.cloneNode(true));
+if (this.hasFavoriteIconTarget) row.prepend(this.favoriteIconTarget.content.cloneNode(true));
 ```
+
+The words for a screen reader stand in the same `<template>`. Without the template (a page from the cache of an older version) the
+row has no icon and still works. `OwnIconScriptTemplatesTest` keeps scripts and pages together.
 
 ## The dictionary
 
@@ -72,7 +82,7 @@ an icon that has one.
 | `country` | country (a chosen one shows its flag) |
 | `solved` | **I** solved it - never a count, never "saved" |
 | `list` | collection, library |
-| `wish` | wishlist, nothing else |
+| `wish` | wishlist, nothing else (a player may still pick a heart as the picture of an own collection) |
 | `fav` | favourite player, nothing else (a seller's rating keeps its yellow star with a number) |
 | `first` | 1st try |
 | `unboxed` | Unboxed: solved without the picture on the box |
@@ -84,7 +94,7 @@ an icon that has one.
 | `pair` | pair |
 | `team` | team, community |
 | `photo` | photo |
-| `event` | event, competition, league |
+| `event` | event, competition, league (never the cup; a plain calendar, `cal`, is a date) |
 | `compare` | compare |
 | `thumb` | helpful, karma |
 | `hidden` | hidden, private, secret |

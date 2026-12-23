@@ -14,19 +14,19 @@
 
                 <div class="d-flex flex-wrap justify-content-center gap-2 mt-4">
                     <a class="btn btn-primary" href="{{ path('homepage') }}">
-                        <i class="bi bi-house-door me-1"></i> {{ 'navigation.home'|trans }}
+                        {{ own_icon('home', 'line', 'bi me-1') }} {{ 'navigation.home'|trans }}
                     </a>
                     <a class="btn btn-outline-primary" href="{{ path('puzzles') }}">
                         {{ include('_puzzle_icon.html.twig', {class: 'bi me-1'}) }} {{ 'menu.puzzles_overview'|trans }}
                     </a>
                     <a class="btn btn-outline-primary" href="{{ path('msp_rating_ladder') }}">
-                        <i class="bi bi-trophy me-1"></i> {{ 'menu.ladder'|trans }}
+                        {{ own_icon('place', 'line', 'bi me-1') }} {{ 'menu.ladder'|trans }}
                     </a>
                     <a class="btn btn-outline-primary" href="{{ path('events') }}">
-                        <i class="ci-calendar me-1"></i> {{ 'menu.events'|trans }}
+                        {{ own_icon('event', 'line', 'bi me-1') }} {{ 'menu.events'|trans }}
                     </a>
                     <a class="btn btn-outline-primary" href="{{ path('players') }}">
-                        <i class="bi bi-people me-1"></i> {{ 'menu.community'|trans }}
+                        {{ own_icon('team', 'line', 'bi me-1') }} {{ 'menu.community'|trans }}
                     </a>
                     {# The site search (docs/features/site-search.md): the web overlay, the apps' native search screen, or the old
                        overlay of older app builds #}

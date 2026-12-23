@@ -52,17 +52,18 @@ enum MultiscanAction: string
         return $this->needsTargetCollection() || $this->needsSourceCollection() || $this->needsPerson() || $this->needsSolveDate();
     }
 
+    /** A name of templates/_icon_named.html.twig */
     public function icon(): string
     {
         return match ($this) {
-            self::AddToLibrary => 'bi-collection',
+            self::AddToLibrary => 'list',
             self::MoveToCollection => 'bi-arrow-left-right',
             self::RemoveFromCollection => 'bi-folder-minus',
-            self::AddToWishlist => 'bi-heart',
+            self::AddToWishlist => 'wish',
             self::Lend => 'bi-box-arrow-up-right',
             self::Borrow => 'bi-box-arrow-in-down-left',
             self::Return => 'bi-box-arrow-in-left',
-            self::MarkSolved => 'bi-check2-circle',
+            self::MarkSolved => 'solved',
         };
     }
 }

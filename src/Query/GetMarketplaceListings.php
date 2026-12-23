@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Results\MarketplaceEvent;
 use SpeedPuzzling\Web\Results\MarketplaceListingItem;
 use SpeedPuzzling\Web\Results\MarketplaceListingsCount;
 use SpeedPuzzling\Web\Services\HiddenPlayers;
+use SpeedPuzzling\Web\Services\PrivateProfileAccess;
 use SpeedPuzzling\Web\Services\PuzzleTextSearch;
 use SpeedPuzzling\Web\Value\ListingType;
 use SpeedPuzzling\Web\Value\PuzzleArtists;
@@ -52,6 +53,7 @@ use SpeedPuzzling\Web\Value\WishedPuzzle;
  *     seller_code: string|null,
  *     seller_avatar: string|null,
  *     seller_country: string|null,
+ *     seller_is_private: bool,
  *     sell_swap_list_settings: string|null,
  *     seller_rating_count: int|string,
  *     seller_average_rating: string|null,
@@ -130,6 +132,7 @@ JOIN player pl ON ssli.player_id = pl.id';
         private Connection $database,
         private ClockInterface $clock,
         private HiddenPlayers $hiddenPlayers,
+        private PrivateProfileAccess $privateProfileAccess,
         private GetMarketplaceEvents $getMarketplaceEvents,
     ) {
     }
@@ -219,7 +222,7 @@ JOIN player pl ON ssli.player_id = pl.id';
         }
 
         $orderKeys = self::orderKeys($sort, $hasSearch, $event !== null);
-        $columns = self::COLUMNS;
+        $columns = self::COLUMNS . $this->sellerIsPrivate();
 
         // At an event, a puzzle of its rounds shows no picture while a round keeps it back - a secret not revealed yet,
         // or an unboxed round before its results are published (world-series-rules.md W2; one lateral lookup per
@@ -282,7 +285,7 @@ SQL;
     public function byItemId(string $itemId): MarketplaceListingItem
     {
         $notHidden = $this->hiddenPlayers->sqlExclude('pl.id');
-        $columns = self::COLUMNS;
+        $columns = self::COLUMNS . $this->sellerIsPrivate();
         $from = self::FROM;
         [$with, $labelColumns, $labelJoins, $labelParams] = $this->labels(null);
 
@@ -815,6 +818,7 @@ SQL;
             sellerCode: $row['seller_code'],
             sellerAvatar: $row['seller_avatar'],
             sellerCountry: $row['seller_country'],
+            sellerIsPrivate: $row['seller_is_private'],
             sellerCurrency: $currency,
             sellerCustomCurrency: $customCurrency,
             sellerShippingCost: $shippingCost,
@@ -826,6 +830,14 @@ SQL;
             bringingTo: self::eventLabel($row, 'bringing_to'),
             sellerGoesTo: self::eventLabel($row, 'seller_goes_to'),
         );
+    }
+
+    /**
+     * A listing names its seller to everybody - the player card of a private one opens for nobody they have not let in
+     */
+    private function sellerIsPrivate(): string
+    {
+        return ",\n    {$this->privateProfileAccess->sqlIsPrivate('pl')} AS seller_is_private";
     }
 
     /**

@@ -21,7 +21,7 @@
 
                     <p class="players-suggestion-reason">
                         {% if reason == 'co_puzzler' %}
-                            <i class="bi bi-people" aria-hidden="true"></i>
+                            {{ own_icon('team', 'line', 'bi') }}
                             <span>
                                 {%- if suggestion.coPuzzlerName is not null -%}
                                     {{ 'players.suggestions.reason.co_puzzler'|trans({'%name%': suggestion.coPuzzlerName}) }}
@@ -30,10 +30,10 @@
                                 {%- endif -%}
                             </span>
                         {% elseif reason == 'same_event' %}
-                            <i class="bi bi-trophy" aria-hidden="true"></i>
+                            {{ own_icon('event', 'line', 'bi') }}
                             <span>{{ 'players.suggestions.reason.same_event'|trans({'%event%': suggestion.eventName}) }}</span>
                         {% elseif reason == 'similar_time' %}
-                            <i class="bi bi-stopwatch" aria-hidden="true"></i>
+                            {{ own_icon('time', 'line', 'bi') }}
                             <span>{{ 'players.suggestions.reason.similar_time'|trans({'%time%': suggestion.best500Seconds|default(0)|puzzlingTime}) }}</span>
                         {% else %}
                             {{ include('_puzzle_icon.html.twig', {class: 'bi'}) }}
@@ -47,12 +47,12 @@
                            data-turbo-prefetch="false"
                            rel="nofollow"
                         >
-                            <i class="bi bi-star me-1" aria-hidden="true"></i>{{ 'players.suggestions.favorite'|trans }}
+                            {{ own_icon('fav', 'line', 'bi me-1') }}{{ 'players.suggestions.favorite'|trans }}
                         </a>
 
                         {% if this.isInComparison(suggestion.playerId) %}
                             <a class="btn btn-sm btn-outline-secondary" href="{{ path('comparison', {kind: 'solo'}) }}">
-                                <i class="bi bi-arrow-left-right me-1" aria-hidden="true"></i>{{ 'players.suggestions.in_comparison'|trans }}
+                                {{ own_icon('compare', 'line', 'bi me-1') }}{{ 'players.suggestions.in_comparison'|trans }}
                             </a>
                         {% else %}
                             {{ include('comparison_entry/_subject_form.html.twig', {
@@ -60,7 +60,7 @@
                                 subject: this.comparisonRef(suggestion.playerId),
                                 form_class: 'players-suggestion-compare',
                                 button_class: 'btn btn-sm btn-outline-secondary',
-                                icon: 'bi-arrow-left-right',
+                                icon: 'compare',
                                 label: 'players.suggestions.compare'|trans,
                             }) }}
                         {% endif %}

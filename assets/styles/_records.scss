@@ -27,57 +27,7 @@
         gap: .625rem;
         margin-bottom: 1.25rem;
         padding: 1rem 1.25rem;
-        border-radius: 12px;
-        background: #fff;
-        box-shadow: 0 .25rem .75rem rgba(0, 0, 0, .06), 0 0 0 1px rgba(0, 0, 0, .03);
-    }
-}
-
-// Solo · Pair · Team - an iOS-like segmented control, the same height as the chips' tap targets
-.records-seg {
-    display: flex;
-    padding: 3px;
-    border-radius: 10px;
-    background: #f0f2f5;
-
-    @include media-breakpoint-up(md) {
-        align-self: flex-start;
-        min-width: 22rem;
-    }
-}
-
-.records-seg-option {
-    flex: 1 1 0;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 36px;
-    padding: 0 1rem;
-    border-radius: 8px;
-    color: #4b566b;
-    font-size: .9375rem;
-
-    @include media-breakpoint-up(md) {
-        min-height: 40px;
-    }
-
-    font-weight: 500;
-    text-decoration: none;
-    white-space: nowrap;
-
-    &:hover {
-        color: #111;
-    }
-
-    &.active {
-        background: #fff;
-        color: #111;
-        box-shadow: 0 1px 3px rgba(0, 0, 0, .12);
-    }
-
-    &:focus-visible {
-        outline: 2px solid $primary;
-        outline-offset: 1px;
+        @include white-card;
     }
 }
 

@@ -39,7 +39,7 @@
         <div class="xpl-card-reveal">
             {% if badge.highlight %}
                 <p class="xpl-highlight">
-                    <i class="bi {{ badge.highlight.icon }}" aria-hidden="true"></i>
+                    {{ include('_icon_named.html.twig', {name: badge.highlight.icon}, with_context = false) }}
                     {{ (badge.highlight.translationKey())|trans({'%tier%': next_tier_name ?? ''}) }}
                 </p>
             {% endif %}

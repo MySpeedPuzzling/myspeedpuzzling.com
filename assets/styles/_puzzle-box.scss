@@ -2,9 +2,7 @@
 .puzzle-box {
   margin-top: 1rem;
   padding: .75rem;
-  border-radius: .75rem;
-  background: #fff;
-  box-shadow: 0 1px 3px rgba($gray-900, .13), 0 6px 18px -6px rgba($gray-900, .22);
+  @include white-card;
 }
 
 .puzzle-box-head {
@@ -523,9 +521,7 @@
   align-items: center;
   gap: .625rem .75rem;
   padding: .875rem 1rem;
-  border-radius: $border-radius-xl;
-  background: #fff;
-  box-shadow: 0 0 0 1px rgba($gray-800, .08), 0 .25rem 1rem rgba($gray-900, .08);
+  @include white-card;
 
   > .bi {
     color: $gray-700;

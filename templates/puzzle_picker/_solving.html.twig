@@ -11,7 +11,7 @@
     <div class="d-flex flex-wrap align-items-center justify-content-center gap-2 mb-3" data-testid="picker-solving">
         <div class="dropdown">
             <button class="lu-estimates-for" type="button" data-bs-toggle="dropdown" data-bs-strategy="fixed" aria-expanded="false">
-                <i class="bi {{ solving is null ? 'bi-person' : 'bi-people-fill' }}" aria-hidden="true"></i>
+                {{ own_icon(solving is null ? 'one' : (solving.size == 2 ? 'pair' : 'team'), 'line', 'bi') }}
                 <span class="lu-estimates-for__label">{{ 'puzzle_picker.solving.label'|trans({'%who%': current_label|trim}) }}</span>
                 <i class="bi bi-chevron-down small" aria-hidden="true"></i>
             </button>

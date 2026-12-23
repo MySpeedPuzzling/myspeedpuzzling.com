@@ -17,7 +17,7 @@
                     <div class="d-flex align-items-center justify-content-between mb-3">
                         <button
                             type="button"
-                            class="btn btn-outline-secondary btn-sm"
+                            class="btn btn-icon btn-outline-secondary btn-sm"
                             data-action="live#action"
                             data-live-action-param="prevMonth"
                             aria-label="{{ 'activity_calendar.prev_month'|trans }}"
@@ -27,7 +27,7 @@
                         <h2 class="h5 mb-0 text-capitalize">{{ currentMonthLabel }}</h2>
                         <button
                             type="button"
-                            class="btn btn-outline-secondary btn-sm"
+                            class="btn btn-icon btn-outline-secondary btn-sm"
                             data-action="live#action"
                             data-live-action-param="nextMonth"
                             aria-label="{{ 'activity_calendar.next_month'|trans }}"
@@ -66,9 +66,9 @@
                                     <span class="activity-calendar-cell-top">
                                         <span class="activity-calendar-cell-number">{{ cell.date|date('j') }}</span>
                                         {% if showCurrentStreakIcon %}
-                                            <i class="bi bi-fire text-danger activity-calendar-cell-streak-icon" title="{{ 'activity_calendar.current_streak'|trans }}"></i>
+                                            <span class="activity-calendar-cell-streak-icon" title="{{ 'activity_calendar.current_streak'|trans }}">{{ own_icon('streak', this.streak.puzzledToday ? 'on' : 'line', 'bi') }}</span>
                                         {% elseif showLongestStreakIcon %}
-                                            <i class="bi bi-fire text-dark activity-calendar-cell-streak-icon" title="{{ 'activity_calendar.longest_streak'|trans }}"></i>
+                                            <span class="activity-calendar-cell-streak-icon" title="{{ 'activity_calendar.longest_streak'|trans }}">{{ own_icon('streak', 'line', 'bi') }}</span>
                                         {% endif %}
                                     </span>
                                     {% if day is not null %}
@@ -170,7 +170,7 @@
                                                 {% endif %}
 
                                                 {% if solve.time is not null %}
-                                                    <span class="text-muted"><i class="bi bi-stopwatch"></i> {{ solve.time|puzzlingTime }}</span>
+                                                    <span class="text-muted">{{ own_icon('time', 'line', 'bi') }} {{ solve.time|puzzlingTime }}</span>
                                                 {% elseif solve.isUnfinished %}
                                                     {{ include('_unfinished_result_badge.html.twig', {placed: solve.piecesPlaced, total: solve.piecesCount, finished_later: solve.finishedLaterSeconds}) }}
                                                 {% endif %}
@@ -200,14 +200,15 @@
                                     <div class="col-6 border-end">
                                         <div class="small text-muted mb-1">{{ 'activity_calendar.current_streak'|trans }}</div>
                                         <div class="h3 mb-0 d-flex align-items-center justify-content-center gap-2">
-                                            <i class="bi bi-fire text-danger"></i>
+                                            {# Red once puzzled today, a line until then #}
+                                            {{ own_icon('streak', this.streak.puzzledToday ? 'on' : 'line', 'bi') }}
                                             <span>{{ this.streak.current }}</span>
                                         </div>
                                     </div>
                                     <div class="col-6">
                                         <div class="small text-muted mb-1">{{ 'activity_calendar.longest_streak'|trans }}</div>
                                         <div class="h3 mb-0 d-flex align-items-center justify-content-center gap-2">
-                                            <i class="bi bi-fire text-dark"></i>
+                                            {{ own_icon('streak', 'line', 'bi') }}
                                             <span>{{ this.streak.longest }}</span>
                                         </div>
                                     </div>
@@ -215,7 +216,7 @@
                                     <div class="col-12">
                                         <div class="small text-muted mb-1">{{ 'activity_calendar.longest_streak'|trans }}</div>
                                         <div class="h3 mb-0 d-flex align-items-center justify-content-center gap-2">
-                                            <i class="bi bi-fire text-dark"></i>
+                                            {{ own_icon('streak', 'line', 'bi') }}
                                             <span>{{ this.streak.longest }}</span>
                                         </div>
                                     </div>

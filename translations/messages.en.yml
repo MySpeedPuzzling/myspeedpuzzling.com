@@ -86,7 +86,7 @@ puzzle_solved: "completed"
 puzzle_available: "available for loan"
 puzzle_not_available: "not available"
 add_solving: "Add solving"
-start_solving: "Start solving"
+start_solving: "Stopwatch"
 show_times: "Show times"
 fastest_time_short: "Top: %time%"
 average_time_short: "Avg: %time%"
@@ -1597,7 +1597,7 @@ faq:
         <p>You can time yourself with our stopwatch right on the website, or with your own timer and then enter the time by hand - even afterwards, for puzzles you solved in the past.</p>
         <p class="mb-0">The stopwatch and logging times are free, you only need to be signed in. No membership is needed - it only unlocks extras such as detailed statistics.</p>
 
-    question_button_start_solving: What does the <a class="btn btn-accent btn-sm mx-2"><i class="ci-time"></i> Start Solving</a> button do?
+    question_button_start_solving: What does the <a class="btn btn-accent btn-sm mx-2"><i class="ci-time"></i> Stopwatch</a> button do?
     answer_button_start_solving: |
         <p class="mb-0">Opens the stopwatch for the selected puzzles. Start it when you begin solving your real puzzle at home, and save the time to your profile once you finish. The puzzle itself is not solved on the website.</p>
 
@@ -6226,6 +6226,8 @@ competition:
             team_round_not_listed: "Row %row%: team \"%team%\" for round \"%round%\" ignored - the row does not list that round in round_names."
             unknown_round: "{1}Round \"%round%\" does not exist in this event (row %rows%), not assigned. Rounds of this event: %rounds%.|[0,Inf[Round \"%round%\" does not exist in this event (rows %rows%), not assigned. Rounds of this event: %rounds%."
             no_rounds_yet: "none yet - add the rounds first"
+            unknown_round_guessed: "Round \"%round%\" is not a round of this event - imported into \"%used%\", the one round it can mean."
+            unknown_round_choose: "{1}Choose which round \"%round%\" (row %rows%) means - this event has no round of that name. Rounds of this event: %rounds%.|[0,Inf[Choose which round \"%round%\" (rows %rows%) means - this event has no round of that name. Rounds of this event: %rounds%."
             external_id_kept: "Row %row%: \"%name%\" keeps external_id \"%current%\" - \"%id%\" from the file ignored (another participant of this event has it)."
             player_id_kept: "Row %row%: \"%name%\" stays connected to their MySpeedPuzzling player - msp_player_id \"%id%\" from the file ignored (an import never replaces a connected player)."
             player_linked_elsewhere: "Row %row%: msp_player_id \"%id%\" is already connected to \"%other%\" in this event, so it was not connected to \"%name%\"."
@@ -6289,6 +6291,14 @@ competition:
                 no_header: "Column %number% (no header)"
                 not_imported: "Not imported"
                 update_preview: "Update preview"
+                round_names_title: "Rounds in your file"
+                round_names_intro: "These names in your file are not rounds of this event. Choose the round each one means - nothing is imported until every name has one."
+                round_names_name: "In your file"
+                round_names_round: "Enter them into"
+                round_names_rows: "{1}%count% row|[0,Inf[%count% rows"
+                round_names_choose: "Choose a round…"
+                round_names_none: "Don't enter anyone into a round for this"
+                round_names_guessed: "Chosen because the names match - change it if it is wrong."
                 mode_title: "What should the import do?"
                 mode_update: "Update only"
                 mode_update_help: "Adds new people and updates the ones already on the site. Nothing is removed."
@@ -6347,6 +6357,7 @@ competition:
             mapping:
                 ignore: "Ignore"
                 team_in_round: "Team in %round%"
+                team_in_file_round: "Team in “%round%” (your file's round)"
                 name_missing: "Choose the column with the participants' names (Name, or First name and Last name)."
                 name_twice: "Choose either Name or First name + Last name, not both."
                 field_twice: "“%field%” is chosen for more than one column."
@@ -6389,6 +6400,12 @@ competition:
                 button_add: "Add %added%"
                 button_change: "Change %changed%"
                 button_add_change: "Add %added%, change %changed%"
+                round_people: "%round% %count%"
+                round_pairs: "{1}%round% %count% pair|[0,Inf[%round% %count% pairs"
+                round_teams: "{1}%round% %count% team|[0,Inf[%round% %count% teams"
+                round_without_pair: "+ %count% without a pair"
+                round_without_team: "+ %count% without a team"
+                no_rounds: "nobody into a round"
         export_current: "Export current participants"
         download_template: "Download template"
         how_it_works: "How does import work?"
@@ -12738,12 +12755,13 @@ online_rounds:
             enabled: "Publish the results by itself at the end"
             help: "Only with automatic results. The round publishes its official results once its time is up and no result waits for you - at the latest 30 minutes after the end. A result still waiting then appears as soon as you confirm it. Once you unpublish them, the round never publishes them by itself again."
         unofficial_days:
-            title: "Sending in a time afterwards"
+            title: "Late times"
             is_off: "Off"
             is_on: "{0}Off|{1}For 1 day after the round|]1,Inf[For %count% days after the round"
-            label: "Days for sending in a time after the round"
-            help: "People who could not be at the live round send their time on your venue's page with the passcode. You accept them on the results desk; they are shown apart from the official results, never ranked. 0 = off."
-            help_no_venue: "For organizations with an online venue: people who could not be at the live round send in their time there. 0 = off."
+            enabled: "Allow late times"
+            label: "For how many days after the round"
+            help: "People who could not be at the live round send their time on your venue's page with the passcode, also once check-in is closed. You accept them on the results desk; they are shown apart from the official results, never ranked."
+            help_no_venue: "For organizations with an online venue: people who could not be at the live round send in their time there."
         live_note: "Participants' phones that are open pick up a change within seconds."
         save: "Save settings"
         reference:
@@ -25244,7 +25262,7 @@ online_venue:
         turn_on_note: "It starts closed. Nobody sees anything until you open it."
         door_title: "Check-in"
         door_open_help: "Open: the passcode lets people in."
-        door_closed_help: "Closed: no passcode lets anybody in."
+        door_closed_help: "Closed: nobody new can check in. Late times follow each round's setting."
         open_now: "Open check-in"
         close: "Close check-in"
         address_title: "Address to share"
@@ -25772,7 +25790,7 @@ online_moderation:
 unofficial_results:
     refusal:
         closed: "This round does not take times now."
-        door: "That passcode does not open anything right now."
+        door: "The passcode is wrong. Check it and try again."
         has_result: "A result of this round is already recorded for this person - there is nothing to send."
         official_result_since: "Somebody of this result got an official result in this round after sending it - it can't be accepted. Refuse it, or leave it waiting."
         already_sent: "A time for this person in this round has been sent already."

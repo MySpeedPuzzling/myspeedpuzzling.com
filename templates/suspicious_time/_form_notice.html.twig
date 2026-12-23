@@ -33,7 +33,7 @@
                 </div>
             {% else %}
                 <div class="alert alert-warning small mt-2 mb-3" role="alert">
-                    <p class="fw-semibold mb-1"><i class="bi bi-stopwatch me-1"></i>{{ 'suspicious_time.form.title'|trans }}</p>
+                    <p class="fw-semibold mb-1">{{ own_icon('time', 'line', 'bi me-1') }}{{ 'suspicious_time.form.title'|trans }}</p>
                     {% set compared = pace.expectedSeconds is not null and entered is not null %}
                     {% set lines = pace.reasonsShownToPlayer()|filter(reason => not compared or reason.code != trigger.code) %}
                     {% if compared %}

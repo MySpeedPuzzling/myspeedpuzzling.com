@@ -97,7 +97,7 @@
     {{ include('home_feed/_meta.html.twig', {
         pieces: row.piecesCount,
         brand: row.brandName,
-        items: row.finishedOnAnotherDay ? [{icon: 'bi-calendar3', text: 'home_feed.fact.finished_short'|trans({'%day%': row.finishedAt|format_datetime(pattern: 'EEE', locale: app.request.locale)})}] : [],
+        items: row.finishedOnAnotherDay ? [{icon: 'cal', text: 'home_feed.fact.finished_short'|trans({'%day%': row.finishedAt|format_datetime(pattern: 'EEE', locale: app.request.locale)})}] : [],
     }) }}
 
     {{ include('home_feed/_facts.html.twig', {row: row, viewer_seconds: card.extra.viewer_seconds|default(null)}) }}
@@ -123,9 +123,9 @@
                 {# An edition links with its series (edition slugs are unique only within one), a missing slug never links #}
                 {% set event_link = row.eventLink %}
                 {% if event_link is not null %}
-                    <a class="hf-tag hf-above" href="{{ path(event_link.route, event_link.parameters) }}"><i class="bi bi-calendar-event" aria-hidden="true"></i> {{ event_label }}</a>
+                    <a class="hf-tag hf-above" href="{{ path(event_link.route, event_link.parameters) }}">{{ own_icon('event', 'line', 'bi') }} {{ event_label }}</a>
                 {% else %}
-                    <span class="hf-tag"><i class="bi bi-calendar-event" aria-hidden="true"></i> {{ event_label }}</span>
+                    <span class="hf-tag">{{ own_icon('event', 'line', 'bi') }} {{ event_label }}</span>
                 {% endif %}
             {% endif %}
         </p>

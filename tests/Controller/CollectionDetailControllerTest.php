@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Message\ChangeCollectionDisplayMode;
 use SpeedPuzzling\Web\Tests\DataFixtures\CollectionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
+use SpeedPuzzling\Web\Tests\OwnIconFinder;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\CollectionDisplayMode;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -307,7 +308,7 @@ final class CollectionDetailControllerTest extends WebTestCase
         self::assertSame('', $item->attr('data-predicted-seconds'));
         self::assertSame('Solved 3×', $item->filter('.collection-my-times-solved')->text());
         self::assertStringContainsString('fastest 00:28:20', $item->filter('.collection-my-times-fastest')->text());
-        self::assertCount(1, $item->filter('.collection-my-times-fastest .bi-star-fill'));
+        self::assertCount(1, OwnIconFinder::find($item->filter('.collection-my-times-fastest'), 'best'));
         self::assertCount(0, $item->filter('.collection-my-times-latest'));
         self::assertStringContainsString('last time', $item->filter('.collection-my-times')->text());
         self::assertCount(0, $item->filter('.collection-prediction'), '"My times" alone never shows a prediction');

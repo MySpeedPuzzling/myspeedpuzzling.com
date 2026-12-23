@@ -49,11 +49,21 @@ $dark:                  $gray-800 !default;
 // docs/design-system/colour-unification.md). Buttons and links stay $primary. Never another hand-made shade.
 $primary-ink:           #c7393b !default;
 $text-soft:             #5b6478 !default;
+// Coral and green on our dark blue: an action or a trouble sign, a tick (both over 7:1 on $gray-900)
+$primary-on-dark:       #ffb3b3 !default;
+$success-on-dark:       #7fe3b8 !default;
+
+// The line around a white button, a shade darker than a card's border so the button is seen on white (DESIGN.md "edge")
+$edge:                  #cfd7e2 !default;
+
+// The line around a white button, a shade darker than a card's border so the button is seen on white (DESIGN.md "edge")
+$edge:                  #cfd7e2 !default;
 
 // The soft lift of a white card, always our dark blue (DESIGN.md "Elevation & Depth"): a card, a big moment, the chosen
 // plate of a one-of-a-few switch
 $shadow-card:           0 0 0 1px rgba($gray-900, .05), 0 1px 2px rgba($gray-900, .1), 0 5px 14px rgba($gray-900, .1) !default;
 $shadow-card-big:       0 0 0 1px rgba($gray-900, .05), 0 1px 2px rgba($gray-900, .08), 0 6px 14px rgba($gray-900, .08), 0 18px 32px -10px rgba($gray-900, .2) !default;
+$shadow-floating:       0 0 0 1px rgba(#fff, .16), 0 2px 6px rgba($gray-900, .2), 0 12px 28px rgba($gray-900, .3) !default; // the light edge parts it from the dark footer
 $shadow-chosen:         inset 0 0 0 2px $primary, 0 1px 2px rgba($gray-900, .16), 0 5px 12px rgba($gray-900, .2) !default;
 
 // Adding new color to default Bootstrap's $theme-colors map
@@ -439,6 +449,7 @@ $form-feedback-tooltip-opacity:      .1 !default;
 $zindex-btn-scroll-top:             1025 !default;
 $zindex-toolbar:                    1026 !default;
 $zindex-toast:                      1040 !default;
+$zindex-floating-message:           1120 !default; // over windows, sheets and the lightbox
 $zindex-offcanvas:                  1080 !default;
 $zindex-lightbox-backdrop:          1100 !default;
 $zindex-lightbox-content:           1110 !default;
@@ -690,8 +701,10 @@ $placeholder-opacity-min:             .15 !default;
 $card-spacer-y:                       $spacer * 1.25 !default;
 $card-spacer-x:                       $spacer * 1.25 !default;
 $card-title-spacer-y:                 $spacer * .75 !default;
-$card-border-color:                   rgba($black, .085) !default;
-$card-border-radius:                  $border-radius-lg !default;
+$card-border-color:                   rgba($black, .085) !default; // the lines between its parts, never a line around it
+$card-border-radius:                  14px !default;
+$card-border-radius-big:              1rem !default; // with $shadow-card-big
+$card-box-shadow:                     $shadow-card !default;
 $card-cap-bg:                         transparent !default;
 
 
@@ -779,13 +792,6 @@ $popover-header-font-size:            ($font-size-base * .9375) !default;
 
 $popover-body-color:                  $gray-600 !default;
 $popover-arrow-outer-color:           darken($popover-border-color, 5%) !default;
-
-
-// Toasts
-
-$toast-background-color:              $white !default;
-$toast-border-width:                  0 !default;
-$toast-border-color:                  transparent !default;
 
 
 // Badges

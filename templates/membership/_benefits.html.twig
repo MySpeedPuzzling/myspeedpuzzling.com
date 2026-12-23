@@ -12,7 +12,7 @@
 {% set xp_on = xp_system_visible() %}
 
 {% set groups = [
-    {key: 'understand', icon: 'bi-lightbulb', items: [
+    {key: 'understand', icon: 'insights', items: [
         {key: 'insights', url: path('insights'), shortcut: true, new: insights_page_is_new()},
         {key: 'difficulty', url: path('puzzles')},
         {key: 'predictions', url: path('my_profile')},
@@ -21,14 +21,14 @@
         {key: 'streaks'},
         {key: 'streak_widget', new: true, visible: streak_widget_is_out()},
     ]},
-    {key: 'compete', icon: 'bi-trophy', items: [
+    {key: 'compete', icon: 'place', items: [
         {key: 'achievements', url: path('player_achievements', {playerId: player_id}), shortcut: true, visible: xp_on},
         {key: 'ladder_filters', url: path('ladder_solo_500_pieces')},
         {key: 'compare', url: path('comparison'), shortcut: true},
         {key: 'partner_speed', url: path('partner_finder')},
         {key: 'team_stats'},
     ]},
-    {key: 'organise', icon: 'bi-collection', items: [
+    {key: 'organise', icon: 'list', items: [
         {key: 'collections', url: path('puzzle_library', {playerId: player_id}), shortcut: true},
         {key: 'multiscan', url: path('multiscan'), shortcut: true},
         {key: 'collection_tools', url: path('puzzle_library', {playerId: player_id})},
@@ -51,7 +51,7 @@
         {% for group in groups %}
             {% for item in group.items|filter(item => (item.shortcut ?? false) and (item.visible ?? true)) %}
                 <a href="{{ item.url }}"{% if item.rel is defined %} rel="{{ item.rel }}"{% endif %} class="membership-shortcut membership-group--{{ group.key }}">
-                    <span class="membership-icon" aria-hidden="true"><i class="bi {{ group.icon }}"></i></span>
+                    <span class="membership-icon" aria-hidden="true">{{ include('_icon_named.html.twig', {name: group.icon}, with_context = false) }}</span>
                     <span class="membership-shortcut-title">{{ ('membership.benefits.items.' ~ item.key ~ '.title')|trans }}</span>
                     <span class="membership-shortcut-text">{{ ('membership.benefits.items.' ~ item.key ~ '.short')|trans }}</span>
                 </a>
@@ -64,7 +64,7 @@
             {% set items = []|merge(group.items|filter(item => item.visible ?? true)) %}
             <details class="membership-group membership-group--{{ group.key }}"{% if loop.first %} open{% endif %}>
                 <summary>
-                    <span class="membership-icon" aria-hidden="true"><i class="bi {{ group.icon }}"></i></span>
+                    <span class="membership-icon" aria-hidden="true">{{ include('_icon_named.html.twig', {name: group.icon}, with_context = false) }}</span>
                     <span>
                         <span class="membership-group-title">{{ ('membership.benefits.groups.' ~ group.key)|trans }}</span>
                         <span class="membership-group-count">{{ 'membership.benefits.count'|trans({'%count%': items|length}) }}</span>

@@ -15,7 +15,7 @@
             <div class="card card-body shadow-sm mb-3">
                 <p class="mb-2">
                     {{ ('partner_finder.notification.text_' ~ partner_request.kind.value)|trans({
-                        '%player%': '<strong>' ~ (sender.isPrivate ? sender_name|e : '<a class="text-decoration-underline" href="' ~ path('player_profile', {playerId: sender.id.toString}) ~ '">' ~ sender_name|e ~ '</a>') ~ '</strong>',
+                        '%player%': '<strong>' ~ (sender.isPrivate ? sender_name|e : '<a class="text-decoration-underline" href="' ~ path('player_profile', {playerId: sender.id.toString}) ~ '"' ~ player_card(sender.id.toString, hidden: sender.isPrivate) ~ '>' ~ sender_name|e ~ '</a>') ~ '</strong>',
                         '%event%': event_name|e,
                     })|raw }}
                 </p>
@@ -32,7 +32,7 @@
             <form method="post" action="{{ path('partner_request_reply', {requestId: partner_request.id.toString}) }}" class="d-inline-block me-2 mb-2" data-testid="partner-request-reply-form">
                 <input type="hidden" name="_token" value="{{ csrf_token('partner_request') }}">
                 <button type="submit" class="btn btn-primary">
-                    <i class="bi bi-chat-dots me-1"></i>{{ 'partner_finder.request.reply_page.button'|trans({'%name%': sender_name}) }}
+                    {{ own_icon('chat', 'line', 'bi me-1') }}{{ 'partner_finder.request.reply_page.button'|trans({'%name%': sender_name}) }}
                 </button>
             </form>
 

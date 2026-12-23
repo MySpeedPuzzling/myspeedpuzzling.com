@@ -22,11 +22,11 @@
 <div class="my-data" data-testid="my-data" data-tab="{{ tab }}"
     {%- if selectable %} data-controller="result-selection" data-result-selection-count-text-value="{{ browser_translation('collection_selection.selected_count')|json_encode }}" data-action="click->result-selection#rowClick keydown.esc@window->result-selection#escape:capture turbo:submit-end@window->result-selection#submitted"{% endif %}>
     <div class="d-flex flex-wrap align-items-baseline justify-content-between gap-2 mb-2">
-        <h1 class="h3 mb-0"><i class="bi bi-table me-2" aria-hidden="true"></i>{{ 'my_data.title'|trans }}</h1>
-        <a class="fs-sm" href="{{ path('export_puzzler_data', {playerId: player.playerId}) }}"><i class="bi bi-download me-1" aria-hidden="true"></i>{{ 'my_data.to_export'|trans }}</a>
+        <h1 class="h3 mb-0">{{ own_icon('data', 'line', 'bi me-2') }}{{ 'my_data.title'|trans }}</h1>
+        <a class="fs-sm" href="{{ path('export_puzzler_data', {playerId: player.playerId}) }}">{{ own_icon('export', 'line', 'bi me-1') }}{{ 'my_data.to_export'|trans }}</a>
     </div>
     {# Unlisted puzzles have their own page (docs/features/data-import/unlisted-puzzles.md) - a link, shown to everybody: nothing is read for it #}
-    <p class="fs-sm mb-2"><a href="{{ path('unlisted_puzzles') }}" data-testid="my-data-unlisted"><i class="bi bi-bookmark me-1" aria-hidden="true"></i>{{ 'unlisted_puzzles.title'|trans }}</a> · <a href="{{ path('data_imports') }}" data-testid="my-data-import"><i class="bi bi-file-earmark-spreadsheet me-1" aria-hidden="true"></i>{{ 'data_import.home.import_button'|trans }}</a></p>
+    <p class="fs-sm mb-2"><a href="{{ path('unlisted_puzzles') }}" data-testid="my-data-unlisted"><i class="bi bi-bookmark me-1" aria-hidden="true"></i>{{ 'unlisted_puzzles.title'|trans }}</a> · <a href="{{ path('data_imports') }}" data-testid="my-data-import">{{ own_icon('import', 'line', 'bi me-1') }}{{ 'data_import.home.import_button'|trans }}</a></p>
     {{ include('data_import/_explain.html.twig', {text: 'data_import.explain.unlisted'|trans, more: 'data_import.explain.unlisted_more'|trans, fold: true, testid: 'my-data-explain-unlisted'}, with_context = false) }}
     <p class="text-muted fs-sm mb-3">{{ 'my_data.intro'|trans }}</p>
 

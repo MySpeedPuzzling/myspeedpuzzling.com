@@ -12,9 +12,9 @@ The page is wrapped in `<div class="mng" data-controller="organizer-confirm orga
 
 1. **Read first, edit on demand.** A row says what is set; its fields stand behind "Edit". Never a row of open selects.
 2. **One solid coral button on the page as it opens** - the next thing to do (leagues: today's night, else the oldest that
-   waits for times or for publishing, `LeagueNightsNow::$main`). Others that wait: the coral outline
-   (`btn-outline-primary`). Nothing to do there now: quiet text (`mng-quiet`). Everything else is `btn-outline-secondary`,
-   quiet or in the ⋯ menu. (The Save of an opened panel is solid too.)
+   waits for times or for publishing, `LeagueNightsNow::$main`). Others that wait: `btn-outline-primary`, white with a coral
+   icon - without an icon it looks like `btn-outline-secondary` until the mouse is on it. Nothing to do there now: quiet text (`mng-quiet`). Everything else is
+   `btn-outline-secondary`, quiet or in the ⋯ menu. (The Save of an opened panel is solid too.)
 3. **White cards whose edge is seen at arm's length**: a `$gray-400` border, the shadow below, 1.5 rem apart, the head on
    `$gray-100`. Title and one line of help stand above the card.
 4. **Say a thing once.** A problem of ten rows is one notice with a count and one button; a row gets a small pill at most.

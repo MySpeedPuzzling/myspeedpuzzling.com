@@ -829,7 +829,7 @@ a.lb-event-link:focus-visible {
     line-height: 1.3;
     color: $lb-secondary;
 
-    // ① as on the rows' gap to the fastest time, the median/average icons of the stats, ★ for one's best
+    // The cup as on the rows' gap to the fastest time, the median/average icons of the stats, the lightning for one's best
     .bi {
         font-size: .6875rem;
     }
@@ -1208,57 +1208,6 @@ $lb-relax-ink: #7a5a2e;
 
 .lb-board-favorites {
     min-height: 40px;
-}
-
-// A segmented switch (templates/leaderboards/_segmented.html.twig): iOS segmented control / Material segmented buttons
-.lb-seg {
-    position: relative; // the hidden radios stay inside it (they are position: absolute)
-    display: inline-flex;
-    flex: none;
-    padding: 2px;
-    border-radius: 10px;
-    background: #f0f2f5;
-}
-
-.lb-seg-input {
-    position: absolute;
-    opacity: 0;
-    pointer-events: none;
-}
-
-.lb-seg-option {
-    display: inline-flex;
-    align-items: center;
-    min-height: 36px;
-    padding: 0 .875rem;
-    border-radius: 8px;
-    color: #4b566b;
-    font-size: .875rem;
-    font-weight: 500;
-    white-space: nowrap;
-    cursor: pointer;
-    transition: background-color .15s ease, color .15s ease, box-shadow .15s ease;
-
-    &:hover {
-        color: #222;
-    }
-}
-
-.lb-seg-input:checked + .lb-seg-option {
-    background: #fff;
-    color: #222;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, .12);
-}
-
-.lb-seg-input:focus-visible + .lb-seg-option {
-    outline: 2px solid $primary;
-    outline-offset: 1px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .lb-seg-option {
-        transition: none;
-    }
 }
 
 .lb-solver-marked {

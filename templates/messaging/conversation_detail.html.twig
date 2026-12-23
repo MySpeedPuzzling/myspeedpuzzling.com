@@ -32,7 +32,7 @@
         </a>
 
         <div class="dropdown flex-shrink-0">
-            <button class="btn btn-sm btn-outline-secondary conversation-menu" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="{{ 'messaging.more_actions'|trans }}">
+            <button class="btn btn-sm btn-icon btn-outline-secondary conversation-menu" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="{{ 'messaging.more_actions'|trans }}">
                 <i class="bi bi-three-dots" aria-hidden="true"></i>
             </button>
             <ul class="dropdown-menu dropdown-menu-end">
@@ -128,7 +128,7 @@
                         data-url="{{ path('conversation_older_messages', {conversationId: conversation.id}) }}"
                         data-oldest-id="{{ oldest_message_id }}">
                     <span class="spinner-border spinner-border-sm me-1 d-none" data-messaging-target="loadOlderSpinner" aria-hidden="true"></span>
-                    <i class="bi bi-clock-history me-1"></i>{{ 'messaging.load_older_messages'|trans }}
+                    {{ own_icon('period', 'line', 'bi me-1') }}{{ 'messaging.load_older_messages'|trans }}
                 </button>
             </div>
         {% endif %}
@@ -149,7 +149,7 @@
                     {% if conversation.status.value == 'pending' %}
                         <form action="{{ path('ignore_conversation', {conversationId: conversation.id}) }}" method="post">
                             <button type="submit" class="btn btn-outline-secondary">
-                                <i class="bi bi-eye-slash me-1"></i> {{ 'messaging.ignore'|trans }}
+                                {{ own_icon('hidden', 'line', 'bi me-1') }} {{ 'messaging.ignore'|trans }}
                             </button>
                         </form>
                     {% endif %}
@@ -192,7 +192,7 @@
             </div>
             <form action="{{ path('send_message', {conversationId: conversation.id}) }}" method="post" class="d-flex align-items-end gap-2" data-turbo="true" data-action="turbo:submit-end->messaging#onSubmitEnd"{% if is_native_app() and native_bridge_component('push') %} data-push-ask-after-submit{% endif %}>
                 <textarea name="message" class="form-control conversation-input" rows="1" aria-label="{{ 'messaging.type_message'|trans }}" placeholder="{{ 'messaging.type_message'|trans }}" maxlength="2000" required data-action="keydown->messaging#submitOnEnter input->messaging#autoGrow input->conversation-realtime#handleInput" data-messaging-target="textarea"></textarea>
-                <button type="submit" class="btn btn-primary conversation-send flex-shrink-0" aria-label="{{ 'messaging.send'|trans }}">
+                <button type="submit" class="btn btn-icon btn-primary conversation-send flex-shrink-0" aria-label="{{ 'messaging.send'|trans }}">
                     <i class="bi bi-send" aria-hidden="true"></i>
                 </button>
             </form>

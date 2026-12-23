@@ -38,9 +38,9 @@
         <span class="comparison-launcher-faces" aria-hidden="true">
             {%- for subject in line_up.recent() -%}
                 {%- if subject.isTeam() -%}
-                    <span class="comparison-launcher-face comparison-launcher-face-icon"><i class="bi bi-people-fill"></i></span>
+                    <span class="comparison-launcher-face comparison-launcher-face-icon">{{ own_icon(subject.kind.value == 'pairs' ? 'pair' : 'team', 'line', 'bi') }}</span>
                 {%- elseif subject.isMasked -%}
-                    <span class="comparison-launcher-face comparison-launcher-face-icon"><i class="bi bi-person-fill"></i></span>
+                    <span class="comparison-launcher-face comparison-launcher-face-icon">{{ own_icon('one', 'line', 'bi') }}</span>
                 {%- else -%}
                     {# Too small for the flag on a photo's corner: the photo, else the round flag, else the initial #}
                     <span class="comparison-launcher-face">

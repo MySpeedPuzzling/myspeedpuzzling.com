@@ -106,7 +106,7 @@
                     <div class="card shadow-sm flex-grow-1">
                         <div class="card-body py-2 px-3 d-flex flex-column">
                             <div class="d-flex align-items-center gap-2 mb-1">
-                                <i class="bi bi-eye-slash text-muted" style="font-size: 1.2rem;"></i>
+                                <span class="text-muted" style="font-size: 1.2rem;">{{ own_icon('hidden', 'line', 'bi') }}</span>
                                 <small class="fw-medium">{{ 'puzzle_intelligence.skill.title'|trans }}</small>
                             </div>
                             <small class="text-muted">
@@ -118,7 +118,7 @@
                     <div class="card shadow-sm flex-shrink-0 flex-grow-0">
                         <div class="card-body py-2 px-3 d-flex flex-column">
                             <div class="d-flex align-items-center gap-2 mb-1">
-                                <i class="bi bi-eye-slash text-muted" style="font-size: 1.2rem;"></i>
+                                <span class="text-muted" style="font-size: 1.2rem;">{{ own_icon('hidden', 'line', 'bi') }}</span>
                                 <small class="fw-medium">{{ 'puzzle_intelligence.elo.qualification_title'|trans }}</small>
                             </div>
                             <small class="text-muted">
@@ -220,7 +220,7 @@
             </div>
 
             <div class="tab-pane fade" id="info" role="tabpanel">
-                <div class="shadow-lg p-3 mt-3">
+                <div class="card border-0 p-3 mt-3">
                     <div class="row">
                         <div class="col-sm">
                             <p>
@@ -296,7 +296,7 @@
         {% if affiliate_supporters is not null and shows_referral_program() %}
             <div class="mt-4">
                 <h3>
-                    <i class="ci-heart me-1"></i>
+                    {{ own_icon('gift', 'line', 'bi me-1') }}
                     {{ 'referral.supporters.title'|trans }}
                     {% if affiliate_supporters.total_count > 0 %}
                         <span class="badge bg-primary ms-1 align-middle fs-sm">{{ affiliate_supporters.total_count }}</span>
@@ -336,7 +336,7 @@
 
                     <div class="d-flex flex-wrap gap-2">
                         {% for supporter in affiliate_supporters.public_supporters %}
-                            <a href="{{ path('player_profile', {playerId: supporter.player_id}) }}"
+                            <a href="{{ path('player_profile', {playerId: supporter.player_id}) }}"{{ player_card(supporter.player_id, hidden: false) }}
                                class="d-flex align-items-center gap-2 text-decoration-none bg-light rounded-pill px-3 py-1">
                                 {% if supporter.player_avatar %}
                                     <img src="{{ supporter.player_avatar|thumbnail('avatar') }}"

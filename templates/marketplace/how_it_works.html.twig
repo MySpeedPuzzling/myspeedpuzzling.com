@@ -7,7 +7,7 @@
     {% include '_return_back_button.html.twig' with {fallbackUrl: path('marketplace'), fallbackTitle: 'marketplace.how_it_works.back_to_marketplace'|trans} %}
 
     <h1 class="h3 mb-4">
-        <i class="bi bi-lightbulb me-2"></i>{{ 'marketplace.how_it_works.title'|trans }}
+        {{ own_icon('help', 'line', 'bi me-2') }}{{ 'marketplace.how_it_works.title'|trans }}
     </h1>
 
     <p class="lead text-muted mb-4">{{ 'marketplace.how_it_works.intro'|trans }}</p>
@@ -88,7 +88,7 @@
 
     <div class="card border-0 shadow-sm mb-4">
         <div class="card-body">
-            <h5 class="mb-3"><i class="bi bi-heart me-2"></i>{{ 'marketplace.how_it_works.community.title'|trans }}</h5>
+            <h5 class="mb-3">{{ own_icon('team', 'line', 'bi me-2') }}{{ 'marketplace.how_it_works.community.title'|trans }}</h5>
             <p class="text-muted mb-0">{{ 'marketplace.how_it_works.community.description'|trans }}</p>
         </div>
     </div>
@@ -103,7 +103,7 @@
 
     <div class="text-center">
         <a href="{{ path('marketplace') }}" class="btn btn-primary">
-            <i class="bi bi-shop me-1"></i> {{ 'marketplace.how_it_works.browse_marketplace'|trans }}
+            {{ own_icon('offer', 'line', 'bi me-1') }} {{ 'marketplace.how_it_works.browse_marketplace'|trans }}
         </a>
     </div>
 {% endblock %}

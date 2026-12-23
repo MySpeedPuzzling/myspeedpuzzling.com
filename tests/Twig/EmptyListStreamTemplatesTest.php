@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Twig;
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use SpeedPuzzling\Web\Tests\OwnIconFinder;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 use Twig\Environment;
 
 /**
@@ -63,7 +65,7 @@ final class EmptyListStreamTemplatesTest extends KernelTestCase
         $sellSwap = $this->twig->render('sell-swap/_empty_state.html.twig');
         $wishList = $this->twig->render('wishlist/_empty_state.html.twig');
 
-        self::assertStringContainsString('bi-shop', $sellSwap);
-        self::assertStringContainsString('bi-heart', $wishList);
+        self::assertCount(1, OwnIconFinder::find(new Crawler($sellSwap), 'offer'));
+        self::assertCount(1, OwnIconFinder::find(new Crawler($wishList), 'wish'));
     }
 }

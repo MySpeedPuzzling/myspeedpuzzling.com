@@ -52,7 +52,7 @@
 
         {% if signed_in and box.count > 1 %}
             <a href="{{ path('collection_add', {puzzleId: box.puzzles[0].puzzleId, box: box.boxId, context: 'box'}) }}" class="btn btn-primary mt-3" rel="nofollow" data-turbo="true" data-turbo-frame="modal-frame" data-testid="add-box">
-                <i class="bi bi-bookmark-plus me-1" aria-hidden="true"></i>{{ 'puzzle_box.page.add'|trans }}
+                {{ own_icon('list', 'line', 'bi me-1') }}{{ 'puzzle_box.page.add'|trans }}
             </a>
         {% endif %}
 

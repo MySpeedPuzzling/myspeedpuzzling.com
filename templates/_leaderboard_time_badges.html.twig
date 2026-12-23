@@ -7,6 +7,7 @@
         PuzzleResultAttempt); `suspicious` is carried only by the rows of somebody's own results - nowhere else shows one
       - attempts (int, optional): how many times the player/pair/team solved the puzzle - a pill from 2 on
       - team_page_label (string, optional): links a pair/team time to its team page - the team's name when it has one
+      - is_pair (bool, optional): the link leads to a pair, not to a team
       - photos (int, optional): the camera of a puzzle page leaderboard row - how many photos of the result the viewer
         would see on its result detail (docs/features/result-photos.md "As built: phase 3"); a plain pill, the row
         itself opens the result detail
@@ -31,7 +32,7 @@
             {{ include('_result_pill.html.twig', {kind: 'attempts', count: attempts}) }}
         {%- endif -%}
         {%- if team_link -%}
-            {{ include('_result_pill.html.twig', {kind: 'team', label: time.teamName ?? team_page_label, href: path('puzzling_team_detail', {teamId: time.teamId}), testid: 'team-link'}) }}
+            {{ include('_result_pill.html.twig', {kind: 'team', label: time.teamName ?? team_page_label, pair: is_pair|default(false), href: path('puzzling_team_detail', {teamId: time.teamId}), testid: 'team-link'}) }}
         {%- endif -%}
         {%- if photos > 0 -%}
             {{ include('_result_pill.html.twig', {kind: 'photos', count: photos, testid: 'result-photos-count'}) }}

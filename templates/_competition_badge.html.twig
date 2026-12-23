@@ -40,7 +40,7 @@
         {%- else -%}
             <span class="lb-event-link" title="{{ label }}">
         {%- endif -%}
-        <i class="bi bi-trophy-fill" aria-hidden="true"></i><span class="lb-event-name">{{ label }}</span>
+        {{ own_icon('event', 'line', 'bi') }}<span class="lb-event-name">{{ label }}</span>
         {%- if href -%}
             </a>
         {%- else -%}

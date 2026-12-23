@@ -39,8 +39,8 @@ Derived from the time, never from the URL:
   same `puzzling_type` (see [pairs-and-teams](pairs-and-teams/README.md) - a team is the exact set of people).
 
 Attempts are newest first (`COALESCE(finished_at, tracked_at) DESC, tracked_at DESC`), relax solves included (relax
-badge, no comparisons). Each timed attempt shows: date, time (★ + bold for the best), ↩ change against the
-chronologically previous timed attempt (green faster / red slower), ★ gap to the own best, PPM (pairs/teams also
+badge, no comparisons). Each timed attempt shows: date, time (the lightning + bold for the best), ↩ change against the
+chronologically previous timed attempt (green faster / red slower), the lightning + gap to the own best, PPM (pairs/teams also
 per person, `ppm(time, pieces, members)`), badges (first try, unboxed, event, suspicious), comment, and for whoever
 may edit it (`PuzzleResultAttempt::isEditableBy()` - the tracker or any registered member) the finished-puzzle photo
 and the edit button.
@@ -64,7 +64,7 @@ too. They are never the best attempt and never part of the standing. Guards: `Bl
 
 ## Standing
 
-Free for everyone: "Rank N of M", ① gap to the fastest (`bi-1-circle` - not a trophy, that one means events), ↑ gap to the next faster time (only when that one is not
+Free for everyone: "Rank N of M", the cup + gap to the fastest (`own_icon('place')`), ↑ gap to the next faster time (only when that one is not
 the leader's). It must equal what the puzzle leaderboard (`PuzzleTimes` + `PuzzlesSorter`, unfiltered) shows for the
 subject's row - `GetPuzzleResultDetailTest::testStandingEqualsTheLeaderboard` compares every row of the fixture boards.
 
@@ -128,7 +128,7 @@ which would stack a second Bootstrap modal on top of this one.
 ## Layout (2026-10-01, Jan's review)
 
 - **Pinned header** (`data-modal-scrollable`): the puzzle (`_puzzle.html.twig`: image, name = the modal title,
-  brand · pieces, ✕) and under it whose results with "Rank N of M" (left) and the best time with its ①/↑ gap chips
+  brand · pieces, ✕) and under it whose results with "Rank N of M" (left) and the best time with its cup/↑ gap chips
   (right) (`_head.html.twig`) never scroll away - only the chart and the attempts scroll. So no extra close button at
   the bottom is needed. The full page shows the same blocks under its h1.
 - **Phones: a sheet** (`data-modal-sheet`) - full width, near full height, a strip of the dimmed page above it keeps it
@@ -143,7 +143,7 @@ which would stack a second Bootstrap modal on top of this one.
   (above it, below when there is no room; no backing, the line's colour) - no legend under the chart; the tooltip ignores the reference lines.
   Non-members get a placeholder of the same height linking to the membership page.
 - Attempts: no heading; each line = date (dark, monospace) + `#N` (order solved, #1 = first, small grey) …… time
-  (dark, ★ for the best), then PPM …… ↩ change vs the previous attempt, ★ gap to the best. Compact spacing on phones.
+  (dark, the lightning for the best), then PPM …… ↩ change vs the previous attempt, the lightning + gap to the best. Compact spacing on phones.
 
 ## Why it replaced PR #92
 

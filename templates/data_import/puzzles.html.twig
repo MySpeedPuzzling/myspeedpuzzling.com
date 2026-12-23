@@ -11,7 +11,7 @@
 
 {% set hide_comparison_launcher = true %}
 {% set import_name = import.fileName != '' ? import.fileName : 'data_import.google.unnamed'|trans %}
-{% set icons = {found: 'bi-check-circle', probably: 'bi-question-circle', choose: 'bi-hand-index-thumb', 'not-found': 'bi-search', remembered: 'bi-clock-history'} %}
+{% set icons = {found: 'bi-check-circle', probably: 'bi-question-circle', choose: 'bi-hand-index-thumb', 'not-found': 'bi-search', remembered: 'period'} %}
 
 {% block title %}{{ 'data_import.puzzles.title'|trans }} - {{ import_name }}{% endblock %}
 {% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
@@ -68,7 +68,7 @@
                 {% if counts.open > 0 %}
                     <div class="card shadow-sm mb-2" data-testid="import-puzzle-group" data-group="{{ group }}" data-total="{{ counts.total }}" data-open="{{ counts.open }}">
                         <a href="{{ path('data_import_puzzle_group', {importId: import.importId, group: group}) }}" class="d-flex align-items-center gap-3 px-3 pt-3 pb-1 text-decoration-none text-body" style="min-height: 56px;">
-                            <i class="bi {{ icons[group] }} fs-4 text-warning flex-shrink-0" aria-hidden="true"></i>
+                            {{ include('_icon_named.html.twig', {name: icons[group], class: 'fs-4 text-warning flex-shrink-0'}, with_context = false) }}
                             <span class="flex-grow-1" style="min-width: 0;">
                                 <span class="d-flex justify-content-between align-items-baseline gap-2">
                                     <span class="fw-semibold">{{ (group == 'found' ? 'data_import.puzzles.bulk.pile.found.title' : 'data_import.puzzles.group.' ~ group|replace({'-': '_'}) ~ '.title')|trans }}</span>

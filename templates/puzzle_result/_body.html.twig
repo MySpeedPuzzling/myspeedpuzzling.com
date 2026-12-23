@@ -80,7 +80,7 @@
                             </span>
                             <span class="pr-delta"{% if attempt.gapToBest is not null %} title="{{ 'puzzle_result.gap_to_best'|trans }}"{% endif %}>
                                 {%- if attempt.gapToBest is not null -%}
-                                    <i class="bi bi-star"></i><span class="text-danger tabular-nums">{{ attempt.gapToBest|gapTime }}</span>
+                                    {{ own_icon('best', 'line', 'bi') }}<span class="text-danger tabular-nums">{{ attempt.gapToBest|gapTime }}</span>
                                 {%- endif -%}
                             </span>
                     </div>
@@ -101,14 +101,14 @@
                     <span class="text-nowrap">
                         {% if attempt.time is not null %}
                             {% if attempt.isBest %}
-                                <i class="bi bi-star-fill text-warning me-1" title="{{ 'puzzle_result.personal_best'|trans }}"></i>
+                                <span class="me-1" role="img" title="{{ 'puzzle_result.personal_best'|trans }}" aria-label="{{ 'puzzle_result.personal_best'|trans }}">{{ own_icon('best', 'line', 'bi text-primary') }}</span>
                             {% endif %}
                             <span class="pr-attempt-time">{{ attempt.time|puzzlingTime }}</span>
                         {% elseif attempt.isUnfinished %}
                             {{ include('_unfinished_result_badge.html.twig', {placed: attempt.piecesPlaced, total: result.piecesCount, finished_later: attempt.finishedLaterSeconds}) }}
                         {% else %}
                             <span class="badge rounded-pill bg-secondary text-dark">
-                                <i class="bi bi-cup-hot"></i> {{ 'badge.relax'|trans }}
+                                {{ own_icon('relax', 'line', 'bi') }} {{ 'badge.relax'|trans }}
                             </span>
                         {% endif %}
 
@@ -237,7 +237,7 @@
     {% if not result.isGroup and viewer_id is not null and result.player.playerId == viewer_id %}
         <p class="pr-see-why mb-0 mt-2">
             <a href="{{ insights_see_why_url() }}" data-turbo-frame="_top" data-testid="result-see-why">
-                <i class="bi bi-lightbulb me-1" aria-hidden="true"></i>{{ 'insights.see_why'|trans }}
+                {{ own_icon('insights', 'line', 'bi me-1') }}{{ 'insights.see_why'|trans }}
             </a>
         </p>
     {% endif %}

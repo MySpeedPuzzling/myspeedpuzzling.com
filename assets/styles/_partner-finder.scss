@@ -143,14 +143,12 @@ $pf-goal-ink: #8a5a00;
     line-height: 1;
     cursor: pointer;
 
-    &[aria-pressed="true"],
-    &:has(input:checked) {
+    &[aria-pressed="true"] {
         background: $primary;
         color: $white;
     }
 
-    &:focus-visible,
-    &:has(input:focus-visible) {
+    &:focus-visible {
         outline: 2px solid $primary;
         outline-offset: 2px;
     }
@@ -291,11 +289,9 @@ button.pf-chip {
     grid-template-columns: 40px minmax(0, 1fr);
     gap: .25rem .75rem;
     padding: .75rem;
-    border: 1px solid $pf-border;
-    border-radius: .75rem;
-    background: $white;
     // A slight lift (Jan, 2026-10-22): a long list reads as separate cards
-    box-shadow: 0 1px 2px rgba($gray-900, .04), 0 4px 12px -4px rgba($gray-900, .08);
+    @include white-card;
+    border: 1px solid transparent; // the line of the own listing
 
     &[hidden] {
         display: none;
@@ -787,10 +783,6 @@ a.pf-listing-name {
     width: 1px;
     height: 1px;
     opacity: 0;
-}
-
-.pf-seg-form .pf-seg-option {
-    position: relative;
 }
 
 .pf-form-group-fields {

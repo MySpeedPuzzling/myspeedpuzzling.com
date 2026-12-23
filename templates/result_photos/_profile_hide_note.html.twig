@@ -12,7 +12,7 @@
     {%- if partners is not empty -%}
         {%- set all_off = not logged_user.profile.showPartnersPhotosOnProfile -%}
         <p class="rp-hide-note" data-testid="result-photos-hide-note">
-            <i class="bi bi-eye-slash me-1" aria-hidden="true"></i>
+            {{ own_icon('hidden', 'line', 'bi me-1') }}
             {%- if all_off -%}
                 {{ 'result_photos.profile_hide.note_all_off'|trans }}
             {%- elseif partners|filter(photo => photo.hiddenFromProfile) is not empty -%}

@@ -8,7 +8,9 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\CompetitionTeam;
 use SpeedPuzzling\Web\Results\ParticipantImportRemovals;
 use SpeedPuzzling\Web\Results\ParticipantImportRow;
+use SpeedPuzzling\Web\Results\ParticipantImportRoundSummary;
 use SpeedPuzzling\Web\Results\ParticipantImportRowProfile;
+use SpeedPuzzling\Web\Results\ParticipantImportUnknownRound;
 use SpeedPuzzling\Web\Results\RoundDivision;
 use SpeedPuzzling\Web\Value\ColumnMapping;
 use SpeedPuzzling\Web\Value\CountryCode;
@@ -22,6 +24,7 @@ use SpeedPuzzling\Web\Value\ParticipantImportRows;
 use SpeedPuzzling\Web\Value\ParticipantLinkMethod;
 use SpeedPuzzling\Web\Value\PlayerReference;
 use SpeedPuzzling\Web\Value\RoundCategory;
+use SpeedPuzzling\Web\Value\RoundNameChoices;
 use Symfony\Component\Translation\TranslatableMessage;
 
 /**
@@ -49,6 +52,9 @@ use Symfony\Component\Translation\TranslatableMessage;
  *   "Team of <first member>" - and rounds (the round columns, the ticket type's round); more members than the round's
  *   team size, or a person in two team rows of one round, keeps the whole row out (and full sync off), fewer is a
  *   warning; a ticket type without a round is an error of the plan
+ * - a round name the event has no round of stands for the round the organiser chose for it (or "nobody"), else for the
+ *   round guessed beyond doubt (RoundNameChoices::guess()); none of them = an error of the plan, never a person
+ *   silently imported without the round (participant-import-preview.md "As built: round names the event does not have")
  *
  * The rules the participants sheet follows too - one linked player per active participant, the usual team size, the
  * results guard - live in ParticipantRules and SiteSnapshot, so a file and the sheet never disagree.
@@ -105,8 +111,24 @@ final class PlanBuilder
     /** @var array<string, true> rounds with their own team column - teams are synced there (D14) */
     private array $ownTeamColumnRounds = [];
 
-    /** @var array<string, list<int>> round name as written => row numbers */
+    /**
+     * The row's team cells (ParticipantImportRowData::$teamsByRound keys: a round id, or RoundNameChoices::keyOf() of a
+     * round name the event has no round of) => the round they are the team of; null = of no usable round
+     *
+     * @var array<string, null|string>
+     */
+    private array $teamColumnRounds = [];
+
+    /**
+     * Round names of the file the event has no round of, and the round each stands for - the organiser's choice, else
+     * the guess (RoundNameChoices), null = none yet: nothing can be imported then
+     *
+     * @var array<string, array{name: string, rows: list<int>, choice: null|string, guessed: bool}> RoundNameChoices::keyOf() => name
+     */
     private array $unknownRounds = [];
+
+    /** @var array<string, string> RoundNameChoices::keyOf() => the round guessed for it beyond doubt (guessUnknownRoundNames()) */
+    private array $guessedRounds = [];
 
     /**
      * Removed self-joined participants - the player's own "I left" record: never matched, never a second record
@@ -222,6 +244,7 @@ final class PlanBuilder
             $namesByKey[$key][] = $round->name;
         }
         $this->roundCollisions = array_values(array_filter($namesByKey, static fn (array $names): bool => count($names) > 1));
+        $this->guessedRounds = $this->guessUnknownRoundNames($file);
 
         $this->teams = $site->teams;
         foreach ($site->teams as $team) {
@@ -276,9 +299,40 @@ final class PlanBuilder
             foreach (array_keys($row->teamsByRound) as $roundId) {
                 if (isset($this->roundsById[$roundId]) && $this->roundsById[$roundId]->hasTeams()) {
                     $this->ownTeamColumnRounds[$roundId] = true;
+                    $this->teamColumnRounds[$roundId] = $roundId;
                 }
             }
         }
+
+        // "Team: Pairs 1": the team column of the round chosen (or guessed) for that name - a round's own column wins
+        foreach ($file->rows as $row) {
+            foreach (array_keys($row->teamsByRound) as $key) {
+                if (!RoundNameChoices::isKey($key) || array_key_exists($key, $this->teamColumnRounds)) {
+                    continue;
+                }
+
+                $roundId = $this->chosenRoundOfKey($key) ?? $this->guessedRounds[$key] ?? null;
+                $usable = $roundId !== null && $this->roundsById[$roundId]->hasTeams() && !isset($this->ownTeamColumnRounds[$roundId]);
+                $this->teamColumnRounds[$key] = $usable ? $roundId : null;
+            }
+        }
+
+        foreach ($this->teamColumnRounds as $roundId) {
+            if ($roundId !== null) {
+                $this->ownTeamColumnRounds[$roundId] = true;
+            }
+        }
+    }
+
+    /**
+     * The round the organiser chose for a round name of the file (RoundNameChoices::keyOf()) - a round of this event
+     * only; null for none, "nobody" or anything else.
+     */
+    private function chosenRoundOfKey(string $key): null|string
+    {
+        $chosen = $this->file->roundChoices[$key] ?? null;
+
+        return $chosen !== null && isset($this->roundsById[$chosen]) ? $chosen : null;
     }
 
     public function build(): BuiltPlan
@@ -554,8 +608,10 @@ final class PlanBuilder
 
         /** @var array<string, null|string> $rowTeams round id => the row's own team cell of that round */
         $rowTeams = [];
-        foreach ($data->teamsByRound as $roundId => $cell) {
-            if (isset($this->ownTeamColumnRounds[$roundId])) {
+        foreach ($data->teamsByRound as $column => $cell) {
+            $roundId = $this->teamColumnRounds[$column] ?? null;
+
+            if ($roundId !== null) {
                 $rowTeams[$roundId] = $this->cleanTeamName($cell, $row);
             }
         }
@@ -571,11 +627,9 @@ final class PlanBuilder
         /** @var array<string, ParticipantImportRound> $rowRounds */
         $rowRounds = [];
         foreach ($requestedRoundNames as $requestedRoundName) {
-            $round = $this->roundsByKey[self::roundKey($requestedRoundName)] ?? null;
+            $round = $this->roundOfName($requestedRoundName, $rowNum);
 
             if ($round === null) {
-                $this->unknownRounds[$requestedRoundName][] = $rowNum;
-
                 continue;
             }
 
@@ -784,7 +838,7 @@ final class PlanBuilder
 
         $rounds = [];
         foreach ($names as $name) {
-            $round = $this->roundsByKey[self::roundKey($name)] ?? null;
+            $round = $this->roundOfName($name, $data->rowNumber);
 
             if ($round !== null) {
                 $rounds[$round->id] = $round;
@@ -798,6 +852,149 @@ final class PlanBuilder
         }
 
         return $rounds;
+    }
+
+    /**
+     * The round a round name of the file stands for: the event's round of that name; for a name the event has no
+     * round of, the round the organiser chose for it (a round of this event only - anything else is no choice), else
+     * the guess (RoundNameChoices::guess()). Null = no round: "nobody into a round for it", or not chosen yet (an
+     * error of the plan, see unknownRoundErrors()). Remembers the unknown name and the row naming it.
+     */
+    private function roundOfName(string $name, int $rowNumber): null|ParticipantImportRound
+    {
+        $round = $this->roundsByKey[self::roundKey($name)] ?? null;
+
+        if ($round !== null) {
+            return $round;
+        }
+
+        $key = RoundNameChoices::keyOf($name);
+
+        if (!isset($this->unknownRounds[$key])) {
+            $chosen = ($this->file->roundChoices[$key] ?? null) === RoundNameChoices::NONE ? RoundNameChoices::NONE : $this->chosenRoundOfKey($key);
+
+            $guess = $chosen === null ? ($this->guessedRounds[$key] ?? null) : null;
+            $this->unknownRounds[$key] = ['name' => $name, 'rows' => [], 'choice' => $chosen ?? $guess, 'guessed' => $chosen === null && $guess !== null];
+        }
+
+        if (!in_array($rowNumber, $this->unknownRounds[$key]['rows'], true)) {
+            $this->unknownRounds[$key]['rows'][] = $rowNumber;
+        }
+
+        $choice = $this->unknownRounds[$key]['choice'];
+
+        return $choice !== null && $choice !== RoundNameChoices::NONE ? $this->roundsById[$choice] : null;
+    }
+
+    /**
+     * The round each round name of the file the event has no round of means beyond doubt - read over the whole file
+     * first, so a round the file also names exactly is never guessed for another name, and a round two names would
+     * both be guessed into is guessed for neither (the organiser chooses).
+     *
+     * @return array<string, string> RoundNameChoices::keyOf() => round id
+     */
+    private function guessUnknownRoundNames(ParticipantImportRows $file): array
+    {
+        $named = [];
+        $unknown = [];
+
+        foreach ($file->rows as $row) {
+            $names = $row->roundNames !== null ? $this->splitRoundNames($row->roundNames) : [];
+            if ($row->roundName !== null && $row->roundName !== '') {
+                $names[] = $row->roundName;
+            }
+
+            foreach ($names as $name) {
+                $round = $this->roundsByKey[self::roundKey($name)] ?? null;
+
+                if ($round !== null) {
+                    $named[$round->id] = true;
+                } else {
+                    $unknown[RoundNameChoices::keyOf($name)] ??= $name;
+                }
+            }
+        }
+
+        $guesses = [];
+        foreach ($unknown as $key => $name) {
+            $guess = RoundNameChoices::guess($name, array_values($this->roundsById), array_keys($named));
+
+            if ($guess !== null) {
+                $guesses[$key] = $guess;
+            }
+        }
+
+        $counts = array_count_values($guesses);
+
+        return array_filter($guesses, static fn (string $roundId): bool => $counts[$roundId] === 1);
+    }
+
+    /**
+     * A round name of the file nobody said a round for: nothing is imported until the organiser chooses (a person
+     * imported without the round they signed up for breaks the ready counts, pairs and substitutes of the day).
+     *
+     * @return list<TranslatableMessage>
+     */
+    private function unknownRoundErrors(): array
+    {
+        $errors = [];
+
+        foreach ($this->unknownRounds as $unknown) {
+            if ($unknown['choice'] !== null) {
+                continue;
+            }
+
+            $errors[] = self::message('unknown_round_choose', [
+                '%round%' => $unknown['name'],
+                '%rows%' => $this->listRowNumbers($unknown['rows']),
+                '%count%' => count($this->fileRows($unknown['rows'])),
+                '%rounds%' => $this->roundsById === []
+                    ? self::message('no_rounds_yet')
+                    : self::quotedList(array_map(static fn (ParticipantImportRound $round): string => $round->name, array_values($this->roundsByKey))),
+            ]);
+        }
+
+        return $errors;
+    }
+
+    /**
+     * @return list<ParticipantImportUnknownRound>
+     */
+    private function unknownRoundsOfPlan(): array
+    {
+        $unknown = [];
+
+        foreach ($this->unknownRounds as $key => $name) {
+            $unknown[] = new ParticipantImportUnknownRound($key, $name['name'], $this->fileRows($name['rows']), $name['choice'], $name['guessed']);
+        }
+
+        return $unknown;
+    }
+
+    /**
+     * What the import adds to each round, in the event's order - for the confirm button.
+     *
+     * @param list<array{participantKey: string, roundId: string, team: null|string}> $newEntries
+     * @return list<ParticipantImportRoundSummary>
+     */
+    private function roundSummary(array $newEntries): array
+    {
+        $summary = [];
+
+        foreach ($this->roundsById as $roundId => $round) {
+            $entries = array_values(array_filter($newEntries, static fn (array $entry): bool => $entry['roundId'] === $roundId));
+
+            if ($entries === []) {
+                continue;
+            }
+
+            $teams = array_unique(array_filter(array_column($entries, 'team'), static fn (null|string $team): bool => $team !== null));
+            $withoutTeam = $round->hasTeams() ? count(array_filter($entries, static fn (array $entry): bool => $entry['team'] === null)) : 0;
+
+            $summary[] = new ParticipantImportRoundSummary($roundId, $round->name, $round->category, count($entries), $round->hasTeams() ? count($teams) : 0, $withoutTeam);
+        }
+
+        return $summary;
     }
 
     private static function generatedTeamName(string $firstMember): string
@@ -1701,17 +1898,7 @@ final class PlanBuilder
                 '%used%' => $collision[0],
             ]);
         }
-        foreach ($this->unknownRounds as $unknownRoundName => $rowNumbers) {
-            $warnings[] = self::message('unknown_round', [
-                '%round%' => (string) $unknownRoundName,
-                '%rows%' => $this->listRowNumbers($rowNumbers),
-                '%count%' => count($rowNumbers),
-                '%rounds%' => $this->site->rounds === []
-                    ? self::message('no_rounds_yet')
-                    : self::quotedList(array_map(static fn (ParticipantImportRound $round): string => $round->name, array_values($this->roundsByKey))),
-            ]);
-        }
-
+        // Round names the event has no round of are chosen on the preview ("Rounds in your file"), not warned about
         return new BuiltPlan(
             rows: $rows,
             warnings: $this->relabelAll([...$warnings, ...$this->warnings]),
@@ -1743,7 +1930,9 @@ final class PlanBuilder
             syncBlockers: $this->relabelAll($this->syncBlockers()),
             activeParticipantsBefore: count(array_filter($this->site->participants, static fn (array $participant): bool => $participant['deletedAt'] === null)),
             resultsGuard: $this->resultsGuard(),
-            errors: $this->errors,
+            errors: [...$this->errors, ...$this->unknownRoundErrors()],
+            unknownRounds: $this->unknownRoundsOfPlan(),
+            roundSummary: $this->roundSummary($newEntries),
         );
     }
 
@@ -1786,10 +1975,13 @@ final class PlanBuilder
             ]);
         }
 
-        if ($this->unknownRounds !== []) {
+        // A name that stands for a round of the event is that round; one entering nobody (or not chosen yet) leaves
+        // the file's rounds of those people unknown - full sync would take them out of rounds they are in
+        $notRounds = array_values(array_filter($this->unknownRounds, static fn (array $unknown): bool => $unknown['choice'] === null || $unknown['choice'] === RoundNameChoices::NONE));
+        if ($notRounds !== []) {
             $blockers[] = self::message('plan.blocker.unknown_round', [
-                '%count%' => count($this->unknownRounds),
-                '%rounds%' => self::quotedList(array_map(strval(...), array_keys($this->unknownRounds))),
+                '%count%' => count($notRounds),
+                '%rounds%' => self::quotedList(array_column($notRounds, 'name')),
             ]);
         }
 

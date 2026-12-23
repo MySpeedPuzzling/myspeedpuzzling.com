@@ -131,11 +131,10 @@ $est-mint-text: #116b48;
 // --- Puzzle page card ---------------------------------------------------------------------------------------------------
 
 .est-card {
+    @include white-card;
+
     margin: .625rem 0 .75rem;
     padding: .75rem;
-    border-radius: 14px;
-    background: #fff;
-    box-shadow: $shadow-card;
     color: $est-ink;
 
     // Never colour alone: an estimated or rough time has a dashed outline

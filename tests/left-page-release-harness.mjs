@@ -238,7 +238,8 @@ const scenarios = {
 
     // The toast container on <body>: one listener on the document at a time, and a toast shows once
     async toastListener() {
-        const markup = '<div data-toast-target="container" class="toast-container"></div>';
+        document.elementsFromPoint = () => [];
+        const markup = '<div id="toast-container" data-toast-target="container"></div><template id="floating-message-template"><div class="floating-message" data-kind="done" data-toast-target="message"><p data-floating-message-text></p></div></template>';
         await visit(markup, 'toast');
         await visit(markup, 'toast');
         await visit(markup, 'toast');
@@ -246,7 +247,7 @@ const scenarios = {
         document.dispatchEvent(new CustomEvent('toast:show', { detail: { message: 'Saved' } }));
         await settle();
 
-        return { listeners, shownOnPage: document.querySelectorAll('.toast-container .toast').length };
+        return { listeners, shownOnPage: document.querySelectorAll('#toast-container .floating-message').length };
     },
 
     // The profile's tabs: their hashchange listener on window goes with the page

@@ -164,7 +164,7 @@ final class UnsolvedListTest extends AbstractPantherTestCase
             ->click();
 
         // Wait for toast to appear (indicates success)
-        $client->waitForVisibility('#toast-container .toast');
+        $client->waitForVisibility('#toast-container .floating-message');
 
         // The card should still exist
         self::assertSelectorExists($puzzleCardSelector);

@@ -29,13 +29,13 @@ enum XpLaunchRevealHighlight: string
         return 'xp.reveal.card.highlight.' . $this->value;
     }
 
-    /** Bootstrap icon of the pill */
+    /** The pill's icon, a name of templates/_icon_named.html.twig */
     public function icon(): string
     {
         return match ($this) {
-            self::Thanks => 'bi-heart-fill',
+            self::Thanks => 'thumb',
             self::TopTier => 'bi-trophy-fill',
-            self::Rarest => 'bi-gem',
+            self::Rarest => 'medal',
             self::WithinReach => 'bi-flag-fill',
         };
     }

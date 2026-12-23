@@ -116,7 +116,10 @@ D8).
   a fingerprint (rows + mode + **event state version**, `GetParticipantImportStateVersion`), and
   `ParticipantImportApplier` writes it all in one transaction. Teams are identified by **round + name**, so a file
   cannot address an unnamed team, and two teams with the same name are ambiguous. That is the deepest reason a file is
-  a poor tool for pairs.
+  a poor tool for pairs. A round name of the file the event has no round of ("Solo 1" for "Solo") is no longer dropped
+  with a warning: the preview asks which round it means (preselected only beyond doubt), Add stays disabled until every
+  such name has a round or "nobody", and the button counts per round ("Add 14 · Solo 14 · Pairs 5 pairs") -
+  [participant-import-preview.md](participant-import-preview.md) "As built: round names the event does not have" (2026-12-23).
 - **Self-join** (`JoinCompetitionHandler` / `LeaveCompetitionHandler`): creates or restores a `self_joined`
   participant without rounds, or connects the player to a row from the list and releases their other rows.
   **None of these take a lock.**

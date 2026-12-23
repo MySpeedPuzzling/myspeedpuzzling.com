@@ -271,7 +271,7 @@
 {% block start_buttons %}
     <div class="d-grid d-sm-flex flex-wrap align-items-center gap-2" data-testid="import-guide-start">
         {% if logged_user.profile is not null %}
-            <a class="btn btn-primary text-wrap" href="{{ path('data_imports') }}"><i class="bi bi-upload me-1" aria-hidden="true"></i>{{ 'data_import.home.import_button'|trans }}</a>
+            <a class="btn btn-primary text-wrap" href="{{ path('data_imports') }}">{{ own_icon('import', 'line', 'bi me-1') }}{{ 'data_import.home.import_button'|trans }}</a>
         {% else %}
             <a class="btn btn-primary text-wrap" rel="nofollow" href="{{ path('register', {return: path('data_imports')}) }}">{{ 'import_guide.start_guest'|trans }}</a>
             <a class="btn btn-link text-wrap" rel="nofollow" href="{{ path('login', {return: path('data_imports')}) }}">{{ 'import_guide.sign_in'|trans }}</a>

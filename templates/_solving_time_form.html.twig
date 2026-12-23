@@ -604,7 +604,7 @@
                     {% set competition_filled = solving_time_form.competition.vars.value is not empty %}
                     <div data-controller="toggle">
                         <button type="button" class="btn btn-outline-accent shadow w-100 mb-3 {{ competition_filled ? 'hidden' }}" data-action="click->toggle#toggle" data-toggle-target-param="competition">
-                            <i class="bi-trophy me-1"></i> {{ 'puzzle_add.competition_result'|trans }}
+                            {{ own_icon('event', 'line', 'bi me-1') }} {{ 'puzzle_add.competition_result'|trans }}
                         </button>
 
                         {# One-time events and series (MySpeedPuzzling finds the edition); editions by typing (competition-picker)

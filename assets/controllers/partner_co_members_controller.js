@@ -8,7 +8,7 @@ import { Controller } from '@hotwired/stimulus';
  * without JavaScript the field keeps what the listing has and the picker stays hidden.
  */
 export default class extends Controller {
-    static targets = ['field', 'picker', 'value', 'size'];
+    static targets = ['field', 'picker', 'value', 'size', 'favoriteIcon'];
 
     static values = {
         suggestionsUrl: String,
@@ -82,7 +82,7 @@ export default class extends Controller {
                     .catch(() => callback());
             },
             render: {
-                option: person => `<div class="d-flex align-items-center">${this.avatarHtml(person)}<span>${escapeHtml(person.label)}</span>${this.codeHtml(person)}${person.favorite ? `<i class="bi bi-star-fill text-warning ms-1" title="${escapeHtml(texts.favorite)}" aria-label="${escapeHtml(texts.favorite)}"></i>` : ''}</div>`,
+                option: person => `<div class="d-flex align-items-center">${this.avatarHtml(person)}<span>${escapeHtml(person.label)}</span>${this.codeHtml(person)}${person.favorite && this.hasFavoriteIconTarget ? this.favoriteIconTarget.innerHTML : ''}</div>`,
                 item: person => `<div class="d-flex align-items-center">${this.avatarHtml(person)}<span>${escapeHtml(person.label)}</span></div>`,
                 no_results: () => `<div class="no-results">${escapeHtml(texts.noResults)}</div>`,
                 not_loading: () => (this.tomSelect && this.tomSelect.isFull() ? `<div class="no-results">${escapeHtml(texts.full)}</div>` : null),

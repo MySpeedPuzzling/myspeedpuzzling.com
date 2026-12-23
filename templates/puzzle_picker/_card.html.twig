@@ -44,7 +44,7 @@
             {% if is_authenticated and (suggestion.inMyCollection or suggestion.isBorrowed or suggestion.isLentOut) %}
                 <div class="mt-1">
                     {% if suggestion.inMyCollection %}
-                        <span class="badge border border-primary text-primary rounded-pill"><i class="bi bi-collection"></i> {{ 'status.collection'|trans }}</span>
+                        <span class="badge border border-primary text-primary rounded-pill">{{ own_icon('list', 'line', 'bi') }} {{ 'status.collection'|trans }}</span>
                     {% endif %}
                     {% if suggestion.isBorrowed %}
                         <span class="badge border border-dark text-dark rounded-pill"><i class="bi bi-box-arrow-in-left"></i> {{ 'status.borrowed'|trans }}</span>
@@ -81,7 +81,7 @@
                     <div>
                         <span class="text-muted">{{ 'puzzle_times.my_attempts.fastest_time'|trans }}</span>
                         <span class="tabular-nums">{{ suggestion.myFastestSeconds|puzzlingTime }}</span>
-                        <i class="bi bi-star-fill text-warning ms-1"></i>
+                        {{ own_icon('best', 'line', 'bi text-primary ms-1') }}
                     </div>
                     {% if suggestion.myLatestSeconds == suggestion.myFastestSeconds %}
                         <div class="text-success">{{ 'puzzle_times.my_attempts.latest_is_fastest_note'|trans }}</div>
@@ -152,7 +152,7 @@
                 </div>
             {% elseif not criteria.predictionsAllowed %}
                 <div class="mt-1 text-muted puzzle-picker-prediction-opted-out">
-                    <i class="bi bi-eye-slash me-1"></i>{{ 'puzzle_intelligence.prediction.time_predictions_opted_out'|trans }}
+                    {{ own_icon('hidden', 'line', 'bi me-1') }}{{ 'puzzle_intelligence.prediction.time_predictions_opted_out'|trans }}
                     <a href="{{ path('settings_features') }}#feature-time-predictions">{{ 'statistics.change_in_settings'|trans }}</a>
                 </div>
             {% endif %}
@@ -164,7 +164,7 @@
     <div class="d-flex flex-wrap align-items-center gap-2">
         {% if is_authenticated %}
             <a class="btn btn-primary btn-sm" rel="nofollow" href="{{ path('stopwatch_puzzle', {puzzleId: suggestion.puzzleId}) }}">
-                <i class="ci-time me-1"></i>{{ 'start_solving'|trans }}
+                {{ own_icon('time', 'line', 'bi me-1') }}{{ 'start_solving'|trans }}
             </a>
             <a class="btn btn-outline-primary btn-sm" rel="nofollow" href="{{ path('puzzle_add', {puzzleId: suggestion.puzzleId}) }}">
                 <i class="ci-add me-1"></i>{{ 'add_solving'|trans }}

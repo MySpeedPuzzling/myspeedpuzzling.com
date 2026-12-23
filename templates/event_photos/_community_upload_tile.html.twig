@@ -49,7 +49,7 @@
             {%- if photo.isMasked -%}
                 <span data-testid="event-photos-upload-masked">{{ credit }}</span>
             {%- else -%}
-                <a href="{{ path('player_profile', {playerId: photo.uploaderId}) }}">{{ credit }}</a>
+                <a href="{{ path('player_profile', {playerId: photo.uploaderId}) }}"{{ player_card(photo.uploaderId, hidden: photo.isMasked) }}>{{ credit }}</a>
             {%- endif -%}
             <span class="text-muted"> · {{ result_date(photo.uploadedAt) }}</span>
         </figcaption>

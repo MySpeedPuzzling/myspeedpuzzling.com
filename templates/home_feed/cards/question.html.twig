@@ -32,11 +32,11 @@
     <p class="hf-question-text"{% if question.language != app.request.locale|slice(0, 2) %} lang="{{ question.language }}"{% endif %}>{{ question.content }}</p>
     <p class="hf-meta tabular-nums">
         {% if question.viewerSeconds is not null %}
-            <span class="hf-meta-item"><i class="bi bi-stopwatch" aria-hidden="true"></i><span>{{ 'home_feed.card.question_your_time'|trans({'%time%': question.viewerSeconds|puzzlingTime}) }}</span></span>
+            <span class="hf-meta-item">{{ own_icon('time', 'line', 'bi') }}<span>{{ 'home_feed.card.question_your_time'|trans({'%time%': question.viewerSeconds|puzzlingTime}) }}</span></span>
         {% else %}
             <span class="hf-meta-item"><i class="bi bi-check2" aria-hidden="true"></i><span>{{ 'home_feed.card.question_you_solved'|trans }}</span></span>
         {% endif %}
-        <span class="hf-meta-item"><i class="bi bi-chat-square-text" aria-hidden="true"></i><span>{{ question.answerCount > 0 ? 'puzzle_qa.answers_count'|trans({'%count%': question.answerCount}) : 'puzzle_qa.no_answers'|trans }}</span></span>
+        <span class="hf-meta-item">{{ own_icon('comment', 'line', 'bi') }}<span>{{ question.answerCount > 0 ? 'puzzle_qa.answers_count'|trans({'%count%': question.answerCount}) : 'puzzle_qa.no_answers'|trans }}</span></span>
     </p>
     <a class="stretched-link hf-card-link" href="{{ path('puzzle_qa_question', {puzzleId: question.puzzleId, questionId: question.questionId}) }}" data-controller="puzzle-qa-link" rel="nofollow" aria-label="{{ 'home_feed.card.question_open'|trans({'%name%': asker_name, '%puzzle%': question.puzzleName}) }}"></a>
 </article>

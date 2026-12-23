@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
 use SpeedPuzzling\Web\Tests\LeaderboardSeeding;
 use SpeedPuzzling\Web\Tests\LiveComponentBrowserRequests;
+use SpeedPuzzling\Web\Tests\OwnIconFinder;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -45,7 +46,7 @@ final class PuzzleTimesLeaderboardLimitTest extends WebTestCase
         self::assertCount(0, $crawler->filter('tr.leaderboard-gap'));
 
         // Tab count and median describe all 4 rows - the median of the 2 visible ones would be 00:24:35
-        self::assertStringContainsString('Solo (4)', $crawler->filter('.puzzle-category-types')->text());
+        self::assertStringContainsString('Solo 4', $crawler->filter('.puzzle-category-types')->text());
         self::assertStringContainsString('00:32:05', $crawler->text());
 
         self::assertSame('Show 2 more', $this->buttonText($crawler, 'showMore'));
@@ -412,12 +413,13 @@ final class PuzzleTimesLeaderboardLimitTest extends WebTestCase
         $crawler = $this->mountSoloLeaderboard($client, PuzzleFixture::PUZZLE_500_01, 500)->render()->crawler();
 
         self::assertCount(0, $crawler->filter('#leaderboard-row-' . PlayerFixture::PLAYER_ADMIN . ' .lb-gap'));
-        // 2nd place: the time above is the fastest one - one gap, as "the time above" (↑, right slot), no ①
+        // 2nd place: the time above is the fastest one - one gap, as "the time above" (↑, right slot), no cup
         self::assertCount(1, $this->gaps($crawler, PlayerFixture::PLAYER_REGULAR));
         self::assertCount(1, $crawler->filter('#leaderboard-row-' . PlayerFixture::PLAYER_REGULAR . ' .lb-gaps > .lb-gap:last-child .bi-arrow-up'));
-        self::assertCount(0, $crawler->filter('#leaderboard-row-' . PlayerFixture::PLAYER_REGULAR . ' .bi-1-circle'));
+        self::assertCount(0, OwnIconFinder::find($crawler->filter('#leaderboard-row-' . PlayerFixture::PLAYER_REGULAR), 'place'));
         // 3rd place: behind the fastest, then behind the 2nd place (00:34:10)
         self::assertSame(['+15:00', '+05:50'], $this->gaps($crawler, PlayerFixture::PLAYER_WITH_STRIPE));
+        self::assertCount(1, OwnIconFinder::find($crawler->filter('#leaderboard-row-' . PlayerFixture::PLAYER_WITH_STRIPE . ' .lb-gap'), 'place'));
     }
 
     public function testTiedTimesShareTheRankOfTheRowAbove(): void

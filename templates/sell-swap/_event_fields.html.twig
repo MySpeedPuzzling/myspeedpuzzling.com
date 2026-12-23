@@ -46,7 +46,7 @@
         </p>
     {% else %}
         <div class="marketplace-events-form-note">
-            <i class="bi bi-geo-alt" aria-hidden="true"></i>
+            {{ own_icon('pin', 'line', 'bi') }}
             <span>
                 {{ 'marketplace_events.form.reminder'|trans }}
                 <a href="{{ path('events') }}" data-turbo-frame="_top">{{ 'marketplace_events.form.upcoming_events'|trans }}</a>

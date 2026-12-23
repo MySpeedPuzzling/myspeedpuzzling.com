@@ -3,10 +3,9 @@
 
 $offer-ink:       $gray-900;
 $offer-text:      $gray-700;
-$offer-soft:      #5b6478;
+$offer-soft:      $text-soft;
 $offer-line:      $gray-300;
-$offer-reserved:  #c7393b;
-$offer-edge:      #cfd7e2;
+$offer-reserved:  $primary-ink;
 $offer-star:      #e8a400;
 $offer-picture:   84px;
 $offer-avatar:    28px; // _player_avatar in its default size
@@ -20,15 +19,14 @@ $offer-narrow:    359.98px; // the smallest phones: the seller's name gets the r
     --#{$prefix}gutter-x: 1.5rem;
     --#{$prefix}gutter-y: 1.25rem;
   }
+
+  @include list-edge-to-edge('> * > .offer-card', $gap: true);
 }
 
-// Stands next to .card. No overflow: hidden - the checkbox and the seller's menu reach over the edge
+// Stands next to .card, which brings the look. No overflow: hidden - the checkbox and the seller's menu reach over the edge
 .offer-card {
   padding: .75rem;
   border: 0;
-  border-radius: 14px;
-  background: $white;
-  box-shadow: 0 0 0 1px rgba(43, 52, 69, .05), 0 1px 2px rgba(43, 52, 69, .1), 0 5px 14px rgba(43, 52, 69, .1);
   color: $offer-text;
   font-size: .8125rem;
 }
@@ -595,7 +593,7 @@ $offer-narrow:    359.98px; // the smallest phones: the seller's name gets the r
   gap: .35rem;
   height: 36px;
   padding: 0 .875rem;
-  border: 1px solid $offer-edge;
+  border: 1px solid $edge;
   border-radius: 99px;
   background: $white;
   color: $offer-ink;
@@ -640,5 +638,21 @@ $offer-narrow:    359.98px; // the smallest phones: the seller's name gets the r
     content: '';
     position: absolute;
     inset: -12px -4px;
+  }
+}
+
+// ----- a phone: edge to edge (`list-edge-to-edge` on .offer-grid)
+
+@media (max-width: 575.98px) {
+  .offer-grid {
+    // On the picture's corner, not over the edge of the screen
+    .collection-select-check {
+      top: -4px;
+      left: -4px;
+    }
+
+    .mpe-divider {
+      padding: .75rem var(--list-edge-room);
+    }
   }
 }

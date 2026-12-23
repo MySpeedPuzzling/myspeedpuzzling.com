@@ -25,7 +25,8 @@ use SpeedPuzzling\Web\Value\VenueDoorPolicy;
  * - `slug`: 3-20 characters, lower-case letters, digits and single dashes (cleanSlug()); unique across venues.
  * - `passcode`: compared without case and spaces (passcodeMatches()) - typed from a puzzle box or a slide. A change
  *   works at once: the old one opens nothing from the next request on.
- * - `isOpen`: closed, a right passcode opens nothing either - and the page says the same as for a wrong one.
+ * - `isOpen`: check-in. Closed, nobody new checks in: a right passcode opens no check-in either - and the page says the
+ *   same as for a wrong one. Late times ignore it (each round's "Allow late times", venue-parts.md §5).
  * - `door`: how strict the door is (VenueDoorPolicy) - an event may have its own (Competition::onlineDoor()); its QR
  *   code's key (VenueDoorKeys, from `doorKeySeed`) and the moment its remembered devices were forgotten.
  *

@@ -1,0 +1,117 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Tests;
+
+use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\Finder\Finder;
+use Symfony\Component\Process\ExecutableFinder;
+use Symfony\Component\Process\Process;
+use Twig\Environment;
+
+/**
+ * The one floating message (templates/_floating_message.html.twig, DESIGN.md "The Message Rule"): every type a page hands
+ * over has a look, trouble is read out at once, one action at most, and the script keeps it long enough to be read.
+ */
+final class FloatingMessageTest extends KernelTestCase
+{
+    /**
+     * @return iterable<string, array{string, string, null|string}>
+     */
+    public static function types(): iterable
+    {
+        yield 'success' => ['success', 'done', null];
+        yield 'info' => ['info', 'info', null];
+        yield 'warning' => ['warning', 'trouble', 'alert'];
+        yield 'danger' => ['danger', 'trouble', 'alert'];
+        yield 'primary' => ['primary', 'done', null];
+        yield 'error' => ['error', 'trouble', 'alert'];
+    }
+
+    #[DataProvider('types')]
+    public function testEveryTypeHasItsLook(string $type, string $kind, null|string $role): void
+    {
+        $message = $this->message(['message' => 'Tom & <b>Jerry</b>', 'type' => $type]);
+
+        self::assertSame($kind, $message->attr('data-kind'));
+        self::assertSame($role, $message->attr('role'), 'Results are read by the container (role="status"), trouble at once');
+        self::assertSame('Tom & <b>Jerry</b>', $message->filter('[data-floating-message-text]')->text());
+        self::assertCount(1, $message->filter('.floating-message-icon'));
+        self::assertCount(0, $message->filter('[data-floating-message-action]'));
+    }
+
+    public function testATypeWrittenInATemplateIsKnown(): void
+    {
+        $known = array_column(iterator_to_array(self::types(), false), 0);
+        $unknown = [];
+
+        foreach (Finder::create()->files()->in(__DIR__ . '/../templates')->name('*.twig')->contains('_toast_stream.html.twig') as $file) {
+            preg_match_all("~_toast_stream\.html\.twig', \{[^}]*?\btype: [^,}]*~", $file->getContents(), $includes);
+
+            foreach ($includes[0] as $include) {
+                preg_match_all("~'([a-z]+)'~", explode('type:', $include, 2)[1], $types);
+                $unknown = [...$unknown, ...array_diff($types[1], $known)];
+            }
+        }
+
+        self::assertSame([], $unknown);
+    }
+
+    public function testTheLinkIsTheOneAction(): void
+    {
+        $link = $this->message(['message' => 'Saved', 'link_url' => '/en/collection', 'link_label' => 'Open', 'link_frame' => 'modal-frame'])->filter('[data-floating-message-action] a');
+
+        self::assertCount(1, $link);
+        self::assertSame('Open', $link->text());
+        self::assertSame('modal-frame', $link->attr('data-turbo-frame'));
+    }
+
+    public function testItStaysLongEnoughAndOneAtATime(): void
+    {
+        $kinds = implode('', array_map(fn (string $type): string => $this->message(['message' => '', 'type' => $type])->outerHtml(), ['success', 'info', 'danger']));
+
+        $node = new ExecutableFinder()->find('node');
+        self::assertIsString($node, 'node is required to execute the script - it is part of the base image');
+        $process = new Process([$node, __DIR__ . '/floating-message-harness.mjs']);
+        $process->setInput($kinds);
+        $process->mustRun();
+
+        self::assertSame([
+            'kinds' => [
+                'success' => ['done: <b>Puzzle</b>'],
+                'info' => ['info: <b>Puzzle</b>'],
+                'warning' => ['trouble: <b>Puzzle</b>'],
+                'danger' => ['trouble: <b>Puzzle</b>'],
+                'error' => ['trouble: <b>Puzzle</b>'],
+                'none' => ['done: <b>Puzzle</b>'],
+            ],
+            // 6 s and 10 s, then the fade
+            'short' => 6250,
+            'withAction' => 10250,
+            'focused' => ['done: Moved'],
+            'afterFocus' => 10250,
+            'used' => [],
+            'swiped' => [],
+            'pressed' => ['done: Saved'],
+            'afterPress' => 6250,
+            'newer' => ['done: second'],
+            'sameAnswer' => [['done: Saved'], ['done: Not moved']],
+            'undoes' => [['done: Off wishlist'], [], ['done: On wishlist']],
+            'left' => [],
+        ], json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR));
+    }
+
+    /**
+     * @param array<string, string> $parameters
+     */
+    private function message(array $parameters): Crawler
+    {
+        $html = self::getContainer()->get(Environment::class)->render('_toast_stream.html.twig', $parameters);
+        self::assertStringContainsString('<turbo-stream action="append" target="toast-container">', $html);
+
+        return new Crawler($html)->filter('.floating-message');
+    }
+}

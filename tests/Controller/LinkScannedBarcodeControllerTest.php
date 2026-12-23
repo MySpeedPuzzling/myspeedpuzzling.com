@@ -93,7 +93,7 @@ final class LinkScannedBarcodeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(422);
         $stream = (string) $browser->getResponse()->getContent();
         self::assertStringContainsString('already belongs to another puzzle', $stream);
-        self::assertStringContainsString('text-bg-danger', $stream);
+        self::assertStringContainsString('floating-message is-trouble', $stream);
         self::assertStringNotContainsString('improvement-ean-', $stream, 'the row stays as it was');
 
         $connection = self::getContainer()->get(Connection::class);

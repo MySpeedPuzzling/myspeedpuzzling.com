@@ -235,8 +235,8 @@
                             {% endif %}
                             {% if my_time.fastestSeconds is not null %}
                                 <div class="collection-my-times-solo">
-                                    <i class="bi bi-person me-1" aria-hidden="true"></i>{{ 'collections.display.solo'|trans }}
-                                    <span class="collection-my-times-fastest">{{ 'collections.display.fastest'|trans({'%time%': my_time.fastestSeconds|puzzlingTime}) }} <i class="bi bi-star-fill text-warning"></i></span>
+                                    {{ own_icon('one', 'line', 'bi me-1') }}{{ 'collections.display.solo'|trans }}
+                                    <span class="collection-my-times-fastest">{{ 'collections.display.fastest'|trans({'%time%': my_time.fastestSeconds|puzzlingTime}) }} {{ own_icon('best', 'line', 'bi text-primary') }}</span>
                                     {% if my_time.latestDiffersFromFastest %}
                                         <span class="text-muted">·</span>
                                         <span class="collection-my-times-latest">{{ 'collections.display.latest'|trans({'%time%': my_time.latestSeconds|puzzlingTime}) }}</span>
@@ -260,7 +260,7 @@
                         {% if practice is null %}
                             <span class="text-muted">{{ 'collections.practice.none'|trans }}</span>
                         {% else %}
-                            {% if practice.fastestSeconds is not null %}<span class="fw-semibold"><i class="bi bi-trophy text-warning me-1" aria-hidden="true"></i>{{ 'collections.practice.best'|trans({'%time%': practice.fastestSeconds|puzzlingTime}) }}</span> <span class="text-muted">·</span>{% endif %}
+                            {% if practice.fastestSeconds is not null %}<span class="fw-semibold">{{ own_icon('best', 'line', 'bi text-primary me-1') }}{{ 'collections.practice.best'|trans({'%time%': practice.fastestSeconds|puzzlingTime}) }}</span> <span class="text-muted">·</span>{% endif %}
                             {{ 'collections.practice.attempts'|trans({'%count%': practice.solveCountAny}) }}
                         {% endif %}
                     </div>
@@ -272,7 +272,7 @@
                             <i class="bi bi-person me-1"></i>{{ 'lend_borrow.lent_to'|trans({'%name%': item.currentHolderName}) }}
                         </span>
                         <span class="badge bg-light text-dark">
-                            <i class="bi bi-calendar3 me-1"></i>{{ item.lentAt|format_date }}
+                            {{ own_icon('cal', 'line', 'bi me-1') }}{{ item.lentAt|format_date }}
                         </span>
                     </div>
                 {% elseif page_context == 'lend-borrow-borrowed' %}
@@ -281,7 +281,7 @@
                             <i class="bi bi-person me-1"></i>{{ 'lend_borrow.borrowed_from'|trans({'%name%': item.ownerName}) }}
                         </span>
                         <span class="badge bg-light text-dark">
-                            <i class="bi bi-calendar3 me-1"></i>{{ item.lentAt|format_date }}
+                            {{ own_icon('cal', 'line', 'bi me-1') }}{{ item.lentAt|format_date }}
                         </span>
                     </div>
                 {% elseif page_context == 'sell-swap' %}
@@ -316,7 +316,7 @@
                         </span>
                         {% if item.publishedOnMarketplace is defined and item.publishedOnMarketplace %}
                             <a href="{{ path('marketplace') }}" class="badge bg-dark text-decoration-none">
-                                <i class="bi bi-shop me-1"></i>{{ 'sell_swap_list.on_marketplace'|trans }}
+                                {{ own_icon('offer', 'line', 'bi me-1') }}{{ 'sell_swap_list.on_marketplace'|trans }}
                             </a>
                         {% endif %}
                     </div>
@@ -388,7 +388,7 @@
                 {% if isOnWishlist and page_context != 'wishlist' and not (list_type is not null and list_type.countsAsWished) and not (isOwnProfile and mark_statuses.isSolved(item.puzzleId) == false) %}
                     <div class="mt-1">
                         <span class="badge bg-danger">
-                            <i class="bi bi-heart-fill me-1"></i>{{ 'wish_list.on_wishlist'|trans }}
+                            {{ own_icon('wish', 'line', 'bi me-1 own-icon--solid') }}{{ 'wish_list.on_wishlist'|trans }}
                         </span>
                     </div>
                 {% endif %}
@@ -417,7 +417,7 @@
                             </li>
                             <li>
                                 <a class="dropdown-item" data-turbo-frame="_top" rel="nofollow" href="{{ path('stopwatch_puzzle', {puzzleId: item.puzzleId}) }}">
-                                    <i class="ci-time me-1"></i> {{ 'start_solving'|trans }}
+                                    {{ own_icon('time', 'line', 'bi me-1') }} {{ 'start_solving'|trans }}
                                 </a>
                             </li>
                             <li><hr class="dropdown-divider"></li>
@@ -429,7 +429,7 @@
                                     <form action="{{ path('collection_item_done', {itemId: item.collectionItemId}) }}" method="post" data-turbo="true">
                                         <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Value\\PuzzleSelection::CSRF_TOKEN_ID')) }}">
                                         <button type="submit" class="dropdown-item" data-testid="collection-item-done">
-                                            <i class="bi bi-check2-circle me-1" aria-hidden="true"></i> {{ 'collections.done.mark'|trans }}
+                                            {{ own_icon('solved', 'line', 'bi me-1') }} {{ 'collections.done.mark'|trans }}
                                         </button>
                                     </form>
                                 </li>
@@ -437,7 +437,7 @@
                             <li>
                                 <a class="dropdown-item" rel="nofollow" data-turbo-frame="modal-frame" data-testid="your-copy-link"
                                    href="{{ path('my_data_puzzle_row', {itemId: item.collectionItemId, context: 'collection', return: collection_page_url}) }}">
-                                    <i class="bi bi-box-seam me-1" aria-hidden="true"></i> {{ (list_type is null or list_type.countsAsOwned ? 'your_copy.menu' : 'your_copy.list_menu')|trans }}
+                                    {{ own_icon('box', 'line', 'bi me-1') }} {{ (list_type is null or list_type.countsAsOwned ? 'your_copy.menu' : 'your_copy.list_menu')|trans }}
                                 </a>
                             </li>
                         {% elseif page_context == 'lend-borrow-lent' %}
@@ -484,7 +484,7 @@
                                         <input type="hidden" name="context" value="{{ dropdown_context }}">
                                         {% if currentCollectionId %}<input type="hidden" name="collection_id" value="{{ currentCollectionId }}">{% endif %}
                                         <button type="submit" class="dropdown-item">
-                                            <i class="bi bi-bookmark-dash me-1"></i> {{ 'sell_swap_list.remove_reservation.button'|trans }}
+                                            {{ own_icon('saved', 'line', 'bi me-1') }} {{ 'sell_swap_list.remove_reservation.button'|trans }}
                                             {% if item.reservedForPlayerName is defined and item.reservedForPlayerName is not null %}
                                                 <small class="text-muted">({{ item.reservedForPlayerName }})</small>
                                             {% endif %}
@@ -497,7 +497,7 @@
                                        href="{{ path('sell_swap_mark_reserved', {itemId: item.sellSwapListItemId}) }}?context={{ dropdown_context }}{% if currentCollectionId %}&collection_id={{ currentCollectionId }}{% endif %}"
                                        data-turbo="true"
                                        data-turbo-frame="modal-frame">
-                                        <i class="bi bi-bookmark-check me-1"></i> {{ 'sell_swap_list.mark_reserved.button'|trans }}
+                                        {{ own_icon('saved', 'line', 'bi me-1') }} {{ 'sell_swap_list.mark_reserved.button'|trans }}
                                     </a>
                                 </li>
                             {% endif %}

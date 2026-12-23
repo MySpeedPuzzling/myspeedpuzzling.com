@@ -10,13 +10,13 @@
         <input type="hidden" name="context" value="conversation">
         <input type="hidden" name="other_player_id" value="{{ other_player.id }}">
         <button type="submit" class="btn btn-outline-secondary btn-sm">
-            <i class="bi bi-bookmark-dash me-1"></i> {{ 'sell_swap_list.remove_reservation.button'|trans }}
+            {{ own_icon('saved', 'line', 'bi me-1') }} {{ 'sell_swap_list.remove_reservation.button'|trans }}
         </button>
     </form>
 {% else %}
     <div class="dropdown">
         <button class="btn btn-outline-warning btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown">
-            <i class="bi bi-bookmark-check me-1"></i> {{ 'messaging.actions.reserved'|trans }}
+            {{ own_icon('saved', 'line', 'bi me-1') }} {{ 'messaging.actions.reserved'|trans }}
         </button>
         <ul class="dropdown-menu dropdown-menu-end">
             <li>

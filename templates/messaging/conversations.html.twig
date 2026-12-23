@@ -4,8 +4,8 @@
 
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-4 gap-2">
-    <h1 class="h3 mb-0"><i class="bi bi-chat-dots me-2"></i>{{ 'messaging.title'|trans }}</h1>
-    <a href="{{ path('blocked_users') }}" class="btn btn-sm btn-outline-secondary flex-shrink-0">
+    <h1 class="h3 mb-0">{{ own_icon('chat', 'line', 'bi me-2') }}{{ 'messaging.title'|trans }}</h1>
+    <a href="{{ path('blocked_users') }}" class="btn btn-sm btn-icon-until-sm btn-outline-secondary flex-shrink-0">
         <i class="bi bi-slash-circle"></i> <span class="d-none d-sm-inline ms-1">{{ 'blocklist.title'|trans }}</span>
     </a>
 </div>

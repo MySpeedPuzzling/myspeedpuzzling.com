@@ -1,13 +1,13 @@
 {# Puzzle status badges - reusable partial for Turbo Stream updates. Inside a .puzzle-row the picture carries the tick or the
    heart (puzzle/_row_mark.html.twig), so _puzzle-row.scss hides the pill of the same `data-status` there #}
 {% if puzzle_id in puzzle_statuses.solved %}
-    <span class="mt-1 badge border border-success text-success rounded-pill" data-status="solved"><i class="ci-check"></i> {{ 'status.solved'|trans }}</span>
+    <span class="mt-1 badge border border-success text-success rounded-pill" data-status="solved">{{ own_icon('solved', 'line', 'bi') }} {{ 'status.solved'|trans }}</span>
 {% endif %}
 {% if puzzle_statuses.isWished(puzzle_id) %}
-    <span class="mt-1 badge border border-warning text-warning rounded-pill" data-status="wishlist"><i class="ci-heart"></i> {{ 'status.wishlist'|trans }}</span>
+    <span class="mt-1 badge border border-warning text-warning rounded-pill" data-status="wishlist">{{ own_icon('wish', 'line', 'bi') }} {{ 'status.wishlist'|trans }}</span>
 {% endif %}
 {% if puzzle_id in puzzle_statuses.collection %}
-    <span class="mt-1 badge border border-primary text-primary rounded-pill"><i class="bi bi-collection"></i> {{ 'status.collection'|trans }}</span>
+    <span class="mt-1 badge border border-primary text-primary rounded-pill">{{ own_icon('list', 'line', 'bi') }} {{ 'status.collection'|trans }}</span>
 {% endif %}
 {% if puzzle_statuses.isOrdered(puzzle_id) %}
     <span class="mt-1 badge border border-info text-info rounded-pill"><i class="bi bi-truck"></i> {{ 'status.ordered'|trans }}</span>
@@ -26,5 +26,5 @@
     <span class="mt-1 badge border border-dark text-dark rounded-pill"><i class="bi bi-box-arrow-right"></i> {{ 'status.lent'|trans }}</span>
 {% endif %}
 {% if puzzle_id in puzzle_statuses.sellSwap %}
-    <span class="mt-1 badge border border-danger text-danger rounded-pill"><i class="ci-tag"></i> {{ 'status.for_sale'|trans }}</span>
+    <span class="mt-1 badge border border-danger text-danger rounded-pill">{{ own_icon('offer', 'line', 'bi') }} {{ 'status.for_sale'|trans }}</span>
 {% endif %}

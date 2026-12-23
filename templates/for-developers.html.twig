@@ -10,7 +10,7 @@
     {# The examples name the installation they are read on - the sandbox's page shows the sandbox's addresses #}
     {% set base_url = app.request.schemeAndHttpHost %}
     <div class="text-center mb-5">
-        <h1 class="mb-3"><i class="bi bi-code-slash me-2"></i>{{ 'for_developers.heading'|trans }}</h1>
+        <h1 class="mb-3">{{ own_icon('code', 'line', 'bi me-2') }}{{ 'for_developers.heading'|trans }}</h1>
         <p class="lead text-muted col-lg-8 mx-auto">{{ 'for_developers.subtitle'|trans }}</p>
     </div>
 

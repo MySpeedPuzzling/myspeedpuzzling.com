@@ -33,7 +33,7 @@
         {# the category badge only when the standing's own name does not say it already ("Overall - Solo" needs no [Solo]) #}
         {% set category_label = ('competition.round.category.' ~ standing.category.value)|trans %}
         {% if category_label|lower not in standing.name|lower %}
-            <span class="badge text-bg-light border align-middle fw-normal small" data-standing-category>{{ category_label }}</span>
+            {{ include('_label.html.twig', {label: category_label, attributes: {'data-standing-category': ''}}, with_context = false) }}
         {% endif %}
     </h1>
 
@@ -51,10 +51,10 @@
 
     <p class="small mb-1" data-standing-state>
         {% if table.provisional %}
-            <span class="badge bg-warning text-dark" data-standing-provisional>{{ 'public_standing.provisional'|trans }}</span>
+            {{ include('_label.html.twig', {kind: 'waiting', label: 'public_standing.provisional'|trans, attributes: {'data-standing-provisional': ''}}, with_context = false) }}
             <span class="text-muted">{{ 'public_standing.after_rounds'|trans({'%counted%': table.roundsCounted, '%count%': table.roundsTotal}) }}</span>
         {% else %}
-            <span class="badge bg-success" data-standing-final>{{ 'public_standing.final'|trans({'%count%': table.roundsTotal}) }}</span>
+            {{ include('_label.html.twig', {kind: 'done', label: 'public_standing.final'|trans({'%count%': table.roundsTotal}), attributes: {'data-standing-final': ''}}, with_context = false) }}
         {% endif %}
     </p>
     <p class="small text-muted mb-3" data-standing-rules>
@@ -106,7 +106,7 @@
                                         <span class="result-pill result-pill-neutral result-pill-wraps"><i class="bi bi-people-fill" aria-hidden="true"></i> {{ public_row.teamName }}</span>
                                     {%- endif -%}
                                     {%- if not row.complete -%}
-                                        <span class="badge rounded-pill text-bg-light border" data-standing-incomplete>{{ 'public_standing.rounds_of'|trans({'%scored%': row.roundsScored, '%count%': table.roundsCounted}) }}</span>
+                                        {{ include('_label.html.twig', {label: 'public_standing.rounds_of'|trans({'%scored%': row.roundsScored, '%count%': table.roundsCounted}), attributes: {'data-standing-incomplete': ''}}, with_context = false) }}
                                     {%- endif -%}
                                 </div>
                             {% endif %}

@@ -15,6 +15,8 @@ readonly final class CompetitionRefereeListItem
         public string $playerCode,
         public null|string $playerName,
         public null|CountryCode $playerCountry,
+        // The organiser reads the name all the same - only the profile and the player card are closed
+        public bool $playerIsPrivate,
         public DateTimeImmutable $addedAt,
         public null|string $addedByName,
         // Activity (GetCompetitionReferees::withActivity(), the referees page; the wizard's rows keep the defaults):
@@ -27,7 +29,7 @@ readonly final class CompetitionRefereeListItem
     }
 
     /**
-     * @param array{player_id: string, player_code: string, player_name: null|string, player_country: null|string, added_at: string, added_by_name: null|string} $row
+     * @param array{player_id: string, player_code: string, player_name: null|string, player_country: null|string, player_is_private: bool, added_at: string, added_by_name: null|string} $row
      */
     public static function fromDatabaseRow(array $row): self
     {
@@ -36,13 +38,14 @@ readonly final class CompetitionRefereeListItem
             playerCode: $row['player_code'],
             playerName: $row['player_name'],
             playerCountry: CountryCode::fromCode($row['player_country']),
+            playerIsPrivate: $row['player_is_private'],
             addedAt: new DateTimeImmutable($row['added_at']),
             addedByName: $row['added_by_name'],
         );
     }
 
     /**
-     * @param array{player_id: string, player_code: string, player_name: null|string, player_country: null|string, added_at: string, added_by_name: null|string, results_entered: int|string, last_entered_at: null|string, last_round_name: null|string, last_round_timezone: null|string, last_round_country_code: null|string, last_round_series_country_code: null|string} $row
+     * @param array{player_id: string, player_code: string, player_name: null|string, player_country: null|string, player_is_private: bool, added_at: string, added_by_name: null|string, results_entered: int|string, last_entered_at: null|string, last_round_name: null|string, last_round_timezone: null|string, last_round_country_code: null|string, last_round_series_country_code: null|string} $row
      */
     public static function fromDatabaseRowWithActivity(array $row): self
     {
@@ -53,6 +56,7 @@ readonly final class CompetitionRefereeListItem
             playerCode: $row['player_code'],
             playerName: $row['player_name'],
             playerCountry: CountryCode::fromCode($row['player_country']),
+            playerIsPrivate: $row['player_is_private'],
             addedAt: new DateTimeImmutable($row['added_at']),
             addedByName: $row['added_by_name'],
             resultsEntered: (int) $row['results_entered'],

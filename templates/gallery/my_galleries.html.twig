@@ -24,16 +24,16 @@
         <div class="col-sm-6 col-lg-4">
             <a class="card h-100 text-decoration-none" href="{{ path('photo_wall') }}" data-testid="my-galleries-photo-wall">
                 <div class="card-body d-flex gap-3 align-items-start">
-                    <i class="bi bi-images fs-2 text-primary" aria-hidden="true"></i>
+                    {{ own_icon('gallery', 'line', 'bi fs-2 text-primary') }}
                     <div>
                         <h2 class="h6 mb-1 text-body">{{ 'gallery.my.wall_title'|trans }}</h2>
                         <p class="fs-sm text-muted mb-2">{{ 'gallery.my.wall_text'|trans }}</p>
                         {% if wall is not null and wall.linkPaused() %}
-                            <span class="badge bg-warning text-dark" data-testid="my-galleries-wall-state">{{ 'photo_wall.paused_badge'|trans }}</span>
+                            {{ include('_label.html.twig', {icon: 'bi-pause-fill', label: 'photo_wall.paused_badge'|trans, attributes: {'data-testid': 'my-galleries-wall-state'}}, with_context = false) }}
                         {% elseif wall is not null and wall.linkWorks() %}
-                            <span class="badge bg-success" data-testid="my-galleries-wall-state"><i class="bi bi-link-45deg me-1" aria-hidden="true"></i>{{ 'photo_wall.shared_state'|trans }}</span>
+                            {{ include('_label.html.twig', {icon: 'bi-link-45deg', label: 'photo_wall.shared_state'|trans, attributes: {'data-testid': 'my-galleries-wall-state'}}, with_context = false) }}
                         {% else %}
-                            <span class="badge bg-secondary text-dark" data-testid="my-galleries-wall-state">{{ 'gallery.my.not_shared'|trans }}</span>
+                            {{ include('_label.html.twig', {kind: 'private', label: 'gallery.my.not_shared'|trans, attributes: {'data-testid': 'my-galleries-wall-state'}}, with_context = false) }}
                         {% endif %}
                     </div>
                 </div>
@@ -75,7 +75,7 @@
                             {% if gallery.coverPath %}
                                 <img src="{{ gallery.coverPath|thumbnail('puzzle_small') }}" srcset="{{ gallery.coverPath|thumbnail('puzzle_small') }} 200w, {{ gallery.coverPath|thumbnail('puzzle_medium') }} 400w" sizes="(min-width: 768px) 220px, 45vw" alt="" loading="lazy" decoding="async">
                             {% else %}
-                                <i class="bi bi-images text-muted fs-1" aria-hidden="true"></i>
+                                {{ own_icon('gallery', 'line', 'bi text-muted fs-1') }}
                             {% endif %}
                         </span>
                         <span class="card-body p-2">
@@ -84,15 +84,15 @@
                             {% if gallery.hiddenByModerators %}
                                 <span class="badge bg-danger mt-1">{{ 'gallery.my.hidden_badge'|trans }}</span>
                             {% elseif gallery.linkPaused() %}
-                                <span class="badge bg-warning text-dark mt-1">{{ 'photo_wall.paused_badge'|trans }}</span>
+                                {{ include('_label.html.twig', {icon: 'bi-pause-fill', label: 'photo_wall.paused_badge'|trans, class: 'mt-1'}, with_context = false) }}
                             {% elseif gallery.linkWorks() %}
-                                <span class="badge bg-success mt-1"><i class="bi bi-link-45deg me-1" aria-hidden="true"></i>{{ 'photo_wall.shared_state'|trans }}</span>
+                                {{ include('_label.html.twig', {icon: 'bi-link-45deg', label: 'photo_wall.shared_state'|trans, class: 'mt-1'}, with_context = false) }}
                             {% elseif gallery.visibility.value == 'chosen' %}
-                                <span class="badge bg-info text-dark mt-1"><i class="bi bi-people me-1" aria-hidden="true"></i>{{ 'gallery.visibility.chosen'|trans }}</span>
+                                {{ include('_label.html.twig', {icon: 'bi-people', label: 'gallery.visibility.chosen'|trans, class: 'mt-1'}, with_context = false) }}
                             {% elseif gallery.visibility.value == 'profile' %}
-                                <span class="badge bg-info text-dark mt-1"><i class="bi bi-person-badge me-1" aria-hidden="true"></i>{{ 'gallery.visibility.profile'|trans }}</span>
+                                {{ include('_label.html.twig', {icon: 'bi-person-badge', label: 'gallery.visibility.profile'|trans, class: 'mt-1'}, with_context = false) }}
                             {% else %}
-                                <span class="badge bg-secondary text-dark mt-1"><i class="bi bi-lock me-1" aria-hidden="true"></i>{{ 'gallery.visibility.only_me'|trans }}</span>
+                                {{ include('_label.html.twig', {kind: 'private', label: 'gallery.visibility.only_me'|trans, class: 'mt-1'}, with_context = false) }}
                             {% endif %}
                         </span>
                     </a>

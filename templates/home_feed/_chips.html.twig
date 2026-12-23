@@ -5,12 +5,12 @@
     `vertical`: the desktop left rail's list, with "Customize feed…" under it.
 #}
 {% set chips = [
-    {chip: 'all', icon: 'bi-house'},
-    {chip: 'following', icon: 'bi-people'},
-    {chip: 'photos', icon: 'bi-image'},
-    {chip: 'records', icon: 'bi-trophy'},
-    {chip: 'market', icon: 'bi-shop'},
-    {chip: 'events', icon: 'bi-calendar-event'},
+    {chip: 'all', icon: 'home'},
+    {chip: 'following', icon: 'fav'},
+    {chip: 'photos', icon: 'photo'},
+    {chip: 'records', icon: 'place'},
+    {chip: 'market', icon: 'offer'},
+    {chip: 'events', icon: 'event'},
 ] %}
 <div class="hf-chips{{ vertical ? ' hf-chips-vertical' : '' }}{{ is_android() ? ' hf-chips-android' : '' }}">
     {# The row's edges fade while there is more to scroll to (`can-left` / `can-right`, home_feed_controller.js): the
@@ -32,7 +32,7 @@
                 {#- Android's M3 filter chip: a check on the selected one - in every chip, shown by `.is-selected` alone, so it moves
                     with the selection when the controller switches chips in place (it stayed on the first one, and the chip
                     tapped next made room for a check it never got - tester report 2026-12-09) -#}
-                {% if vertical %}<i class="bi {{ item.icon }}" aria-hidden="true"></i>{% elseif is_android() %}<i class="bi bi-check2 hf-chip-check" aria-hidden="true"></i>{% endif %}
+                {% if vertical %}{{ include('_icon_named.html.twig', {name: item.icon}, with_context = false) }}{% elseif is_android() %}<i class="bi bi-check2 hf-chip-check" aria-hidden="true"></i>{% endif %}
                 <span>{{ ('home_feed.chips.' ~ item.chip)|trans }}</span>
             </a>
         {% endfor %}

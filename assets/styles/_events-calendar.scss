@@ -414,9 +414,7 @@ a.ev-cal-run-name:hover {
         display: block;
         margin-bottom: .875rem;
         padding: .875rem 1rem;
-        border: 1px solid $gray-300;
-        border-radius: .75rem;
-        background: $white;
+        @include white-card;
     }
 }
 

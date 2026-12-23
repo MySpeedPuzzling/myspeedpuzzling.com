@@ -39,6 +39,30 @@ final class OwnIconNamesTest extends TestCase
         self::assertSame([], $unknown, 'own_icon() with a name that is not in OwnIcons::DRAWINGS');
     }
 
+    /** Lists hand their names to _icon_named.html.twig: a bare one there is one of our own too. */
+    public function testEveryBareNameInAListExists(): void
+    {
+        // Names of the apps' own menu, and the applause hand that has a partial of its own
+        $others = ['puzzle/_popular_row.html.twig: add', 'puzzle/_popular_row.html.twig: stopwatch', 'notifications/_event.html.twig: applause'];
+        $scanned = 0;
+        $unknown = [];
+
+        foreach (new Finder()->files()->in(__DIR__ . '/../templates')->name('*.twig') as $template) {
+            preg_match_all('~(?:\b|_)icon(?::| =) \'([a-z]+)\'~', $template->getContents(), $names);
+
+            foreach ($names[1] as $name) {
+                $scanned++;
+
+                if (!isset(OwnIcons::DRAWINGS[$name])) {
+                    $unknown[] = $template->getRelativePathname() . ': ' . $name;
+                }
+            }
+        }
+
+        self::assertGreaterThan(5, $scanned, 'The scan found almost no lists');
+        self::assertSame([], array_values(array_diff($unknown, $others)), 'A name that is not in OwnIcons::DRAWINGS');
+    }
+
     public function testTheScanFindsTheNames(): void
     {
         self::assertSame(

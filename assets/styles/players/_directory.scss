@@ -157,15 +157,12 @@
     gap: .625rem;
     min-width: 0;
     padding: .75rem;
-    // A white card on the white page: the site's card shadow (players-surface, _page.scss)
-    @include players-surface;
+    @include white-card;
     color: $gray-700;
     text-decoration: none;
     scroll-margin-top: calc(var(--header-height, 101px) + 1rem);
-    transition: border-color .15s ease-in-out;
 
     &:hover {
-        border-color: darken($border-color, 15%);
         color: $gray-700;
 
         .players-directory-card-name {

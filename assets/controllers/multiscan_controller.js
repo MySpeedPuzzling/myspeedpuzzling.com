@@ -1,5 +1,6 @@
 import { Controller } from '@hotwired/stimulus';
 import { getComponent } from '@symfony/ux-live-component';
+import { say } from '../floating_message.js';
 import { compressedOrOriginal, shouldCompress } from '../image_compression.js';
 import { PhotoUpload, reportPhotoUpload } from '../photo_upload.js';
 import { readPhotoMetadata } from '../photo_metadata.js';
@@ -156,9 +157,9 @@ export default class extends Controller {
         if (row) {
             this.pulse(row);
             const name = row.querySelector('.fw-medium');
-            this.toast(this.duplicateMessageValue.replace('%name%', name ? name.textContent.trim() : ean), 'info', 1800);
+            say(this.duplicateMessageValue.replace('%name%', name ? name.textContent.trim() : ean), 'info');
         } else {
-            this.toast(this.duplicateMessageValue.replace('%name%', ean), 'info', 1800);
+            say(this.duplicateMessageValue.replace('%name%', ean), 'info');
         }
 
         this.scannerFeedback('duplicate');
@@ -224,7 +225,7 @@ export default class extends Controller {
                 } catch (error) {
                     if (error && error.message === 'stall') {
                         this.queue = [];
-                        this.toast(this.connectionLostMessageValue, 'error', 8000);
+                        say(this.connectionLostMessageValue, 'error');
                         this.scannerFeedback('error');
                     }
                     // HTTP errors are handled in onResponseError (retry); a rejection must not stop the queue
@@ -245,12 +246,12 @@ export default class extends Controller {
 
         if (this.creating) {
             // The tray and the photo are untouched - "Add puzzle" simply works again
-            this.toast(this.createFailedMessageValue, 'error', 6000);
+            say(this.createFailedMessageValue, 'error');
             return;
         }
 
         if (status === 403) {
-            this.toast(this.forbiddenMessageValue, 'error');
+            say(this.forbiddenMessageValue, 'error');
             this.queue = [];
             return;
         }
@@ -268,7 +269,7 @@ export default class extends Controller {
             return;
         }
 
-        this.toast(this.checkFailedMessageValue, 'error');
+        say(this.checkFailedMessageValue, 'error');
         this.scannerFeedback('error');
     }
 
@@ -338,12 +339,12 @@ export default class extends Controller {
             case 'suggested':
                 this.scannerFeedback('found');
                 this.highlightRow(rowKey);
-                this.toast(this.suggestedMessageValue, 'success', 3500);
+                say(this.suggestedMessageValue, 'success');
                 break;
             case 'duplicate':
                 this.pulse(rowKey ? document.getElementById('multiscan-row-' + rowKey) : null);
                 this.scannerFeedback('duplicate');
-                this.toast(this.duplicateMessageValue.replace('%name%', name || ean), 'info', 1800);
+                say(this.duplicateMessageValue.replace('%name%', name || ean), 'info');
                 break;
             case 'unknown':
             case 'ambiguous':
@@ -351,16 +352,16 @@ export default class extends Controller {
                 break;
             case 'invalid':
                 this.scannerFeedback('invalid');
-                this.toast(this.invalidMessageValue.replace('%ean%', ean), 'error', 2500);
+                say(this.invalidMessageValue.replace('%ean%', ean), 'error');
                 break;
             case 'full':
-                this.toast(this.fullMessageValue, 'error', 2500);
+                say(this.fullMessageValue, 'error');
                 break;
             case 'rechecked':
-                this.toast(this.recheckedMessageValue.replace('%count%', name), 'success', 2500);
+                say(this.recheckedMessageValue.replace('%count%', name), 'success');
                 break;
             case 'restored':
-                this.toast(this.restoredMessageValue.replace('%count%', name), 'success', 3500);
+                say(this.restoredMessageValue.replace('%count%', name), 'success');
                 break;
             default:
                 break;
@@ -735,7 +736,7 @@ export default class extends Controller {
         } catch (error) {
             if (error && error.message === 'stall') {
                 // The request hangs (connection dropped): after a reload the tray comes back from storage
-                this.toast(this.connectionLostMessageValue, 'error', 8000);
+                say(this.connectionLostMessageValue, 'error');
             }
         } finally {
             this.creating = false;
@@ -934,15 +935,5 @@ export default class extends Controller {
 
     scannerResume() {
         window.dispatchEvent(new CustomEvent('barcode-scan:resume'));
-    }
-
-    toast(message, type = 'info', duration = 2500) {
-        if (!message) {
-            return;
-        }
-
-        document.dispatchEvent(new CustomEvent('toast:show', {
-            detail: { message, type, duration },
-        }));
     }
 }

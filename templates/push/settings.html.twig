@@ -26,7 +26,7 @@
             <h2 class="ns-section-title" id="ns-in-app">{{ 'notification_settings.in_app.title'|trans }}</h2>
             <div class="ns-group">
                 <div class="ns-row ns-row-static" data-testid="ns-bell-always-on">
-                    <span class="ns-row-icon" aria-hidden="true"><i class="bi bi-bell"></i></span>
+                    <span class="ns-row-icon" aria-hidden="true">{{ own_icon('bell', 'line', 'bi') }}</span>
                     <span class="ns-row-main">
                         <span class="ns-row-label">{{ 'notification_settings.in_app.bell'|trans }}</span>
                         <span class="ns-row-help">{{ 'notification_settings.in_app.bell_help'|trans }}</span>
@@ -116,7 +116,7 @@
                                     <span class="ns-row-label">
                                         {{ ('native_app.push.phones.' ~ phone.platform)|trans }} · {{ 'native_app.push.phones.app_version'|trans({'%version%': phone.app_version}) }}
                                         {% if phone.installation_id == this_installation %}
-                                            <span class="badge bg-secondary ms-1">{{ 'native_app.push.phones.this_phone'|trans }}</span>
+                                            {{ include('_label.html.twig', {kind: 'you', label: 'native_app.push.phones.this_phone'|trans}, with_context = false) }}
                                         {% endif %}
                                     </span>
                                     <span class="ns-row-help">{{ 'native_app.push.phones.last_registered'|trans({'%date%': phone.last_seen_at|date('Y-m-d')}) }}</span>

@@ -55,7 +55,7 @@
                         <input type="hidden" name="context" value="conversation">
                         <input type="hidden" name="other_player_id" value="{{ buyer_id }}">
                         <button type="submit" class="dropdown-item">
-                            <i class="bi bi-bookmark-check me-1" aria-hidden="true"></i> {{ 'marketplace_events.chat.bring_and_reserve'|trans({'%name%': buyer_name}) }}
+                            {{ own_icon('saved', 'line', 'bi me-1') }} {{ 'marketplace_events.chat.bring_and_reserve'|trans({'%name%': buyer_name}) }}
                         </button>
                     </form>
                 </li>

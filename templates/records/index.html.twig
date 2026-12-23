@@ -33,13 +33,24 @@
 
     <div class="records-filters" data-testid="records-filters">
         {# Solo · Pair · Team #}
-        <nav class="records-seg" aria-label="{{ 'records.filters.type'|trans }}">
-            {% for type in ['solo', 'pairs', 'groups'] %}
-                <a class="records-seg-option{{ f.type == type ? ' active' }}" {{ _self.filter_link(f.withType(type)) }}{% if f.type == type %} aria-current="page"{% endif %}>
-                    {{- ('records.type.' ~ type)|trans -}}
-                </a>
-            {% endfor %}
-        </nav>
+        {% set type_options = [] %}
+        {% for type, icon in {solo: 'one', pairs: 'pair', groups: 'team'} %}
+            {% set type_filter = f.withType(type) %}
+            {% set type_link = type_filter.link() %}
+            {% set type_options = type_options|merge([{
+                label: ('records.type.' ~ type)|trans,
+                icon: icon,
+                selected: f.type == type,
+                href: path(type_link.route, type_link.params),
+                attributes: {rel: type_filter.indexable ? null : 'nofollow'},
+            }]) %}
+        {% endfor %}
+        {{ include('_seg_switch.html.twig', {
+            tag: 'nav',
+            options: type_options,
+            label: 'records.filters.type'|trans,
+            chosen: {class: ['active'], 'aria-current': 'page'},
+        }, with_context = false) }}
 
         {# Pieces: the common counts as chips, any other count typed in. On phones one line that scrolls sideways, the
            chosen count scrolled into view (scroll_tabs_controller.js), the hidden edge fading #}
@@ -149,11 +160,11 @@
                 </div>
                 {% set first_try_target = f.withFirstTryOnly(not f.firstTryOnly) %}
                 <a class="records-chip records-toggle{{ f.firstTryOnly ? ' active' }}" {{ _self.filter_link(first_try_target) }} aria-pressed="{{ f.firstTryOnly ? 'true' : 'false' }}" role="button">
-                    <i class="bi bi-{{ f.firstTryOnly ? 'check2' : '1-circle' }}" aria-hidden="true"></i> {{ 'records.first_try_only'|trans }}
+                    {% if f.firstTryOnly %}<i class="bi bi-check2" aria-hidden="true"></i>{% else %}{{ own_icon('first', 'off', 'bi') }}{% endif %} {{ 'records.first_try_only'|trans }}
                 </a>
                 {% set unboxed_target = f.withUnboxedOnly(not f.unboxedOnly) %}
                 <a class="records-chip records-toggle{{ f.unboxedOnly ? ' active' }}" {{ _self.filter_link(unboxed_target) }} aria-pressed="{{ f.unboxedOnly ? 'true' : 'false' }}" role="button">
-                    <i class="bi bi-{{ f.unboxedOnly ? 'check2' : 'box-seam' }}" aria-hidden="true"></i> {{ 'records.unboxed_only'|trans }}
+                    {% if f.unboxedOnly %}<i class="bi bi-check2" aria-hidden="true"></i>{% else %}{{ own_icon('unboxed', 'off', 'bi') }}{% endif %} {{ 'records.unboxed_only'|trans }}
                 </a>
             {% else %}
                 {% for locked in ['country', 'first_try', 'unboxed'] %}

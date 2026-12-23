@@ -131,7 +131,7 @@
                 {# Puzzle picker deep link: members get this very collection preselected (system
                    collection = sentinel id), everybody else the whole shelf #}
                 <a href="{{ path('puzzle_picker', logged_user.profile.activeMembership ? {collections: [collection.collectionId ?? system_collection_id]} : {source: 'mine'}) }}" class="btn btn-sm btn-outline-primary puzzle-picker-collection-link" rel="nofollow" title="{{ 'puzzle_picker.pick_from_collection'|trans }}">
-                    <i class="bi bi-shuffle me-1"></i> {{ 'puzzle_picker.pick_from_collection'|trans }}
+                    {{ own_icon('next', 'line', 'bi me-1') }} {{ 'puzzle_picker.pick_from_collection'|trans }}
                 </a>
                 {{ include('multiscan/_entry_button.html.twig', {params: {context: collection.collectionId ?? system_collection_id}}) }}
                 {# Shelf labels of the whole collection - a print page of its own (Owner tools); web only, printing inside the native apps is unverified #}

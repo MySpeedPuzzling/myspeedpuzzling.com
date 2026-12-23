@@ -29,13 +29,13 @@
                 </div>
             {% elseif is_in_sell_swap_list %}
                 <div class="alert alert-info mb-3">
-                    <i class="bi bi-shop me-2"></i>{{ 'sell_swap_list.already_in_list'|trans }}
+                    {{ own_icon('offer', 'line', 'bi me-2') }}{{ 'sell_swap_list.already_in_list'|trans }}
                 </div>
                 <form action="{{ path('sellswap_remove', {puzzleId: puzzle.puzzleId}) }}" data-turbo-confirm="{{ 'sell_swap_list.remove.confirm'|trans }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'sell_swap_list.remove.confirm_button'|trans }}"
                       method="post"
                       class="d-inline">
                     <button type="submit" class="btn btn-danger">
-                        <i class="bi bi-shop me-1"></i> {{ 'sell_swap_list.remove.button'|trans }}
+                        {{ own_icon('offer', 'line', 'bi me-1') }} {{ 'sell_swap_list.remove.button'|trans }}
                     </button>
                 </form>
                 <a href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}" class="btn btn-secondary">

@@ -243,9 +243,7 @@
 
 .ev-side-card {
     padding: 1rem;
-    border: 1px solid $ev-line;
-    border-radius: 12px;
-    background: $white;
+    @include white-card;
     font-size: .875rem;
 }
 

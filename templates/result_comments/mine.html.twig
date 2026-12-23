@@ -27,7 +27,7 @@
                                 {{ 'result_comments.mine.unavailable'|trans }}
                             {%- endif -%}
                             <br><time datetime="{{ comment.createdAt|date('c') }}">{{ comment.createdAt|ago }}</time>
-                            {%- if comment.isReply %} <span class="badge text-bg-light border fw-normal">{{ 'result_comments.mine.reply'|trans }}</span>{% endif -%}
+                            {%- if comment.isReply %} {{ include('_label.html.twig', {label: 'result_comments.mine.reply'|trans}, with_context = false) }}{% endif -%}
                             {%- if comment.editedAt is not null %} <span>{{ 'result_comments.edited'|trans }}</span>{% endif -%}
                         </p>
                         <p class="mb-2 text-break">{{ comment.content|nl2br }}</p>

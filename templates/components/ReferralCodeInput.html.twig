@@ -3,12 +3,12 @@
         <div class="card-body">
             {% if this.validatedAffiliateName %}
                 <div class="d-flex align-items-center gap-2">
-                    <i class="ci-heart text-danger fs-5"></i>
+                    {{ own_icon('gift', 'line', 'bi text-primary fs-5') }}
                     <div class="flex-grow-1">
                         <span class="small">{{ 'referral.crediting'|trans }}</span>
                         <strong>{{ this.validatedAffiliateName }}</strong>
                     </div>
-                    <button class="btn btn-sm btn-outline-secondary"
+                    <button class="btn btn-sm btn-icon btn-outline-secondary"
                             data-action="live#action"
                             data-live-action-param="clearCode">
                         <i class="ci-close"></i>
@@ -16,7 +16,7 @@
                 </div>
             {% else %}
                 <div class="d-flex align-items-start gap-3">
-                    <i class="ci-heart text-primary fs-4 flex-shrink-0 mt-1"></i>
+                    {{ own_icon('gift', 'line', 'bi text-primary fs-4 flex-shrink-0 mt-1') }}
                     <div class="flex-grow-1">
                         <div class="fw-medium mb-1">{{ 'referral.know_someone'|trans }}</div>
                         <p class="text-muted small mb-2">{{ 'referral.code_help'|trans }}</p>

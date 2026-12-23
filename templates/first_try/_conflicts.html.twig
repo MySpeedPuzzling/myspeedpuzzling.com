@@ -27,7 +27,7 @@
 {% set csrf = csrf_token(constant('SpeedPuzzling\\Web\\Controller\\FirstTry\\FirstTryConflictsController::CSRF_TOKEN_ID')) %}
 
 {% if conflicts is not empty %}
-    <h2 class="h5 mt-4 mb-2" id="first-try"><i class="bi bi-1-circle me-2"></i>{{ 'first_try.page.title'|trans }}</h2>
+    <h2 class="h5 mt-4 mb-2" id="first-try">{{ own_icon('first', 'line', 'bi me-2') }}{{ 'first_try.page.title'|trans }}</h2>
     <p class="text-muted fs-sm">{{ 'first_try.page.intro'|trans }}</p>
 {% endif %}
 {% for conflict in conflicts %}

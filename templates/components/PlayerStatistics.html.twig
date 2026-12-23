@@ -60,19 +60,22 @@
 <div {{ attributes.defaults({class: 'pstats'}) }} data-testid="player-statistics">
     {# --- Period: Month · Year · All time, ‹ the period › and the picker ------------------------------------------ #}
     <div class="pstats-period">
-        <div class="pstats-segmented" role="group" aria-label="{{ 'statistics.page.period'|trans }}">
-            {% for kind in ['month', 'year', 'all'] %}
-                <button type="button"
-                        class="pstats-segmented__option{{ period.kind == kind ? ' is-active' }}"
-                        aria-pressed="{{ period.kind == kind ? 'true' : 'false' }}"
-                        data-action="live#action"
-                        data-live-action-param="showPeriod"
-                        data-live-kind-param="{{ kind }}"
-                        data-testid="period-{{ kind }}">
-                    {{- ('statistics.page.period_' ~ kind)|trans -}}
-                </button>
-            {% endfor %}
-        </div>
+        {{ include('_seg_switch.html.twig', {
+            label: 'statistics.page.period'|trans,
+            fit: true,
+            chosen: {'aria-pressed': 'true'},
+            other: {'aria-pressed': 'false'},
+            options: ['month', 'year', 'all']|map(kind => {
+                label: ('statistics.page.period_' ~ kind)|trans,
+                selected: period.kind == kind,
+                attributes: {
+                    'data-action': 'live#action',
+                    'data-live-action-param': 'showPeriod',
+                    'data-live-kind-param': kind,
+                    'data-testid': 'period-' ~ kind,
+                },
+            }),
+        }, with_context = false) }}
 
         <div class="pstats-stepper">
             {% if period.kind in ['month', 'year'] %}
@@ -86,7 +89,7 @@
 
             <div class="dropdown pstats-picker" {{ stimulus_controller('statistics-picker') }}>
                 <button type="button" class="pstats-picker__toggle" {{ stimulus_target('statistics-picker', 'toggle') }} data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" data-testid="period-picker">
-                    <i class="ci-calendar" aria-hidden="true"></i>
+                    {{ own_icon('cal', 'line', 'bi') }}
                     <span>{{ period_label }}</span>
                     <i class="bi bi-chevron-down pstats-picker__caret" aria-hidden="true"></i>
                 </button>
@@ -132,7 +135,7 @@
                     {% if is_member %}
                         <div class="pstats-picker__own">
                             <button type="button" class="btn btn-link btn-sm p-0" data-bs-toggle="modal" data-bs-target="#pstats-filters-modal" data-action="statistics-picker#close">
-                                <i class="bi bi-calendar-range me-1" aria-hidden="true"></i>{{ 'statistics.page.own_dates'|trans }}
+                                {{ own_icon('cal', 'line', 'bi me-1') }}{{ 'statistics.page.own_dates'|trans }}
                             </button>
                         </div>
                     {% endif %}
@@ -233,7 +236,7 @@
                 {# The owner's own empty statistics are a starting line, not a dead end #}
                 {% if this.isOwner %}
                     <div class="d-grid d-sm-block mb-3">
-                        <a class="btn btn-primary" href="{{ path('puzzle_add') }}"><i class="ci-time me-1"></i>{{ (this.firstResultDate is not null ? 'my_activity.add_time' : 'onboarding.checklist.step.log_puzzle')|trans }}</a>
+                        <a class="btn btn-primary" href="{{ path('puzzle_add') }}">{{ own_icon('time', 'line', 'bi me-1') }}{{ (this.firstResultDate is not null ? 'my_activity.add_time' : 'onboarding.checklist.step.log_puzzle')|trans }}</a>
                         <a class="btn btn-link" href="{{ path('getting_started') }}#track">{{ 'onboarding.checklist.guide_link'|trans }}</a>
                     </div>
                     <p class="fs-sm mb-0" data-testid="empty-results-import">{{ 'import_guide.entry.question'|trans }} <a href="{{ path('import_guide') }}">{{ 'import_guide.entry.bring'|trans }}</a></p>
@@ -280,7 +283,7 @@
 
         {% if not this.streakOptedOut and totals.longestStreak >= 2 %}
             <p class="pstats-streak">
-                <i class="bi bi-fire" aria-hidden="true"></i>
+                {{ own_icon('streak', 'line', 'bi') }}
                 <span><strong>{{ 'statistics.page.streak_days'|trans({'%count%': totals.longestStreak, '%number%': totals.longestStreak|locale_number}) }}</strong> {{ 'statistics.page.streak_in'|trans({'%period%': period_words}) }}</span>
                 <a rel="nofollow" href="{{ path('activity_calendar', {playerId: this.playerId}) }}">{{ 'statistics.page.calendar_link'|trans }}</a>
             </p>

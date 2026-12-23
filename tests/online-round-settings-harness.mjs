@@ -56,7 +56,34 @@ async function page(days, controller = 'online-round-settings') {
     return { sent: sent.length, open: [...document.querySelectorAll('details[open]')].map((part) => part.id), scrolled: [...scrolled] };
 }
 
+// "Allow late times" (venue-parts.md §5 "As built: late times"): its days only while on; switched off, a number the
+// browser would refuse goes back to the last good one - hidden, it must never block the save
+async function lateTimes() {
+    scrolled.length = 0;
+    document.body.innerHTML = `
+        <form action="/settings" data-controller="online-round-settings" data-action="change->online-round-settings#draw">
+            <input type="checkbox" id="late" data-online-round-settings-target="lateTimes">
+            <div id="days-row" hidden data-online-round-settings-target="lateTimesDays"><input type="number" name="days" min="1" max="90" required value="14"></div>
+        </form>`;
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    const late = document.getElementById('late');
+    const row = document.getElementById('days-row');
+    const days = row.querySelector('input');
+    const flip = (on) => { late.checked = on; late.dispatchEvent(new Event('change', { bubbles: true })); };
+
+    flip(true);
+    assert.equal(row.hidden, false);
+    days.value = '999';
+    flip(false);
+    assert.equal(row.hidden, true);
+    assert.equal(days.value, '14');
+    assert.deepEqual(scrolled, [], 'nothing scrolls to the field going away');
+    flip(true);
+    assert.equal(row.hidden, false);
+}
+
 const scenarios = {
+    'late times show their days only while allowed': lateTimes,
     // At once, never smoothly: the browser closes its message when the page scrolls
     'a wrong number opens the part it stands in and is gone to at once': async () => assert.deepEqual(await page(99), { sent: 0, open: ['more'], scrolled: [['days', 'instant']] }),
     // A league's "More options" closed over the row whose panel holds the number

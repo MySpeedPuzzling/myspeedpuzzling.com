@@ -223,7 +223,7 @@ final class PlayersControllerTest extends WebTestCase
         self::assertSame('/native/en/search?type=players', $crawler->filter('[data-testid="community-search-row"]')->attr('href'));
         self::assertSelectorNotExists('.players-search-input');
         self::assertSame('/native/en/community/scope', $crawler->filter('a[data-testid="community-scope-button"]')->attr('href'));
-        self::assertSelectorExists('.community-period-ios[role="tablist"]');
+        self::assertSelectorExists('.community-period:not(.seg-switch--android)[role="tablist"]');
 
         // A pushed country screen tells the sheet, so another country replaces it
         $crawler = $browser->request('GET', '/en/puzzlers?scope=cz');
@@ -243,7 +243,7 @@ final class PlayersControllerTest extends WebTestCase
             ['/en/puzzlers', '/en/puzzlers?scope=cz', '/native/en/community/scope'],
             $crawler->filter('.community-scope-chips a')->each(static fn ($chip): string => (string) $chip->attr('href')),
         );
-        self::assertSelectorExists('.community-period-android[role="tablist"]');
+        self::assertSelectorExists('.community-period.seg-switch--android[role="tablist"]');
 
         // From a pushed country screen another country replaces it; World is the root (a pop back)
         $crawler = $browser->request('GET', '/en/puzzlers?scope=de');

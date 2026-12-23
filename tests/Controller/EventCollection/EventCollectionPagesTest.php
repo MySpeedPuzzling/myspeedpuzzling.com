@@ -322,6 +322,7 @@ final class EventCollectionPagesTest extends WebTestCase
         $people = $browser->request('GET', self::SETTINGS)->filter('[data-event-collection-people]');
         self::assertCount(1, $people);
         self::assertStringContainsString('Michael Johnson', $people->text());
+        self::assertCount(1, $people->filter('a[data-player-card]'));
 
         $browser->submit($people->filter('form[action*="event-puzzle-person"]')->form());
         self::assertResponseRedirects(self::SETTINGS);

@@ -73,7 +73,7 @@
     <div class="guide-hero">
         <div class="container">
             <div class="guide-hero-inner mx-auto" style="max-width: 1080px;">
-                <p class="guide-eyebrow"><i class="bi bi-shield-check me-1" aria-hidden="true"></i>Community moderators</p>
+                <p class="guide-eyebrow">{{ own_icon('shield', 'line', 'bi me-1') }}Community moderators</p>
                 <h1 class="guide-hero-title">Moderator guide</h1>
                 {% if invited %}
                     <p class="guide-hero-lead">You have been invited to become a community moderator - thank you for considering it! Have a look around first. At the end you can <a href="#accept">accept the invitation</a>.</p>
@@ -96,7 +96,7 @@
             <aside class="mg-toc" aria-label="Contents">
                 <a href="#situations"><i class="bi bi-search" aria-hidden="true"></i>Find your situation</a>
                 <p class="mg-toc-group">The basics</p>
-                <a href="#why"><i class="bi bi-heart" aria-hidden="true"></i>Why we need you</a>
+                <a href="#why">{{ own_icon('team', 'line', 'bi') }}Why we need you</a>
                 <a href="#what-we-ask"><i class="bi bi-hand-thumbs-up" aria-hidden="true"></i>What we ask of you</a>
                 <a href="#tools"><i class="ci-key" aria-hidden="true"></i>Your tools</a>
                 <a href="#day-to-day"><i class="bi bi-calendar-check" aria-hidden="true"></i>Day to day</a>
@@ -106,15 +106,15 @@
                 <a href="#merge-requests"><i class="bi bi-intersect" aria-hidden="true"></i>Merge requests</a>
                 <a href="#boxes"><i class="bi bi-box-seam" aria-hidden="true"></i>Boxes</a>
                 <a href="#approvals"><i class="bi bi-patch-check" aria-hidden="true"></i>New puzzles and brands</a>
-                <a href="#direct-edits"><i class="bi bi-clock-history" aria-hidden="true"></i>Edit and history</a>
-                <a href="#artists"><i class="bi bi-palette" aria-hidden="true"></i>Artists</a>
-                <a href="#improvement"><i class="bi bi-wrench-adjustable" aria-hidden="true"></i>Needing improvement</a>
-                <a href="#time-verification"><i class="bi bi-stopwatch" aria-hidden="true"></i>Time verification</a>
+                <a href="#direct-edits">{{ own_icon('period', 'line', 'bi') }}Edit and history</a>
+                <a href="#artists">{{ own_icon('artist', 'line', 'bi') }}Artists</a>
+                <a href="#improvement">{{ own_icon('wrench', 'line', 'bi') }}Needing improvement</a>
+                <a href="#time-verification">{{ own_icon('time', 'line', 'bi') }}Time verification</a>
                 <p class="mg-toc-group">Good to know</p>
-                <a href="#talking-to-players"><i class="bi bi-chat-heart" aria-hidden="true"></i>Talking to players</a>
+                <a href="#talking-to-players">{{ own_icon('chat', 'line', 'bi') }}Talking to players</a>
                 <a href="#cannot-be-undone"><i class="bi bi-exclamation-octagon" aria-hidden="true"></i>What cannot be undone</a>
-                <a href="#help"><i class="bi bi-question-circle" aria-hidden="true"></i>When you are not sure</a>
-                {% if invited %}<a href="#accept" class="fw-semibold"><i class="bi bi-shield-check" aria-hidden="true"></i>Accept the invitation</a>{% endif %}
+                <a href="#help">{{ own_icon('help', 'line', 'bi') }}When you are not sure</a>
+                {% if invited %}<a href="#accept" class="fw-semibold">{{ own_icon('shield', 'line', 'bi') }}Accept the invitation</a>{% endif %}
             </aside>
 
             <div class="mg-main">
@@ -146,7 +146,7 @@
 
                 {# ---------- Basics ---------- #}
                 <section id="why" class="mg-section">
-                    <h2><span class="mg-section-icon"><i class="bi bi-heart" aria-hidden="true"></i></span>Why we need you</h2>
+                    <h2><span class="mg-section-icon">{{ own_icon('team', 'line', 'bi') }}</span>Why we need you</h2>
                     <p>Every solving time, collection, wishlist and leaderboard hangs on a puzzle in the catalogue. A puzzle listed twice splits its leaderboard in two. A wrong piece count makes the times look too fast or too slow. Without a picture, nobody recognises the box.</p>
                     <p class="mb-0">Players add puzzles and suggest corrections every day - far more than a couple of people can look after. You don't need to know every puzzle in the world. What matters is care: look closely, compare, and leave the catalogue a little better than you found it.</p>
                 </section>
@@ -388,7 +388,7 @@
 
                 {# ---------- Edit + history ---------- #}
                 <section id="direct-edits" class="mg-section">
-                    <h2><span class="mg-section-icon"><i class="bi bi-clock-history" aria-hidden="true"></i></span>Edit a puzzle, history, restoring a picture</h2>
+                    <h2><span class="mg-section-icon">{{ own_icon('period', 'line', 'bi') }}</span>Edit a puzzle, history, restoring a picture</h2>
                     <div class="mg-where"><i class="bi bi-three-dots" aria-hidden="true"></i>Any puzzle page → ⋯ → Moderation → Edit puzzle / History</div>
                     <p>The same form as in the reviews, without a proposal. Each puzzle also has a <strong>history</strong>: who changed, approved or merged what, and when, with before and after.</p>
                     <div class="mg-situations">
@@ -408,7 +408,7 @@
 
                 {# ---------- Artists ---------- #}
                 <section id="artists" class="mg-section">
-                    <h2><span class="mg-section-icon"><i class="bi bi-palette" aria-hidden="true"></i></span>Artists</h2>
+                    <h2><span class="mg-section-icon">{{ own_icon('artist', 'line', 'bi') }}</span>Artists</h2>
                     <div class="mg-where"><i class="ci-key" aria-hidden="true"></i>Key menu → <a href="{{ path('admin_artists') }}">Artists</a></div>
                     <p>Each puzzle can name up to five artists, and each artist has a public page. New artist names are public right away, so this page keeps them tidy. Players change a puzzle's artists through “Suggest a change” - those you review as <a href="#s-artists-proposed">change requests</a>.</p>
                     <div class="mg-situations">
@@ -434,7 +434,7 @@
 
                 {# ---------- Needing improvement ---------- #}
                 <section id="improvement" class="mg-section">
-                    <h2><span class="mg-section-icon"><i class="bi bi-wrench-adjustable" aria-hidden="true"></i></span>Puzzles needing improvement</h2>
+                    <h2><span class="mg-section-icon">{{ own_icon('wrench', 'line', 'bi') }}</span>Puzzles needing improvement</h2>
                     <div class="mg-where"><i class="bi bi-link-45deg" aria-hidden="true"></i><a href="{{ path('puzzles_needing_improvement') }}">Puzzles needing improvement</a> (footer)</div>
                     <p>A public work list: puzzles without an EAN, and pictures that need improving. Filter by brand or by your own collection - the boxes on your shelf are the easiest to fix. As a moderator you also see the filter and badge <span class="badge bg-danger">Check the picture: may not show the puzzle</span>. Click a picture to see it big.</p>
                     <div class="mg-situations">
@@ -447,7 +447,7 @@
 
                 {# ---------- Time verification ---------- #}
                 <section id="time-verification" class="mg-section">
-                    <h2><span class="mg-section-icon"><i class="bi bi-stopwatch" aria-hidden="true"></i></span>Time verification</h2>
+                    <h2><span class="mg-section-icon">{{ own_icon('time', 'line', 'bi') }}</span>Time verification</h2>
                     <div class="mg-where"><i class="ci-key" aria-hidden="true"></i>Key menu → <a href="{{ path('admin_time_verification') }}">Time verification</a></div>
                     <p>Times far off what the player's own times predict - usually a typo (minutes in the hours box, a pair saved as solo, another edition of the puzzle). Each card shows the time, what we expected, the reasons, and the player's numbers. Most are honest mistakes: the goal is correct leaderboards, not catching anybody.</p>
                     <dl class="mg-actions">
@@ -488,7 +488,7 @@
 
                 {# ---------- Good to know ---------- #}
                 <section id="talking-to-players" class="mg-section">
-                    <h2><span class="mg-section-icon"><i class="bi bi-chat-heart" aria-hidden="true"></i></span>Talking to players</h2>
+                    <h2><span class="mg-section-icon">{{ own_icon('chat', 'line', 'bi') }}</span>Talking to players</h2>
                     <ul>
                         <li>Start with thanks, say what you saw, keep it to a sentence or two: <em>“Thank you! The box says 1000 pieces, so we kept it as it is.”</em></li>
                         <li>A time <em>needs verification</em> - never call it “suspicious”, never call anybody a cheater.</li>
@@ -521,7 +521,7 @@
                 </section>
 
                 <section id="help" class="mg-section">
-                    <h2><span class="mg-section-icon"><i class="bi bi-question-circle" aria-hidden="true"></i></span>When you are not sure</h2>
+                    <h2><span class="mg-section-icon">{{ own_icon('help', 'line', 'bi') }}</span>When you are not sure</h2>
                     <p><strong>Don't guess.</strong> Press <span class="mg-btn is-unsure"><i class="bi bi-question-circle" aria-hidden="true"></i>Not sure</span> - it is on change requests, picture cards, merge requests, new puzzles and time verification.</p>
                     <ol>
                         <li>Say what makes it unclear (optional, but it saves us a lot of time): <em>“Both boxes have the same EAN but different pictures.”</em></li>
@@ -551,13 +551,13 @@
 
                 {% if invited %}
                     <section id="accept" class="mg-accept">
-                        <h2 class="h4"><i class="bi bi-shield-check text-primary me-2" aria-hidden="true"></i>Accept the invitation</h2>
+                        <h2 class="h4">{{ own_icon('shield', 'line', 'bi text-primary me-2') }}Accept the invitation</h2>
                         <p>Being a moderator is voluntary, and you can step back whenever you like. If you are in, tick the box below.</p>
                         <p class="h5 mb-3">“{{ motto }}”</p>
 
                         {{ form_start(form, {action: path('moderator_guide')}) }}
                             {{ form_row(form.pledge) }}
-                            <button type="submit" class="btn btn-primary"><i class="bi bi-shield-check me-1" aria-hidden="true"></i> Accept and become a moderator</button>
+                            <button type="submit" class="btn btn-primary">{{ own_icon('shield', 'line', 'bi me-1') }} Accept and become a moderator</button>
                         {{ form_end(form) }}
 
                         <form method="post" action="{{ path('moderator_invitation_decline') }}" class="mt-3">

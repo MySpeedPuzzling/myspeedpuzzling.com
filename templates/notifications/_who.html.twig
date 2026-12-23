@@ -15,14 +15,14 @@
     <span class="ntf-icon{{ tone|default('') ? ' ntf-icon-' ~ tone }}" aria-hidden="true">
         {%- if hidden -%}<i class="bi bi-incognito"></i>
         {%- elseif icon|default('') == 'applause' -%}{{ include('_applause_icon.html.twig', {filled: true}) }}
-        {%- else -%}<i class="bi {{ icon|default('bi-bell') }}"></i>
+        {%- else -%}{{ include('_icon_named.html.twig', {name: icon|default('bi-bell')}, with_context = false) }}
         {%- endif -%}
     </span>
 {%- else -%}
     {%- set face -%}{{ include('_player_avatar.html.twig', {player_id: player_id, name: name, avatar: avatar, country_code: country ? country.name : null, size: 'ntf'}) }}{%- endset -%}
     {%- if linked|default(true) and player_id is not null -%}
         {#- The name in the text is the link for the keyboard and screen readers -#}
-        <a href="{{ path('player_profile', {playerId: player_id}) }}" tabindex="-1" aria-hidden="true">{{ face }}</a>
+        <a href="{{ path('player_profile', {playerId: player_id}) }}"{{ player_card(player_id, hidden: hidden) }} tabindex="-1" aria-hidden="true">{{ face }}</a>
     {%- else -%}
         {{- face -}}
     {%- endif -%}

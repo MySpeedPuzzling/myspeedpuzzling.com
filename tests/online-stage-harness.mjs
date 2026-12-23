@@ -560,6 +560,15 @@ const scenarios = {
             assert.deepEqual(slide.tiles, []);
         }
 
+        // A page with no part in the video (a pair's phone that only follows): the logo, never the line - nothing is down
+        // there. A camera device still joining (no hall yet, a part in it) and an unreachable server keep the line
+        const follower = stageLayout({ stage: stage({ logo: 'https://img.test/logo.png' }), video: { inHall: false, unreachable: false, noPart: true } });
+        assert.deepEqual([follower.show, follower.main, follower.line, follower.videos], [true, { kind: 'logo' }, null, { cameras: [], screen: null }]);
+        const followerSlide = stageLayout({ stage: stage({ scene: 'presentation', slide: SLIDE }), video: { inHall: false, unreachable: false, noPart: true } });
+        assert.deepEqual([followerSlide.main.kind, followerSlide.tiles, followerSlide.line], ['slide', [], null]);
+        assert.equal(stageLayout({ stage: stage(), video: { inHall: false, unreachable: false, noPart: false } }).line, 'video_down');
+        assert.equal(stageLayout({ stage: stage(), video: { inHall: false, unreachable: true, noPart: false } }).line, 'video_down');
+
         assert.equal(stageLayout({ stage: stage({ scene: 'results', cameras: [] }), video: null }).line, null);
         const pause = stageLayout({ stage: stage({ scene: 'break' }), video: null });
         assert.deepEqual([pause.main, pause.tiles, pause.line], [{ kind: 'break' }, [], null], 'the break shows no cameras');
@@ -908,6 +917,20 @@ const scenarios = {
         assert.equal(line.getAttribute('role'), 'status');
         assert.ok(down.element.find(byClass('compete-live-stage__slide')));
         down.panel.unmount();
+
+        // A pair's phone that only follows (no part in the video: loungeStatus() videoRole false) never joins the hall -
+        // the logo, no "Video can't be reached" (sandbox walk 2026-12-23: it stood there the whole evening)
+        const follower = await mounted({ video: fakeVideo({ status: { inHall: false, unreachable: false, videoRole: false } }) });
+        assert.equal(follower.panel.isShown(), true);
+        const quiet = follower.element.find(byClass('compete-live-stage__line'));
+        assert.ok(quiet.hidden === true || quiet.textContent === '', 'no line on a phone with no part in the video');
+        assert.notEqual(quiet.textContent, 'stage_video_down');
+        follower.panel.unmount();
+
+        // The camera device on its way into the hall (a part in it, not joined yet) keeps today's rule
+        const joining = await mounted({ video: fakeVideo({ status: { inHall: false, unreachable: false, videoRole: true } }) });
+        assert.equal(joining.element.find(byClass('compete-live-stage__line')).textContent, 'stage_video_down');
+        joining.panel.unmount();
     },
 
     'the panel: Off air hides it and tells the page\'s video that nobody of the stage is heard': async () => {

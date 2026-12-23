@@ -38,23 +38,23 @@
             {# The owner's data as a table and the spreadsheet import (docs/features/data-import/entry-points.md) - rendered in header and bar, so no ids #}
             <li>
                 <a class="dropdown-item" href="{{ path('my_data') }}">
-                    <i class="bi bi-table me-1" aria-hidden="true"></i> {{ 'my_data.title'|trans }}
+                    {{ own_icon('data', 'line', 'bi me-1') }} {{ 'my_data.title'|trans }}
                 </a>
             </li>
             <li>
                 <a class="dropdown-item" href="{{ path('data_imports') }}">
-                    <i class="bi bi-file-earmark-spreadsheet me-1" aria-hidden="true"></i> {{ 'data_import.home.import_button'|trans }}
+                    {{ own_icon('import', 'line', 'bi me-1') }} {{ 'data_import.home.import_button'|trans }}
                 </a>
             </li>
             <li>
                 <a class="dropdown-item" href="{{ path('export_puzzler_data', {playerId: player.playerId}) }}">
-                    <i class="bi bi-download me-1" aria-hidden="true"></i> {{ 'menu.export_data'|trans }}
+                    {{ own_icon('export', 'line', 'bi me-1') }} {{ 'menu.export_data'|trans }}
                 </a>
             </li>
             {% if shows_referral_program() %}
             <li>
                 <a class="dropdown-item" href="{{ path('affiliate_dashboard') }}">
-                    <i class="bi bi-megaphone me-1" aria-hidden="true"></i> {{ 'menu.referral_program'|trans }}
+                    {{ own_icon('gift', 'line', 'bi me-1') }} {{ 'menu.referral_program'|trans }}
                 </a>
             </li>
             {% endif %}
@@ -62,18 +62,18 @@
             <li>
                 {% if header.isInViewersFavorites %}
                     <a class="dropdown-item" data-turbo-prefetch="false" rel="nofollow" href="{{ path('remove_player_from_favorite', {playerId: player.playerId, return: return_path}) }}">
-                        <i class="bi bi-star-fill me-1" aria-hidden="true"></i> {{ 'profile.remove_from_favorites'|trans }}
+                        {{ own_icon('fav', 'on', 'bi me-1') }} {{ 'profile.remove_from_favorites'|trans }}
                     </a>
                 {% else %}
                     <a class="dropdown-item" data-turbo-prefetch="false" rel="nofollow" href="{{ path('add_player_to_favorite', {playerId: player.playerId, return: return_path}) }}">
-                        <i class="bi bi-star me-1" aria-hidden="true"></i> {{ 'profile.add_to_favorites'|trans }}
+                        {{ own_icon('fav', 'off', 'bi me-1') }} {{ 'profile.add_to_favorites'|trans }}
                     </a>
                 {% endif %}
             </li>
             {% if header.canMessage %}
                 <li>
                     <a class="dropdown-item" href="{{ path('start_conversation', {recipientId: player.playerId}) }}" data-turbo="true" data-turbo-frame="modal-frame" rel="nofollow">
-                        <i class="bi bi-envelope me-1" aria-hidden="true"></i> {{ 'messaging.send_message'|trans }}
+                        {{ own_icon('chat', 'line', 'bi me-1') }} {{ 'messaging.send_message'|trans }}
                     </a>
                 </li>
             {% endif %}
@@ -85,14 +85,14 @@
                         action: 'add',
                         subject: header.comparisonRef,
                         button_class: 'dropdown-item',
-                        icon: 'bi-arrow-left-right',
+                        icon: 'compare',
                         label: 'comparison_entry.add'|trans,
                     }) }}
                 </li>
             {% elseif header.compare == 'open' %}
                 <li>
                     <a class="dropdown-item" href="{{ path('comparison', {kind: 'solo'}) }}">
-                        <i class="bi bi-arrow-left-right me-1" aria-hidden="true"></i> {{ 'comparison_entry.open'|trans }}
+                        {{ own_icon('compare', 'line', 'bi me-1') }} {{ 'comparison_entry.open'|trans }}
                     </a>
                 </li>
                 <li>
@@ -107,7 +107,7 @@
             {% elseif header.compare == 'sign_in' %}
                 <li>
                     <a class="dropdown-item" rel="nofollow" href="{{ path('login', {return: return_path}) }}">
-                        <i class="bi bi-arrow-left-right me-1" aria-hidden="true"></i> {{ 'comparison_entry.add'|trans }}
+                        {{ own_icon('compare', 'line', 'bi me-1') }} {{ 'comparison_entry.add'|trans }}
                     </a>
                 </li>
             {% endif %}

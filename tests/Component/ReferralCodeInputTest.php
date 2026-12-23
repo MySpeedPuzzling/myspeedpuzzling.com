@@ -6,8 +6,10 @@ namespace SpeedPuzzling\Web\Tests\Component;
 
 use SpeedPuzzling\Web\Query\GetPendingReferral;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\OwnIconFinder;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
 
 final class ReferralCodeInputTest extends WebTestCase
@@ -26,7 +28,7 @@ final class ReferralCodeInputTest extends WebTestCase
         $html = $rendered->toString();
 
         $this->assertStringContainsString('data-model="code"', $html);
-        $this->assertStringContainsString('ci-heart', $html);
+        self::assertCount(1, OwnIconFinder::find(new Crawler($html), 'gift'));
     }
 
     public function testValidCodeShowsAffiliateName(): void
@@ -44,7 +46,7 @@ final class ReferralCodeInputTest extends WebTestCase
         $html = $rendered->toString();
 
         $this->assertStringContainsString(PlayerFixture::PLAYER_REGULAR_NAME, $html);
-        $this->assertStringContainsString('ci-heart', $html);
+        self::assertCount(1, OwnIconFinder::find(new Crawler($html), 'gift'));
     }
 
     public function testInvalidCodeShowsError(): void

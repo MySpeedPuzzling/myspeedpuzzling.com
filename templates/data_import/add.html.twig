@@ -80,17 +80,17 @@
         {% else %}
             <ul class="list-unstyled mb-0" data-testid="import-add-lines">
                 {% if add.results > 0 %}
-                    <li class="py-1 fw-medium" data-testid="import-add-line-results"><i class="bi bi-stopwatch me-2" aria-hidden="true"></i>{{ 'data_import.add_review.line.results'|trans({'%count%': add.results, '%number%': add.results|format_number}) }}</li>
+                    <li class="py-1 fw-medium" data-testid="import-add-line-results">{{ own_icon('time', 'line', 'bi me-2') }}{{ 'data_import.add_review.line.results'|trans({'%count%': add.results, '%number%': add.results|format_number}) }}</li>
                 {% endif %}
                 {% if add.resultsWithoutTime > 0 %}
                     {# Said before the Add: a sheet without a column for the time adds its results without one #}
                     <li class="py-1 ps-4 fs-sm text-warning" data-testid="import-add-no-time" data-rows="{{ add.resultsWithoutTime }}"><i class="bi bi-exclamation-circle me-1" aria-hidden="true"></i>{{ 'data_import.add_review.line.no_time'|trans({'%count%': add.resultsWithoutTime, '%number%': add.resultsWithoutTime|format_number}) }}</li>
                 {% endif %}
                 {% if add.owned > 0 %}
-                    <li class="py-1 fw-medium" data-testid="import-add-line-owned"><i class="bi bi-box-seam me-2" aria-hidden="true"></i>{{ 'data_import.add_review.line.owned'|trans({'%count%': add.owned, '%number%': add.owned|format_number}) }}</li>
+                    <li class="py-1 fw-medium" data-testid="import-add-line-owned">{{ own_icon('box', 'line', 'bi me-2') }}{{ 'data_import.add_review.line.owned'|trans({'%count%': add.owned, '%number%': add.owned|format_number}) }}</li>
                 {% endif %}
                 {% if add.wishList > 0 %}
-                    <li class="py-1 fw-medium" data-testid="import-add-line-wish-list"><i class="bi bi-heart me-2" aria-hidden="true"></i>{{ 'data_import.add_review.line.wish_list'|trans({'%count%': add.wishList, '%number%': add.wishList|format_number}) }}</li>
+                    <li class="py-1 fw-medium" data-testid="import-add-line-wish-list">{{ own_icon('wish', 'line', 'bi me-2') }}{{ 'data_import.add_review.line.wish_list'|trans({'%count%': add.wishList, '%number%': add.wishList|format_number}) }}</li>
                 {% endif %}
                 {% if add.unlisted > 0 %}
                     {# Kept with the player's unlisted puzzles: nothing of them is public (docs/features/data-import/unlisted-puzzles.md) #}

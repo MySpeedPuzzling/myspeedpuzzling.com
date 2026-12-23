@@ -21,7 +21,7 @@
 {% macro row(href, current, replace, flag, name, count) %}
     <li>
         <a class="community-sheet-row" href="{{ href }}"{% if current %} aria-current="page"{% endif %}{% if replace %} data-turbo-action="replace"{% endif %}>
-            {% if flag is null %}<i class="bi bi-globe2 community-sheet-icon" aria-hidden="true"></i>{% else %}<i class="shadow-custom fi fi-{{ flag }} community-sheet-icon" aria-hidden="true"></i>{% endif %}
+            {% if flag is null %}{{ own_icon('country', 'line', 'bi community-sheet-icon') }}{% else %}<i class="shadow-custom fi fi-{{ flag }} community-sheet-icon" aria-hidden="true"></i>{% endif %}
             <span class="community-sheet-name">{{ name }}</span>
             {% if count is not null %}<span class="community-sheet-count">{{ count }}</span>{% endif %}
             {% if current %}<i class="bi bi-check2 community-sheet-check" aria-hidden="true"></i>{% endif %}

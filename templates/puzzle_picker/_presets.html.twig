@@ -6,7 +6,7 @@
 {# Presets are styled as outline buttons (dark border, filled when active) so they read as
    "quick starts", distinct from the grey removable filter chips in the bar below. #}
 <div class="d-flex flex-wrap align-items-center gap-2 mb-2 puzzle-picker-presets">
-    <span class="fs-sm text-muted"><i class="bi bi-lightning-charge me-1"></i>{{ 'puzzle_picker.presets.label'|trans }}</span>
+    <span class="fs-sm text-muted">{{ 'puzzle_picker.presets.label'|trans }}</span>
     {% for preset in presets %}
         {% set is_active = active_preset is not null and active_preset.value == preset.value %}
         {% set label = ('puzzle_picker.presets.' ~ preset.value)|trans %}
@@ -16,11 +16,11 @@
                data-preset="{{ preset.value }}"
                {% if is_active %}aria-current="true"{% endif %}
                href="{{ path('puzzle_picker', preset.queryParams|merge(picker_link_seed|default({}))) }}">
-                <i class="bi {{ preset.icon }} me-1"></i>{{ label }}
+                {{ include('_icon_named.html.twig', {name: preset.icon, class: 'me-1'}, with_context = false) }}{{ label }}
             </a>
         {% elseif criteria.insightsAllowed %}
             <span class="btn btn-sm rounded-pill btn-outline-secondary disabled puzzle-picker-preset" data-preset="{{ preset.value }}" title="{{ 'puzzle_intelligence.prediction.time_predictions_opted_out'|trans }}">
-                <i class="bi bi-eye-slash me-1"></i>{{ label }}
+                {{ own_icon('hidden', 'line', 'bi me-1') }}{{ label }}
             </span>
         {% else %}
             <button type="button" class="btn btn-sm rounded-pill btn-outline-secondary puzzle-picker-preset" data-preset="{{ preset.value }}" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal">

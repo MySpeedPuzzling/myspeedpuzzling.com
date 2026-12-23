@@ -10,7 +10,7 @@ import TomSelect from 'tom-select';
  * same through a redirect, so the submit button is only hidden once this controller runs.
  */
 export default class extends Controller {
-    static targets = ['select'];
+    static targets = ['select', 'eventIcon'];
 
     connect() {
         this.element.classList.add('pfg-picker-enhanced');
@@ -64,7 +64,7 @@ export default class extends Controller {
     renderLogo(data, escape) {
         return data.logo
             ? `<img class="pfg-logo" src="${escape(data.logo)}" alt="" loading="lazy">`
-            : '<span class="pfg-logo pfg-logo-none" aria-hidden="true"><i class="bi bi-calendar-event"></i></span>';
+            : `<span class="pfg-logo pfg-logo-none" aria-hidden="true">${this.hasEventIconTarget ? this.eventIconTarget.innerHTML : ''}</span>`;
     }
 
     go(value) {

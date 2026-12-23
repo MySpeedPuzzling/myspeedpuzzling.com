@@ -201,7 +201,7 @@
                             {{ this.onlyRelax ? 'checked' }}
                             {{ not isMember ? 'disabled' }}>
                         <label for="only-relax" class="form-check-label" onclick="arguments[0].stopPropagation()">
-                            <i class="bi bi-cup-hot"></i> {{ 'filters.only_relax'|trans }}
+                            {{ own_icon('relax', 'line', 'bi') }} {{ 'filters.only_relax'|trans }}
                         </label>
                     </div>
 
@@ -216,7 +216,7 @@
                             {{ this.onlyFirstTries ? 'checked' }}
                             {{ not isMember ? 'disabled' }}>
                         <label for="only-first-attempt" class="form-check-label" onclick="arguments[0].stopPropagation()">
-                            {{ 'only_first_tries_filter'|trans }}
+                            {{ own_icon('first', not isMember ? 'line' : (this.onlyFirstTries ? 'on' : 'off'), 'bi') }} {{ 'only_first_tries_filter'|trans }}
                         </label>
                     </div>
 
@@ -231,7 +231,7 @@
                             {{ this.onlyUnboxed ? 'checked' }}
                             {{ not isMember ? 'disabled' }}>
                         <label for="only-unboxed" class="form-check-label" onclick="arguments[0].stopPropagation()">
-                            <i class="bi bi-box-seam"></i> {{ 'only_unboxed_filter'|trans }}
+                            {{ own_icon('unboxed', not isMember ? 'line' : (this.onlyUnboxed ? 'on' : 'off'), 'bi') }} {{ 'only_unboxed_filter'|trans }}
                         </label>
                     </div>
 
@@ -455,40 +455,27 @@
     </div>
 
     {# Category tabs #}
-    <div class="puzzle-category-types my-3" role="tablist">
-        <button
-            class="btn {{ this.category == 'solo' ? 'active' : '' }} {{ this.soloSolvedPuzzles|length == 0 ? 'disabled' : '' }}"
-            data-action="live#action"
-            data-live-action-param="changeResultsCategory"
-            data-live-category-param="solo"
-            {% if this.soloSolvedPuzzles|length == 0 %}disabled{% endif %}
-        >
-            <span class="users-icons"><i class="ci-user"></i></span>
-            {{ 'ladder.solo'|trans }} ({{ this.soloSolvedPuzzles|length }})
-        </button>
-
-        <button
-            class="btn {{ this.category == 'duo' ? 'active' : '' }} {{ this.duoSolvedPuzzles|length == 0 ? 'disabled' : '' }}"
-            data-action="live#action"
-            data-live-action-param="changeResultsCategory"
-            data-live-category-param="duo"
-            {% if this.duoSolvedPuzzles|length == 0 %}disabled{% endif %}
-        >
-            <span class="users-icons duo"><i class="ci-user"></i><i class="ci-user"></i></span>
-            {{ 'ladder.duo'|trans }} ({{ this.duoPuzzlesCount }})
-        </button>
-
-        <button
-            class="btn {{ this.category == 'group' ? 'active' : '' }} {{ this.teamSolvedPuzzles|length == 0 ? 'disabled' : '' }}"
-            data-action="live#action"
-            data-live-action-param="changeResultsCategory"
-            data-live-category-param="group"
-            {% if this.teamSolvedPuzzles|length == 0 %}disabled{% endif %}
-        >
-            <span class="users-icons team"><i class="ci-user"></i><i class="ci-user"></i><i class="ci-user"></i><i class="ci-user"></i></span>
-            {{ 'ladder.team'|trans }} ({{ this.teamPuzzlesCount }})
-        </button>
-    </div>
+    {% set kind_options = [] %}
+    {% for category, kind in {
+        solo: {label: 'ladder.solo', icon: 'one', count: this.soloSolvedPuzzles|length, empty: this.soloSolvedPuzzles|length == 0},
+        duo: {label: 'ladder.duo', icon: 'pair', count: this.duoPuzzlesCount, empty: this.duoSolvedPuzzles|length == 0},
+        group: {label: 'ladder.team', icon: 'team', count: this.teamPuzzlesCount, empty: this.teamSolvedPuzzles|length == 0},
+    } %}
+        {% set kind_options = kind_options|merge([{
+            label: kind.label|trans,
+            icon: kind.icon,
+            count: kind.count,
+            selected: this.category == category,
+            disabled: kind.empty,
+            attributes: {'data-action': 'live#action', 'data-live-action-param': 'changeResultsCategory', 'data-live-category-param': category},
+        }]) %}
+    {% endfor %}
+    {{ include('_seg_switch.html.twig', {
+        options: kind_options,
+        label: 'puzzle_toggles.kinds_label'|trans,
+        class: 'puzzle-category-types my-3',
+        chosen: {class: ['active'], 'aria-current': 'true'},
+    }, with_context = false) }}
 
     {# Content based on selected category: the first rows of the tab (PlayerSolvedPuzzles::PAGE_SIZE), "Show more" adds
        the next ones - filters and sorts run over the whole history on the server #}

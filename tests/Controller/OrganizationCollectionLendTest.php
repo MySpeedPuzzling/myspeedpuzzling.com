@@ -130,7 +130,7 @@ final class OrganizationCollectionLendTest extends WebTestCase
         // Somebody else was faster: nothing breaks, the row shows how things are
         $stream = $browser->submit($return, [], self::TURBO);
         self::assertResponseIsSuccessful();
-        self::assertCount(1, $stream->filter('[target="toast-container"] .text-bg-warning'));
+        self::assertCount(1, $stream->filter('[target="toast-container"] .floating-message.is-trouble'));
         self::assertCount(1, $stream->filter('[data-testid="organization-collection-lend"]'));
 
         // Without JavaScript the page answers, as before

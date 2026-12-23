@@ -12,7 +12,7 @@ enum UnofficialResultRefusal: string
 {
     // The round takes no unofficial results now: not ended yet, its days are over, or 0 days
     case Closed = 'closed';
-    // A wrong passcode or a closed venue - one answer for both, as at check-in
+    // A wrong passcode - a closed check-in does not refuse a late time
     case Door = 'door';
     // Somebody of the names has an official result or a finish in the round
     case HasResult = 'has_result';

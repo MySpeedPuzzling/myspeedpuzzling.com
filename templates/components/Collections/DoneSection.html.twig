@@ -56,7 +56,7 @@
                                                 <input type="hidden" name="collectionId" value="{{ list.id }}">
                                                 <input type="hidden" name="currentCollectionId" value="{{ list.id }}">
                                                 <input type="hidden" name="context" value="done-section">
-                                                <button type="submit" class="dropdown-item text-danger"><i class="bi bi-bookmark-dash me-1" aria-hidden="true"></i> {{ 'collections.remove_from'|trans({'%collection%': list.name}) }}</button>
+                                                <button type="submit" class="dropdown-item text-danger">{{ own_icon('list', 'line', 'bi me-1') }} {{ 'collections.remove_from'|trans({'%collection%': list.name}) }}</button>
                                             </form>
                                         </li>
                                     </ul>

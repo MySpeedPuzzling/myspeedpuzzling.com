@@ -22,6 +22,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\SellSwapListItemFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\TagFixture;
 use SpeedPuzzling\Web\Tests\SeriesEditionScenario;
+use SpeedPuzzling\Web\Tests\OwnIconFinder;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Twig\ImageThumbnailTwigExtension;
@@ -119,7 +120,7 @@ final class PuzzleDetailControllerTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/puzzle/' . PuzzleFixture::PUZZLE_500_01);
 
         $this->assertResponseIsSuccessful();
-        self::assertGreaterThan(0, $crawler->filter('.bi-shop')->count());
+        self::assertGreaterThan(0, OwnIconFinder::find($crawler, 'offer')->count());
     }
 
     public function testPuzzleDetailHidesOffersSectionWhenNoOffers(): void
@@ -130,8 +131,8 @@ final class PuzzleDetailControllerTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/puzzle/' . PuzzleFixture::PUZZLE_1000_04);
 
         $this->assertResponseIsSuccessful();
-        // The offers card section should not be present (no card with bi-shop icon in card-header)
-        self::assertCount(0, $crawler->filter('.card-header .bi-shop'));
+        // The offers card section should not be present (no card with the icon of an offer in its header)
+        self::assertCount(0, OwnIconFinder::find($crawler->filter('.card-header'), 'offer'));
     }
 
     public function testPuzzleWithHiddenImageHasNoindexMeta(): void

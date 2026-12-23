@@ -64,7 +64,7 @@
                                     {%- if copy.unboxed %}{{ include('_result_pill.html.twig', {kind: 'unboxed'}) }}{% endif -%}
                                 </span>
                             {% endif %}
-                            {% if copy.competitionName is not null %}<br><i class="bi bi-trophy me-1"></i>{{ copy.competitionName }}{% endif %}
+                            {% if copy.competitionName is not null %}<br>{{ own_icon('event', 'line', 'bi me-1') }}<span data-testid="review-copy-event">{{ copy.competitionName }}</span>{% endif %}
                             {% if copy.comment is not null and copy.comment|trim is not empty %}<br><span class="fst-italic">“{{ copy.comment|length > 120 ? copy.comment|slice(0, 120) ~ '…' : copy.comment }}”</span>{% endif %}
                             <span class="d-block text-muted small">{{ 'review_results.duplicates.saved_at'|trans({'%date%': copy.trackedAt|format_datetime('medium', 'medium')}) }}</span>
                             {% if set.isLikely and loop.first %}

@@ -14,7 +14,7 @@
 
 // Chosen or yours: solid red, the lines that lie on it white. The colour sits on the svg, so a page's own colour for
 // the <i> does not win over it
-.own-icon--on {
+@mixin own-icon-on {
     > svg {
         color: $icon-on;
     }
@@ -28,4 +28,47 @@
         color: $white;
         stroke: $white;
     }
+}
+
+.own-icon--on {
+    @include own-icon-on;
+}
+
+// The outline button is filled under the mouse and with the keyboard's focus: the red would be lost there
+.btn-outline-primary:hover .own-icon--on,
+.btn-outline-primary:focus-visible .own-icon--on,
+.btn-outline-primary:active .own-icon--on {
+    > svg {
+        color: inherit;
+    }
+
+    .own-icon__tone {
+        fill: currentColor;
+    }
+}
+
+// On inside a filled button: solid in the button's own colour, red would be lost on coral. For the heart and the star, which
+// have no inner lines
+.own-icon--solid .own-icon__tone {
+    fill: currentColor;
+}
+
+// Where it took a Bootstrap Icons glyph's place (class bi). A glyph fills its whole em, our drawings leave a margin on their
+// 24 grid: at 1.25em the lines are as large as the glyph was (18 px beside 14 px text). The negative margin keeps the
+// place of 1em, so a row, a pill or a button is neither taller nor wider than before
+.own-icon.bi > svg {
+    width: 1.25em;
+    // The site's max-width: 100% would squeeze it back into the 1em
+    max-width: none;
+    height: 1.25em;
+    margin: -.125em;
+}
+
+// First in a line that cuts what does not fit: a little smaller, so its left edge is whole and it stands clear of the word
+// without taking a pixel from the text
+.text-truncate > .own-icon.bi:first-child > svg,
+.popular-row-used-at > .own-icon.bi:first-child > svg {
+    width: 1.125em;
+    height: 1.125em;
+    margin: -.0625em;
 }

@@ -283,7 +283,7 @@ a.pr-team-link {
 
 .pr-deltas {
     display: inline-grid;
-    // Fixed slots (wide enough for "+MM:SS" with its icon): ↩ change always left, ★ gap to the best always right
+    // Fixed slots (wide enough for "+MM:SS" with its icon): ↩ change always left, the gap to the best always right
     grid-template-columns: minmax(4.75em, auto) minmax(4.75em, auto);
     column-gap: 10px;
     justify-items: end;

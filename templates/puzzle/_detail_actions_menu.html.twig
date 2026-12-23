@@ -53,7 +53,7 @@
             </li>
             <li>
                 <a class="dropdown-item" data-turbo-frame="_top" rel="nofollow" href="{{ path('admin_puzzle_history', {puzzleId: puzzle.puzzleId, return: app.request.requestUri, return_title: puzzle.puzzleName}) }}">
-                    <i class="bi bi-clock-history me-1"></i> {{ 'puzzle_detail.moderation.history'|trans }}
+                    {{ own_icon('period', 'line', 'bi me-1') }} {{ 'puzzle_detail.moderation.history'|trans }}
                 </a>
             </li>
         {% endif %}

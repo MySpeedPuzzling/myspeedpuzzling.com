@@ -27,7 +27,7 @@
 <div class="mx-auto" style="max-width: 720px;" data-testid="import-sheet-page" data-import-flow-screen="sheet">
     <h1 class="h3 mb-2 text-break"><i class="bi bi-table me-2"></i>{{ sheet_name }}</h1>
     {% if sheet.hidden %}
-        <span class="badge bg-faded-warning text-warning mb-2"><i class="bi bi-eye-slash me-1"></i>{{ 'data_import.sheets.hidden'|trans }}</span>
+        <span class="badge bg-faded-warning text-warning mb-2">{{ own_icon('hidden', 'line', 'bi me-1') }}{{ 'data_import.sheets.hidden'|trans }}</span>
     {% endif %}
 
     {{ include('data_import/_setup_live.html.twig', {import_id: import_id, working: working, revision: revision}) }}
@@ -97,7 +97,7 @@
                         <p class="fs-sm mb-1">{{ ('data_import.columns.sheet.check_first.' ~ check_first ~ '_text')|trans }}</p>
                         <p class="fs-sm mb-0">{{ 'data_import.columns.sheet.check_first.held'|trans }}</p>
                         {% if time_hint %}
-                            <p class="fs-sm fw-medium mb-0 mt-2" data-testid="import-sheet-no-time"><i class="bi bi-stopwatch me-1" aria-hidden="true"></i>{{ 'data_import.columns.sheet.check_first.no_time'|trans }}</p>
+                            <p class="fs-sm fw-medium mb-0 mt-2" data-testid="import-sheet-no-time">{{ own_icon('time', 'line', 'bi me-1') }}{{ 'data_import.columns.sheet.check_first.no_time'|trans }}</p>
                         {% endif %}
                     </div>
                 </div>
@@ -230,7 +230,7 @@
             {% if brand_hint and sheet.lookupSheetTitle is null %}
                 {# Names alone match badly: said where no column is the brand #}
                 <div class="alert alert-info fs-sm d-flex gap-2 mb-3" data-testid="import-sheet-brand-hint">
-                    <i class="bi bi-lightbulb flex-shrink-0" aria-hidden="true"></i>
+                    {{ own_icon('tip', 'line', 'bi flex-shrink-0') }}
                     <span>{{ 'data_import.columns.sheet.brand_hint'|trans }}</span>
                 </div>
             {% endif %}

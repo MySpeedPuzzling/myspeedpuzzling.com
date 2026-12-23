@@ -1,0 +1,658 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Tests;
+
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+use Symfony\Component\Finder\Finder;
+
+/**
+ * One icon has one meaning (docs/design-system/icons.md). A meaning that has moved to our own set gets a rule here: the
+ * old glyph next to the words of that meaning, so a new page cannot bring it back. The words may stand on the line of
+ * the glyph or on the one before or after it.
+ *
+ * A place that keeps an old glyph is listed with its reason. A listed place that has moved on is no failure - several
+ * people work on the pages at once.
+ */
+final class OwnIconMeaningsTest extends TestCase
+{
+    private const string ORGANISER = 'organiser page, moves with the organiser and compete pages';
+    private const string ADD_FORM = 'the switch above the form changes with the form';
+    private const string MENU = 'the menus change as a whole in a part of their own';
+    private const string RATING = 'a rating of a trade or a value of an own field, yellow with a number';
+
+    /** @var null|array<string, string> file => contents */
+    private static null|array $sources = null;
+
+    /**
+     * @param array<string, string> $allowed file, or a folder ending with "/" => why its glyph stays
+     */
+    #[DataProvider('provideMeanings')]
+    public function testAMeaningDoesNotGetItsOldGlyphBack(string $glyph, null|string $words, array $allowed, string $instead, string $old): void
+    {
+        self::assertNotSame([], self::glyphLines("<p>\n" . $old . "\n</p>", $glyph, $words), 'The rule does not see the markup it is there for');
+
+        $scanned = 0;
+        $found = [];
+
+        foreach (self::sources() as $file => $contents) {
+            $scanned++;
+
+            if (self::isAllowed($file, $allowed)) {
+                continue;
+            }
+
+            foreach (self::glyphLines($contents, $glyph, $words) as $line) {
+                $found[] = $file . ':' . $line;
+            }
+        }
+
+        self::assertGreaterThan(1000, $scanned, 'The scan found almost no files');
+        self::assertSame([], $found, 'Use ' . $instead . ' - docs/design-system/icons.md');
+    }
+
+    /**
+     * @return iterable<string, array{glyph: string, words: null|string, allowed: array<string, string>, instead: string, old: string}>
+     */
+    public static function provideMeanings(): iterable
+    {
+        yield 'Unboxed is the crossed picture, not a crossed eye (hidden) and not a box (your copy)' => [
+            'glyph' => '~\bbi-(?:eye-slash|box(?:-seam)?)(?![-\w])|\'(?:eye-slash|box-seam)\'~',
+            'words' => '~unboxed~i',
+            'allowed' => [
+                'templates/event_manage/_round_puzzle.html.twig' => self::ORGANISER,
+                'templates/event_wizard/_review_rounds.html.twig' => self::ORGANISER,
+                'templates/event_wizard/puzzles.html.twig' => self::ORGANISER,
+                'templates/methodology/index.html.twig' => 'how much a puzzle needs its box, a trait of the puzzle',
+            ],
+            'instead' => "own_icon('unboxed')",
+            'old' => '<i class="bi bi-eye-slash"></i> {{ \'unboxed\'|trans }}',
+        ];
+
+        yield 'A personal best is the lightning, a fastest time the cup - no star (favourite player), no trophy glyph' => [
+            'glyph' => '~\b(?:bi|ci)-(?:star|trophy)(?!s)~',
+            'words' => '~personal_?best|is_?best|my_?best|own_best|best_leads|practice\.best|fastest|gap_?to_?(?:best|leader)|puzzle_?record|beat_?my_?record~i',
+            'allowed' => [],
+            'instead' => "own_icon('best') or own_icon('place')",
+            'old' => '{% if row.isBest %}<i class="bi bi-star-fill text-warning"></i>{% endif %}',
+        ];
+
+        yield 'The star is a favourite player and is drawn by our own set - a rating keeps its yellow star' => [
+            'glyph' => '~\b(?:bi|ci)-star(?!s)~',
+            'words' => null,
+            'allowed' => [
+                'templates/rating/_rate_transaction_form.html.twig' => self::RATING,
+                'templates/rating/_rating_stars.html.twig' => self::RATING,
+                'templates/marketplace/_listing_card.html.twig' => self::RATING,
+                'templates/messaging/_conversation_list_item.html.twig' => self::RATING,
+                'templates/messaging/_system_message_bubble.html.twig' => self::RATING,
+                'templates/notifications/_event.html.twig' => self::RATING,
+                'templates/my_fields/_inputs.html.twig' => self::RATING,
+                'templates/players/_card.html.twig' => 'the player card changes as a whole in a part of its own',
+                'templates/collections/_make_default_button.html.twig' => 'the default list: choices to be drawn',
+                'templates/gallery/manage.html.twig' => 'the cover photo: choices to be drawn',
+                'templates/methodology/index.html.twig' => 'how first tries count in the rating: choices to be drawn',
+            ],
+            'instead' => "own_icon('fav')",
+            'old' => '<i class="ci-star-filled text-warning me-1"></i>',
+        ];
+
+        yield 'The lightning is a personal best and is drawn by our own set - never speed, power or XP' => [
+            'glyph' => '~\b(?:bi|ci)-lightning~',
+            'words' => null,
+            'allowed' => [
+                'templates/home_feed/cards/beat.html.twig' => 'how much faster somebody else was: no icon of the set says it, choices to be drawn',
+                'templates/guides/_guide_base.html.twig' => 'a guide about getting faster: choices to be drawn',
+                'templates/methodology/index.html.twig' => 'a large picture for the MSP Rating: choices to be drawn',
+                'templates/puzzle-tracker-app.html.twig' => 'a large picture for people who like speed: choices to be drawn',
+            ],
+            'instead' => "own_icon('best'), nothing beside XP",
+            'old' => '<i class="bi bi-lightning-charge-fill"></i> 120 XP',
+        ];
+
+        yield 'A 1 in a circle was the fastest time in one place and the 1st try in another' => [
+            'glyph' => '~\b1-circle\b~',
+            'words' => null,
+            'allowed' => [],
+            'instead' => "own_icon('place') or own_icon('first')",
+            'old' => '<i class="bi bi-1-circle"></i>',
+        ];
+
+        yield 'The target is the 1st try' => [
+            'glyph' => '~\bbi-bullseye\b~',
+            'words' => null,
+            'allowed' => [
+                'templates/puzzle/_difficulty_section.html.twig' => 'how predictable a puzzle is: choices to be drawn',
+                'templates/methodology/index.html.twig' => 'how predictable a puzzle is: choices to be drawn',
+                'templates/online_rounds/control.html.twig' => self::ORGANISER,
+                'templates/online_rounds/review.html.twig' => self::ORGANISER,
+            ],
+            'instead' => "own_icon('first')",
+            'old' => '<i class="bi bi-bullseye"></i>',
+        ];
+
+        yield 'An event is the calendar with a star - no diamond, and no trophy (the cup is a place and the fastest time)' => [
+            'glyph' => '~\b(?:bi|ci)-(?:trophy|diamond|calendar-event)\b~',
+            'words' => null,
+            'allowed' => [
+                'templates/compete/' => self::ORGANISER,
+                'templates/competition_toolkit/' => self::ORGANISER,
+                'templates/event_manage/' => self::ORGANISER,
+                'templates/event_parts/_round_results_inline.html.twig' => self::ORGANISER,
+                'templates/event_wizard/' => self::ORGANISER,
+                'templates/events/_header.html.twig' => self::ORGANISER,
+                'templates/events/_manage_items.html.twig' => self::ORGANISER,
+                'templates/events/organized.html.twig' => self::ORGANISER,
+                'templates/league/' => self::ORGANISER,
+                'templates/league_manage/' => self::ORGANISER,
+                'templates/manage_competition_series.html.twig' => self::ORGANISER,
+                'templates/official_results/' => self::ORGANISER,
+                'templates/online_join/' => self::ORGANISER,
+                'templates/online_rounds/' => self::ORGANISER,
+                'templates/online_venue/' => self::ORGANISER,
+                'templates/restructure/' => self::ORGANISER,
+                'templates/round_results.html.twig' => self::ORGANISER,
+                'templates/round_results/' => self::ORGANISER,
+                'templates/admin/' => 'administration',
+                'templates/_account_menu_items.html.twig' => self::MENU,
+                'templates/base.html.twig' => self::MENU,
+                'templates/native/more.html.twig' => self::MENU,
+                'templates/players/_card.html.twig' => 'the player card changes as a whole in a part of its own',
+                'templates/components/Players/MostActive.html.twig' => 'a milestone of a player: choices to be drawn',
+                'templates/methodology/index.html.twig' => 'the skill of a player: choices to be drawn',
+                'src/Value/XpLaunchRevealHighlight.php' => 'the top tier of an achievement: choices to be drawn',
+            ],
+            'instead' => "own_icon('event')",
+            'old' => '<i class="bi bi-trophy-fill"></i> {{ time.competitionName }}',
+        ];
+
+        yield 'The gem is membership and is drawn by our own set' => [
+            'glyph' => '~\bbi-gem\b~',
+            'words' => null,
+            'allowed' => [],
+            'instead' => "own_icon('gem')",
+            'old' => '<i class="bi bi-gem"></i>',
+        ];
+
+        yield 'Membership is the gem - no heart, star or person' => [
+            'glyph' => '~\b(?:bi|ci)-(?:heart|star|person|user)(?!s)~',
+            'words' => '~player_header\.member\b|menu\.membership|membership\.modal\.cta~',
+            'allowed' => [
+                'templates/base.html.twig' => self::MENU,
+                'templates/native/_menu_items.html.twig' => self::MENU,
+                'templates/native/more.html.twig' => self::MENU,
+                'templates/native/you.html.twig' => self::MENU,
+            ],
+            'instead' => "own_icon('gem')",
+            'old' => '<a class="player-head-member"><i class="ci-heart-filled"></i> {{ \'player_header.member\'|trans }}</a>',
+        ];
+
+        yield 'The referral program is the gift - no heart (wishlist), no megaphone' => [
+            'glyph' => '~\b(?:bi|ci)-(?:heart|megaphone)~',
+            'words' => '~referral|affiliate~i',
+            'allowed' => [
+                'templates/_account_menu_items.html.twig' => self::MENU,
+                'templates/admin/' => 'administration',
+            ],
+            'instead' => "own_icon('gift')",
+            'old' => '<i class="ci-heart me-1"></i> {{ \'referral.supporters.title\'|trans }}',
+        ];
+
+        yield 'Helpful, karma and thanks are the thumb - no heart (wishlist)' => [
+            'glyph' => '~\b(?:bi|ci)-(?:heart|hand-thumbs-up)~',
+            'words' => '~karma|helpful|thanks~i',
+            'allowed' => ['assets/online/console_video.js' => self::ORGANISER],
+            'instead' => "own_icon('thumb')",
+            'old' => "{{ hub_row(path('karma_explainer'), 'bi-heart', 'karma') }}",
+        ];
+
+        yield 'The flame is the streak and is drawn by our own set' => [
+            'glyph' => '~\b(?:bi|ci)-(?:fire|flame)\b~',
+            'words' => null,
+            'allowed' => [],
+            'instead' => "own_icon('streak')",
+            'old' => '<i class="bi bi-fire text-danger"></i>',
+        ];
+
+        yield 'The steaming cup is Relax and is drawn by our own set' => [
+            'glyph' => '~\bbi-cup-hot~',
+            'words' => null,
+            'allowed' => [
+                'templates/edit-time.html.twig' => self::ADD_FORM,
+                'templates/edit-time_modal.html.twig' => self::ADD_FORM,
+                'templates/puzzle_add.html.twig' => self::ADD_FORM,
+            ],
+            'instead' => "own_icon('relax')",
+            'old' => '<i class="bi bi-cup-hot"></i> {{ \'badge.relax\'|trans }}',
+        ];
+
+        yield 'The stopwatch is a time (how long) and is drawn by our own set' => [
+            'glyph' => '~\bbi-stopwatch~',
+            'words' => null,
+            'allowed' => [
+                'templates/edit-time.html.twig' => self::ADD_FORM,
+                'templates/edit-time_modal.html.twig' => self::ADD_FORM,
+                'templates/puzzle_add.html.twig' => self::ADD_FORM,
+                'templates/home_feed/_group_meta.html.twig' => 'the fastest time of a group: choices to be drawn',
+                'templates/home_feed/cards/puzzle_group.html.twig' => 'the fastest time of a group: choices to be drawn',
+                'templates/_admin_menu_items.html.twig' => self::MENU,
+                'templates/native/more.html.twig' => self::MENU,
+                'templates/for-organizers.html.twig' => self::ORGANISER,
+                'templates/compete/' => self::ORGANISER,
+                'templates/event_manage/' => self::ORGANISER,
+                'templates/event_wizard/' => self::ORGANISER,
+                'templates/live_results/' => self::ORGANISER,
+                'templates/manage_competition_rounds.html.twig' => self::ORGANISER,
+                'templates/manage_competition_series.html.twig' => self::ORGANISER,
+                'templates/official_results/' => self::ORGANISER,
+                'templates/online_join/' => self::ORGANISER,
+                'templates/online_rounds/' => self::ORGANISER,
+                'templates/round_results.html.twig' => self::ORGANISER,
+                'templates/round_results/' => self::ORGANISER,
+                'templates/series_manage/' => self::ORGANISER,
+                'assets/controllers/live_results_controller.js' => self::ORGANISER,
+            ],
+            'instead' => "own_icon('time')",
+            'old' => '<i class="bi bi-stopwatch me-1"></i>',
+        ];
+
+        yield 'The clock turning back is "when": a history, a period' => [
+            'glyph' => '~\bbi-clock-history\b~',
+            'words' => null,
+            'allowed' => [
+                'templates/puzzle/_difficulty_section.html.twig' => 'the prediction of a time: changes with the puzzle page',
+                'templates/puzzle_picker/_card.html.twig' => 'no prediction yet: a state, no history',
+                'templates/native/more.html.twig' => self::MENU,
+                'templates/admin/' => 'administration',
+                'templates/compete/' => self::ORGANISER,
+                'templates/event_wizard/' => self::ORGANISER,
+                'assets/controllers/live_results_controller.js' => self::ORGANISER,
+            ],
+            'instead' => "own_icon('period')",
+            'old' => '<i class="bi bi-clock-history me-1"></i>',
+        ];
+
+        yield 'I solved it is the circle with a tick of our own set' => [
+            'glyph' => '~\b(?:bi|ci)-(?:check|check2|check2-circle|check-circle(?:-fill)?)(?![-\w])~',
+            'words' => '~mark_solved\.|\bstatus\.solved|puzzles_solved_by_user|isSolvedPuzzles~',
+            'allowed' => [],
+            'instead' => "own_icon('solved')",
+            'old' => '<span class="badge"><i class="ci-check"></i> {{ \'status.solved\'|trans }}</span>',
+        ];
+
+        yield 'How many times solved is the piece with a tick' => [
+            'glyph' => '~\bbi-arrow-repeat\b~',
+            'words' => '~attempts\b|\btries\b~',
+            'allowed' => ['templates/_result_pill.html.twig' => 'the relay, on the line beside, keeps the round arrows'],
+            'instead' => "own_icon('times')",
+            'old' => '<i class="bi bi-arrow-repeat"></i>{{ \'result_page.tries\'|trans }}',
+        ];
+
+        yield 'A pair is two people, a team is three, one is solo' => [
+            'glyph' => '~\bbi-(?:people|person)(?:-fill)?(?![-\w])~',
+            'words' => '~\bis_?(?:team|group|pair)\b|line_?up|teamName|display\.(?:solo|pair|team)|item\.team\b|pairs_and_teams\.title~i',
+            'allowed' => [
+                'templates/competition/' => self::ORGANISER,
+                'templates/league/' => self::ORGANISER,
+                'templates/event_parts/' => self::ORGANISER,
+                'templates/event_wizard/' => self::ORGANISER,
+                'templates/official_results/' => self::ORGANISER,
+                'templates/round_results/' => self::ORGANISER,
+                'templates/standing/' => self::ORGANISER,
+                'templates/competitor_page/' => self::ORGANISER,
+            ],
+            'instead' => "own_icon('one'), own_icon('pair') or own_icon('team')",
+            'old' => '{% if subject.isTeam %}<i class="bi bi-people-fill"></i>{% endif %}',
+        ];
+
+        yield 'A collection is the pile of our own set - no bookmark (reserved)' => [
+            'glyph' => '~\bbi-(?:collection\b|bookmark-(?:plus|dash|check-fill))~',
+            'words' => null,
+            'allowed' => [
+                'templates/puzzle_add.html.twig' => self::ADD_FORM,
+                'templates/collections/_form_fields.html.twig' => 'the picture a player picks for a collection',
+                'templates/site_search/_results.html.twig' => 'a series: choices to be drawn',
+                'templates/_account_menu_items.html.twig' => self::MENU,
+                'templates/marketplace/_listing_card.html.twig' => 'the offer card changes as a whole in a part of its own',
+                'templates/sell-swap/_item_card.html.twig' => 'the offer card changes as a whole in a part of its own',
+            ],
+            'instead' => "own_icon('list')",
+            'old' => '<i class="bi bi-bookmark-plus me-1"></i>',
+        ];
+
+        yield 'The shop is an offer, the marketplace' => [
+            'glyph' => '~\b(?:bi|ci)-(?:shop|tag|bag)\b(?!-)~',
+            'words' => null,
+            'allowed' => [
+                'templates/marketplace/_offer_facts.html.twig' => 'the offer card changes as a whole in a part of its own',
+                'templates/seating/' => self::ORGANISER,
+                'assets/participants_sheet/' => self::ORGANISER,
+                'templates/base.html.twig' => self::MENU,
+                'templates/native/more.html.twig' => self::MENU,
+                'templates/admin/' => 'administration',
+                'templates/marketplace/_listing_card.html.twig' => 'the offer card changes as a whole in a part of its own',
+                'templates/sell-swap/_item_card.html.twig' => 'the offer card changes as a whole in a part of its own',
+                'templates/marketplace/event_offers_picker.html.twig' => 'bringing a puzzle to an event: choices to be drawn',
+                'templates/messaging/_conversation_bring_to_event.html.twig' => 'bringing a puzzle to an event: choices to be drawn',
+                'templates/result_picture/editor.html.twig' => 'the label under a picture',
+                'templates/online_venue/' => self::ORGANISER,
+            ],
+            'instead' => "own_icon('offer'), own_icon('brand')",
+            'old' => '<i class="bi bi-shop me-2"></i>',
+        ];
+
+        yield 'The bookmark is a reserved offer' => [
+            'glyph' => '~\bbi-bookmark~',
+            'words' => '~reserv~i',
+            'allowed' => [
+                'templates/marketplace/_listing_card.html.twig' => 'the offer card changes as a whole in a part of its own',
+                'templates/sell-swap/_item_card.html.twig' => 'the offer card changes as a whole in a part of its own',
+            ],
+            'instead' => "own_icon('saved')",
+            'old' => '<i class="bi bi-bookmark-check"></i> {{ \'sell_swap_list.mark_reserved.button\'|trans }}',
+        ];
+
+        yield 'The box is your copy' => [
+            'glyph' => '~\bbi-box-seam\b~',
+            'words' => '~your_copy|owned|my_box~i',
+            'allowed' => [],
+            'instead' => "own_icon('box')",
+            'old' => '<i class="bi bi-box-seam"></i> {{ \'your_copy.title\'|trans }}',
+        ];
+
+        yield 'A photo is the camera of our own set' => [
+            'glyph' => '~\bbi-camera(?:-fill)?(?![-\w])~',
+            'words' => null,
+            'allowed' => [
+                'templates/result_photos/_form_row.html.twig' => 'the photo field changes with the form',
+                'templates/sell-swap/_listing_photos_badge.html.twig' => 'the offer card changes as a whole in a part of its own',
+                'templates/compete/' => self::ORGANISER,
+                'templates/online_rounds/' => self::ORGANISER,
+            ],
+            'instead' => "own_icon('photo')",
+            'old' => '<i class="bi bi-camera"></i>',
+        ];
+
+        yield 'An artist is the palette of our own set' => [
+            'glyph' => '~\bbi-palette\b~',
+            'words' => null,
+            'allowed' => [
+                'templates/gift_membership.html.twig' => 'the colours of a voucher, no artist',
+                'templates/modals/announcements/_gift_voucher.html.twig' => 'the colours of a voucher, no artist',
+                'templates/_admin_menu_items.html.twig' => self::MENU,
+                'templates/native/more.html.twig' => self::MENU,
+            ],
+            'instead' => "own_icon('artist')",
+            'old' => '<i class="bi bi-palette"></i>',
+        ];
+
+        yield 'A brand is the tag' => [
+            'glyph' => '~\bci-view-grid\b~',
+            'words' => null,
+            'allowed' => [
+                'templates/oauth2/consent.html.twig' => 'the rights an outside app asks for, one list of glyphs',
+                'templates/native/more.html.twig' => self::MENU,
+            ],
+            'instead' => "own_icon('brand')",
+            'old' => '<i class="ci-view-grid"></i>',
+        ];
+
+        yield 'Hidden is the crossed eye of our own set' => [
+            'glyph' => '~\bbi-eye-slash\b~',
+            'words' => null,
+            'allowed' => [
+                'assets/displays/' => self::ORGANISER,
+                'assets/controllers/password_toggle_controller.js' => 'shows and hides a password, a control',
+                'assets/controllers/results_desk_controller.js' => self::ORGANISER,
+                'templates/data_import/sheet.html.twig' => 'a column that is not imported',
+                'templates/unlisted_puzzles/' => 'a puzzle kept for its owner alone: choices to be drawn',
+                'templates/admin/' => 'administration',
+                'templates/competition_toolkit/' => self::ORGANISER,
+                'templates/competitor_page/' => self::ORGANISER,
+                'templates/event_manage/' => self::ORGANISER,
+                'templates/event_parts/' => self::ORGANISER,
+                'templates/league/' => self::ORGANISER,
+                'templates/league_manage/' => self::ORGANISER,
+                'templates/league_ranking/' => self::ORGANISER,
+                'templates/manage_competition_registration.html.twig' => self::ORGANISER,
+                'templates/manage_page_sections.html.twig' => self::ORGANISER,
+                'templates/manage_round_puzzles.html.twig' => self::ORGANISER,
+                'templates/manage_round_stopwatch.html.twig' => self::ORGANISER,
+                'templates/official_results/' => self::ORGANISER,
+                'templates/online_rounds/' => self::ORGANISER,
+                'templates/organizer/' => self::ORGANISER,
+            ],
+            'instead' => "own_icon('hidden')",
+            'old' => '<i class="bi bi-eye-slash"></i>',
+        ];
+
+        yield 'What next? is the picker of our own set' => [
+            'glyph' => '~\bbi-shuffle\b~',
+            'words' => null,
+            'allowed' => [
+                'templates/_account_menu_items.html.twig' => self::MENU,
+                'templates/native/more.html.twig' => self::MENU,
+                'templates/league_manage/' => self::ORGANISER,
+                'templates/seating/' => self::ORGANISER,
+            ],
+            'instead' => "own_icon('next')",
+            'old' => '<i class="bi bi-shuffle me-1"></i>',
+        ];
+
+        yield 'A bulb is Insights or a tip, never one glyph for both' => [
+            'glyph' => '~\bbi-lightbulb(?:-fill)?\b~',
+            'words' => null,
+            'allowed' => [
+                'templates/base.html.twig' => self::MENU,
+                'templates/_account_menu_items.html.twig' => self::MENU,
+                'templates/native/more.html.twig' => self::MENU,
+                'templates/edit-time.html.twig' => self::ADD_FORM,
+                'assets/controllers/time_form_autocomplete_controller.js' => self::ADD_FORM,
+                'templates/_barcode_scanner_hud.html.twig' => 'the torch of the camera, a control',
+                'assets/controllers/barcode_scanner_controller.js' => 'the torch of the camera, a control',
+                'templates/admin/' => 'administration',
+                'templates/competition_toolkit/' => self::ORGANISER,
+                'templates/event_wizard/' => self::ORGANISER,
+            ],
+            'instead' => "own_icon('insights'), own_icon('tip') or own_icon('wrench')",
+            'old' => '<i class="bi bi-lightbulb me-1"></i>',
+        ];
+
+        yield 'Achievements are the medal of our own set' => [
+            'glyph' => '~\bbi-award\b(?!-)~',
+            'words' => null,
+            'allowed' => [
+                'templates/_account_menu_items.html.twig' => self::MENU,
+                'templates/native/more.html.twig' => self::MENU,
+                'src/Value/PageSectionType.php' => self::ORGANISER,
+            ],
+            'instead' => "own_icon('medal')",
+            'old' => '<i class="bi bi-award"></i>',
+        ];
+
+        yield 'My data is the table, import and export the arrows of our own set' => [
+            'glyph' => '~\bbi-(?:table|file-earmark-spreadsheet)\b(?!-)~',
+            'words' => null,
+            'allowed' => [
+                'assets/participants_sheet/' => self::ORGANISER,
+                'templates/_account_menu_items.html.twig' => self::MENU,
+                'templates/native/more.html.twig' => self::MENU,
+                'templates/data_import/sheet.html.twig' => 'one sheet of the file',
+                'templates/admin/' => 'administration',
+                'templates/for-organizers.html.twig' => self::ORGANISER,
+                'templates/results_import/' => self::ORGANISER,
+                'templates/participants_sheet/' => self::ORGANISER,
+                'templates/competition/' => self::ORGANISER,
+            ],
+            'instead' => "own_icon('data'), own_icon('import') or own_icon('export')",
+            'old' => '<i class="bi bi-table me-1"></i>',
+        ];
+
+        yield 'Home is the house of our own set' => [
+            'glyph' => '~\b(?:bi-house(?:-door)?|ci-home)\b(?!-)~',
+            'words' => null,
+            'allowed' => [
+                'templates/base.html.twig' => self::MENU,
+            ],
+            'instead' => "own_icon('home')",
+            'old' => '<i class="ci-home me-1"></i>',
+        ];
+
+        yield 'Questions of the FAQ have the icon of our own set' => [
+            'glyph' => '~\bbi-patch-question\b~',
+            'words' => null,
+            'allowed' => [
+                'templates/base.html.twig' => self::MENU,
+                'templates/native/more.html.twig' => self::MENU,
+            ],
+            'instead' => "own_icon('faq')",
+            'old' => '<i class="bi bi-patch-question"></i>',
+        ];
+
+        yield 'The partner finder is a person with a plus' => [
+            'glyph' => '~\bbi-(?:people|person-plus)(?:-fill)?(?![-\w])~',
+            'words' => '~partner_finder~i',
+            'allowed' => [
+                'templates/native/more.html.twig' => self::MENU,
+            ],
+            'instead' => "own_icon('pplus')",
+            'old' => '<i class="bi bi-people-fill"></i> {{ \'partner_finder.page.found_here\'|trans }}',
+        ];
+
+        yield 'Developers have the icon of our own set' => [
+            'glyph' => '~\bbi-code-slash\b~',
+            'words' => null,
+            'allowed' => [
+                'templates/native/more.html.twig' => self::MENU,
+            ],
+            'instead' => "own_icon('code')",
+            'old' => '<i class="bi bi-code-slash"></i>',
+        ];
+
+        yield 'Two bubbles are messages between players, one bubble a comment or a question - no bubble glyph' => [
+            'glyph' => '~\b(?:bi|ci)-(?:chat|message)~',
+            'words' => null,
+            'allowed' => [
+                'templates/marketplace/_listing_card.html.twig' => 'the offer card changes as a whole in a part of its own',
+                'templates/event_manage/' => self::ORGANISER,
+                'templates/online_rounds/' => self::ORGANISER,
+                'templates/components/MultiscanTray.html.twig' => 'a note of one\'s own: choices to be drawn',
+                'templates/data_import/_not_ready.html.twig' => 'rows that wait for an answer: choices to be drawn',
+                'templates/fair-use-policy.html.twig' => 'telling us about a project: choices to be drawn',
+            ],
+            'instead' => "own_icon('chat') or own_icon('comment')",
+            'old' => '<i class="bi bi-chat-dots me-2"></i>{{ \'messaging.title\'|trans }}',
+        ];
+
+        yield 'A message is no letter - the envelope is e-mail' => [
+            'glyph' => '~\b(?:bi|ci)-(?:envelope|mail)~',
+            'words' => '~messaging\.|player_header\.message|start_conversation~',
+            'allowed' => [
+                'templates/marketplace/_listing_card.html.twig' => 'the offer card changes as a whole in a part of its own',
+                'templates/sell-swap/_item_card.html.twig' => 'the offer card changes as a whole in a part of its own',
+                'templates/messaging/_unread_badge.html.twig' => self::MENU,
+            ],
+            'instead' => "own_icon('chat')",
+            'old' => '<i class="bi bi-envelope me-1"></i> {{ \'messaging.send_message\'|trans }}',
+        ];
+
+        yield 'Compare is the scales' => [
+            'glyph' => '~\bbi-arrow-left-right\b~',
+            'words' => '~compar|players\.card~i',
+            'allowed' => [
+                'templates/players/_card.html.twig' => 'the player card changes as a whole in a part of its own',
+                'templates/msp_rating/_card.html.twig' => 'the player card changes as a whole in a part of its own',
+            ],
+            'instead' => "own_icon('compare')",
+            'old' => '<i class="bi bi-arrow-left-right"></i> {{ \'comparison_entry.add\'|trans }}',
+        ];
+
+        yield 'The heart is the wishlist and is drawn by our own set' => [
+            'glyph' => '~\b(?:bi|ci)-[\w-]*heart~',
+            'words' => null,
+            'allowed' => [
+                'templates/_puzzle_library_item.html.twig' => 'the box with a heart on "It arrived" waits for a decision',
+                'templates/_account_menu_items.html.twig' => self::MENU,
+                'templates/marketplace/_listing_card.html.twig' => 'the offer card changes as a whole in a part of its own',
+                'templates/native/more.html.twig' => self::MENU,
+                'templates/native/you.html.twig' => self::MENU,
+                'assets/online/board_panel.js' => self::ORGANISER,
+            ],
+            'instead' => "own_icon('wish')",
+            'old' => '<i class="bi bi-heart-fill"></i> {{ \'wish_list.on_wishlist\'|trans }}',
+        ];
+
+        yield 'The way to the events is the calendar with a star, a plain calendar is a date' => [
+            'glyph' => '~\b(?:bi|ci)-calendar~',
+            'words' => '~menu\.events|browse\.events|path\(\'events\'\)|event\.isSeries~',
+            'allowed' => [
+                'templates/base.html.twig' => self::MENU,
+                'templates/native/more.html.twig' => self::MENU,
+            ],
+            'instead' => "own_icon('event')",
+            'old' => '<a href="{{ path(\'events\') }}"><i class="ci-calendar"></i> {{ \'menu.events\'|trans }}</a>',
+        ];
+    }
+
+    /**
+     * @param array<string, string> $allowed
+     */
+    private static function isAllowed(string $file, array $allowed): bool
+    {
+        return isset($allowed[$file]) || array_any(array_keys($allowed), static fn (string $place): bool => str_ends_with($place, '/') && str_starts_with($file, $place));
+    }
+
+    /**
+     * @return list<int>
+     */
+    private static function glyphLines(string $contents, string $glyph, null|string $words): array
+    {
+        if (preg_match($glyph, $contents) !== 1) {
+            return [];
+        }
+
+        $lines = explode("\n", $contents);
+        $found = [];
+
+        foreach ($lines as $index => $line) {
+            if (preg_match($glyph, $line) !== 1) {
+                continue;
+            }
+
+            if ($words === null || preg_match($words, implode("\n", array_slice($lines, max(0, $index - 1), $index === 0 ? 2 : 3))) === 1) {
+                $found[] = $index + 1;
+            }
+        }
+
+        return $found;
+    }
+
+    /**
+     * Templates, scripts and the PHP that names an icon - not the icon font's own style sheets. Read once for all rules.
+     *
+     * @return array<string, string>
+     */
+    private static function sources(): array
+    {
+        if (self::$sources !== null) {
+            return self::$sources;
+        }
+
+        $root = dirname(__DIR__);
+        $files = new Finder()->files()->in([$root . '/templates', $root . '/assets', $root . '/src'])->name(['*.twig', '*.js', '*.php'])->notPath('icons/');
+        self::$sources = [];
+
+        foreach ($files as $file) {
+            self::$sources[substr($file->getPathname(), strlen($root) + 1)] = $file->getContents();
+        }
+
+        return self::$sources;
+    }
+
+    public static function tearDownAfterClass(): void
+    {
+        self::$sources = null;
+    }
+}

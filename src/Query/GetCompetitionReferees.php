@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Query;
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Results\CompetitionRefereeListItem;
+use SpeedPuzzling\Web\Services\PrivateProfileAccess;
 
 /**
  * The referees of one competition for its organisers' referees page (live-results.md "Referees"), by name.
@@ -20,6 +21,7 @@ readonly final class GetCompetitionReferees
 {
     public function __construct(
         private Connection $database,
+        private PrivateProfileAccess $privateProfileAccess,
     ) {
     }
 
@@ -32,12 +34,14 @@ readonly final class GetCompetitionReferees
             return [];
         }
 
+        $isPrivate = $this->privateProfileAccess->sqlIsPrivate('player');
         $query = <<<SQL
 SELECT
     player.id AS player_id,
     player.code AS player_code,
     player.name AS player_name,
     player.country AS player_country,
+    {$isPrivate} AS player_is_private,
     referee.added_at,
     COALESCE(added_by.name, '#' || UPPER(added_by.code)) AS added_by_name
 FROM competition_referee referee
@@ -50,7 +54,7 @@ SQL;
         $rows = $this->database->fetchAllAssociative($query, ['competitionId' => $competitionId]);
 
         return array_map(static function (array $row): CompetitionRefereeListItem {
-            /** @var array{player_id: string, player_code: string, player_name: null|string, player_country: null|string, added_at: string, added_by_name: null|string} $row */
+            /** @var array{player_id: string, player_code: string, player_name: null|string, player_country: null|string, player_is_private: bool, added_at: string, added_by_name: null|string} $row */
             return CompetitionRefereeListItem::fromDatabaseRow($row);
         }, $rows);
     }
@@ -70,6 +74,7 @@ SQL;
 
         $automaticPlace = OnlineAutomaticResult::sql('cpr.id', 'cpr');
         $automaticTeam = OnlineAutomaticResult::sql('ct.online_captain_round_id', 'ct');
+        $isPrivate = $this->privateProfileAccess->sqlIsPrivate('player');
         $query = <<<SQL
 WITH entered AS (
     SELECT
@@ -106,6 +111,7 @@ SELECT
     player.code AS player_code,
     player.name AS player_name,
     player.country AS player_country,
+    {$isPrivate} AS player_is_private,
     referee.added_at,
     COALESCE(added_by.name, '#' || UPPER(added_by.code)) AS added_by_name,
     COALESCE(activity.results, 0) AS results_entered,
@@ -128,7 +134,7 @@ SQL;
         $rows = $this->database->fetchAllAssociative($query, ['competitionId' => $competitionId]);
 
         return array_map(static function (array $row): CompetitionRefereeListItem {
-            /** @var array{player_id: string, player_code: string, player_name: null|string, player_country: null|string, added_at: string, added_by_name: null|string, results_entered: int|string, last_entered_at: null|string, last_round_name: null|string, last_round_timezone: null|string, last_round_country_code: null|string, last_round_series_country_code: null|string} $row */
+            /** @var array{player_id: string, player_code: string, player_name: null|string, player_country: null|string, player_is_private: bool, added_at: string, added_by_name: null|string, results_entered: int|string, last_entered_at: null|string, last_round_name: null|string, last_round_timezone: null|string, last_round_country_code: null|string, last_round_series_country_code: null|string} $row */
             return CompetitionRefereeListItem::fromDatabaseRowWithActivity($row);
         }, $rows);
     }

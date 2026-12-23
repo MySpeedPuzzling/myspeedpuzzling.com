@@ -521,9 +521,9 @@
                                    a plain badge - never a ?tag= filter URL, crawlers get an empty canonicalised shell there #}
                                 {% for tag in tags %}
                                     {% if tag.competition is not null and tag.competition.routeName is not null %}
-                                        <a class="badge bg-primary badge-shadow rounded-pill text-white link-light" href="{{ path(tag.competition.routeName, tag.competition.routeParameters) }}"><i class="ci-diamond"></i> {{ tag.name }}</a>
+                                        <a class="badge bg-primary badge-shadow rounded-pill text-white link-light" href="{{ path(tag.competition.routeName, tag.competition.routeParameters) }}">{{ own_icon('event', 'line', 'bi') }} {{ tag.name }}</a>
                                     {% else %}
-                                        <span class="badge bg-primary badge-shadow rounded-pill text-white"><i class="ci-diamond"></i> {{ tag.name }}</span>
+                                        <span class="badge bg-primary badge-shadow rounded-pill text-white">{{ own_icon('event', 'line', 'bi') }} {{ tag.name }}</span>
                                     {% endif %}
                                 {% endfor %}
                             </p>
@@ -566,7 +566,7 @@
                     {% set improvement_parts = improvement_parts|merge(['puzzle_detail.improvement_hint.better_image'|trans]) %}
                 {% endif %}
                 <p class="fs-sm text-muted mt-2 mb-0" id="puzzle-improvement-hint" data-nosnippet>
-                    <i class="bi bi-lightbulb me-1" aria-hidden="true"></i>{{ 'puzzle_detail.improvement_hint.lead'|trans }}
+                    {{ own_icon('wrench', 'line', 'bi me-1') }}{{ 'puzzle_detail.improvement_hint.lead'|trans }}
                     {{ improvement_parts|join(' · ') }}
                     <span aria-hidden="true">→</span>
                     <a href="{{ path('puzzle_suggest_change', {puzzleId: puzzle.puzzleId}) }}" rel="nofollow" data-turbo-frame="modal-frame">{{ 'puzzle_report.dropdown.suggest_change'|trans }}</a>
@@ -580,7 +580,7 @@
                         <i class="bi bi-pencil me-1" aria-hidden="true"></i> {{ 'puzzle_detail.moderation.edit'|trans }}
                     </a>
                     <a class="btn btn-sm btn-outline-secondary" rel="nofollow" href="{{ path('admin_puzzle_history', {puzzleId: puzzle.puzzleId, return: app.request.requestUri, return_title: puzzle.puzzleName}) }}">
-                        <i class="bi bi-clock-history me-1" aria-hidden="true"></i> {{ 'puzzle_detail.moderation.history'|trans }}
+                        {{ own_icon('period', 'line', 'bi me-1') }} {{ 'puzzle_detail.moderation.history'|trans }}
                     </a>
                     <a class="btn btn-sm btn-outline-secondary" rel="nofollow" href="{{ path('puzzle_suggest_change', {puzzleId: puzzle.puzzleId, tab: 'same-box'}) }}" data-turbo-frame="modal-frame">
                         <i class="bi bi-box-seam me-1" aria-hidden="true"></i> {{ 'puzzle_box.same_box.tab'|trans }}

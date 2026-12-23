@@ -22,7 +22,7 @@
                 <form action="{{ path('remove_puzzle_from_wish_list', {puzzleId: puzzle.puzzleId}) }}"
                       method="post">
                     <button type="submit" class="btn btn-danger">
-                        <i class="bi bi-heart-dash me-1"></i> {{ 'wish_list.remove.button'|trans }}
+                        {{ own_icon('wish', 'line', 'bi me-1') }} {{ 'wish_list.remove.button'|trans }}
                     </button>
                     <a href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}" class="btn btn-secondary">
                         {{ 'forms.cancel'|trans }}

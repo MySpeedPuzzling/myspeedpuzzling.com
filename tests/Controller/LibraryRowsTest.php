@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Services\PuzzleIntelligence\PuzzleIntelligenceRecalculator
 use SpeedPuzzling\Web\Tests\DataFixtures\CollectionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
+use SpeedPuzzling\Web\Tests\OwnIconFinder;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -38,7 +39,7 @@ final class LibraryRowsTest extends WebTestCase
         $page = $browser->request('GET', self::PAGE);
         self::assertSame([PuzzleFixture::PUZZLE_500_01, PuzzleFixture::PUZZLE_500_02, PuzzleFixture::PUZZLE_1000_01, PuzzleFixture::PUZZLE_1000_03, PuzzleFixture::PUZZLE_300], $this->marks($page, 'solved'));
         self::assertSame([], $this->marks($page, 'wishlist'));
-        self::assertCount(1, $this->row($page, PuzzleFixture::PUZZLE_500_04)->filter('.puzzle-wishlist-toggle .bi-heart-fill'));
+        self::assertCount(1, OwnIconFinder::find($this->row($page, PuzzleFixture::PUZZLE_500_04)->filter('.puzzle-wishlist-toggle [aria-pressed="true"]'), 'wish')->filter('.own-icon--on'));
         self::assertStringContainsString('29:10', $this->row($page, PuzzleFixture::PUZZLE_500_01)->filter('.puzzle-row-fact-mine')->text());
 
         // The owner: hers. Solved and wished for = the tick, the pill says the wish

@@ -8,6 +8,7 @@
       - kind: 'first_try' | 'unboxed' | 'relax' | 'relay' | 'attempts' | 'team' | 'photos' | 'verification'
       - count (int): attempts ("Solved 3×"), photos (the camera's number)
       - label (string, optional): the words instead of the default ones (team: its name; relax: "Relax · no time")
+      - pair (bool, optional): kind 'team' - two people, the icon of a pair
       - title (string, optional)
       - href (string, optional): the pill is a link (a pair's/team's page)
       - testid (string, optional): data-testid
@@ -16,20 +17,20 @@
 {%- set modifier = 'neutral' -%}
 {%- set hidden_words = null -%}
 {%- if kind == 'first_try' -%}
-    {%- set modifier = 'first-try' -%}{%- set icon = 'bi-bullseye' -%}{%- set words = 'first_attempt'|trans -%}
+    {%- set modifier = 'first-try' -%}{%- set icon = 'first' -%}{%- set words = 'first_attempt'|trans -%}
 {%- elseif kind == 'unboxed' -%}
-    {%- set modifier = 'unboxed' -%}{%- set icon = 'bi-eye-slash' -%}{%- set words = 'unboxed'|trans -%}
+    {%- set modifier = 'unboxed' -%}{%- set icon = 'unboxed' -%}{%- set words = 'unboxed'|trans -%}
 {%- elseif kind == 'relax' -%}
-    {%- set icon = 'bi-cup-hot' -%}{%- set words = 'badge.relax'|trans -%}
+    {%- set icon = 'relax' -%}{%- set words = 'badge.relax'|trans -%}
 {%- elseif kind == 'relay' -%}
     {%- set icon = 'bi-arrow-repeat' -%}{%- set words = 'relay_result.badge'|trans -%}
 {%- elseif kind == 'attempts' -%}
-    {%- set icon = 'bi-arrow-repeat' -%}{%- set words = 'puzzle_times.leaderboard.attempts'|trans({'%count%': count}) -%}
+    {%- set icon = 'times' -%}{%- set words = 'puzzle_times.leaderboard.attempts'|trans({'%count%': count}) -%}
 {%- elseif kind == 'team' -%}
-    {%- set icon = 'bi-people-fill' -%}{%- set words = label|default('') -%}
+    {%- set icon = pair|default(false) ? 'pair' : 'team' -%}{%- set words = label|default('') -%}
 {%- elseif kind == 'photos' -%}
     {#- The camera and its number; screen readers get the sentence -#}
-    {%- set icon = 'bi-camera' -%}{%- set words = count -%}
+    {%- set icon = 'photo' -%}{%- set words = count -%}
     {%- set hidden_words = 'result_photos.leaderboard.photos'|trans({'%count%': count}) -%}
 {%- elseif kind == 'verification' -%}
     {#- "Needs verification" - a check waiting, never an accusation (docs/features/suspicious-times.md) -#}
@@ -41,7 +42,8 @@
     {%- if tag == 'a' %} href="{{ href }}"{% endif -%}
     {%- if title is defined and title is not null %} title="{{ title }}"{% elseif hidden_words is not null %} title="{{ hidden_words }}"{% endif -%}
     {%- if testid is defined and testid is not null %} data-testid="{{ testid }}"{% endif -%}
-><i class="bi {{ icon }}" aria-hidden="true"></i>
+>
+    {{- include('_icon_named.html.twig', {name: icon}, with_context = false) -}}
     {%- if hidden_words is not null -%}
         <span class="visually-hidden">{{ hidden_words }}</span><span aria-hidden="true">{{ words }}</span>
     {%- else -%}

@@ -6,9 +6,9 @@
         {%- set event = chip.event -%}
         {%- set event_label = event.shortcut is not empty ? event.shortcut : event.name -%}
         {%- if event.slug is not null -%}
-            <a class="popular-chip popular-chip-event" data-turbo-frame="_top" href="{{ event.kind.value == 'series' ? path('competition_series_detail', {slug: event.slug}) : path('event_detail', {slug: event.slug}) }}" title="{{ event.name }}"><i class="ci-diamond" aria-hidden="true"></i>{{ event_label }}</a>
+            <a class="popular-chip popular-chip-event" data-turbo-frame="_top" href="{{ event.kind.value == 'series' ? path('competition_series_detail', {slug: event.slug}) : path('event_detail', {slug: event.slug}) }}" title="{{ event.name }}">{{ own_icon('event', 'line', 'bi') }}{{ event_label }}</a>
         {%- else -%}
-            <span class="popular-chip popular-chip-event" title="{{ event.name }}"><i class="ci-diamond" aria-hidden="true"></i>{{ event_label }}</span>
+            <span class="popular-chip popular-chip-event" title="{{ event.name }}">{{ own_icon('event', 'line', 'bi') }}{{ event_label }}</span>
         {%- endif -%}
     {%- else -%}
         <span class="popular-chip popular-chip-{{ chip.kind.value|replace({'_': '-'}) }}">{{ ('popular_puzzles.chip.' ~ chip.kind.value)|trans }}</span>

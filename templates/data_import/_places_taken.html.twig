@@ -10,7 +10,7 @@
         {% for held_import in held %}
             <li>
                 <a href="{{ path('data_import_detail', {importId: held_import.importId}) }}" class="alert-link text-break d-inline-flex align-items-center" style="min-height: 44px;" data-testid="import-in-progress">
-                    <i class="bi bi-file-earmark-spreadsheet me-1" aria-hidden="true"></i>{{ held_import.fileName != '' ? held_import.fileName : 'data_import.google.unnamed'|trans }}
+                    {{ own_icon('import', 'line', 'bi me-1') }}{{ held_import.fileName != '' ? held_import.fileName : 'data_import.google.unnamed'|trans }}
                 </a>
                 <span class="fs-sm">· {{ ('data_import.status.' ~ held_import.status.value)|trans }}</span>
             </li>

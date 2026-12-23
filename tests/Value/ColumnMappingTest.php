@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Value\ParticipantImportField;
 use SpeedPuzzling\Web\Value\ParticipantImportRound;
 use SpeedPuzzling\Web\Value\ParticipantSheet;
 use SpeedPuzzling\Web\Value\RoundCategory;
+use SpeedPuzzling\Web\Value\RoundNameChoices;
 use Symfony\Component\Translation\TranslatableMessage;
 
 final class ColumnMappingTest extends TestCase
@@ -124,11 +125,11 @@ final class ColumnMappingTest extends TestCase
 
         self::assertSame(ParticipantImportField::TeamInRound, $mapping->fields[1]);
         self::assertSame(ParticipantImportField::TeamInRound, $mapping->fields[2]);
-        self::assertSame([1 => self::PAIR, 2 => self::TEAM_RELAY], $mapping->teamRounds);
-        self::assertSame([self::PAIR => 1, self::TEAM_RELAY => 2], $mapping->teamColumnsByRound());
-        // A solo round has no teams, an unknown round is not guessed, a round's second team column stays ignored
+        // A round name the event has no round of: the team column of the round chosen for it (PlanBuilder resolves it)
+        self::assertSame(ParticipantImportField::TeamInRound, $mapping->fields[4]);
+        self::assertSame([1 => self::PAIR, 2 => self::TEAM_RELAY, 4 => RoundNameChoices::keyOf('Unknown round')], $mapping->teamRounds);
+        // A solo round has no teams, a round's second team column stays ignored
         self::assertArrayNotHasKey(3, $mapping->fields);
-        self::assertArrayNotHasKey(4, $mapping->fields);
         self::assertArrayNotHasKey(5, $mapping->fields);
         self::assertSame([], $mapping->errors());
     }

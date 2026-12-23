@@ -21,7 +21,7 @@
 
             {% if favorite_players is empty %}
                 <div class="fp-empty">
-                    <p class="fp-empty-text"><i class="bi bi-star me-1" aria-hidden="true"></i>{{ 'favorite_puzzlers.favorites.empty'|trans }}</p>
+                    <p class="fp-empty-text">{{ own_icon('fav', 'line', 'bi me-1') }}{{ 'favorite_puzzlers.favorites.empty'|trans }}</p>
                     <p class="fp-empty-hint">{{ 'favorite_puzzlers.favorites.empty_hint'|trans }}</p>
                     <a class="btn btn-sm btn-outline-primary" href="{{ path('players') }}">{{ 'favorite_puzzlers.favorites.find_puzzlers'|trans }}</a>
                 </div>
@@ -42,7 +42,7 @@
 
             {% if followers.total == 0 %}
                 <div class="fp-empty">
-                    <p class="fp-empty-text"><i class="bi bi-people me-1" aria-hidden="true"></i>{{ 'favorite_puzzlers.followers.empty'|trans }}</p>
+                    <p class="fp-empty-text">{{ own_icon('fav', 'line', 'bi me-1') }}{{ 'favorite_puzzlers.followers.empty'|trans }}</p>
                     <p class="fp-empty-hint">{{ 'favorite_puzzlers.followers.empty_hint'|trans }}</p>
                 </div>
             {% else %}

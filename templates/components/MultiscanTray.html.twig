@@ -189,7 +189,7 @@
                                 {% endfor %}
                                 {% if row.undecided and row.candidates|length > 1 %}
                                     <button type="button" class="btn btn-link btn-sm text-start p-0 mt-1 align-self-start" data-action="live#action" data-live-action-param="allInMyBox" data-live-row-param="{{ row.key }}" data-testid="multiscan-all-in-my-box">
-                                        <i class="bi-box-seam me-1" aria-hidden="true"></i>{{ 'multiscan.row.all_in_my_box'|trans }}
+                                        {{ own_icon('box', 'line', 'bi me-1') }}{{ 'multiscan.row.all_in_my_box'|trans }}
                                     </button>
                                 {% endif %}
                                 <button type="button" class="btn btn-link btn-sm text-muted text-start p-0 mt-1" data-action="live#action" data-live-action-param="noneOfThese" data-live-row-param="{{ row.key }}" data-testid="multiscan-none-of-these">
@@ -241,7 +241,7 @@
                         data-action="live#action" data-live-action-param="toggleActionSheet"
                         aria-haspopup="dialog" aria-expanded="{{ this.actionSheetOpen ? 'true' : 'false' }}" aria-controls="multiscan-action-sheet">
                     {% if action %}
-                        <i class="{{ action.icon }} flex-shrink-0"></i>
+                        {{ include('_icon_named.html.twig', {name: action.icon, class: 'flex-shrink-0'}, with_context = false) }}
                         <span class="text-truncate">
                             {% if action.value == 'return' %}{{ ('multiscan.action.return_' ~ returnFace)|trans }}{% else %}{{ ('multiscan.action.' ~ action.value)|trans }}{% endif %}
                         </span>
@@ -375,7 +375,7 @@
                         </select>
                     </div>
                     {% if not this.notesOpen and this.notes == '' %}
-                        <button type="button" class="btn btn-sm btn-outline-secondary flex-shrink-0 px-2" data-action="live#action" data-live-action-param="openNotes" title="{{ 'multiscan.bar.add_note'|trans }}" aria-label="{{ 'multiscan.bar.add_note'|trans }}">
+                        <button type="button" class="btn btn-sm btn-icon btn-outline-secondary" data-action="live#action" data-live-action-param="openNotes" title="{{ 'multiscan.bar.add_note'|trans }}" aria-label="{{ 'multiscan.bar.add_note'|trans }}">
                             <i class="bi-chat-left-text"></i>
                         </button>
                     {% endif %}
@@ -424,7 +424,7 @@
                 {% endif %}
                 <input type="radio" class="btn-check" name="multiscan-action" id="multiscan-action-{{ slug }}" value="{{ slug }}" data-model="action" autocomplete="off" {% if this.action == slug %}checked{% endif %}>
                 <label class="multiscan-sheet-option d-flex align-items-center gap-2 px-3 py-2 {% if action and action.value == slug %}is-current{% endif %} {% if scanned > 0 and entry.group == 'none' %}is-none{% endif %}" for="multiscan-action-{{ slug }}">
-                    <i class="{{ entry.action.icon }} flex-shrink-0"></i>
+                    {{ include('_icon_named.html.twig', {name: entry.action.icon, class: 'flex-shrink-0'}, with_context = false) }}
                     <span class="flex-grow-1 min-w-0">
                         <span class="d-block">
                             {% if slug == 'return' %}{{ ('multiscan.action_menu.return_' ~ returnFace)|trans }}{% else %}{{ ('multiscan.action_menu.' ~ slug)|trans }}{% endif %}
@@ -493,7 +493,7 @@
             </div>
             <div class="card-body px-3 py-2 multiscan-sheet-body">
                 {% if this.likelyWrongBarcode %}
-                    <div class="alert alert-warning small py-2 mb-2"><i class="bi-lightbulb me-1"></i>{{ 'multiscan.resolve.wrong_barcode_hint'|trans }}</div>
+                    <div class="alert alert-warning small py-2 mb-2">{{ own_icon('tip', 'line', 'bi me-1') }}{{ 'multiscan.resolve.wrong_barcode_hint'|trans }}</div>
                 {% endif %}
 
                 {% if rejected_puzzles is empty %}
@@ -596,12 +596,12 @@
                             <span class="form-label small mb-1 d-block">{{ 'multiscan.resolve.field.photo'|trans }}</span>
                             <input type="file" id="multiscan-new-photo" class="visually-hidden" accept="image/*" capture="environment" data-action="change->multiscan#photoPicked">
                             <label for="multiscan-new-photo" class="btn btn-outline-primary w-100 multiscan-photo-empty">
-                                <i class="bi-camera me-1"></i>{{ 'multiscan.resolve.photo.take'|trans }}
+                                {{ own_icon('photo', 'line', 'bi me-1') }}{{ 'multiscan.resolve.photo.take'|trans }}
                             </label>
                             <div class="multiscan-photo-taken d-none align-items-center gap-2 border rounded p-2">
                                 <img alt="" class="rounded multiscan-photo-preview flex-shrink-0" width="56" height="56" style="object-fit: cover;">
                                 <span class="small text-success flex-grow-1"><i class="bi-check-circle-fill me-1"></i>{{ 'multiscan.resolve.photo.ready'|trans }}</span>
-                                <button type="button" class="btn btn-outline-secondary btn-sm" data-action="multiscan#turnPhoto" aria-label="{{ 'image_editor.rotate_right'|trans }}" title="{{ 'image_editor.rotate_right'|trans }}">
+                                <button type="button" class="btn btn-icon btn-outline-secondary btn-sm" data-action="multiscan#turnPhoto" aria-label="{{ 'image_editor.rotate_right'|trans }}" title="{{ 'image_editor.rotate_right'|trans }}">
                                     <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
                                 </button>
                                 <label for="multiscan-new-photo" class="btn btn-link btn-sm p-0">{{ 'multiscan.resolve.photo.retake'|trans }}</label>

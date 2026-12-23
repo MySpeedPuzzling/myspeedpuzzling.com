@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Controller;
 
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\OwnIconFinder;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 /**
@@ -23,7 +24,9 @@ final class PrivateListHomeButtonTest extends WebTestCase
             self::assertResponseIsSuccessful($list);
             // The lock tells the private page from the list itself
             self::assertCount(1, $crawler->filter('i.ci-lock.fs-1'), $list);
-            self::assertSame('/', $crawler->filter('a.btn-primary:has(i.ci-home)')->attr('href'), $list);
+            $house = OwnIconFinder::find($crawler->filter('a.btn-primary'), 'home');
+            self::assertCount(1, $house, $list);
+            self::assertSame('/', $house->closest('a')?->attr('href'), $list);
         }
     }
 }

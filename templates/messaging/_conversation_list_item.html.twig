@@ -16,19 +16,12 @@
         </div>
 
         {% if conversation.puzzleName %}
-            <div class="d-flex align-items-center gap-1 mt-1">
-                <i class="bi bi-shop text-primary flex-shrink-0" style="font-size: 0.7rem;" title="{{ 'marketplace.title'|trans }}"></i>
-                <small class="text-muted text-truncate">{{ conversation.puzzleName }}</small>
+            <div class="d-flex flex-wrap align-items-center gap-1 mt-1">
+                <span class="text-primary flex-shrink-0" style="font-size: 0.7rem;" title="{{ 'marketplace.title'|trans }}">{{ own_icon('offer', 'line', 'bi') }}</span>
+                {# As wide as the name, down to 4rem: on a narrow phone the label then goes under it #}
+                <small class="text-muted text-truncate" style="flex: 1 1 4rem; max-width: max-content;">{{ conversation.puzzleName }}</small>
                 {% if conversation.listingType %}
-                    {% if conversation.listingType == 'sell' %}
-                        <span class="badge bg-success" style="font-size: 0.6rem;">{{ 'marketplace.listing_type.sell'|trans }}</span>
-                    {% elseif conversation.listingType == 'swap' %}
-                        <span class="badge bg-info" style="font-size: 0.6rem;">{{ 'marketplace.listing_type.swap'|trans }}</span>
-                    {% elseif conversation.listingType == 'both' %}
-                        <span class="badge bg-primary" style="font-size: 0.6rem;">{{ 'marketplace.listing_type.both'|trans }}</span>
-                    {% elseif conversation.listingType == 'free' %}
-                        <span class="badge bg-danger" style="font-size: 0.6rem;">{{ 'marketplace.listing_type.free'|trans }}</span>
-                    {% endif %}
+                    {{ include('_label.html.twig', {kind: conversation.listingType}, with_context = false) }}
                 {% endif %}
             </div>
         {% endif %}
@@ -49,12 +42,12 @@
             <small class="text-muted d-block" style="font-size: 0.75rem;">{{ conversation.lastMessageAt|ago }}</small>
 
             {% if conversation.status.value in ['pending', 'ignored'] %}
-                <span class="badge bg-warning text-dark rounded-pill">{{ 'messaging.pending_status'|trans }}</span>
+                {{ include('_label.html.twig', {kind: 'waiting', label: 'messaging.pending_status'|trans, attributes: {'data-testid': 'conversation-pending'}}, with_context = false) }}
             {% elseif conversation.unreadCount > 0 and is_native_app() %}
                 {# The apps: a dot - the top bar's badge counts conversations, not messages (R4-22) #}
                 <span class="badge bg-primary rounded-pill p-1 d-inline-block" style="width: .625rem; height: .625rem;"{% if conversation.status.value == 'accepted' %} data-unread-badge{% endif %}><span class="visually-hidden">{{ 'native_app.messages.unread'|trans }}</span></span>
             {% elseif conversation.unreadCount > 0 %}
-                <span class="badge bg-primary rounded-pill">{{ conversation.unreadCount }}</span>
+                {{ include('_label.html.twig', {kind: 'unread', label: conversation.unreadCount}, with_context = false) }}
             {% endif %}
 
             {% if conversation_ratings is defined and conversation.conversationId in conversation_ratings|keys %}

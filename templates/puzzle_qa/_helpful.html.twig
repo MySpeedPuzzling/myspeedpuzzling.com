@@ -5,14 +5,14 @@
 {%- set label = entry.kind.value == 'tip' ? 'puzzle_qa.helpful_label_tip'|trans({'%name%': name}) : 'puzzle_qa.helpful_label_answer'|trans({'%name%': name}) -%}
 {% if entry.isOwn %}
     {% if entry.helpfulCount > 0 %}
-        <span class="qa-helpful-static"><i class="bi bi-hand-thumbs-up" aria-hidden="true"></i><span>{{ 'puzzle_qa.helpful_count'|trans({'%count%': entry.helpfulCount}) }}</span></span>
+        <span class="qa-helpful-static">{{ own_icon('thumb', 'line', 'bi') }}<span>{{ 'puzzle_qa.helpful_count'|trans({'%count%': entry.helpfulCount}) }}</span></span>
     {% endif %}
 {% else %}
     <form class="qa-helpful-form" method="post" action="{{ path('puzzle_qa_helpful', {entryId: entry.id}) }}">
         <input type="hidden" name="_token" value="{{ csrf_token('puzzle_qa') }}">
         <input type="hidden" name="on" value="{{ entry.markedByViewer ? '0' : '1' }}">
         <button type="submit" class="qa-helpful{{ entry.markedByViewer ? ' is-on' }}" aria-pressed="{{ entry.markedByViewer ? 'true' : 'false' }}" aria-label="{{ label }}" id="qa-helpful-{{ entry.id }}">
-            <i class="bi {{ entry.markedByViewer ? 'bi-hand-thumbs-up-fill' : 'bi-hand-thumbs-up' }}" aria-hidden="true"></i>
+            {{ own_icon('thumb', entry.markedByViewer ? 'on' : 'line', 'bi') }}
             {%- if asker_view|default(false) -%}
                 <span class="qa-helpful-words">{{ 'puzzle_qa.this_helped'|trans }}</span>
             {%- endif -%}

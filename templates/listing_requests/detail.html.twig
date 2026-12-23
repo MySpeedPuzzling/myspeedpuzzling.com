@@ -131,11 +131,11 @@
                         <button type="submit" form="listing-request-answer-form" class="btn btn-primary">{{ 'listing_request.detail.send_answers'|trans }}</button>
                     {% endif %}
                     <button type="submit" form="listing-request-answer-form" name="chat" value="1" class="btn btn-outline-primary">
-                        <i class="bi bi-chat-dots me-1"></i>{{ (request_overview.replied ? 'listing_request.detail.open_chat' : 'listing_request.detail.reply_in_chat')|trans }}
+                        {{ own_icon('chat', 'line', 'bi me-1') }}{{ (request_overview.replied ? 'listing_request.detail.open_chat' : 'listing_request.detail.reply_in_chat')|trans }}
                     </button>
                 {% else %}
                     {% if request_overview.replied %}
-                        <a href="{{ path('conversations_list') }}" class="btn btn-outline-primary"><i class="bi bi-chat-dots me-1"></i>{{ 'listing_request.detail.open_chat'|trans }}</a>
+                        <a href="{{ path('conversations_list') }}" class="btn btn-outline-primary">{{ own_icon('chat', 'line', 'bi me-1') }}{{ 'listing_request.detail.open_chat'|trans }}</a>
                     {% endif %}
                     {% if request_overview.isOpen %}
                         <form method="post" action="{{ path('listing_request_withdraw', {requestId: request_overview.requestId}) }}">

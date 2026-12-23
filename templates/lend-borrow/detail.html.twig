@@ -48,7 +48,7 @@
                     <i class="bi bi-box-arrow-in-down me-1"></i> {{ 'borrow_request.list.title'|trans }}
                 </a>
                 <a href="{{ path('lend_borrow_history', {playerId: player.playerId}) }}" class="btn btn-sm btn-outline-secondary">
-                    <i class="bi-clock-history me-1"></i> {{ 'lend_borrow.history.button'|trans }}
+                    {{ own_icon('period', 'line', 'bi me-1') }} {{ 'lend_borrow.history.button'|trans }}
                 </a>
             {% endif %}
             {% if isOwnProfile and hasMembership %}
@@ -60,19 +60,18 @@
     </div>
 
     {# Tabs for Lent and Borrowed #}
-    <div class="btn-group w-100 mb-4" role="tablist">
-        <button type="button" class="btn btn-outline-primary py-2 px-3 d-flex flex-column align-items-center lh-sm active"
-                id="lent-tab" data-bs-toggle="tab" data-bs-target="#lent-pane" role="tab" aria-controls="lent-pane" aria-selected="true">
-            <i class="bi bi-box-arrow-up-right"></i>
-            <small>{{ 'lend_borrow.tab.lent'|trans }} (<span id="lent-tab-count">{{ lentPuzzles|length }}</span>)</small>
-        </button>
-
-        <button type="button" class="btn btn-outline-primary py-2 px-3 d-flex flex-column align-items-center lh-sm"
-                id="borrowed-tab" data-bs-toggle="tab" data-bs-target="#borrowed-pane" role="tab" aria-controls="borrowed-pane" aria-selected="false">
-            <i class="bi bi-box-arrow-in-down-left"></i>
-            <small>{{ 'lend_borrow.tab.borrowed'|trans }} (<span id="borrowed-tab-count">{{ borrowedPuzzles|length }}</span>)</small>
-        </button>
-    </div>
+    {{ include('_seg_switch.html.twig', {
+        role: 'tablist',
+        class: 'mb-4',
+        chosen: {class: ['active'], 'aria-selected': 'true'},
+        other: {'aria-selected': 'false'},
+        options: [
+            {label: 'lend_borrow.tab.lent'|trans, glyph: 'bi-box-arrow-up-right', count: lentPuzzles|length, count_id: 'lent-tab-count', selected: true,
+                attributes: {id: 'lent-tab', role: 'tab', 'data-bs-toggle': 'tab', 'data-bs-target': '#lent-pane', 'aria-controls': 'lent-pane'}},
+            {label: 'lend_borrow.tab.borrowed'|trans, glyph: 'bi-box-arrow-in-down-left', count: borrowedPuzzles|length, count_id: 'borrowed-tab-count', selected: false,
+                attributes: {id: 'borrowed-tab', role: 'tab', 'data-bs-toggle': 'tab', 'data-bs-target': '#borrowed-pane', 'aria-controls': 'borrowed-pane'}},
+        ],
+    }, with_context = false) }}
 
     <div class="tab-content">
         {# Lent Puzzles Tab #}

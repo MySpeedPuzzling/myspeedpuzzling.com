@@ -17,7 +17,7 @@
 {{ include('_page_crumbs.html.twig', {levels: [{name: 'data_import.home.title'|trans, url: path('data_imports')}]}) }}
 
 <div class="mx-auto" style="max-width: 720px;" data-testid="data-import-new-page">
-    <h1 class="h3 mb-2"><i class="bi bi-upload me-2"></i>{{ 'data_import.new.title'|trans }}</h1>
+    <h1 class="h3 mb-2">{{ own_icon('import', 'line', 'bi me-2') }}{{ 'data_import.new.title'|trans }}</h1>
     <p class="text-muted">{{ 'data_import.new.intro'|trans }}</p>
 
     {% if held is not empty %}
@@ -90,7 +90,7 @@
             </div>
 
             <button type="submit" class="btn btn-primary text-wrap mt-3" style="min-height: 44px;" data-data-import-upload-target="submit">
-                <i class="bi bi-upload me-1"></i>{{ 'data_import.new.submit'|trans }}
+                {{ own_icon('import', 'line', 'bi me-1') }}{{ 'data_import.new.submit'|trans }}
             </button>
         </form>
     </div>

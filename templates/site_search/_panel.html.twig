@@ -111,9 +111,9 @@
                 <h2 class="ss-label" id="ss-browse-{{ mode }}">{{ 'site_search.browse.title'|trans }}</h2>
                 <div class="ss-chips">
                     <a class="ss-chip" href="{{ path('puzzles') }}">{{ include('_puzzle_icon.html.twig') }} {{ 'site_search.browse.puzzles'|trans }}</a>
-                    <a class="ss-chip" href="{{ path('puzzle_brands') }}"><i class="ci-view-grid" aria-hidden="true"></i> {{ 'site_search.browse.brands'|trans }}</a>
-                    <a class="ss-chip" href="{{ path('players') }}"><i class="bi-people" aria-hidden="true"></i> {{ 'site_search.browse.players'|trans }}</a>
-                    <a class="ss-chip" href="{{ path('events') }}"><i class="ci-calendar" aria-hidden="true"></i> {{ 'site_search.browse.events'|trans }}</a>
+                    <a class="ss-chip" href="{{ path('puzzle_brands') }}">{{ own_icon('brand', 'line', 'bi') }} {{ 'site_search.browse.brands'|trans }}</a>
+                    <a class="ss-chip" href="{{ path('players') }}">{{ own_icon('team', 'line', 'bi') }} {{ 'site_search.browse.players'|trans }}</a>
+                    <a class="ss-chip" href="{{ path('events') }}">{{ own_icon('event', 'line', 'bi') }} {{ 'site_search.browse.events'|trans }}</a>
                 </div>
             </section>
         </div>
@@ -132,7 +132,7 @@
     <template data-site-search-target="recentTemplate">
         <li class="ss-recent-item">
             <button type="button" class="ss-recent-go" data-action="site-search#pickRecent">
-                <i class="ci-time" aria-hidden="true"></i><span data-text></span>
+                {{ own_icon('period', 'line', 'bi') }}<span data-text></span>
             </button>
             <button type="button" class="ss-recent-x" data-action="site-search#removeRecent"><i class="ci-close" aria-hidden="true"></i></button>
         </li>

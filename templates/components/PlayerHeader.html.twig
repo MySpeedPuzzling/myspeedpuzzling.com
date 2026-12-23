@@ -62,15 +62,15 @@
                 <div class="player-head-meta">
                     #{{ player.code|upper }}
                     {%- if show_member %}
-                        <span aria-hidden="true">·</span> {% if sells_membership() %}<a class="player-head-member" href="{{ path('membership') }}"><i class="ci-heart-filled" aria-hidden="true"></i> {{ 'player_header.member'|trans }}</a>{% else %}<span class="player-head-member"><i class="ci-heart-filled" aria-hidden="true"></i> {{ 'player_header.member'|trans }}</span>{% endif %}
+                        <span aria-hidden="true">·</span> {% if sells_membership() %}<a class="player-head-member" href="{{ path('membership') }}">{{ own_icon('gem', 'line', 'bi') }} {{ 'player_header.member'|trans }}</a>{% else %}<span class="player-head-member">{{ own_icon('gem', 'line', 'bi') }} {{ 'player_header.member'|trans }}</span>{% endif %}
                     {%- endif %}
                     {%- if role_badge is not null %}
-                        <span aria-hidden="true">·</span> <span class="player-head-role" title="{{ ('player_header.role_' ~ role_badge ~ '_title')|trans }}"><i class="bi {{ role_badge == 'team' ? 'bi-patch-check-fill' : 'bi-shield-check' }}" aria-hidden="true"></i> {{ ('player_header.role_' ~ role_badge)|trans }}</span>
+                        <span aria-hidden="true">·</span> <span class="player-head-role" title="{{ ('player_header.role_' ~ role_badge ~ '_title')|trans }}">{{ include('_icon_named.html.twig', {name: role_badge == 'team' ? 'bi-patch-check-fill' : 'shield'}, with_context = false) }} {{ ('player_header.role_' ~ role_badge)|trans }}</span>
                     {%- endif %}
                     {#- The artist pages the player looks after (docs/features/artists/README.md "P6") - never on a profile hidden from the viewer #}
                     {%- if not this.isHidden and player.artistPages is not empty %}
                         {% set first_artist_page = player.artistPages|first %}
-                        <span aria-hidden="true">·</span> <span class="player-head-artist{{ player.artistPages|length == 1 ? ' text-nowrap' }}" data-player-artist-pages><i class="bi bi-palette me-1" aria-hidden="true"></i>
+                        <span aria-hidden="true">·</span> <span class="player-head-artist{{ player.artistPages|length == 1 ? ' text-nowrap' }}" data-player-artist-pages>{{ own_icon('artist', 'line', 'bi me-1') }}
                         {%- if player.artistPages|length == 1 -%}
                             <a class="text-reset" href="{{ path('artist_detail', {slug: first_artist_page.slug}) }}" title="{{ 'artists.header_link_title'|trans({'%name%': first_artist_page.name}) }}">{{ 'artists.header_link'|trans }}</a>
                         {%- else -%}
@@ -127,7 +127,7 @@
                         {% if this.mspRatingRank is not null %}
                             <li>
                                 <a class="player-chip player-chip-competition" href="{{ path('msp_rating_ladder', chip_return) }}" rel="nofollow" title="{{ 'player_progress.msp_chip_title'|trans({'%rank%': this.mspRatingRank, '%pieces%': tier_pieces}) }}">
-                                    <i class="bi bi-trophy" aria-hidden="true"></i>
+                                    {{ own_icon('place', 'line', 'bi') }}
                                     {{ 'player_progress.msp_chip'|trans({'%rank%': this.mspRatingRank}) }}
                                     {%- if this.mspRatingPlacesGained is not null and this.mspRatingPlacesGained != 0 and this.mspRatingMoveSince is not null %}
                                         {%- set move_since = this.mspRatingMoveSince|events_date('MMMd') %}
@@ -159,17 +159,17 @@
                        next to Message, only its star: the label is in aria-label/title (_player-header.scss) #}
                     {% if this.isInViewersFavorites %}
                         <a class="btn btn-primary player-head-favorite" data-turbo-prefetch="false"{% if is_native_app() %} data-native-haptic="light"{% endif %} rel="nofollow" href="{{ path('remove_player_from_favorite', {playerId: player.playerId, return: return_path}) }}" title="{{ 'profile.remove_from_favorites'|trans }}" aria-label="{{ 'profile.remove_from_favorites'|trans }}">
-                            <i class="bi bi-star-fill me-1" aria-hidden="true"></i> <span class="player-head-favorite-label">{{ 'player_header.favorite_on'|trans }}</span>
+                            {{ own_icon('fav', 'line', 'bi me-1 own-icon--solid') }} <span class="player-head-favorite-label">{{ 'player_header.favorite_on'|trans }}</span>
                         </a>
                     {% else %}
                         <a class="btn btn-outline-primary player-head-favorite" data-turbo-prefetch="false"{% if is_native_app() %} data-native-haptic="success"{% endif %} rel="nofollow" href="{{ path('add_player_to_favorite', {playerId: player.playerId, return: return_path}) }}" title="{{ 'profile.add_to_favorites'|trans }}" aria-label="{{ 'profile.add_to_favorites'|trans }}">
-                            <i class="bi bi-star me-1" aria-hidden="true"></i> <span class="player-head-favorite-label">{{ 'player_header.favorite'|trans }}</span>
+                            {{ own_icon('fav', 'line', 'bi me-1') }} <span class="player-head-favorite-label">{{ 'player_header.favorite'|trans }}</span>
                         </a>
                     {% endif %}
 
                     {% if this.canMessage %}
                         <a class="btn btn-outline-primary player-head-message" href="{{ path('start_conversation', {recipientId: player.playerId}) }}" data-turbo="true" data-turbo-frame="modal-frame" rel="nofollow">
-                            <i class="bi bi-envelope me-1" aria-hidden="true"></i> {{ 'player_header.message'|trans }}
+                            {{ own_icon('chat', 'line', 'bi me-1') }} {{ 'player_header.message'|trans }}
                         </a>
                     {% endif %}
 
@@ -180,7 +180,7 @@
                             subject: this.comparisonRef,
                             form_class: 'player-head-compare',
                             button_class: 'btn btn-outline-secondary more-btn',
-                            icon: 'bi-arrow-left-right',
+                            icon: 'compare',
                             label: 'player_header.compare'|trans,
                             icon_only: true,
                             new_badge: true,
@@ -188,14 +188,14 @@
                     {% elseif this.compare == 'open' %}
                         <div class="player-head-compare">
                             <a class="btn btn-outline-secondary more-btn is-active" href="{{ path('comparison', {kind: 'solo'}) }}" title="{{ 'player_header.compare_open'|trans }}" aria-label="{{ 'player_header.compare_open'|trans }}">
-                                <i class="bi bi-arrow-left-right" aria-hidden="true"></i>
+                                {{ own_icon('compare', 'line', 'bi') }}
                                 {{- include('comparison_entry/_new_badge.html.twig', {on_icon: true}) }}
                             </a>
                         </div>
                     {% elseif this.compare == 'sign_in' %}
                         <div class="player-head-compare">
                             <a class="btn btn-outline-secondary more-btn" rel="nofollow" href="{{ path('login', {return: return_path}) }}" title="{{ 'player_header.compare'|trans }}" aria-label="{{ 'player_header.compare'|trans }}">
-                                <i class="bi bi-arrow-left-right" aria-hidden="true"></i>
+                                {{ own_icon('compare', 'line', 'bi') }}
                                 {{- include('comparison_entry/_new_badge.html.twig', {on_icon: true}) }}
                             </a>
                         </div>

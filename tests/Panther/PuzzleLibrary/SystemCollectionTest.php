@@ -230,7 +230,7 @@ final class SystemCollectionTest extends AbstractPantherTestCase
             ->click();
 
         // Wait for toast to appear
-        $client->waitForVisibility('#toast-container .toast');
+        $client->waitForVisibility('#toast-container .floating-message');
 
         // Card should still exist
         self::assertSelectorExists($puzzleCardSelector);

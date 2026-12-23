@@ -156,7 +156,7 @@
                 {% if event_choices is not empty or chosen_event is not null %}
                     <div class="mt-2 mpe-filter">
                         <label class="form-label form-label-sm mb-0" for="marketplaceEventFilter">
-                            <small><i class="bi bi-geo-alt me-1"></i>{{ 'marketplace_events.marketplace.filter_label'|trans }}</small>
+                            <small>{{ own_icon('pin', 'line', 'bi me-1') }}{{ 'marketplace_events.marketplace.filter_label'|trans }}</small>
                         </label>
                         <select id="marketplaceEventFilter" data-model="event" class="form-select form-select-sm">
                             <option value="">{{ 'marketplace_events.marketplace.any_event'|trans }}</option>
@@ -284,7 +284,7 @@
             <div class="d-flex align-items-start justify-content-between gap-2">
                 <div class="min-width-0">
                     <div class="mpe-context-title">
-                        <i class="bi bi-geo-alt-fill me-1"></i>
+                        {{ own_icon('pin', 'line', 'bi me-1') }}
                         {%- if event_route is not null -%}
                             <a href="{{ path(event_route, chosen_event.reference.routeParameters()) }}">{{ chosen_event.reference.displayName() }}</a>
                         {%- else -%}
@@ -348,7 +348,7 @@
     {% set items = this.items %}
     {% if items is empty %}
         <div class="text-center py-5">
-            <i class="bi bi-shop fs-1 text-muted"></i>
+            {{ own_icon('offer', 'line', 'bi fs-1 text-muted') }}
             {% if this.onMyWishlist and logged_user.profile is not null %}
                 <p class="text-muted mt-2">{{ 'marketplace.no_wishlist_results'|trans }}</p>
                 <a href="{{ path('wish_list_detail', {playerId: logged_user.profile.playerId}) }}" class="btn btn-sm btn-outline-primary">{{ 'marketplace.go_to_wishlist'|trans }}</a>

@@ -19,7 +19,7 @@
         </div>
         <div class="msp-head-chips">
             <span class="msp-head-chip">{{ 'pieces_count'|trans({'%count%': pieces_count})|raw }}</span>
-            <span class="msp-head-chip"><i class="bi bi-calendar3" aria-hidden="true"></i> {{ 'msp_rating.window_chip'|trans }}</span>
+            <span class="msp-head-chip">{{ own_icon('cal', 'line', 'bi') }} {{ 'msp_rating.window_chip'|trans }}</span>
             <span class="msp-head-chip msp-head-chip-quiet" data-controller="next-quarter-countdown" title="{{ 'puzzle_intelligence.elo.recalculation_countdown'|trans }}">
                 <i class="bi bi-arrow-repeat" aria-hidden="true"></i>
                 {{ 'msp_rating.next_update'|trans }} <span data-next-quarter-countdown-target="display">--:--</span>
@@ -32,7 +32,7 @@
 
         {% if ranking_opted_out %}
             <p class="msp-head-note fs-sm mb-0">
-                <i class="bi bi-eye-slash me-1" aria-hidden="true"></i>
+                {{ own_icon('hidden', 'line', 'bi me-1') }}
                 {{ 'puzzle_intelligence.elo.ranking_opted_out'|trans }}
                 <a href="{{ path('settings_features') }}#feature-ranking">{{ 'statistics.change_in_settings'|trans }}</a>
             </p>
@@ -65,7 +65,7 @@
                  {{ stimulus_controller('collapsible-hint', {url: path('dismiss_hint'), type: 'msp_rating_qualification', signedIn: true}) }}
                  data-action="toggle->collapsible-hint#toggled">
             <summary class="msp-qualify-summary">
-                <i class="bi bi-trophy text-primary flex-shrink-0" aria-hidden="true"></i>
+                {{ own_icon('place', 'line', 'bi text-primary flex-shrink-0') }}
                 <span class="msp-qualify-title">{{ 'puzzle_intelligence.elo.qualification_title'|trans }}</span>
                 <span class="msp-qualify-counts">
                     {{ min(rating_progress.first_attempts, min_first_attempts) }}/{{ min_first_attempts }} {{ 'puzzle_intelligence.elo.progress_first_attempts'|trans|lower }}

@@ -7,6 +7,6 @@
    href="{{ own ? path('karma_history', return_query) : path('karma_leaderboard', return_query) }}"
    {%- if return_query is not empty %} rel="nofollow"{% endif %}
    title="{{ (infinite ? 'karma.infinite_title' : 'karma.chip_title')|trans }}">
-    <i class="bi {{ infinite ? 'bi-stars' : 'bi-hand-thumbs-up' }}" aria-hidden="true"></i>
+    {% if infinite %}<i class="bi bi-stars" aria-hidden="true"></i>{% else %}{{ own_icon('thumb', 'line', 'bi') }}{% endif %}
     {{ 'karma.chip'|trans({'%karma%': infinite ? '∞' : karma|plain_number}) }}
 </a>

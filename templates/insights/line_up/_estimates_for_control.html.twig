@@ -19,7 +19,7 @@
     {%- else -%}
         <a class="{{ classes }}" href="{{ url }}" data-turbo-frame="_top" data-testid="estimates-for-control">
     {%- endif -%}
-        <i class="bi {{ line_up is null ? 'bi-person' : 'bi-people-fill' }}" aria-hidden="true"></i>
+        {{ own_icon(line_up is null ? 'one' : (line_up.size == 2 ? 'pair' : 'team'), 'line', 'bi') }}
         <span class="lu-estimates-for__label">{{ 'insights.line_up.estimates_for.control'|trans({'%who%': label|trim}) }}</span>
         <i class="bi bi-chevron-down small" aria-hidden="true"></i>
     {%- if is_web() -%}</button>{%- else -%}</a>{%- endif -%}

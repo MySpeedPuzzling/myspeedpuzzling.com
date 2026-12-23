@@ -8,9 +8,9 @@
         <span class="hf-meta-item">{{ include('_puzzle_icon.html.twig', {class: 'bi'}) }}<span>{{ 'pieces_count'|trans({'%count%': pieces|format_number})|raw }}</span></span>
     {%- endif -%}
     {%- if brand|default(null) is not empty -%}
-        <span class="hf-meta-item hf-meta-brand"><i class="bi bi-tag" aria-hidden="true"></i><span>{{ brand }}</span></span>
+        <span class="hf-meta-item hf-meta-brand">{{ own_icon('brand', 'line', 'bi') }}<span>{{ brand }}</span></span>
     {%- endif -%}
     {%- for item in items|default([]) -%}
-        <span class="hf-meta-item{{ item.class is defined ? ' ' ~ item.class }}"><i class="bi {{ item.icon }}" aria-hidden="true"></i><span>{{ item.text }}</span></span>
+        <span class="hf-meta-item{{ item.class is defined ? ' ' ~ item.class }}">{{ include('_icon_named.html.twig', {name: item.icon}, with_context = false) }}<span>{{ item.text }}</span></span>
     {%- endfor -%}
 </span>

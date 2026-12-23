@@ -93,15 +93,17 @@
     <h1 class="h2 mb-1">{{ heading }}</h1>
     <p class="text-muted mb-2">{{ 'difficulty_ranking.lead'|trans }}</p>
 
-    <nav class="btn-group btn-group-sm mb-3" aria-label="{{ 'difficulty_ranking.toggle.label'|trans }}">
-        {% for option in ['hardest', 'easiest'] %}
-            {% if option == direction %}
-                <span class="btn btn-primary" aria-current="page">{{ ('difficulty_ranking.toggle.' ~ option)|trans }}</span>
-            {% else %}
-                <a class="btn btn-outline-primary" href="{{ path(scope ~ '_' ~ option ~ '_puzzles', route_parameters) }}">{{ ('difficulty_ranking.toggle.' ~ option)|trans }}</a>
-            {% endif %}
-        {% endfor %}
-    </nav>
+    {{ include('_seg_switch.html.twig', {
+        tag: 'nav',
+        label: 'difficulty_ranking.toggle.label'|trans,
+        class: 'mb-3',
+        fit: true,
+        chosen: {'aria-current': 'page'},
+        options: ['hardest', 'easiest']|map(option => {
+            label: ('difficulty_ranking.toggle.' ~ option)|trans,
+            selected: option == direction,
+        }|merge(option == direction ? {tag: 'span'} : {href: path(scope ~ '_' ~ option ~ '_puzzles', route_parameters)})),
+    }, with_context = false) }}
 
     <div class="row">
         <div class="col-lg-8">

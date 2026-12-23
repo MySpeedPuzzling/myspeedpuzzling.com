@@ -33,7 +33,7 @@
                         <div class="mng-row-main">
                             <div class="mng-row-title">
                                 {% if referee.playerCountry is not null %}<span class="shadow-custom fi fi-{{ referee.playerCountry.name }}"></span>{% endif %}
-                                <a href="{{ path('player_profile', {playerId: referee.playerId}) }}">{{ referee_name }}</a>
+                                <a href="{{ path('player_profile', {playerId: referee.playerId}) }}"{{ player_card(referee.playerId, hidden: referee.playerIsPrivate) }}>{{ referee_name }}</a>
                             </div>
                             <ul class="mng-facts mng-facts--small">
                                 {% if referee.playerName is not empty %}<li>#{{ referee.playerCode|upper }}</li>{% endif %}

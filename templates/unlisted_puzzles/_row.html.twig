@@ -17,8 +17,8 @@
                 {{ facts|join(' · ') }}
             </span>
             <span class="d-block mt-1">
-                {% if puzzle.owned %}<span class="badge bg-faded-success text-success me-1" data-testid="unlisted-puzzle-owned"><i class="bi bi-box-seam me-1" aria-hidden="true"></i>{{ 'unlisted_puzzles.mark.owned'|trans }}</span>{% endif %}
-                {% if puzzle.wishList %}<span class="badge bg-faded-info text-info me-1" data-testid="unlisted-puzzle-wish"><i class="bi bi-heart me-1" aria-hidden="true"></i>{{ 'unlisted_puzzles.mark.wish_list'|trans }}</span>{% endif %}
+                {% if puzzle.owned %}<span class="badge bg-faded-success text-success me-1" data-testid="unlisted-puzzle-owned">{{ own_icon('box', 'line', 'bi me-1') }}{{ 'unlisted_puzzles.mark.owned'|trans }}</span>{% endif %}
+                {% if puzzle.wishList %}<span class="badge bg-faded-info text-info me-1" data-testid="unlisted-puzzle-wish">{{ own_icon('wish', 'line', 'bi me-1') }}{{ 'unlisted_puzzles.mark.wish_list'|trans }}</span>{% endif %}
                 {% if puzzle.suggested %}<span class="badge bg-faded-primary text-primary me-1" data-testid="unlisted-puzzle-suggested"><i class="bi bi-bookmark-check me-1" aria-hidden="true"></i>{{ 'unlisted_puzzles.suggested.badge'|trans }}</span>{% endif %}
                 {% if puzzle.paired %}<span class="badge bg-faded-warning text-warning me-1" data-testid="unlisted-puzzle-left"><i class="bi bi-hourglass me-1" aria-hidden="true"></i>{{ 'unlisted_puzzles.paired.left_badge'|trans }}</span>{% endif %}
             </span>

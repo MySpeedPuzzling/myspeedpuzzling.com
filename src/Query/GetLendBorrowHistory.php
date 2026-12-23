@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Results\LendBorrowHistoryItem;
+use SpeedPuzzling\Web\Services\PrivateProfileAccess;
 use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use SpeedPuzzling\Web\Value\TransferType;
 
@@ -16,6 +17,7 @@ readonly final class GetLendBorrowHistory
     public function __construct(
         private Connection $database,
         private ClockInterface $clock,
+        private PrivateProfileAccess $privateProfileAccess,
     ) {
     }
 
@@ -24,6 +26,9 @@ readonly final class GetLendBorrowHistory
      */
     public function byPlayerId(string $playerId): array
     {
+        $fromIsPrivate = $this->privateProfileAccess->sqlIsPrivate('from_player');
+        $toIsPrivate = $this->privateProfileAccess->sqlIsPrivate('to_player');
+        $ownerIsPrivate = $this->privateProfileAccess->sqlIsPrivate('owner_player');
         $query = <<<SQL
 SELECT
     lpt.id as transfer_id,
@@ -35,12 +40,15 @@ SELECT
     from_player.id as from_player_id,
     from_player.name as from_player_name,
     from_player.code as from_player_code,
+    COALESCE({$fromIsPrivate}, false) as from_player_is_private,
     to_player.id as to_player_id,
     to_player.name as to_player_name,
     to_player.code as to_player_code,
+    COALESCE({$toIsPrivate}, false) as to_player_is_private,
     owner_player.id as owner_player_id,
     owner_player.name as owner_player_name,
     owner_player.code as owner_player_code,
+    COALESCE({$ownerIsPrivate}, false) as owner_player_is_private,
     p.id as puzzle_id,
     p.name as puzzle_name,
     p.pieces_count,
@@ -75,12 +83,15 @@ SQL;
              *     from_player_id: string|null,
              *     from_player_name: string|null,
              *     from_player_code: string|null,
+             *     from_player_is_private: bool,
              *     to_player_id: string|null,
              *     to_player_name: string|null,
              *     to_player_code: string|null,
+             *     to_player_is_private: bool,
              *     owner_player_id: string|null,
              *     owner_player_name: string|null,
              *     owner_player_code: string|null,
+             *     owner_player_is_private: bool,
              *     puzzle_id: string|null,
              *     puzzle_name: string|null,
              *     pieces_count: int|null,
@@ -102,10 +113,13 @@ SQL;
                 transferType: TransferType::from($row['transfer_type']),
                 fromPlayerId: $row['from_player_id'],
                 fromPlayerName: PlayerDisplayName::orNull($row['from_player_name'], $row['from_player_code']) ?? $row['from_text_name'],
+                fromPlayerIsPrivate: $row['from_player_is_private'],
                 toPlayerId: $row['to_player_id'],
                 toPlayerName: PlayerDisplayName::orNull($row['to_player_name'], $row['to_player_code']) ?? $row['to_text_name'],
+                toPlayerIsPrivate: $row['to_player_is_private'],
                 ownerPlayerId: $row['owner_player_id'],
                 ownerPlayerName: PlayerDisplayName::orNull($row['owner_player_name'], $row['owner_player_code']) ?? $row['owner_text_name'],
+                ownerPlayerIsPrivate: $row['owner_player_is_private'],
                 transferredAt: new DateTimeImmutable($row['transferred_at']),
                 isActive: (bool) $row['is_active'],
             );

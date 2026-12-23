@@ -141,7 +141,7 @@
 
             {% if offers_prompt %}
                 <div class="alert alert-light border d-flex flex-wrap align-items-center gap-2 fs-sm mt-3 mb-0 py-2" data-testid="my-gallery-readiness">
-                    <span class="me-auto"><i class="bi bi-eye-slash me-1" aria-hidden="true"></i>{{ 'gallery.manage.readiness'|trans({'%count%': readiness.switchablePhotos}) }}</span>
+                    <span class="me-auto">{{ own_icon('hidden', 'line', 'bi me-1') }}{{ 'gallery.manage.readiness'|trans({'%count%': readiness.switchablePhotos}) }}</span>
                     <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#gallery-show-photos" data-testid="my-gallery-show-photos">{{ 'gallery.show_photos.show'|trans }}</button>
                 </div>
             {% endif %}
@@ -174,7 +174,7 @@
                                 <img src="{{ item.photos|first|thumbnail('puzzle_small') }}" srcset="{{ item.photos|first|thumbnail('puzzle_small') }} 200w, {{ item.photos|first|thumbnail('puzzle_medium') }} 400w" sizes="(min-width: 768px) 180px, 45vw" alt="{{ item.puzzleName }}" loading="lazy" decoding="async" draggable="false">
                                 {% if item.photos|length > 1 %}<span class="gallery-count-badge">{{ item.photos|length }}</span>{% endif %}
                             {% else %}
-                                <i class="bi bi-image text-muted fs-2" aria-hidden="true"></i>
+                                {{ own_icon('photo', 'line', 'bi text-muted fs-2') }}
                             {% endif %}
                             {% if item.isCover %}<span class="gallery-cover-badge" data-testid="my-gallery-cover"><i class="bi bi-star-fill me-1" aria-hidden="true"></i>{{ 'gallery.manage.cover'|trans }}</span>{% endif %}
                         </div>
@@ -186,17 +186,17 @@
                             {% endif %}
                         </div>
                         <div class="gallery-manage-actions">
-                            <button type="button" class="btn btn-sm btn-light" data-move="earlier" data-action="photo-gallery-order#earlier" aria-label="{{ 'gallery.manage.move_earlier'|trans }}"><i class="bi bi-arrow-left" aria-hidden="true"></i></button>
-                            <button type="button" class="btn btn-sm btn-light" data-move="later" data-action="photo-gallery-order#later" aria-label="{{ 'gallery.manage.move_later'|trans }}"><i class="bi bi-arrow-right" aria-hidden="true"></i></button>
+                            <button type="button" class="btn btn-sm btn-icon btn-light" data-move="earlier" data-action="photo-gallery-order#earlier" aria-label="{{ 'gallery.manage.move_earlier'|trans }}"><i class="bi bi-arrow-left" aria-hidden="true"></i></button>
+                            <button type="button" class="btn btn-sm btn-icon btn-light" data-move="later" data-action="photo-gallery-order#later" aria-label="{{ 'gallery.manage.move_later'|trans }}"><i class="bi bi-arrow-right" aria-hidden="true"></i></button>
                             {% if not item.isCover and item.photos is not empty %}
                                 <form method="post" action="{{ path('gallery_cover', {galleryId: gallery.galleryId, resultId: item.resultId}) }}">
                                     <input type="hidden" name="_token" value="{{ csrf }}">
-                                    <button type="submit" class="btn btn-sm btn-light" aria-label="{{ 'gallery.manage.make_cover'|trans }}" title="{{ 'gallery.manage.make_cover'|trans }}" data-testid="my-gallery-make-cover"><i class="bi bi-star" aria-hidden="true"></i></button>
+                                    <button type="submit" class="btn btn-sm btn-icon btn-light" aria-label="{{ 'gallery.manage.make_cover'|trans }}" title="{{ 'gallery.manage.make_cover'|trans }}" data-testid="my-gallery-make-cover"><i class="bi bi-star" aria-hidden="true"></i></button>
                                 </form>
                             {% endif %}
                             <form method="post" action="{{ path('gallery_remove_item', {galleryId: gallery.galleryId, resultId: item.resultId}) }}" class="ms-auto" data-turbo-confirm="{{ 'gallery.manage.remove_confirm'|trans }}">
                                 <input type="hidden" name="_token" value="{{ csrf }}">
-                                <button type="submit" class="btn btn-sm btn-light text-danger" aria-label="{{ 'gallery.manage.remove'|trans }}" title="{{ 'gallery.manage.remove'|trans }}" data-testid="my-gallery-remove"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+                                <button type="submit" class="btn btn-sm btn-icon btn-light text-danger" aria-label="{{ 'gallery.manage.remove'|trans }}" title="{{ 'gallery.manage.remove'|trans }}" data-testid="my-gallery-remove"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
                             </form>
                         </div>
                     </li>

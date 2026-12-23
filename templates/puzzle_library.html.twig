@@ -16,21 +16,21 @@
         {{ include('puzzle_library/_toolbar_menu.html.twig', {testid: 'library-toolbar-phone', extra_class: 'mb-3 d-md-none'}) }}
         <div class="d-none d-md-flex flex-wrap justify-content-end gap-2 mb-4">
             <a href="{{ path('puzzle_picker') }}" class="btn btn-sm btn-outline-primary puzzle-picker-entry" title="{{ 'puzzle_picker.title'|trans }}">
-                <i class="bi bi-shuffle me-1"></i>{{ 'puzzle_picker.menu_label'|trans }}
+                {{ own_icon('next', 'line', 'bi me-1') }}{{ 'puzzle_picker.menu_label'|trans }}
             </a>
             <a href="{{ path('puzzle_add') }}?mode=collection" class="btn btn-sm btn-outline-primary">
                 {{ include('_puzzle_icon.html.twig', {class: 'bi me-1'}) }}{{ 'collections.add_puzzle_form.button'|trans }}
             </a>
             {{ include('multiscan/_entry_button.html.twig', {}) }}
             <a href="{{ path('export_puzzler_data', {playerId: player.playerId}) }}#puzzle-library" class="btn btn-sm btn-outline-secondary" title="{{ 'export.library.heading'|trans }}">
-                <i class="bi bi-download me-1"></i>{{ 'collections.export_button'|trans }}
+                {{ own_icon('export', 'line', 'bi me-1') }}{{ 'collections.export_button'|trans }}
             </a>
             {# The owner's puzzles as a table, and the way in for a spreadsheet (docs/features/data-import/entry-points.md) - links only #}
             <a href="{{ path('my_data', {tab: 'puzzles'}) }}" class="btn btn-sm btn-outline-secondary" data-testid="library-my-data">
-                <i class="bi bi-table me-1"></i>{{ 'my_data.title'|trans }}
+                {{ own_icon('data', 'line', 'bi me-1') }}{{ 'my_data.title'|trans }}
             </a>
             <a href="{{ path('data_imports') }}" class="btn btn-sm btn-outline-secondary" data-testid="library-import">
-                <i class="bi bi-file-earmark-spreadsheet me-1"></i>{{ 'data_import.home.import_button'|trans }}
+                {{ own_icon('import', 'line', 'bi me-1') }}{{ 'data_import.home.import_button'|trans }}
             </a>
         </div>
     {% endif %}

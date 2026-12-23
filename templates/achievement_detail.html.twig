@@ -17,7 +17,7 @@
 {% macro holder_row(holder) %}
     {% set name = player_display_name(holder.playerName, holder.playerCode) %}
     <li class="holder-row">
-        <a href="{{ path('player_profile', {playerId: holder.playerId}) }}" class="holder-row-link">
+        <a href="{{ path('player_profile', {playerId: holder.playerId}) }}"{{ player_card(holder.playerId, hidden: false) }} class="holder-row-link">
             {{ include('_player_avatar.html.twig', {
                 player_id: holder.playerId,
                 name: name,
@@ -30,7 +30,7 @@
                 {{ name }}
                 {% if holder.firstToEarn %}
                     <span class="visually-hidden">({{ 'badges.detail.first_to_earn'|trans }})</span>
-                    <i class="bi bi-trophy-fill holder-row-trophy" aria-hidden="true"></i>
+                    {{ own_icon('place', 'line', 'bi holder-row-trophy') }}
                 {% endif %}
             </span>
             <span class="holder-row-date">

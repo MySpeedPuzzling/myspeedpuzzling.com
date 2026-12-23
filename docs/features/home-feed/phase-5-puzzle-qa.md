@@ -265,7 +265,7 @@ Tips and questions                                         (h2.puzzle-section-ti
 │ Goes to a few puzzlers who solved it.                  │  muted; no eligibility check, no number
 └────────────────────────────────────────────────────────┘
 ```
-(`[👍︎]` stands for the Helpful icon `bi-hand-thumbs-up` - never an emoji, see below.)
+(`[👍︎]` stands for the Helpful icon `own_icon('thumb')` - never an emoji, see below.)
 
 - **What is listed**: up to **3 tips** (the viewer's language first, then most Helpful, then newest) and up to **3
   questions** (the viewer's language first, then the newest activity - asked or last answered); **unanswered questions
@@ -288,7 +288,7 @@ Tips and questions                                         (h2.puzzle-section-ti
   (`$gray-700`, result-badges.md: the theme greys fail as text), and its text element carries `lang="de"` (WCAG 3.1.2:
   the right screen-reader voice and hyphenation of long German words at 320 px).
 - **The Helpful toggle** ([D-helpful](#decisions)) follows the phase 3 post footer: a footer row under the text,
-  `bi-hand-thumbs-up` grey outline → `bi-hand-thumbs-up-fill` primary when on (a Bootstrap icon in the site's style,
+  our own `thumb`, a grey line → red with white lines when on (until 2026-12-23 a Bootstrap icon in the site's style,
   visibly different from the applause hands), the count 4 px after it only when > 0, a 44 px / 48 dp hit area from
   padding, `aria-pressed`, an accessible name ("Mark Anna's tip helpful" / "Mark Petr's answer helpful"), the stream
   morphs the toggle so focus stays (the `reactions_controller.js` precedent, POSTs chained per entry). ⋯ sits in the
@@ -388,9 +388,8 @@ modal on the web, never in a kept page.
 `/en/puzzle/{puzzleId}/tips-and-questions?kind=tips|questions` (localized; no `kind` = tips when there are any, else
 questions): **one list at a time with a switch** ([D-list-switch](#decisions)) - every tip (the viewer's language first,
 then most Helpful, then newest) or every question (the viewer's language first, then newest activity), 20 a page with a
-"Show more" frame, the buttons on top. The switch is two server links per platform style: the site's `btn-check` +
-`btn-outline-secondary` toggle on the web, an iOS segmented-control look on iOS (HIG), Material 3 segmented buttons on
-Android - each pane its own URL with `data-turbo-action="replace"`, so Back, the class B refresh and deep links stay
+"Show more" frame, the buttons on top. The switch is two server links in the shared switch
+(`_seg_switch.html.twig`, connected segments on Android) - each pane its own URL with `data-turbo-action="replace"`, so Back, the class B refresh and deep links stay
 right and nothing jumps. Web: an ordinary page with the puzzle's mini header and a back link; apps: pushed, in
 `NativeSnapshotPolicy::REFRESH_ROUTES` (counts move) with its description. `noindex, follow`.
 

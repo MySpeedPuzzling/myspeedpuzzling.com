@@ -1,8 +1,10 @@
 // Multiscan page (docs/features/multiscan/README.md)
 
 // The shared viewfinder (compact) inside the scanner card: its top corners follow the card
+$multiscan-top-corners: $card-inner-border-radius $card-inner-border-radius 0 0;
+
 .multiscan-viewfinder {
-    border-radius: 8px 8px 0 0;
+    border-radius: $multiscan-top-corners;
     overflow: hidden;
 }
 
@@ -14,7 +16,7 @@
     pointer-events: none;
     opacity: 0;
     border: 4px solid transparent;
-    border-radius: 8px 8px 0 0;
+    border-radius: $multiscan-top-corners;
 
     &.is-read { border-color: #fff; animation: multiscan-flash 0.45s ease-out; }
     &.is-found { border-color: #28a745; background: rgba(40, 167, 69, 0.18); animation: multiscan-flash 0.45s ease-out; }
@@ -187,7 +189,9 @@
     right: 0;
     bottom: 0;
     z-index: 9; // below the sticky header and the global search overlay
+    border-color: $card-border-color;
     border-radius: 12px 12px 0 0;
+    box-shadow: $box-shadow-lg !important; // a bar, not a white card: over .shadow-lg's meaning on a .card
     padding-bottom: env(safe-area-inset-bottom);
 
     @media (min-width: 992px) {
@@ -254,7 +258,9 @@
     max-height: 88vh;
     display: flex;
     flex-direction: column;
+    border-color: $card-border-color;
     border-radius: 14px 14px 0 0;
+    box-shadow: $box-shadow-lg !important; // a window, not a white card
     animation: multiscan-sheet-up 0.2s ease-out;
 
     .multiscan-sheet-body {
@@ -378,8 +384,6 @@
     margin-right: 10px;
 
     .multiscan-entry-badge {
-        font-size: 0.6rem;
-        padding: 0.25em 0.5em;
         pointer-events: none;
     }
 }

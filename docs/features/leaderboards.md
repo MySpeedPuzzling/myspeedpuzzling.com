@@ -37,7 +37,7 @@ The former Times boards, as one page with filters. `RecordsController` → `temp
   `/records?type=&pieces=&…` (cs `/rekordy`, de `/rekorde`, ja `/記録`). A `/records` URL that names a preset board with
   no filters redirects to that board's path.
 - **Filters** (all links, every state is a URL):
-  - Solo · Pairs · Teams (segmented control).
+  - Solo · Pairs · Teams (the shared `_seg_switch.html.twig` with icons).
   - Pieces: chips for 500, 1000, 300, 200, 1500 and 2000, plus "Other", where any count can be typed in (1-100,000).
   - Period: All time, this year, last year and the last 12 months for everybody; "Dates" (a custom range) for members.
   - Members only: country (the country typeahead), first tries only, unboxed only.
@@ -100,9 +100,9 @@ The three boards share one template (`templates/xp_leaderboard.html.twig`) and n
 - **Their own heading** (`xp.leaderboard.board.<board>.heading`: Level, Achievement Points, Karma) with the one-line
   subtitle and "How progress works" / "How karma works" under it (`.lb-board-head`). The page said "Leaderboards"
   before - the tab row already says that.
-- **The period is a segmented switch** (`leaderboards/_segmented.html.twig`: radio buttons in the board's GET form,
+- **The period is a segmented switch** (`leaderboards/_segmented.html.twig` on the shared `_seg_switch.html.twig`: radio buttons in the board's GET form,
   auto-submitted like the select it replaces, works without JavaScript): Level All time · This month, Karma All time ·
-  Last 12 months. Two short choices belong in sight (iOS segmented control, Material segmented buttons); the country
+  Last 12 months. Two short choices belong in sight; the country
   picker and Favorites only follow on the same row (`.lb-board-filters`). Karma's kind pills are the small size.
 - **Medals for the top 3 on every board:** the progress boards had them; the MSP Rating (`MspRatingLadder`) and the
   Records rows (`leaderboards/_times_board_row.html.twig`) now use the same `lb-rank-podium` circles.

@@ -6,7 +6,7 @@
 {% block content %}
     <div class="text-center mx-auto py-5" style="max-width: 480px;">
         {% if subscribed %}
-            <i class="ci-mail" style="font-size: 3rem;" aria-hidden="true"></i>
+            <span style="font-size: 3rem;">{{ own_icon('mail', 'line', 'bi') }}</span>
             <h1 class="h3 mt-3">{{ 'activity_digest.unsubscribe.confirm_title'|trans }}</h1>
             <p class="text-body-secondary">{{ 'activity_digest.unsubscribe.confirm_text'|trans }}</p>
             <form method="post" action="{{ action_url }}" data-testid="content-digest-unsubscribe-form">

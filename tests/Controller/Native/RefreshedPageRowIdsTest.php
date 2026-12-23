@@ -137,10 +137,10 @@ final class RefreshedPageRowIdsTest extends WebTestCase
         $rows = new Crawler($page)->filter('[id^="conversation-"].list-group-item');
 
         self::assertGreaterThan(0, $rows->count());
-        // Only an accepted conversation is read by opening it: a pending one (the bg-warning pill) keeps its marks
+        // Only an accepted conversation is read by opening it: a pending one (its "Pending" label) keeps its marks
         foreach ($rows as $row) {
             $item = new Crawler($row);
-            $pending = $item->filter('.badge.bg-warning')->count() > 0;
+            $pending = $item->filter('[data-testid="conversation-pending"]')->count() > 0;
             self::assertCount($pending ? 0 : 1, $item->filter('a.stretched-link[data-action="conversation-list#readOnTap"]'), (string) $item->attr('id'));
             if ($pending) {
                 self::assertCount(0, $item->filter('[data-unread], [data-unread-badge]'));
@@ -160,7 +160,7 @@ final class RefreshedPageRowIdsTest extends WebTestCase
         // A conversation the player started, not accepted yet (the pending pill): opening it reads nothing - no read on tap
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
         $pending = new Crawler($this->page($browser, '/en/messages'))->filter('[id^="conversation-"].list-group-item')
-            ->reduce(static fn (Crawler $row): bool => $row->filter('.badge.bg-warning')->count() > 0);
+            ->reduce(static fn (Crawler $row): bool => $row->filter('[data-testid="conversation-pending"]')->count() > 0);
         self::assertGreaterThan(0, $pending->count(), 'the fixtures have a pending conversation to check');
         self::assertCount(0, $pending->filter('[data-action~="conversation-list#readOnTap"], [data-unread], [data-unread-badge]'));
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);

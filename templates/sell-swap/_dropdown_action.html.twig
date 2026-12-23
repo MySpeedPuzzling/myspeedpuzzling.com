@@ -19,7 +19,7 @@
                     <input type="hidden" name="context" value="{{ context }}">
                     {% if currentCollectionId is defined and currentCollectionId %}<input type="hidden" name="collection_id" value="{{ currentCollectionId }}">{% endif %}
                     <button type="submit" class="dropdown-item">
-                        <i class="bi bi-bookmark-dash me-1"></i> {{ 'sell_swap_list.remove_reservation.button'|trans }}
+                        {{ own_icon('saved', 'line', 'bi me-1') }} {{ 'sell_swap_list.remove_reservation.button'|trans }}
                         {% if puzzle_statuses.sellSwapReservedNames[puzzle_id] is defined %}
                             <small class="text-muted">({{ puzzle_statuses.sellSwapReservedNames[puzzle_id] }})</small>
                         {% endif %}
@@ -32,7 +32,7 @@
                    href="{{ path('sell_swap_mark_reserved', {itemId: item_id}) }}?context={{ context }}{% if currentCollectionId is defined and currentCollectionId %}&collection_id={{ currentCollectionId }}{% endif %}"
                    data-turbo="true"
                    data-turbo-frame="modal-frame">
-                    <i class="bi bi-bookmark-check me-1"></i> {{ 'sell_swap_list.mark_reserved.button'|trans }}
+                    {{ own_icon('saved', 'line', 'bi me-1') }} {{ 'sell_swap_list.mark_reserved.button'|trans }}
                 </a>
             </li>
         {% endif %}
@@ -52,14 +52,14 @@
                 <input type="hidden" name="context" value="{{ context }}">
                 <input type="hidden" name="collection_id" value="{{ collection_id }}">
                 <button type="submit" class="dropdown-item text-danger">
-                    <i class="bi bi-shop text-danger me-1"></i> {{ 'sell_swap_list.remove.button'|trans }}
+                    {{ own_icon('offer', 'line', 'bi text-danger me-1') }} {{ 'sell_swap_list.remove.button'|trans }}
                 </button>
             </form>
         </li>
     {% else %}
         <li>
             <a class="dropdown-item" href="#" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal">
-                <i class="bi bi-shop me-1"></i> {{ 'sell_swap_list.add.button'|trans }}
+                {{ own_icon('offer', 'line', 'bi me-1') }} {{ 'sell_swap_list.add.button'|trans }}
                 <small class="d-block text-muted"><i class="ci-locked me-1"></i>{{ 'membership.modal.title'|trans }}</small>
             </a>
         </li>
@@ -70,7 +70,7 @@
     {# No membership - show membership promotion (priority over "not in collection") #}
     <li>
         <a class="dropdown-item" href="#" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal">
-            <i class="bi bi-shop me-1"></i> {{ 'sell_swap_list.add.button'|trans }}
+            {{ own_icon('offer', 'line', 'bi me-1') }} {{ 'sell_swap_list.add.button'|trans }}
             <small class="d-block text-muted"><i class="ci-locked me-1"></i>{{ 'membership.modal.title'|trans }}</small>
         </a>
     </li>
@@ -82,14 +82,14 @@
            href="{{ path('sellswap_add', {puzzleId: puzzle_id}) }}?context={{ context }}{% if collection_id %}&collection_id={{ collection_id }}{% endif %}"
            data-turbo="true"
            data-turbo-frame="modal-frame">
-            <i class="bi bi-shop me-1"></i> {{ 'sell_swap_list.add.button'|trans }}
+            {{ own_icon('offer', 'line', 'bi me-1') }} {{ 'sell_swap_list.add.button'|trans }}
         </a>
     </li>
 {% else %}
     {# Has membership but puzzle not in collection - show disabled state #}
     <li>
         <span class="dropdown-item disabled text-muted">
-            <i class="bi bi-shop me-1"></i> {{ 'sell_swap_list.add.button'|trans }}
+            {{ own_icon('offer', 'line', 'bi me-1') }} {{ 'sell_swap_list.add.button'|trans }}
             <small class="d-block text-muted">{{ 'sell_swap_list.not_in_collection'|trans }}</small>
         </span>
     </li>

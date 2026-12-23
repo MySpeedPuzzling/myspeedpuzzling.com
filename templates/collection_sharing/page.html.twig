@@ -118,7 +118,7 @@
                             {% if viewer.isPrivate %}
                                 <span class="fw-bold d-block text-truncate" data-testid="collection-sharing-masked">{{ 'secret_puzzler_name'|trans }}</span>
                             {% else %}
-                                <a class="fw-bold d-block text-truncate" href="{{ path('player_profile', {playerId: viewer.playerId}) }}">{{ viewer_name }}</a>
+                                <a class="fw-bold d-block text-truncate" href="{{ path('player_profile', {playerId: viewer.playerId}) }}"{{ player_card(viewer.playerId, hidden: viewer.isPrivate) }}>{{ viewer_name }}</a>
                             {% endif %}
                             <span class="fs-sm text-muted">
                                 #{{ viewer.playerCode|upper }}

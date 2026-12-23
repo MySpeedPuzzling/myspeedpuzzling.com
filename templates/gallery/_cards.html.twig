@@ -14,7 +14,7 @@
                     {% if gallery.coverPath %}
                         <img src="{{ gallery.coverPath|thumbnail('puzzle_small') }}" srcset="{{ gallery.coverPath|thumbnail('puzzle_small') }} 200w, {{ gallery.coverPath|thumbnail('puzzle_medium') }} 400w" sizes="(min-width: 768px) 220px, 45vw" alt="" loading="lazy" decoding="async">
                     {% else %}
-                        <i class="bi bi-images text-muted fs-1" aria-hidden="true"></i>
+                        {{ own_icon('gallery', 'line', 'bi text-muted fs-1') }}
                     {% endif %}
                 </span>
                 <span class="card-body p-2">
@@ -24,7 +24,7 @@
                     {% endif %}
                     <span class="d-block fs-sm text-muted">{{ 'gallery.page.photos'|trans({'%count%': gallery.photos}) }}</span>
                     {% if owner_view|default(false) and gallery.visibility.value == 'chosen' %}
-                        <span class="badge bg-info text-dark mt-1"><i class="bi bi-people me-1" aria-hidden="true"></i>{{ 'gallery.visibility.chosen'|trans }}</span>
+                        {{ include('_label.html.twig', {icon: 'bi-people', label: 'gallery.visibility.chosen'|trans, class: 'mt-1'}, with_context = false) }}
                     {% endif %}
                 </span>
             </a>

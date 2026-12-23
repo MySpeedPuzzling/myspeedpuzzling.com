@@ -128,7 +128,7 @@
         {% endif %}
     {% else %}
         <div class="text-muted text-center py-4">
-            <i class="bi bi-trophy fs-1 d-block mb-2 opacity-25"></i>
+            {{ own_icon('place', 'line', 'bi fs-1 d-block mb-2 opacity-25') }}
             {% if this.search|trim != '' %}
                 {{ 'puzzle_intelligence.elo.no_results'|trans }}
             {% elseif this.activeCountry is not null and not this.onlyFavorites %}

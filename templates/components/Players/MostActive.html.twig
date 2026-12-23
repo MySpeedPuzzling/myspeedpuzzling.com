@@ -40,16 +40,16 @@
                             {%- set chip = person.chips|first %}
                             {%- if chip.type.value == 'personal_best' %}
                                 {%- set note = 'players.most_active.chip.personal_best'|trans({'%pieces%': chip.piecesCount}) %}
-                                {%- set note_icon = 'stopwatch' %}
+                                {%- set note_icon = 'best' %}
                             {%- elseif chip.type.value == 'puzzles_milestone' %}
                                 {%- set note = 'players.most_active.chip.puzzles_milestone'|trans({'%puzzles%': chip.value|plain_number}) %}
-                                {%- set note_icon = 'trophy' %}
+                                {%- set note_icon = 'bi-trophy' %}
                             {%- elseif chip.type.value == 'pieces_milestone' %}
                                 {%- set note = 'players.most_active.chip.pieces_milestone'|trans({'%pieces%': chip.compactValue}) %}
-                                {%- set note_icon = 'trophy' %}
+                                {%- set note_icon = 'bi-trophy' %}
                             {%- elseif chip.type.value == 'first_result' %}
                                 {%- set note = 'players.most_active.chip.first_result'|trans %}
-                                {%- set note_icon = 'stars' %}
+                                {%- set note_icon = 'bi-stars' %}
                             {%- endif %}
                         {%- endif %}
                         <li id="most-active-{{ option.value }}-{{ person.playerId }}">

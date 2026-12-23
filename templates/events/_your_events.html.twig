@@ -34,7 +34,7 @@
                         {%- set looking = row.tags|filter(tag => tag.type.value == 'partner_listings')|first -%}
                         {% if looking and row.partnerFinderUrl %}
                             <a class="ev-your-partners" href="{{ row.partnerFinderUrl }}">
-                                <i class="bi bi-people-fill" aria-hidden="true"></i> {{ 'partner_finder.events_tag.looking'|trans({'%count%': looking.count}) }}
+                                {{ own_icon('pplus', 'line', 'bi') }} {{ 'partner_finder.events_tag.looking'|trans({'%count%': looking.count}) }}
                             </a>
                         {% endif %}
                     </div>

@@ -10,14 +10,14 @@
 
     <div class="d-flex align-items-center mb-3">
         <h1 class="h3 mb-0">
-            <i class="bi bi-shop me-2"></i>{{ 'marketplace.title'|trans }}
+            {{ own_icon('offer', 'line', 'bi me-2') }}{{ 'marketplace.title'|trans }}
         </h1>
         <a href="{{ path('marketplace_how_it_works') }}" class="btn btn-outline-secondary btn-sm ms-2 py-0 px-2 fs-xs">
-            <i class="bi bi-question-circle me-1"></i>{{ 'marketplace.how_it_works_button'|trans }}
+            {{ own_icon('help', 'line', 'bi me-1') }}{{ 'marketplace.how_it_works_button'|trans }}
         </a>
         {% if logged_user.profile is not null %}
             <a href="{{ path('listing_requests') }}" class="btn btn-outline-secondary btn-sm ms-2 py-0 px-2 fs-xs" data-testid="marketplace-requests-link">
-                <i class="bi bi-chat-dots me-1"></i>{{ 'listing_request.list.title'|trans }}
+                {{ own_icon('chat', 'line', 'bi me-1') }}{{ 'listing_request.list.title'|trans }}
             </a>
         {% endif %}
     </div>

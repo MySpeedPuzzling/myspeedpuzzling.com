@@ -65,6 +65,20 @@ final class ResultPhotosVisibility implements ResetInterface
     }
 
     /**
+     * sqlVisibleToViewer() in a list of `$profileParameter`'s own results (the profile's Solved puzzles): whoever may
+     * edit the result sees its photos; others not those the player hid from their profile, with the eye or the setting
+     * (ProfileHiddenResultPhotosRule::sqlHidden())
+     */
+    public function sqlVisibleOnProfile(string $pstAlias, string $puzzleAlias, string $profileParameter, string $nowParameter = ':now'): string
+    {
+        $visible = $this->sqlVisibleToViewer($pstAlias, $puzzleAlias, $nowParameter);
+        $hidden = ProfileHiddenResultPhotosRule::sqlHidden($pstAlias, $profileParameter);
+
+        return "(CASE WHEN {$pstAlias}.finished_puzzle_photo IS NULL THEN false"
+            . " WHEN {$hidden} AND NOT {$this->sqlEditableByViewer($pstAlias)} THEN false ELSE {$visible} END)";
+    }
+
+    /**
      * Boolean SQL: the signed-in player of this request may edit the result (sqlEditableBy(), the viewer inlined as a
      * checked uuid) - false for a guest, the API, cron
      */

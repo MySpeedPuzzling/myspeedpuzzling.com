@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Tests\TestDouble\TurnstileHttpMock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\RoundChoiceSettings;
 use SpeedPuzzling\Web\Value\RoundPlaces;
+use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
@@ -38,6 +39,7 @@ final class GuestRegistrationControllerTest extends WebTestCase
     {
         $browser = self::createClient();
         $this->settings(byRound: true);
+        $this->forgetMailsTo('first@example.com');
 
         $crawler = $browser->request('GET', self::EVENT_PAGE);
         $crawler = $browser->click($crawler->filter('[data-guest-registration]')->link());
@@ -99,6 +101,7 @@ final class GuestRegistrationControllerTest extends WebTestCase
     {
         $browser = self::createClient();
         $this->settings();
+        $this->forgetMailsTo('same@example.com');
         $answers = [];
 
         foreach (['new', 'asked', 'registered'] as $state) {
@@ -123,6 +126,7 @@ final class GuestRegistrationControllerTest extends WebTestCase
     {
         $browser = self::createClient();
         $this->settings();
+        $this->forgetMailsTo('flood@example.com');
         $person = ['name' => 'Robin Reed', 'email' => 'flood@example.com'];
 
         // The robot is answered like everybody else
@@ -147,9 +151,9 @@ final class GuestRegistrationControllerTest extends WebTestCase
             $this->assertMailsSince(1);
         }
 
+        // Not said: it would tell that somebody asked for the address before
         $this->send($browser, $browser->request('GET', self::FORM), $person);
-        self::assertResponseStatusCodeSame(422);
-        self::assertSelectorExists('[data-guest-error="form"]');
+        self::assertResponseRedirects(self::FORM, 303);
         $this->assertMailsSince(0);
     }
 
@@ -168,6 +172,7 @@ final class GuestRegistrationControllerTest extends WebTestCase
 
         // An event hidden from the public answers as one that does not exist, its links too
         $this->settings();
+        $this->forgetMailsTo('hidden@example.com');
         $this->send($browser, $browser->request('GET', self::FORM), ['name' => 'Robin Reed', 'email' => 'hidden@example.com']);
         $link = '/en/registration/' . $this->token('hidden@example.com');
         self::getContainer()->get(Connection::class)->executeStatement('UPDATE competition SET is_draft = true WHERE id = ?', [self::EVENT]);
@@ -193,6 +198,7 @@ final class GuestRegistrationControllerTest extends WebTestCase
         $database = self::getContainer()->get(Connection::class);
         $email = $database->fetchOne('SELECT ua.email FROM user_account ua INNER JOIN player p ON p.user_id = ua.user_id WHERE p.id = ?', [PlayerFixture::PLAYER_REGULAR]);
         self::assertIsString($email);
+        $this->forgetMailsTo(strtolower($email));
         $this->send($browser, $browser->request('GET', self::FORM), ['name' => 'Robin Reed', 'email' => $email]);
         $crawler = $browser->request('GET', '/en/registration/' . $this->token($email));
         $browser->submit($crawler->filter('[data-guest-confirm]')->form());
@@ -273,12 +279,20 @@ final class GuestRegistrationControllerTest extends WebTestCase
         return $browser->request('POST', self::FORM, ['_token' => $token, 'country' => '', 'cf-turnstile-response' => TurnstileHttpMock::PASSING_GUEST_TOKEN, ...$fields]);
     }
 
+    /** As the person has it: from the e-mail - the database has only its hash */
     private function token(string $email): string
     {
-        $token = self::getContainer()->get(Connection::class)->fetchOne('SELECT token FROM guest_registration WHERE email = ?', [strtolower($email)]);
-        self::assertIsString($token);
+        $mail = array_find(array_reverse(self::getMailerMessages()), static fn (object $mail): bool => $mail instanceof TemplatedEmail && $mail->getTo()[0]->getAddress() === strtolower($email));
+        self::assertInstanceOf(TemplatedEmail::class, $mail);
+        self::assertSame(1, preg_match('~/en/registration/(\w+)~', (string) $mail->getHtmlBody(), $link));
 
-        return $token;
+        return $link[1];
+    }
+
+    /** The counter of the day outlives a test */
+    private function forgetMailsTo(string $email): void
+    {
+        self::getContainer()->get('limiter.guest_registration_email')->create($email)->reset();
     }
 
     private function people(): mixed

@@ -153,6 +153,14 @@ abstract class RoundRegistrationTestCase extends KernelTestCase
         return self::getContainer()->get(GetRoundRegistrations::class)->ofParticipant(self::EVENT, $participantId)->rounds;
     }
 
+    /**
+     * The e-mails of a day to an address nobody proved are counted anew - the counter outlives a test
+     */
+    protected function forgetMailsTo(string $email): void
+    {
+        self::getContainer()->get('limiter.guest_registration_email')->create($email)->reset();
+    }
+
     protected function lastMail(): TemplatedEmail
     {
         $emails = self::getMailerMessages();

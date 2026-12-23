@@ -27,6 +27,7 @@ use SpeedPuzzling\Web\Message\RequestGuestRegistration;
 use SpeedPuzzling\Web\Query\GetGuestRegistration;
 use SpeedPuzzling\Web\Query\GetParticipantsSheetState;
 use SpeedPuzzling\Web\Query\GetRoundRegistrations;
+use SpeedPuzzling\Web\Results\RoundPayment;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionRoundFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
@@ -74,7 +75,9 @@ final class GuestRegistrationTest extends KernelTestCase
 
         $mail = $this->mails()[0];
         self::assertSame(self::EMAIL, $mail->getTo()[0]->getAddress());
-        self::assertStringContainsString('/en/registration/' . $this->tokenOf('Robin Reed'), (string) $mail->getHtmlBody());
+        $token = $this->tokenIn($mail);
+        $query = self::getContainer()->get(GetGuestRegistration::class);
+        self::assertSame('Robin Reed', $query->byToken($token)?->name);
         self::assertStringNotContainsString('Robin', (string) $mail->getHtmlBody() . $mail->getSubject(), 'A name somebody typed is not delivered to an address nobody proved');
 
         $this->confirm('Sam Stone');
@@ -87,7 +90,7 @@ final class GuestRegistrationTest extends KernelTestCase
         $confirmed = $this->mails()[2];
         self::assertSame('sam@example.com', $confirmed->getTo()[0]->getAddress());
         self::assertStringContainsString('Bank 123/0100', (string) $confirmed->getHtmlBody());
-        self::assertStringContainsString('/en/registration/' . $this->tokenOf('Sam Stone'), (string) $confirmed->getHtmlBody());
+        self::assertSame($this->tokenIn($this->mails()[1]), $this->tokenIn($confirmed), 'Every later e-mail has the same link');
         self::assertCount(4, $this->mails());
 
         // What the organiser does later reaches the guest too - at the address they confirmed, not the one in the sheet
@@ -95,6 +98,12 @@ final class GuestRegistrationTest extends KernelTestCase
         $this->messageBus->dispatch(new PromoteParticipantFromWaitlist(self::EVENT, $this->participantOf('Robin Reed')));
         self::assertSame(self::EMAIL, array_last($this->mails())->getTo()[0]->getAddress());
         self::assertGreaterThan(4, count($this->mails()));
+        self::assertSame($token, $this->tokenIn(array_last($this->mails())));
+
+        // Who reads a copy of the database opens nobody's registration: it holds no link
+        $row = json_encode($this->database->fetchAllAssociative('SELECT * FROM guest_registration'), JSON_THROW_ON_ERROR);
+        self::assertStringNotContainsString($token, $row);
+        self::assertNull($query->byToken(substr($this->text('SELECT token_hash FROM guest_registration WHERE name = ?', 'Robin Reed'), 0, 22)));
 
         // ... and the organiser's sheet knows it, so it says how many e-mails "Mark paid" sends
         $person = self::getContainer()->get(GetParticipantsSheetState::class)->person(self::EVENT, $this->participantOf('Robin Reed'), null);
@@ -109,7 +118,6 @@ final class GuestRegistrationTest extends KernelTestCase
 
         $this->request('Robin Reed', self::EMAIL, [self::ROUND]);
         $this->request('Sam Stone', 'sam@example.com', [self::ROUND]);
-        self::assertStringContainsString('/en/registration/', (string) $this->mails()[0]->getHtmlBody());
         $this->confirm('Robin Reed');
         $this->confirm('Sam Stone');
 
@@ -119,14 +127,18 @@ final class GuestRegistrationTest extends KernelTestCase
         // A paid round goes only on an explicit yes; the last round given back cancels the registration
         $this->messageBus->dispatch(new ManageRoundRegistration(self::EVENT, $this->participantOf('Robin Reed'), RoundRegistrationAction::MarkPaid, self::ROUND));
         $registrationId = $this->idOf('Robin Reed');
+        $payments = $this->paymentsOf('Robin Reed');
+        self::assertCount(1, $payments);
         $this->assertRefused(RoundRegistrationRefusal::Paid, fn () => $this->messageBus->dispatch(new ChangeGuestRegistration(self::EVENT, $registrationId, 'Robin Reed', null, [], [self::ROUND])));
-        $this->assertRefused(GuestRegistrationRefusal::Paid, fn () => $this->messageBus->dispatch(new CancelGuestRegistration(self::EVENT, $registrationId)));
-        $this->messageBus->dispatch(new ChangeGuestRegistration(self::EVENT, $registrationId, 'Robin Reed', null, [], [self::ROUND], releasePaid: true));
+        $this->assertRefused(RoundRegistrationRefusal::Paid, fn () => $this->messageBus->dispatch(new CancelGuestRegistration(self::EVENT, $registrationId)));
+        $participantId = $this->participantOf('Robin Reed');
+        $this->messageBus->dispatch(new ChangeGuestRegistration(self::EVENT, $registrationId, 'Robin Reed', null, [], [self::ROUND], releasedPayments: $payments));
 
         self::assertSame(['Sam Stone' => 'waitlisted'], $this->statuses(), 'The place is not given to the next person by itself');
         self::assertSame(0, $this->rowsIn('guest_registration', "email = 'robin@example.com'"));
+        self::assertNotNull($this->database->fetchOne('SELECT paid_at FROM competition_participant WHERE id = ?', [$participantId]), 'The organiser still reads that they had paid');
 
-        $rounds = self::getContainer()->get(GetRoundRegistrations::class)->ofParticipant(self::EVENT, $this->participantOf('Sam Stone'));
+        $rounds = self::getContainer()->get(GetRoundRegistrations::class)->ofParticipant(self::EVENT, $this->participantOf('Sam Stone'))->rounds;
         self::assertSame(1, $rounds[self::ROUND]->waitlistPosition);
     }
 
@@ -137,12 +149,12 @@ final class GuestRegistrationTest extends KernelTestCase
     {
         $this->settings();
         $this->request('Robin Reed', self::EMAIL);
-        $token = $this->tokenOf('Robin Reed');
+        $token = $this->tokenIn($this->mails()[0]);
 
         // Asked again before the confirmation: the same link
         $this->request('robin  REED', self::EMAIL);
         self::assertSame(1, $this->rowsIn('guest_registration'));
-        self::assertStringContainsString($token, (string) $this->mails()[1]->getHtmlBody());
+        self::assertSame($token, $this->tokenIn($this->mails()[1]));
 
         // Registered already: told by e-mail, nothing changes
         $this->confirm('robin REED');
@@ -166,6 +178,26 @@ final class GuestRegistrationTest extends KernelTestCase
         self::assertSame(0, $this->rowsIn('guest_registration', "email = 'sam@example.com'"));
     }
 
+    /**
+     * Five e-mails a day to one address over the whole site - and whoever asks hears the same: a refusal would tell that
+     * somebody asked for the address before
+     */
+    public function testTheSixthMailOfADayIsLeftOutWithoutAWord(): void
+    {
+        $this->settings();
+
+        for ($try = 1; $try <= 7; $try++) {
+            $this->request('Robin Reed', self::EMAIL, isAnotherDay: $try === 1);
+        }
+
+        self::assertCount(5, $this->mails());
+        $this->assertRefused(GuestRegistrationRefusal::NameInvalid, fn () => $this->request('www.example.com', self::EMAIL, isAnotherDay: false));
+
+        // Another address is another mailbox
+        $this->request('Sam Stone', 'sam@example.com');
+        self::assertCount(6, $this->mails());
+    }
+
     public function testOnlyWhereTheOrganiserAllowsItAndRegistrationIsOpen(): void
     {
         $this->settings(withoutAccount: false);
@@ -173,6 +205,7 @@ final class GuestRegistrationTest extends KernelTestCase
 
         $this->settings();
         $this->assertRefused(GuestRegistrationRefusal::NameInvalid, fn () => $this->request('win at www.example.com', self::EMAIL));
+        $this->assertRefused(GuestRegistrationRefusal::NameInvalid, fn () => $this->request('=HYPERLINK("x")', self::EMAIL));
         $this->assertRefused(GuestRegistrationRefusal::EmailInvalid, fn () => $this->request('Robin Reed', 'robin'));
         $this->request('Robin Reed', self::EMAIL);
 
@@ -196,13 +229,17 @@ final class GuestRegistrationTest extends KernelTestCase
         $this->request('Robin Reed', self::EMAIL);
         $this->request('Sam Stone', 'sam@example.com');
         $this->confirm('Sam Stone');
+        // Removed by the organiser: theirs to put back - no clean-up touches somebody who confirmed
+        $this->request('Kim Kelp', 'kim@example.com');
+        $this->confirm('Kim Kelp');
+        $this->database->executeStatement("UPDATE competition_participant SET deleted_at = " . TestClock::SQL_NOW . " WHERE name = 'Kim Kelp'");
         $this->database->executeStatement("UPDATE guest_registration SET requested_at = requested_at - INTERVAL '24 hours'");
         self::getContainer()->get(EntityManagerInterface::class)->clear();
 
         $this->assertRefused(GuestRegistrationRefusal::Expired, fn () => $this->confirm('Robin Reed'));
 
         self::assertSame(1, $this->messageBus->dispatch(new PruneGuestRegistrations())->last(HandledStamp::class)?->getResult());
-        self::assertSame(['Sam Stone'], $this->database->fetchFirstColumn('SELECT name FROM guest_registration'));
+        self::assertSame(['Kim Kelp', 'Sam Stone'], $this->database->fetchFirstColumn('SELECT name FROM guest_registration ORDER BY name'));
     }
 
     public function testTheNameIsChangedAndTheRegistrationCancelledByTheLink(): void
@@ -217,7 +254,7 @@ final class GuestRegistrationTest extends KernelTestCase
         // Paid: the organiser keeps the record of the payment, the address goes
         $participantId = $this->participantOf('Robin Reedman');
         $this->messageBus->dispatch(new MarkParticipantPaid(self::EVENT, $participantId));
-        $this->messageBus->dispatch(new CancelGuestRegistration(self::EVENT, $this->idOf('Robin Reedman'), releasePaid: true));
+        $this->messageBus->dispatch(new CancelGuestRegistration(self::EVENT, $this->idOf('Robin Reedman')));
         self::assertSame([], $this->statuses());
         self::assertSame(0, $this->rowsIn('guest_registration'));
         $row = $this->database->fetchAssociative('SELECT email, paid_at IS NOT NULL AS paid, deleted_at IS NOT NULL AS deleted FROM competition_participant WHERE id = ?', [$participantId]);
@@ -239,9 +276,10 @@ final class GuestRegistrationTest extends KernelTestCase
         self::getContainer()->get(EntityManagerInterface::class)->clear();
         $this->assertRefused(GuestRegistrationRefusal::NotYours, fn () => $this->messageBus->dispatch(new ChangeGuestRegistration(self::EVENT, $id, 'Robin', null)));
 
-        // Removed by the organiser, they may ask again
+        // Removed by the organiser, they may ask again - nothing of the old registration changes before they confirm
         $this->request('Robin Reed', self::EMAIL);
         self::assertSame(1, $this->rowsIn('guest_registration', 'participant_id IS NULL'));
+        self::assertSame(1, $this->rowsIn('guest_registration', 'participant_id IS NOT NULL'));
     }
 
     /**
@@ -323,8 +361,12 @@ final class GuestRegistrationTest extends KernelTestCase
     /**
      * @param list<string> $rounds
      */
-    private function request(string $name, string $email, array $rounds = []): void
+    private function request(string $name, string $email, array $rounds = [], bool $isAnotherDay = true): void
     {
+        if ($isAnotherDay) {
+            self::getContainer()->get('limiter.guest_registration_email')->create($email)->reset();
+        }
+
         $this->messageBus->dispatch(new RequestGuestRegistration(self::EVENT, $name, null, $email, 'en', $rounds));
     }
 
@@ -352,9 +394,20 @@ final class GuestRegistrationTest extends KernelTestCase
         return $this->text('SELECT id FROM guest_registration WHERE name = ?', $name);
     }
 
-    private function tokenOf(string $name): string
+    /** The database has only its hash */
+    private function tokenIn(TemplatedEmail $mail): string
     {
-        return $this->text('SELECT token FROM guest_registration WHERE name = ?', $name);
+        self::assertSame(1, preg_match('~/en/registration/(\w+)~', (string) $mail->getHtmlBody(), $link));
+
+        return $link[1];
+    }
+
+    /**
+     * @return list<string> what the registration's page names before it is given up (RoundPayment::$id)
+     */
+    private function paymentsOf(string $name): array
+    {
+        return array_map(static fn (RoundPayment $payment): string => $payment->id, self::getContainer()->get(GetRoundRegistrations::class)->ofParticipant(self::EVENT, $this->participantOf($name))->payments());
     }
 
     private function participantOf(string $name): string

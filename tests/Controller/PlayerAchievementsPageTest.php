@@ -35,7 +35,7 @@ final class PlayerAchievementsPageTest extends WebTestCase
         $crawler = $browser->request('GET', self::MEMBER_PAGE);
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('.player-tab.active', 'Achievements');
+        self::assertSelectorTextContains('.page-tab.active', 'Achievements');
         // Types and tiers, counted from the catalogue the page already loaded
         self::assertSelectorTextContains('.achievements-summary', '2 of ' . AchievementCounts::earnable() . ' achievements · 2 of ' . AchievementCounts::tiers() . ' tiers');
         self::assertSelectorExists('.achievements-summary .ap-chip');
@@ -200,7 +200,7 @@ final class PlayerAchievementsPageTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/player-achievements/' . PlayerFixture::PLAYER_REGULAR);
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('.player-tab.active', 'Achievements');
+        self::assertSelectorTextContains('.page-tab.active', 'Achievements');
         self::assertSelectorExists('a.btn[href="/en/membership"]');
         self::assertCount(0, $crawler->filter('.achievement-cell'));
     }
@@ -215,7 +215,7 @@ final class PlayerAchievementsPageTest extends WebTestCase
 
         $crawler = $browser->request('GET', '/en/player-profile/' . PlayerFixture::PLAYER_REGULAR);
         self::assertResponseIsSuccessful();
-        self::assertCount(0, $crawler->filter('.player-tab[href^="/en/player-achievements/"]'));
+        self::assertCount(0, $crawler->filter('.page-tab[href^="/en/player-achievements/"]'));
     }
 
     public function testAPrivateMembersAchievementsAreForTheOwnerOnly(): void
@@ -240,7 +240,7 @@ final class PlayerAchievementsPageTest extends WebTestCase
 
         $crawler = $browser->request('GET', '/en/player-profile/' . PlayerFixture::PLAYER_WITH_STRIPE);
         self::assertResponseIsSuccessful();
-        self::assertCount(0, $crawler->filter('.player-tab[href^="/en/player-achievements/"]'));
+        self::assertCount(0, $crawler->filter('.page-tab[href^="/en/player-achievements/"]'));
     }
 
     public function testTheShowcaseAndTheUserMenuLinkTheOwnPage(): void

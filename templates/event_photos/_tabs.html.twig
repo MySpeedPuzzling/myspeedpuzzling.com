@@ -6,17 +6,15 @@
     Variables: view, official_shown, summary, route, route_parameters
 #}
 {% if official_shown %}
-    {%- set replace = is_native_app() ? ' data-turbo-action="replace"' : '' -%}
-    <nav class="ep-tabs" aria-label="{{ 'event_photos.tabs.aria'|trans }}">
-        <ul class="nav nav-pills small">
-            {% for tab in ['community', 'official'] %}
-                {%- set count = tab == 'official' ? summary.official : summary.shownCommunity -%}
-                <li class="nav-item">
-                    <a class="nav-link py-1 px-3 {{ view.value == tab ? 'active' }}" {% if view.value == tab %}aria-current="page" {% endif %}href="{{ path(route, route_parameters|merge({view: tab})) }}"{{ replace|raw }} data-testid="event-photos-tab-{{ tab }}">
-                        {{- ('event_photos.tabs.' ~ tab)|trans }} <span class="ep-tab-count">{{ count }}</span>
-                    </a>
-                </li>
-            {% endfor %}
-        </ul>
-    </nav>
+    {%- set tabs = [] -%}
+    {%- for tab in ['community', 'official'] -%}
+        {%- set tabs = tabs|merge([{
+            label: ('event_photos.tabs.' ~ tab)|trans,
+            url: path(route, route_parameters|merge({view: tab})),
+            active: view.value == tab,
+            count: tab == 'official' ? summary.official : summary.shownCommunity,
+            attr: {'data-testid': 'event-photos-tab-' ~ tab},
+        }]) -%}
+    {%- endfor -%}
+    {{ include('_tabs.html.twig', {label: 'event_photos.tabs.aria'|trans, tabs: tabs}, with_context = false) }}
 {% endif %}

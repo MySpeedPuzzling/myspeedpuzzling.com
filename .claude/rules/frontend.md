@@ -21,6 +21,7 @@ Jan does not type design commands: pick the step by the size of the change and j
   Rule"; sizes `$title-size`, `$title-size-wide`, `$heading-size` in `_variables.scss`). Never an own `<h1>` with buttons beside it. The
   buttons fold in CSS alone (`_page-head.scss`). Headings go down one level at a time. A line of facts with dots
   between them = `.facts-line` with a `.facts-dot` at the start of every fact but the first: no dot is left alone where it wraps.
+- **Tabs to sister pages = `_tabs.html.twig`** (`DESIGN.md` "The Tabs Rule"), never Bootstrap's `nav-tabs`; in the apps a tab replaces the page.
 - **A visible change to a screen**: read `DESIGN.md`, reuse the shared partial, then cut: what can go, fold away or be said in
   fewer words? Look at the rendered page at 390 px and wide (`~/.claude/skills/impeccable/scripts/impeccable shot <dev url>`,
   `... detect --viewport 390x844 <dev url>`) and fix what you see before you call it done.

@@ -1,8 +1,7 @@
 {#
     The tab row on top of every leaderboard (docs/features/leaderboards.md "Tabs"): MSP Rating · Records · the
     progression boards (ProgressLeaderboardTab: Level, Achievements, Karma - behind the xp-system launch switch).
-    The player profile's underline tabs (.player-tabs + scroll_tabs_controller.js: they scroll sideways when they do not
-    fit, the edge that hides more fades), sticky under the site header - on phones and in the apps the boards are long,
+    The shared tabs (_tabs.html.twig), sticky under the site header - on phones and in the apps the boards are long,
     the tabs stay in reach.
 
     Filters follow you between boards (docs/features/xp-levels/ux-polish/design-spec.md §4): each tab carries the
@@ -34,7 +33,7 @@
     {%- set nav_favorites = app.request.query.get('onlyFavorites') in ['1', 'true'] -%}
 {%- endif -%}
 
-{%- set tabs = [
+{%- set boards = [
     {
         href: path('msp_rating_ladder', is_member ? {country: nav_country, onlyFavorites: nav_favorites ? 1 : null} : {}),
         label: 'ladder.board.msp_rating'|trans,
@@ -53,7 +52,7 @@
 ] -%}
 {%- if xp_system_visible() -%}
     {%- for board_tab in enum('SpeedPuzzling\\Web\\Value\\ProgressLeaderboardTab').cases() -%}
-        {%- set tabs = tabs|merge([{
+        {%- set boards = boards|merge([{
             href: path(board_tab.routeName(), {country: nav_country, favorites: nav_favorites and viewer_profile is not null ? 1 : null}),
             label: (board_tab.translationPrefix() ~ '.tab')|trans,
             active: current_board == board_tab,
@@ -63,25 +62,16 @@
         }]) -%}
     {%- endfor -%}
 {%- endif -%}
-<nav
-    class="leaderboards-nav player-tabs"
-    aria-label="{{ 'ladder.title'|trans }}"
-    data-controller="scroll-tabs leaderboards-nav"
-    {% if is_msp_page %}data-action="click->leaderboards-nav#carryFilters" data-leaderboards-nav-live-filters-value="true"{% endif %}
->
-    <div class="player-tabs-scroller" data-scroll-tabs-target="scroller">
-        {%- for board in tabs %}
-            <a
-                href="{{ board.href }}"
-                class="player-tab leaderboards-nav-pill{{ board.active ? ' active' }}"
-                {#- The apps: switching boards replaces the screen - the stack stays "previous page → a board" #}
-                {%- if is_native_app() %} data-turbo-action="replace"{% endif %}
-                {%- if board.active %} aria-current="page"{% endif %}
-                {%- if is_msp_page %} data-base="{{ board.base }}"
-                    {%- if board.country_param|default(null) %} data-country-param="{{ board.country_param }}"{% endif %}
-                    {%- if board.favorites_param|default(null) %} data-favorites-param="{{ board.favorites_param }}"{% endif %}
-                {%- endif %}
-            >{{ board.label }}</a>
-        {%- endfor %}
-    </div>
-</nav>
+{%- set tabs = [] -%}
+{%- for board in boards -%}
+    {%- set attr = is_msp_page ? {'data-base': board.base} : {} -%}
+    {%- if is_msp_page and board.country_param|default(null) -%}{%- set attr = attr|merge({'data-country-param': board.country_param}) -%}{%- endif -%}
+    {%- if is_msp_page and board.favorites_param|default(null) -%}{%- set attr = attr|merge({'data-favorites-param': board.favorites_param}) -%}{%- endif -%}
+    {%- set tabs = tabs|merge([{label: board.label, url: board.href, active: board.active, class: 'leaderboards-nav-pill', attr: attr}]) -%}
+{%- endfor -%}
+{{ include('_tabs.html.twig', {
+    label: 'ladder.title'|trans,
+    tabs: tabs,
+    class: 'leaderboards-nav',
+    attr: {'data-controller': 'leaderboards-nav'}|merge(is_msp_page ? {'data-action': 'click->leaderboards-nav#carryFilters', 'data-leaderboards-nav-live-filters-value': 'true'} : {}),
+}, with_context = false) }}

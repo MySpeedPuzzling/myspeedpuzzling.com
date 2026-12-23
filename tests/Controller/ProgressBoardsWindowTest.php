@@ -489,7 +489,7 @@ final class ProgressBoardsWindowTest extends WebTestCase
     {
         $hrefs = [];
 
-        $crawler->filter('nav.leaderboards-nav a.player-tab')->each(static function (Crawler $pill) use (&$hrefs): void {
+        $crawler->filter('nav.leaderboards-nav a.page-tab')->each(static function (Crawler $pill) use (&$hrefs): void {
             $hrefs[trim($pill->text())] = (string) $pill->attr('href');
         });
 

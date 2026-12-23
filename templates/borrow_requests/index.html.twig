@@ -10,14 +10,10 @@
         {{ include('_page_head.html.twig', {title: 'borrow_request.list.title'|trans}, with_context = false) }}
         <p class="text-muted fs-sm">{{ 'borrow_request.list.intro'|trans }}</p>
 
-        <ul class="nav nav-tabs mb-3" role="tablist">
-            <li class="nav-item">
-                <a class="nav-link {{ tab == 'asked' ? 'active' }}" href="{{ path('borrow_requests') }}" {{ tab == 'asked' ? 'aria-current="page"' }}>{{ 'borrow_request.list.tab_asked'|trans }}</a>
-            </li>
-            <li class="nav-item">
-                <a class="nav-link {{ tab == 'received' ? 'active' }}" href="{{ path('borrow_requests', {tab: 'received'}) }}" {{ tab == 'received' ? 'aria-current="page"' }}>{{ 'borrow_request.list.tab_received'|trans }}</a>
-            </li>
-        </ul>
+        {{ include('_tabs.html.twig', {label: 'borrow_request.list.title'|trans, tabs: [
+            {label: 'borrow_request.list.tab_asked'|trans, url: path('borrow_requests'), active: tab == 'asked'},
+            {label: 'borrow_request.list.tab_received'|trans, url: path('borrow_requests', {tab: 'received'}), active: tab == 'received'},
+        ]}, with_context = false) }}
 
         {% if requests is empty %}
             <div class="text-center text-muted py-5">

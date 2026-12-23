@@ -237,20 +237,12 @@ $progression-muted: #5b616d;
 }
 
 // --- Leaderboards tab row (templates/_leaderboards_nav.html.twig) ------------------------------------------------
-// The player profile's underline tabs (.player-tabs, _player-header.scss), stuck under the site header so the boards
+// The shared tabs (_tabs.scss), stuck under the site header so the boards
 // stay one tap apart however far down a board you are. White behind them: rows scroll underneath.
 
 .leaderboards-nav {
     position: sticky;
     top: var(--header-height, 97px);
     z-index: $zindex-sticky - 20;
-    margin: 0 -15px 1.25rem;
-    padding: 0 15px;
     background: #fff;
-
-    @include media-breakpoint-up(md) {
-        margin-inline: 0;
-        padding-inline: 0;
-    }
-
 }

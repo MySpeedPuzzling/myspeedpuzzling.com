@@ -56,6 +56,7 @@
 
 // The name of a page with its buttons, and the name of a part of it
 @import 'page-head';
+@import 'tabs';
 
 // User custom styles
 @import 'user';
@@ -635,14 +636,6 @@ td.rank {
 
 .nav-fill .media-tab-media {
     margin: 0 auto;
-}
-
-.nav.nav-fill.nav-tabs.nav-player-results {
-    > .nav-item {
-        > a {
-            padding: 12px 4px;
-        }
-    }
 }
 
 .navbar-light .nav-item {
@@ -1935,13 +1928,6 @@ $live-dot-red: #e0262d;
     -webkit-line-clamp: 1;
     -webkit-box-orient: vertical;
     overflow: hidden;
-}
-
-@include media-breakpoint-down(md) {
-    .small-tabs .nav-link {
-        padding: 0.35rem 0.5rem;
-        font-size: 0.85rem;
-    }
 }
 
 // Turbo Drive's loading bar is a 3px strip fixed to the very top of the viewport,

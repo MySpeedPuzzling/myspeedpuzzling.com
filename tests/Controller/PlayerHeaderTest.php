@@ -35,8 +35,8 @@ final class PlayerHeaderTest extends WebTestCase
 
         // Favorites are personal: not a tab on someone else's pages; a member's achievements are public
         self::assertSame(['Profile', 'Statistics', 'Calendar', 'Achievements', 'Library'], $this->tabLabels($crawler));
-        self::assertSame('page', $crawler->filter('.player-head-tabs .player-tab.active')->attr('aria-current'));
-        self::assertSame('nofollow', $crawler->filter('.player-head-tabs .player-tab[href*="/en/player-statistics/"]')->attr('rel'));
+        self::assertSame('page', $crawler->filter('.player-head-tabs .page-tab.active')->attr('aria-current'));
+        self::assertSame('nofollow', $crawler->filter('.player-head-tabs .page-tab[href*="/en/player-statistics/"]')->attr('rel'));
 
         // Membership is a word on the #CODE line; the tier chip says "not yet" to a member viewer when there is no tier
         self::assertCount(1, $crawler->filter('.player-head-meta a.player-head-member[href="/en/membership"]'));
@@ -54,8 +54,8 @@ final class PlayerHeaderTest extends WebTestCase
         self::assertCount(1, $crawler->filter('.player-head .more-menu[data-nosnippet] .dropdown-menu'));
         self::assertCount(1, $crawler->filter('.player-bar .more-menu[data-nosnippet] .dropdown-menu'));
         self::assertNotNull($crawler->filter('.player-bar')->attr('inert'));
-        self::assertCount(5, $crawler->filter('.player-bar .player-tab'));
-        self::assertCount(1, $crawler->filter('.player-bar .player-tab[href*="/en/player-statistics/"][rel="nofollow"]'));
+        self::assertCount(5, $crawler->filter('.player-bar .page-tab'));
+        self::assertCount(1, $crawler->filter('.player-bar .page-tab[href*="/en/player-statistics/"][rel="nofollow"]'));
     }
 
     public function testAFavoriteIsAFilledButtonThatRemovesIt(): void
@@ -130,7 +130,7 @@ final class PlayerHeaderTest extends WebTestCase
 
         self::assertSame('Hidden Puzzler', trim($crawler->filter('h1.player-head-name')->text()));
         self::assertCount(0, $crawler->filter('.player-head-chips'));
-        self::assertCount(0, $crawler->filter('.player-tabs'));
+        self::assertCount(0, $crawler->filter('.page-tabs'));
         // Nothing to compare: no button, no menu items
         self::assertCount(0, $crawler->filter('.player-head-compare'));
         self::assertCount(0, $crawler->filter('.dropdown-menu [href^="/login?return="]'));
@@ -289,7 +289,7 @@ final class PlayerHeaderTest extends WebTestCase
     {
         $crawler = $this->page(PlayerFixture::PLAYER_ADMIN, '/en/collection/' . CollectionFixture::COLLECTION_PUBLIC);
 
-        $current = $crawler->filter('.player-head-tabs .player-tab.active');
+        $current = $crawler->filter('.player-head-tabs .page-tab.active');
         self::assertSame('Library', trim($current->text()));
         self::assertSame('true', $current->attr('aria-current'));
         self::assertCount(0, $crawler->filter('h1.player-head-name'));
@@ -340,9 +340,9 @@ final class PlayerHeaderTest extends WebTestCase
      */
     private function tabLabels(Crawler $crawler): array
     {
-        return $crawler->filter('.player-head-tabs .player-tab')->each(
+        return $crawler->filter('.player-head-tabs .page-tab')->each(
             // Without the "New" badge a freshly redesigned page carries for a while (statistics_page_is_new(), insights_page_is_new())
-            static fn (Crawler $tab): string => trim(str_replace($tab->filter('.player-tab__new')->each(static fn (Crawler $badge): string => $badge->text()), '', $tab->text())),
+            static fn (Crawler $tab): string => trim(str_replace($tab->filter('.label-pill--new')->each(static fn (Crawler $badge): string => $badge->text()), '', $tab->text())),
         );
     }
 }

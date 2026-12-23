@@ -235,7 +235,7 @@ final class ProgressionPagesTest extends WebTestCase
         $crawler = $browser->request('GET', $url);
 
         self::assertResponseIsSuccessful();
-        $pills = $crawler->filter('nav.leaderboards-nav a.player-tab');
+        $pills = $crawler->filter('nav.leaderboards-nav a.page-tab');
         self::assertSame(
             ['MSP Rating', 'Records', 'Level', 'Achievements', 'Karma'],
             $pills->each(static fn ($pill): string => trim($pill->text())),

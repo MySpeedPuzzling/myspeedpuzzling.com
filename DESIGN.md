@@ -271,7 +271,16 @@ plate with a coral edge and a soft shadow, on Android tinted in Material's joine
 - Chosen: `$shadow-chosen` and `ink` words. Android: separate pieces 4px apart, corners 8px inside and 20px outside, chosen on
   `coral-tint`. Always `aria-pressed`, `aria-current` or a radio: the edge alone is too faint.
 
-Other choices: *sister pages*: underlined tabs. *Many options*: a select or a sheet.
+Other choices: *sister pages*: tabs (below). *Many options*: a select or a sheet.
+
+**The Tabs Rule.** A tab leads to a sister page (a player's profile, statistics, calendar; requests you sent and got): `_tabs.html.twig`,
+under the page's title. What shows the *same* page in another way is the switch above, right over what it changes; the two never look alike.
+
+- Dark words, a 3px coral line under the open page, 48 px high. Phones: from edge to edge, the row slides, the edge that hides more
+  fades, the open tab is brought into view. Android: the line is as wide as the words, round at the top. From 768 px: from the left,
+  as wide as the words.
+- A number: grey for how many there are, solid coral only for what waits for you. No icons.
+- In the apps a tab takes the page's place, so Back leaves the page.
 
 **The Filter Rule.** The same everywhere: search on top (with the scanner where people look for a puzzle), under it one row of pills,
 "Filters" first, the order at the right of the count. A pill with a value is tinted and says it. On a phone "Filters" opens a sheet:

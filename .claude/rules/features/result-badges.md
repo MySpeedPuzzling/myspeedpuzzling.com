@@ -7,6 +7,9 @@ paths:
   - "templates/home_feed/_facts.html.twig"
   - "assets/styles/_result-pills.scss"
   - "docs/features/result-badges.md"
+  - "templates/_label.html.twig"
+  - "assets/styles/_labels.scss"
+  - "docs/design-system/labels.md"
 ---
 
 # Result badges (pills + facts)
@@ -30,3 +33,11 @@ Design of record: `docs/features/result-badges.md` (Jan, 2026-12-09, variant D).
   block, printed as is (never `|trim` it: that turns it into escaped text).
 - Team names on event results and standings are the same grey pill (`result-pill-neutral result-pill-wraps`);
   `standing_embed.scss` imports `_result-pills.scss`.
+
+## Labels: every other small word (for sale, waiting, private, New ...)
+
+Design of record: `docs/design-system/labels.md`. `_label.html.twig` + `_labels.scss`, always
+`include(…, with_context = false)` with a `kind`, never a new `badge bg-*` on a page for players. Grey line = a fact, coral
+line = about you, solid coral = new for you; no other colour. The icon comes from the kind: `private` is the crossed eye
+(`hidden`), never the lock (members only). `class` is for a margin or a place only. Problems that need somebody to act,
+`mng-pill`, admin pages and colours that carry data (round colours, difficulty) are not labels.

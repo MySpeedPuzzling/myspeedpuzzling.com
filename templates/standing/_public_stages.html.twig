@@ -8,10 +8,10 @@
     {% set stages = table.table %}
     <p class="small mb-1" data-standing-state>
         {% if table.provisional %}
-            <span class="badge bg-warning text-dark" data-standing-provisional>{{ 'public_standing.provisional'|trans }}</span>
+            {{ include('_label.html.twig', {kind: 'waiting', label: 'public_standing.provisional'|trans, attributes: {'data-standing-provisional': ''}}, with_context = false) }}
             {% if not stages.stagesClash %}<span class="text-muted">{{ 'public_standing.stage.after_stages'|trans({'%counted%': stages.stagesClassified, '%count%': stages.stagesTotal}) }}</span>{% endif %}
         {% else %}
-            <span class="badge bg-success" data-standing-final>{{ 'public_standing.final'|trans({'%count%': table.roundsTotal}) }}</span>
+            {{ include('_label.html.twig', {kind: 'done', label: 'public_standing.final'|trans({'%count%': table.roundsTotal}), attributes: {'data-standing-final': ''}}, with_context = false) }}
         {% endif %}
     </p>
     <p class="small text-muted mb-3" data-standing-rules>

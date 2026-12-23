@@ -55,17 +55,9 @@
                                             <span class="fw-bold text-dark" style="font-size: 0.75rem;">{{ sell_swap_list_item.price }} {{ sellerSettings ? (sellerSettings.customCurrency ?? (sellerSettings.currency != 'custom' ? sellerSettings.currency : '')) : '' }}</span>
                                         {% endif %}
 
-                                        {% if sell_swap_list_item.listingType.value == 'sell' %}
-                                            <span class="badge bg-success" style="font-size: 0.65rem;">{{ 'marketplace.listing_type.sell'|trans }}</span>
-                                        {% elseif sell_swap_list_item.listingType.value == 'swap' %}
-                                            <span class="badge bg-info" style="font-size: 0.65rem;">{{ 'marketplace.listing_type.swap'|trans }}</span>
-                                        {% elseif sell_swap_list_item.listingType.value == 'both' %}
-                                            <span class="badge bg-primary" style="font-size: 0.65rem;">{{ 'marketplace.listing_type.both'|trans }}</span>
-                                        {% elseif sell_swap_list_item.listingType.value == 'free' %}
-                                            <span class="badge bg-danger" style="font-size: 0.65rem;">{{ 'marketplace.listing_type.free'|trans }}</span>
-                                        {% endif %}
+                                        {{ include('_label.html.twig', {kind: sell_swap_list_item.listingType.value}, with_context = false) }}
 
-                                        <span class="badge bg-secondary" style="font-size: 0.65rem;">{{ ('marketplace.condition.' ~ sell_swap_list_item.condition.value)|trans }}</span>
+                                        {{ include('_label.html.twig', {kind: 'condition', label: ('marketplace.condition.' ~ sell_swap_list_item.condition.value)|trans}, with_context = false) }}
                                     </div>
                                 {% endif %}
                             </div>
@@ -172,17 +164,9 @@
                                             <span class="fw-bold text-dark" style="font-size: 0.75rem;">{{ sell_swap_list_item.price }} {{ sellerSettings ? (sellerSettings.customCurrency ?? (sellerSettings.currency != 'custom' ? sellerSettings.currency : '')) : '' }}</span>
                                         {% endif %}
 
-                                        {% if sell_swap_list_item.listingType.value == 'sell' %}
-                                            <span class="badge bg-success" style="font-size: 0.65rem;">{{ 'marketplace.listing_type.sell'|trans }}</span>
-                                        {% elseif sell_swap_list_item.listingType.value == 'swap' %}
-                                            <span class="badge bg-info" style="font-size: 0.65rem;">{{ 'marketplace.listing_type.swap'|trans }}</span>
-                                        {% elseif sell_swap_list_item.listingType.value == 'both' %}
-                                            <span class="badge bg-primary" style="font-size: 0.65rem;">{{ 'marketplace.listing_type.both'|trans }}</span>
-                                        {% elseif sell_swap_list_item.listingType.value == 'free' %}
-                                            <span class="badge bg-danger" style="font-size: 0.65rem;">{{ 'marketplace.listing_type.free'|trans }}</span>
-                                        {% endif %}
+                                        {{ include('_label.html.twig', {kind: sell_swap_list_item.listingType.value}, with_context = false) }}
 
-                                        <span class="badge bg-secondary" style="font-size: 0.65rem;">{{ ('marketplace.condition.' ~ sell_swap_list_item.condition.value)|trans }}</span>
+                                        {{ include('_label.html.twig', {kind: 'condition', label: ('marketplace.condition.' ~ sell_swap_list_item.condition.value)|trans}, with_context = false) }}
                                     </div>
                                 {% endif %}
                             </div>

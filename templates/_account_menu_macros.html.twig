@@ -40,7 +40,7 @@
 
 {# The apps' menu sheet (native/more.html.twig): a compact tile of a two-column grid - icon and a label of up to two lines #}
 {% macro tile(href, icon, label, attributes = {}, new = false) -%}
-    <li><a class="native-menu-tile" href="{{ href }}"{% for name, value in attributes %} {{ name }}{% if value is not same as('') %}="{{ value }}"{% endif %}{% endfor %}><i class="bi {{ icon }}" aria-hidden="true"></i><span>{{ label }}{% if new %} <span class="badge bg-primary">{{ 'new_badge'|trans }}</span>{% endif %}</span></a></li>
+    <li><a class="native-menu-tile" href="{{ href }}"{% for name, value in attributes %} {{ name }}{% if value is not same as('') %}="{{ value }}"{% endif %}{% endfor %}><i class="bi {{ icon }}" aria-hidden="true"></i><span>{{ label }}{% if new %} {{ include('_label.html.twig', {kind: 'new'}, with_context = false) }}{% endif %}</span></a></li>
 {%- endmacro %}
 
 {# …and a chip: a page to read rather than a place to use #}

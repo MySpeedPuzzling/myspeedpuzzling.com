@@ -690,8 +690,9 @@ $placeholder-opacity-min:             .15 !default;
 $card-spacer-y:                       $spacer * 1.25 !default;
 $card-spacer-x:                       $spacer * 1.25 !default;
 $card-title-spacer-y:                 $spacer * .75 !default;
-$card-border-color:                   rgba($black, .085) !default;
-$card-border-radius:                  $border-radius-lg !default;
+$card-border-color:                   rgba($black, .085) !default; // the lines between its parts, never a line around it
+$card-border-radius:                  14px !default;
+$card-box-shadow:                     $shadow-card !default;
 $card-cap-bg:                         transparent !default;
 
 

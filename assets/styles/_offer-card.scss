@@ -3,9 +3,9 @@
 
 $offer-ink:       $gray-900;
 $offer-text:      $gray-700;
-$offer-soft:      #5b6478;
+$offer-soft:      $text-soft;
 $offer-line:      $gray-300;
-$offer-reserved:  #c7393b;
+$offer-reserved:  $primary-ink;
 $offer-edge:      #cfd7e2;
 $offer-star:      #e8a400;
 $offer-picture:   84px;
@@ -22,13 +22,10 @@ $offer-narrow:    359.98px; // the smallest phones: the seller's name gets the r
   }
 }
 
-// Stands next to .card. No overflow: hidden - the checkbox and the seller's menu reach over the edge
+// Stands next to .card, which brings the look. No overflow: hidden - the checkbox and the seller's menu reach over the edge
 .offer-card {
   padding: .75rem;
   border: 0;
-  border-radius: 14px;
-  background: $white;
-  box-shadow: 0 0 0 1px rgba(43, 52, 69, .05), 0 1px 2px rgba(43, 52, 69, .1), 0 5px 14px rgba(43, 52, 69, .1);
   color: $offer-text;
   font-size: .8125rem;
 }

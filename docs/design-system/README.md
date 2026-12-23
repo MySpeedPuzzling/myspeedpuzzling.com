@@ -107,18 +107,20 @@ font-display: optional; // No FOUT - invisible text until font loads, falls back
 
 ### Cards
 
-- White background
-- Subtle rounded corners: `0.3125rem` (~5px)
-- Soft box shadow: layered subtle shadows for depth without heaviness
-- No border by default (shadow provides the edge definition)
-- Content uses consistent internal padding
+- One look everywhere: white, 14 px corners, the soft dark blue double shadow `$shadow-card`, no line around it
+- Bootstrap's `.card` is that card (`assets/styles/components/_card.scss`); the helpers `.shadow`, `.shadow-sm`, `.shadow-lg` on it
+  change nothing, so a new card is just `class="card"`. A box that cannot be a `.card` takes `@include white-card`
+- Thin grey lines only between its own parts (`.card-header`, `.card-footer`, a list inside)
+- No cards in cards: a `.card` inside a `.card` and a `.card.bg-light` lie flat with a thin line
+- A coloured frame (`.border-danger`, `.border-warning` …) only where the colour says something, never as decoration
+- Windows, menus, notices and the organisers' option cards are not cards and keep their own look
 
 ### Buttons
 
 - **Primary (filled)**: Coral-salmon `#fe696a` background, white text, rounded corners
 - **Outline**: Coral border with coral text on white background (used for secondary actions like "Recent times", "Show more")
 - No heavy shadows on buttons
-- Rounded corners matching card radius
+- Rounded corners
 
 ### Badges & Pills
 

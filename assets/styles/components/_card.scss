@@ -1,0 +1,30 @@
+//
+// The white card: every .card of the site (DESIGN.md "The One Box Rule", docs/design-system/README.md "Cards").
+// Corner, ground and lift come from $card-border-radius and $card-box-shadow (_variables.scss). A box that cannot be a
+// .card takes the same look with @include white-card.
+// --------------------------------------------------
+
+.card {
+  // No line around it, the shadow is the edge. Transparent, not 0: the size stays, and .border-danger and the like still
+  // colour a frame that says something. The lines between its parts read the variable and stay grey
+  border-color: transparent;
+
+  > .list-group {
+    border-color: var(--#{$prefix}card-border-color);
+  }
+}
+
+// The shadow helpers many templates put on a card all mean this one lift. One class of weight, so a page that takes the
+// shadow off on a phone (`box-shadow: none !important`) still wins
+.card:where(.shadow, .shadow-sm, .shadow-lg, .shadow-custom):where(:not(.card .card)) {
+  box-shadow: $card-box-shadow !important;
+}
+
+// Not a card of its own: a card inside a card, and a quiet group (.bg-light). Both keep the thin line and lie flat
+:where(.card) .card,
+.card:where(.bg-light) {
+  --#{$prefix}card-border-radius: #{$border-radius-lg};
+  --#{$prefix}card-inner-border-radius: #{subtract($border-radius-lg, $card-border-width)};
+  border-color: var(--#{$prefix}card-border-color);
+  box-shadow: none;
+}

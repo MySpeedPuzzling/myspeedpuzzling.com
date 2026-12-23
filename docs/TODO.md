@@ -788,6 +788,10 @@ every modal and sheet on the site and in the apps and unify:
 - [ ] The shared personal-best SQL builder with `PlayerMomentDetector` and a parity test
 - [ ] Me → Settings row "Customize feed" (after the navigation phase #688)
 - [ ] The "new achievement released" card; the M3 bottom sheet for Customize on Android if the walk asks for it
+- [ ] Big moments (2026-12-23): rows written before the `record_previous` fact have no "faster than the old record", and an
+  older slower repeat of a record holder may still be called a record - `myspeedpuzzling:feed:recalculate-places` over
+  the days people still scroll to (a production write, Jan decides)
+- [ ] Big moments: an 800 px picture preset - a 2x or 3x phone takes the 1200 px file for a picture shown 272 px wide
 
 ## Home feed phase 5: puzzle Q&A (`docs/features/home-feed/phase-5-puzzle-qa.md`, 2026-12-10)
 

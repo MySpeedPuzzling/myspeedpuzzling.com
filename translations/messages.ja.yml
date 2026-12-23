@@ -8081,7 +8081,6 @@ difficulty_ranking:
     breadcrumb_pieces: "%pieces%ピースパズル"
     median_solo: "中央値 %time%"
     solo_solves: "ソロ記録%count%件"
-    difficulty: "難易度"
     difficulty_locked: "難易度 – メンバー限定"
     members_cta:
         title: "%total%個のパズルの完全ランキング（難易度つき）"

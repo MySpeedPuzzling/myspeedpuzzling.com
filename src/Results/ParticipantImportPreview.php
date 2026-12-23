@@ -77,7 +77,7 @@ readonly final class ParticipantImportPreview
     {
         $options = [];
 
-        foreach ($this->plan?->unknownRounds ?? [] as $unknown) {
+        foreach ($this->plan->unknownRounds ?? [] as $unknown) {
             $options[$unknown->key] = $unknown->name;
         }
 

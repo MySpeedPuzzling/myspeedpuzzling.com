@@ -287,10 +287,8 @@ $ins-primary-ink: #d63c42;
     align-content: start;
     gap: .375rem;
     padding: .875rem 1rem;
-    border: 1px solid transparent;
-    border-radius: .5rem;
-    background: $white;
-    box-shadow: 0 .3rem 1.2rem -.4rem rgba(43, 52, 69, .14);
+    @include white-card;
+    border: 1px solid transparent; // a line on hover
     color: $ins-ink;
     text-decoration: none;
 
@@ -373,9 +371,7 @@ $ins-primary-ink: #d63c42;
     position: relative;
     margin-top: 1.25rem;
     padding: 1rem .875rem 1.125rem;
-    border-radius: .5rem;
-    background: $white;
-    box-shadow: 0 .3rem 1.2rem -.4rem rgba(43, 52, 69, .14);
+    @include white-card;
     scroll-margin-top: 120px;
 
     @include media-breakpoint-up(md) {

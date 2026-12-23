@@ -116,6 +116,7 @@ font-display: optional; // No FOUT - invisible text until font loads, falls back
 - No cards in cards: a `.card` inside a `.card` and a `.card.bg-light` lie flat with a thin line
 - A coloured frame (`.border-danger`, `.border-warning` …) only where the colour says something, never as decoration
 - Windows, menus, notices and the organisers' option cards are not cards and keep their own look
+- Settings groups (`.ns-group`) are cards on the web only; in the apps they follow the platform's own list
 
 ### Buttons
 

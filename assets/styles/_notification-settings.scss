@@ -40,10 +40,7 @@ $ns-ios-footnote: #6d6d72;
 
 .ns-group {
     overflow: hidden;
-    border: 1px solid rgba($gray-900, .06);
-    border-radius: .875rem;
-    background: $white;
-    box-shadow: $box-shadow-sm;
+    @include white-card;
 }
 
 .ns-form {

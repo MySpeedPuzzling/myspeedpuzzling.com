@@ -566,6 +566,14 @@
   "delete": "Supprimer"
   "edit": "Modifier"
   "max_characters": "Maximum 500 caractères"
+  "mark":
+    "optional": "facultatif"
+    "fill_in": "À remplir"
+    "all_optional": "Vous pouvez tout laisser vide"
+  "end":
+    "missing": "Il manque une chose.|Il manque %count% choses."
+    "check": "Un champ est à revoir.|%count% champs sont à revoir."
+    "go_to_first": "Y aller|Aller au premier"
   "next": "Suivant"
   "no": "Non"
   "ok": "OK"

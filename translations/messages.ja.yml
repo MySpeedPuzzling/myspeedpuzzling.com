@@ -545,6 +545,14 @@
   "ok": "OK"
   "required_field": "この項目は必須です！"
   "max_characters": "最大500文字"
+  "mark":
+    "optional": "任意"
+    "fill_in": "入力してください"
+    "all_optional": "どの欄も空のままでかまいません"
+  "end":
+    "missing": "未入力の項目が%count%つあります。"
+    "check": "見直しが必要な項目が%count%つあります。"
+    "go_to_first": "最初の項目へ"
   "saving": "保存中..."
   "compressing_images": "画像を圧縮中..."
   "photo_too_large": "この写真はアップロードするには大きすぎるため（%size% MB）、取り除きました。小さい写真を選ぶか、写真なしで保存してください。入力したほかの内容はそのまま残っています。"

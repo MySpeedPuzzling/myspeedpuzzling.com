@@ -1,0 +1,6 @@
+{#
+    What is wrong with a field: red words after a warning sign (the sign is the stylesheet's, components/_field.scss).
+    `words` (translated: what to do), `id` for the field's aria-describedby, `class`, `attributes`. The field itself gets the
+    class `is-invalid` and aria-invalid="true".
+#}
+<div {{ html_attr({class: ['invalid-feedback', 'd-block', class ?? '']|filter(name => name), id: id ?? null}, attributes ?? {}) }}>{{ words }}</div>

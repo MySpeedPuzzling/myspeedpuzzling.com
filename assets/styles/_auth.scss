@@ -193,12 +193,6 @@
     .form-control {
         padding-right: 3.25rem;
     }
-
-    // Bootstrap's invalid icon moves left of the toggle
-    .form-control.is-invalid {
-        padding-right: 5rem;
-        background-position: right 3.25rem center;
-    }
 }
 
 .password-toggle {

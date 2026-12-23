@@ -599,6 +599,14 @@ forms:
     update: "Update"
     yes: "Yes"
     max_characters: "Max 500 characters"
+    mark:
+        optional: "optional"
+        fill_in: "Please fill in"
+        all_optional: "You can leave anything empty"
+    end:
+        missing: "One thing is missing.|%count% things are missing."
+        check: "One field needs another look.|%count% fields need another look."
+        go_to_first: "Go there|Go to the first one"
     required_field: "This field is required!"
     empty_group_error: "You cannot create a group with yourself only, that's not group assembling :-)"
     empty_group_player: "One of the puzzlers is empty - fill in their name or code, or remove them."

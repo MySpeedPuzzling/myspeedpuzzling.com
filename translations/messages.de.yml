@@ -523,6 +523,14 @@
   "skip_to_content": "Zum Inhalt springen"
   "invalid_file_upload": "Ungültiger Datei-Upload."
   "max_characters": "Maximal 500 Zeichen"
+  "mark":
+    "optional": "freiwillig"
+    "fill_in": "Bitte ausfüllen"
+    "all_optional": "Du kannst alles leer lassen"
+  "end":
+    "missing": "Eine Angabe fehlt.|%count% Angaben fehlen."
+    "check": "Schau dir ein Feld noch einmal an.|Schau dir %count% Felder noch einmal an."
+    "go_to_first": "Dorthin|Zur ersten Stelle"
   "saving": "Speichern..."
   "compressing_images": "Bilder werden komprimiert..."
   "photo_too_large": "Dieses Foto ist zum Hochladen zu groß (%size% MB) und wurde entfernt. Wähle ein kleineres Foto oder speichere ohne - alles andere, was du ausgefüllt hast, bleibt erhalten."

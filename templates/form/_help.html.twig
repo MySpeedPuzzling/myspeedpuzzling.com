@@ -1,0 +1,2 @@
+{# The grey sentence under a field: `words` (translated), `id` for its aria-describedby, `class`, `attributes`. An error takes its place, unless it says how to write the value #}
+<div {{ html_attr({class: ['form-text', class ?? '']|filter(name => name), id: id ?? null}, attributes ?? {}) }}>{{ words }}</div>

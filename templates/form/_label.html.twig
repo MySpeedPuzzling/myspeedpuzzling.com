@@ -1,0 +1,22 @@
+{#
+    The name above a field, with the star or the word "optional" (docs/design-system/forms.md). For a field written by
+    hand; a Symfony form gets it from form/fields.html.twig.
+
+    Inputs:
+      - words: the name, translated
+      - for: the id of the field
+      - mark: 'needed' (star), 'optional' (the word), 'changes' (both are there, the class `required` picks one - for a script
+        that toggles it) or 'none' (default). Marks only where a form has both kinds, with form/_fill_in.html.twig above
+      - required (bool): with 'changes', which one it starts with
+      - tag ('label'): 'legend' for a group, 'span' for a name beside something else
+      - aside: what stands beside the name - {words, href, attributes}, a link at the end of the line
+      - class, attributes: anything else of the element
+#}
+{%- set field_mark = mark ?? 'none' -%}
+{%- set field_required = field_mark == 'needed' or (field_mark != 'optional' and (required ?? false)) -%}
+{%- set field_tag = tag ?? 'label' -%}
+<{{ field_tag }} {{ html_attr({class: ['field-label', class ?? '', field_required ? 'required' : '']|filter(name => name), for: field_tag == 'label' ? (for ?? null) : null}, attributes ?? {}) }}>
+    {{- '' }}<span class="field-label-text">{{ words }}{% if field_mark in ['needed', 'changes'] %}<span class="field-star" aria-hidden="true">*</span>{% endif %}</span>
+    {%- if field_mark in ['optional', 'changes'] %} <span class="field-optional">{{ 'forms.mark.optional'|trans }}</span>{% endif -%}
+    {%- if (aside ?? null) is not null %} <a {{ html_attr({class: ['field-label-aside'], href: aside.href}, aside.attributes ?? {}) }}>{{ aside.words }}</a>{% endif -%}
+</{{ field_tag }}>

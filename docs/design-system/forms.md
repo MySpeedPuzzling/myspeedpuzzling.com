@@ -1,0 +1,79 @@
+# Form fields
+
+One look for every field, picked by Jan on 2026-12-23. The boxes, edges, errors and ticks reach the whole site through
+`assets/styles/_variables.scss` ("Forms"), `components/_field.scss` and `_tom-select.scss`. Names, stars, switches and the end of
+a form come from `templates/form/` and are switched on form by form. Organiser pages keep their " * Required" for now.
+
+## A Symfony form
+
+```twig
+{% form_theme form 'form/fields.html.twig' %}
+{{ form_start(form) }}
+{{ include('form/_fill_in.html.twig') }}
+{{ form_row(form.name) }}
+{{ include('form/_end.html.twig', {main: 'forms.save'|trans, cancel: {href: back}, form: form}, with_context: false) }}
+{{ form_end(form) }}
+```
+
+A Live Component draws its form again by itself, so the `form_theme` line stands in the component's own template. Ids, names and
+the classes `is-invalid`, `invalid-feedback`, `form-text` are those of Symfony's Bootstrap theme; the name has the class
+`field-label` instead of `form-label` (the old " * Required" hangs on that one).
+
+## Star or "optional"
+
+Marks show only where a form has both kinds. All needed (sign in) or one field: nothing. All optional: no marks, the one line "You
+can leave anything empty". `FieldMarkExtension` works it out:
+
+| Field | Mark |
+|---|---|
+| `required` | star |
+| not `required` | "optional" |
+| a list without an empty line, a switch, a tick that may stay off, several choices, locked, hidden | none |
+| a tick that must be on, one of a few that must be chosen | star |
+
+| Option | |
+|---|---|
+| `field_mark: FieldMark::Needed` | the server refuses it empty, the type says `required: false` (adds `aria-required`) |
+| `field_mark: FieldMark::Optional` | the other way round |
+| `field_mark: FieldMark::Changes` | both are in the label, a script picks one with the label's class `required` |
+| `field_mark: FieldMark::None` | it starts with an answer |
+| `field_marks: true` (of the form) | the page has more fields, written by hand: marks always |
+| `help_stays: true` | the help says how to write the value, so it stays beside an error |
+
+**A mark that lies is worse than none, and a mark never changes what a form accepts**: `required` also decides what the browser
+stops and whether a list has an empty line, so it is never changed for the look. `FieldMarkTellsTheTruthTest` finds a field that says
+"optional" and is refused by `NotBlank`, `NotNull` or `IsTrue`. A refusal in a callback, a controller or an entity it cannot see.
+Two fields of which one is needed: no marks, a grey sentence above both.
+
+## By hand
+
+| Partial | |
+|---|---|
+| `form/_label.html.twig` | the name: `words`, `for`, `mark`, `aside` (a link at the end of the line) |
+| `form/_help.html.twig`, `form/_error.html.twig` | the sentence below; the field points at its id with `aria-describedby` |
+| `form/_choice.html.twig` | a switch (`kind: 'switch'`) or a tick, the control left, the whole line is the target. The apps get their own switch |
+| `form/_fill_in.html.twig` | "* Please fill in": `show: 'mixed'` |
+| `form/_end.html.twig` | the end of the form |
+
+A field stands in `<div class="field">`. What belongs to a switch: `<div class="field-inside">` right after it. A text to copy:
+`form-control field-readonly` and `readonly`. A page that uses these parts uses them for all its fields (`FormFieldMarkupTest`).
+
+A setting that saves at once is not a form: it stays a row with its switch on the right (`settings/_rows.html.twig`).
+
+## The end of a form
+
+`form/_end.html.twig`, on a page and in a window alike; it knows nothing about what is around it.
+
+| Input | |
+|---|---|
+| `main`, `main_attributes` | the words of the main button; targets of `submit-prevention`, a name, `form` |
+| `cancel` | `{href}` a link, `{attributes: {'data-bs-dismiss': 'modal'}}` a button; `words` instead of "Cancel" |
+| `delete` | `{words, form}`: sends the small `<form id="…">` that stands after this one and asks first (`data-turbo-confirm`). `{words, href, attributes}`: a link or a window that asks. `{markup}`: something ready |
+| `form` or `wrong` | after a refused form: "2 things are missing. Go to the first one" above the button |
+| `class`, `attributes` | of the block, for example to make it stick inside a tall window |
+
+## Values
+
+Edge `$field-edge` (3.25:1 on white), corners 10px, 48px high, text 16px (smaller and an iPhone zooms in). You are in it: edge and an
+inner line in `$field-ink`. Wrong: the same in `$field-error`, and the sentence with a warning sign. Locked: grey ground, soft
+words. A dark page sets `--field-ink` and `--field-error` (`compete.scss`). `-sm` fields in filters and tables stay small.

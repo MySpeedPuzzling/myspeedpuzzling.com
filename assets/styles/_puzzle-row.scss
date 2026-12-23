@@ -2,8 +2,6 @@
 // (the place in a chart, the viewer's tick or heart, the difficulty), the name, "500 pieces · Brand" and one line of
 // facts. puzzle/_row_picture, _row_mark and _row_facts are its parts; a list's own template keeps its wrapper and menu.
 
-$puzzle-row-soft: #5b6478;
-$puzzle-row-coral-ink: #c7393b;
 $puzzle-row-disc-shadow: 0 1px 2px rgba($gray-900, .2), 0 3px 8px rgba($gray-900, .22);
 
 .puzzle-row {
@@ -191,7 +189,7 @@ $puzzle-row-disc-shadow: 0 1px 2px rgba($gray-900, .2), 0 3px 8px rgba($gray-900
 
 .puzzle-row-meta {
     margin-top: .1rem;
-    color: $puzzle-row-soft;
+    color: $text-soft;
     font-size: .8125rem;
     line-height: 1.5;
     overflow-wrap: anywhere;
@@ -233,7 +231,7 @@ $puzzle-row-disc-shadow: 0 1px 2px rgba($gray-900, .2), 0 3px 8px rgba($gray-900
 .puzzle-row-used-at {
     display: block;
     margin-top: .125rem;
-    color: $puzzle-row-soft;
+    color: $text-soft;
     font-size: .75rem;
 }
 
@@ -245,14 +243,14 @@ $puzzle-row-disc-shadow: 0 1px 2px rgba($gray-900, .2), 0 3px 8px rgba($gray-900
     white-space: nowrap;
 
     .own-icon {
-        color: $puzzle-row-soft;
+        color: $text-soft;
         font-size: 1rem;
         line-height: 1;
     }
 }
 
 .puzzle-row-fact-mine {
-    color: $puzzle-row-coral-ink;
+    color: $primary-ink;
     font-weight: $font-weight-medium;
 
     .own-icon {
@@ -366,7 +364,7 @@ $puzzle-row-disc-shadow: 0 1px 2px rgba($gray-900, .2), 0 3px 8px rgba($gray-900
         > * > .puzzle-row {
             padding: .75rem;
             border: $card-border-width solid $card-border-color;
-            border-radius: $card-border-radius;
+            border-radius: $border-radius-lg;
             background: $card-bg;
             box-shadow: $box-shadow;
         }

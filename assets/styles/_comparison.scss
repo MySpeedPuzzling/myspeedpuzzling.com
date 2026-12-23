@@ -419,10 +419,6 @@ $cmp-bleed: 1rem;
 }
 
 .cmp-card {
-    border: 1px solid $cmp-line;
-    border-radius: 10px;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, .04);
-
     &__head {
         display: flex;
         flex-wrap: wrap;
@@ -857,6 +853,7 @@ $cmp-bleed: 1rem;
 .cmp-empty {
     border: 1px dashed $gray-400;
     border-radius: 10px;
+    box-shadow: none;
 
     &__icon {
         font-size: 2rem;

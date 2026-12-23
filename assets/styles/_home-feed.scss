@@ -2154,21 +2154,16 @@ $hf-chips-fade: 28px;
 // clips, its ⋯ dropdown opens over the next one
 
 $hf-moment-radius: 1rem;
-$hf-moment-shadow:
-    0 0 0 1px rgba($gray-900, .05),
-    0 1px 2px rgba($gray-900, .08),
-    0 6px 14px rgba($gray-900, .08),
-    0 18px 32px -10px rgba($gray-900, .2);
 
 .hf-list > .hf-card.is-moment {
     margin-bottom: 1rem;
     padding: 0 1rem .875rem;
     border: 0;
     border-radius: $hf-moment-radius;
-    box-shadow: $hf-moment-shadow;
+    box-shadow: $shadow-card-big;
 
     &.is-followed {
-        box-shadow: inset 3px 0 0 rgba($primary, .55), $hf-moment-shadow;
+        box-shadow: inset 3px 0 0 rgba($primary, .55), $shadow-card-big;
     }
 }
 

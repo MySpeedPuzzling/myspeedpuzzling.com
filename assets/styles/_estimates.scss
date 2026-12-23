@@ -5,9 +5,6 @@
 // never does. Estimated vs measured is never colour alone: dashed outline + "?" + "estimated" in the accessible name.
 //
 
-// Shared card shadow - a local copy until the design tokens are on main
-$shadow-card: 0 0 0 1px rgba($gray-900, .05), 0 1px 2px rgba($gray-900, .1), 0 5px 14px rgba($gray-900, .1) !default;
-
 $est-ink: #2b3445;
 $est-muted: #6b7488;
 $est-ref: #4e54c8;
@@ -134,11 +131,10 @@ $est-mint-text: #116b48;
 // --- Puzzle page card ---------------------------------------------------------------------------------------------------
 
 .est-card {
+    @include white-card;
+
     margin: .625rem 0 .75rem;
     padding: .75rem;
-    border-radius: 14px;
-    background: #fff;
-    box-shadow: $shadow-card;
     color: $est-ink;
 
     // Never colour alone: an estimated or rough time has a dashed outline

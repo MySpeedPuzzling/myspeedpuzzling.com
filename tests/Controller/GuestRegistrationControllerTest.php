@@ -221,7 +221,9 @@ final class GuestRegistrationControllerTest extends WebTestCase
         $this->settings(withoutAccount: false);
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
         $settings = '/en/manage-event-registration/' . self::EVENT;
-        $form = $browser->request('GET', $settings)->filter('form.mng-switched')->form();
+        $crawler = $browser->request('GET', $settings);
+        self::assertCount(1, $crawler->filter('form.mng-switched .mng-switch-input'), 'A second page switch, off as this one starts, hides all sections of the form');
+        $form = $crawler->filter('form.mng-switched')->form();
         self::assertArrayNotHasKey('withoutAccount', (array) ($form->getPhpValues()['competition_registration_form'] ?? []));
 
         $browser->submit($form, ['competition_registration_form[withoutAccount]' => '1']);

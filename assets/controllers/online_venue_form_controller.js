@@ -23,8 +23,10 @@ function partnersIn(team) {
  * check-in step's own again. Without this script the server's page shows the partner step alone.
  * A name typed for one round can be taken for a later one of the same size ("Same partner as in Pairs A").
  * Turnstile's own controller decides when the check-in step's button may be pressed at all; its token is used up once
- * sent, so a form that works again asks for a new one. The partner step comes without a check: the server remembers that
- * this form passed one (VenuePartnerStepPass).
+ * sent, so a form that works again asks for a new one. Its widget stays with the form under the partner step: a partner
+ * step the server just asked (`data-venue-pass-held`, VenuePartnerStepPass) may be answered at once, the pass being good
+ * for that one answer - shown again (a refusal), after Back or once a tap went out, its buttons wait for the widget too.
+ * A refusal about the check-in step's own fields opens on that step, the partner step's answers along out of sight.
  */
 export default class extends Controller {
     static targets = ['submit', 'label', 'busy', 'teams', 'same', 'checkIn', 'partnerStep', 'back', 'match'];
@@ -34,6 +36,8 @@ export default class extends Controller {
         // A guest's robot check: nothing goes out before it passed (turnstile:passed) - also from a partner step a page
         // opens on (an answer about a partner) while the new check runs in the check-in step
         this.unchecked = this.element.querySelector('[data-turnstile-target="widget"]') !== null;
+        // The server just left a pass for the partner step's answer: its buttons need not wait for the widget (once)
+        this.held = this.hasPartnerStepTarget && this.partnerStepTarget.hasAttribute('data-venue-pass-held');
         this.submitter = null;
         this.onPageShow = () => this.unlock();
         window.addEventListener('pageshow', this.onPageShow);
@@ -45,7 +49,7 @@ export default class extends Controller {
         if (this.hasMatchTarget) {
             // "Is this you?": the steps before it are answered - they go along out of sight
             this.show('match', false);
-        } else if (this.hasPartnerStepTarget) {
+        } else if (this.hasPartnerStepTarget && !this.partnerStepTarget.hidden) {
             // The server's answer to the check-in step: the check-in step's fields go along out of sight
             this.show('partners', false);
         }
@@ -216,6 +220,8 @@ export default class extends Controller {
 
         this.sent = false;
         this.submitter = null;
+        // The tap may have reached the server and used the pass up: from now on the widget counts
+        this.held = false;
         this.paint();
 
         if (this.element.querySelector('[data-turnstile-target="widget"]') && window.turnstile) {
@@ -234,7 +240,8 @@ export default class extends Controller {
 
         this.element.querySelectorAll('[data-venue-busy-button]').forEach((button) => {
             const working = this.sent && button === this.submitter;
-            button.disabled = this.sent || this.unchecked;
+            const spared = this.held && button.closest('[data-venue-partner-step]') !== null;
+            button.disabled = this.sent || (this.unchecked && !spared);
             button.setAttribute('aria-busy', working ? 'true' : 'false');
             button.querySelector('[data-venue-busy-label]').hidden = working;
             button.querySelector('[data-venue-busy]').hidden = !working;

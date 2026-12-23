@@ -207,11 +207,13 @@ final class OnlineVenueTeamsPagesTest extends WebTestCase
         self::assertSame([$pairs], $crawler->filter('[data-venue-partner-step] section[data-venue-team]')->extract(['data-venue-team']));
         self::assertSame(0, $this->database->fetchOne("SELECT COUNT(*) FROM online_check_in_request WHERE typed_name = 'Paula Pair'"));
         self::assertNull($this->database->fetchOne('SELECT checked_in_at FROM competition_participant WHERE id = :id', ['id' => $paula]));
-        // The step stands alone: the check-in step's fields go along out of sight, no second robot check
+        // The step stands alone: the check-in step's fields go along out of sight; the robot check's widget stays with the
+        // form (outside both steps), this answer spared it once
         self::assertNotNull($crawler->filter('[data-venue-step="check-in"]')->attr('hidden'));
         self::assertNotNull($crawler->filter('[data-venue-sign-in-first]')->attr('hidden'));
         self::assertNotNull($crawler->filter('[data-venue-more]')->attr('hidden'));
-        self::assertCount(0, $crawler->filter('[data-turnstile-target="widget"]'));
+        self::assertCount(1, $crawler->filter('[data-venue-robot-check][data-turnstile-target="widget"]'));
+        self::assertCount(1, $crawler->filter('[data-venue-partner-step][data-venue-pass-held]'));
         self::assertSame(OnlineVenueScene::PASSCODE, $crawler->filter('input[name="passcode"]')->attr('value'));
         $formKey = (string) $crawler->filter('input[name="form_key"]')->attr('value');
 
@@ -288,6 +290,101 @@ final class OnlineVenueTeamsPagesTest extends WebTestCase
         $crawler = $this->firstStep('Nora Notoken');
         self::assertResponseStatusCodeSame(422);
         self::assertSame([$pairs], $crawler->filter('[data-venue-partner-step] section[data-venue-team]')->extract(['data-venue-team']));
+    }
+
+    /**
+     * The partner step's answer is spared the robot check and the door's count once, for exactly what was asked - else it
+     * is checked in full like the first step, by the widget it carries too. Nobody honest is stuck, nothing typed is lost.
+     */
+    public function testThePartnerStepsPassIsForOneAnswerOfExactlyWhatWasAsked(): void
+    {
+        $pairs = OnlineVenueScene::addTeamRound($this->database, $this->messageBus);
+        OnlineVenueScene::enter($this->database, $pairs, [OnlineVenueScene::addParticipant($this->database, 'Paula Pair')]);
+        OnlineVenueScene::enter($this->database, $pairs, [OnlineVenueScene::addParticipant($this->database, 'Petra Pair')]);
+        $ipRoom = self::getContainer()->get('limiter.online_venue_ip')->create('127.0.0.1');
+        $room = static fn (): int => $ipRoom->consume(0)->getRemainingTokens();
+        $answer = fn (string $formKey, string $name, array $extra = []): Crawler => $this->browser->request('POST', self::PAGE, [
+            '_token' => 'csrf-token',
+            'act' => 'check_in',
+            'form_key' => $formKey,
+            'partner_step' => '1',
+            'passcode' => OnlineVenueScene::PASSCODE,
+            'name' => $name,
+            'teams' => [$pairs => ['members' => [['name' => 'Nora Notoken']], 'name' => '']],
+        ] + $extra);
+
+        // The pass ran out (10 minutes on the step, the cache lost it): the widget's token lets them in - and before it
+        // passed, the refusal keeps what they typed for the partner
+        $before = $room();
+        $formKey = $this->formKeyOf($this->firstStep('Paula Pair'));
+        self::assertSame($before - 1, $room(), 'the first step counts at the door');
+        self::getContainer()->get('cache.app')->delete('online_venue_partner_step.' . hash('sha256', $formKey));
+        $crawler = $answer($formKey, 'Paula Pair');
+        self::assertResponseStatusCodeSame(422);
+        self::assertCount(1, $crawler->filter('[data-venue-partner-step] [data-venue-error="form"]'));
+        self::assertNull($crawler->filter('[data-venue-partner-step]')->attr('hidden'));
+        self::assertSame('Nora Notoken', $crawler->filter('input[name="teams[' . $pairs . '][members][0][name]"]')->attr('value'));
+        self::assertCount(0, $crawler->filter('[data-venue-pass-held]'), 'no pass is made again');
+        self::assertCount(1, $crawler->filter('[data-venue-robot-check]'));
+        $answer($formKey, 'Paula Pair', ['cf-turnstile-response' => TurnstileHttpMock::PASSING_VENUE_TOKEN]);
+        self::assertResponseRedirects('/en/compete/' . $this->tokenOf('Paula Pair'), 303);
+        self::assertSame($before - 2, $room(), 'checked in full: counted at the door like the first step');
+
+        // Bound to exactly what was asked: "instead of" somebody typed meanwhile = no pass - and that pass is used up
+        $this->browser->getCookieJar()->clear();
+        $before = $room();
+        $formKey = $this->formKeyOf($this->firstStep('Petra Pair'));
+        $answer($formKey, 'Petra Pair', ['instead_of' => 'Arthur Anonymous']);
+        self::assertResponseStatusCodeSame(422);
+        self::assertCount(1, $this->browser->getCrawler()->filter('[data-venue-error="form"]'));
+        $answer($formKey, 'Petra Pair');
+        self::assertResponseStatusCodeSame(422);
+        self::assertCount(1, $this->browser->getCrawler()->filter('[data-venue-error="form"]'), 'one use: a refusal does not leave it');
+        $answer($formKey, 'Petra Pair', ['cf-turnstile-response' => TurnstileHttpMock::PASSING_VENUE_TOKEN]);
+        self::assertResponseRedirects('/en/compete/' . $this->tokenOf('Petra Pair'), 303);
+        self::assertSame($before - 2, $room());
+
+        // The pass spares the door's count once: the first step counts, its answer does not
+        $this->browser->getCookieJar()->clear();
+        OnlineVenueScene::enter($this->database, $pairs, [OnlineVenueScene::addParticipant($this->database, 'Pia Pair')]);
+        $before = $room();
+        $formKey = $this->formKeyOf($this->firstStep('Pia Pair'));
+        $answer($formKey, 'Pia Pair');
+        self::assertResponseRedirects('/en/compete/' . $this->tokenOf('Pia Pair'), 303);
+        self::assertSame($before - 1, $room());
+    }
+
+    /**
+     * A refusal about the check-in step's own fields after the partner step (here the passcode): that step first, the
+     * typed partners along out of sight - its next POST is the whole check-in with them
+     */
+    public function testARefusedPasscodeOnThePartnerStepKeepsThePartners(): void
+    {
+        $pairs = OnlineVenueScene::addTeamRound($this->database, $this->messageBus);
+        OnlineVenueScene::enter($this->database, $pairs, [OnlineVenueScene::addParticipant($this->database, 'Paula Pair')]);
+        $formKey = $this->formKeyOf($this->firstStep('Paula Pair'));
+
+        $crawler = $this->browser->request('POST', self::PAGE, [
+            '_token' => 'csrf-token',
+            'act' => 'check_in',
+            'form_key' => $formKey,
+            'partner_step' => '1',
+            'passcode' => 'wrong one',
+            'name' => 'Paula Pair',
+            'teams' => [$pairs => ['members' => [['name' => 'Nora Notoken']], 'name' => '']],
+            'cf-turnstile-response' => TurnstileHttpMock::PASSING_VENUE_TOKEN,
+        ]);
+        self::assertResponseStatusCodeSame(422);
+        self::assertNull($crawler->filter('[data-venue-step="check-in"]')->attr('hidden'));
+        self::assertCount(1, $crawler->filter('[data-venue-step="check-in"] [data-venue-error="passcode"]'));
+        self::assertNotNull($crawler->filter('[data-venue-partner-step]')->attr('hidden'));
+        self::assertSame('Nora Notoken', $crawler->filter('input[name="teams[' . $pairs . '][members][0][name]"]')->attr('value'));
+
+        // The page's form as it is (the partner step's fields in it), the passcode right this time
+        $values = $crawler->filter('form[data-venue-form]')->form()->getPhpValues();
+        $this->browser->request('POST', self::PAGE, ['passcode' => OnlineVenueScene::PASSCODE, 'cf-turnstile-response' => TurnstileHttpMock::PASSING_VENUE_TOKEN] + $values);
+        self::assertResponseRedirects('/en/compete/' . $this->tokenOf('Paula Pair'), 303);
+        self::assertSame([['roundId' => $pairs, 'round' => 'Pairs', 'state' => 'with', 'names' => 'Nora Notoken']], $this->partnersOn($this->browser->followRedirect()));
     }
 
     /**
@@ -1302,6 +1399,13 @@ final class OnlineVenueTeamsPagesTest extends WebTestCase
         self::assertIsString($token);
 
         return $token;
+    }
+
+    private function formKeyOf(Crawler $page): string
+    {
+        self::assertResponseStatusCodeSame(422);
+
+        return (string) $page->filter('input[name="form_key"]')->attr('value');
     }
 
     /**

@@ -105,7 +105,8 @@ use Symfony\Component\Routing\Attribute\Route;
  * (VenuePartnersAsked, nothing written): somebody the door lets in by their own place only for the pair/team rounds they
  * play in without a full pair or team - a Solo-only person goes straight in -, everybody else for every one of them. Its
  * POST (`partner_step`) is the whole check-in again with the partners, which are part of CheckInToVenue's decision; the
- * robot check and the door's count are not asked twice of one form (VenuePartnerStepPass). An
+ * robot check and the door's count are spared once for exactly what was asked (VenuePartnerStepPass) - else checked in
+ * full, the partner step carries the robot check's widget too. A refusal keeps the typed partners in the form. An
  * event of pairs and teams only wants an answer to at least one asked round. An unclear partner never keeps the
  * person out: their own page says the organiser will confirm. Such check-ins have limits of their own
  * (OnlineVenueAttempts::namesPartners()), by a cookie only a form with such a question sets.
@@ -121,6 +122,8 @@ final class OnlineVenueController extends AbstractController
     // started it does so however long ago it was given
     public const int ANSWER_OPENS_MINUTES = 60;
     // A second request of the same form waits for the first (its robot check, its handler) - then it repeats its outcome
+    /** Refusals about what the check-in step asks: that step is shown for them, also after the partner step */
+    private const array CHECK_IN_STEP_FIELDS = ['name', 'passcode', 'event', 'match', 'instead_of'];
     private const int FORM_LOCK_SECONDS = 30;
     private const int FORM_LOCK_TRIES = 30;
     private const int FORM_LOCK_TRY_EVERY_MS = 150;
@@ -356,6 +359,10 @@ final class OnlineVenueController extends AbstractController
         $keyRefused = false;
         // "Who is your partner?" - the rounds the server asks about now (the partner step is its answer to a check-in)
         $partnerRounds = [];
+        // ... a pass for its answer was just left (VenuePartnerStepPass): its buttons need not wait for a new robot check
+        $partnerPassHeld = false;
+        // ... a refusal about the check-in step's own fields: that step first, the partners along out of sight
+        $checkInStepFirst = false;
 
         // 4. The form
         if ($request->isMethod('POST')) {
@@ -381,11 +388,13 @@ final class OnlineVenueController extends AbstractController
             $lock = $this->isCsrfTokenValid(self::CSRF_TOKEN_ID, $request->request->getString('_token')) ? $this->lockOfForm($profile, $formKey) : null;
 
             try {
-                // This very form passed the robot check and the door a moment ago, for this person: the partner step's
-                // answer (read under the form's lock - a second tap at once finds what the first one left)
-                $passed = $event !== null && $this->partnerStepPass->holds($formKey, $venue->id->toString(), $event->competitionId, $profile?->playerId, $values['name']);
+                // This very form passed the robot check and the door a moment ago for exactly this: the partner step's answer
+                // spares both once (VenuePartnerStepPass, taken under the form's lock - a second tap at once finds it gone)
+                $takePass = fn (): bool => $event !== null
+                    && $this->partnerStepPass->take($formKey, $venue->id->toString(), $event->competitionId, $profile?->playerId, $values['name'], $values['instead_of'])
+                    && $partnersAnswered;
                 $repeats = $event !== null && $this->repeatsACheckIn($formKey, $venue, $event, $profile, $values, $teams);
-                $errors = $this->checkRequest($request, $venue, $event, $profile, $values, $teams, $repeats, $partnersAnswered ? self::firstUnanswered($typedTeams, $event, $teams) : null, $passed);
+                $errors = $this->checkRequest($request, $venue, $event, $profile, $values, $teams, $repeats, $partnersAnswered ? self::firstUnanswered($typedTeams, $event, $teams) : null, $takePass);
 
                 if ($errors === [] && $event === null) {
                     $errors = ['event' => 'online_venue.error.event'];
@@ -398,7 +407,8 @@ final class OnlineVenueController extends AbstractController
             } catch (VenuePartnersAsked $asked) {
                 // In by the door - but first "Who is your partner?" for these rounds; the next POST of this form is the check-in
                 $partnerRounds = array_values(array_filter($event->teamRounds, static fn (VenueTeamRound $round): bool => in_array($round->id, $asked->roundIds, true)));
-                $this->partnerStepPass->remember($formKey, $venue->id->toString(), $event->competitionId, $profile?->playerId, $values['name']);
+                $this->partnerStepPass->remember($formKey, $venue->id->toString(), $event->competitionId, $profile?->playerId, $values['name'], $values['instead_of']);
+                $partnerPassHeld = true;
             } finally {
                 $lock?->release();
             }
@@ -414,7 +424,6 @@ final class OnlineVenueController extends AbstractController
             }
 
             if ($outcome !== null && $event !== null) {
-                $this->partnerStepPass->forget($formKey);
                 $this->liveUpdates->attendanceChanged($event->competitionId);
 
                 if ($teams !== []) {
@@ -443,9 +452,12 @@ final class OnlineVenueController extends AbstractController
                 $values['passcode'] = '';
             }
 
-            // What they typed for a partner was wrong: the partner step again, with the rounds it asked about
-            if ($event !== null && array_any(array_keys($errors), static fn (string $field): bool => str_starts_with($field, 'team_'))) {
+            // The partner step answered and something said no: what they typed for the partners stays in the form, with the
+            // rounds it asked about - shown again, unless what needs a change is on the check-in step (the name, the
+            // passcode…): then that step comes first and the partners go along out of sight
+            if ($event !== null && $errors !== [] && ($partnersAnswered || array_any(array_keys($errors), static fn (string $field): bool => str_starts_with($field, 'team_')))) {
                 $partnerRounds = array_values(array_filter($event->teamRounds, static fn (VenueTeamRound $round): bool => isset($typedTeams[$round->id])));
+                $checkInStepFirst = array_intersect(array_keys($errors), self::CHECK_IN_STEP_FIELDS) !== [];
             }
         }
 
@@ -502,8 +514,8 @@ final class OnlineVenueController extends AbstractController
             'notice' => $notice,
             'replaced' => $replaced,
             'replaced_at' => $replacedAt,
-            // The partner step answers a form that passed the check already (VenuePartnerStepPass): no second one
-            'turnstile_site_key' => $profile === null && $partnerRounds === [] && $this->turnstile->isOn() ? $this->turnstile->siteKey() : null,
+            // On the partner step too: its answer is spared the check once (VenuePartnerStepPass), never stuck without one
+            'turnstile_site_key' => $profile === null && $this->turnstile->isOn() ? $this->turnstile->siteKey() : null,
             'page_url' => $pageUrl,
             // Back to the same event after signing in, not to the choice - and to the form, when that is where they were
             'login_url' => $this->generateUrl('login', ['return' => self::returnAfterSignIn($pageUrl, count($events['open']) > 1 ? $chosenEvent : null, $request->query->getBoolean('form'))]),
@@ -512,6 +524,8 @@ final class OnlineVenueController extends AbstractController
             'teams' => $typedTeams,
             // "Who is your partner?" - only after the check-in step, only for these rounds (VenuePartnersAsked)
             'partner_rounds' => $partnerRounds,
+            'partner_pass_held' => $partnerPassHeld,
+            'check_in_step_first' => $checkInStepFirst,
             // The answer to "Is this you?" goes along with the partner step
             'match' => $partnerRounds !== [] ? self::matchOf($request) : null,
             // "Is this you?" (venue.md §3 "As built: signed-in people not on the list"): the free names of the list like
@@ -639,11 +653,12 @@ final class OnlineVenueController extends AbstractController
      * @param array{event: string, name: string, passcode: string, instead_of: string} $values
      * @param list<VenueTeam> $teams
      * @param null|string $unanswered the round whose partner question needs an answer (firstUnanswered())
-     * @param bool $passed this very form passed the robot check and the door for this person a moment ago, and asked about
-     *     the partners then (VenuePartnerStepPass) - the handler checks the passcode again
+     * @param \Closure(): bool $takePass this very form passed the robot check and the door for exactly this a moment ago, and
+     *     asked about the partners then (VenuePartnerStepPass, taken once the cheap checks passed) - the handler checks the
+     *     passcode again
      * @return array<string, string> field => translation key
      */
-    private function checkRequest(Request $request, OnlineVenue $venue, null|VenueEvent $event, null|PlayerProfile $profile, array $values, array $teams, bool $repeats, null|string $unanswered, bool $passed): array
+    private function checkRequest(Request $request, OnlineVenue $venue, null|VenueEvent $event, null|PlayerProfile $profile, array $values, array $teams, bool $repeats, null|string $unanswered, \Closure $takePass): array
     {
         if ($this->isCsrfTokenValid(self::CSRF_TOKEN_ID, $request->request->getString('_token')) === false) {
             return ['form' => 'online_venue.error.expired'];
@@ -656,6 +671,8 @@ final class OnlineVenueController extends AbstractController
         if ($unanswered !== null) {
             return [self::teamField($unanswered, 0) => 'online_venue.error.partner_missing'];
         }
+
+        $passed = $takePass();
 
         if ($profile === null && $repeats === false && $passed === false && $this->turnstile->isOn()) {
             $verdict = $this->turnstile->verify(

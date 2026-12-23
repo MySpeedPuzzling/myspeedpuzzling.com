@@ -99,18 +99,21 @@ function click(selector) {
 // As templates/online_venue/page.html.twig renders the check-in (venue.md "As built: A1"): the check-in step (passcode,
 // name, "Check in") and "Other options" under the form - or, partners = the server's answer to it for somebody of a pair
 // round, the partner step ("Who is your partner?", Check in, "I'll tell the organiser later") with the check-in step's
-// fields hidden and no robot check (the server remembers the form passed one). robotCheck = a guest's Turnstile;
-// folded = a guest's form behind "Check in as a guest"; match = "Is this you?".
-async function venueForm({ partners = false, robotCheck = false, folded = false, match = false } = {}) {
+// fields hidden; held = the server just left a pass for its answer (VenuePartnerStepPass), checkInFirst = a refusal about
+// the check-in step's fields after it (the partner step along, out of sight). robotCheck = a guest's Turnstile (with a
+// partner step: its widget under both steps); folded = a guest's form behind "Check in as a guest"; match = "Is this you?".
+async function venueForm({ partners = false, robotCheck = false, folded = false, match = false, held = false, checkInFirst = false } = {}) {
     const busyButton = (attributes, label) => `<button type="submit" ${attributes} data-venue-busy-button><span data-venue-busy-label>${label}</span><span data-venue-busy hidden>…</span></button>`;
-    const checked = robotCheck && !partners;
+    const checked = robotCheck;
     const checkNow = checked && !folded;
-    const away = partners || match ? ' hidden' : '';
+    const partnersShown = partners && !checkInFirst;
+    const away = partnersShown || match ? ' hidden' : '';
+    const robotWidget = '<div data-turnstile-target="widget"></div><p data-turnstile-target="unavailable" hidden></p>';
     turnstile.widgets = [];
     turnstile.resets = 0;
     document.body.innerHTML = `
         <div data-controller="${folded ? 'venue-guest-door' : ''}">
-        <section data-venue-sign-in-first data-venue-check-in-only${partners ? ' hidden' : ''}><a href="/login" class="btn btn-primary" data-venue-sign-in${folded ? ' data-venue-guest-door-target="signIn"' : ''}>Sign in with MySpeedPuzzling</a>
+        <section data-venue-sign-in-first data-venue-check-in-only${partnersShown ? ' hidden' : ''}><a href="/login" class="btn btn-primary" data-venue-sign-in${folded ? ' data-venue-guest-door-target="signIn"' : ''}>Sign in with MySpeedPuzzling</a>
             ${folded ? '<a href="?event=evening&form=1" data-venue-guest-door-target="open" data-action="venue-guest-door#open" data-venue-guest-open>Check in as a guest</a>' : ''}
         </section>
         <div${folded ? ' hidden data-venue-guest-door-target="form"' : ''} data-venue-guest-form>
@@ -121,10 +124,10 @@ async function venueForm({ partners = false, robotCheck = false, folded = false,
             <div data-online-venue-form-target="checkIn" data-venue-step="check-in"${away}>
                 <input name="passcode" required${partners ? ' value="tulip"' : ''}>
                 <input name="name" required${partners ? ' value="Arthur"' : ''}>
-                ${checked ? '<div data-turnstile-target="widget"></div><p data-turnstile-target="unavailable" hidden></p>' : ''}
+                ${checked && !partners ? robotWidget : ''}
                 <button type="submit" data-online-venue-form-target="submit"${checked ? ' data-turnstile-target="submit"' : ''} data-venue-submit><span data-online-venue-form-target="label">Check in</span><span data-online-venue-form-target="busy" hidden></span></button>
             </div>
-            ${partners ? `<div data-online-venue-form-target="partnerStep" data-venue-partner-step>
+            ${partners ? `<div data-online-venue-form-target="partnerStep" data-venue-partner-step${held ? ' data-venue-pass-held' : ''}${checkInFirst ? ' hidden' : ''}>
                 <input type="hidden" name="partner_step" value="1" data-venue-partner-field>
                 <button type="button" data-action="online-venue-form#back" data-online-venue-form-target="back" hidden>Evening</button>
                 <section class="online-venue-team" data-venue-team="pairs" data-round-name="Pairs">
@@ -132,14 +135,15 @@ async function venueForm({ partners = false, robotCheck = false, folded = false,
                 </section>
                 ${busyButton('data-venue-partner-submit', 'Check in')}
                 ${busyButton('name="teams_later" value="1" formnovalidate data-venue-later-all', "I'll tell the organiser later")}
-            </div>` : ''}
+            </div>
+            ${checked ? robotWidget : ''}` : ''}
             ${match ? `<div data-online-venue-form-target="match" data-venue-match-step>
                 ${busyButton('name="match" value="0123456789abcdef01234567" data-venue-match', "Yes, I'm Arthur Anonymous")}
                 ${busyButton('name="match" value="new" formnovalidate data-venue-match-new', "None of these, I'm new")}
             </div>` : ''}
         </form>
         </div>
-        <details data-venue-check-in-only data-venue-more${partners ? ' hidden' : ''}><summary>Other options</summary>
+        <details data-venue-check-in-only data-venue-more${partnersShown ? ' hidden' : ''}><summary>Other options</summary>
             <details${folded ? ' hidden data-venue-guest-door-target="instead"' : ''} data-venue-instead><summary>I'm playing instead of…</summary><input name="instead_of" form="venue-check-in"></details>
         </details>
         </div>`;
@@ -221,7 +225,7 @@ const scenarios = {
     async 'the partner step is the server\'s answer: alone, the event\'s name goes back and leaves its answers out'() {
         await venueForm({ partners: true });
         assert.deepEqual(shown(), { step: 'partners', checkIn: false, partners: true, back: true, more: false, signIn: false });
-        assert.equal(document.querySelector('[data-venue-partner-submit]').disabled, false, 'no robot check to wait for');
+        assert.equal(document.querySelector('[data-venue-partner-submit]').disabled, false, 'no robot check on the page (a signed-in player)');
         fill('teams[pairs][members][0][name]', 'Bea');
 
         document.querySelector('[data-online-venue-form-target="back"]').click();
@@ -300,6 +304,42 @@ const scenarios = {
         widget().callback();
         assert.equal(document.querySelector('[data-venue-submit]').disabled, false);
     },
+};
+
+scenarios['the partner step just asked is answered at once; shown again, after a tap or Back the robot check counts'] = async () => {
+    await venueForm({ partners: true, robotCheck: true, held: true });
+    const answer = document.querySelector('[data-venue-partner-submit]');
+    const later = document.querySelector('[data-venue-later-all]');
+    assert.equal(turnstile.widgets.length, 1, 'the widget is on the page with the partner step');
+    assert.equal(document.querySelector('[data-turnstile-target="widget"]').closest('[data-venue-step], [data-venue-partner-step]'), null, 'outside both steps');
+    assert.deepEqual([answer.disabled, later.disabled], [false, false], 'the pass covers this one answer');
+
+    // A tap went out and the page came back (no answer, Back): the pass may be used up - the widget counts now
+    assert.equal(submitWith(answer), true);
+    await settle();
+    window.dispatchEvent(new window.Event('pageshow'));
+    assert.deepEqual([answer.disabled, later.disabled], [true, true]);
+    widget().callback();
+    assert.deepEqual([answer.disabled, later.disabled], [false, false]);
+
+    // Shown again after a refusal (no pass): wait for the widget, typed partners there
+    await venueForm({ partners: true, robotCheck: true });
+    assert.equal(document.querySelector('[data-venue-partner-submit]').disabled, true);
+    widget().callback();
+    assert.equal(document.querySelector('[data-venue-partner-submit]').disabled, false);
+    // Back: the check-in step's button waits for the same widget, which stays visible
+    document.querySelector('[data-online-venue-form-target="back"]').click();
+    assert.equal(document.querySelector('[data-turnstile-target="widget"]').closest('[hidden]'), null, 'the widget is still shown');
+    assert.equal(document.querySelector('[data-venue-submit]').disabled, false, 'the check passed already');
+};
+
+scenarios['a refusal about the check-in step\'s fields opens there, the partners going along'] = async () => {
+    await venueForm({ partners: true, checkInFirst: true });
+    assert.deepEqual(shown(), { step: undefined, checkIn: true, partners: false, back: false, more: true, signIn: true });
+    fill('teams[pairs][members][0][name]', 'Bea');
+    const sent = [...new window.FormData(document.querySelector('form')).entries()].filter(([key]) => key.startsWith('teams') || key === 'partner_step');
+    assert.deepEqual(sent, [['partner_step', '1'], ['teams[pairs][members][0][name]', 'Bea']], 'the partner step\'s answers go along');
+    assert.equal(submitWith(document.querySelector('[data-venue-submit]')), true);
 };
 
 const results = {};

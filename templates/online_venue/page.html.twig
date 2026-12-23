@@ -14,7 +14,9 @@
        in), every one of them for a new name or one a host decides. The same form again, the check-in step's fields hidden
        and kept; "I'll tell the organiser later" sends it with every asked round "later". Its POST is the whole check-in
        (CheckInToVenue): the partners are part of the decision (venue-parts.md §9). The event's name above it goes back
-       (online_venue_form_controller.js).
+       (online_venue_form_controller.js). The robot check's widget stays with the form below it: the answer is spared the
+       check once (VenuePartnerStepPass, partner_pass_held = just left), else the widget counts. A refusal keeps the
+       typed partners; one about the check-in step's own fields (check_in_step_first) shows that step, the partners along.
     "Other options" holds what most people never need: another competition, "I'm playing instead of …", "Send your
     time", their page of an earlier event, "Not <name>?" of a remembered device.
     Variables: venue, events (list<VenueEvent>, finished ones last), choices (the same, nearest start first), choice_query
@@ -23,7 +25,7 @@
     that ended unanswered, null), replaced (VenueReplacement: a signed-in player whose every round at the event
     replaced_at went to somebody else, null), turnstile_site_key, page_url, login_url, csrf_token_id, form_key (the
     form's own secret - a second tap is blocked by online_venue_form_controller.js and known by the server), partner_rounds
-    (list<VenueTeamRound>, [] = no partner step), match (the answer to "Is this you?" that goes along), teams and
+    (list<VenueTeamRound>, [] = no partner step), partner_pass_held, check_in_step_first, match (the answer to "Is this you?" that goes along), teams and
     co_puzzlers (_teams_question.html.twig). The door (venue.md §3 "As built: the door"): doors (competitionId =>
     VenueDoorOfEvent), chosen_door (the chosen event's, null), passcode_events (the ids whose door asks this visitor for
     the passcode - the server decides again), guests_welcome (false = sign-in only). A guest gets "Sign in with
@@ -80,7 +82,7 @@
             {# The door (venue.md §3 "As built: the door"): MySpeedPuzzling first - the account is the best key; guests second, if at all #}
             {% if profile is null %}
                 {# Part of the check-in step: the partner step hides it (online_venue_form_controller.js) #}
-                <section class="online-join-card mb-3" data-venue-sign-in-first data-venue-check-in-only{% if partner_rounds is not empty %} hidden{% endif %}>
+                <section class="online-join-card mb-3" data-venue-sign-in-first data-venue-check-in-only{% if partner_rounds is not empty and not check_in_step_first %} hidden{% endif %}>
                     {% if guest_form_folded %}
                         {# The form waits below: which event this is stands here #}
                         <h2 class="h5 mb-1" data-venue-event>{{ chosen_event.name }}</h2>
@@ -96,13 +98,15 @@
                     {% endif %}
                 </section>
                 {% if guests_here and not guest_form_folded %}
-                    <p class="text-center small text-muted mb-3" data-venue-or-guest data-venue-check-in-only{% if partner_rounds is not empty %} hidden{% endif %}>{{ 'online_venue.door.or_guest'|trans }}</p>
+                    <p class="text-center small text-muted mb-3" data-venue-or-guest data-venue-check-in-only{% if partner_rounds is not empty and not check_in_step_first %} hidden{% endif %}>{{ 'online_venue.door.or_guest'|trans }}</p>
                 {% endif %}
             {% endif %}
 
             {% set passcode_shown = chosen_event.competitionId in passcode_events %}
             {% set puzzle_as = profile is not null and chosen_door is not null and not chosen_door.asksPasscode %}
             {% set partner_step = partner_rounds is not empty %}
+            {# A refusal about the check-in step's own fields after the partner step: that step first, the partners go along out of sight #}
+            {% set partner_step_shown = partner_step and not check_in_step_first and match_choices is empty %}
             {% set partner_error = errors|keys|filter(key => key starts with 'team_') is not empty %}
 
             {% if profile is not null or guests_here %}
@@ -125,8 +129,8 @@
                 <input type="hidden" name="event" value="{{ chosen_event.competitionId }}">
 
                 {# 2. Check in (answered already while "Is this you?" asks: it travels along, out of sight) #}
-                <div data-online-venue-form-target="checkIn" data-venue-step="check-in"{% if match_choices is not empty or partner_step %} hidden{% endif %}>
-                    {% if errors.form is defined %}
+                <div data-online-venue-form-target="checkIn" data-venue-step="check-in"{% if match_choices is not empty or partner_step_shown %} hidden{% endif %}>
+                    {% if errors.form is defined and not partner_step_shown %}
                         <div class="alert alert-danger" role="alert" data-venue-error="form">{{ errors.form|trans }}</div>
                     {% endif %}
                     {# The door said no while it asks this visitor no passcode (a closed venue, a recognised visitor): the words stand above, never inside a hidden field #}
@@ -175,7 +179,7 @@
                         </div>
                     {% endif %}
 
-                    {% if turnstile_site_key %}
+                    {% if turnstile_site_key and not partner_step %}
                         <div class="mb-3" style="min-height: 65px" data-turnstile-target="widget"></div>
                         <p class="small text-danger" data-turnstile-target="unavailable" hidden>{{ 'online_venue.error.check_not_loaded'|trans }}</p>
                     {% endif %}
@@ -190,8 +194,11 @@
 
                 {% if partner_step %}
                     {# 3. Who is your partner? - the server's answer to the check-in step, for the rounds it asks about #}
-                    <div class="online-venue-partner-step" data-online-venue-form-target="partnerStep" data-venue-partner-step{% if partner_error %} data-venue-partner-error{% endif %}>
+                    <div class="online-venue-partner-step" data-online-venue-form-target="partnerStep" data-venue-partner-step{% if partner_error %} data-venue-partner-error{% endif %}{% if partner_pass_held %} data-venue-pass-held{% endif %}{% if not partner_step_shown %} hidden{% endif %}>
                         <input type="hidden" name="partner_step" value="1" data-venue-partner-field>
+                        {% if errors.form is defined and partner_step_shown %}
+                            <div class="alert alert-danger" role="alert" data-venue-error="form">{{ errors.form|trans }}</div>
+                        {% endif %}
                         {% if match is not null %}<input type="hidden" name="match" value="{{ match }}" data-venue-partner-field>{% endif %}
                         <button type="button" class="btn btn-link btn-sm px-0 mb-2 online-venue-step-back" data-action="online-venue-form#back" data-online-venue-form-target="back" hidden>
                             <i class="bi bi-chevron-left me-1" aria-hidden="true"></i>{{ chosen_event.name }}
@@ -206,6 +213,12 @@
                             <span data-venue-busy hidden><span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>{{ 'online_venue.form.busy'|trans }}</span>
                         </button>
                     </div>
+                    {# The robot check stays with the form, outside both steps: the partner step's answer is spared it once
+                       (VenuePartnerStepPass) - too late, used, another name, Back: this one counts #}
+                    {% if turnstile_site_key %}
+                        <div class="mt-3" style="min-height: 65px" data-turnstile-target="widget" data-venue-robot-check></div>
+                        <p class="small text-danger" data-turnstile-target="unavailable" hidden>{{ 'online_venue.error.check_not_loaded'|trans }}</p>
+                    {% endif %}
                 {% endif %}
 
                 {% if match_choices is not empty %}
@@ -234,7 +247,7 @@
 
             {# Other options: what most people never need, folded under one quiet line - below the form, also while it is folded
                (its field belongs to the form by form="venue-check-in"); a part of the check-in step #}
-            <details class="online-venue-more" data-venue-check-in-only data-venue-more{% if values.instead_of != '' %} open{% endif %}{% if match_choices is not empty or partner_rounds is not empty %} hidden{% endif %}>
+            <details class="online-venue-more" data-venue-check-in-only data-venue-more{% if values.instead_of != '' %} open{% endif %}{% if match_choices is not empty or (partner_rounds is not empty and not check_in_step_first) %} hidden{% endif %}>
                 <summary>{{ 'online_venue.more.summary'|trans }}<i class="bi bi-chevron-down" aria-hidden="true"></i></summary>
                 <div class="online-venue-more-items">
                     {% if events|length > 1 %}

@@ -29,6 +29,8 @@ here (scan, filters, sort, close, more, share, delete, settings, report, warning
   `visually-hidden` text, and "on" also needs a sign for screen readers (`aria-pressed`, `aria-current`).
 - A heart or a star **without a word** is empty when off: add `own-icon--empty` in both states. The streak flame is
   `line` until the player has puzzled today, then `on` (with `own-icon--empty` if a script may switch it back).
+- On **inside a filled button** (coral, red, dark) a heart or a star is solid in the button's own colour:
+  `own_icon('fav', 'line', 'bi own-icon--solid')`. The state never hangs on the button's fill alone.
 - An unknown name or look throws. Write names as literals (a condition or a map of literals is fine): `OwnIconNamesTest`
   then checks them without rendering the page.
 - A name that comes in a variable (a list of tiles, an enum of PHP) goes through `_icon_named.html.twig`: a bare name is one of

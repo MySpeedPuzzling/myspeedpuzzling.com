@@ -7301,6 +7301,7 @@ official_results:
     no_label: "Názvy stolů tohoto kola tento stůl neobsahují."
     line_up_not_team: "Kdo hrál se uvádí jen u dvojice nebo týmu."
     line_up_no_result: "Kdo hrál patří k výsledku, který někdo odehrál - nejdřív zadej čas nebo počet dílků."
+    extra_time_no_result: "Označení prodloužení patří k času nebo k počtu dílků - nejdřív zadej výsledek."
   notification:
     published: "Oficiální výsledky kola %round% na události %competition% jsou venku - podívejte se na svůj výsledek."
   guard:
@@ -12810,6 +12811,8 @@ online_rounds:
                 page_reloaded: "Stránka znovu načtena"
                 page_reloaded_gone: "Stránka znovu načtena - pryč %time%"
                 timeup_pieces: "Nahlášené dílky"
+                timeup_stopped: "Zastavil(a) při konci času"
+                timeup_stopped_undone: "Vzal(a) zpět zastavení při konci času"
                 detector_changed: "Rozpoznávání dokončení se zastavilo - jen tlačítko Hotovo"
                 detector_running: "Rozpoznávání dokončení běží"
             photo:
@@ -24641,6 +24644,7 @@ online_devices:
             waiting: "Čeká na vás: tento výsledek se nezapsal sám"
             done: "Hotovo v %moment%, dorazilo v %arrived%: o %late% později."
             pieces: "Počet dílků nahlášený v %moment%, dorazil v %arrived%: o %late% později."
+            stopped: "„Nedokončil(a) jsem“ v %moment%, dorazilo v %arrived%: o %late% později. Po potvrzení se počítá jako skládání dál, dokud to nezměníš."
             why: "Takhle pozdě posílá výsledek zařízení bez připojení. Podívejte se na fotky z té doby a pak ho potvrďte."
             row: "Dorazilo o %late% později"
             why_timer: "Takhle pozdě posílá výsledek zařízení bez připojení. Zkontrolujte okamžik a pak ho potvrďte."
@@ -26578,3 +26582,11 @@ result_row:
         date: "Datum"
         time: "Čas"
         actions: "Akce"
+
+extra_time:
+  tag: "Prodloužení"
+  tag_title: "Skládal(a) dál v prodloužení po časovém limitu"
+  export_column: "Prodloužení"
+  desk_mark: "Označit jako prodloužení"
+  desk_unmark: "Odebrat označení prodloužení"
+  desk_none: "Bez prodloužení"

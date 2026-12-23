@@ -9918,6 +9918,7 @@ official_results:
         no_label: "This round’s table names do not include that table."
         line_up_not_team: "Who played is said only for a pair or a team."
         line_up_no_result: "Who played goes with a result somebody played - enter the time or the pieces first."
+        extra_time_no_result: "The extra time mark goes with a time or pieces placed - enter the result first."
     notification:
         published: "The official results of %round% at %competition% are out - see your result."
     guard:
@@ -13057,6 +13058,8 @@ online_rounds:
                 page_reloaded: "Page reloaded"
                 page_reloaded_gone: "Page reloaded - gone for %time%"
                 timeup_pieces: "Reported pieces"
+                timeup_stopped: "Stopped at time-up"
+                timeup_stopped_undone: "Took back the stop at time-up"
                 detector_changed: "Finish detection stopped - Finished button only"
                 detector_running: "Finish detection watching"
             photo:
@@ -24905,6 +24908,7 @@ online_devices:
             waiting: "Waiting for you: this result was not recorded by itself"
             done: "Finished at %moment%, arrived at %arrived%: %late% later."
             pieces: "Pieces reported at %moment%, arrived at %arrived%: %late% later."
+            stopped: "\"I have not finished\" at %moment%, arrived at %arrived%: %late% later. Confirmed, it counts as keeping going until you change it."
             why: "A device without a connection sends a result late like this. Look at the photos from that time, then confirm it."
             row: "Came %late% late"
             why_timer: "A device without a connection sends a result late like this. Check the moment, then confirm it."
@@ -26843,3 +26847,11 @@ result_row:
         date: "Date"
         time: "Time"
         actions: "Actions"
+
+extra_time:
+    tag: "Extra time"
+    tag_title: "Kept puzzling into the extra time after the time limit"
+    export_column: "Extra time"
+    desk_mark: "Mark as extra time"
+    desk_unmark: "Remove the extra time mark"
+    desk_none: "No extra time"

@@ -3489,6 +3489,7 @@ is decided; `DuplicatedOnlineRoundTest` fails for a new column until it is in `c
 | `camera_mode`, `confirmation` | same | how people take part, how results are confirmed |
 | `publishes_itself`, `unofficial_days` | same | settings of the round |
 | `asks_ready` | same | the "I'm ready" step on or off (`ready-step.md`) |
+| `extra_minutes` | same | extra time after the limit (`extra-time.md`) |
 | `detection_mode`, `unfinished_measure`, `missing_piece_rule` | same | settings of the round |
 | `video_enabled`, `participants_see_each_other`, `studio_enabled`, `recording_enabled` | same | who sees whom |
 | `join_closes` | same | a preference; it counts once the copy has a join link |

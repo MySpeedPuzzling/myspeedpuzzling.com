@@ -1475,6 +1475,8 @@ export class SheetModel {
                 ...('puzzles' in (entry ?? {}) ? { puzzles: entry.puzzles ?? null } : {}),
                 // Finished with pieces missing (competition toolkit T6) - the key only when set
                 missingPieces: entry.missingPieces ?? null,
+                // In extra time (extra-time.md) - the key only when marked; the ranking reads it
+                ...(entry?.inExtraTime === true ? { inExtraTime: true } : {}),
                 // Who played a pair's/team's result (official-results.md "Who played") - the key only when marked
                 lineUp: entry.lineUp ?? null,
             };
@@ -1608,7 +1610,7 @@ export class SheetModel {
 }
 
 function officialFields(entry) {
-    const fields = { table: entry.table, result: entry.result, qualified: entry.qualified, enteredAt: entry.enteredAt, enteredBy: entry.enteredBy, enteredAutomatically: entry.enteredAutomatically === true, missingPieces: entry.missingPieces ?? null, lineUp: entry.lineUp ?? null };
+    const fields = { table: entry.table, result: entry.result, qualified: entry.qualified, enteredAt: entry.enteredAt, enteredBy: entry.enteredBy, enteredAutomatically: entry.enteredAutomatically === true, missingPieces: entry.missingPieces ?? null, lineUp: entry.lineUp ?? null, ...(entry.inExtraTime === true ? { inExtraTime: true } : {}) };
 
     // A `pick` round's per-puzzle record (competition toolkit A4) - absent on every other entry
     return 'puzzles' in entry ? { ...fields, puzzles: entry.puzzles } : fields;
@@ -1628,6 +1630,13 @@ function mergeOfficial(entry, incoming) {
     }
 
     const next = { ...entry, table: incoming.table, qualified: incoming.qualified, result: incoming.result, enteredAt: incoming.enteredAt, enteredBy: incoming.enteredBy, enteredAutomatically: incoming.enteredAutomatically === true, missingPieces: incoming.missingPieces ?? null, lineUp: incoming.lineUp ?? null, ...('puzzles' in incoming ? { puzzles: incoming.puzzles } : {}) };
+
+    // In extra time (extra-time.md): the key only when marked, like the server's JSON
+    if (incoming.inExtraTime === true) {
+        next.inExtraTime = true;
+    } else {
+        delete next.inExtraTime;
+    }
 
     return same(officialFields(next), officialFields(entry)) ? entry : next;
 }

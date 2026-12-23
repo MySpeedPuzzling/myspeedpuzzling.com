@@ -8,6 +8,8 @@ use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
 use SpeedPuzzling\Web\Exceptions\OnlineCameraModeLocked;
 use SpeedPuzzling\Web\Exceptions\OnlineDetectionModeLocked;
+use SpeedPuzzling\Web\Exceptions\OnlineExtraTimeLocked;
+use SpeedPuzzling\Web\Entity\OnlineRound;
 use SpeedPuzzling\Web\Exceptions\OnlineVideoNotConfigured;
 use SpeedPuzzling\Web\Message\EnableOnlineRound;
 use SpeedPuzzling\Web\Message\UpdateOnlineRoundSettings;
@@ -41,7 +43,8 @@ use Symfony\Component\Routing\Attribute\Route;
  * §3.1), `confirmation` (review | automatic - §3.2), `detectionMode` (off | shadow | on), `unfinishedMeasure`
  * (left | placed), `missingPieceRule` (complete_required | penalty_5s), `videoEnabled`, `participantsSeeEachOther` (whether
  * the participants' pages show each other's puzzle cameras - what our pages show, never a promise that nobody else in the
- * video room can watch a camera: venue.md §2.2).
+ * video room can watch a camera: venue.md §2.2), `extraMinutes` (extra time after the limit, extra-time.md: null = off,
+ * 1..60 - until the round's settings page has its row, the one way to set it).
  * The studio and recording are not on the page - kept as they are. Camera mode `none` (the simple timer) forces
  * detection off and every video switch off (OnlineRound::changeSettings()) - the answer shows what was stored. A body
  * asking for detection or video without naming `cameraMode` means the camera (`required`, with `review` unless
@@ -50,13 +53,13 @@ use Symfony\Component\Routing\Attribute\Route;
  * Refusals, all before anything is written: a round that cannot use online timing (an in-person event, not solo, a
  * pick round - OnlineTimingNotAvailable, 409), another finish detection from the round's start until a Reset
  * (OnlineDetectionModeLocked, 409 - the same mode is fine), another camera mode by the same rule (OnlineCameraModeLocked,
- * 409), a change of the video switches while no media server is
+ * 409), another extra time by the same rule (OnlineExtraTimeLocked, 409), a change of the video switches while no media server is
  * configured (OnlineVideoNotConfigured, 422 - the page hides them then and keeps their values; sending the stored values
  * is fine). Drafts work like on the page.
  */
 final class PutRoundOnlineTimingController extends AbstractController
 {
-    public const array FIELDS = ['detectionMode', 'unfinishedMeasure', 'missingPieceRule', 'videoEnabled', 'participantsSeeEachOther', 'cameraMode', 'confirmation'];
+    public const array FIELDS = ['detectionMode', 'unfinishedMeasure', 'missingPieceRule', 'videoEnabled', 'participantsSeeEachOther', 'cameraMode', 'confirmation', 'extraMinutes'];
 
     public function __construct(
         private readonly CompetitionRoundRepository $competitionRoundRepository,
@@ -88,6 +91,8 @@ final class PutRoundOnlineTimingController extends AbstractController
         $participantsSeeEachOther = $input->bool('participantsSeeEachOther');
         $cameraMode = self::enum($input, 'cameraMode', OnlineCameraMode::class);
         $confirmation = self::enum($input, 'confirmation', OnlineConfirmation::class);
+        // Left out = kept; null = off (0 for the message)
+        $extraMinutes = $input->has('extraMinutes') ? ($input->int('extraMinutes', minimum: 1, maximum: OnlineRound::MAX_EXTRA_MINUTES) ?? 0) : null;
         $input->throwIfInvalid();
 
         $onlineRound = $this->onlineRoundRepository->ofRound($roundId);
@@ -136,6 +141,11 @@ final class PutRoundOnlineTimingController extends AbstractController
             throw new OnlineDetectionModeLocked();
         }
 
+        // OnlineRound::extraTimeLockedAt() - the same rule
+        if ($detectionLocked && $extraMinutes !== null && ($extraMinutes === 0 ? null : $extraMinutes) !== ($onlineRound->extraMinutes ?? null)) {
+            throw new OnlineExtraTimeLocked();
+        }
+
         $turnedOn = false;
         $linksGiven = 0;
 
@@ -170,6 +180,7 @@ final class PutRoundOnlineTimingController extends AbstractController
             missingPieceRule: $missingPieceRule,
             cameraMode: $cameraMode,
             confirmation: $confirmation,
+            extraMinutes: $extraMinutes,
         ));
 
         // After the commit, like the page: the open participant pages fetch the settings (a Mercure failure is only logged)

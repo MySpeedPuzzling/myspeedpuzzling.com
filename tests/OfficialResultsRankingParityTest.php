@@ -98,9 +98,45 @@ final class OfficialResultsRankingParityTest extends TestCase
     }
 
     /**
+     * A round with extra time (docs/features/online-competitions/extra-time.md): finished in time, finished in the extra
+     * time, stopped at the limit, kept going - the desk orders the four groups like the server.
+     */
+    public function testTheBrowserRanksExtraTimeLikeTheServer(): void
+    {
+        $results = [
+            [['seconds' => 2700], false],
+            [['seconds' => 2600], false],
+            [['seconds' => 3100], true],
+            [['seconds' => 2900], true],
+            [['piecesPlaced' => 400], false],
+            [['piecesPlaced' => 350], false],
+            [['piecesPlaced' => 480], true],
+            [['piecesPlaced' => 400], true],
+            [['didNotStart' => true], false],
+            [null, false],
+        ];
+
+        $entries = [];
+        $seed = 5;
+        for ($i = 0; $i < 50; $i++) {
+            $seed = ($seed * 1103515245 + 12345) % 2147483648;
+            [$result, $inExtraTime] = $results[$seed % count($results)];
+            $entries[] = [
+                'id' => sprintf('018d0020-0000-0000-0098-%012d', ($i * 37) % 1000),
+                'displayName' => 'Entrant ' . ($seed % 9),
+                'tableNumber' => $i % 3 === 0 ? null : $i,
+                'result' => $result,
+                ...($inExtraTime ? ['inExtraTime' => true] : []),
+            ];
+        }
+
+        self::assertSame([self::ranked($entries)], $this->runInNode([$entries]));
+    }
+
+    /**
      * The server's order: GetRoundResultEntries' own ranking of the entries.
      *
-     * @param list<array{id: string, displayName: string, tableNumber: null|int, result: null|array<string, int|bool>, division?: null|array{id: string}}> $entries
+     * @param list<array{id: string, displayName: string, tableNumber: null|int, result: null|array<string, int|bool>, division?: null|array{id: string}, inExtraTime?: bool}> $entries
      * @return list<array{id: string, rank: null|int, divisionRank?: null|int}>
      */
     private static function ranked(array $entries): array
@@ -118,7 +154,7 @@ final class OfficialResultsRankingParityTest extends TestCase
             playerCode: null,
             playerName: null,
             tableNumber: $entry['tableNumber'],
-            result: RoundEntryResult::fromWire($entry['result']),
+            result: RoundEntryResult::fromWire($entry['result'])->withExtraTime($entry['inExtraTime'] ?? false),
             rank: null,
             qualifiedAt: null,
             resultEnteredAt: null,

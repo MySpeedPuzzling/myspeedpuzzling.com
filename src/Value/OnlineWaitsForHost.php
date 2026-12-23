@@ -61,7 +61,7 @@ final readonly class OnlineWaitsForHost
         $picturesMissing = $rule->finish !== null && $cameraRound;
 
         if ($rule->finish === null) {
-            $late = $reportedPieces === null ? null : OnlineLateReport::ofPieces($events, $runStartedAtMs);
+            $late = $reportedPieces === null ? null : OnlineLateReport::ofPiecesOrStop($events, $runStartedAtMs);
         } else {
             foreach ($events as $event) {
                 if (strtolower($event['id']) === $rule->finish->eventId) {

@@ -518,6 +518,8 @@ export function roundEntries(model, roundId, pending, texts = null) {
                 tableNumber: table,
                 result: shown(ref, 'result', place.result),
                 serverResult: place.result,
+                // In extra time (extra-time.md) - ranks after the others of its kind
+                inExtraTime: place.inExtraTime === true,
                 qualified: shown(ref, 'qualified', place.qualified) === true,
                 serverTable: place.table,
                 serverQualified: place.qualified === true,
@@ -547,6 +549,7 @@ export function roundEntries(model, roundId, pending, texts = null) {
             tableNumber: table,
             result: shown(ref, 'result', team.result),
             serverResult: team.result,
+            inExtraTime: team.inExtraTime === true,
             qualified: shown(ref, 'qualified', team.qualified) === true,
             serverTable: team.table,
             serverQualified: team.qualified === true,

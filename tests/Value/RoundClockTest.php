@@ -161,6 +161,59 @@ final class RoundClockTest extends TestCase
         ], $clock->toArray());
     }
 
+    /**
+     * Extra time (docs/features/online-competitions/extra-time.md): "ended" stays the limit for every reader, the end
+     * of the extra time comes on top - none without the setting, none when the host stopped before the limit, the stop
+     * when the host stopped inside it.
+     */
+    public function testExtraTimeEndsLaterOnTopOfTheLimit(): void
+    {
+        $round = self::round(status: 'running', startedAt: self::START);
+        $limitMs = self::START_MS + 3_600_000;
+
+        $off = RoundClock::fromRound($round, self::at('2026-11-10 19:05:00'));
+        self::assertNull($off->extraEndsAtMs);
+        self::assertFalse($off->isInExtraTime());
+        self::assertTrue($off->isOverForEverybody());
+        self::assertSame($limitMs, $off->finalEndsAtMs());
+        self::assertFalse($off->isInExtraTimeAt($limitMs + 1000));
+        self::assertSame(RoundClock::fromRound($round, self::at('2026-11-10 19:05:00'))->toArray(), $off->toArray());
+
+        $inExtra = RoundClock::fromRound($round, self::at('2026-11-10 19:05:00'), 15);
+        self::assertSame(RoundClock::ENDED, $inExtra->status);
+        self::assertSame($limitMs, $inExtra->endsAtMs);
+        self::assertSame($limitMs + 900_000, $inExtra->extraEndsAtMs);
+        self::assertTrue($inExtra->isInExtraTime());
+        self::assertFalse($inExtra->isOverForEverybody());
+        self::assertSame($limitMs + 900_000, $inExtra->finalEndsAtMs());
+        self::assertSame($limitMs + 900_000, $inExtra->toArray()['extraEndsAtMs'] ?? null);
+        // The hash stays the stored values' - the minutes are the settings' (OnlineParticipantSettings)
+        self::assertSame($off->stateHash(), $inExtra->stateHash());
+
+        self::assertFalse($inExtra->isInExtraTimeAt($limitMs));
+        self::assertTrue($inExtra->isInExtraTimeAt($limitMs + 1));
+        self::assertTrue($inExtra->isInExtraTimeAt($limitMs + 900_000));
+        self::assertFalse($inExtra->isInExtraTimeAt($limitMs + 900_001));
+
+        $over = RoundClock::fromRound($round, self::at('2026-11-10 19:15:00'), 15);
+        self::assertFalse($over->isInExtraTime());
+        self::assertTrue($over->isOverForEverybody());
+
+        // Stopped before the limit: no extra time at all
+        $early = RoundClock::fromRound(self::round(status: 'stopped', startedAt: self::START, stoppedAt: '2026-11-10 18:40:00'), self::at('2026-11-10 18:41:00'), 15);
+        self::assertNull($early->extraEndsAtMs);
+        self::assertTrue($early->isOverForEverybody());
+
+        // Stopped inside the extra time: it ends there
+        $cut = RoundClock::fromRound(self::round(status: 'stopped', startedAt: self::START, stoppedAt: '2026-11-10 19:05:00'), self::at('2026-11-10 19:05:01'), 15);
+        self::assertSame($limitMs, $cut->endsAtMs);
+        self::assertSame($limitMs + 300_000, $cut->extraEndsAtMs);
+        self::assertTrue($cut->isOverForEverybody());
+
+        // A round without a limit has no extra time
+        self::assertNull(RoundClock::fromRound(self::round(status: 'running', startedAt: self::START, minutesLimit: 0), self::at('2026-11-10 19:05:00'), 15)->extraEndsAtMs);
+    }
+
     private static function at(string $moment): DateTimeImmutable
     {
         return new DateTimeImmutable($moment, new DateTimeZone('UTC'));

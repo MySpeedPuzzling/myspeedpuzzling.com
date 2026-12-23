@@ -31,7 +31,8 @@ use SpeedPuzzling\Web\Value\RoundClock;
  * A round that uses online timing (docs/features/online-competitions/README.md): participants compete at home on
  * their phones through personal links, the round's stopwatch is the one clock (RoundClock). One row per such round, its
  * settings; a round without a row is untouched by everything online. Changed only through changeSettings(),
- * changeTimingMode(), changeJoining(), changePublishing(), changeUnofficialDays(), changeYoutubeUrl() and changeReferenceImage().
+ * changeTimingMode(), changeJoining(), changePublishing(), changeUnofficialDays(), changeExtraTime(), changeYoutubeUrl() and
+ * changeReferenceImage().
  *
  * A new column decides what a duplicated event does with it: copyTo() and the list in DuplicatedOnlineRoundTest.
  */
@@ -41,6 +42,8 @@ class OnlineRound
     // A new round of an organisation with a venue takes unofficial results for this long (EnableOnlineRoundHandler)
     public const int VENUE_UNOFFICIAL_DAYS = 14;
     public const int MAX_UNOFFICIAL_DAYS = 90;
+    // Extra time: "up to N min after the limit" (docs/features/online-competitions/extra-time.md)
+    public const int MAX_EXTRA_MINUTES = 60;
 
     /**
      * The join link offers this round (docs/features/online-competitions/join-link.md §2, §3.4) - and until when (D6)
@@ -97,6 +100,16 @@ class OnlineRound
     #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
     #[Column(type: Types::SMALLINT, options: ['default' => 0])]
     public int $unofficialDays = 0;
+
+    /**
+     * Extra time (docs/features/online-competitions/extra-time.md, Jan 2026-12-23): who is not done at the time limit may
+     * keep going for up to this many minutes after it - a finish then counts with its full time and is marked "Extra
+     * time". Null = off, every round's default: nothing of the round changes. Fixed from the round's start like the
+     * camera mode (extraTimeLockedAt()). The round's clock reads it (RoundClock::ofOnlineRound()).
+     */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(type: Types::SMALLINT, nullable: true)]
+    public null|int $extraMinutes = null;
 
     /**
      * "Can be solved in advance" (docs/features/online-competitions/venue-parts.md §7): who may solve the round before the
@@ -208,6 +221,7 @@ class OnlineRound
         $copy->changePublishing($this->publishesItself);
         $copy->changeReadyStep($this->asksReady);
         $copy->changeUnofficialDays($this->unofficialDays);
+        $copy->changeExtraTime($this->extraMinutes);
         $copy->changeAdvanceSolving($this->advanceAccess, $shift->apply($this->advanceFrom), $this->advanceLimit);
 
         return $copy;
@@ -385,6 +399,28 @@ class OnlineRound
     public function changeUnofficialDays(int $days): void
     {
         $this->unofficialDays = max(0, min(self::MAX_UNOFFICIAL_DAYS, $days));
+    }
+
+    /**
+     * Extra time after the limit (extra-time.md): null or 0 = off, else 1..MAX_EXTRA_MINUTES - the caller checks the lock
+     * (extraTimeLockedAt()) and the range before
+     */
+    public function changeExtraTime(null|int $minutes): void
+    {
+        if ($minutes !== null && $minutes !== 0 && ($minutes < 1 || $minutes > self::MAX_EXTRA_MINUTES)) {
+            throw new \InvalidArgumentException(sprintf('Extra time is off or 1-%d minutes.', self::MAX_EXTRA_MINUTES));
+        }
+
+        $this->extraMinutes = $minutes === 0 ? null : $minutes;
+    }
+
+    /**
+     * Extra time is fixed by the camera mode's rule: from the round's start until a Reset the phones know whether time's up
+     * ends the round for them
+     */
+    public function extraTimeLockedAt(DateTimeImmutable $now): bool
+    {
+        return $this->detectionModeLockedAt($now);
     }
 
     /**

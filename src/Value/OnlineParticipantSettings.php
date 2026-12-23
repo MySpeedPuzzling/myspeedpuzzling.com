@@ -19,7 +19,8 @@ use SpeedPuzzling\Web\Entity\OnlineRound;
  * round that is not what every round was before them (`required` + review): a round enabled before keeps exactly its
  * settings and hash - no open phone fetches anything at the deploy - and a phone reads a missing key as that default
  * (compete_controller.js cameraMode()). `asksReady` ("Ask puzzlers to tap I'm ready", ready-step.md) the same way: only
- * when off. Not in: the recording and the missing-piece rule (nothing on the phone uses them), the studio's YouTube link
+ * when off. `extraMinutes` (extra time after the limit, extra-time.md) the same way: only when on - the round's clock
+ * moments are in RoundClock::stateHash(), the minutes here, so a phone fetches its state when either changes. Not in: the recording and the missing-piece rule (nothing on the phone uses them), the studio's YouTube link
  * - changing those sends no phone to fetch its state.
  */
 final readonly class OnlineParticipantSettings
@@ -33,6 +34,7 @@ final readonly class OnlineParticipantSettings
         public OnlineCameraMode $camera = OnlineCameraMode::Required,
         public bool $autoConfirm = false,
         public bool $asksReady = true,
+        public null|int $extraMinutes = null,
     ) {
     }
 
@@ -47,6 +49,7 @@ final readonly class OnlineParticipantSettings
             camera: $onlineRound->cameraMode,
             autoConfirm: $onlineRound->confirmsAutomatically(),
             asksReady: $onlineRound->asksReady,
+            extraMinutes: $onlineRound->extraMinutes,
         );
     }
 
@@ -55,7 +58,7 @@ final readonly class OnlineParticipantSettings
      * + review, `asksReady` only when it is off (ready-step.md: every round of before keeps its array and hash, a phone
      * reads a missing key as on)
      *
-     * @return array{detection: string, video: bool, seeEachOther: bool, studio: bool, unfinishedMeasure: string, camera?: string, autoConfirm?: bool, asksReady?: false}
+     * @return array{detection: string, video: bool, seeEachOther: bool, studio: bool, unfinishedMeasure: string, camera?: string, autoConfirm?: bool, asksReady?: false, extraMinutes?: int}
      */
     public function toArray(): array
     {
@@ -74,6 +77,10 @@ final readonly class OnlineParticipantSettings
 
         if ($this->asksReady === false) {
             $settings['asksReady'] = false;
+        }
+
+        if ($this->extraMinutes !== null) {
+            $settings['extraMinutes'] = $this->extraMinutes;
         }
 
         return $settings;

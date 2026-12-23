@@ -152,10 +152,10 @@ SQL,
      */
     public function windowOfRound(string $roundId, DateTimeImmutable $now): null|array
     {
-        /** @var false|array{unofficial_days: int, stopwatch_status: null|string, stopwatch_started_at: null|string, stopwatch_stopped_at: null|string, minutes_limit: null|int, category: string, team_size: null|int, timezone: null|string, country: null|string, series_country: null|string} $row */
+        /** @var false|array{unofficial_days: int, extra_minutes: null|int, stopwatch_status: null|string, stopwatch_started_at: null|string, stopwatch_stopped_at: null|string, minutes_limit: null|int, category: string, team_size: null|int, timezone: null|string, country: null|string, series_country: null|string} $row */
         $row = $this->database->fetchAssociative(
             <<<SQL
-SELECT o.unofficial_days, cr.stopwatch_status, cr.stopwatch_started_at, cr.stopwatch_stopped_at, cr.minutes_limit, cr.category, cr.team_size,
+SELECT o.unofficial_days, o.extra_minutes, cr.stopwatch_status, cr.stopwatch_started_at, cr.stopwatch_stopped_at, cr.minutes_limit, cr.category, cr.team_size,
     cr.timezone, c.location_country_code AS country, cs.location_country_code AS series_country
 FROM online_round o
 INNER JOIN competition_round cr ON cr.id = o.round_id
@@ -179,6 +179,7 @@ SQL,
                 $row['minutes_limit'] ?? 0,
                 $row['unofficial_days'],
                 $now,
+                $row['extra_minutes'],
             ),
             'names_allowed' => UnofficialResultRules::namesAllowed(RoundCategory::from($row['category']), $row['team_size']),
             // The round's own zone, as the send-your-time page says the deadline (GetUnofficialResultRounds)
@@ -314,11 +315,11 @@ SQL,
     {
         $retention = self::RETENTION_DAYS;
 
-        /** @var list<array{id: string, updated_at: string, minutes_limit: null|int, stopwatch_status: null|string, stopwatch_started_at: null|string, stopwatch_stopped_at: null|string, unofficial_days: null|int}> $rows */
+        /** @var list<array{id: string, updated_at: string, minutes_limit: null|int, stopwatch_status: null|string, stopwatch_started_at: null|string, stopwatch_stopped_at: null|string, unofficial_days: null|int, extra_minutes: null|int}> $rows */
         $rows = $this->database->fetchAllAssociative(
             <<<SQL
 SELECT urr.id, urr.updated_at, cr.minutes_limit, cr.stopwatch_status, cr.stopwatch_started_at, cr.stopwatch_stopped_at,
-    o.unofficial_days
+    o.unofficial_days, o.extra_minutes
 FROM round_unofficial_result urr
 INNER JOIN competition_round cr ON cr.id = urr.round_id
 LEFT JOIN online_round o ON o.round_id = cr.id
@@ -337,6 +338,7 @@ SQL,
                 $row['minutes_limit'] ?? 0,
                 $row['unofficial_days'] ?? 0,
                 $now,
+                $row['extra_minutes'],
             ) ?? new DateTimeImmutable($row['updated_at']);
 
             if ($now >= $closedAt->modify("+{$retention} days")) {

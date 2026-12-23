@@ -10,6 +10,8 @@ use Doctrine\DBAL\ParameterType;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Value\OnlineConfirmedSource;
 use SpeedPuzzling\Web\Value\OnlineEventType;
+use SpeedPuzzling\Web\Value\OnlineExtraTime;
+use SpeedPuzzling\Web\Value\OnlineTimeUpStop;
 use SpeedPuzzling\Web\Value\OnlineMediaKind;
 
 /**
@@ -83,5 +85,36 @@ SQL,
 
         // pdo_pgsql answers a boolean as one - the others are the drivers that answer text or a number
         return in_array($recorded, [true, 't', '1', 1], true);
+    }
+
+    /**
+     * The puzzler's "I have not finished" that stands in the run from $runStartedAtMs (OnlineExtraTime::standingStop(),
+     * extra-time.md) - asked only in a round with extra time. One statement.
+     */
+    public function standingStop(string $onlineEntryId, int $runStartedAtMs): null|OnlineTimeUpStop
+    {
+        if (Uuid::isValid($onlineEntryId) === false) {
+            return null;
+        }
+
+        /** @var list<array{id: string, type: string, client_ms: int|string, received_at_ms: int|string, payload: null|string}> $rows */
+        $rows = $this->database->fetchAllAssociative(
+            'SELECT id, type, client_ms, received_at_ms, payload FROM online_entry_event WHERE online_entry_id = :onlineEntryId AND type IN (:types) AND client_ms >= :fromMs',
+            [
+                'onlineEntryId' => strtolower($onlineEntryId),
+                'types' => [OnlineEventType::TimeUpStopped->value, OnlineEventType::TimeUpStoppedUndone->value],
+                'fromMs' => $runStartedAtMs,
+            ],
+            ['types' => ArrayParameterType::STRING, 'fromMs' => ParameterType::INTEGER],
+        );
+
+        return OnlineExtraTime::standingStop(array_map(static function (array $row): array {
+            $payload = is_string($row['payload']) ? json_decode($row['payload'], true) : null;
+
+            /** @var array<string, mixed> $payload */
+            $payload = is_array($payload) ? $payload : [];
+
+            return ['id' => (string) $row['id'], 'type' => $row['type'], 'client_ms' => (int) $row['client_ms'], 'received_at_ms' => (int) $row['received_at_ms'], 'payload' => $payload];
+        }, $rows), $runStartedAtMs);
     }
 }

@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Message\PlanOnlineTimelapseRender;
 use SpeedPuzzling\Web\Message\RenderOnlineTimelapse;
 use SpeedPuzzling\Web\Query\GetOnlineTimelapseRun;
 use SpeedPuzzling\Web\Repository\OnlineEntryRepository;
+use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineTimelapseSettings;
 use SpeedPuzzling\Web\Value\OnlineEventType;
 use SpeedPuzzling\Web\Value\OnlineTimelapseVideoStatus;
@@ -38,6 +39,7 @@ readonly final class PlanOnlineTimelapseRenderHandler
     public function __construct(
         private OnlineTimelapseSettings $onlineTimelapseSettings,
         private OnlineEntryRepository $onlineEntryRepository,
+        private OnlineRoundRepository $onlineRoundRepository,
         private GetOnlineTimelapseRun $getOnlineTimelapseRun,
         private MessageBusInterface $messageBus,
         private ClockInterface $clock,
@@ -60,7 +62,9 @@ readonly final class PlanOnlineTimelapseRenderHandler
             return;
         }
 
-        $clock = RoundClock::fromRound($onlineEntry->entry->round, $this->clock->now());
+        $round = $onlineEntry->entry->round;
+        // A run goes on through the extra time (online-competitions/extra-time.md)
+        $clock = RoundClock::fromRound($round, $this->clock->now(), $this->onlineRoundRepository->ofRound($round->id->toString())?->extraMinutes);
 
         if ($clock->startedAtMs !== $message->runStartedAtMs) {
             return;
@@ -78,7 +82,7 @@ readonly final class PlanOnlineTimelapseRenderHandler
 
         $finished = $facts['lastFinish'] === OnlineEventType::FinishButton || $facts['lastFinish'] === OnlineEventType::TimeUpPieces;
 
-        if ($finished === false && $clock->hasEnded() === false) {
+        if ($finished === false && $clock->isOverForEverybody() === false) {
             return;
         }
 

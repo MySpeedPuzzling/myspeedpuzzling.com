@@ -82,6 +82,12 @@ use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
  * (`line_up_not_team`) with a result somebody played at that point of the set (`line_up_no_result`). A `result` change
  * to none or did not start drops it (CompetitionTeam::lineUpKept()); it groups with `result` like `missing_pieces`.
  *
+ * In extra time (docs/features/online-competitions/extra-time.md): an `extra_time` change (true / false) marks a result
+ * finished after the time limit, or not finished after keeping going past it - only next to a finished or unfinished
+ * result at that point of the set (`extra_time_no_result`); false is always taken. A `result` change to none or did not
+ * start drops the mark, a correction keeps it (the mark rides on the state's result: RoundEntryResult::$inExtraTime);
+ * it groups with `result` like `missing_pieces`. The online confirmation sends it next to the result it writes.
+ *
  * Online rounds that confirm by themselves: a host's result taken back lets the puzzler's own Done be recorded again
  * (OnlineHostResultTakenBack). In every online round the result on the profile follows a host's change of it
  * (OnlineDeskResultToProfile).
@@ -217,6 +223,7 @@ readonly final class RecordRoundResultsHandler
                 RoundResultField::Puzzles => $entry->recordPuzzles(self::puzzles($change->to)),
                 RoundResultField::MissingPieces => $entry->recordMissingPieces(self::missingPieces($change->to)),
                 RoundResultField::LineUp => self::recordLineUp($entry, self::lineUp($change->to)),
+                RoundResultField::ExtraTime => $entry->recordExtraTime($change->to === true),
                 // A proposal change writes no entry field - TimeProposalResolver decides the proposal below
                 RoundResultField::Proposal, null => throw new \LogicException('An applied change has a field of the entry.'),
             };
@@ -410,13 +417,18 @@ readonly final class RecordRoundResultsHandler
             $refusal = $excluded[$index] ?? (
                 // The puzzle choice is part of the result - a referee records both (A-round-formats.md §2.4), and decides
                 // a competitor's time proposal (competition toolkit P1)
-                $message->resultsOnly && !in_array($change->field, [RoundResultField::Result, RoundResultField::Puzzles, RoundResultField::Proposal, RoundResultField::MissingPieces, RoundResultField::LineUp], true) ? 'results_only' : null
+                $message->resultsOnly && !in_array($change->field, [RoundResultField::Result, RoundResultField::Puzzles, RoundResultField::Proposal, RoundResultField::MissingPieces, RoundResultField::LineUp, RoundResultField::ExtraTime], true) ? 'results_only' : null
             ) ?? self::valueRefusal($change, $round, $context['format']) ?? (
                 // Pieces missing of a finished puzzle - the entry must be finished at this point of the set (T6)
                 $change->field === RoundResultField::MissingPieces && $change->to !== null && self::same($change->field, $current, $change->to) === false && $state[$refString]['result']->isFinished() === false
                     ? 'missing_pieces_not_finished'
                     : null
-            ) ?? self::lineUpRefusal($change, $ref, $current, $state[$refString]['result']);
+            ) ?? self::lineUpRefusal($change, $ref, $current, $state[$refString]['result']) ?? (
+                // In extra time - next to a finished or unfinished result at this point of the set (extra-time.md)
+                $change->field === RoundResultField::ExtraTime && $change->to === true && $current !== true && $state[$refString]['result']->isRanked() === false
+                    ? 'extra_time_no_result'
+                    : null
+            );
 
             if ($refusal !== null) {
                 $outcomes[] = self::outcome($change, RoundResultChangeStatus::Rejected, $refusal, $current, $state[$refString]);
@@ -564,7 +576,7 @@ readonly final class RecordRoundResultsHandler
     }
 
     /**
-     * Rule 7: the `result`, `puzzles`, `missing_pieces` (T6) and `line_up` changes of one entry in one set apply together or not at
+     * Rule 7: the `result`, `puzzles`, `missing_pieces` (T6), `line_up` and `extra_time` changes of one entry in one set apply together or not at
      * all - when one of them is refused or a conflict, the applied ones are refused as `group_refused`. An entry with
      * only one of these kinds in the set has no group (a set of `result` changes only behaves as it always did).
      *
@@ -578,7 +590,7 @@ readonly final class RecordRoundResultsHandler
         $groups = [];
         foreach ($message->changes as $index => $change) {
             $ref = $change->entryRef()?->toString();
-            $grouped = [RoundResultField::Result, RoundResultField::Puzzles, RoundResultField::MissingPieces, RoundResultField::LineUp];
+            $grouped = [RoundResultField::Result, RoundResultField::Puzzles, RoundResultField::MissingPieces, RoundResultField::LineUp, RoundResultField::ExtraTime];
 
             if ($ref === null || $change->field === null || !in_array($change->field, $grouped, true)) {
                 continue;
@@ -855,6 +867,7 @@ readonly final class RecordRoundResultsHandler
             RoundResultField::Puzzles => $entryState['puzzles'],
             RoundResultField::MissingPieces => $entryState['missing_pieces'],
             RoundResultField::LineUp => $entryState['line_up'],
+            RoundResultField::ExtraTime => $entryState['result']->inExtraTime,
             RoundResultField::Proposal => null,
         };
     }
@@ -866,7 +879,8 @@ readonly final class RecordRoundResultsHandler
     private static function withValue(array $entryState, RoundResultField $field, null|RoundEntryResult|RoundEntryPuzzles|RoundEntryLineUp|int|bool $value, null|Player $actor, DateTimeImmutable $now): array
     {
         if ($field === RoundResultField::Result) {
-            $entryState['result'] = self::result($value);
+            // The extra time mark stays with a correction, goes with none or did not start (HasOfficialResult::recordResult())
+            $entryState['result'] = self::result($value)->withExtraTime($entryState['result']->inExtraTime);
             // HasOfficialResult::recordResult()'s rule: pieces missing stay only next to a finished time
             $entryState['missing_pieces'] = $entryState['result']->isFinished() ? $entryState['missing_pieces'] : null;
             $entryState['line_up'] = CompetitionTeam::lineUpKept($entryState['result'], $entryState['line_up']);
@@ -882,6 +896,8 @@ readonly final class RecordRoundResultsHandler
             $entryState['missing_pieces'] = self::missingPieces($value);
         } elseif ($field === RoundResultField::LineUp) {
             $entryState['line_up'] = self::lineUp($value);
+        } elseif ($field === RoundResultField::ExtraTime) {
+            $entryState['result'] = $entryState['result']->withExtraTime($value === true);
         } else {
             $entryState['qualified'] = $value === true;
         }
@@ -894,7 +910,7 @@ readonly final class RecordRoundResultsHandler
         return match ($field) {
             RoundResultField::Result => self::result($a)->equals(self::result($b)),
             RoundResultField::TableNumber, RoundResultField::MissingPieces => self::tableNumber($a) === self::tableNumber($b),
-            RoundResultField::Qualified => ($a === true) === ($b === true),
+            RoundResultField::Qualified, RoundResultField::ExtraTime => ($a === true) === ($b === true),
             RoundResultField::Puzzles => RoundEntryPuzzles::same(self::puzzles($a), self::puzzles($b)),
             RoundResultField::LineUp => self::lineUp($a) === self::lineUp($b),
             RoundResultField::Proposal => false,

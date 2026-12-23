@@ -15,9 +15,12 @@ final readonly class OnlineLateReport
     public const string DONE = 'done';
     // The pieces reported at time-up
     public const string PIECES = 'pieces';
+    // "I have not finished" in a round with extra time (extra-time.md): told late, it never counts as stopping at the
+    // limit by itself
+    public const string STOPPED = 'stopped';
 
     /**
-     * @param self::DONE|self::PIECES $kind
+     * @param self::DONE|self::PIECES|self::STOPPED $kind
      */
     private function __construct(
         public string $kind,
@@ -29,7 +32,7 @@ final readonly class OnlineLateReport
     }
 
     /**
-     * @param self::DONE|self::PIECES $kind
+     * @param self::DONE|self::PIECES|self::STOPPED $kind
      * @return null|self null: it came in time
      */
     public static function of(string $kind, string $eventId, int $momentMs, int $receivedAtMs): null|self
@@ -58,6 +61,25 @@ final readonly class OnlineLateReport
         }
 
         return $latest === null ? null : self::of(self::PIECES, strtolower($latest['id']), $latest['client_ms'], $latest['received_at_ms']);
+    }
+
+    /**
+     * The pieces report that counts came late, else the "I have not finished" that stands (OnlineExtraTime::standingStop())
+     * came late - an unfinished result of a round with extra time is decided by both
+     *
+     * @param list<array{id: string, type: string, client_ms: int, received_at_ms: int, payload: array<string, mixed>, ...}> $events
+     */
+    public static function ofPiecesOrStop(array $events, int $runStartedAtMs): null|self
+    {
+        $late = self::ofPieces($events, $runStartedAtMs);
+
+        if ($late !== null) {
+            return $late;
+        }
+
+        $stop = OnlineExtraTime::standingStop($events, $runStartedAtMs);
+
+        return $stop !== null && $stop->isLate() ? new self(self::STOPPED, $stop->eventId, $stop->momentMs, $stop->receivedAtMs) : null;
     }
 
     public function lateMs(): int

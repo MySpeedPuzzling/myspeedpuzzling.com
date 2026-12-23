@@ -45,7 +45,7 @@ readonly final class ParticipantsSheetTeam implements \JsonSerializable
     }
 
     /**
-     * @return array{id: string, roundId: string, name: null|string, table: null|int, result: null|array{seconds: int}|array{piecesPlaced: int}|array{didNotStart: true}, qualified: bool, enteredAt: null|string, enteredBy: null|string, puzzles?: null|list<array{roundPuzzleId: string, done: bool, atSeconds?: int, piecesPlaced?: int}>, missingPieces?: int, division?: null|string, lineUp?: string, enteredAutomatically?: true}
+     * @return array{id: string, roundId: string, name: null|string, table: null|int, result: null|array{seconds: int}|array{piecesPlaced: int}|array{didNotStart: true}, qualified: bool, enteredAt: null|string, enteredBy: null|string, puzzles?: null|list<array{roundPuzzleId: string, done: bool, atSeconds?: int, piecesPlaced?: int}>, missingPieces?: int, inExtraTime?: true, division?: null|string, lineUp?: string, enteredAutomatically?: true}
      */
     public function jsonSerialize(): array
     {
@@ -60,6 +60,8 @@ readonly final class ParticipantsSheetTeam implements \JsonSerializable
             'enteredBy' => $this->enteredBy,
             ...($this->puzzlesUsed ? ['puzzles' => $this->puzzles?->toWire()] : []),
             ...($this->missingPieces !== null ? ['missingPieces' => $this->missingPieces] : []),
+            // In extra time (extra-time.md) - the key only when marked
+            ...($this->result->inExtraTime ? ['inExtraTime' => true] : []),
             ...($this->divisionUsed ? ['division' => $this->division] : []),
             ...($this->lineUp !== null ? ['lineUp' => $this->lineUp->value] : []),
             ...($this->enteredAutomatically ? ['enteredAutomatically' => true] : []),

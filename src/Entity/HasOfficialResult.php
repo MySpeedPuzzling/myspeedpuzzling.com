@@ -42,6 +42,14 @@ trait HasOfficialResult
     #[Column(type: Types::SMALLINT, nullable: true)]
     public null|int $resultMissingPieces = null;
 
+    // In extra time (docs/features/online-competitions/extra-time.md): finished after the time limit, or not finished after
+    // keeping going past it - only next to a finished or unfinished result (recordResult() clears it with any other).
+    // Ranks a result after those of its kind without it (OfficialResultsRanking); set by the online confirmation,
+    // switched at the results desk
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(options: ['default' => false])]
+    public bool $resultInExtraTime = false;
+
     // When the result was last changed - also when it was cleared
     #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
     #[Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
@@ -72,7 +80,7 @@ trait HasOfficialResult
 
     public function officialResult(): RoundEntryResult
     {
-        return RoundEntryResult::fromColumns($this->resultSeconds, $this->resultPiecesPlaced, $this->resultDidNotStart);
+        return RoundEntryResult::fromColumns($this->resultSeconds, $this->resultPiecesPlaced, $this->resultDidNotStart, $this->resultInExtraTime);
     }
 
     /**
@@ -86,6 +94,8 @@ trait HasOfficialResult
         $this->resultDidNotStart = $result->didNotStart;
         // Pieces missing belong to a finished result only - another kind of result drops them (official-results.md T6)
         $this->resultMissingPieces = $result->isFinished() ? $this->resultMissingPieces : null;
+        // In extra time belongs to a ranked result only - none or did not start drops it, a correction keeps it (extra-time.md)
+        $this->resultInExtraTime = $result->isRanked() && $this->resultInExtraTime;
         $this->resultEnteredBy = $enteredBy;
         $this->resultEnteredAt = $enteredAt;
     }
@@ -96,6 +106,14 @@ trait HasOfficialResult
     public function recordMissingPieces(null|int $missingPieces): void
     {
         $this->resultMissingPieces = $missingPieces;
+    }
+
+    /**
+     * Checked by RecordRoundResultsHandler (a ranked result as the set leaves it) - never here.
+     */
+    public function recordExtraTime(bool $inExtraTime): void
+    {
+        $this->resultInExtraTime = $inExtraTime;
     }
 
     public function officialPuzzles(): null|RoundEntryPuzzles

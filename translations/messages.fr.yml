@@ -7292,6 +7292,7 @@ official_results:
     no_label: "Les noms des tables de cette manche ne comprennent pas cette table."
     line_up_not_team: "Qui a joué ne s'indique que pour une paire ou une équipe."
     line_up_no_result: "Qui a joué va avec un résultat joué : saisissez d'abord le temps ou les pièces."
+    extra_time_no_result: "La marque de temps additionnel va avec un temps ou des pièces posées - saisissez d’abord le résultat."
   notification:
     published: "Les résultats officiels de %round% à %competition% sont publiés - découvrez votre résultat."
   guard:
@@ -12806,6 +12807,8 @@ online_rounds:
                 page_reloaded: "Page rechargée"
                 page_reloaded_gone: "Page rechargée – absente %time%"
                 timeup_pieces: "A déclaré ses pièces"
+                timeup_stopped: "S’est arrêté à la fin du temps"
+                timeup_stopped_undone: "A annulé l’arrêt à la fin du temps"
                 detector_changed: "Détection de l'arrivée arrêtée – bouton « Terminé » uniquement"
                 detector_running: "Détection de l'arrivée active"
             photo:
@@ -24637,6 +24640,7 @@ online_devices:
             waiting: "Vous attend : ce résultat n'a pas été enregistré tout seul"
             done: "« Terminé » à %moment%, arrivé à %arrived% : %late% plus tard."
             pieces: "Pièces indiquées à %moment%, arrivées à %arrived% : %late% plus tard."
+            stopped: "« Je n’ai pas terminé » à %moment%, arrivé à %arrived% : %late% plus tard. Confirmé, cela compte comme avoir continué jusqu’à ce que vous le changiez."
             why: "Un appareil sans connexion envoie un résultat en retard comme ici. Regardez les photos de ce moment, puis confirmez-le."
             row: "Arrivé %late% plus tard"
             why_timer: "Un appareil sans connexion envoie un résultat en retard comme ici. Vérifiez le moment, puis confirmez-le."
@@ -26574,3 +26578,11 @@ result_row:
         date: "Date"
         time: "Temps"
         actions: "Actions"
+
+extra_time:
+  tag: "Temps additionnel"
+  tag_title: "A continué pendant le temps additionnel après la limite"
+  export_column: "Temps additionnel"
+  desk_mark: "Marquer en temps additionnel"
+  desk_unmark: "Retirer la marque de temps additionnel"
+  desk_none: "Sans temps additionnel"

@@ -69,7 +69,7 @@ use SpeedPuzzling\Web\Value\UnfinishedPiecesCount;
  * the header's people nobody is linked to - from the entries statement (+0). Never for a guest, a table or an entry tag.
  *
  * @phpstan-type RoundRow array{id: string, name: string, category: RoundCategory, starts_at: DateTimeImmutable, zone: string, zone_assumed: bool, day_known: bool, minutes_limit: null|int, stopwatch_status: null|string, stopwatch_started_at: null|DateTimeImmutable, stopwatch_stopped_at: null|DateTimeImmutable, published: bool, table_numbers_off: bool, table_labels: null|TableLabels, puzzle_format: string, puzzles_to_solve: null|int}
- * @phpstan-type EntryRow array{kind: string, id: string, round_id: null|string, table_number: null|int, result_seconds: null|int, result_pieces_placed: null|int, result_did_not_start: bool, puzzles: null|RoundEntryPuzzles, team_name: null|string, entrants: list<PublishedRoundEntrant>, unlinked: list<ParticipantClaimCandidate>}
+ * @phpstan-type EntryRow array{kind: string, id: string, round_id: null|string, table_number: null|int, result_seconds: null|int, result_pieces_placed: null|int, result_did_not_start: bool, result_in_extra_time: bool, puzzles: null|RoundEntryPuzzles, team_name: null|string, entrants: list<PublishedRoundEntrant>, unlinked: list<ParticipantClaimCandidate>}
  */
 readonly final class GetCompetitorPage
 {
@@ -320,7 +320,7 @@ readonly final class GetCompetitorPage
     ): CompetitorPageEntry {
         $ref = $row['kind'] === 'team' ? RoundEntryRef::team($row['id']) : RoundEntryRef::participantRound($row['id']);
         $isViewers = OfficialEntrantsView::isViewers($row['entrants'], $viewerPlayerId);
-        $ownResult = RoundEntryResult::fromColumns($row['result_seconds'], $row['result_pieces_placed'], $row['result_did_not_start']);
+        $ownResult = RoundEntryResult::fromColumns($row['result_seconds'], $row['result_pieces_placed'], $row['result_did_not_start'], $row['result_in_extra_time']);
 
         $result = null;
         $state = null;
@@ -552,6 +552,7 @@ SELECT
     NULL::int AS result_seconds,
     NULL::int AS result_pieces_placed,
     false AS result_did_not_start,
+    false AS result_in_extra_time,
     NULL::text AS result_puzzles,
     NULL::varchar AS team_name,
     json_build_array({$member})::text AS members
@@ -572,6 +573,7 @@ SELECT
     cpr.result_seconds,
     cpr.result_pieces_placed,
     cpr.result_did_not_start,
+    cpr.result_in_extra_time,
     cpr.result_puzzles::text AS result_puzzles,
     NULL::varchar AS team_name,
     json_build_array({$member})::text AS members
@@ -590,6 +592,7 @@ SELECT
     ct.result_seconds,
     ct.result_pieces_placed,
     ct.result_did_not_start,
+    ct.result_in_extra_time,
     ct.result_puzzles::text AS result_puzzles,
     ct.name AS team_name,
     (
@@ -615,7 +618,7 @@ SQL,
         $entries = [];
 
         foreach ($rows as $row) {
-            /** @var array{kind: string, id: string, round_id: null|string, table_number: null|int, result_seconds: null|int, result_pieces_placed: null|int, result_did_not_start: bool, result_puzzles: null|string, team_name: null|string, members: null|string} $row */
+            /** @var array{kind: string, id: string, round_id: null|string, table_number: null|int, result_seconds: null|int, result_pieces_placed: null|int, result_did_not_start: bool, result_in_extra_time: bool, result_puzzles: null|string, team_name: null|string, members: null|string} $row */
             /** @var list<array{participant_id: string, name: string, country: null|string, player_id: null|string, player_name: null|string, player_code: null|string, player_country: null|string, player_avatar: null|string, player_is_private: null|bool}> $members */
             $members = $row['members'] !== null ? json_decode($row['members'], true, flags: JSON_THROW_ON_ERROR) : [];
 
@@ -632,6 +635,7 @@ SQL,
                 'result_seconds' => $row['result_seconds'],
                 'result_pieces_placed' => $row['result_pieces_placed'],
                 'result_did_not_start' => $row['result_did_not_start'],
+                'result_in_extra_time' => $row['result_in_extra_time'],
                 'puzzles' => RoundEntryPuzzles::fromStored($row['result_puzzles']),
                 'team_name' => $names->teamName($row['team_name']),
                 // The organiser's record of the people nobody is linked to - "This is me" (participant-linking.md §6.4)

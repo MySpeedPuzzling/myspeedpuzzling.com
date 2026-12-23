@@ -144,6 +144,9 @@ readonly final class OnlineEntryEventRepository
                     OnlineEventType::FinishButtonContinued->value,
                     OnlineEventType::FinishCandidate->value,
                     OnlineEventType::TimeUpPieces->value,
+                    // A stop told late waits for a host (OnlineLateReport::ofPiecesOrStop(), extra-time.md)
+                    OnlineEventType::TimeUpStopped->value,
+                    OnlineEventType::TimeUpStoppedUndone->value,
                 ],
             ],
             ['fromMs' => ParameterType::INTEGER, 'types' => ArrayParameterType::STRING],

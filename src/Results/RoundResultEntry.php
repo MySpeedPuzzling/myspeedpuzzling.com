@@ -188,6 +188,8 @@ readonly final class RoundResultEntry implements \JsonSerializable
             'result' => $this->result->toWire(),
             // Only when a finished puzzle missed pieces (T6) - every other entry keeps its shape
             ...($this->missingPieces !== null ? ['missingPieces' => $this->missingPieces] : []),
+            // Only when the result was in extra time (extra-time.md) - its own field, the result's wire format stays one key
+            ...($this->result->inExtraTime ? ['inExtraTime' => true] : []),
             // Only when a pair/team played with somebody missing or with a substitute - every other entry keeps its shape
             ...($this->lineUp !== null ? ['lineUp' => $this->lineUp->value] : []),
             // Only for an entry of a `pick` round - every other entry's JSON stays as it was (R-review-and-plan.md §1.8)

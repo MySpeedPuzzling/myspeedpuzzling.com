@@ -116,6 +116,25 @@ final class RegisterOnlineTimelapseChunkTest extends KernelTestCase
     }
 
     /**
+     * With extra time the run goes on after the limit (online-competitions/extra-time.md): chunks of it are taken until
+     * half an hour after the extra time's end
+     */
+    public function testChunksRunOnThroughTheExtraTime(): void
+    {
+        $this->round()->resetStopwatch();
+        $onlineRound = $this->entityManager->find(OnlineRound::class, OnlineRoundsFixture::ONLINE_ROUND_SOLO);
+        self::assertNotNull($onlineRound);
+        $onlineRound->changeExtraTime(15);
+        $this->entityManager->flush();
+
+        // 40 minutes after the limit, 25 after the extra time's end; the chunk is of its 10th minute
+        $run = $this->startRound(minutesAgo: self::MINUTES_LIMIT + 40);
+        $this->switchOn();
+
+        $this->chunk($run, $run + (self::MINUTES_LIMIT + 10) * 60_000);
+    }
+
+    /**
      * The phone's report of an uploaded chunk on a confirmed entry after the round's end: its 20 frames' manifest (a
      * minute of pictures, not a burst's seconds) is kept, and the object is verified like any medium - what rendering
      * reads (venue.md §5 "Seam")

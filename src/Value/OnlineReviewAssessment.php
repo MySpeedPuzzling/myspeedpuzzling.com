@@ -213,7 +213,7 @@ final readonly class OnlineReviewAssessment
 
         // They said "not complete" and puzzle on: nothing to confirm yet - once the round is over, the tap they went on from
         // is better than nothing
-        $stillPuzzling = $clock->status === RoundClock::RUNNING
+        $stillPuzzling = ($clock->status === RoundClock::RUNNING || $clock->isInExtraTime())
             && $reviewRule->finish?->continued === true
             && $pageRule->finish === null
             && ($detection !== OnlineDetectionMode::On || $firstCandidate === null);
@@ -463,6 +463,9 @@ final readonly class OnlineReviewAssessment
     }
 
     /**
+     * The end is the end of the extra time on a clock that has one (docs/features/online-competitions/extra-time.md): a
+     * Finished tap in the extra time counts, one after it is `after_end` - while the extra time runs nothing lies after it
+     *
      * @return array{0: null|int, 1: null|int} the moments a moment must lie between to count: the start, and the end
      *                                         once the round ended (null while it runs - nothing can lie after now)
      */
@@ -472,7 +475,7 @@ final readonly class OnlineReviewAssessment
             return [null, null];
         }
 
-        return [$clock->startedAtMs, $clock->hasEnded() ? $clock->endsAtMs : null];
+        return [$clock->startedAtMs, $clock->isOverForEverybody() ? $clock->finalEndsAtMs() : null];
     }
 
     /**
@@ -1008,7 +1011,7 @@ final readonly class OnlineReviewAssessment
             return $tap === null ? null : OnlineLateReport::of(OnlineLateReport::DONE, $tap->eventId, $tap->momentMs, $tap->receivedAtMs);
         }
 
-        return $reportedPieces === null ? null : OnlineLateReport::ofPieces($events, $startMs);
+        return $reportedPieces === null ? null : OnlineLateReport::ofPiecesOrStop($events, $startMs);
     }
 
     /**

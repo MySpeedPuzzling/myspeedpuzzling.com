@@ -65,7 +65,7 @@
                             {% endfor %}
                         </ol>
                         {% if asked_next is not null %}
-                            <p class="qa-list-more mb-0"><a class="btn btn-outline-secondary btn-sm" href="{{ path('puzzle_qa_mine', {asked: asked_next}) }}" rel="nofollow">{{ 'puzzle_qa.show_more'|trans }}</a></p>
+                            {{ include('_show_more.html.twig', {list: '.qa-list > .qa-item', button: {href: path('puzzle_qa_mine', {asked: asked_next}), rel: 'nofollow'}}, with_context = false) }}
                         {% endif %}
                     {% endif %}
                 </div>
@@ -123,7 +123,7 @@
                             {% endfor %}
                         </ol>
                         {% if own_next is not null %}
-                            <p class="qa-list-more mb-0"><a class="btn btn-outline-secondary btn-sm" href="{{ path('puzzle_qa_mine', {offset: own_next}) }}" rel="nofollow">{{ 'puzzle_qa.show_more'|trans }}</a></p>
+                            {{ include('_show_more.html.twig', {list: '.qa-list > .qa-item', button: {href: path('puzzle_qa_mine', {offset: own_next}), rel: 'nofollow'}}, with_context = false) }}
                         {% endif %}
                     {% endif %}
                 </div>

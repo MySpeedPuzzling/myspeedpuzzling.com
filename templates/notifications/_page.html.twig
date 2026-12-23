@@ -10,10 +10,16 @@
 {% if next_offset is not null %}
     {# target _top: the rows' links open their pages, only "Show more" loads into the frame #}
     <turbo-frame id="notifications-from-{{ next_offset }}" target="_top">
-        <div class="ntf-page-more text-center mt-2 mb-4">
-            <a class="btn btn-outline-primary btn-sm" href="{{ path('notifications', {offset: next_offset}|merge(only_about_you ? {filter: 'you'} : {})|merge(new_since is not null ? {since: new_since.timestamp} : {})) }}" rel="nofollow" data-turbo-frame="notifications-from-{{ next_offset }}">
-                {{ 'notifications.show_more'|trans }}
-            </a>
+        <div class="ntf-page-more">
+            {# How many are left is not known: the list reads one more than it shows #}
+            {{ include('_show_more.html.twig', {
+                list: '.ntf-page .ntf-row',
+                button: {
+                    href: path('notifications', {offset: next_offset}|merge(only_about_you ? {filter: 'you'} : {})|merge(new_since is not null ? {since: new_since.timestamp} : {})),
+                    rel: 'nofollow',
+                    'data-turbo-frame': 'notifications-from-' ~ next_offset,
+                },
+            }, with_context = false) }}
         </div>
     </turbo-frame>
 {% endif %}

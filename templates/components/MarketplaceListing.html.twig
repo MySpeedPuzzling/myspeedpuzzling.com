@@ -379,18 +379,17 @@
             {% endfor %}
         </div>
 
-        {# Load more #}
         {% if this.hasMoreItems %}
-            <div class="text-center mt-4">
-                <button
-                    class="btn btn-outline-primary"
-                    data-action="live#action"
-                    data-live-action-param="loadMore"
-                >
-                    {{ 'marketplace.load_more'|trans }}
-                    <span class="spinner-border spinner-border-sm ms-1 d-none" role="status" data-loading="removeClass(d-none)"></span>
-                </button>
-            </div>
+            {% set shown_items = this.items|length %}
+            {{ include('_show_more.html.twig', {
+                list: '.offer-grid > [data-listing-selection-card]',
+                step: min(constant('SpeedPuzzling\\Web\\Component\\MarketplaceListing::PER_PAGE'), this.resultCount - shown_items),
+                shown: shown_items,
+                total: this.resultCount,
+                button: {'data-action': 'live#action', 'data-live-action-param': 'loadMore', 'data-loading': 'addAttribute(disabled)'},
+                show_all: {'data-action': 'live#action', 'data-live-action-param': 'showAllRows', 'data-loading': 'addAttribute(disabled)'},
+                loading: 'action(loadMore)|removeClass(d-none)',
+            }, with_context = false) }}
         {% endif %}
     {% endif %}
 </div>

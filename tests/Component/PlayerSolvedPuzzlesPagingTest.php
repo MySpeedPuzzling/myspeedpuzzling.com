@@ -36,7 +36,7 @@ final class PlayerSolvedPuzzlesPagingTest extends WebTestCase
 
         $html = $component->render()->toString();
         self::assertSame(PlayerSolvedPuzzles::PAGE_SIZE, substr_count($html, 'data-controller="row-link"'));
-        self::assertStringContainsString('Showing 50 of ' . $total, $html);
+        self::assertSame('50 of ' . $total, new Crawler($html)->filter('[data-show-more-count]')->text());
         self::assertSame('Solo ' . $total, new Crawler($html)->filter('.puzzle-category-types [data-live-category-param="solo"]')->text(), 'The solo tab counts every puzzle');
         self::assertStringContainsString('data-live-action-param="showMore"', $html);
 
@@ -53,6 +53,16 @@ final class PlayerSolvedPuzzlesPagingTest extends WebTestCase
         $html = $component->render()->toString();
         self::assertSame($total, substr_count($html, 'data-controller="row-link"'));
         self::assertStringNotContainsString('data-live-action-param="showMore"', $html, 'Everything shown, no button');
+    }
+
+    public function testShowAllBringsEveryRow(): void
+    {
+        $component = $this->results();
+        $component->call('showAllRows');
+        $results = $this->resultsOf($component);
+
+        self::assertCount($results->getRowsCount(), $results->getShownRows());
+        self::assertStringNotContainsString('show-more-button', $component->render()->toString());
     }
 
     public function testShownRowsBelongToTheirList(): void

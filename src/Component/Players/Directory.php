@@ -103,7 +103,20 @@ final class Directory
             return null;
         }
 
-        return $this->url(array_merge($this->criteria->queryParameters(), ['limit' => $next])) . '#players-directory-card-' . ($this->criteria->limit + 1);
+        return $this->longerUrl($next);
+    }
+
+    /**
+     * The whole list, landing on its first new card; null when it is longer than one page may be
+     */
+    public function showAllUrl(PlayersDirectoryPage $page): null|string
+    {
+        return $page->total <= PlayersDirectoryCriteria::MAX_LIMIT ? $this->longerUrl(PlayersDirectoryCriteria::MAX_LIMIT) : null;
+    }
+
+    private function longerUrl(int $limit): string
+    {
+        return $this->url(array_merge($this->criteria->queryParameters(), ['limit' => $limit])) . '#players-directory-card-' . ($this->criteria->limit + 1);
     }
 
     /**

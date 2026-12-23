@@ -256,6 +256,13 @@ dark blue. The title is 1.25rem medium in `ink`, the × 44px to hit (Android 48)
 - Where only the content scrolls, a line shows under the title as soon as something lies under it, and one above the buttons.
 - A window's own stylesheet sets no corners, shadow or place of its own.
 
+**The Show More Rule.** Under a list that goes on: a second button that says how many come ("Show 50 more"), under it "50 of 1891",
+and "Show all" while the whole list has at most 500 rows. When everything is shown nothing stands there. A total nobody counted is
+not said, and never counted for this. In code: `_show_more.html.twig`, however the list grows.
+
+- On a phone as wide as the page, 48 px high; on a computer as wide as its words, in the middle.
+- After a tap the focus stands on the first new row and nothing scrolls. Leaderboards keep today's button until Jan picks their list.
+
 **The Question Rule.** Before something is gone the website asks in its own small window: the question as the title, what happens
 as the text, the button says what it does ("Delete", "Block", never "OK"), Cancel beside it. The apps ask with the system's box.
 

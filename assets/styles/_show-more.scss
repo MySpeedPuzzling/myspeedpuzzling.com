@@ -1,0 +1,69 @@
+// The end of a list that goes on (_show_more.html.twig): a button that says how many come, "50 of 1891" under it
+
+.show-more {
+    margin: 1rem 0 1.5rem;
+    text-align: center;
+}
+
+.show-more-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: .5rem;
+    width: 100%;
+    min-height: 48px;
+    line-height: 1.2;
+    white-space: normal;
+
+    // `sm` is 500 px here: a phone lying on its side counts as a phone
+    @media (min-width: 576px) {
+        width: fit-content;
+        min-height: 44px;
+        margin-inline: auto;
+        padding-inline: 1.5rem;
+    }
+}
+
+.show-more-count {
+    margin: .375rem 0 0;
+    color: $text-soft;
+    font-size: .9375rem;
+}
+
+.show-more-all {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 .25rem;
+    border: 0;
+    background: none;
+    color: $gray-900;
+    font-weight: $font-weight-medium;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+
+    &:hover {
+        color: $primary;
+    }
+
+    &:disabled {
+        color: $gray-600;
+    }
+}
+
+.platform-android {
+    .show-more-button,
+    .show-more-all {
+        min-height: 48px;
+    }
+}
+
+// The first new row has the focus: a ring only for whoever came with the keyboard
+[data-show-more-first]:focus {
+    outline: 0;
+}
+
+[data-show-more-first='keys']:focus {
+    outline: 2px solid $primary;
+    outline-offset: -2px;
+}

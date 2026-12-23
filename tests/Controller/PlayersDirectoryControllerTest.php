@@ -93,8 +93,8 @@ final class PlayersDirectoryControllerTest extends WebTestCase
             $crawler = $browser->request('GET', '/en/puzzlers/all', server: ['HTTP_USER_AGENT' => $userAgent]);
             self::assertResponseIsSuccessful();
 
-            $links = $crawler->filter('.players-directory-more a, .community-full-list-controls a');
-            // Show more, the four periods, All / Solo
+            $links = $crawler->filter('.players-directory .show-more a, .community-full-list-controls a');
+            // Show more (the rest at once, so no "Show all"), the four periods, All / Solo
             self::assertCount(7, $links, $userAgent);
 
             self::assertSame(array_fill(0, 7, $app ? 'replace' : ''), $links->extract(['data-turbo-action']), $userAgent);

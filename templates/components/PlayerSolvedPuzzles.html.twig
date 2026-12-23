@@ -489,27 +489,20 @@
         </p>
     {% endif %}
 
-    <div class="tab-content mt-3">
+    <div class="tab-content mt-3" id="solved-puzzles-rows">
         {{ include('_player_solvings.html.twig', {solved_puzzles: shown_rows, category: this.category == 'group' ? 'team' : this.category}) }}
     </div>
 
     {% if rows_count > shown_rows|length %}
-        {# A button, not a link: the further rows are no pages of their own #}
-        <div class="d-flex flex-column align-items-center gap-2 mt-3 mb-4" data-nosnippet>
-            <p class="text-body-secondary fs-sm mb-0" aria-live="polite">
-                {{ 'profile.results_shown'|trans({'%shown%': shown_rows|length|plain_number, '%total%': rows_count|plain_number}) }}
-            </p>
-            <button
-                type="button"
-                class="btn btn-outline-primary btn-sm"
-                data-action="live#action"
-                data-live-action-param="showMore"
-                data-loading="addAttribute(disabled)"
-            >
-                {{ 'puzzle_times.leaderboard.show_more'|trans({'%count%': this.showMoreCount}) }}
-                <span class="spinner-border spinner-border-sm ms-1 d-none" role="status" data-loading="action(showMore)|removeClass(d-none)"></span>
-            </button>
-        </div>
+        {{ include('_show_more.html.twig', {
+            list: '#solved-puzzles-rows .result-row',
+            step: this.showMoreCount,
+            shown: shown_rows|length,
+            total: rows_count,
+            button: {'data-action': 'live#action', 'data-live-action-param': 'showMore', 'data-loading': 'addAttribute(disabled)'},
+            show_all: {'data-action': 'live#action', 'data-live-action-param': 'showAllRows', 'data-loading': 'addAttribute(disabled)'},
+            loading: 'action(showMore)|removeClass(d-none)',
+        }, with_context = false) }}
     {% endif %}
 {% endif %}
 </div>

@@ -813,16 +813,6 @@ $cmp-bleed: 1rem;
     font-size: .875rem;
 }
 
-.cmp-more {
-    display: flex;
-    justify-content: center;
-    padding: 1rem 0 1.5rem;
-
-    .btn {
-        min-height: 44px;
-    }
-}
-
 // A compared time - a link to the result detail. Times, gaps and pills never break: a name next to them gives way
 .cmp-time {
     display: inline-block;

@@ -30,6 +30,7 @@ use SpeedPuzzling\Web\Value\HintType;
 use SpeedPuzzling\Web\Value\ListingType;
 use SpeedPuzzling\Web\Value\PiecesRange;
 use SpeedPuzzling\Web\Value\PuzzleCondition;
+use SpeedPuzzling\Web\Value\ShowAll;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
@@ -44,7 +45,7 @@ final class MarketplaceListing
 {
     use DefaultActionTrait;
 
-    private const int PER_PAGE = 21;
+    public const int PER_PAGE = 21;
 
     #[LiveProp(writable: true, url: true)]
     public string $search = '';
@@ -458,6 +459,13 @@ final class MarketplaceListing
     public function loadMore(): void
     {
         $this->page++;
+    }
+
+    // Offered only for a list that fits (_show_more.html.twig); a longer one grows step by step
+    #[LiveAction]
+    public function showAllRows(): void
+    {
+        $this->page = max($this->page, (int) ceil(ShowAll::UP_TO / self::PER_PAGE));
     }
 
     public function getUserCountry(): null|string

@@ -131,7 +131,7 @@ data extras, advent days not collapsed.** Clean, compact, minimal (on a phone at
   scroller leaves room for the shadow. iOS and Android event cards are white with the same lift (no grey fill, no
   outline).
 - **The row's ⋯ is a small outlined button** (until 2026-12-23, "Facts with icons"; coral, like the puzzle cards' actions menu; Android: a round M3 outlined
-  icon button in its 48 dp target). **"Show more" is `btn-outline-primary`**, as in recent activity.
+  icon button in its 48 dp target). **"Show more" is the shared end of a list** (`_show_more.html.twig`, DESIGN.md "The Show More Rule").
 
 ### Facts with icons (Jan 2026-12-23)
 

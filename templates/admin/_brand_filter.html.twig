@@ -5,7 +5,7 @@
 #}
 <div class="col-12 col-md-4 col-xl-3">
     <label class="form-label small text-muted mb-1" for="{{ id }}">Brand</label>
-    <select class="form-select form-select-sm" id="{{ id }}" name="brand" data-controller="tomselect-sync" data-placeholder="Any brand">
+    <select class="form-select form-select-sm moderation-brand" id="{{ id }}" name="brand" data-controller="tomselect-sync" data-placeholder="Any brand">
         <option value="">Any brand</option>
         {% for brand in brands %}
             <option value="{{ brand.manufacturerId }}" {{ brand.manufacturerId == brand_id ? 'selected' }}{% if brand.manufacturerLogo is not null %} data-data="{{ {logo: brand.manufacturerLogo|thumbnail('puzzle_small')}|json_encode|e('html_attr') }}"{% endif %}>{{ brand.manufacturerName }} ({{ brand.count }})</option>

@@ -408,3 +408,24 @@
     background: linear-gradient(180deg, #fff 0%, #fff6f6 100%);
     scroll-margin-top: 8rem;
 }
+
+// The brand picker of a moderation list's filters, as high as the small selects next to it - the chosen brand
+// reads as the field's value on one line, not as a chip (_tom-select.scss gives every item one)
+.ts-wrapper.moderation-brand .ts-control {
+    flex-wrap: nowrap;
+    align-items: center;
+    height: 37px;
+    min-height: 0 !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+
+    .item {
+        min-width: 0;
+        margin: 0;
+        padding: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        background: none;
+    }
+}

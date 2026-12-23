@@ -1249,7 +1249,7 @@ card.
   within 64 px (a grey box with a piece when there is none); in the middle **the puzzle's name first**, then who and the
   pieces, a milestone, the pills and facts; right the time, the viewer's own, "15 min ⋯". Under it, from the text's
   edge, what every finish has: comment, event, footer.
-- **Left out:** the brand and an ordinary place ("#97 of 2,390") - the puzzle page says both. A place among the first
+- **Left out:** the brand and an ordinary place ("#90 of 2,000") - the puzzle page says both. A place among the first
   three of at least ten stays.
 - **Below 360 px** the time, the own time and "15 min ⋯" go under the text.
 - **Other kinds** (photos, groups, listings, "faster than you", questions, round results) keep their card from 460 px.

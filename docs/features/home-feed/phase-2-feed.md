@@ -1236,7 +1236,7 @@ of its own shape, `home_feed/cards/_moment.html.twig`; every other finish keeps 
   rank is in the facts.
 - **"You 00:35:00"** (`_own_time.html.twig`): the viewer's own best above the time, in the same shape as the time. Never
   for a guest, never on an own finish.
-- **Loading:** on Home's first page a big card among the first two loads its picture at once, the very first one with
+- **Loading:** on Home's first page a big card among the first two loads its picture at once, the first big one with
   `fetchpriority="high"`; everything else is lazy.
 
 ## As built

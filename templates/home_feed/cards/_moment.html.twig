@@ -5,14 +5,14 @@
 
     Included by finish.html.twig between the <article> and what every finish has (comment, event, link, footer).
     Inputs: card, row, head_end (the time stamp and ⋯), own (the viewer is one of the people), position (1-based place on
-    Home's first page, null on every later page: those pictures load lazily)
+    Home's first page, null on every later page: those pictures load lazily), leads (the first big card there)
 #}
 {% set src = row.puzzleImage|thumbnail('puzzle_medium') %}
 {% set srcset = src ~ ' 400w, ' ~ row.puzzleImage|thumbnail('puzzle_large') ~ ' 1200w' %}
 {% set known_ratio = row.puzzleImageRatio is not null and row.puzzleImageRatio > 0 %}
 {% set loading = position is not null and position <= 2 ? 'eager' : 'lazy' %}
 {# On both: the browser asks through the light, it comes first #}
-{% set priority = position == 1 ? ' fetchpriority="high"' : '' %}
+{% set priority = leads ? ' fetchpriority="high"' : '' %}
 <div class="hf-moment-glow" aria-hidden="true">
     <img class="hf-moment-light" src="{{ src }}" srcset="{{ srcset }}" sizes="272px" {{ puzzle_image_dimensions(row.puzzleImageRatio, 272) }} alt="" loading="{{ loading }}"{{ priority|raw }} decoding="async">
 </div>

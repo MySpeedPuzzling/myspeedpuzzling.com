@@ -84,6 +84,7 @@ final class HomeFeedMomentTest extends WebTestCase
 
         // Only the first cards of Home itself load at once, a page read while scrolling never
         self::assertSame('eager', $crawler->filter('#' . $cards['record'] . ' img.hf-moment-picture')->attr('loading'));
+        self::assertSame([$cards['record']], $crawler->filter('article:has(img[fetchpriority="high"])')->each(static fn (Crawler $first): string => (string) $first->attr('id')));
         self::assertSame('lazy', $crawler->filter('#' . $cards['third'] . ' img.hf-moment-picture')->attr('loading'));
         $crawler = $browser->request('GET', '/en/hub/feed?chip=records');
         self::assertResponseIsSuccessful();

@@ -49,7 +49,7 @@
 <article class="hf-card{{ moment is null ? ' hf-row-card' : ' is-moment' }} hf-card-finish{{ row.hasPhoto ? ' has-photo' }}{{ card.reason == 'own' ? ' is-own' }}{{ card.reason == 'followed' ? ' is-followed' }}{{ milestone ? ' is-milestone' }}"
          id="{{ card.domId }}" tabindex="0" aria-labelledby="{{ card.domId }}-head{{ moment is null ? '' : ' ' ~ card.domId ~ '-people' }}" data-at="{{ row.occurredAt|date('U') }}">
     {% if moment is not null %}
-        {{ include('home_feed/cards/_moment.html.twig', {head_end: head_end, own: rx_own, position: position|default(null)}) }}
+        {{ include('home_feed/cards/_moment.html.twig', {head_end: head_end, own: rx_own, position: position|default(null), leads: leads|default(false)}) }}
     {% else %}
     <span class="hf-row-thumb hf-above">
         <span class="diff-corner-host">

@@ -20423,6 +20423,7 @@ league_manage:
             duo: "1 duo sur %total% a un résultat.|%count% duos sur %total% ont un résultat."
             team: "1 équipe sur %total% a un résultat.|%count% équipes sur %total% ont un résultat."
         publish_missing: "Les autres apparaissent dans le classement dès que leur temps est saisi."
+        publish_draft: "L'événement est un brouillon - ses pages de résultats restent masquées. Les joueurs sont prévenus des résultats publiés dès que les organisateurs de l'événement le publient."
         publish_no_puzzle:
             solo: "%count% personne n’a pas de puzzle choisi.|%count% personnes n’ont pas de puzzle choisi."
             duo: "%count% duo n’a pas de puzzle choisi.|%count% duos n’ont pas de puzzle choisi."

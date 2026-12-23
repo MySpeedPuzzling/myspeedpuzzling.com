@@ -1201,6 +1201,12 @@ every modal and sheet on the site and in the apps and unify:
 - [ ] The live entry's question and "Enter into … instead" were walked in desktop Chrome and its phone emulation only - look at
       them once in the iOS and Android apps
 
+## League managers (`docs/features/leagues/managers.md`, 2026-12-23, #1178)
+
+- [ ] A new league manager gets no message - the organiser tells them where the league is ("Your leagues and rankings"); a notification would do it
+- [ ] The event's Referees page (`GetCompetitionReferees`) names a player with a private profile once they are added - mask it like "Who manages this league"
+- [ ] The APIs (internal, v1) neither list nor change a league's managers
+
 ## Leagues (`docs/features/leagues/README.md`, `STATUS.md`, delivery 2026-12)
 - [ ] Who played (`README.md` "Who played", 2026-12-18): who exactly was missing is not stored, so a marked pair/team
       result offers "Add to my profile" to nobody - store the person if players ask for it

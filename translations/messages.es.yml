@@ -20430,6 +20430,7 @@ league_manage:
             duo: "1 de %total% parejas tiene resultado.|%count% de %total% parejas tienen resultado."
             team: "1 de %total% equipos tiene resultado.|%count% de %total% equipos tienen resultado."
         publish_missing: "Los demás aparecerán en la lista en cuanto se introduzca su tiempo."
+        publish_draft: "El evento es un borrador: sus páginas de resultados siguen ocultas. Se avisará a los jugadores de los resultados publicados cuando los organizadores del evento lo publiquen."
         publish_no_puzzle:
             solo: "1 persona no tiene puzzle elegido.|%count% personas no tienen puzzle elegido."
             duo: "1 pareja no tiene puzzle elegido.|%count% parejas no tienen puzzle elegido."

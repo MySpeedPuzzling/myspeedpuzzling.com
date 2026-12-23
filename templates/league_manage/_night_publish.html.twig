@@ -23,7 +23,7 @@
             fact.withoutPuzzle > 0 ? ('league_manage.night.publish_no_puzzle.' ~ category)|trans({'%count%': fact.withoutPuzzle}) : '',
             ('results_desk.publish.public.' ~ category)|trans,
             (fact.publishedBefore ? 'results_desk.publish.no_new_notification' : 'results_desk.publish.notification')|trans,
-            fact.eventPublic ? '' : (fact.eventDraft ? 'drafts.hint.results_desk' : 'results_desk.publish.not_public')|trans,
+            fact.eventPublic ? '' : (fact.eventDraft ? 'league_manage.night.publish_draft' : 'results_desk.publish.not_public')|trans,
             missing > 0 and fact.noShowStandings ? 'competition_toolkit.standings.publish_no_shows'|trans({'%count%': missing, '%standing%': fact.noShowStandings}) : '',
         ]|filter(sentence => sentence != '') %}
     <button type="submit" form="league-night-results" formaction="{{ path('league_night_results', {leagueId: league_id, roundId: fact.roundId}) }}" name="publish" value="{{ public ? '0' : '1' }}" formnovalidate

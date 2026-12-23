@@ -125,8 +125,23 @@ data extras, advent days not collapsed.** Clean, compact, minimal (on a phone at
 - **Event cards and, on a desktop web page, the Popular list sit on cards with the homepage's soft shadow**; the events
   scroller leaves room for the shadow. iOS and Android event cards are white with the same lift (no grey fill, no
   outline).
-- **The row's ⋯ is a small outlined button** (coral, like the puzzle cards' actions menu; Android: a round M3 outlined
+- **The row's ⋯ is a small outlined button** (until 2026-12-23, "Facts with icons"; coral, like the puzzle cards' actions menu; Android: a round M3 outlined
   icon button in its 48 dp target). **"Show more" is `btn-outline-primary`**, as in recent activity.
+
+### Facts with icons (Jan 2026-12-23)
+
+The rows took the look every puzzle in a list gets (`docs/features/puzzle-search-filters.md` "A puzzle in a list"). It replaces the row
+described under "Visual direction A" and the outlined ⋯ above; ranking, movement, chips and the ids stay.
+
+- **The place is a small white disc on the picture's top left corner** - no column of its own, the names start further
+  left. Top right the viewer's tick or heart, bottom right the difficulty (members only).
+- **Under the name**: "500 pieces · Brand", then one line of facts. Week and month: the viewer's best solo time or the
+  usual one, "N puzzlers" **in words** (they count people, not solves) with the movement right behind it, the chip.
+  All time: the time and the completed count, "2,127×".
+- **The ⋯ has no border** and stands on the name's line (44 px target; Android ⋮ 48).
+- Lines go from edge to edge of the list on every platform (iOS had them inset to the name). On a computer the rows
+  stay in their one white card, two columns, two rows side by side end on one line.
+- "Used at N competitions" stays on a computer only.
 
 ## Ranking rules (one definition, `PopularPuzzles`)
 

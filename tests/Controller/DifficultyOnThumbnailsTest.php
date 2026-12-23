@@ -70,6 +70,23 @@ final class DifficultyOnThumbnailsTest extends WebTestCase
         }
     }
 
+    /**
+     * The starting view's rows (All time: no window to seed) - a member also sees that a puzzle has no difficulty yet
+     */
+    public function testPuzzleDatabaseRows(): void
+    {
+        foreach ($this->viewers() as $viewer => $isMember) {
+            $crawler = $this->browser($viewer)->request('GET', '/en/puzzle?period=all-time');
+            self::assertResponseIsSuccessful();
+            $rows = $crawler->filter('.puzzle-row');
+
+            self::assertGreaterThan(0, $rows->count());
+            $this->assertCorners($isMember ? $rows->count() : 0, $rows, $viewer);
+            self::assertCount(0, $rows->filter('.bi-lock, .bi-lock-fill, .ci-lock'), 'No lock for anybody');
+            self::ensureKernelShutdown();
+        }
+    }
+
     public function testActivityCalendarSelectedDay(): void
     {
         $finishedAt = self::getContainer()->get(Connection::class)->fetchOne(

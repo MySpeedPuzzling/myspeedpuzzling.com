@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Tests\Controller;
 use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Component\PuzzleSearch;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\PopularPuzzlesSeeding;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -63,10 +64,13 @@ final class PuzzlesPopularViewTest extends WebTestCase
         // Chart rows: the place, the movement against the week before (nobody then: every row is new), the actions
         // behind a quiet ⋯
         self::assertSame(array_map('strval', range(1, 10)), $rows->filter('.popular-row-place')->each(static fn (Crawler $node): string => trim($node->text())));
-        self::assertCount(10, $rows->filter('.popular-row-rank .lb-move-new'));
+        self::assertCount(10, $rows->filter('.popular-row-count .lb-move-new'));
         self::assertStringContainsString('not among the popular puzzles the week before', $rows->first()->filter('.lb-move-new')->text());
         self::assertCount(10, $rows->filter('.popular-row-menu .dropdown-menu a[href*="/puzzle-add/"]'));
         self::assertCount(10, $rows->filter('.popular-row-menu .bi-three-dots'));
+        self::assertCount(10, $rows->filter('.puzzle-row-picture > .popular-row-place'), 'The place sits on the picture');
+        self::assertCount(0, $rows->filter('.puzzle-solved-times'), 'Week and month count people, in words - never "×"');
+        self::assertCount(0, $rows->filter('.puzzle-row-disc'), 'A guest has no tick and no heart');
 
         // The event chip: the event's name, linked to its page
         $chip = $crawler->filter('#puzzle-list-item-' . $week['puzzles'][0] . ' .popular-chip-event');
@@ -331,7 +335,74 @@ final class PuzzlesPopularViewTest extends WebTestCase
 
         $crawler = $this->browser->request('GET', '/en/puzzle');
         self::assertResponseIsSuccessful();
-        self::assertCount(1, $crawler->filter('#puzzle-list-item-' . $week['puzzles'][0] . ' .puzzle-times-info .ci-user'), 'His best time on the row');
+        $row = $crawler->filter('#puzzle-list-item-' . $week['puzzles'][0]);
+        self::assertMatchesRegularExpression('/^You \d/', trim($row->filter('.puzzle-times-info .puzzle-row-fact-mine')->text()), 'His best time on the row');
+        self::assertCount(0, $row->filter('.puzzle-row-fact-usual'), '… instead of the usual time');
+        self::assertSame('solved', $row->filter('.puzzle-mark-' . $week['puzzles'][0] . ' .puzzle-row-disc')->attr('data-mark'), 'The tick on the picture');
+        self::assertCount(1, $row->filter('.puzzle-row-badges [data-status="solved"]'), 'The pill the styles hide while the tick says it');
+    }
+
+    /**
+     * All time: the usual solo time, then the count as a number with ×; both also in words. A single solo time is
+     * somebody's own, never "usual".
+     */
+    public function testAllTimeRowsSayTheUsualTimeAndTheSolves(): void
+    {
+        self::seedPopularWeek();
+        $connection = self::getContainer()->get(Connection::class);
+        $rowOf = fn (): Crawler => $this->browser->request('GET', '/en/puzzle?period=all-time')->filter('#puzzle-list-item-' . PuzzleFixture::PUZZLE_500_01);
+        $seed = static function (int $median, int $fastest) use ($connection): void {
+            $connection->executeStatement(
+                'INSERT INTO puzzle_statistics (puzzle_id, solved_times_count, solved_times_solo_count, median_time_solo, fastest_time_solo)
+                VALUES (:puzzle, 12459, 12000, :median, :fastest)
+                ON CONFLICT (puzzle_id) DO UPDATE SET solved_times_count = 12459, median_time_solo = :median, fastest_time_solo = :fastest',
+                ['puzzle' => PuzzleFixture::PUZZLE_500_01, 'median' => $median, 'fastest' => $fastest],
+            );
+            self::getContainer()->get('popular_puzzles_cache')->clear();
+        };
+
+        $seed(4380, 2900);
+        $row = $rowOf();
+        self::assertSame('Usual solo time: 1 h 13', self::plain($row->filter('.puzzle-row-fact-usual')->attr('title')));
+        self::assertSame('1 h 13', self::plain($row->filter('.puzzle-row-fact-usual > span[aria-hidden]')->text()));
+        self::assertSame('12,459×', self::plain($row->filter('.puzzle-solved-times > span[aria-hidden]')->text()));
+        self::assertStringContainsString('12,459', self::plain($row->filter('.puzzle-solved-times > .visually-hidden')->text()));
+
+        $seed(4380, 4380);
+        self::assertCount(0, $rowOf()->filter('.puzzle-row-fact-usual'), 'One solo time only');
+    }
+
+    /**
+     * An action of the ⋯ menu changes the picture's heart in every list of the page, without a reload.
+     */
+    public function testTheWishlistSetsAndClearsTheHeartOnThePicture(): void
+    {
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $connection = self::getContainer()->get(Connection::class);
+        $puzzle = $connection->fetchOne(
+            'SELECT p.id FROM puzzle p WHERE p.approved = true AND p.hide_until IS NULL
+                AND NOT EXISTS (SELECT 1 FROM wish_list_item w WHERE w.puzzle_id = p.id AND w.player_id = :player)
+                AND NOT EXISTS (SELECT 1 FROM puzzle_solving_time t WHERE t.puzzle_id = p.id AND (t.player_id = :player OR t.team::text LIKE :like))
+            ORDER BY p.id LIMIT 1',
+            ['player' => PlayerFixture::PLAYER_WITH_STRIPE, 'like' => '%' . PlayerFixture::PLAYER_WITH_STRIPE . '%'],
+        );
+        self::assertIsString($puzzle);
+
+        $mark = function (string $path) use ($puzzle): Crawler {
+            $this->browser->request('POST', $path, server: [
+                'HTTP_TURBO_FRAME' => 'modal-frame',
+                'HTTP_ACCEPT' => 'text/vnd.turbo-stream.html, text/html',
+            ]);
+            self::assertResponseIsSuccessful();
+            $stream = new Crawler((string) $this->browser->getResponse()->getContent())->filter("turbo-stream[targets=\".puzzle-mark-{$puzzle}\"]");
+            self::assertCount(1, $stream);
+            self::assertSame('update', $stream->attr('action'));
+
+            return $stream;
+        };
+
+        self::assertStringContainsString('data-mark="wishlist"', $mark("/en/wishlist/{$puzzle}/add")->html());
+        self::assertStringNotContainsString('data-mark', $mark("/en/remove-from-wish-list/{$puzzle}")->html());
     }
 
     public function testEachPlatformGetsItsOwnSwitch(): void
@@ -387,5 +458,10 @@ final class PuzzlesPopularViewTest extends WebTestCase
         $data = json_decode((string) $this->browser->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
 
         return $data;
+    }
+
+    private static function plain(null|string $text): string
+    {
+        return trim((string) preg_replace('/[\s\x{00A0}\x{202F}]+/u', ' ', (string) $text));
     }
 }

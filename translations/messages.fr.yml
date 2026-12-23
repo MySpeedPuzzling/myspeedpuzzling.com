@@ -386,6 +386,12 @@
   "change_to_previous": "Écart avec la tentative précédente"
   "gap_to_best": "Écart avec le meilleur temps personnel"
   "finished_photo": "Photo du puzzle terminé"
+"puzzle_row":
+    # %time% is "48:20"
+    your_time: "Toi %time%"
+    # %time% is "55 min" or "1 h 13"
+    usual_time: "Temps habituel en solo : %time%"
+
 "puzzle_times":
   "stats":
     "fastest": "Plus rapide"

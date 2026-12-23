@@ -541,7 +541,8 @@ form.ns-row-action {
     border-radius: $input-border-radius;
 
     &:focus-within {
-        border-color: $primary;
+        border-color: $input-focus-border-color;
+        box-shadow: $input-focus-box-shadow;
     }
 
     .form-control {
@@ -642,7 +643,8 @@ form.ns-row-action {
     border-radius: $input-border-radius;
 
     &:focus-within {
-        border-color: $primary;
+        border-color: $input-focus-border-color;
+        box-shadow: $input-focus-box-shadow;
     }
 
     > .bi {

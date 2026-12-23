@@ -569,6 +569,14 @@ puzzle_result:
   "invalid_file_upload": "Soubor se nepodařilo nahrát."
   "add_new_brand": "Přidat jako novou značku"
   "max_characters": "Maximálně 500 znaků"
+  "mark":
+    "optional": "nepovinné"
+    "fill_in": "Vyplň prosím"
+    "all_optional": "Všechno můžeš nechat prázdné"
+  "end":
+    "missing": "Jedna věc chybí.|%count% věci chybí.|%count% věcí chybí."
+    "check": "Jedno pole potřebuje opravit.|%count% pole potřebují opravit.|%count% polí potřebuje opravit."
+    "go_to_first": "Ukázat|Přejít na první|Přejít na první"
   "required_field": "Toto pole je povinné!"
   "empty_group_error": "Nelze vytvořit skupinu pouze sám se sebou, to pak není skupinové skládání :-)"
   "empty_group_player": "Jeden z puzzlerů je prázdný - vyplňte jeho jméno nebo kód, případně ho odeberte."

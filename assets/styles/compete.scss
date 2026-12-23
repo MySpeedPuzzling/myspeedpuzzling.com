@@ -135,6 +135,9 @@ html:has(.compete) body {
         --compete-info-bg: #13253d;
         --compete-focus: #a5a9ff;
         --compete-preview: #4e54c8;
+        // The fields' ring and red edge (components/_field.scss) on a dark ground
+        --field-ink: var(--compete-text);
+        --field-error: var(--compete-bad);
 
         a:not(.btn) {
             color: #ff8a8b;
@@ -168,6 +171,22 @@ html:has(.compete) body {
             background: #0d1118;
             border-color: var(--compete-border);
             color: var(--compete-text);
+
+            &::placeholder {
+                color: var(--compete-muted);
+            }
+
+            &:focus {
+                border-color: var(--field-ink);
+            }
+
+            &.is-invalid {
+                border-color: var(--field-error);
+            }
+        }
+
+        .invalid-feedback {
+            color: var(--compete-bad);
         }
 
         .form-check-input:not(:checked) {

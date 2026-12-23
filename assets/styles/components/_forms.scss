@@ -259,7 +259,8 @@ input[type="search"]::-webkit-search-results-decoration {
   position: relative;
   padding: ($spacer * 2) $spacer;
   transition: $input-transition;
-  border: ($input-border-width * 2) dashed $input-border-color;
+  border: 1.5px dashed $input-border-color;
+  border-radius: $input-border-radius;
   background-color: $input-bg;
   text-align: center;
   cursor: pointer;
@@ -333,7 +334,7 @@ input[type="search"]::-webkit-search-results-decoration {
 .result-photos-drop {
   margin-bottom: .5rem;
   padding: .75rem;
-  border: ($input-border-width * 2) dashed $input-border-color;
+  border: 1.5px dashed $input-border-color;
   border-radius: $border-radius;
   color: $gray-600;
   font-size: $font-size-sm;
@@ -382,7 +383,7 @@ input[type="search"]::-webkit-search-results-decoration {
 .result-photos-add {
   flex-direction: column;
   gap: 2px;
-  border: ($input-border-width * 2) dashed $input-border-color;
+  border: 1.5px dashed $input-border-color;
   background: $input-bg;
   color: $primary;
   font-size: .6875rem;

@@ -1,0 +1,468 @@
+//
+// Form fields (DESIGN.md "Form fields", docs/design-system/forms.md) - the only place their look is written. The boxes
+// themselves come from Bootstrap with the values of _variables.scss ("Forms"), Tom Select follows in _tom-select.scss.
+// The first half reaches every field of the site, the second half is the markup of templates/form/*.html.twig.
+// --------------------------------------------------
+
+
+// Every field: you are in it, it is locked, something is wrong
+// --------------------------------------------------
+
+@mixin field-ring($color) {
+  border-color: $color;
+  box-shadow: inset 0 0 0 1px $color;
+}
+
+// The mouse is over it
+.form-control:not(:disabled, :focus, .is-invalid, .field-readonly),
+.form-select:not(:disabled, :focus, .is-invalid) {
+  &:hover {
+    border-color: var(--field-ink, #{$field-ink});
+  }
+}
+
+.form-control,
+.form-select {
+  &.is-invalid,
+  &.is-invalid:focus,
+  .was-validated &:invalid,
+  .was-validated &:invalid:focus {
+    @include field-ring(var(--field-error, #{$field-error}));
+  }
+}
+
+// A date beside its calendar sign is `rounded` to have all four corners in the group
+.form-control.rounded {
+  border-radius: $input-border-radius !important;
+}
+
+// A button joined to a field is a part of its box (its corners and its line: _buttons.scss). A quiet one keeps that line
+// under the mouse, and a white one, whose line is a border utility, has it too
+.input-group > .btn:is(.btn-outline-secondary, .btn-white):not(.border-danger) {
+  --#{$prefix}btn-hover-border-color: #{$field-edge};
+  --#{$prefix}btn-active-border-color: #{$field-edge};
+  --#{$prefix}border-color: #{$field-edge};
+}
+
+.input-group-sm > .btn {
+  --#{$prefix}btn-border-radius: #{$input-border-radius-sm};
+}
+
+// Text that can be copied and not changed (a link, a name): the ground of a locked field, the words as dark as ever. A
+// class, never `[readonly]`: the box of a date is read-only too, because only the calendar writes into it
+.form-control.field-readonly {
+  border-color: $input-disabled-border-color;
+  background-color: $input-disabled-bg;
+}
+
+// A tick or a circle that is wrong - never by colour alone, the sentence stands below
+@mixin field-choice-wrong {
+  box-shadow: 0 0 0 2px var(--field-error, #{$field-error});
+}
+
+.form-check-input.is-invalid,
+.was-validated .form-check-input:invalid {
+  box-shadow: 0 0 0 1px var(--field-error, #{$field-error});
+}
+
+.form-check-input:focus-visible {
+  outline: 2px solid var(--field-ink, #{$field-ink});
+  outline-offset: 2px;
+}
+
+// The sentence under a field that is wrong: what to do, after a warning sign
+.invalid-feedback {
+  line-height: 1.4;
+
+  &:not(:empty) {
+    position: relative;
+    padding-left: 24px;
+
+    &::before {
+      content: '';
+      position: absolute;
+      top: calc(.7em - 9px);
+      left: 0;
+      width: 18px;
+      height: 18px;
+      background: currentColor;
+      mask: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3e%3cg fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3e%3cpath d='M12 4.2 20.6 19a1 1 0 0 1-.9 1.5H4.3a1 1 0 0 1-.9-1.5L12 4.2Z'/%3e%3cpath d='M12 10v4.5'/%3e%3c/g%3e%3ccircle cx='12' cy='17.3' r='1'/%3e%3c/svg%3e") center / contain no-repeat;
+    }
+  }
+
+  a {
+    color: inherit;
+    text-decoration: underline;
+  }
+}
+
+.form-text {
+  line-height: 1.4;
+}
+
+
+// The parts of templates/form/
+// --------------------------------------------------
+
+// One field with its name, help and error: the row of form/fields.html.twig
+.field {
+  margin-bottom: 1.125rem;
+
+  &:has(> .field-choice) {
+    margin-bottom: .25rem;
+  }
+}
+
+fieldset.field {
+  min-width: 0; // a <fieldset> grows with its content otherwise
+}
+
+// The name above a field (_label.html.twig). The class `required` decides: with it the star, without it the word
+// "optional" - scripts of the add form toggle that class
+.field-label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 .5rem;
+  float: none; // a <legend>
+  width: auto;
+  margin-bottom: $form-label-margin-bottom;
+  padding: 0;
+  color: $form-label-color;
+  font-size: $form-label-font-size;
+  font-weight: $form-label-font-weight;
+  line-height: 1.35;
+}
+
+.field-star,
+.field-optional {
+  display: none;
+}
+
+.field-star {
+  margin-left: .15rem;
+  color: $field-error;
+  font-weight: $font-weight-medium;
+}
+
+.required > .field-label-text > .field-star {
+  display: inline;
+}
+
+.field-label:not(.required) > .field-optional {
+  display: inline;
+}
+
+.field-optional,
+.field-label-aside {
+  color: $text-soft;
+  font-size: $font-size-ms;
+  font-weight: $font-weight-normal;
+}
+
+.field-label-aside {
+  display: inline-flex;
+  align-items: center;
+  gap: .25rem;
+}
+
+// A link beside the name stands at the end of the line
+a.field-label-aside {
+  margin-left: auto;
+}
+
+// "* Please fill in" / "You can leave anything empty", once above the fields (_fill_in.html.twig)
+.field-legend {
+  margin: 0 0 1rem;
+  color: $text-soft;
+  font-size: $font-size-sm;
+  line-height: 1.4;
+
+  .field-star {
+    display: inline;
+    margin: 0;
+  }
+}
+
+.form-text a,
+.field-legend a,
+a.field-label-aside {
+  color: $field-ink;
+  text-decoration: underline;
+  text-decoration-color: $field-edge;
+  text-underline-offset: 3px;
+
+  &:hover {
+    text-decoration-color: currentColor;
+  }
+}
+
+// A switch, a tick or a circle with its words (_choice.html.twig): the control on the left, the whole line is the target.
+// The lists of the settings that save at once keep their switch on the right (settings/_rows.html.twig)
+.field-choice {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 0 .75rem;
+  min-height: 0;
+  margin: 0;
+  padding: .625rem 0;
+
+  > .form-check-input {
+    flex: none;
+    float: none;
+    width: 24px;
+    height: 24px;
+    margin: 0;
+    border-width: 1.5px;
+
+    &[type='checkbox'] {
+      border-radius: 6px;
+    }
+  }
+
+  .field-choice-words {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .form-check-label {
+    margin: 0;
+    color: $field-ink;
+    font-size: $font-size-base;
+    line-height: 24px;
+    cursor: pointer;
+
+    // The space around the words belongs to the line
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+    }
+
+  }
+
+  // ...but a link in them is a link
+  a {
+    position: relative;
+    z-index: 1;
+  }
+
+  .form-text,
+  .invalid-feedback {
+    margin-top: .125rem;
+  }
+
+  .form-check-label.required .field-star {
+    display: inline;
+  }
+
+  > .form-check-input:disabled ~ .field-choice-words .form-check-label {
+    cursor: default;
+    color: $text-soft;
+  }
+
+  // The errors of a Symfony field stand after the line
+  + .invalid-feedback {
+    margin: -.25rem 0 1rem;
+  }
+}
+
+// What belongs to a switch and shows while it is on
+.field-inside {
+  margin: 0 0 .5rem;
+  padding-left: .875rem;
+  border-left: 2px solid $input-disabled-border-color;
+}
+
+.field-choice--switch > .form-check-input {
+  width: 46px;
+  height: 28px;
+  margin-top: -2px;
+  border: 0;
+  background-color: $form-switch-bg;
+  background-position: left center;
+  background-size: 28px 28px;
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3e%3ccircle cx='14' cy='14' r='11' fill='%23fff'/%3e%3c/svg%3e") !important;
+  box-shadow: none;
+
+  &[type='checkbox'] {
+    border-radius: 99px;
+  }
+
+  &:checked {
+    background-color: $primary;
+    background-position: right center;
+  }
+
+  &.is-invalid {
+    @include field-choice-wrong;
+  }
+
+  &:disabled {
+    opacity: .5;
+  }
+}
+
+// iPhone app: the size of its own switches
+.field-choice--ios.field-choice--switch > .form-check-input {
+  width: 51px;
+  height: 31px;
+  margin-top: -3.5px;
+  background-size: 31px 31px;
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 31 31'%3e%3ccircle cx='15.5' cy='15.5' r='13.5' fill='%23fff'/%3e%3c/svg%3e") !important;
+}
+
+// Android app: an outline and a small knob while it is off, a big one when it is on
+.field-choice--android.field-choice--switch > .form-check-input {
+  width: 52px;
+  height: 32px;
+  margin-top: -4px;
+  background-color: $white;
+  background-size: 32px 32px;
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3e%3ccircle cx='16' cy='16' r='8' fill='%236d768b'/%3e%3c/svg%3e") !important;
+  box-shadow: inset 0 0 0 2px $field-edge;
+
+  &:checked {
+    background-color: $primary;
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3e%3ccircle cx='16' cy='16' r='12' fill='%23fff'/%3e%3c/svg%3e") !important;
+    box-shadow: none;
+  }
+
+  &.is-invalid {
+    @include field-choice-wrong;
+  }
+}
+
+.field-choice--android {
+  padding: .75rem 0;
+}
+
+// Fields that belong together (_section.html.twig): a line between two groups, on a computer each in the shared white card.
+// A window is a card already
+.field-group {
+  > :last-child {
+    margin-bottom: 0;
+  }
+
+  + .field-group {
+    margin-top: 1.5rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid $input-disabled-border-color;
+  }
+
+  @include media-breakpoint-up(md) {
+    &:not(.modal *, .offcanvas *) {
+      @include white-card;
+      margin-top: 0;
+      margin-bottom: 1.25rem;
+      padding: 1.25rem 1.5rem;
+    }
+  }
+}
+
+.field-group-title {
+  margin-bottom: .875rem;
+  font-size: $font-size-lg;
+  line-height: 1.3;
+}
+
+
+// The end of a form (_end.html.twig), on a page and in a window alike. Phone: the main button over the whole width, the way
+// out as plain words below it, deleting after a line. Computer: one row on the right, deleting alone on the left
+// --------------------------------------------------
+
+.form-end {
+  display: flex;
+  flex-direction: column;
+  gap: .375rem;
+  margin-top: 1.25rem;
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .5rem;
+    white-space: normal;
+    line-height: 1.2;
+  }
+}
+
+// Only after a refused form: how much is left, and the way there
+.form-end-wrong {
+  flex: 0 0 100%;
+  margin: 0 0 .375rem;
+
+  @include media-breakpoint-up(md) {
+    text-align: right;
+
+    &.invalid-feedback:not(:empty)::before {
+      position: static;
+      display: inline-block;
+      margin-right: .375rem;
+      vertical-align: -4px;
+    }
+  }
+}
+
+.form-end-cancel.btn {
+  --#{$prefix}btn-color: #{$field-ink};
+  --#{$prefix}btn-hover-color: #{$field-ink};
+  --#{$prefix}btn-active-color: #{$field-ink};
+  --#{$prefix}btn-border-color: transparent;
+  --#{$prefix}btn-hover-bg: #{$gray-200};
+  --#{$prefix}btn-active-bg: #{$gray-200};
+}
+
+.form-end-delete {
+  margin: .875rem 0 0;
+  padding-top: 1.25rem;
+  border-top: 1px solid $input-disabled-border-color;
+
+  .btn {
+    width: 100%;
+  }
+}
+
+// White with red words: it never looks like the main button. It asks first (data-turbo-confirm on its form)
+.form-end-delete .btn {
+  --#{$prefix}btn-color: #{$primary-ink};
+  --#{$prefix}btn-bg: #{$white};
+  --#{$prefix}btn-border-color: #{$edge};
+  --#{$prefix}btn-hover-color: #{$primary-ink};
+  --#{$prefix}btn-hover-bg: rgba(#{red($primary)}, #{green($primary)}, #{blue($primary)}, .08);
+  --#{$prefix}btn-hover-border-color: #{$primary-ink};
+  --#{$prefix}btn-active-color: #{$primary-ink};
+  --#{$prefix}btn-active-bg: rgba(#{red($primary)}, #{green($primary)}, #{blue($primary)}, .14);
+  --#{$prefix}btn-active-border-color: #{$primary-ink};
+  font-weight: $font-weight-medium;
+}
+
+@include media-breakpoint-up(md) {
+  .form-end {
+    flex-flow: row-reverse wrap;
+    align-items: center;
+    justify-content: flex-start;
+    gap: .75rem;
+
+    > .btn {
+      min-width: 110px;
+    }
+  }
+
+  .form-end-cancel.btn {
+    --#{$prefix}btn-border-color: #{$edge};
+    --#{$prefix}btn-bg: #{$white};
+    --#{$prefix}btn-hover-border-color: #{$edge};
+  }
+
+  .form-end-delete {
+    margin: 0 auto 0 0;
+    padding: 0;
+    border: 0;
+
+    .btn {
+      width: auto;
+    }
+  }
+}

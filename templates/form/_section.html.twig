@@ -1,0 +1,15 @@
+{#
+    A group of fields that belong together: a thin line between groups on a phone and in a window, the shared white card on
+    a computer (docs/design-system/forms.md). It has fields inside, so it is embedded:
+
+        {% embed 'form/_section.html.twig' with {title: 'account.address'|trans} %}
+            {% block fields %}{{ form_row(form.street) }}{% endblock %}
+        {% endembed %}
+
+    Inputs: title (the heading, left out for a form with one group), note (a grey sentence below it), class, attributes
+#}
+<section {{ html_attr({class: ['field-group', class ?? '']|filter(name => name)}, attributes ?? {}) }}>
+    {% if title is defined and title %}<h2 class="field-group-title">{{ title }}</h2>{% endif %}
+    {% if note is defined and note %}<p class="field-legend">{{ note }}</p>{% endif %}
+    {% block fields %}{% endblock %}
+</section>

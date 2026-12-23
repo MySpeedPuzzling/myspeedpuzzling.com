@@ -494,8 +494,8 @@ final class LeagueManagersTest extends WebTestCase
         $entityManager->persist(new OnlineRound(Uuid::uuid7(), $round, TestClock::now(), null));
         $entityManager->flush();
         // Its day is not over yet at its place
-        $starts = fn (string $moment): int|string => $this->database->executeStatement('UPDATE competition_round SET starts_at = :at WHERE id = :id', ['id' => $roundId, 'at' => TestClock::now()->modify($moment)->format('Y-m-d H:i:s')]);
-        $starts('now');
+        $starts = fn (\DateTimeImmutable $at): int|string => $this->database->executeStatement('UPDATE competition_round SET starts_at = :at WHERE id = :id', ['id' => $roundId, 'at' => $at->format('Y-m-d H:i:s')]);
+        $starts(TestClock::now());
         $this->addTheManager();
         TestingLogin::asPlayer($this->browser, self::MANAGER);
         $page = $this->browser->request('GET', self::MANAGE . '/weeks');
@@ -544,7 +544,7 @@ final class LeagueManagersTest extends WebTestCase
         $this->database->executeStatement('UPDATE competition_round SET stopwatch_status = NULL, stopwatch_started_at = NULL, stopwatch_stopped_at = NULL WHERE id = :id', ['id' => $roundId]);
         $publish();
         self::assertFalse($this->isPublished($roundId));
-        $starts('-3 days');
+        $starts(TestClock::now()->modify('-3 days'));
         // A night whose day is not known yet is over with its week
         $this->database->executeStatement('UPDATE competition_round SET day_known = false WHERE id = :id', ['id' => $roundId]);
         $publish();

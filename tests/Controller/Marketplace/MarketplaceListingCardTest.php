@@ -32,11 +32,12 @@ final class MarketplaceListingCardTest extends WebTestCase
 
         // For sale, with the seller's currency
         $sale = $this->card($crawler, SellSwapListItemFixture::SELLSWAP_01);
-        self::assertSame('25 GBP', $this->text($sale, 'listing-price'));
-        self::assertSame('Sell', $this->text($sale, 'listing-type'));
+        self::assertSame('£25', $this->text($sale, 'listing-price'));
+        // A price says "for sale" by itself
+        $this->assertNone($sale, 'listing-type');
         self::assertSame('Like New', $this->text($sale, 'listing-condition'));
         self::assertSame('Perfect condition, only solved once', $this->text($sale, 'listing-comment'));
-        self::assertStringContainsString('500 pcs · Ravensburger', $sale->text());
+        self::assertStringContainsString("500\u{a0}pieces · Ravensburger", $sale->text());
 
         // Swap only: no price at all
         $swap = $this->card($crawler, SellSwapListItemFixture::SELLSWAP_02);
@@ -46,14 +47,14 @@ final class MarketplaceListingCardTest extends WebTestCase
 
         // Sell or swap, reserved for nobody named
         $both = $this->card($crawler, SellSwapListItemFixture::SELLSWAP_03);
-        self::assertSame('45 GBP', $this->text($both, 'listing-price'));
-        self::assertSame('Sell / Swap', $this->text($both, 'listing-type'));
-        self::assertSame('RESERVED', $this->text($both, 'listing-reserved'));
+        self::assertSame('£45', $this->text($both, 'listing-price'));
+        self::assertSame('Swap too', $this->text($both, 'listing-type'));
+        self::assertSame('Reserved', $this->text($both, 'listing-reserved'));
 
         // Sell or swap without a price
         $noPrice = $this->card($crawler, SellSwapListItemFixture::SELLSWAP_06);
         self::assertSame('Price not defined', $this->text($noPrice, 'listing-price'));
-        self::assertSame('Sell / Swap', $this->text($noPrice, 'listing-type'));
+        self::assertSame('Swap too', $this->text($noPrice, 'listing-type'));
         self::assertSame('Missing Pieces', $this->text($noPrice, 'listing-condition'));
         $this->assertNone($noPrice, 'listing-reserved');
 
@@ -64,7 +65,7 @@ final class MarketplaceListingCardTest extends WebTestCase
 
         // A currency the seller typed is text, never markup; a price with decimals
         $custom = $this->card($crawler, SellSwapListItemFixture::SELLSWAP_08);
-        self::assertSame('20.5 <b>beans</b>', $this->text($custom, 'listing-price'));
+        self::assertSame('20.50 <b>beans</b>', $this->text($custom, 'listing-price'));
         self::assertCount(0, $custom->filter('[data-testid="listing-price"] b'));
 
         // A long comment is cut, the whole of it is one tap away
@@ -72,17 +73,17 @@ final class MarketplaceListingCardTest extends WebTestCase
         self::assertSame(mb_substr(self::LONG_COMMENT, 0, 77) . '... Show more', $longComment->filter('.js-comment-short')->text());
         self::assertSame(self::LONG_COMMENT . ' Show less', $longComment->filter('.js-comment-full[hidden]')->text());
 
-        // Who sells it: the name leads to their list, the rating to their ratings; without one nothing is said
+        // Who sells it: the name leads to their list, the rating to their ratings; without one they are new
         self::assertSame(PlayerFixture::PLAYER_WITH_STRIPE_NAME, $this->text($sale, 'listing-seller'));
         self::assertStringStartsWith(
             '/en/sell-swap-list/' . PlayerFixture::PLAYER_WITH_STRIPE . '?return=',
             (string) $sale->filter('[data-testid="listing-seller"]')->attr('href'),
         );
         $rating = $sale->filter('[data-testid="listing-rating"]');
-        self::assertSame('4.9', $rating->text());
-        self::assertStringContainsString('(12)', (string) $rating->attr('title'));
+        self::assertSame('4.9 (12)', $rating->text());
         self::assertSame('modal-frame', $rating->attr('data-turbo-frame'));
         $this->assertNone($custom, 'listing-rating');
+        self::assertSame('New seller', $this->text($custom, 'listing-new-seller'));
 
         // Nothing here is for a guest to press
         foreach (['listing-message', 'listing-own-menu', 'listing-select', 'report-listing', 'listing-wished', 'listing-reserved-for'] as $signedInOnly) {
@@ -105,6 +106,7 @@ final class MarketplaceListingCardTest extends WebTestCase
         self::assertSame('a', $message->nodeName());
         self::assertSame('/en/messages/new/offer/' . SellSwapListItemFixture::SELLSWAP_08, $message->attr('href'));
         self::assertSame('modal-frame', $message->attr('data-turbo-frame'));
+        self::assertSame('Message', $message->text());
         self::assertSame('Contact seller', $message->attr('title'));
         self::assertCount(1, $sale->filter('[data-testid="listing-select"]'));
         self::assertCount(1, $sale->filter('[data-testid="report-listing"]'));
@@ -117,7 +119,7 @@ final class MarketplaceListingCardTest extends WebTestCase
 
         // Reserved for somebody else: said, can be written to, cannot be ticked
         $reserved = $this->card($crawler, SellSwapListItemFixture::SELLSWAP_04);
-        self::assertSame('RESERVED', $this->text($reserved, 'listing-reserved'));
+        self::assertSame('Reserved', $this->text($reserved, 'listing-reserved'));
         $this->assertNone($reserved, 'listing-reserved-for');
         $this->assertNone($reserved, 'listing-select');
         self::assertCount(1, $reserved->filter('[data-testid="listing-message"]'));
@@ -155,9 +157,9 @@ final class MarketplaceListingCardTest extends WebTestCase
 
         // Reserved for somebody named: their name writes to them, the menu takes the reservation back
         $reserved = $this->card($crawler, SellSwapListItemFixture::SELLSWAP_12);
-        self::assertStringStartsWith('RESERVED', $this->text($reserved, 'listing-reserved'));
+        self::assertStringStartsWith('Reserved', $this->text($reserved, 'listing-reserved'));
         $reservedFor = $reserved->filter('[data-testid="listing-reserved-for"]');
-        self::assertStringContainsString(mb_substr(PlayerFixture::PLAYER_REGULAR_NAME, 0, 10), $reservedFor->text());
+        self::assertStringContainsString(PlayerFixture::PLAYER_REGULAR_NAME, $reservedFor->text());
         self::assertSame('/en/messages/new/offer/' . SellSwapListItemFixture::SELLSWAP_12, $reservedFor->attr('href'));
         self::assertCount(1, $reserved->filter('[data-testid="listing-own-menu"] form[action="/en/sell-swap/' . SellSwapListItemFixture::SELLSWAP_12 . '/unreserve"]'));
 
@@ -184,8 +186,8 @@ final class MarketplaceListingCardTest extends WebTestCase
 
         // The streams hand over the listing alone: the card stands without difficulty, estimate, event or return address
         $card = $this->streamedCard($browser, SellSwapListItemFixture::SELLSWAP_01);
-        self::assertStringStartsWith('RESERVED', $this->text($card, 'listing-reserved'));
-        self::assertStringContainsString(mb_substr(PlayerFixture::PLAYER_REGULAR_NAME, 0, 10), $this->text($card, 'listing-reserved-for'));
+        self::assertStringStartsWith('Reserved', $this->text($card, 'listing-reserved'));
+        self::assertStringContainsString(PlayerFixture::PLAYER_REGULAR_NAME, $this->text($card, 'listing-reserved-for'));
         $this->assertTheSaleOfItsOwner($card);
         self::assertCount(1, $card->filter('[data-testid="listing-own-menu"] form[action="' . $path . '/unreserve"]'));
 
@@ -201,11 +203,11 @@ final class MarketplaceListingCardTest extends WebTestCase
 
     private function assertTheSaleOfItsOwner(Crawler $card): void
     {
-        self::assertSame('25 GBP', $this->text($card, 'listing-price'));
+        self::assertSame('£25', $this->text($card, 'listing-price'));
         self::assertSame('Like New', $this->text($card, 'listing-condition'));
         self::assertSame('Perfect condition, only solved once', $this->text($card, 'listing-comment'));
         self::assertSame(PlayerFixture::PLAYER_WITH_STRIPE_NAME, $this->text($card, 'listing-seller'));
-        self::assertSame('4.9', $this->text($card, 'listing-rating'));
+        self::assertSame('4.9 (12)', $this->text($card, 'listing-rating'));
         $this->assertNone($card, 'listing-message');
         $this->assertNone($card, 'listing-select');
         $this->assertNone($card, 'difficulty-corner');

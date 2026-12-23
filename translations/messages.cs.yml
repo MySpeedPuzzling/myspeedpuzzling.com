@@ -4977,6 +4977,7 @@ puzzle_intelligence:
         profile_title: "MSP Rating hodnocení"
         progress_first_attempts: "První pokusy"
         progress_total_solves: "Celkem složení"
+        progress_counts: "%first%/%first_needed% prvních pokusů · %total%/%total_needed% složení celkem"
         qualification_title: "MSP Rating hodnocení"
         qualification_desc: "Soutěžte s ostatními hráči na základě rychlosti skládání. Vyžaduje dostatek složení 500-dílkových puzzlí."
         heading_500: "MSP Rating · 500 dílků"

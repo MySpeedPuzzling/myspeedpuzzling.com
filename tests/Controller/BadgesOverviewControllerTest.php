@@ -11,6 +11,7 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\QueryCountAssertions;
 use SpeedPuzzling\Web\Tests\TestingLogin;
+use SpeedPuzzling\Web\Tests\FoldAssertions;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\DomCrawler\Crawler;
@@ -21,6 +22,8 @@ use Symfony\Component\DomCrawler\Crawler;
  */
 final class BadgesOverviewControllerTest extends WebTestCase
 {
+    use FoldAssertions;
+
     use QueryCountAssertions;
 
     public function testAnonymousVisitorSeesTheCatalogue(): void
@@ -316,8 +319,7 @@ final class BadgesOverviewControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         $crawler = $browser->request('GET', '/en/achievements');
         $explainer = $crawler->filter('details#how-achievements-work');
-        self::assertCount(1, $explainer);
-        self::assertNull($explainer->attr('open'));
+        self::assertFolds(['how-achievements-work'], $explainer);
     }
 
     private function insertBadge(string $playerId, string $type, null|int $tier, bool $revealed): void

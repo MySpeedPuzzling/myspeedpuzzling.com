@@ -5661,6 +5661,7 @@ puzzle_intelligence:
         not_ranked_yet: "Not ranked yet"
         progress_first_attempts: "First attempts"
         progress_total_solves: "Total solves"
+        progress_counts: "%first%/%first_needed% first attempts · %total%/%total_needed% total solves"
         view_full_ladder: "View full ladder"
         progress_not_counted_yet: "{1}+1 first attempt on a puzzle that doesn't count yet|[0,Inf[+%count% first attempts on puzzles that don't count yet"
         progress_not_counted_yet_help: "A puzzle counts once at least 20 puzzlers have a first-try time on it - your first attempts there will count then."

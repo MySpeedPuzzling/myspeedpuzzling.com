@@ -12,16 +12,19 @@
     fold.less: null|string - words that take the place of `title` while it stands open ("More" - "Less"); a question keeps its words
     fold.count: null|string - how much is in it ("12 rounds"), quiet, before the arrow; fold.count_attr: {name: value} for a script
     fold.wide: bool - a list or cards inside, not a text: as wide as the line
+    fold.card: bool - a whole card that folds: its first line opens it
+    fold.note: null|string - quiet words under the title, on a computer beside it
     fold.id: null|string - its anchor, never renamed: it is linked from elsewhere
     fold.open: bool, closed when left out
     fold.heading: null|2|3 - the title is a heading of the page
     fold.class: null|string - its place on the page, never another look
     fold.test_id: null|string
     fold.attr: {name: value} - what a script or a style of the page looks for
-    Block `lead`: a text in the same line before the title (the result page's "Based on ... Why?")
+    Block `lead`: a text or an icon in the same line before the title (the result page's "Based on ... Why?")
+    Block `under`: what a card shows below its line while it is closed too (a bar), nothing to tap
 #}
 {% set fold_tag = fold.heading|default(null) ? 'h' ~ fold.heading : 'span' %}
-<details class="{{ fold.more|default(false) ? 'fold-more' : 'fold' }}{{ fold.wide|default(false) ? ' fold--wide' }}{{ fold.class|default('') ? ' ' ~ fold.class }}"{% if fold.id|default(null) %} id="{{ fold.id }}"{% endif %}{% if fold.test_id|default(null) %} data-testid="{{ fold.test_id }}"{% endif %}{% for name, value in fold.attr|default({}) %} {{ name }}="{{ value }}"{% endfor %}{% if fold.open|default(false) %} open{% endif %}>
+<details class="{{ fold.more|default(false) ? 'fold-more' : 'fold' }}{{ fold.card|default(false) ? ' fold--card' }}{{ fold.wide|default(false) ? ' fold--wide' }}{{ fold.class|default('') ? ' ' ~ fold.class }}"{% if fold.id|default(null) %} id="{{ fold.id }}"{% endif %}{% if fold.test_id|default(null) %} data-testid="{{ fold.test_id }}"{% endif %}{% for name, value in fold.attr|default({}) %} {{ name }}="{{ value }}"{% endfor %}{% if fold.open|default(false) %} open{% endif %}>
     <summary class="fold-line">
         {% block lead %}{% endblock %}
         <{{ fold_tag }} class="fold-title">
@@ -30,9 +33,11 @@
             {%- else -%}
                 {{ fold.title }}
             {%- endif -%}
+            {%- if fold.note|default(null) %} <span class="fold-note">{{ fold.note }}</span>{% endif -%}
         </{{ fold_tag }}>
         {% if fold.count|default(null) is not null %}<span class="fold-count"{% for name, value in fold.count_attr|default({}) %} {{ name }}="{{ value }}"{% endfor %}>{{ fold.count }}</span>{% endif %}
         <svg class="fold-arrow" viewBox="0 0 16 16" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 6 4.5 4.5L12.5 6"/></svg>
+        {% block under %}{% endblock %}
     </summary>
     <div class="fold-body">{% block body %}{% endblock %}</div>
 </details>

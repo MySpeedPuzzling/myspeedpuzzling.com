@@ -50,23 +50,24 @@
     {% endfor %}
 </div>
 
-{% if one_offs is not empty %}
-    <details class="mb-4" data-testid="one-off-teams">
-        <summary class="text-muted fs-sm mb-2">{{ 'pairs_and_teams.one_offs'|trans({'%count%': one_offs|length}) }}</summary>
+{% if one_offs is not empty or archived is not empty %}
+    <div class="fold-list mb-4">
+    {% if one_offs is not empty %}
+        {% embed '_fold.html.twig' with {fold: {title: 'pairs_and_teams.one_offs'|trans({'%count%': one_offs|length}), wide: true, test_id: 'one-off-teams'}} %}{% block body %}
         {% for row in one_offs %}
             {{ include('pairs_and_teams/_team_card.html.twig', {row: row, csrf: csrf, show: show}) }}
         {% endfor %}
-    </details>
-{% endif %}
-
-{% if archived is not empty %}
-    <details class="mb-4" data-testid="archived-teams">
-        <summary class="text-muted fs-sm mb-2">{{ 'pairs_and_teams.archived'|trans({'%count%': archived|length}) }}</summary>
+        {% endblock %}{% endembed %}
+    {% endif %}
+    {% if archived is not empty %}
+        {% embed '_fold.html.twig' with {fold: {title: 'pairs_and_teams.archived'|trans({'%count%': archived|length}), wide: true, test_id: 'archived-teams'}} %}{% block body %}
         <p class="fs-sm text-muted">{{ 'pairs_and_teams.archived_help'|trans }}</p>
         {% for row in archived %}
             {{ include('pairs_and_teams/_team_card.html.twig', {row: row, csrf: csrf, show: show}) }}
         {% endfor %}
-    </details>
+        {% endblock %}{% endembed %}
+    {% endif %}
+    </div>
 {% endif %}
 
 <div class="card card-body shadow-sm mb-5">

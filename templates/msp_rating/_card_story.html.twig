@@ -68,13 +68,11 @@
     <p class="msp-story-note msp-card-history">{{ 'msp_rating.card.no_history'|trans }}</p>
 {% endif %}
 
-<div class="players-card-lines">
-    {% if what_counts.entries is not empty %}
-        <details class="msp-card-counting" data-testid="msp-what-counts">
-            <summary class="players-card-line">
-                {{ own_icon('puzzle') }}<span>{{ 'msp_rating.card.counting'|trans({'%count%': what_counts.puzzlesCounting})|raw }}</span><i class="bi bi-chevron-down msp-what-counts-chevron" aria-hidden="true"></i>
-            </summary>
-            {{ include('msp_rating/_what_counts_list.html.twig') }}
-        </details>
-    {% endif %}
-</div>
+{% if what_counts.entries is not empty %}
+    <div class="players-card-lines">
+        {% embed '_fold.html.twig' with {fold: {title: 'msp_rating.card.counting'|trans({'%count%': what_counts.puzzlesCounting})|striptags, more: true, class: 'msp-what-counts', test_id: 'msp-what-counts'}} %}
+            {% block lead %}{{ own_icon('puzzle') }}{% endblock %}
+            {% block body %}{{ include('msp_rating/_what_counts_list.html.twig') }}{% endblock %}
+        {% endembed %}
+    </div>
+{% endif %}

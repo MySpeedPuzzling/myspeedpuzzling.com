@@ -33,52 +33,33 @@
 // --------------------------------------------------
 
 .getting-started {
+    position: relative;
     font-size: $font-size-sm;
 }
 
-.getting-started-summary {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: .25rem .5rem;
-    padding: .5rem .75rem;
-    cursor: pointer;
-    list-style: none;
-
-    &::-webkit-details-marker {
-        display: none;
-    }
-}
-
-.getting-started-title {
-    font-weight: 500;
-    color: $headings-color;
-}
-
-.getting-started-count {
-    margin-left: auto;
-    font-size: $font-size-xs;
-    color: $text-muted;
-}
-
-.getting-started-caret {
-    font-size: .6875rem;
-    color: $text-muted;
-    transition: transform .2s;
-
-    details[open] & {
-        transform: rotate(180deg);
-    }
-}
-
+// The way out stands beside the line that opens it, never in it
 .getting-started-close {
-    margin-left: .25rem;
-    padding: .375rem;
+    position: absolute;
+    top: 0;
+    right: .25rem;
+    z-index: 1;
+    padding: .875rem;
     font-size: .625rem;
 }
 
-.getting-started-bar {
-    flex-basis: 100%;
+.getting-started-fold.fold--card {
+    > .fold-line {
+        padding: .5rem 2.75rem .5rem .75rem;
+    }
+
+    > .fold-body {
+        padding: 0;
+    }
+
+    // The bar is as wide as the card, also under the way out
+    .fold-under {
+        margin-right: -2rem;
+    }
 }
 
 .getting-started-steps {

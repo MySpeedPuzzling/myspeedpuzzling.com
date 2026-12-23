@@ -258,16 +258,19 @@
                 {% endif %}
 
                 {% if older_stopwatches|length > 0 %}
-                    <details class="stopwatch-shelf-older mt-3">
-                        <summary>{{ 'stopwatch.shelf.older'|trans({'%count%': older_stopwatches|length}) }}</summary>
-                        <div class="card shadow-sm mt-2">
+                    <div class="fold-list mt-3">
+                        {% embed '_fold.html.twig' with {fold: {title: 'stopwatch.shelf.older'|trans({'%count%': older_stopwatches|length}), wide: true, test_id: 'stopwatch-older'}} %}
+                        {% from 'stopwatch.html.twig' import shelf_row %}
+                        {% block body %}
+                        <div class="card shadow-sm">
                             <ul class="list-group list-group-flush">
                                 {% for stopwatch in older_stopwatches %}
-                                    {{ _self.shelf_row(stopwatch, hidden_puzzle_ids) }}
+                                    {{ shelf_row(stopwatch, hidden_puzzle_ids) }}
                                 {% endfor %}
                             </ul>
                         </div>
-                    </details>
+                        {% endblock %}{% endembed %}
+                    </div>
                 {% endif %}
             </section>
         {% endif %}

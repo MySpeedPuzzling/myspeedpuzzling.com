@@ -4976,6 +4976,7 @@ puzzle_intelligence:
         profile_title: "MSP Ratingレーティング"
         progress_first_attempts: "初回挑戦"
         progress_total_solves: "総完成数"
+        progress_counts: "初回挑戦 %first%/%first_needed% · 総完成数 %total%/%total_needed%"
         qualification_title: "MSP Ratingランキング"
         qualification_desc: "解答速度に基づいて他のプレイヤーと競います。500ピースパズルの十分な完成数が必要です。"
         heading_500: "MSP Rating · 500ピース"

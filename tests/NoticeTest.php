@@ -98,7 +98,6 @@ final class NoticeTest extends WebTestCase
         'components/MultiscanTray.html.twig',
         'components/PassLentPuzzleForm.html.twig',
         'components/PuzzleSearch.html.twig',
-        'components/XpRevealInvite.html.twig',
         'copy_photos/_photos.html.twig',
         'data_import/_adding_live.html.twig',
         'data_import/_chooser.html.twig',

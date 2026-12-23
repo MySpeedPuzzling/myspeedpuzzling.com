@@ -38,6 +38,8 @@ final class HubControllerTest extends WebTestCase
 
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
 
+        // The folded card never stands with a season's card (OneNoticeAboveHomeFeedTest)
+        $browser->request('POST', '/en/dismiss-hint', ['type' => 'puzzled_2026_entry']);
         $crawler = $browser->request('GET', '/en/hub');
 
         self::assertCount(1, $crawler->filter('.getting-started'));
@@ -57,6 +59,7 @@ final class HubControllerTest extends WebTestCase
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
 
+        $browser->request('POST', '/en/dismiss-hint', ['type' => 'puzzled_2026_entry']);
         $crawler = $browser->request('GET', '/en/hub');
         self::assertMatchesRegularExpression('/^\d+ of \d+$/', trim($crawler->filter('.getting-started-count')->text()));
 

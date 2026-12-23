@@ -115,12 +115,33 @@ structure does not. The measured numbers go into "As built".
 | # | Part | Today | Phase 2 (flag on) |
 |---|------|-------|-------------------|
 | 1 | Hidden greeting `<h1>` | screen readers only | unchanged. **No visible title** on any platform (D-design 1). |
-| 2 | Review banner, achievements reveal invite, Getting started | top of Home | unchanged, above the feed |
+| 2 | Review banner, achievements reveal invite, Getting started | top of Home | one of them at a time, above the feed ("One notice, and in its season one card under it") |
 | 3 | Chips | - | **All · Following · Photos · Records · Market · Events**, with ⚙ (Customize feed) pinned to the row's right edge. The row is sticky (D-design 7). |
 | 4 | "Since you were here" line | - | one line, e.g. "Since last night: 8 finishes from people you follow · 2 personal bests · 1 puzzle from your wishlist is for sale". Each part is a shortcut to its chip (Following, Records, Market). Signed in, All chip, first page only, only when something counts. Frozen for the visit (D20). |
 | 5 | Feed | two `RecentActivity` tabs (Everyone / Favorites) | the card list. One marker where the player left off or at 24 h (D-merge). Earlier days as highlights (complete since 2026-12-09). Infinite scroll (D19). |
 | 6 | "↑ N new" | rows appear by themselves every 60 s | new items wait behind a floating pill under the sticky chips; the list never moves |
 | 7 | Desktop rails (≥ 1200 px) | - | left: the chips as a vertical filter list + "Customize feed…". Right: the Community snapshot (today's numbers, this weekend's events, trending puzzles). |
+
+### One notice, and in its season one card under it
+
+Since 2026-12-24 (DESIGN.md "The One Notice Rule"). `WhatStandsAboveHomeFeed` picks both.
+
+The notice (`HomeNotice`), the first that is true; the next one comes when it is done or closed:
+
+1. E-mails don't reach the player (base.html.twig's banner)
+2. Results to check
+3. Getting started, open: before the first puzzle
+4. "Confirm your e-mail" (base.html.twig's banner; the page says `page_notice_first` when 2 or 3 stands there)
+5. Achievements to reveal (members)
+
+The season's card (`HomeSeasonCard`) is no notice, it is a present: the month's card (ten days), else Puzzled. It stands
+under the notice or alone. A newcomer before the first puzzle gets none: no year to look back at yet.
+
+With neither of them: getting started folded to one line ("all set" is used up only when it was shown), else "We removed an
+extra copy" (nothing to answer, also on the own profile).
+
+What waits is never lost: 1, 2 and 4 are lines on top of Settings too. In the apps the region `#msp-account-notices` is
+left out while 2 or 3 stands there, so the notices-only refresh cannot bring a second notice.
 
 ## Per platform
 

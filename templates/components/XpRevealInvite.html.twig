@@ -1,11 +1,10 @@
 {% if unrevealedCount > 0 %}
-    <div class="alert alert-info d-flex flex-wrap align-items-center gap-2 mb-3" id="xp-reveal-invite">
-        {{ own_icon('medal', 'line', 'bi fs-4') }}
-        <div class="fs-sm" style="flex: 1 1 8rem;">
-            {{ 'badges.reveals.invite'|trans({'%count%': unrevealedCount}) }}
-        </div>
-        <a href="{{ path('badge_reveals') }}" class="btn btn-sm btn-primary text-nowrap">
-            {{ 'badges.reveals.invite_button'|trans({'%count%': unrevealedCount}) }}
-        </a>
+    <div class="mb-3" id="xp-reveal-invite">
+        {{ include('_notice.html.twig', {
+            kind: 'tip',
+            icon: 'medal',
+            title: 'badges.reveals.invite'|trans({'%count%': unrevealedCount}),
+            button: {url: path('badge_reveals'), label: 'badges.reveals.invite_button'|trans({'%count%': unrevealedCount})},
+        }, with_context = false) }}
     </div>
 {% endif %}

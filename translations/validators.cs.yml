@@ -103,3 +103,14 @@ competitor_page:
 event_collection:
     who_can_add_required: "Vyber, kdo může přidávat puzzle."
     who_can_see_required: "Vyber, kdo seznam uvidí."
+
+form_message:
+    report_reason: "Vyberte důvod."
+    feedback: "Napište nám zprávu."
+    voucher_code: "Kód voucheru má alespoň 8 znaků."
+    player_code: "Kód hráče má 3 až 8 písmen a číslic."
+    feature_title: "Dejte svému nápadu krátký název."
+    feature_description: "Popište svůj nápad pár slovy."
+    api_name: "Zadejte název aplikace."
+    api_description: "Popište svou aplikaci pár slovy."
+    api_purpose: "Napište nám, k čemu data využijete."

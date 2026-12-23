@@ -27,7 +27,7 @@
          remove: 'photo_stash.remove'|trans,
      }|json_encode }}"
 >
-    <label class="form-label" for="{{ feedback_form.screenshots.vars.id }}">{{ 'feedback.screenshots.label'|trans }}</label>
+    {{ include('form/_label.html.twig', {words: 'feedback.screenshots.label'|trans, for: feedback_form.screenshots.vars.id, mark: 'optional'}, with_context: false) }}
 
     <ul class="list-unstyled d-flex flex-wrap gap-2 mb-2" data-feedback-screenshots-target="list">
         {% for photo in kept_screenshots|default([]) %}

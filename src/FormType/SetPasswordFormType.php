@@ -26,6 +26,7 @@ final class SetPasswordFormType extends AbstractType
             'empty_data' => '',
             'label' => 'auth.set_password.new_password',
             'help' => 'auth.set_password.password_hint',
+            'help_stays' => true,
             'help_translation_parameters' => [
                 '%minimum%' => StrongPassword::MINIMUM_LENGTH,
             ],

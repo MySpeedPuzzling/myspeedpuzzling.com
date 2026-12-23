@@ -49,7 +49,7 @@ final class ContentReportFormType extends AbstractType
             'choice_label' => static fn (ContentReportReason $reason): string => 'content_report.reason.' . $reason->value,
             'expanded' => true,
             'constraints' => [
-                new NotNull(),
+                new NotNull(message: 'form_message.report_reason'),
             ],
         ]);
 

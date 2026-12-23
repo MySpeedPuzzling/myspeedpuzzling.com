@@ -23,14 +23,18 @@
         <form class="keyboard-keep" method="post" action="{{ app.request.requestUri }}" novalidate>
             <input type="hidden" name="_token" value="{{ csrf_token('submit') }}">
             {% if asks_password %}
-                <label class="form-label" for="two-factor-password">{{ 'two_factor.set_up.password'|trans }}</label>
-                <input class="form-control{{ password_error ? ' is-invalid' }}" type="password" id="two-factor-password" name="current_password" autocomplete="current-password" required{% if password_error %} aria-invalid="true" aria-describedby="two-factor-password-error"{% endif %}>
-                {% if password_error %}<div class="invalid-feedback d-block" id="two-factor-password-error">{{ password_error|trans }}</div>{% endif %}
+                <div class="field">
+                    {{ include('form/_label.html.twig', {words: 'two_factor.set_up.password'|trans, for: 'two-factor-password'}, with_context: false) }}
+                    <input class="form-control{{ password_error ? ' is-invalid' }}" type="password" id="two-factor-password" name="current_password" autocomplete="current-password" required{% if password_error %} aria-invalid="true" aria-describedby="two-factor-password-error"{% endif %}>
+                    {% if password_error %}{{ include('form/_error.html.twig', {words: password_error|trans, id: 'two-factor-password-error'}, with_context: false) }}{% endif %}
+                </div>
             {% endif %}
-            <label class="form-label mt-3" for="two-factor-code">{{ 'two_factor.set_up.code'|trans }}</label>
-            <input class="form-control{{ code_error ? ' is-invalid' }}" type="text" id="two-factor-code" name="code" autocomplete="one-time-code" inputmode="numeric" maxlength="7" required{% if code_error %} aria-invalid="true" aria-describedby="two-factor-code-error"{% endif %}>
-            {% if code_error %}<div class="invalid-feedback d-block" id="two-factor-code-error">{{ code_error|trans }}</div>{% endif %}
-            <button type="submit" class="btn btn-primary w-100 mt-3">{{ 'two_factor.set_up.submit'|trans }}</button>
+            <div class="field">
+                {{ include('form/_label.html.twig', {words: 'two_factor.set_up.code'|trans, for: 'two-factor-code'}, with_context: false) }}
+                <input class="form-control{{ code_error ? ' is-invalid' }}" type="text" id="two-factor-code" name="code" autocomplete="one-time-code" inputmode="numeric" maxlength="7" required{% if code_error %} aria-invalid="true" aria-describedby="two-factor-code-error"{% endif %}>
+                {% if code_error %}{{ include('form/_error.html.twig', {words: code_error|trans, id: 'two-factor-code-error'}, with_context: false) }}{% endif %}
+            </div>
+            <button type="submit" class="btn btn-primary w-100">{{ 'two_factor.set_up.submit'|trans }}</button>
         </form>
     </div>
 {% endblock %}

@@ -55,8 +55,8 @@
                             </div>
 
                             <div class="d-flex align-items-center gap-2 mt-3">
-                                <label for="gift-quantity" class="form-label mb-0">{{ 'gift_voucher.quantity'|trans }}</label>
-                                <select id="gift-quantity" name="quantity" class="form-select form-select-sm w-auto">
+                                {{ include('form/_label.html.twig', {words: 'gift_voucher.quantity'|trans, for: 'gift-quantity', class: 'mb-0'}, with_context: false) }}
+                                <select id="gift-quantity" name="quantity" class="form-select w-auto">
                                     {% for count in 1..max_quantity %}
                                         <option value="{{ count }}">{{ count }}</option>
                                     {% endfor %}

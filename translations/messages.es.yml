@@ -1892,7 +1892,7 @@ competition_referees:
 "feedback":
   "rate_limited": "Nos has enviado muchos comentarios en la última hora; inténtalo de nuevo un poco más tarde."
   "screenshots":
-    "label": "Capturas de pantalla (opcional)"
+    "label": "Capturas de pantalla"
     "add": "Añadir captura"
     "help": "Hasta %max% imágenes: una captura a menudo dice más que las palabras."
     "paste_hint": "También puedes pegarla (Ctrl+V) o arrastrarla aquí."
@@ -2645,7 +2645,6 @@ badges:
   "code_placeholder": "Introduce tu código de cupón"
   "submit": "Canjear cupón"
   "how_it_works": "Los meses gratis de un cupón se suman a tu membresía. Si tienes una suscripción activa, empiezan cuando termina tu periodo de facturación actual y no se te cobrará nada por ellos."
-  "back_to_membership": "Volver a la membresía"
   "errors":
     "not_found": "Este código de cupón no existe. Revísalo e inténtalo de nuevo."
     "already_used": "Este cupón ya se ha usado en otra cuenta."
@@ -3605,7 +3604,7 @@ badges:
     puzzle_qa_entry: "Cuéntanos qué está mal en esta pregunta, respuesta o consejo."
   "form":
     "reason": "¿Por qué lo reportas?"
-    "details": "¿Algo más que debamos saber? (opcional)"
+    "details": "¿Algo más que debamos saber?"
     "details_help": "El jugador nunca sabrá quién lo reportó."
   "reason":
     "offensive": "Ofensivo o de odio"
@@ -7595,7 +7594,7 @@ guides:
     "email_already_registered": "Esta dirección ya tiene una cuenta. Inicia sesión, o usa «Envíame un código de acceso» si no das con la contraseña."
     "too_many_attempts": "Demasiados intentos de registro desde aquí. Inténtalo de nuevo más tarde."
     "failed": "No hemos podido crear tu cuenta. Inténtalo de nuevo en un momento."
-    "name_optional": "Tu nombre (opcional)"
+    "name": "Tu nombre"
     "submitting": "Creando tu cuenta…"
     "email_taken": "Este correo ya tiene una cuenta. <a href=\"%sign_in_url%\">Inicia sesión</a> o <a href=\"%link_url%\">pide un código de acceso</a>."
     "continue_with_email": "Continuar con correo electrónico"
@@ -7679,7 +7678,6 @@ guides:
   "account_set_password":
     "title": "Añadir una contraseña"
     "intro": "Inicias sesión con una cuenta conectada. Al añadir una contraseña se abre también la puerta clásica de correo electrónico + contraseña: útil como método de acceso de reserva."
-    "back": "Volver a inicio de sesión y seguridad"
   "back_to_sign_in": "Volver a iniciar sesión"
   "password":
     "show": "Mostrar contraseña"

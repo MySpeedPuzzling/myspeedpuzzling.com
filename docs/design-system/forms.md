@@ -40,6 +40,8 @@ can leave anything empty". `FieldMarkExtension` works it out:
 | `field_marks: true` (of the form) | the page has more fields, written by hand: marks always |
 | `help_stays: true` | the help says how to write the value, so it stays beside an error |
 
+`{{ form_row(form.password, {password_toggle: true}) }}` adds the eye that shows a password.
+
 **A mark that lies is worse than none, and a mark never changes what a form accepts**: `required` also decides what the browser
 stops and whether a list has an empty line, so it is never changed for the look. `FieldMarkTellsTheTruthTest` finds a field that says
 "optional" and is refused by `NotBlank`, `NotNull` or `IsTrue`. A refusal in a callback, a controller or an entity it cannot see.
@@ -49,7 +51,7 @@ Two fields of which one is needed: no marks, a grey sentence above both.
 
 | Partial | |
 |---|---|
-| `form/_label.html.twig` | the name: `words`, `for`, `mark`, `aside` (a link at the end of the line) |
+| `form/_label.html.twig` | the name: `words`, `for`, `mark`, `aside` (a link at the end of the line, outside the label) |
 | `form/_help.html.twig`, `form/_error.html.twig` | the sentence below; the field points at its id with `aria-describedby` |
 | `form/_choice.html.twig` | a switch (`kind: 'switch'`) or a tick, the control left, the whole line is the target. The apps get their own switch |
 | `form/_fill_in.html.twig` | "* Please fill in": `show: 'mixed'` |
@@ -74,6 +76,9 @@ A setting that saves at once is not a form: it stays a row with its switch on th
 | `class`, `attributes` | of the block, for example to make it stick inside a tall window |
 
 Its buttons are the family's (44px, 48 on Android, round ends).
+
+**The sign-in pages** (`_auth_layout`, two-factor) are one narrow column: their one button is as wide as the column on a computer too, so
+they keep `btn w-100` and the plain words under it.
 
 ## Values
 

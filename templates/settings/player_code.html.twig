@@ -10,6 +10,6 @@
 {% block settings_content %}
     {{ form_start(form, {action: path('edit_player_code')}) }}
         {{ include('settings/_player_code_form.html.twig') }}
-        <p class="mt-3"><button type="submit" class="btn btn-primary">{{ 'forms.save'|trans }}</button></p>
+        {{ include('form/_end.html.twig', {main: 'forms.save'|trans, cancel: is_web() ? {href: path('edit_profile')} : null}, with_context: false) }}
     {{ form_end(form) }}
 {% endblock %}

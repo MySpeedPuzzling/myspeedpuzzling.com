@@ -26,6 +26,7 @@ final class ResetPasswordFormType extends AbstractType
             'empty_data' => '',
             'label' => 'auth.password_reset.new_password',
             'help' => 'auth.password_reset.password_hint',
+            'help_stays' => true,
             'help_translation_parameters' => [
                 '%minimum%' => StrongPassword::MINIMUM_LENGTH,
             ],

@@ -19,12 +19,12 @@
        a backup code has letters and gets its own page. #}
     <form class="keyboard-keep" data-turbo-action="replace" method="post" action="{{ app.request.requestUri }}" novalidate{% if not backup %} data-controller="sign-in-code" data-action="submit->sign-in-code#submit"{% endif %}>
         <input type="hidden" name="_token" value="{{ csrf_token('submit') }}">
-        <label class="form-label" for="two-factor-code">{{ (backup ? 'two_factor.challenge.backup_code' : 'two_factor.set_up.code')|trans }}</label>
+        {{ include('form/_label.html.twig', {words: (backup ? 'two_factor.challenge.backup_code' : 'two_factor.set_up.code')|trans, for: 'two-factor-code'}, with_context: false) }}
         <input class="form-control{{ backup ? '' : ' auth-code-input' }}{{ failure ? ' is-invalid' }}" type="text" id="two-factor-code" name="code" enterkeyhint="go" autocapitalize="none" autocorrect="off" spellcheck="false" required
             {%- if backup %} autocomplete="off" maxlength="20" autofocus
             {%- else %} autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]*" maxlength="6" data-sign-in-code-target="input" data-action="input->sign-in-code#input paste->sign-in-code#paste"
             {%- endif %}{% if failure %} aria-invalid="true" aria-describedby="two-factor-code-error"{% endif %}>
-        {% if failure %}<div class="invalid-feedback d-block" id="two-factor-code-error">{{ failure.value|trans }}</div>{% endif %}
+        {% if failure %}{{ include('form/_error.html.twig', {words: failure.value|trans, id: 'two-factor-code-error'}, with_context: false) }}{% endif %}
         <button type="submit" class="btn btn-primary w-100 mt-3"{% if not backup %} data-sign-in-code-target="button"{% endif %}>{{ 'two_factor.challenge.submit'|trans }}</button>
     </form>
 

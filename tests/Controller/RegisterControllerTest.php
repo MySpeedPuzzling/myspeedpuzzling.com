@@ -209,7 +209,7 @@ final class RegisterControllerTest extends WebTestCase
 
     /**
      * docs/features/auth-ux-redesign.md §4.2: required fields first, the
-     * optional name last, "(optional)" in the label itself, the password rule
+     * optional name last, "optional" beside its name, the password rule
      * before typing, a show/hide toggle, no autofocus on arrival.
      */
     public function testFormPutsTheOptionalNameLastAndHelpsBeforeTyping(): void
@@ -231,7 +231,8 @@ final class RegisterControllerTest extends WebTestCase
         self::assertCount(1, $termsLabel->filter('a[href="/en/privacy-policy"][target="_blank"]'));
         self::assertNull($crawler->filter('#registration_form_newsletter')->attr('checked'));
 
-        self::assertSame('Your name (optional)', trim($crawler->filter('label[for="registration_form_name"]')->text()));
+        self::assertSame('* Please fill in', trim($crawler->filter('form[name="registration_form"] .field-legend')->text()));
+        self::assertSame('Your name optional', trim($crawler->filter('label[for="registration_form_name"]')->text()));
         self::assertStringContainsString('At least 8 characters.', $crawler->filter('#registration_form_plainPassword_help')->text());
         self::assertSame('new-password', $crawler->filter('#registration_form_plainPassword')->attr('autocomplete'));
         self::assertSame('8', $crawler->filter('#registration_form_plainPassword')->attr('minlength'));

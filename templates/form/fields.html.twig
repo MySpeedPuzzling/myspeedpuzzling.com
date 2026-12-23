@@ -44,6 +44,18 @@
     {%- endif -%}
 {%- endblock form_label -%}
 
+{# With `password_toggle: true` the eye that shows what was typed #}
+{%- block password_widget -%}
+    {%- if password_toggle ?? false -%}
+        <div class="password-field">
+            {{- parent() -}}
+            {{- include('_password_toggle.html.twig', {input_id: id}, with_context: false) -}}
+        </div>
+    {%- else -%}
+        {{- parent() -}}
+    {%- endif -%}
+{%- endblock password_widget -%}
+
 {# A tick of a group and one that is a button keep Bootstrap's markup #}
 {%- block checkbox_widget -%}
     {%- if parent_label_class is defined or 'btn-check' in attr.class|default('') -%}

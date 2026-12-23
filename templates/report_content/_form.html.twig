@@ -7,18 +7,20 @@
 {% set action_params = {type: subject_type.value, subjectId: subject_id}|merge(return_url is not null ? {return: return_url ~ ''} : {})|merge(photo|default(null) is not null ? {photo: photo} : {})|merge(proof|default(null) is not null ? {proof: proof} : {}) %}
 <p class="text-muted small">{{ (photo|default(null) is not null ? 'content_report.intro.photo' : 'content_report.intro.' ~ subject_type.value)|trans }}</p>
 
+{% form_theme report_form 'form/fields.html.twig' %}
 {{ form_start(report_form, {
     action: path('report_content', action_params),
     attr: in_modal|default(false) ? {'data-turbo-frame': 'modal-frame', 'data-testid': 'content-report-form'} : {'data-testid': 'content-report-form'},
 }) }}
+    {{ include('form/_fill_in.html.twig', {form: report_form}, with_context: false) }}
     {{ form_row(report_form.reason) }}
     {{ form_row(report_form.details) }}
 
     <p class="text-muted small mb-3">{{ 'content_report.what_happens'|trans }}</p>
 
-    <div class="d-flex flex-wrap gap-2">
-        <button type="submit" class="btn btn-danger">
-            <i class="bi bi-flag me-1" aria-hidden="true"></i>{{ 'content_report.submit'|trans }}
-        </button>
-    </div>
+    {{ include('form/_end.html.twig', {
+        main: 'content_report.submit'|trans,
+        cancel: is_web() and in_modal|default(false) ? {attributes: {'data-bs-dismiss': 'modal'}} : null,
+        form: report_form,
+    }, with_context: false) }}
 {{ form_end(report_form) }}

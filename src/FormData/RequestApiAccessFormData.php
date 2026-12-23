@@ -9,15 +9,15 @@ use Symfony\Component\Validator\Constraints as Assert;
 
 final class RequestApiAccessFormData
 {
-    #[Assert\NotBlank]
+    #[Assert\NotBlank(message: 'form_message.api_name')]
     #[Assert\Length(max: 100)]
     public null|string $clientName = null;
 
-    #[Assert\NotBlank]
+    #[Assert\NotBlank(message: 'form_message.api_description')]
     #[Assert\Length(max: 2000)]
     public null|string $clientDescription = null;
 
-    #[Assert\NotBlank]
+    #[Assert\NotBlank(message: 'form_message.api_purpose')]
     #[Assert\Length(max: 2000)]
     public null|string $purpose = null;
 

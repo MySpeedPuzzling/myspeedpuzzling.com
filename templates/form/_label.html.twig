@@ -15,8 +15,10 @@
 {%- set field_mark = mark ?? 'none' -%}
 {%- set field_required = field_mark == 'needed' or (field_mark != 'optional' and (required ?? false)) -%}
 {%- set field_tag = tag ?? 'label' -%}
+{%- set field_aside = aside ?? null -%}
+{%- if field_aside is not null %}<div class="field-label-line">{% endif -%}
 <{{ field_tag }} {{ html_attr({class: ['field-label', class ?? '', field_required ? 'required' : '']|filter(name => name), for: field_tag == 'label' ? (for ?? null) : null}, attributes ?? {}) }}>
     {{- '' }}<span class="field-label-text">{{ words }}{% if field_mark in ['needed', 'changes'] %}<span class="field-star" aria-hidden="true">*</span>{% endif %}</span>
     {%- if field_mark in ['optional', 'changes'] %} <span class="field-optional">{{ 'forms.mark.optional'|trans }}</span>{% endif -%}
-    {%- if (aside ?? null) is not null %} <a {{ html_attr({class: ['field-label-aside'], href: aside.href}, aside.attributes ?? {}) }}>{{ aside.words }}</a>{% endif -%}
 </{{ field_tag }}>
+{%- if field_aside is not null %}<a {{ html_attr({class: ['field-label-aside'], href: field_aside.href}, field_aside.attributes ?? {}) }}>{{ field_aside.words }}</a></div>{% endif -%}

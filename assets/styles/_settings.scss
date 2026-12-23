@@ -599,6 +599,11 @@ form.ns-row-action {
     gap: .875rem;
 }
 
+// The first field stands as far below the title of its part as from the next field (the apps' lists have their own space)
+.ns-web :is(.ns-section-title, .ns-section-lead) + .set-fields {
+    margin-top: .875rem;
+}
+
 .set-field,
 .set-fields .mb-3 {
     min-width: 0;

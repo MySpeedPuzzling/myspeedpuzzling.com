@@ -135,7 +135,7 @@ readonly final class HomeFeedReader
 
         if ($chip !== FeedChip::All) {
             $read = $this->getHomeFeedRows->pageRead($this->newerQuery($viewer, $chip, $preferences, $after, self::SLICE_ROWS), shareable: false);
-            $cards = $this->assembler->plain($read['rows'], $viewer?->playerId, $followedIds, $chip);
+            $cards = $this->assembler->plain($read['rows'], $viewer?->playerId, $followedIds, $chip, $preferences, $this->chipSets($viewer, $chip));
 
             return new FeedPage(cards: $cards, nextCursor: null, topCursor: self::topCursor($read['rows'][0] ?? null, $now, $read['readMark']));
         }
@@ -527,7 +527,8 @@ readonly final class HomeFeedReader
                     at: $first->occurredAt,
                     row: $first,
                     reason: $card->reason,
-                    extra: $card->type === FeedCard::FINISH ? self::viewerSecondsOf($first, $context) : [],
+                    extra: FeedAssembler::viewerSecondsOf($first, $context->viewerId, $context->sets),
+                    moment: FeedAssembler::momentOf($first, $context->preferences),
                 );
 
                 continue;
@@ -543,7 +544,8 @@ readonly final class HomeFeedReader
                         at: $row->occurredAt,
                         row: $row,
                         reason: in_array($card->reason, [FeedCard::REASON_OWN, FeedCard::REASON_FOLLOWED], true) ? $card->reason : FeedCard::REASON_CHIP,
-                        extra: self::viewerSecondsOf($row, $context),
+                        extra: FeedAssembler::viewerSecondsOf($row, $context->viewerId, $context->sets),
+                        moment: FeedAssembler::momentOf($row, $context->preferences),
                     );
                 }
 
@@ -568,20 +570,6 @@ readonly final class HomeFeedReader
         }
 
         return $cards;
-    }
-
-    /**
-     * "You: 41:12" - the viewer's own best on a puzzle they solved, on somebody else's finish
-     *
-     * @return array<string, int>
-     */
-    private static function viewerSecondsOf(FeedRow $row, FeedPlanContext $context): array
-    {
-        $seconds = $context->viewerId !== null && $row->involves($context->viewerId) === false
-            ? $context->sets->bestSecondsOn($row->puzzleId)
-            : null;
-
-        return $seconds !== null ? ['viewer_seconds' => $seconds] : [];
     }
 
     /**
@@ -723,7 +711,7 @@ readonly final class HomeFeedReader
         $rows = $read['rows'];
         $more = count($rows) > self::CHIP_PAGE_ROWS;
         $rows = array_slice($rows, 0, self::CHIP_PAGE_ROWS);
-        $cards = $this->assembler->plain($rows, $viewer?->playerId, $followedIds, $chip);
+        $cards = $this->assembler->plain($rows, $viewer?->playerId, $followedIds, $chip, $preferences, $this->chipSets($viewer, $chip));
 
         // The questions routed to the viewer: the two people chips only - a content chip stays pure (D-card-chips)
         if ($chip === FeedChip::Following && $cursor === null && $viewer !== null) {
@@ -739,6 +727,14 @@ readonly final class HomeFeedReader
             nextCursor: $more ? self::cursorOf(end($rows) ?: null) : null,
             topCursor: $cursor === null ? self::topCursor($rows[0] ?? null, $now, $read['readMark']) : null,
         );
+    }
+
+    /**
+     * The viewer's own best times for a chip's finishes, one statement - none for a guest, and Market has no finishes
+     */
+    private function chipSets(null|PlayerProfile $viewer, FeedChip $chip): FeedViewerSets
+    {
+        return $viewer !== null && $chip !== FeedChip::Market ? $this->getFeedViewerSets->forViewer($viewer->playerId) : new FeedViewerSets();
     }
 
     /**

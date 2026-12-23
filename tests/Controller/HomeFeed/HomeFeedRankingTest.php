@@ -338,6 +338,31 @@ final class HomeFeedRankingTest extends WebTestCase
         $browser->request('GET', '/en/hub');
         self::assertResponseIsSuccessful();
         self::assertStringNotContainsString('You: ', (string) $browser->getResponse()->getContent());
+
+        // The other chips say it too - Market has no finishes and asks nothing
+        $this->markAsPersonalBest($database, PlayerFixture::PLAYER_ADMIN, $puzzle);
+        TestingLogin::asPlayer($browser, self::VIEWER);
+
+        foreach (['following', 'records'] as $chip) {
+            $browser->request('GET', '/en/hub/feed?chip=' . $chip);
+            self::assertResponseIsSuccessful();
+            self::assertSame(1, substr_count((string) $browser->getResponse()->getContent(), 'You: 41:12'), $chip);
+        }
+
+        $browser->getCookieJar()->clear();
+        $browser->request('GET', '/en/hub/feed?chip=records');
+        self::assertResponseIsSuccessful();
+        self::assertStringNotContainsString('You: ', (string) $browser->getResponse()->getContent());
+    }
+
+    private function markAsPersonalBest(Connection $database, string $playerId, string $puzzleId): void
+    {
+        $changed = $database->executeStatement(
+            "UPDATE feed_event SET facts = facts || '{\"pb_previous\": 2900}'::jsonb
+            WHERE solving_time_id IN (SELECT id FROM puzzle_solving_time WHERE player_id = :player AND puzzle_id = :puzzle)",
+            ['player' => $playerId, 'puzzle' => $puzzleId],
+        );
+        self::assertSame(1, $changed);
     }
 
     public function testAPuzzleGroupCountsResultsAndShowsThePieces(): void

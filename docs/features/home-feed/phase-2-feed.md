@@ -473,8 +473,13 @@ Size: about 1,700 rows a day before pruning → about 150k rows at 90 days, a fe
   One stored fact for every reader: a viewer on a private player's allow list, or with a block, may see one more or one
   fewer on the page. `HomeFeedWritersTest::testThePlaceIsThePuzzlePagesOne`. Rows written before were recomputed with
   `myspeedpuzzling:feed:recalculate-places [--days=91] [--sync]` → one `RecalculateFeedPlaces` per UTC day on `imports`
-  (`rank`, `of`, `puzzle_record` and the weight only, still as of `tracked_at`; idempotent).
-- `puzzle_record`: rank 1 with ≥ 10 ranked solvers. Below that the rank is shown, with no "record".
+  (`rank`, `of`, `puzzle_record`, `record_previous` and the weight only, still as of `tracked_at`; idempotent).
+- `puzzle_record`: rank 1 with ≥ 10 ranked solvers, strictly faster than everybody before - since 2026-12-23 also than
+  the solver's own earlier time (the record holder's slower repeat was called a record). Below that the rank is shown,
+  with no "record".
+- `record_previous` (since 2026-12-23, only with `puzzle_record`): the best time before it, the solver's own included -
+  "1:14 faster than the old record". Rows written before have none and leave the words out, until
+  `feed:recalculate-places` runs over them.
 - `pb_pieces` + `pb_previous`: personal best on the piece count, with **the same definition as
   `PlayerMomentDetector::personalBests()`**, shared through one SQL builder. A test pins that both agree.
 - `own_best_previous`: beat their own time on the puzzle.

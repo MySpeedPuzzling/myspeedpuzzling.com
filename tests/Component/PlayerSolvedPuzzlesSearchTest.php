@@ -65,6 +65,7 @@ final class PlayerSolvedPuzzlesSearchTest extends WebTestCase
         self::assertCount(0, $crawler->filter('.result-table'));
         self::assertSame($field->attr('id'), $crawler->filter('.result-rows-empty button[data-action="search-field#clear"]')->attr('data-search-field-for-value'), 'Nothing found: a way to clear the search');
         self::assertStringContainsString('No puzzle found', $crawler->filter('.result-rows-empty')->text());
+        self::assertCount(0, $crawler->filter('.nothing-here'), 'Not the drawing for a player without one result');
 
         // Resetting the filters keeps what was typed
         $component->call('resetFilters');
@@ -89,23 +90,6 @@ final class PlayerSolvedPuzzlesSearchTest extends WebTestCase
 
         $component->call('resetFilters');
         self::assertCount(0, $component->render()->crawler()->filter('.result-rows-empty'));
-    }
-
-    /**
-     * Filters that hide every result are not a player without one: the filters stay, never "Your solved puzzles will be here"
-     */
-    public function testASearchThatHidesEverythingKeepsTheFilters(): void
-    {
-        $component = $this->createLiveComponent('PlayerSolvedPuzzles', ['playerId' => PlayerFixture::PLAYER_REGULAR], self::createClient());
-        $component->setRouteLocale('en');
-        $component->set('searchQuery', 'no puzzle has this name');
-
-        $crawler = $component->render()->crawler();
-
-        self::assertCount(1, $crawler->filter('#filtersDropdown'));
-        self::assertCount(1, $crawler->filter('.puzzle-category-types'));
-        self::assertSame('No puzzles match the specified filters', trim($crawler->filter('.result-rows td')->text()));
-        self::assertCount(0, $crawler->filter('.nothing-here'));
     }
 
     /**

@@ -1,22 +1,23 @@
 {#
-    Nothing on the list. Optional: own_collection (the viewer's own page), all_done (null|CollectionType - the owner's
+    Nothing on the list. Optional: own_collection (the viewer's own page - anybody else reads only that there is nothing),
+    at_home (its puzzles are ones the player has at home; not every caller knows), all_done (null|CollectionType - the owner's
     list whose every puzzle is finished; never for a visitor, who is not told that there were any)
 #}
-<div class="text-center py-5">
-    {% if all_done|default(null) is not null %}
+{% if all_done|default(null) is not null %}
+    <div class="text-center py-5">
         <div class="mb-3">
             <i class="bi bi-check2-circle fs-1 text-success" aria-hidden="true"></i>
         </div>
         <h4 class="text-muted mb-0" data-testid="collection-all-done">{{ ('collections.done.all.' ~ all_done.doneTexts)|trans }}</h4>
-    {% else %}
-        <div class="mb-3">
-            <i class="ci-package fs-1 text-muted"></i>
-        </div>
-        <h4 class="text-muted">{{ 'collections.no_puzzles'|trans }}</h4>
-        <p class="text-muted">{{ 'collections.no_puzzles_description'|trans }}</p>
-        {# Only where the including page says the collection is the viewer's own (the streams do not) #}
-        {% if own_collection|default(false) %}
-            <p class="fs-sm mb-0" data-testid="empty-list-import">{{ 'import_guide.entry.puzzles_question'|trans }} <a href="{{ path('import_guide') }}">{{ 'import_guide.entry.bring'|trans }}</a></p>
-        {% endif %}
-    {% endif %}
-</div>
+    </div>
+{% elseif own_collection|default(false) %}
+    {{ include('_nothing_here.html.twig', {
+        rows: 'puzzles',
+        title: 'nothing_here.collection.title'|trans,
+        text: at_home|default(false) ? 'nothing_here.collection.text'|trans : null,
+        button: {url: path('puzzles'), label: 'nothing_here.look_for_puzzles'|trans, icon: 'pieces'},
+        quiet: {url: path('import_guide'), label: 'nothing_here.from_spreadsheet'|trans, test_id: 'empty-list-import'},
+    }, with_context = false) }}
+{% else %}
+    {{ include('_nothing_here.html.twig', {rows: 'puzzles', title: 'nothing_here.others.puzzles'|trans}, with_context = false) }}
+{% endif %}

@@ -3849,8 +3849,6 @@ badges:
   "no_copy_target_message": "No hay otras colecciones a las que copiar este puzzle. Crea colecciones personalizadas para organizar tus puzzles."
   "no_move_target": "Sin colecciones disponibles"
   "no_move_target_message": "No hay otras colecciones a las que mover este puzzle. Crea colecciones personalizadas para organizar tus puzzles."
-  "no_puzzles": "No hay puzzles en esta colección"
-  "no_puzzles_description": "Esta colección está vacía. ¡Añade algunos puzzles para empezar!"
   "private_page":
     "title": "Esta lista es privada"
     "message": "%name% no la muestra a los demás."
@@ -3968,11 +3966,6 @@ badges:
   "description": "Puzzles que quieres conseguir"
   "description_other": "Puzzles que %name% quiere conseguir"
   "items_count": "%count% puzzles"
-  "empty":
-    "title": "Tu lista de deseos está vacía"
-    "message": "¡Añade puzzles que quieras conseguir a tu lista de deseos!"
-    "title_other": "Lista de deseos vacía"
-    "message_other": "La lista de deseos de %name% está vacía."
   "edit":
     "title": "Editar Visibilidad de Lista de Deseos"
     "meta":
@@ -4267,11 +4260,6 @@ badges:
   "description_other": "Todos los puzzles que %name% ha completado"
   "items_count": "%count% puzzles"
   "private": "Esta lista de puzzles resueltos es privada"
-  "empty":
-    "title": "Sin puzzles resueltos"
-    "message": "¡Empieza a resolver puzzles para verlos aquí!"
-    "title_other": "Sin puzzles resueltos"
-    "message_other": "%name% aún no ha resuelto ningún puzzle."
   "edit":
     "title": "Editar visibilidad de puzzles resueltos"
     "meta":
@@ -16285,7 +16273,6 @@ import_guide:
         bring: "Tráela aquí"
         many_results: "¿Tienes muchos resultados en una hoja de cálculo?"
         import_them: "Impórtalos"
-        puzzles_question: "¿Llevas tus puzzles en una hoja de cálculo?"
     newcomer:
         title: "Importa tus datos desde otro sitio"
         hint: "Una hoja de cálculo o la exportación de otra app: resultados, colección, lista de deseos"
@@ -26550,6 +26537,23 @@ puzzle_toggles:
     failed: "No ha funcionado. Comprueba tu conexión e inténtalo de nuevo."
     owned_already: "Ya está en tu colección."
     borrowed_already: "Lo tienes prestado."
+
+# A list with nothing in it (templates/_nothing_here.html.twig)
+nothing_here:
+    solved:
+        title: "Aquí estarán tus puzzles resueltos"
+        text: "Con tiempo o sin él, como quieras."
+        button: "Añadir tu primer puzzle"
+    collection:
+        title: "Todavía no hay nada en esta colección"
+        text: "Añade los puzzles que tienes en casa."
+    wishlist:
+        title: "¿Qué puzzle te encantaría tener?"
+        text: "Toca el corazón de cualquier puzzle y aparecerá aquí. Si alguien lo ofrece, también lo verás."
+    others:
+        puzzles: "Aquí todavía no hay puzzles."
+    look_for_puzzles: "Buscar puzzles"
+    from_spreadsheet: "Traerlos de una hoja de cálculo"
 
 # Pages that say one thing (templates/_one_thing.html.twig)
 one_thing:

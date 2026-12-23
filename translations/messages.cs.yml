@@ -3904,8 +3904,6 @@ recap_progress:
   "remove": "Odebrat"
   "confirm_remove": "Opravdu chcete odebrat toto puzzle ze sbírky?"
   "items_count": "%count% puzzlí"
-  "no_puzzles": "V této sbírce nejsou žádná puzzle"
-  "no_puzzles_description": "Tato sbírka je prázdná. Přidejte nějaká puzzle pro začátek!"
   "added_on": "Přidáno %date%"
   "back_to_library": "Knihovna puzzlí"
   "select_collection_help": "Vyberte sbírku nebo nechte prázdné pro přidání do výchozí Sbírky puzzle"
@@ -4142,11 +4140,6 @@ recap_progress:
   "description": "Puzzle, která chcete získat"
   "description_other": "Puzzle, která %name% chce získat"
   "items_count": "%count% puzzlí"
-  "empty":
-    "title": "Váš seznam přání je prázdný"
-    "message": "Přidejte puzzle, která chcete získat, do svého seznamu přání!"
-    "title_other": "Prázdný seznam přání"
-    "message_other": "Seznam přání hráče %name% je prázdný."
   "add":
     "title": "Přidat na seznam přání"
     "button": "Přidat na seznam přání"
@@ -4323,11 +4316,6 @@ recap_progress:
   "description_other": "Všechny puzzle, které dokončil(a) %name%"
   "items_count": "%count% puzzle"
   "private": "Tento seznam složených puzzlí je soukromý"
-  "empty":
-    "title": "Žádné složené puzzle"
-    "message": "Začněte skládat puzzle a uvidíte je zde!"
-    "title_other": "Žádné složené puzzle"
-    "message_other": "%name% zatím žádné puzzle nesložil(a)."
   "edit":
     "meta":
       "title": "Upravit viditelnost složených puzzlí"
@@ -16284,7 +16272,6 @@ import_guide:
         bring: "Přeneste si ji sem"
         many_results: "Máte hodně výsledků v tabulce?"
         import_them: "Importujte je"
-        puzzles_question: "Vedete si puzzle v tabulce?"
     newcomer:
         title: "Importujte svá data odjinud"
         hint: "Tabulka nebo export z jiné aplikace - výsledky, sbírka, seznam přání"
@@ -26547,6 +26534,23 @@ puzzle_toggles:
     failed: "Tohle se nepovedlo. Zkontroluj připojení a zkus to znovu."
     owned_already: "Už ho máš ve sbírce."
     borrowed_already: "Máš ho půjčené."
+
+# A list with nothing in it (templates/_nothing_here.html.twig)
+nothing_here:
+    solved:
+        title: "Tady uvidíš, co už máš složené"
+        text: "S časem i bez něj, jak chceš."
+        button: "Přidat první puzzle"
+    collection:
+        title: "V téhle sbírce zatím nic není"
+        text: "Přidej puzzle, která máš doma."
+    wishlist:
+        title: "Které puzzle by ti udělalo radost?"
+        text: "Klepni u puzzle na srdíčko a bude tady. Když ho někdo nabídne, uvidíš to taky."
+    others:
+        puzzles: "Zatím tu nejsou žádná puzzle."
+    look_for_puzzles: "Prohlédnout puzzle"
+    from_spreadsheet: "Přenést je z tabulky"
 
 # Pages that say one thing (templates/_one_thing.html.twig)
 one_thing:

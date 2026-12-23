@@ -19,7 +19,7 @@
 
     {% if remaining_count == 0 %}
         <turbo-stream action="update" target="collection-list-container">
-            <template>{{ include('collections/_empty_state.html.twig') }}</template>
+            <template>{{ include('collections/_empty_state.html.twig', {own_collection: true}) }}</template>
         </turbo-stream>
     {% endif %}
 

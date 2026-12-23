@@ -4452,8 +4452,6 @@ collections:
     remove: "Remove"
     confirm_remove: "Are you sure you want to remove this puzzle from the collection?"
     items_count: "%count% puzzles"
-    no_puzzles: "No puzzles in this collection"
-    no_puzzles_description: "This collection is empty. Add some puzzles to get started!"
     added_on: "Added on %date%"
     back_to_library: "Puzzle Library"
     select_collection_help: "Choose a collection or leave empty to add to your default Puzzle Collection"
@@ -4586,11 +4584,6 @@ solved_puzzles:
     description: "All puzzles you have completed"
     description_other: "All puzzles %name% has completed"
     items_count: "%count% puzzles"
-    empty:
-        title: "No solved puzzles"
-        message: "Start solving puzzles to see them here!"
-        title_other: "No solved puzzles"
-        message_other: "%name% hasn't solved any puzzles yet."
     edit:
         title: "Edit Solved Puzzles Visibility"
         meta:
@@ -4611,11 +4604,6 @@ wish_list:
     description: "Puzzles you want to get"
     description_other: "Puzzles %name% wants to get"
     items_count: "%count% puzzles"
-    empty:
-        title: "Your wish list is empty"
-        message: "Add puzzles you want to get to your wish list!"
-        title_other: "Empty wish list"
-        message_other: "%name%'s wish list is empty."
     edit:
         title: "Edit Wish List Visibility"
         meta:
@@ -16532,7 +16520,6 @@ import_guide:
         bring: "Bring it over"
         many_results: "Have many results in a spreadsheet?"
         import_them: "Import them"
-        puzzles_question: "Kept your puzzles in a spreadsheet?"
     newcomer:
         title: "Import your data from elsewhere"
         hint: "A spreadsheet or another app's export - results, collection, wish list"
@@ -26812,6 +26799,23 @@ puzzle_toggles:
     failed: "That did not work. Please check your connection and try again."
     owned_already: "It is in your collection already."
     borrowed_already: "You have borrowed it."
+
+# A list with nothing in it (templates/_nothing_here.html.twig)
+nothing_here:
+    solved:
+        title: "Your solved puzzles will be here"
+        text: "With a time or without, as you like."
+        button: "Add your first puzzle"
+    collection:
+        title: "Nothing in this collection yet"
+        text: "Add the puzzles you have at home."
+    wishlist:
+        title: "Which puzzle would you love to have?"
+        text: "Tap the heart at any puzzle and it's here. When somebody offers it, you see that too."
+    others:
+        puzzles: "No puzzles here yet."
+    look_for_puzzles: "Look for puzzles"
+    from_spreadsheet: "Bring them from a spreadsheet"
 
 # Pages that say one thing (templates/_one_thing.html.twig)
 one_thing:

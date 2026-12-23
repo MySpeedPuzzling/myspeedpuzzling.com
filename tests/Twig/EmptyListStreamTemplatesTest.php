@@ -19,6 +19,8 @@ final class EmptyListStreamTemplatesTest extends KernelTestCase
 {
     private const string PUZZLE_ID = '018d0000-0000-0000-0000-000000000001';
 
+    private const string COLLECTION_ID = '018d0000-0000-0000-0000-000000000002';
+
     private Environment $twig;
 
     protected function setUp(): void
@@ -51,12 +53,22 @@ final class EmptyListStreamTemplatesTest extends KernelTestCase
     {
         yield 'sell/swap: marked as sold' => ['sell-swap/_mark_sold_stream.html.twig', [], 'Your sell/swap list is empty'];
         yield 'sell/swap: removed' => ['sell-swap/_remove_from_list_stream.html.twig', [], 'Your sell/swap list is empty'];
-        yield 'wish list: removed' => ['wishlist/_remove_from_list_stream.html.twig', [], 'Your wish list is empty'];
-        yield 'wish list: borrowed' => ['lend-borrow/_stream.html.twig', [], 'Your wish list is empty'];
+        yield 'wish list: removed' => ['wishlist/_remove_from_list_stream.html.twig', [], 'Which puzzle would you love to have?'];
+        yield 'wish list: borrowed' => ['lend-borrow/_stream.html.twig', [], 'Which puzzle would you love to have?'];
         yield 'wish list: added to a collection' => [
             'collections/_stream.html.twig',
             ['leaving_wishlist' => [self::PUZZLE_ID]],
-            'Your wish list is empty',
+            'Which puzzle would you love to have?',
+        ];
+        yield 'collection: removed' => [
+            'collections/_remove_from_list_stream.html.twig',
+            ['removed_from_collection_id' => self::COLLECTION_ID, 'current_collection_id' => self::COLLECTION_ID],
+            'Look for puzzles',
+        ];
+        yield 'collection: several puzzles moved away' => [
+            'collections/_selected_stream.html.twig',
+            ['removed_puzzle_ids' => [self::PUZZLE_ID], 'collection_id' => self::COLLECTION_ID, 'open_url' => null],
+            'Look for puzzles',
         ];
     }
 
@@ -66,6 +78,7 @@ final class EmptyListStreamTemplatesTest extends KernelTestCase
         $wishList = $this->twig->render('wishlist/_empty_state.html.twig');
 
         self::assertCount(1, OwnIconFinder::find(new Crawler($sellSwap), 'offer'));
-        self::assertCount(1, OwnIconFinder::find(new Crawler($wishList), 'wish'));
+        self::assertStringContainsString('No puzzles here yet.', $wishList);
+        self::assertStringContainsString('No puzzles here yet.', $this->twig->render('collections/_empty_state.html.twig'));
     }
 }

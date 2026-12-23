@@ -87,13 +87,7 @@
 
     <div id="solved-list-container">
     {% if items is empty %}
-        <div class="text-center py-5">
-            <div class="mb-3">
-                {{ include('_puzzle_icon.html.twig', {class: 'bi fs-1 text-muted'}) }}
-            </div>
-            <h4 class="text-muted">{{ 'solved_puzzles.empty.title'|trans }}</h4>
-            <p class="text-muted">{{ 'solved_puzzles.empty.message'|trans }}</p>
-        </div>
+        {{ include('solved_puzzles/_empty_state.html.twig', {own: isOwnProfile, rows: 'puzzles'}, with_context = false) }}
     {% else %}
         <div class="row puzzle-rows mb-3">
             {% for item in items %}

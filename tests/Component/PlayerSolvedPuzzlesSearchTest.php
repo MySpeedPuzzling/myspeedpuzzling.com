@@ -65,6 +65,7 @@ final class PlayerSolvedPuzzlesSearchTest extends WebTestCase
         self::assertCount(0, $crawler->filter('.result-table'));
         self::assertSame($field->attr('id'), $crawler->filter('.result-rows-empty button[data-action="search-field#clear"]')->attr('data-search-field-for-value'), 'Nothing found: a way to clear the search');
         self::assertStringContainsString('No puzzle found', $crawler->filter('.result-rows-empty')->text());
+        self::assertCount(0, $crawler->filter('.nothing-here'), 'Not the drawing for a player without one result');
 
         // Resetting the filters keeps what was typed
         $component->call('resetFilters');

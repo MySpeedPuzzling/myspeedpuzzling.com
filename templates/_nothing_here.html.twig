@@ -1,0 +1,32 @@
+{#
+    A list with nothing in it (DESIGN.md "The Nothing Here Rule"): a faint drawing of the list it will be, one sentence, one
+    button that helps. Somebody else's empty list says only the sentence. The drawing stands still and its pictures are
+    dashed frames: a page that is still loading has filled shapes. Plain values only, nothing here asks for the visitor or the
+    database.
+
+    rows: 'puzzles'|'results'|'people'|'events'|'offers' - what the list is made of
+    short: bool - one row only: after a search, so the button stays above the keyboard
+    title: the sentence
+    text: null|string - what to do, or what will be here
+    button: null|{url, label, icon} (icon: a name of our own set)
+    quiet: null|{url, label, test_id?} - at most one more way, underlined
+    test_id: null|string
+#}
+{% set short = short|default(false) %}
+<div class="nothing-here nothing-here--{{ rows }}{{ short ? ' nothing-here--short' }}" data-testid="{{ test_id|default('nothing-here') }}">
+    <div class="nothing-here-rows" aria-hidden="true">
+        {%- for i in 1..(short ? 2 : 6) -%}
+            <div><i></i><span><b></b><b></b></span>{% if rows == 'results' %}<em></em>{% endif %}</div>
+        {%- endfor -%}
+    </div>
+    <div class="nothing-here-words">
+        <p class="nothing-here-title">{{ title }}</p>
+        {% if text|default(null) %}<p class="nothing-here-text">{{ text }}</p>{% endif %}
+        {% if button|default(null) %}
+            <a class="btn btn-primary nothing-here-button" href="{{ button.url }}">{{ own_icon(button.icon) }}{{ button.label }}</a>
+        {% endif %}
+        {% if quiet|default(null) %}
+            <a class="nothing-here-quiet" href="{{ quiet.url }}"{% if quiet.test_id|default(null) %} data-testid="{{ quiet.test_id }}"{% endif %}>{{ quiet.label }}</a>
+        {% endif %}
+    </div>
+</div>

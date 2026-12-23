@@ -167,7 +167,7 @@
     {% endif %}
 
     {# How many are shown, and how the rows look: the viewer's own times next to every puzzle #}
-    {% if items|length > 3 or logged_user.profile is not null %}
+    {% if items is not empty and (items|length > 3 or logged_user.profile is not null) %}
         <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
             {% if items|length > 3 %}
                 <small class="text-muted">{{ 'total_found'|trans({'%count%': '<span data-collection-filter-target="visibleCount">' ~ items|length ~ '</span>'})|raw }}</small>
@@ -184,7 +184,7 @@
 
     <div id="collection-list-container">
     {% if items is empty %}
-        {{ include('collections/_empty_state.html.twig', {own_collection: own_collection_page, all_done: own_collection_page and has_done_items|default(false) ? collection.type : null}) }}
+        {{ include('collections/_empty_state.html.twig', {own_collection: own_collection_page, at_home: collection.countsAsOwned, all_done: own_collection_page and has_done_items|default(false) ? collection.type : null}) }}
     {% else %}
         {% set box_of = {} %}
         {% for box in full_boxes %}

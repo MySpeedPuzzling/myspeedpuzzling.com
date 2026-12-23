@@ -6,10 +6,13 @@ namespace SpeedPuzzling\Web\Results\LeagueManage;
 
 /**
  * A team that manages a league because of where the league lives (GetLeagueHomeTeams): its series' or its organization's.
- * `kind` = LeagueHomeChoice::SERIES / ORGANIZATION.
+ * `kind` = LeagueHomeChoice::SERIES / ORGANIZATION - or MANAGERS: the league's own managers, who manage this league only
+ * (docs/features/leagues/managers.md).
  */
 readonly final class LeagueHomeTeam
 {
+    public const string MANAGERS = 'league';
+
     /**
      * @param list<LeagueHomePerson> $people the creator first, then by name
      */

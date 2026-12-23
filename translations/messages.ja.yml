@@ -19732,6 +19732,7 @@ league_manage:
         empty: "まだリーグもランキングもありません。"
         weeks: "%count%週"
         admin_all: "管理者として、ここにはすべてのリーグとランキングが表示されます。"
+        managed: "あなたが管理しているリーグ"
     new:
         title: "新しいリーグ・ランキング"
         intro: "名前と所属先を決めてください。結果の集計方法はその後で設定します。"
@@ -19775,6 +19776,7 @@ league_manage:
     errors:
         empty: "名前を入力してください。"
         too_long: "長すぎます。"
+        nights_not_yours: "この操作を行うと、夜がリーグから外れます。行えるのは %home% の主催者だけです。"
         duplicate: "同じ名前の項目が2つあります。"
         duplicate_divisions: "同じ名前のディビジョンが2つあります。"
         duplicate_sides: "同じ名前のサイドが2つあります。"
@@ -19839,7 +19841,7 @@ league_manage:
         view_public: "公開ページを見る"
         publish_question: "「%name%」を公開しますか？"
         unpublish_question: "「%name%」を非公開にしますか？"
-        unpublish_explainer: "リーグはあなたとあなたのチームにだけ表示されます。何も削除されず、いつでも再公開できます。"
+        unpublish_explainer: "リーグは管理している人にだけ表示されます。何も削除されず、いつでも再公開できます。"
     settings:
         title: "設定"
         basics: "リーグ"
@@ -19860,11 +19862,43 @@ league_manage:
         logo_none: "ロゴなし"
     managers:
         title: "このリーグの管理者"
-        help: "%home% の主催者が管理できます。"
+        help: "%home% の主催者と、このリーグだけのために追加した人です。"
         line: "{0}管理者：%names%|[1,Inf[管理者：%names%、ほか%count%人"
         team_of: "%home% の主催者"
         change_team: "主催者を変更"
+        line_change: "管理する人を追加・削除"
+        line_see: "担当を見る"
         nobody: "まだいません"
+        help_manager: "あなたはこのリーグの管理者です。ルール、チーム、各夜の結果を管理できます。イベント、リーグの所属先、管理者の変更は %home% の主催者が行います。"
+        set_by: "%home% の主催者が設定します。"
+        this_league: "このリーグだけを管理"
+        add_label: "このリーグの管理者を追加"
+        add_one: "管理者を追加"
+        add_help: "名前または #コード。MySpeedPuzzling のアカウントが必要です。"
+        they_can: "できること：ルール、週、ディビジョン、チームの変更、各夜の結果の入力と公開、リーグの公開・非公開の切り替え。"
+        they_cannot: "できないこと：イベントの変更、夜の追加、リーグの削除、管理者の追加。"
+        add: "追加"
+        nothing_added: "先に追加する人を選んでください。"
+        outcome:
+            added: "管理者を%count%人追加しました。通知は送られません。「%events%」→「%list%」を開くように伝えてください。"
+            already_manager: "%count%人はすでに管理者です。変更はありません。"
+            home_team: "%count%人はすでに主催者で、そのままリーグを管理できるため、追加されませんでした。"
+            unknown_player: "%count%人のプレイヤーはもう存在しません。"
+            limit_reached: "1つのリーグに設定できる管理者は最大%limit%人です。"
+        remove: "外す"
+        remove_question: "%name%さんを「%league%」の管理者から外しますか？"
+        remove_text: "リーグのページを開いたり、夜の結果を入力したりできなくなります。これまでの作業内容は残ります。"
+        removed: "管理者を外しました。これまでの作業内容は残ります。"
+        nights_need_event: "週は追加できます。夜を追加するのは %home% の主催者です。足りない夜があれば主催者に伝えてください。"
+        nights_stay:
+            first: "最初のディビジョンを追加すると夜がリーグから外れるため、追加できるのは %home% の主催者だけです。"
+            night: "この夜をリーグから外せるのは %home% の主催者だけです。"
+            week: "この週を削除できるのは %home% の主催者だけです。削除すると、その夜がリーグから外れます。"
+            division: "このディビジョンを削除できるのは %home% の主催者だけです。削除すると、その夜がリーグから外れます。"
+        online_night_waits: "この夜はオンラインで計測されていて、まだすべての結果が確定していません。終了してすべての結果が確定すると公開できます。イベントの主催者は今すぐ公開できます。"
+        stay_on_move: "このリーグ専任の管理者はそのまま残ります。移動先のイベントで行われるリーグの夜の結果を入力・公開できます。"
+        remove_night_help: "結果は順位表に集計されなくなります。夜と結果はイベントに残ります。もう一度追加できるのは、イベントを管理している人だけです。"
+        remove_line_help: "この行の結果は順位表に集計されなくなります。夜はもう一方の行でリーグに残ります。"
     rules:
         side_tables:
             label: "表での陣営の扱い"
@@ -20343,6 +20377,7 @@ league_manage:
         more: "その他の操作"
         rename: "名前と説明"
     night:
+        event_not_public: "非公開のイベント"
         entered: "%total%件中%done%件入力済み"
         state:
             upcoming: "これから"
@@ -20351,6 +20386,19 @@ league_manage:
             entered: "未公開"
         publish_in_desk: "確認して公開"
         published_missing: "公開済み、タイム未入力%count%件"
+        publish_count:
+            solo: "%total%人中%count%人の結果が入力されています。"
+            duo: "%total%ペア中%count%ペアの結果が入力されています。"
+            team: "%total%チーム中%count%チームの結果が入力されています。"
+        publish_missing: "残りはタイムが入力されるとすぐに一覧に表示されます。"
+        publish_no_puzzle:
+            solo: "パズルが選ばれていない人が%count%人います。"
+            duo: "パズルが選ばれていないペアが%count%組あります。"
+            team: "パズルが選ばれていないチームが%count%組あります。"
+        published_done: "公開しました：%night%。"
+        unpublished_done: "非公開にしました：%night%。"
+        online_waits: "オンライン計測です。公開はイベントの主催者が行います。終了して結果が確定すると、あなたも公開できます。"
+        results_elsewhere: "結果はこのイベントの主催者が入力します。"
     now:
         next: "次：%night%"
         today: "今日：%night%"
@@ -20457,7 +20505,7 @@ league_public:
     updated: "%time%に更新"
     links: "[0,1]リーグ:|]1,Inf[リーグ:"
     preview:
-        banner: "プレビュー - このリーグはまだ公開されていません。あなたと他の主催者だけが見られます。"
+        banner: "プレビュー - このリーグはまだ公開されていません。管理している人だけが見られます。"
         publish: "公開する"
         back_to_manage: "リーグの管理に戻る"
     sides:
@@ -20611,7 +20659,7 @@ league_link:
         other_event: "うち%count%人は別の主催者のイベントの参加者です。確認できるのはその主催者だけです。"
     unlinked:
         title: "まだリーグに入っていない結果"
-        help: "まだどのチームにも属していない夜の結果です。あなただけに表示されます。"
+        help: "まだどのチームにも属していない夜の結果です。このリーグを管理している人にだけ表示されます。"
         suggestions: "候補："
         add_as_teams: "チェックしたものを新しいチームとして追加"
         add_all: "{1}新しいチームとして追加|[0,Inf[%count%件すべてを新しいチームとして追加"
@@ -20663,7 +20711,7 @@ league_link:
         not_an_earlier_week: "振替は、その夜の週より前の週にのみ集計できます。"
     needs_look:
         title: "確認が必要"
-        help: "まだ正しく集計されていない結果です。あなたにだけ表示されます。"
+        help: "まだ正しく集計されていない結果です。このリーグを管理している人にだけ表示されます。"
         make_up: "%names%は%team%として振替の夜%round%をプレイしました。現在は%week%に集計されています（別の結果と重なっているか、集計されていません）。どの前の週の振替ですか？"
     by_hand:
         title: "手動で設定"
@@ -21253,7 +21301,7 @@ league_wizard:
             team: "チーム"
         category_locked: "夜の日程を作成した後は変更できません。"
         home: "どこに属しますか？"
-        home_help: "クラブや団体のページにリーグが表示されます。そのページの主催者もリーグを管理できます。まだない場合は、このリーグ専用のページを作成します。"
+        home_help: "クラブや団体のページにリーグが表示されます。そのページの主催者もリーグを管理できます。このリーグだけの管理者は、後で設定から追加できます。まだない場合は、このリーグ専用のページを作成します。"
         home_new: "専用のページ（新規）"
         home_not_managed: "そこにはリーグを追加できません。別の場所か専用のページを選んでください。"
         home_is: "%name% に属しています"
@@ -25426,6 +25474,11 @@ league_round:
                 second_night: "%count%チームが同じ節の2つの夜に登録されています。計画は1チームにつき1節に1つ、最初の夜にパズルを割り当てます。割り当てがない夜: %nights%。プレイしない夜からチームを外してください。"
                 second_night_one: "%team%は同じ節の2つの夜に登録されています。計画は1チームにつき1節に1つ、最初の夜にパズルを割り当てます。割り当てがない夜: %nights%。プレイしない夜からチームを外してください。"
         put_nights_back: "夜を節に戻す"
+        managers:
+            they_can: "できること：ルール、節、ディビジョン、チームの変更、各夜の結果の入力と公開、リーグの公開・非公開の切り替え。"
+            nights_need_event: "節は追加できます。夜を追加するのは %home% の主催者です。足りない夜があれば主催者に伝えてください。"
+            nights_stay:
+                week: "この節を削除できるのは %home% の主催者だけです。削除すると、その夜がリーグから外れます。"
     league_public:
         parts:
             dates: "シーズンの1節"

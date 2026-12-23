@@ -105,7 +105,7 @@ export class EntriesValidator {
 /**
  * What the page shows for a state: the variants the template carries hidden.
  *
- * @returns {{usesTables: boolean, solo: boolean, members: number, organiser: boolean, canSetTables: boolean, playerId: string|null, competitionId: string|null, roundName: string}}
+ * @returns {{usesTables: boolean, solo: boolean, members: number, organiser: boolean, leagueOnly: boolean, canSetTables: boolean, playerId: string|null, competitionId: string|null, roundName: string}}
  */
 export function pageSettings(state) {
     const round = state?.round ?? null;
@@ -113,6 +113,8 @@ export function pageSettings(state) {
     const usesTables = round !== null && state?.competition?.isOnline !== true && round.tableNumbersOff !== true;
     const category = round?.category ?? 'solo';
     const organiser = state?.viewer?.organiser === true;
+    // A league's manager enters only the league's nights: a scanned tag's own address leads them to no other round
+    const leagueOnly = state?.viewer?.leagueOnly === true;
     const playerId = typeof state?.viewer?.playerId === 'string' && state.viewer.playerId !== '' ? state.viewer.playerId : null;
 
     return {
@@ -121,6 +123,7 @@ export function pageSettings(state) {
         // A pair is two, a team starts with three member fields ("Add another member" for more)
         members: category === 'solo' ? 0 : (category === 'duo' ? 2 : 3),
         organiser,
+        leagueOnly,
         // Table numbers only where this page can set them: a referee's are refused by the server (results only)
         canSetTables: organiser && usesTables,
         playerId,

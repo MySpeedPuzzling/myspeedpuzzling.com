@@ -34,6 +34,10 @@ readonly final class RecordRoundResults implements SerializedByLock
         // acting player only authorises the write - the entry's "entered by" stays empty (the puzzler's own tap, shown
         // as "Automatic (online)" - OnlineAutomaticResult), never the organiser who turned online timing on
         public bool $enteredAutomatically = false,
+        // A league's manager (docs/features/leagues/managers.md) puts into the round only people entered in one of these
+        // rounds - the event's nights of their league, as GetLiveResultsEventPeople lists them. Null = anybody of the event
+        /** @var null|list<string> */
+        public null|array $onlyPeopleOfRoundIds = null,
     ) {
     }
 

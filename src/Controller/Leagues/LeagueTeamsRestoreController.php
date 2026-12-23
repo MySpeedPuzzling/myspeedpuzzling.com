@@ -49,7 +49,7 @@ final class LeagueTeamsRestoreController extends AbstractController
     public function __invoke(Request $request, string $leagueId): Response
     {
         $leagueId = strtolower($leagueId);
-        $this->denyAccessUnlessGranted(LeagueEditVoter::LEAGUE_EDIT, $leagueId);
+        $this->denyAccessUnlessGranted(LeagueEditVoter::LEAGUE_MANAGE, $leagueId);
 
         if ($this->isCsrfTokenValid('league-team-restore-' . $leagueId, $request->request->getString('_token')) === false) {
             throw $this->createAccessDeniedException();

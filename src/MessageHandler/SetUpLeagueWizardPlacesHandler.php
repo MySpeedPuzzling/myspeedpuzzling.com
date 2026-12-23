@@ -67,6 +67,7 @@ readonly final class SetUpLeagueWizardPlacesHandler
             $this->messageBus->dispatch(new SetLeagueDivisions(
                 $message->leagueId,
                 self::namedItems($message->divisions, $this->leagueDivisionRepository->ofLeague($league)),
+                actingPlayerId: $message->actingPlayerId,
             ));
         }
 

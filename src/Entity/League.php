@@ -209,6 +209,14 @@ class League
         $this->rules = $rules->toArray();
     }
 
+    /**
+     * Its series' or its organization's
+     */
+    public function homeName(): string
+    {
+        return $this->series->name ?? $this->organization->name ?? '';
+    }
+
     public function isRanking(): bool
     {
         return $this->kind === LeagueKind::Rolling;

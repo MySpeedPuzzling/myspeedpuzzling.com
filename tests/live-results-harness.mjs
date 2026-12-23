@@ -1105,7 +1105,7 @@ const scenarios = {
             viewer: { playerId: 'p1', organiser: true },
         });
 
-        assert.deepEqual(settings, { usesTables: true, solo: true, members: 0, organiser: true, canSetTables: true, playerId: 'p1', competitionId: 'c1', roundName: 'Group A' });
+        assert.deepEqual(settings, { usesTables: true, solo: true, members: 0, organiser: true, leagueOnly: false, canSetTables: true, playerId: 'p1', competitionId: 'c1', roundName: 'Group A' });
     },
 
     async 'a referee never gets the organiser tools nor a table field'() {
@@ -1124,6 +1124,7 @@ const scenarios = {
     },
 
     async 'online events and rounds without table numbers find by name only, a team starts with three members'() {
+        assert.equal(pageSettings({ viewer: { playerId: 'p', organiser: false, leagueOnly: true } }).leagueOnly, true, 'a league manager: no way into the event\'s other rounds');
         const online = pageSettings({ competition: { id: 'c', isOnline: true }, round: { category: 'team', tableNumbersOff: false }, viewer: { playerId: 'p', organiser: true } });
         const off = pageSettings({ competition: { id: 'c', isOnline: false }, round: { category: 'solo', tableNumbersOff: true }, viewer: { playerId: 'p', organiser: true } });
 

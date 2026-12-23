@@ -35,6 +35,8 @@ SELECT 'series', competition_series_id::text, false FROM competition_series_main
 UNION ALL
 SELECT 'referee', competition_id::text, false FROM competition_referee WHERE player_id = :playerId
 UNION ALL
+SELECT 'league', lm.league_id::text, false FROM league_manager lm INNER JOIN league l ON l.id = lm.league_id AND l.kind = 'season' WHERE lm.player_id = :playerId
+UNION ALL
 SELECT 'organization', id::text, true FROM organization WHERE added_by_player_id = :playerId
 UNION ALL
 SELECT 'organization', organization_id::text, false FROM organization_maintainer WHERE player_id = :playerId
@@ -80,10 +82,18 @@ SQL;
         $refereeCompetitionIds = [];
         $editableOrganizationIds = [];
         $deletableOrganizationIds = [];
+        $managedLeagueIds = [];
 
         foreach ($rows as $row) {
             if ($row['kind'] === 'referee') {
                 $refereeCompetitionIds[$row['id']] = true;
+
+                continue;
+            }
+
+            // The league only - nothing about an event (docs/features/leagues/managers.md)
+            if ($row['kind'] === 'league') {
+                $managedLeagueIds[$row['id']] = true;
 
                 continue;
             }
@@ -123,6 +133,7 @@ SQL;
             refereeCompetitionIds: $refereeCompetitionIds,
             editableOrganizationIds: $editableOrganizationIds,
             deletableOrganizationIds: $deletableOrganizationIds,
+            managedLeagueIds: $managedLeagueIds,
         );
 
         $this->cache[$playerId] = $permissions;

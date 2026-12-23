@@ -19,6 +19,7 @@ readonly final class CompetitionPermissions
      * @param array<string, true> $refereeCompetitionIds
      * @param array<string, true> $editableOrganizationIds
      * @param array<string, true> $deletableOrganizationIds
+     * @param array<string, true> $managedLeagueIds
      */
     public function __construct(
         private array $editableCompetitionIds,
@@ -28,6 +29,7 @@ readonly final class CompetitionPermissions
         private array $refereeCompetitionIds = [],
         private array $editableOrganizationIds = [],
         private array $deletableOrganizationIds = [],
+        private array $managedLeagueIds = [],
     ) {
     }
 
@@ -117,5 +119,22 @@ readonly final class CompetitionPermissions
     public function organizationIds(): array
     {
         return array_map(strval(...), array_keys($this->editableOrganizationIds));
+    }
+
+    /**
+     * A manager of this one league (LeagueManager) - not the team of its home, which is canEditSeries() /
+     * canEditOrganization(). Says nothing about any event: the results of the league's rounds are LeagueRoundRights'.
+     */
+    public function managesLeague(string $leagueId): bool
+    {
+        return isset($this->managedLeagueIds[strtolower($leagueId)]);
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function managedLeagueIds(): array
+    {
+        return array_map(strval(...), array_keys($this->managedLeagueIds));
     }
 }

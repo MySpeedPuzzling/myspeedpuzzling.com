@@ -4,6 +4,7 @@ import { PhotoUpload, photoType, reportPhotoUpload } from '../photo_upload.js';
 import { readPhotoMetadata, rememberPhotoMetadata, photoMetadataOf } from '../photo_metadata.js';
 import { isEmptyPhoto } from '../photo_readability.js';
 import { chooseTranslation } from '../translation_choice.js';
+import { progressLine } from '../progress_line.js';
 
 // PhotoUploadLimits::MIME_TYPES - what the form's own field takes
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/heic', 'image/heif', 'image/avif'];
@@ -233,11 +234,7 @@ export default class extends Controller {
         const state = document.createElement('span');
         state.className = 'result-photos-state';
 
-        const progress = document.createElement('span');
-        progress.className = 'result-photos-progress';
-        progress.setAttribute('aria-hidden', 'true');
-
-        element.append(body, cover, remove, state, progress);
+        element.append(body, cover, remove, state, progressLine('progress-line--photo result-photos-progress').element);
 
         if (this.editable) {
             const edit = document.createElement('button');
@@ -784,9 +781,9 @@ export default class extends Controller {
             stateElement.textContent = label;
         }
 
-        const progress = element.querySelector('.result-photos-progress');
+        const progress = element.querySelector('.result-photos-progress .progress-line__fill');
         if (progress) {
-            progress.style.width = state === 'uploading' ? upload.percent + '%' : (state === 'preparing' ? '0' : '');
+            progress.style.width = state === 'uploading' ? upload.percent + '%' : '0';
         }
 
         const body = element.querySelector('.result-photos-tile-body');

@@ -12,6 +12,7 @@ import {
     saveFailureKind,
 } from '../photo_readability.js';
 import { scrollBehavior } from '../reduced_motion.js';
+import { progressLine } from '../progress_line.js';
 
 /**
  * Locks a form's submit button while it saves, shrinks photos in the browser, and - where the form opts in with an
@@ -291,15 +292,9 @@ export default class extends Controller {
         status.textContent = line;
 
         if (progress !== null) {
-            const bar = document.createElement('div');
-            bar.className = 'progress mt-1';
-            bar.style.height = '4px';
-            bar.setAttribute('aria-hidden', 'true');
-            const fill = document.createElement('div');
-            fill.className = 'progress-bar';
-            fill.style.width = progress + '%';
-            bar.append(fill);
-            status.append(bar);
+            const bar = progressLine('mt-1');
+            bar.fill.style.width = progress + '%';
+            status.append(bar.element);
         }
     }
 

@@ -188,7 +188,7 @@
                         <div class="card-body">
                             <h3 class="h5 mb-3">
                                 {{ 'referral.dashboard.your_supporters'|trans }}
-                                <span class="badge bg-primary ms-1">{{ supporters.total_count }}</span>
+                                {{ include('_label.html.twig', {kind: 'count', label: supporters.total_count, class: 'ms-1'}, with_context = false) }}
                             </h3>
 
                             {% if supporters.public_supporters|length < supporters.total_count %}

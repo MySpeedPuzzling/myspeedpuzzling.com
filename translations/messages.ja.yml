@@ -545,6 +545,14 @@
   "ok": "OK"
   "required_field": "この項目は必須です！"
   "max_characters": "最大500文字"
+  "mark":
+    "optional": "任意"
+    "fill_in": "入力してください"
+    "all_optional": "どの欄も空のままでかまいません"
+  "end":
+    "missing": "未入力の項目が%count%つあります。"
+    "check": "見直しが必要な項目が%count%つあります。"
+    "go_to_first": "最初の項目へ"
   "saving": "保存中..."
   "compressing_images": "画像を圧縮中..."
   "photo_too_large": "この写真はアップロードするには大きすぎるため（%size% MB）、取り除きました。小さい写真を選ぶか、写真なしで保存してください。入力したほかの内容はそのまま残っています。"
@@ -1538,16 +1546,19 @@ competition_referees:
 "error":
   "generic":
     "title": "何かが壊れました"
-    "message": "何か問題が発生しました...エラーがあなた側ではないと思われる場合は、お知らせください。"
+    "headline": "問題が発生しました"
+    "message": "しばらくしてからもう一度お試しください。繰り返し発生する場合は、お問い合わせください。"
   404:
     "title": "ページが見つかりません"
-    "message": "残念ながら、リクエストされたページを見つけることができませんでした。URLを確認してください。"
+    "message": "アドレスが古いか、入力に誤りがある可能性があります。"
   403:
     "title": "アクセスできません"
-    "message": "このピースはここにはまりません。このページまたは操作の権限がありません。権限があるはずだと思う場合は、正しいアカウントでログインしているか確認するか、お問い合わせください。"
+    "headline": "このピースはここにはまりません"
+    "message": "このページまたは操作の権限がありません。権限があるはずだと思う場合は、正しいアカウントでサインインしているか確認するか、お問い合わせください。"
   500:
     "title": "不明なエラー"
-    "message": "何か問題が発生しました - 通知済みで、できるだけ早く修正します"
+    "headline": "問題が発生しました"
+    "message": "すでに把握しており、できるだけ早く修正します。"
   "code": "エラーコード: %code%"
   "code_hint": "お問い合わせの際はこのコードをお知らせください。何が起きたのか調べます。"
 "profile":
@@ -4107,7 +4118,6 @@ badges:
   "remove_reservation":
     "button": "予約を解除"
   "reservation_removed.success": "パズルの予約が解除され、再び利用可能になりました。"
-  "reserved": "予約済み"
   "reserved.success": "リスティングが予約済みとしてマークされました。"
   "settings_alert":
     "cta": "設定を完了"
@@ -7693,11 +7703,11 @@ guides:
       "message": "ありがとうございます。手続きはこれで完了です。"
     "expired":
       "headline": "このリンクは期限切れです"
-      "message": "サインインして、設定から新しいリンクをご自身にお送りください。"
+      "message": "新しいリンクは設定からご自身にお送りいただけます。"
       "note": "確認リンクの有効期限は24時間です。"
     "invalid":
       "headline": "このリンクは使用できません"
-      "message": "すでに使用済みか、アカウントのアドレスが変更された可能性があります。サインインして、設定から新しいリンクをご自身にお送りください。"
+      "message": "すでに使用済みか、アカウントのアドレスが変更された可能性があります。新しいリンクは設定からご自身にお送りいただけます。"
     "failed":
       "headline": "問題が発生しました"
       "message": "メールアドレスを確認できませんでした。しばらくしてからもう一度お試しください。"
@@ -7808,6 +7818,7 @@ guides:
     "submitting": "確認中…"
 
 newsletter:
+    to_settings: "メール設定へ"
     footer:
         title: "MySpeedPuzzling の新着情報"
         pitch: "新機能とプラットフォームの最新情報を月1回お届けします。マーケティングや宣伝はありません。"
@@ -17121,6 +17132,8 @@ competition_toolkit:
             reload: "開始時にパズルを公開するには、ページを再読み込みしてください。"
             help: "チェックが入っていれば本番の開始です。一度公開すると、二度と非公開に戻せません。先に開始を試すには「テスト開始」を使ってください。"
             help_delayed: "チェックが入っていれば本番の開始です。一度公開すると、二度と非公開に戻せません。それまでにストップウォッチを停止・一時停止・リセットすると、非公開のままです。先に開始を試すには「テスト開始」を使ってください。"
+            # The tick off (by hand): what this start does - the line follows the tick both ways
+            help_test_run: "チェックがなければテスト実行です。パズルは非公開のままです。本番の開始にはチェックを入れてください。"
         scope:
             everywhere: "MySpeedPuzzlingのすべての場所で"
             name_everywhere: "名前はすべての場所で、画像はこのイベントで"
@@ -26596,6 +26609,7 @@ one_thing:
     to_site: "MySpeedPuzzlingへ"
     to_home: "ホームへ"
     to_my_profile: "マイプロフィールへ"
+    to_settings: "設定へ"
 
 # The page behind "unsubscribe" of one kind of our e-mails (templates/_emails_stop.html.twig)
 emails_stop:

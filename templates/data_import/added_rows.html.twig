@@ -108,9 +108,9 @@
                             {{ include('data_import/_add_row.html.twig', {row: row}) }}
                         {% endif %}
                         <div class="fs-sm mt-2">
-                            {% if row.solvingTimeId is not null %}<span class="badge bg-faded-success text-success me-1">{{ 'data_import.added.made.result'|trans }}</span>{% endif %}
-                            {% if row.madeCollectionItem %}<span class="badge bg-faded-success text-success me-1">{{ 'data_import.added.made.collection'|trans }}</span>{% endif %}
-                            {% if row.madeWishListItem %}<span class="badge bg-faded-success text-success me-1">{{ 'data_import.added.made.wish_list'|trans }}</span>{% endif %}
+                            {% if row.solvingTimeId is not null %}{{ include('_label.html.twig', {kind: 'done', label: 'data_import.added.made.result'|trans}, with_context = false) }}{% endif %}
+                            {% if row.madeCollectionItem %}{{ include('_label.html.twig', {kind: 'done', label: 'data_import.added.made.collection'|trans}, with_context = false) }}{% endif %}
+                            {% if row.madeWishListItem %}{{ include('_label.html.twig', {kind: 'done', label: 'data_import.added.made.wish_list'|trans}, with_context = false) }}{% endif %}
                             {% if row.addedAt is not null %}<span class="text-muted">{{ row.addedAt|format_date('medium') }}</span>{% endif %}
                         </div>
                         {% if row.keptByUndo %}

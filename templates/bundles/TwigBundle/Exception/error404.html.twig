@@ -1,46 +1,20 @@
 {% extends 'base.html.twig' %}
 
 {% block title %}{{ 'error.404.title'|trans }}{% endblock %}
-
 {% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
 
 {% block content %}
-    <div class="container py-3">
-        <div class="row justify-content-center pt-lg-4 text-center">
-            <div class="col-lg-6 col-md-8 col-sm-10">
-                <h1 class="h3 fw-normal mb-4">{{ 'error.404.message'|trans }}</h1>
-
-                <img class="d-block mx-auto" src="{{ asset('img/errors/404-missing-piece.webp') }}" alt="" width="280" height="277" style="max-width: 280px; height: auto;" fetchpriority="high">
-
-                <div class="d-flex flex-wrap justify-content-center gap-2 mt-4">
-                    <a class="btn btn-primary" href="{{ path('homepage') }}">
-                        {{ own_icon('home', 'line', 'bi me-1') }} {{ 'navigation.home'|trans }}
-                    </a>
-                    <a class="btn btn-outline-primary" href="{{ path('puzzles') }}">
-                        {{ include('_puzzle_icon.html.twig', {class: 'bi me-1'}) }} {{ 'menu.puzzles_overview'|trans }}
-                    </a>
-                    <a class="btn btn-outline-primary" href="{{ path('msp_rating_ladder') }}">
-                        {{ own_icon('place', 'line', 'bi me-1') }} {{ 'menu.ladder'|trans }}
-                    </a>
-                    <a class="btn btn-outline-primary" href="{{ path('events') }}">
-                        {{ own_icon('event', 'line', 'bi me-1') }} {{ 'menu.events'|trans }}
-                    </a>
-                    <a class="btn btn-outline-primary" href="{{ path('players') }}">
-                        {{ own_icon('team', 'line', 'bi me-1') }} {{ 'menu.community'|trans }}
-                    </a>
-                    {# The site search (docs/features/site-search.md): the web overlay, the apps' native search screen, or the old
-                       overlay of older app builds #}
-                    {% if is_web() or native_bridge_component('search') %}
-                        <a class="btn btn-outline-primary" href="{{ path(is_web() ? 'site_search' : 'native_search') }}"{% if is_web() %} data-action="click->site-search-overlay#open"{% endif %}>
-                            <i class="ci-search me-1"></i> {{ 'menu.search'|trans }}
-                        </a>
-                    {% else %}
-                        <button type="button" class="btn btn-outline-primary" data-action="click->global-search#toggleSearchBar">
-                            <i class="ci-search me-1"></i> {{ 'menu.search'|trans }}
-                        </button>
-                    {% endif %}
-                </div>
-            </div>
-        </div>
-    </div>
+    {# The site search (docs/features/site-search.md): the web overlay, the apps' native search screen, or the old overlay of
+       older app builds #}
+    {% set search = is_web()
+        ? {url: path('site_search'), action: 'click->site-search-overlay#open'}
+        : (native_bridge_component('search') ? {url: path('native_search')} : {url: '#', action: 'click->global-search#toggleSearchBar'}) %}
+    {{ include('_one_thing.html.twig', {
+        picture: {src: asset('img/errors/404-missing-piece.webp'), width: 280, height: 277},
+        title: 'error.404.title'|trans,
+        text: 'error.404.message'|trans,
+        button: {url: path('homepage'), label: 'one_thing.to_home'|trans},
+        quiet: search|merge({label: 'menu.search'|trans, test_id: 'error-search'}),
+        test_id: 'error-page',
+    }, with_context = false) }}
 {% endblock %}

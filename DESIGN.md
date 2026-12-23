@@ -251,7 +251,7 @@ short choices open, long ones as a line. A computer shows the same row. Kept on 
   "Filters", on `coral-tint`, each with its own ×. "Filters" counts what is on; "Clear all" stands by the count.
 - A page with few filters shows only the pills. Search text is 16 px, or iOS zooms in.
 
-**The One Thing Page Rule.** A private list, a dead link, a used voucher: a big thin icon, what happened, one sentence what it means
+**The One Thing Page Rule.** A private list, a dead link, a used voucher, an error (with its drawing instead of the icon): a big thin icon, what happened, one sentence what it means
 for you, one coral button that helps, at most one quiet underlined way out (`_one_thing.html.twig`). In the middle, no card, no
 notice box, 460px wide on a computer. A tick is green, a warning brown; a fact worth keeping (how long a link works) is one small
 line. The words blame nobody and give nothing away. No way back: the apps have theirs.
@@ -278,8 +278,11 @@ its facts. Wishlist and collection change at once, with Undo; what Undo could no
   orange or blue: the word says it and its icon helps. Only a result's 1st try and Unboxed keep a colour
   (`docs/features/result-badges.md`). What a puzzle is *to you* is a mark on the picture's corner in a list and a round
   toggle on the puzzle page, never a row of pills.
-- **Fields.** Label above. Mark what is optional, not what is required. A hint only where people really go wrong; the error
-  says what to do. Rare fields fold behind "More details".
+- **Fields** (`docs/design-system/forms.md`). Name above, a 48px box with a dark grey edge. Where some fields are needed and some
+  are not: a star or the word "optional", and "* Please fill in" once above. Nothing beside a field that already has an answer.
+  A hint only where people really go wrong; the error takes its place and says what to do. Rare fields fold behind "More details".
+- **The end of a form.** Phone: the main button over the whole width, Cancel as words below, Delete after a line. Computer: one row on
+  the right, Delete alone on the left. No bar that stays.
 - **Numbers** before a list are one white card with thin lines, yours first on pale coral (`_numbers.html.twig`,
   `docs/design-system/numbers.md`). They come with a comparison (last year, the median): more is green, less is red, always
   with an arrow and words, only on amounts and never on a time. **Charts** keep the look they have

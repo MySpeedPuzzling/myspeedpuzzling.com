@@ -523,6 +523,14 @@
   "skip_to_content": "Zum Inhalt springen"
   "invalid_file_upload": "Ungültiger Datei-Upload."
   "max_characters": "Maximal 500 Zeichen"
+  "mark":
+    "optional": "freiwillig"
+    "fill_in": "Bitte ausfüllen"
+    "all_optional": "Du kannst alles leer lassen"
+  "end":
+    "missing": "Eine Angabe fehlt.|%count% Angaben fehlen."
+    "check": "Schau dir ein Feld noch einmal an.|Schau dir %count% Felder noch einmal an."
+    "go_to_first": "Dorthin|Zur ersten Stelle"
   "saving": "Speichern..."
   "compressing_images": "Bilder werden komprimiert..."
   "photo_too_large": "Dieses Foto ist zum Hochladen zu groß (%size% MB) und wurde entfernt. Wähle ein kleineres Foto oder speichere ohne - alles andere, was du ausgefüllt hast, bleibt erhalten."
@@ -852,16 +860,19 @@
 "error":
   "generic":
     "title": "Etwas ist kaputt gegangen"
-    "message": "Etwas ist schief gelaufen... wenn Sie glauben, dass der Fehler nicht auf Ihrer Seite liegt, schreiben Sie uns bitte."
+    "headline": "Etwas ist schiefgelaufen"
+    "message": "Bitte versuche es gleich noch einmal. Wenn es wieder passiert, schreib uns."
   404:
     "title": "Seite nicht gefunden"
-    "message": "Leider konnten wir die von Ihnen angeforderte Seite nicht finden. Bitte überprüfen Sie die URL."
+    "message": "Die Adresse ist vielleicht alt oder enthält einen Tippfehler."
   403:
     "title": "Kein Zugriff"
-    "message": "Dieses Teil passt hier nicht - du hast keine Berechtigung für diese Seite oder Aktion. Wenn du meinst, dass du sie haben solltest, prüfe, ob du mit dem richtigen Konto angemeldet bist, oder schreib uns."
+    "headline": "Dieses Teil passt hier nicht"
+    "message": "Du hast keine Berechtigung für diese Seite oder Aktion. Wenn du meinst, dass du sie haben solltest, prüfe, ob du mit dem richtigen Konto angemeldet bist, oder schreib uns."
   500:
     "title": "Unbekannter Fehler"
-    "message": "Etwas ist schief gelaufen - wir wurden benachrichtigt und werden es so schnell wie möglich beheben"
+    "headline": "Etwas ist schiefgelaufen"
+    "message": "Wir wissen Bescheid und beheben es so schnell wie möglich."
   "code": "Fehlercode: %code%"
   "code_hint": "Wenn du uns deswegen schreibst, gib diesen Code mit an, dann finden wir heraus, was passiert ist."
 "export":
@@ -4117,7 +4128,6 @@ badges:
   "remove_reservation":
     "button": "Reservierung aufheben"
   "reservation_removed.success": "Das Puzzle ist nicht mehr reserviert und wieder verfügbar."
-  "reserved": "RESERVIERT"
   "reserved.success": "Das Angebot wurde als reserviert markiert."
   "settings_alert":
     "cta": "Einrichtung abschließen"
@@ -7703,11 +7713,11 @@ auth:
             message: "Vielen Dank, mehr brauchen wir nicht."
         expired:
             headline: "Dieser Link ist abgelaufen"
-            message: "Melden Sie sich an und schicken Sie sich in Ihren Einstellungen einen neuen."
+            message: "Einen neuen können Sie sich in Ihren Einstellungen schicken."
             note: "Bestätigungslinks sind 24 Stunden gültig."
         invalid:
             headline: "Dieser Link funktioniert nicht"
-            message: "Er wurde vielleicht schon verwendet, oder die Adresse des Kontos hat sich geändert. Melden Sie sich an und schicken Sie sich in Ihren Einstellungen einen neuen."
+            message: "Er wurde vielleicht schon verwendet, oder die Adresse des Kontos hat sich geändert. Einen neuen können Sie sich in Ihren Einstellungen schicken."
         failed:
             headline: "Etwas ist schiefgelaufen"
             message: "Wir konnten Ihre E-Mail-Adresse nicht bestätigen. Bitte versuchen Sie es gleich noch einmal."
@@ -7818,6 +7828,7 @@ auth:
         submitting: "Wird geprüft…"
 
 newsletter:
+    to_settings: "Meine E-Mail-Einstellungen"
     footer:
         title: "Was gibt's Neues auf MySpeedPuzzling"
         pitch: "Neue Funktionen und Plattform-News, einmal im Monat. Kein Marketing, keine Werbung."
@@ -17129,6 +17140,8 @@ competition_toolkit:
             reload: "[0,1]Laden Sie die Seite neu, um das Puzzle beim Start zu enthüllen.|]1,Inf[Laden Sie die Seite neu, um die Puzzles beim Start zu enthüllen."
             help: "[0,1]Angehakt ist es der echte Start - einmal enthüllt, kann das Puzzle nie wieder verborgen werden. Zum Ausprobieren nutzen Sie „Teststart“.|]1,Inf[Angehakt ist es der echte Start - einmal enthüllt, können die Puzzles nie wieder verborgen werden. Zum Ausprobieren nutzen Sie „Teststart“."
             help_delayed: "[0,1]Angehakt ist es der echte Start - einmal enthüllt, kann das Puzzle nie wieder verborgen werden. Stoppen, pausieren oder setzen Sie die Stoppuhr vorher zurück, bleibt es verborgen. Zum Ausprobieren nutzen Sie „Teststart“.|]1,Inf[Angehakt ist es der echte Start - einmal enthüllt, können die Puzzles nie wieder verborgen werden. Stoppen, pausieren oder setzen Sie die Stoppuhr vorher zurück, bleiben sie verborgen. Zum Ausprobieren nutzen Sie „Teststart“."
+            # The tick off (by hand): what this start does - the line follows the tick both ways
+            help_test_run: "[0,1]Nicht angehakt ist es ein Testlauf - das Puzzle bleibt geheim. Für den echten Start haken Sie es an.|]1,Inf[Nicht angehakt ist es ein Testlauf - die Puzzles bleiben geheim. Für den echten Start haken Sie es an."
         scope:
             everywhere: "überall auf MySpeedPuzzling"
             name_everywhere: "sein Name überall, sein Bild bei dieser Veranstaltung"
@@ -26632,6 +26645,7 @@ one_thing:
     to_site: "Zu MySpeedPuzzling"
     to_home: "Zur Startseite"
     to_my_profile: "Zu meinem Profil"
+    to_settings: "Zu den Einstellungen"
 
 # The page behind "unsubscribe" of one kind of our e-mails (templates/_emails_stop.html.twig)
 emails_stop:

@@ -1,23 +1,14 @@
 {% extends 'base.html.twig' %}
 
 {% block title %}{{ 'error.403.title'|trans }}{% endblock %}
-
 {% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
 
 {% block content %}
-    <div class="container py-3">
-        <div class="row justify-content-center pt-lg-4 text-center">
-            <div class="col-lg-6 col-md-8 col-sm-10">
-                <h1 class="h3 fw-normal mb-4">{{ 'error.403.message'|trans }}</h1>
-
-                <img class="d-block mx-auto" src="{{ asset('img/errors/403-piece-does-not-fit.webp') }}" alt="" width="340" height="205" style="max-width: 340px; width: 100%; height: auto;" fetchpriority="high">
-
-                <div class="d-flex flex-wrap justify-content-center gap-2 mt-4">
-                    <a class="btn btn-primary" href="{{ path('homepage') }}">
-                        {{ own_icon('home', 'line', 'bi me-1') }} {{ 'navigation.home'|trans }}
-                    </a>
-                </div>
-            </div>
-        </div>
-    </div>
+    {{ include('_one_thing.html.twig', {
+        picture: {src: asset('img/errors/403-piece-does-not-fit.webp'), width: 340, height: 205},
+        title: 'error.403.headline'|trans,
+        text: 'error.403.message'|trans,
+        button: {url: path('homepage'), label: 'one_thing.to_home'|trans},
+        test_id: 'error-page',
+    }, with_context = false) }}
 {% endblock %}

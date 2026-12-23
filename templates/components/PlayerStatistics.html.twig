@@ -321,7 +321,7 @@
         {% if this.isOwner %}
             <p class="pstats-cross-link">
                 {{ 'statistics.page.insights_question'|trans }}
-                <a href="{{ path('insights') }}">{{ 'statistics.page.insights_link'|trans }} <span aria-hidden="true">›</span></a>{% if insights_page_is_new() %} <span class="badge bg-primary">{{ 'new_badge'|trans }}</span>{% endif %}
+                <a href="{{ path('insights') }}">{{ 'statistics.page.insights_link'|trans }} <span aria-hidden="true">›</span></a>{% if insights_page_is_new() %} {{ include('_label.html.twig', {kind: 'new'}, with_context = false) }}{% endif %}
             </p>
         {% endif %}
     {% endif %}

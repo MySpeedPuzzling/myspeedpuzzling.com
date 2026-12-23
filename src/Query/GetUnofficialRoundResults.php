@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Services\PrivateProfileAccess;
 use SpeedPuzzling\Web\Services\UnofficialResults\UnofficialResultRules;
 use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use SpeedPuzzling\Web\Value\RoundCategory;
+use SpeedPuzzling\Web\Value\RoundTimezone;
 use SpeedPuzzling\Web\Value\UnofficialResultSenderKey;
 use SpeedPuzzling\Web\Value\UnofficialResultSource;
 use SpeedPuzzling\Web\Value\UnofficialResultStatus;
@@ -147,16 +148,19 @@ SQL,
      * The round's days for sending in and its clock, for the desk's line about the window - null when the round has no
      * online timing (unofficial results are an online round's)
      *
-     * @return null|array{days: int, closes_at: null|DateTimeImmutable, names_allowed: int}
+     * @return null|array{days: int, closes_at: null|DateTimeImmutable, names_allowed: int, timezone: string, timezone_assumed: bool}
      */
     public function windowOfRound(string $roundId, DateTimeImmutable $now): null|array
     {
-        /** @var false|array{unofficial_days: int, stopwatch_status: null|string, stopwatch_started_at: null|string, stopwatch_stopped_at: null|string, minutes_limit: null|int, category: string, team_size: null|int} $row */
+        /** @var false|array{unofficial_days: int, stopwatch_status: null|string, stopwatch_started_at: null|string, stopwatch_stopped_at: null|string, minutes_limit: null|int, category: string, team_size: null|int, timezone: null|string, country: null|string, series_country: null|string} $row */
         $row = $this->database->fetchAssociative(
             <<<SQL
-SELECT o.unofficial_days, cr.stopwatch_status, cr.stopwatch_started_at, cr.stopwatch_stopped_at, cr.minutes_limit, cr.category, cr.team_size
+SELECT o.unofficial_days, cr.stopwatch_status, cr.stopwatch_started_at, cr.stopwatch_stopped_at, cr.minutes_limit, cr.category, cr.team_size,
+    cr.timezone, c.location_country_code AS country, cs.location_country_code AS series_country
 FROM online_round o
 INNER JOIN competition_round cr ON cr.id = o.round_id
+INNER JOIN competition c ON c.id = cr.competition_id
+LEFT JOIN competition_series cs ON cs.id = c.series_id
 WHERE o.round_id = :roundId
 SQL,
             ['roundId' => strtolower($roundId)],
@@ -177,6 +181,9 @@ SQL,
                 $now,
             ),
             'names_allowed' => UnofficialResultRules::namesAllowed(RoundCategory::from($row['category']), $row['team_size']),
+            // The round's own zone, as the send-your-time page says the deadline (GetUnofficialResultRounds)
+            'timezone' => RoundTimezone::resolve($row['timezone'], $row['country'], $row['series_country']),
+            'timezone_assumed' => RoundTimezone::isAssumed($row['timezone'], $row['country'], $row['series_country']),
         ];
     }
 

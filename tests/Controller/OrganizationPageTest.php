@@ -97,7 +97,7 @@ final class OrganizationPageTest extends WebTestCase
         self::assertCount(1, $lanternRow);
         self::assertStringContainsString(OrganizationFixture::SERIES_LANTERN_NIGHTS_NAME, $lanternRow->filter('.ev-row-name')->text());
         self::assertStringContainsString('Lantern Night One', $lanternRow->filter('.ev-row-edition')->text());
-        $tags = $lanternRow->filter('.ev-tag')->each(static fn (Crawler $tag): string => $tag->text());
+        $tags = $lanternRow->filter('.ev-tag, .ev-tag-recurring')->each(static fn (Crawler $tag): string => $tag->text());
         self::assertContains('Recurring', $tags);
         self::assertContains('Who can enter: 18+', $tags);
         self::assertCount(0, $lanternRow->filter('.ev-star'), 'no star on a row');

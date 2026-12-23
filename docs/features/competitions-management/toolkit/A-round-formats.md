@@ -557,7 +557,11 @@ round with no such row, e.g. a stale page). Translations go in the existing `com
   the Round Stopwatch, and Reset is refused while official results exist, so clear test results at the Results desk
   first), then a start in 10 s without the reveal, whatever the tick says. **Unticked by hand** (or kept off, below),
   both start buttons say "Start in 10 s (test run)" / "Schedule (test run)" (`_online_control_test_run_mark.html.twig`,
-  `renderTestRunMarks()`; it replaced the amber "Test run" line). Rounds without such a puzzle get no tick, no Test
+  `renderTestRunMarks()`; it replaced the amber "Test run" line), and the help line under the tick follows it both ways
+  (2026-12-23: it kept "Ticked, this start is the real one" after an untick): ticked the real start's words with where
+  the puzzle comes out, unticked `control.help_test_run` ("Unticked, this start is a test run - the puzzle stays
+  secret."), neither while the tick is kept off (counting down, "Reload the page" under it), all drawn by the server as
+  the tick is drawn (`data-online-control-reveal-help`). Rounds without such a puzzle get no tick, no Test
   start and no mark. One function decides the tick, `giveRevealTickBack()`: ticked whenever the round waits for a
   start - the first draw in `waiting`, a cancelled start (from this page, the Round Stopwatch or another tab:
   `renderClock()` on the way back to waiting) and a Reset after a test run (the reset stopwatch is the state the page was

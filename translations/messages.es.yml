@@ -536,6 +536,14 @@
   "delete": "Eliminar"
   "edit": "Editar"
   "max_characters": "Máximo 500 caracteres"
+  "mark":
+    "optional": "opcional"
+    "fill_in": "Obligatorio"
+    "all_optional": "Puedes dejar vacío lo que quieras"
+  "end":
+    "missing": "Falta una cosa.|Faltan %count% cosas."
+    "check": "Revisa un campo.|Revisa %count% campos."
+    "go_to_first": "Ir allí|Ir al primero"
   "next": "Siguiente"
   "no": "No"
   "ok": "OK"
@@ -854,16 +862,19 @@
 "error":
   "generic":
     "title": "Algo se rompió"
-    "message": "Algo salió mal... si crees que el error no es de tu lado, por favor escríbenos."
+    "headline": "Algo ha salido mal"
+    "message": "Inténtalo de nuevo en un momento. Si sigue pasando, escríbenos."
   404:
     "title": "Página no encontrada"
-    "message": "Desafortunadamente, no pudimos encontrar la página que solicitaste. Por favor verifica la URL."
+    "message": "Puede que la dirección sea antigua o tenga una errata."
   403:
     "title": "Acceso no permitido"
-    "message": "Esta pieza no encaja aquí: no tienes permiso para esta página o acción. Si crees que deberías tenerlo, comprueba que has iniciado sesión con la cuenta correcta o escríbenos."
+    "headline": "Esta pieza no encaja aquí"
+    "message": "No tienes permiso para esta página o acción. Si crees que deberías tenerlo, comprueba que has iniciado sesión con la cuenta correcta o escríbenos."
   500:
     "title": "Error desconocido"
-    "message": "Algo salió mal - hemos sido notificados y lo arreglaremos tan pronto como sea posible"
+    "headline": "Algo ha salido mal"
+    "message": "Ya lo sabemos y lo arreglaremos lo antes posible."
   "code": "Código de error: %code%"
   "code_hint": "Si nos escribes sobre esto, incluye este código y averiguaremos qué pasó."
 "profile":
@@ -4118,7 +4129,6 @@ badges:
   "remove_reservation":
     "button": "Eliminar reserva"
   "reservation_removed.success": "El puzzle ya no está reservado y está disponible de nuevo."
-  "reserved": "RESERVADO"
   "reserved.success": "La oferta fue marcada como reservada."
   "settings_alert":
     "cta": "Completar configuración"
@@ -7704,11 +7714,11 @@ guides:
       "message": "Gracias, es todo lo que necesitábamos."
     "expired":
       "headline": "Este enlace ha caducado"
-      "message": "Inicia sesión y envíate uno nuevo desde los ajustes."
+      "message": "Puedes enviarte uno nuevo desde los ajustes."
       "note": "Los enlaces de confirmación funcionan durante 24 horas."
     "invalid":
       "headline": "Este enlace no funciona"
-      "message": "Puede que ya se haya usado o que la dirección de la cuenta haya cambiado. Inicia sesión y envíate uno nuevo desde los ajustes."
+      "message": "Puede que ya se haya usado o que la dirección de la cuenta haya cambiado. Puedes enviarte uno nuevo desde los ajustes."
     "failed":
       "headline": "Algo ha salido mal"
       "message": "No hemos podido confirmar tu dirección de correo electrónico. Inténtalo de nuevo en un momento."
@@ -7819,6 +7829,7 @@ guides:
     "submitting": "Verificando…"
 
 newsletter:
+    to_settings: "Mis ajustes de correo"
     footer:
         title: "Novedades de MySpeedPuzzling"
         pitch: "Nuevas funciones y novedades de la plataforma, una vez al mes. Sin marketing ni promociones."
@@ -17132,6 +17143,8 @@ competition_toolkit:
             reload: "[0,1]Vuelve a cargar la página para revelar el puzzle al inicio.|]1,Inf[Vuelve a cargar la página para revelar los puzzles al inicio."
             help: "[0,1]Marcado, este es el inicio real: una vez revelado, el puzzle nunca puede volver a ocultarse. Para probar el inicio antes, usa «Inicio de prueba».|]1,Inf[Marcado, este es el inicio real: una vez revelados, los puzzles nunca pueden volver a ocultarse. Para probar el inicio antes, usa «Inicio de prueba»."
             help_delayed: "[0,1]Marcado, este es el inicio real: una vez revelado, el puzzle nunca puede volver a ocultarse. Si paras, pausas o reinicias el cronómetro antes, sigue oculto. Para probar el inicio antes, usa «Inicio de prueba».|]1,Inf[Marcado, este es el inicio real: una vez revelados, los puzzles nunca pueden volver a ocultarse. Si paras, pausas o reinicias el cronómetro antes, siguen ocultos. Para probar el inicio antes, usa «Inicio de prueba»."
+            # The tick off (by hand): what this start does - the line follows the tick both ways
+            help_test_run: "[0,1]Sin marcar, este inicio es una prueba: el puzzle sigue en secreto. Márcalo para el inicio real.|]1,Inf[Sin marcar, este inicio es una prueba: los puzzles siguen en secreto. Márcalo para el inicio real."
         scope:
             everywhere: "en todo MySpeedPuzzling"
             name_everywhere: "su nombre en todas partes, su imagen en este evento"
@@ -26635,6 +26648,7 @@ one_thing:
     to_site: "Ir a MySpeedPuzzling"
     to_home: "Ir al inicio"
     to_my_profile: "Ir a mi perfil"
+    to_settings: "Ir a los ajustes"
 
 # The page behind "unsubscribe" of one kind of our e-mails (templates/_emails_stop.html.twig)
 emails_stop:

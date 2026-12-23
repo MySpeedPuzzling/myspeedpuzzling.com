@@ -406,11 +406,6 @@ $ev-sticky-top: calc(var(--header-height, 101px) + var(--ev-toolbar-height, 0px)
     color: $ev-coral-ink;
 }
 
-.ev-tag-recurring {
-    background: $ev-sky-soft;
-    color: $ev-sky-ink;
-}
-
 .ev-tag-registration,
 .ev-tag-registration_opens {
     background: $white;

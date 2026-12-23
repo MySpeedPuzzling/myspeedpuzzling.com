@@ -21,7 +21,7 @@
         <header class="mb-3">
             <h1 class="h3 mb-1">
                 {{ ('my_activity.title.' ~ length)|trans }}
-                {% if in_progress %}<span class="badge bg-secondary align-middle fs-xs ms-1">{{ 'my_activity.so_far'|trans }}</span>{% endif %}
+                {% if in_progress %}{{ include('_label.html.twig', {kind: 'waiting', label: 'my_activity.so_far'|trans, class: 'ms-1'}, with_context = false) }}{% endif %}
             </h1>
             <p class="text-body-secondary mb-3" data-testid="my-activity-range">{{ range_label }}</p>
 

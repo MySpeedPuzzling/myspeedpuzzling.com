@@ -597,6 +597,14 @@ export default class extends Controller {
             // Nothing left to reveal: no start is a test run any more
             mark.hidden = reveals || this.revealGone;
         }
+
+        // The help line under the tick follows it both ways: the real start while ticked, a test run while unticked by
+        // hand - neither while the tick is kept off (counting down, or "Reload the page" under it)
+        const keptOff = this.revealCheckboxTarget.disabled;
+
+        for (const help of this.element.querySelectorAll('[data-online-control-reveal-help]')) {
+            help.hidden = help.dataset.onlineControlRevealHelp === 'real' ? !reveals : (reveals || keptOff);
+        }
     }
 
     /**

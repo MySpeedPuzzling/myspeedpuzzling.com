@@ -17,9 +17,9 @@
 <span class="offer-price">
     {%- if reserved|default(false) %}<span class="offer-reserved" data-testid="listing-reserved">{{ 'marketplace.reserved_label'|trans }}</span>{% endif -%}
     {%- if listing_type == 'swap' -%}
-        <span class="badge bg-info" data-testid="listing-type">{{ swap_label }}</span>
+        {{ include('_label.html.twig', {kind: 'swap', label: swap_label, attributes: {'data-testid': 'listing-type'}}, with_context = false) }}
     {%- elseif listing_type == 'free' -%}
-        <span class="badge bg-danger" data-testid="listing-type">{{ free_label }}</span>
+        {{ include('_label.html.twig', {kind: 'free', label: free_label, attributes: {'data-testid': 'listing-type'}}, with_context = false) }}
     {%- elseif price is null or price <= 0 -%}
         <small class="offer-price-unknown" data-testid="listing-price">{{ 'marketplace.price_not_disclosed'|trans }}</small>
     {%- else -%}

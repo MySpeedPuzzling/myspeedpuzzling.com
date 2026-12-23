@@ -569,6 +569,14 @@ puzzle_result:
   "invalid_file_upload": "Soubor se nepodařilo nahrát."
   "add_new_brand": "Přidat jako novou značku"
   "max_characters": "Maximálně 500 znaků"
+  "mark":
+    "optional": "nepovinné"
+    "fill_in": "Vyplň prosím"
+    "all_optional": "Všechno můžeš nechat prázdné"
+  "end":
+    "missing": "Jedna věc chybí.|%count% věci chybí.|%count% věcí chybí."
+    "check": "Jedno pole potřebuje opravit.|%count% pole potřebují opravit.|%count% polí potřebuje opravit."
+    "go_to_first": "Ukázat|Přejít na první|Přejít na první"
   "required_field": "Toto pole je povinné!"
   "empty_group_error": "Nelze vytvořit skupinu pouze sám se sebou, to pak není skupinové skládání :-)"
   "empty_group_player": "Jeden z puzzlerů je prázdný - vyplňte jeho jméno nebo kód, případně ho odeberte."
@@ -896,16 +904,19 @@ comparison:
 "error":
   "generic":
     "title": "Něco se rozbilo"
-    "message": "Něco se nepovedlo... pokud jste přesvědčeni, že chyba není na vaší straně, prosím napište nám."
+    "headline": "Něco se nepovedlo"
+    "message": "Zkus to prosím za chvíli znovu. Pokud se to bude opakovat, napiš nám."
   404:
     "title": "Stránka nenalezena"
-    "message": "Bohužel jsme nenašli vámi požadovanou stránku. Zkontrolujte prosím URL adresu."
+    "message": "Adresa je možná stará nebo je v ní překlep."
   403:
     "title": "Sem nemáš přístup"
-    "message": "Tenhle dílek sem nezapadne - na tuto stránku nebo akci nemáš oprávnění. Pokud si myslíš, že bys ho mít měl/a, zkontroluj, že jsi přihlášen/a správným účtem, nebo nám napiš."
+    "headline": "Tenhle dílek sem nezapadne"
+    "message": "Na tuhle stránku nebo akci nemáš oprávnění. Pokud si myslíš, že bys ho mít měl/a, zkontroluj, že jsi přihlášen/a správným účtem, nebo nám napiš."
   500:
     "title": "Neznámá chyba"
-    "message": "Něco se nepovedlo - přišla nám notifikace a opravíme co nejrychleji"
+    "headline": "Něco se nepovedlo"
+    "message": "Už o tom víme a opravíme to co nejrychleji."
   "code": "Kód chyby: %code%"
   "code_hint": "Když nám kvůli tomu napíšeš, přidej tento kód a najdeme, co se stalo."
 "export":
@@ -4292,7 +4303,6 @@ recap_progress:
   "remove_reservation":
     "button": "Zrušit rezervaci"
   "reservation_removed.success": "Puzzle již není rezervované a je opět dostupné."
-  "reserved": "REZERVOVÁNO"
   "reserved.success": "Nabídka byla označena jako rezervovaná."
   "settings_alert":
     "cta": "Dokončit nastavení"
@@ -7769,11 +7779,11 @@ auth:
             message: "Děkujeme, to je všechno, co jsme potřebovali."
         expired:
             headline: "Platnost tohoto odkazu vypršela"
-            message: "Přihlaste se a pošlete si nový z nastavení."
+            message: "Nový si můžete poslat z nastavení."
             note: "Potvrzovací odkazy platí 24 hodin."
         invalid:
             headline: "Tento odkaz nefunguje"
-            message: "Možná už byl použit, nebo se změnila adresa na účtu. Přihlaste se a pošlete si nový z nastavení."
+            message: "Možná už byl použit, nebo se změnila adresa na účtu. Nový si můžete poslat z nastavení."
         failed:
             headline: "Něco se pokazilo"
             message: "Vaši e-mailovou adresu se nepodařilo potvrdit. Zkuste to prosím za chvíli znovu."
@@ -7884,6 +7894,7 @@ auth:
         submitting: "Ověřuji…"
 
 newsletter:
+    to_settings: "Moje nastavení e-mailů"
     footer:
         title: "Co je nového na MySpeedPuzzling"
         pitch: "Nové funkce a novinky z platformy, jednou měsíčně. Žádný marketing, žádná reklama."
@@ -17128,6 +17139,8 @@ competition_toolkit:
             reload: "[0,1]Pro odhalení puzzle při startu znovu načti stránku.|]1,Inf[Pro odhalení puzzlí při startu znovu načti stránku."
             help: "[0,1]Zaškrtnuté = ostrý start - jakmile bude puzzle venku, už ho nikdy nepůjde skrýt. Na vyzkoušení startu použij „Zkušební start“.|]1,Inf[Zaškrtnuté = ostrý start - jakmile budou puzzle venku, už je nikdy nepůjde skrýt. Na vyzkoušení startu použij „Zkušební start“."
             help_delayed: "[0,1]Zaškrtnuté = ostrý start - jakmile bude puzzle venku, už ho nikdy nepůjde skrýt. Když stopky do té doby zastavíš, pozastavíš nebo vynuluješ, zůstane skryté. Na vyzkoušení startu použij „Zkušební start“.|]1,Inf[Zaškrtnuté = ostrý start - jakmile budou puzzle venku, už je nikdy nepůjde skrýt. Když stopky do té doby zastavíš, pozastavíš nebo vynuluješ, zůstanou skrytá. Na vyzkoušení startu použij „Zkušební start“."
+            # The tick off (by hand): what this start does - the line follows the tick both ways
+            help_test_run: "[0,1]Nezaškrtnuté = zkušební start - puzzle zůstane tajné. Pro ostrý start ho zaškrtni.|]1,Inf[Nezaškrtnuté = zkušební start - puzzle zůstanou tajná. Pro ostrý start ho zaškrtni."
         scope:
             everywhere: "všude na MySpeedPuzzling"
             name_everywhere: "jeho název všude, obrázek na této události"
@@ -26632,6 +26645,7 @@ one_thing:
     to_site: "Přejít na MySpeedPuzzling"
     to_home: "Přejít domů"
     to_my_profile: "Přejít na můj profil"
+    to_settings: "Přejít do nastavení"
 
 # The page behind "unsubscribe" of one kind of our e-mails (templates/_emails_stop.html.twig)
 emails_stop:

@@ -566,6 +566,14 @@
   "delete": "Supprimer"
   "edit": "Modifier"
   "max_characters": "Maximum 500 caractères"
+  "mark":
+    "optional": "facultatif"
+    "fill_in": "À remplir"
+    "all_optional": "Vous pouvez tout laisser vide"
+  "end":
+    "missing": "Il manque une chose.|Il manque %count% choses."
+    "check": "Un champ est à revoir.|%count% champs sont à revoir."
+    "go_to_first": "Y aller|Aller au premier"
   "next": "Suivant"
   "no": "Non"
   "ok": "OK"
@@ -885,18 +893,21 @@
 "error":
   "generic":
     "title": "Quelque chose s'est cassé"
-    "message": "Quelque chose a mal tourné... si vous pensez que l'erreur ne vient pas de vous, veuillez nous écrire."
+    "headline": "Quelque chose s'est mal passé"
+    "message": "Réessayez dans un instant. Si cela se reproduit, écrivez-nous."
   404:
     "title": "Page non trouvée"
-    "message": "Malheureusement, nous n'avons pas pu trouver la page que vous avez demandée. Veuillez vérifier l'URL."
+    "message": "L'adresse est peut-être ancienne ou contient une faute de frappe."
   403:
     "title": "Accès non autorisé"
-    "message": "Cette pièce ne s'emboîte pas ici - tu n'as pas l'autorisation pour cette page ou cette action. Si tu penses devoir l'avoir, vérifie que tu es connecté·e avec le bon compte ou écris-nous."
+    "headline": "Cette pièce ne s'emboîte pas ici"
+    "message": "Vous n'avez pas l'autorisation pour cette page ou cette action. Si vous pensez devoir l'avoir, vérifiez que vous êtes connecté·e avec le bon compte ou écrivez-nous."
   500:
     "title": "Erreur inconnue"
-    "message": "Quelque chose a mal tourné - nous avons été notifiés et corrigerons cela dès que possible"
+    "headline": "Quelque chose s'est mal passé"
+    "message": "Nous sommes au courant et corrigerons cela dès que possible."
   "code": "Code d'erreur : %code%"
-  "code_hint": "Si tu nous écris à ce sujet, ajoute ce code et nous trouverons ce qui s'est passé."
+  "code_hint": "Si vous nous écrivez à ce sujet, ajoutez ce code et nous trouverons ce qui s'est passé."
 "export":
   "page_title": "Exporter les données"
   "heading": "Exportez vos données"
@@ -4173,7 +4184,6 @@ competition_referees:
   "remove_reservation":
     "button": "Supprimer la réservation"
   "reservation_removed.success": "Le puzzle n'est plus réservé et est à nouveau disponible."
-  "reserved": "RÉSERVÉ"
   "reserved.success": "L'offre a été marquée comme réservée."
   "listing_unavailable": "Cette offre n'est plus disponible — elle a peut-être déjà été vendue, échangée ou retirée."
   "settings_alert":
@@ -7761,11 +7771,11 @@ edition:
       "message": "Merci, c'est tout ce qu'il nous fallait."
     "expired":
       "headline": "Ce lien a expiré"
-      "message": "Connectez-vous et demandez-en un nouveau depuis les réglages."
+      "message": "Vous pouvez vous en envoyer un nouveau depuis les réglages."
       "note": "Les liens de confirmation sont valables 24 heures."
     "invalid":
       "headline": "Ce lien ne fonctionne pas"
-      "message": "Il a peut-être déjà été utilisé, ou l'adresse du compte a changé. Connectez-vous et demandez-en un nouveau depuis les réglages."
+      "message": "Il a peut-être déjà été utilisé, ou l'adresse du compte a changé. Vous pouvez vous en envoyer un nouveau depuis les réglages."
     "failed":
       "headline": "Une erreur est survenue"
       "message": "Nous n'avons pas pu confirmer votre adresse e-mail. Veuillez réessayer dans un instant."
@@ -7876,6 +7886,7 @@ edition:
     "submitting": "Vérification…"
 
 newsletter:
+    to_settings: "Mes réglages d'e-mails"
     footer:
         title: "Les nouveautés de MySpeedPuzzling"
         pitch: "Nouvelles fonctionnalités et actualités de la plateforme, une fois par mois. Pas de marketing, pas de promotions."
@@ -17125,6 +17136,8 @@ competition_toolkit:
             reload: "[0,1]Rechargez la page pour révéler le puzzle au départ.|]1,Inf[Rechargez la page pour révéler les puzzles au départ."
             help: "[0,1]Cochée, c'est le vrai départ : une fois dévoilé, le puzzle ne pourra plus jamais être masqué. Pour essayer le départ d'abord, utilisez « Départ d'essai ».|]1,Inf[Cochée, c'est le vrai départ : une fois dévoilés, les puzzles ne pourront plus jamais être masqués. Pour essayer le départ d'abord, utilisez « Départ d'essai »."
             help_delayed: "[0,1]Cochée, c'est le vrai départ : une fois dévoilé, le puzzle ne pourra plus jamais être masqué. Si vous arrêtez, mettez en pause ou réinitialisez le chronomètre avant, il reste masqué. Pour essayer le départ d'abord, utilisez « Départ d'essai ».|]1,Inf[Cochée, c'est le vrai départ : une fois dévoilés, les puzzles ne pourront plus jamais être masqués. Si vous arrêtez, mettez en pause ou réinitialisez le chronomètre avant, ils restent masqués. Pour essayer le départ d'abord, utilisez « Départ d'essai »."
+            # The tick off (by hand): what this start does - the line follows the tick both ways
+            help_test_run: "[0,1]Décochée, ce départ est un essai : le puzzle reste secret. Cochez-la pour le vrai départ.|]1,Inf[Décochée, ce départ est un essai : les puzzles restent secrets. Cochez-la pour le vrai départ."
         scope:
             everywhere: "partout sur MySpeedPuzzling"
             name_everywhere: "son nom partout, son image sur cet événement"
@@ -26628,6 +26641,7 @@ one_thing:
     to_site: "Aller sur MySpeedPuzzling"
     to_home: "Aller à l'accueil"
     to_my_profile: "Aller à mon profil"
+    to_settings: "Aller aux réglages"
 
 # The page behind "unsubscribe" of one kind of our e-mails (templates/_emails_stop.html.twig)
 emails_stop:

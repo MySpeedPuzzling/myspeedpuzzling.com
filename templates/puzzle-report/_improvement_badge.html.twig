@@ -14,37 +14,30 @@
 #}
 {% set proposed = proposed|default(false) or need == 'proposed' %}
 {% if proposed %}
-    <span class="badge bg-success rounded-3 text-wrap text-start lh-sm" id="improvement-{{ need|replace({'_': '-'}) }}-{{ puzzle_id }}">
-        <i class="bi bi-check2 me-1" aria-hidden="true"></i>
-        {%- if need == 'ean' -%}
-            {{ 'puzzles_needing_improvement.badge.ean_proposed'|trans }}
-        {%- elseif need == 'image' or need == 'wrong_picture' -%}
-            {{ 'puzzles_needing_improvement.badge.image_proposed'|trans }}
-        {%- else -%}
-            {{ 'puzzles_needing_improvement.badge.proposed'|trans }}
-        {%- endif -%}
-    </span>
+    {{ include('_label.html.twig', {
+        kind: 'waiting',
+        label: ('puzzles_needing_improvement.badge.' ~ ({ean: 'ean_proposed', image: 'image_proposed', wrong_picture: 'image_proposed'}[need] ?? 'proposed'))|trans,
+        attributes: {id: 'improvement-' ~ need|replace({'_': '-'}) ~ '-' ~ puzzle_id},
+    }, with_context = false) }}
 {% elseif need == 'ean' %}
     <span class="badge bg-warning text-dark rounded-3 text-wrap text-start lh-sm" id="improvement-ean-{{ puzzle_id }}"><i class="bi bi-upc me-1" aria-hidden="true"></i>{{ 'puzzles_needing_improvement.badge.ean_missing'|trans }}</span>
 {% elseif need == 'image' %}
     {# The size says why - a thumbnail of a small picture looks fine (Jan, 2026-12-06) #}
     {% set image_width = image_width|default(null) %}
     {% set image_height = image_height|default(null) %}
-    <span class="badge bg-info text-dark rounded-3 text-wrap text-start lh-sm" id="improvement-image-{{ puzzle_id }}"
-          title="{{ 'puzzles_needing_improvement.badge.image_wanted'|trans({'%pixels%': constant('SpeedPuzzling\\Web\\Query\\GetPuzzlesNeedingImprovement::WANTED_IMAGE_PIXELS')}) }}">
-        <i class="bi bi-image me-1" aria-hidden="true"></i>
-        {%- if image_width is null or image_height is null -%}
-            {{ 'puzzles_needing_improvement.badge.image_needs_improvement'|trans }}
-        {%- elseif image_part_of_photo|default(false) -%}
-            {{ 'puzzles_needing_improvement.badge.image_small_in_photo'|trans({'%width%': image_width, '%height%': image_height}) }}
-        {%- else -%}
-            {{ 'puzzles_needing_improvement.badge.image_low_resolution'|trans({'%width%': image_width, '%height%': image_height}) }}
-        {%- endif -%}
-    </span>
+    {% set image_words = image_width is null or image_height is null ? 'image_needs_improvement' : (image_part_of_photo|default(false) ? 'image_small_in_photo' : 'image_low_resolution') %}
+    {{ include('_label.html.twig', {
+        icon: 'bi-image',
+        label: ('puzzles_needing_improvement.badge.' ~ image_words)|trans({'%width%': image_width, '%height%': image_height}),
+        attributes: {
+            id: 'improvement-image-' ~ puzzle_id,
+            title: 'puzzles_needing_improvement.badge.image_wanted'|trans({'%pixels%': constant('SpeedPuzzling\\Web\\Query\\GetPuzzlesNeedingImprovement::WANTED_IMAGE_PIXELS')}),
+        },
+    }, with_context = false) }}
 {% elseif need == 'wrong_picture' %}
     <span class="badge bg-danger rounded-3 text-wrap text-start lh-sm" id="improvement-wrong-picture-{{ puzzle_id }}"><i class="bi bi-exclamation-octagon me-1" aria-hidden="true"></i>{{ 'puzzles_needing_improvement.badge.wrong_picture'|trans }}</span>
 {% elseif need == 'ean_added' %}
-    <span class="badge bg-success rounded-3 text-wrap text-start lh-sm" id="improvement-ean-{{ puzzle_id }}"><i class="bi bi-check2 me-1" aria-hidden="true"></i>{{ 'puzzles_needing_improvement.badge.ean_added'|trans }}</span>
+    {{ include('_label.html.twig', {kind: 'done', label: 'puzzles_needing_improvement.badge.ean_added'|trans, attributes: {id: 'improvement-ean-' ~ puzzle_id}}, with_context = false) }}
 {% elseif need == 'picture_confirmed' %}
-    <span class="badge bg-success rounded-3 text-wrap text-start lh-sm" id="improvement-{{ confirmed_badge|default('wrong-picture') }}-{{ puzzle_id }}"><i class="bi bi-check2 me-1" aria-hidden="true"></i>{{ 'puzzles_needing_improvement.badge.picture_confirmed'|trans }}</span>
+    {{ include('_label.html.twig', {kind: 'done', label: 'puzzles_needing_improvement.badge.picture_confirmed'|trans, attributes: {id: 'improvement-' ~ confirmed_badge|default('wrong-picture') ~ '-' ~ puzzle_id}}, with_context = false) }}
 {% endif %}

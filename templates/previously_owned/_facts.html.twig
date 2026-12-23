@@ -4,7 +4,7 @@
 
     Variables: row (PreviouslyOwnedRow)
 #}
-<span class="badge previously-owned-how previously-owned-how-{{ row.how.value }}">{{ ('previously_owned.how.' ~ row.how.value)|trans }}</span>
+{{ include('_label.html.twig', {kind: {sold: 'sell', swapped: 'swap'}[row.how.value] ?? null, label: ('previously_owned.how.' ~ row.how.value)|trans}, with_context = false) }}
 <span>{{ row.leftAt|format_date('medium') }}</span>
 {%- if row.price is not null and row.price > 0 %}
     <span aria-hidden="true">·</span> <span data-testid="previously-owned-price">{{ row.price }}</span>

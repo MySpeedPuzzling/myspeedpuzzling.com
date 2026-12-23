@@ -51,7 +51,7 @@ final class PuzzlesTest extends AbstractPantherTestCase
         $client->waitForVisibility($puzzleCardSelector);
 
         // Assert NO wishlist badge initially
-        self::assertSelectorNotExists($badgesSelector . ' .badge.border-warning');
+        self::assertSelectorNotExists($badgesSelector . ' [data-status="wishlist"]');
 
         // Open dropdown and click "Add to Wishlist"
         self::openCardMenu($client, $puzzleCardSelector);
@@ -77,7 +77,7 @@ final class PuzzlesTest extends AbstractPantherTestCase
         usleep(1500000);
 
         // Assert wishlist badge appears
-        self::assertSelectorExists($badgesSelector . ' .badge.border-warning');
+        self::assertSelectorExists($badgesSelector . ' [data-status="wishlist"]');
 
         // Open dropdown and click "Remove from Wishlist"
         self::openCardMenu($client, $puzzleCardSelector);
@@ -93,7 +93,7 @@ final class PuzzlesTest extends AbstractPantherTestCase
         usleep(1500000);
 
         // Assert wishlist badge removed
-        self::assertSelectorNotExists($badgesSelector . ' .badge.border-warning');
+        self::assertSelectorNotExists($badgesSelector . ' [data-status="wishlist"]');
     }
 
     /**
@@ -123,7 +123,7 @@ final class PuzzlesTest extends AbstractPantherTestCase
         $client->waitForVisibility($puzzleCardSelector);
 
         // Assert collection badge exists
-        self::assertSelectorExists($badgesSelector . ' .badge.border-primary');
+        self::assertSelectorExists($badgesSelector . ' [data-status="collection"]');
 
         // Count initial remove buttons
         self::openCardMenu($client, $puzzleCardSelector);
@@ -152,7 +152,7 @@ final class PuzzlesTest extends AbstractPantherTestCase
         usleep(2000000);
 
         // Assert collection badge still there
-        self::assertSelectorExists($badgesSelector . ' .badge.border-primary');
+        self::assertSelectorExists($badgesSelector . ' [data-status="collection"]');
 
         // Open dropdown, check we have more remove buttons now
         self::openCardMenu($client, $puzzleCardSelector);
@@ -171,7 +171,7 @@ final class PuzzlesTest extends AbstractPantherTestCase
         usleep(1500000);
 
         // Assert collection badge still there (still in other collections)
-        self::assertSelectorExists($badgesSelector . ' .badge.border-primary');
+        self::assertSelectorExists($badgesSelector . ' [data-status="collection"]');
     }
 
     /**
@@ -204,7 +204,7 @@ final class PuzzlesTest extends AbstractPantherTestCase
         $client->waitForVisibility($puzzleCardSelector);
 
         // Assert NO borrowed badge initially
-        self::assertSelectorNotExists($badgesSelector . ' .badge.border-dark');
+        self::assertSelectorNotExists($badgesSelector . ' [data-status="borrowed"]');
 
         // Click "Borrowed from" link
         self::openCardMenu($client, $puzzleCardSelector);
@@ -233,9 +233,9 @@ final class PuzzlesTest extends AbstractPantherTestCase
         usleep(2000000);
 
         // Assert borrowed badge appears
-        self::assertSelectorExists($badgesSelector . ' .badge.border-dark');
+        self::assertSelectorExists($badgesSelector . ' [data-status="borrowed"]');
         // Assert unsolved badge appears
-        self::assertSelectorExists($badgesSelector . ' .badge.border-info');
+        self::assertSelectorExists($badgesSelector . ' [data-status="unsolved"]');
 
         // Click "Pass" link
         self::openCardMenu($client, $puzzleCardSelector);
@@ -264,9 +264,9 @@ final class PuzzlesTest extends AbstractPantherTestCase
         usleep(2000000);
 
         // Assert borrowed badge removed
-        self::assertSelectorNotExists($badgesSelector . ' .badge.border-dark');
+        self::assertSelectorNotExists($badgesSelector . ' [data-status="borrowed"]');
         // Assert unsolved badge removed
-        self::assertSelectorNotExists($badgesSelector . ' .badge.border-info');
+        self::assertSelectorNotExists($badgesSelector . ' [data-status="unsolved"]');
     }
 
     /**
@@ -324,7 +324,7 @@ final class PuzzlesTest extends AbstractPantherTestCase
 
         // Assert lent badge appears
         $crawler = $client->getCrawler();
-        $lentBadges = $crawler->filter($badgesSelector . ' .badge.border-dark');
+        $lentBadges = $crawler->filter($badgesSelector . ' [data-status="lent"]');
         self::assertGreaterThan(0, $lentBadges->count(), 'Should have lent badge after lending');
 
         // Click "Return" button (owner marks as returned)
@@ -341,7 +341,7 @@ final class PuzzlesTest extends AbstractPantherTestCase
 
         // Assert lent badge removed
         $crawler = $client->getCrawler();
-        $lentBadges = $crawler->filter($badgesSelector . ' .badge.border-dark .bi-box-arrow-right');
+        $lentBadges = $crawler->filter($badgesSelector . ' [data-status="lent"]');
         self::assertCount(0, $lentBadges, 'Lent badge should be removed after return');
     }
 
@@ -371,7 +371,7 @@ final class PuzzlesTest extends AbstractPantherTestCase
         $client->waitForVisibility($puzzleCardSelector);
 
         // Assert NO "For Sale" badge initially
-        self::assertSelectorNotExists($badgesSelector . ' .badge.border-danger');
+        self::assertSelectorNotExists($badgesSelector . ' [data-status="for-sale"]');
 
         // Click "Add to sell/swap" link
         self::openCardMenu($client, $puzzleCardSelector);
@@ -413,7 +413,7 @@ final class PuzzlesTest extends AbstractPantherTestCase
         usleep(2000000);
 
         // Assert "For Sale" badge appears
-        self::assertSelectorExists($badgesSelector . ' .badge.border-danger');
+        self::assertSelectorExists($badgesSelector . ' [data-status="for-sale"]');
 
         // Click "Remove from sell/swap" button
         self::openCardMenu($client, $puzzleCardSelector);
@@ -428,7 +428,7 @@ final class PuzzlesTest extends AbstractPantherTestCase
         usleep(1500000);
 
         // Assert badge removed
-        self::assertSelectorNotExists($badgesSelector . ' .badge.border-danger');
+        self::assertSelectorNotExists($badgesSelector . ' [data-status="for-sale"]');
     }
 
     /**
@@ -458,7 +458,7 @@ final class PuzzlesTest extends AbstractPantherTestCase
         $client->waitForVisibility($puzzleCardSelector);
 
         // Assert collection badge exists (puzzle is already in COLLECTION_STRIPE_TREFL)
-        self::assertSelectorExists($badgesSelector . ' .badge.border-primary');
+        self::assertSelectorExists($badgesSelector . ' [data-status="collection"]');
 
         // Open dropdown, assert 1 remove button
         self::openCardMenu($client, $puzzleCardSelector);
@@ -488,7 +488,7 @@ final class PuzzlesTest extends AbstractPantherTestCase
         usleep(2000000);
 
         // Assert collection badge still there
-        self::assertSelectorExists($badgesSelector . ' .badge.border-primary');
+        self::assertSelectorExists($badgesSelector . ' [data-status="collection"]');
 
         // Open dropdown, assert 2 remove buttons
         self::openCardMenu($client, $puzzleCardSelector);
@@ -507,7 +507,7 @@ final class PuzzlesTest extends AbstractPantherTestCase
         usleep(1500000);
 
         // Assert collection badge still there
-        self::assertSelectorExists($badgesSelector . ' .badge.border-primary');
+        self::assertSelectorExists($badgesSelector . ' [data-status="collection"]');
 
         // Open dropdown, assert only 1 remove button remains
         self::openCardMenu($client, $puzzleCardSelector);

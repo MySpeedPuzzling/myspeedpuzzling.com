@@ -46,7 +46,7 @@ final class LibraryRowsTest extends WebTestCase
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
         $page = $browser->request('GET', self::PAGE);
         self::assertSame([PuzzleFixture::PUZZLE_500_01, PuzzleFixture::PUZZLE_500_02, PuzzleFixture::PUZZLE_1000_01], $this->marks($page, 'solved'));
-        self::assertCount(1, $this->row($page, PuzzleFixture::PUZZLE_500_01)->filter('.badge.bg-danger'));
+        self::assertCount(1, $this->row($page, PuzzleFixture::PUZZLE_500_01)->filter('[data-testid="library-row-wish"]'));
         // ... her best once, on the facts line or below it (an estimate led by it)
         self::assertSame(1, substr_count($this->row($page, PuzzleFixture::PUZZLE_500_01)->filter('.puzzle-row-body')->text(), '35:00'));
     }
@@ -67,7 +67,7 @@ final class LibraryRowsTest extends WebTestCase
         self::assertResponseIsSuccessful();
 
         self::assertSame([PuzzleFixture::PUZZLE_500_04], $this->marks($page, 'wishlist'));
-        self::assertCount(0, $this->row($page, PuzzleFixture::PUZZLE_500_04)->filter('.badge.bg-danger'), 'Said once');
+        self::assertCount(0, $this->row($page, PuzzleFixture::PUZZLE_500_04)->filter('[data-testid="library-row-wish"]'), 'Said once');
         // Never solved: no "0 times"
         self::assertCount(0, $this->row($page, PuzzleFixture::PUZZLE_500_04)->filter('.puzzle-solved-times'));
     }

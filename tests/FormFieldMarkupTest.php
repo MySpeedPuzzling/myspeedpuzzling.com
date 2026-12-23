@@ -1,0 +1,42 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Tests;
+
+use PHPUnit\Framework\TestCase;
+use Symfony\Component\Finder\Finder;
+
+/**
+ * A page that uses our form fields (docs/design-system/forms.md) uses them for all its fields: no name, star or switch
+ * written by hand beside them, or the page says " * Required" next to a plain star. Pages move family by family.
+ */
+final class FormFieldMarkupTest extends TestCase
+{
+    private const array BY_HAND = [
+        '/class="[^"]*\bform-label\b/' => 'a name by hand: include form/_label.html.twig',
+        '/class="[^"]*\bform-switch\b/' => 'a switch by hand: include form/_choice.html.twig with kind: \'switch\'',
+        '/<(?:div|fieldset)[^>]*class="[^"]*\brequired\b/' => 'a wrapper that prints a second star',
+    ];
+
+    public function testAPageWithOurFieldsHasNoneByHand(): void
+    {
+        $problems = [];
+
+        foreach ((new Finder())->files()->in(__DIR__ . '/../templates')->name('*.twig')->notPath('#^form/#') as $file) {
+            $content = $file->getContents();
+
+            if (preg_match('#form/(?:fields|_label|_choice)\.html\.twig#', $content) !== 1) {
+                continue;
+            }
+
+            foreach (self::BY_HAND as $pattern => $what) {
+                if (preg_match($pattern, $content) === 1) {
+                    $problems[] = $file->getRelativePathname() . ' has ' . $what;
+                }
+            }
+        }
+
+        self::assertSame([], $problems);
+    }
+}

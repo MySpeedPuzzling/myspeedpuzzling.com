@@ -133,6 +133,17 @@ final class VerifyEmailControllerTest extends WebTestCase
         self::assertStringContainsString('24 hours', $block->filter('.one-thing-note')->text());
     }
 
+    /** Signed in, "Sign in" would lead nowhere: the button goes straight to the page that sends a new link */
+    public function testADeadLinkLeadsASignedInPlayerToTheSettings(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+
+        $page = $browser->request('GET', '/verify-email', server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
+
+        self::assertSaysOneThing($page, 'email-link-dead', 'This link does not work', '/en/settings/security');
+    }
+
     public function testThePageStartsNoSessionAndStaysOutOfSharedCaches(): void
     {
         $browser = self::createClient();

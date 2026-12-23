@@ -599,6 +599,14 @@ forms:
     update: "Update"
     yes: "Yes"
     max_characters: "Max 500 characters"
+    mark:
+        optional: "optional"
+        fill_in: "Please fill in"
+        all_optional: "You can leave anything empty"
+    end:
+        missing: "One thing is missing.|%count% things are missing."
+        check: "One field needs another look.|%count% fields need another look."
+        go_to_first: "Go there|Go to the first one"
     required_field: "This field is required!"
     empty_group_error: "You cannot create a group with yourself only, that's not group assembling :-)"
     empty_group_player: "One of the puzzlers is empty - fill in their name or code, or remove them."
@@ -911,16 +919,19 @@ edit_time:
 error:
     generic:
         title: "Something broke"
-        message: "Something went wrong... if you believe the error is not on your side, please write to us."
+        headline: "Something went wrong"
+        message: "Please try again in a moment. If it keeps happening, write to us."
     404:
         title: "Page not found"
-        message: "Unfortunately, we could not find the page you requested. Please check the URL."
+        message: "The address may be old or have a typo."
     403:
         title: "Not allowed"
-        message: "This piece does not fit here - you do not have permission for this page or action. If you think you should have it, check that you are signed in with the right account or write to us."
+        headline: "This piece does not fit here"
+        message: "You do not have permission for this page or action. If you think you should, check that you are signed in with the right account, or write to us."
     500:
         title: "Unknown error"
-        message: "Something went wrong - we've been notified and will fix it as soon as possible"
+        headline: "Something went wrong"
+        message: "We've been notified and will fix it as soon as possible."
     code: "Error code: %code%"
     code_hint: "If you write to us about it, include this code and we will find out what happened."
 
@@ -4747,7 +4758,6 @@ sell_swap_list:
         removed: "Puzzle was removed from your sell/swap list."
         login_required: "You must be logged in to manage your sell/swap list."
         validation_error: "Please fix the errors and try again."
-    reserved: "RESERVED"
     reserved.success: "Listing was marked as reserved."
     reservation_removed.success: "Puzzle is no longer reserved and is available again."
     listing_unavailable: "This listing is no longer available — it may have already been sold, swapped or removed."
@@ -8203,11 +8213,11 @@ auth:
             message: "Thank you, that's all we needed."
         expired:
             headline: "This link has expired"
-            message: "Sign in and send yourself a new one from your settings."
+            message: "You can send yourself a new one from your settings."
             note: "Confirmation links work for 24 hours."
         invalid:
             headline: "This link does not work"
-            message: "It may already have been used, or the address on the account has changed. Sign in and send yourself a new one from your settings."
+            message: "It may already have been used, or the address on the account has changed. You can send yourself a new one from your settings."
         failed:
             headline: "Something went wrong"
             message: "We could not confirm your email address. Please try again in a moment."
@@ -8318,6 +8328,7 @@ auth:
         submitting: "Verifying…"
 
 newsletter:
+    to_settings: "My e-mail settings"
     footer:
         title: "What's new on MySpeedPuzzling"
         pitch: "New features and platform news, once a month. No marketing, no promotions."
@@ -17379,6 +17390,8 @@ competition_toolkit:
             reload: "[0,1]Reload the page to reveal the puzzle at GO.|]1,Inf[Reload the page to reveal the puzzles at GO."
             help: "[0,1]Ticked, this start is the real one - once out, the puzzle can never be hidden again. To try the start first, use “Test start”.|]1,Inf[Ticked, this start is the real one - once out, the puzzles can never be hidden again. To try the start first, use “Test start”."
             help_delayed: "[0,1]Ticked, this start is the real one - once out, the puzzle can never be hidden again. Stop, pause or reset the stopwatch before then and it stays hidden. To try the start first, use “Test start”.|]1,Inf[Ticked, this start is the real one - once out, the puzzles can never be hidden again. Stop, pause or reset the stopwatch before then and they stay hidden. To try the start first, use “Test start”."
+            # The tick off (by hand): what this start does - the line follows the tick both ways
+            help_test_run: "[0,1]Unticked, this start is a test run - the puzzle stays secret. Tick it for the real start.|]1,Inf[Unticked, this start is a test run - the puzzles stay secret. Tick it for the real start."
         scope:
             everywhere: "everywhere on MySpeedPuzzling"
             name_everywhere: "its name everywhere, its picture on this event"
@@ -26897,6 +26910,7 @@ one_thing:
     to_site: "Go to MySpeedPuzzling"
     to_home: "Go to Home"
     to_my_profile: "Go to my profile"
+    to_settings: "Go to settings"
 
 # The page behind "unsubscribe" of one kind of our e-mails (templates/_emails_stop.html.twig)
 emails_stop:

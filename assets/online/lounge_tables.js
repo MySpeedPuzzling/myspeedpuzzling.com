@@ -142,6 +142,8 @@ export function createLoungeTables({
     let moderatorHere = false;
     // The video is on its way to the table (its room not joined yet): "Moving to Table 2"
     let moving = false;
+    // The browser refused the microphone: the table's button never looks on (the lounge's line says it, with Try again)
+    let micRefused = false;
     // The countdown's second ticks (only while one stands)
     let tick = null;
 
@@ -470,8 +472,8 @@ export function createLoungeTables({
             ownNote.textContent = notes.join(' ');
             sitDown.hidden = knocking || atTable;
             mic.hidden = !atTable || videoDown;
-            mic.textContent = micOn ? t('lounge_table_mic_stop') : t('lounge_table_mic');
-            mic.setAttribute('aria-pressed', micOn ? 'true' : 'false');
+            mic.textContent = micOn && !micRefused ? t('lounge_table_mic_stop') : t('lounge_table_mic');
+            mic.setAttribute('aria-pressed', micOn && !micRefused ? 'true' : 'false');
             leave.textContent = knocking ? t('lounge_table_cancel') : t('lounge_table_leave');
             leave.disabled = busy;
             chat.hidden = knocking;
@@ -552,8 +554,9 @@ export function createLoungeTables({
         element: section,
 
         /** A new venue answer (or the same drawn again) */
-        update(answer, { down = false, moderatorHere: hostInRoom = false, moving: joining = false } = {}) {
+        update(answer, { down = false, moderatorHere: hostInRoom = false, moving: joining = false, micRefused: refused = false } = {}) {
             moving = joining === true;
+            micRefused = refused === true;
             view = tablesView(answer);
             videoDown = down === true;
             moderatorHere = hostInRoom === true;

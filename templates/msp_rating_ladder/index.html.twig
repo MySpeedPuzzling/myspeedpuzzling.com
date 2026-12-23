@@ -15,7 +15,7 @@
     <div class="msp-head">
         <div class="d-flex flex-wrap align-items-center gap-2">
             <h1 class="h3 mb-0">{{ 'ladder.board.msp_rating'|trans }}</h1>
-            <span class="badge bg-info">{{ 'puzzle_intelligence.elo.beta_badge'|trans }}</span>
+            {{ include('_label.html.twig', {label: 'puzzle_intelligence.elo.beta_badge'|trans}, with_context = false) }}
         </div>
         <div class="msp-head-chips">
             <span class="msp-head-chip">{{ 'pieces_count'|trans({'%count%': pieces_count})|raw }}</span>

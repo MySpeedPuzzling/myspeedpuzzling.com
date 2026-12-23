@@ -16,7 +16,7 @@
     {%- set estimate = estimates.of(puzzle_id) -%}
     {%- set solo_tab = card.tab.value == 'solo' -%}
     <turbo-frame id="estimate-card" class="est-card-frame" data-testid="estimate-card-frame">
-    <section class="est-card{{ solo_tab and estimate is not null and estimate.isEstimated ? ' est-card--estimated' }}{{ not solo_tab and card.lineUpEstimate is not null and card.lineUpEstimate.rough ? ' est-card--estimated' }}{{ card.showsTabs ? ' est-card--tabs' }}" data-testid="estimate-card" data-tab="{{ card.tab.value }}" data-nosnippet aria-labelledby="estimate-card-title">
+    <section class="est-card{{ solo_tab and estimate is not null and estimate.isEstimated ? ' est-card--estimated' }}{{ not solo_tab and card.lineUpEstimate is not null and card.lineUpEstimate.rough ? ' est-card--estimated' }}{{ card.showsTabs ? ' est-card--tabs' }}{{ estimates.locked ? ' est-card--locked' }}" data-testid="estimate-card" data-tab="{{ card.tab.value }}" data-nosnippet aria-labelledby="estimate-card-title">
         <h2 class="visually-hidden" id="estimate-card-title">{{ 'insights.estimate.sheet.title'|trans }}</h2>
         {%- if card.showsTabs -%}
             <nav aria-label="{{ 'insights.line_up.switch_label'|trans }}" data-testid="estimate-card-tabs">
@@ -36,11 +36,7 @@
             </nav>
         {%- endif -%}
         {%- if estimates.locked -%}
-            <button type="button" class="est-card__locked" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal" data-testid="estimate-card-locked">
-                <span class="est-card__time">{{ 'insights.estimate.locked'|trans }}</span>
-                <i class="ci-locked" aria-hidden="true"></i>
-                <span class="est-card__note d-block">{{ 'insights.estimate.locked_hint'|trans }}</span>
-            </button>
+            {{- include('members_only/_glass.html.twig', {feature: 'prediction', size: 'low', testid: 'estimate-card-locked'}, with_context = false) -}}
         {%- elseif estimates.optedOut -%}
             <p class="est-card__note mb-0" data-testid="estimate-card-opted-out">
                 <i class="bi bi-eye-slash me-1" aria-hidden="true"></i>{{ 'puzzle_intelligence.prediction.time_predictions_opted_out'|trans }}

@@ -15,7 +15,8 @@ tab → "Image prediction" (option C, mobile first). Gates: [`image-estimate-gat
 | Marketplace card | The same line under the puzzle's link; an estimated tier on the picture's corner (dashed ring + "?") |
 | The sheet | A tap on a line opens `#estimate-sheet` (one per page, `base.html.twig`): the likely range, the wider one, what it rests on, the tier. A bottom sheet on phones |
 
-Free players: the puzzle page shows the lock "≈ ? for you" (opens `#membersExclusiveModal`); every other
+Free players: the puzzle page shows the shared lock "Your time for this puzzle" (`MembersOnlyFeature::Prediction`,
+docs/features/membership-page.md "How a lock looks"; opens `#membersExclusiveModal`); every other
 surface stays as it is today (its own lock where it has one: the list's locked difficulty icon, the Picker's locked
 prediction row). Members who switched time predictions off: a note with the settings link on the puzzle page, nothing
 on lists. Guests: nothing.

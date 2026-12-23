@@ -13212,8 +13212,6 @@ insights:
         for_you: "あなたなら %time%"
         most_likely: "あなたの予測タイム"
         community_time: "一般的に ≈ %time%"
-        locked: "あなたなら ≈ ?"
-        locked_hint: "メンバーはすべてのパズルで自分の予想タイムを見られます。"
         none: "あなた専用の予想を出すには、まだデータが足りません。"
         tier_estimated: "%tier%（推定）"
         # The player's own best time on the puzzle (OwnBestOutlook) and a sentence drawn by chance

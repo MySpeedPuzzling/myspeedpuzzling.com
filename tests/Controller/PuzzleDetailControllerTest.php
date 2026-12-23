@@ -212,12 +212,12 @@ final class PuzzleDetailControllerTest extends WebTestCase
         self::assertNotNull($crawler->filter('#puzzleInsights')->closest('div[data-nosnippet]'));
         self::assertCount(1, $crawler->filter('div[data-nosnippet] button[data-bs-target="#puzzleInsights"]'));
 
-        // The teaser names what members get, shows only a text-free skeleton and keeps the call to action
+        // The teaser names what members get, shows only a text-free shape and keeps the call to action
         $teaser = $crawler->filter('#puzzleInsights');
         self::assertStringContainsString('Puzzle Difficulty', $teaser->text());
         self::assertStringContainsString('Memorability', $teaser->text());
         self::assertSame('', trim($teaser->filter('[aria-hidden="true"]')->text()));
-        self::assertGreaterThan(0, $teaser->filter('[aria-hidden="true"] .placeholder')->count());
+        self::assertGreaterThan(0, $teaser->filter('[aria-hidden="true"] .members-preview')->count());
         self::assertCount(1, $teaser->filter('button[data-bs-target="#membersExclusiveModal"]'));
     }
 
@@ -247,7 +247,7 @@ final class PuzzleDetailControllerTest extends WebTestCase
 
         $this->assertResponseIsSuccessful();
         self::assertNotNull($crawler->filter('#puzzleInsights')->closest('div[data-nosnippet]'));
-        self::assertCount(0, $crawler->filter('#puzzleInsights .placeholder'));
+        self::assertCount(0, $crawler->filter('#puzzleInsights [data-members-glass]'));
         self::assertCount(0, $crawler->filter('#puzzleInsights button[data-bs-target="#membersExclusiveModal"]'));
     }
 

@@ -175,7 +175,7 @@ a.field-label-aside {
 
   .field-star {
     display: inline;
-    margin: 0 .15rem 0 0;
+    margin: 0;
   }
 }
 
@@ -331,6 +331,35 @@ a.field-label-aside {
 
 .field-choice--android {
   padding: .75rem 0;
+}
+
+// Fields that belong together (_section.html.twig): a line between two groups, on a computer each in the shared white card.
+// A window is a card already
+.field-group {
+  > :last-child {
+    margin-bottom: 0;
+  }
+
+  + .field-group {
+    margin-top: 1.5rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid $input-disabled-border-color;
+  }
+
+  @include media-breakpoint-up(md) {
+    &:not(.modal *, .offcanvas *) {
+      @include white-card;
+      margin-top: 0;
+      margin-bottom: 1.25rem;
+      padding: 1.25rem 1.5rem;
+    }
+  }
+}
+
+.field-group-title {
+  margin-bottom: .875rem;
+  font-size: $font-size-lg;
+  line-height: 1.3;
 }
 
 

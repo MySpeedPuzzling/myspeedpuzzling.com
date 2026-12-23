@@ -6,7 +6,7 @@
 #}
 {%- set fill_in = show ?? form.vars.fill_in ?? null -%}
 {%- if fill_in == 'mixed' -%}
-    <p class="field-legend"><span class="field-star">*</span>{{ 'forms.mark.fill_in'|trans }}</p>
+    <p class="field-legend"><span class="field-star">*</span> {{ 'forms.mark.fill_in'|trans }}</p>
 {%- elseif fill_in == 'all_optional' -%}
     <p class="field-legend">{{ 'forms.mark.all_optional'|trans }}</p>
 {%- endif -%}

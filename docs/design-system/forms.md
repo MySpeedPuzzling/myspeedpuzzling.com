@@ -53,6 +53,7 @@ Two fields of which one is needed: no marks, a grey sentence above both.
 | `form/_help.html.twig`, `form/_error.html.twig` | the sentence below; the field points at its id with `aria-describedby` |
 | `form/_choice.html.twig` | a switch (`kind: 'switch'`) or a tick, the control left, the whole line is the target. The apps get their own switch |
 | `form/_fill_in.html.twig` | "* Please fill in": `show: 'mixed'` |
+| `form/_section.html.twig` | fields that belong together (`{% embed %}`): a thin line between groups on a phone and in a window, the white card on a computer |
 | `form/_end.html.twig` | the end of the form |
 
 A field stands in `<div class="field">`. What belongs to a switch: `<div class="field-inside">` right after it. A text to copy:

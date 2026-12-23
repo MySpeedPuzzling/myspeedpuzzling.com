@@ -48,6 +48,21 @@ final class RatingHistoryChartFactoryTest extends KernelTestCase
         self::assertSame([12, 10, 9, null], $placeData['datasets'][0]['data']);
         // The 18 Oct formula change is not marked (RatingHistoryChartFactory::markers())
         self::assertSame([], $rating['plugins']['leaderboardMarkers']['markers']);
+
+        // The rating card's: the same line without axes
+        $small = $factory->charts($history, small: true);
+        self::assertNotNull($small);
+        self::assertNotNull($small['place']);
+
+        foreach ([[$small['rating'], $ratingData], [$small['place'], $placeData]] as [$chart, $data]) {
+            /** @var array{scales: array{x: array{display: bool}, y: array{display: bool}}} $options */
+            $options = $chart->getOptions();
+            /** @var array{datasets: list<array{data: list<null|int>}>} $smallData */
+            $smallData = $chart->getData();
+            self::assertFalse($options['scales']['x']['display']);
+            self::assertFalse($options['scales']['y']['display']);
+            self::assertSame($data['datasets'][0]['data'], $smallData['datasets'][0]['data']);
+        }
     }
 
     public function testNoChartForASingleDay(): void

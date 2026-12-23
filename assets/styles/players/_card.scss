@@ -495,59 +495,6 @@
     }
 }
 
-// --- The MSP Rating card (msp_rating/_card.html.twig) has these until it gets the look above ---
-
-.msp-card {
-    display: grid;
-    gap: .875rem;
-}
-
-.btn-close.players-card-close {
-    .players-card-layer & {
-        display: block;
-        position: absolute;
-        top: .75rem;
-        right: .75rem;
-    }
-}
-
-.players-card-id {
-    display: flex;
-    align-items: center;
-    gap: .75rem;
-    min-width: 0;
-    padding-right: 1.75rem;
-
-    .lb-avatar {
-        width: 48px;
-        height: 48px;
-        margin-right: 0;
-
-        .lb-avatar-img {
-            font-size: 1.25rem;
-        }
-    }
-}
-
-.players-card-name {
-    margin: 0;
-    color: $gray-800;
-    font-size: 1.0625rem;
-    font-weight: 500;
-    line-height: 1.2;
-    overflow-wrap: anywhere;
-}
-
-.players-card-meta {
-    color: $gray-600;
-    font-size: .8125rem;
-}
-
-.players-card-code {
-    font-family: $font-family-monospace;
-    font-size: .75rem;
-}
-
 // The little pills of the partner finder's rows (partner_finder/_listing_row.html.twig)
 .players-card-chip {
     display: inline-flex;
@@ -585,11 +532,6 @@
 // What Favorite / Compare just did
 .players-card-notice {
     margin: 0 0 .75rem;
-
-    .msp-card & {
-        margin: 0;
-    }
-
     padding: .4375rem .75rem;
     border-radius: .5rem;
     background: rgba($success, .12);
@@ -610,17 +552,6 @@
 .players-card-notice-danger {
     background: rgba($danger, .1);
     color: #a32646;
-}
-
-// Favorite · Compare · Profile → (a long label wraps inside its button, never cut)
-.players-card-actions {
-    display: grid;
-    grid-template-columns: 1fr 1fr 1.2fr;
-    gap: .375rem;
-
-    &.is-own {
-        grid-template-columns: 1fr;
-    }
 }
 
 .players-card-action-form {

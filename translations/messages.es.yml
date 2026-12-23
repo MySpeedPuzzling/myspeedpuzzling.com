@@ -1425,7 +1425,6 @@ competition_referees:
     "tier_locked": "Nivel de habilidad"
     "compare": "Comparar"
     "compare_open": "En la comparación"
-    "profile": "Perfil"
     "unavailable": "La ficha de este puzzlero no está disponible."
   "spotlight":
     "small":
@@ -13908,11 +13907,15 @@ msp_rating:
     card:
         title: "Tarjeta MSP Rating"
         meta_title: "%name% · MSP Rating"
-        kicker: "MSP Rating"
         place: "Puesto"
         of_total: "de %total%"
         rating: "Rating"
         best_place: "Mejor puesto"
+        place_of: "Puesto de %total%"
+        best_on: "Mejor, %date%"
+        day_by_day: "Día a día"
+        today: "Hoy"
+        counting: "<strong>1 puzzle</strong> cuenta para este rating|<strong>%count% puzzles</strong> cuentan para este rating"
         rating_heading: "Rating día a día"
         place_heading: "Puesto día a día"
         rating_chart_label: "Rating día a día, 1 día|Rating día a día, %count% días"

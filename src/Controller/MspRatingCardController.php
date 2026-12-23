@@ -9,7 +9,8 @@ use SpeedPuzzling\Web\Query\GetPlayerProfile;
 use SpeedPuzzling\Web\Query\GetRatingWhatCounts;
 use SpeedPuzzling\Web\Services\MspRating\RatingStoryBuilder;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
-use SpeedPuzzling\Web\Value\ComparisonSubjectRef;
+use SpeedPuzzling\Web\Services\Xp\XpFeatureGate;
+use SpeedPuzzling\Web\Value\PlayerCardActions;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -37,6 +38,7 @@ final class MspRatingCardController extends AbstractController
         readonly private RatingStoryBuilder $ratingStoryBuilder,
         readonly private GetRatingWhatCounts $getRatingWhatCounts,
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
+        readonly private XpFeatureGate $xpFeatureGate,
     ) {
     }
 
@@ -60,7 +62,7 @@ final class MspRatingCardController extends AbstractController
 
         try {
             $player = $this->getPlayerProfile->byId($playerId);
-            $story = $this->ratingStoryBuilder->forPlayer($player);
+            $story = $this->ratingStoryBuilder->forPlayer($player, small: !$inProfile);
 
             if ($story === null) {
                 throw new PlayerNotFound();
@@ -80,16 +82,7 @@ final class MspRatingCardController extends AbstractController
         }
 
         $viewer = $this->retrieveLoggedUserProfile->getProfile();
-        $isOwnCard = $viewer !== null && $viewer->playerId === $player->playerId;
-        $comparisonRef = ComparisonSubjectRef::player($player->playerId);
-
-        // What Compare offers, from the viewer's own profile row - no query
-        $compare = match (true) {
-            $isOwnCard => null,
-            $viewer === null => 'sign_in',
-            $viewer->comparisonLineUp->contains($comparisonRef) => 'open',
-            default => 'add',
-        };
+        $viewerIsMember = $viewer !== null && $viewer->activeMembership;
 
         $template = match (true) {
             $inProfile => 'msp_rating/_profile_frame.html.twig',
@@ -101,9 +94,10 @@ final class MspRatingCardController extends AbstractController
             'player' => $player,
             'story' => $story,
             'what_counts' => $this->getRatingWhatCounts->forPlayer($player->playerId, RatingStoryBuilder::PIECES_COUNT),
-            'shows_difficulty' => $viewer !== null && $viewer->activeMembership,
-            'compare' => $compare,
-            'comparison_ref' => $comparisonRef->toString(),
+            'shows_difficulty' => $viewerIsMember,
+            'viewer_is_member' => $viewerIsMember,
+            'actions' => PlayerCardActions::decide($player, $viewer),
+            'shows_achievements' => $this->xpFeatureGate->showsAchievementsOf($player, $viewer),
         ]);
 
         // Same URL, two bodies: a cache must never hand the frame to a full-page visit or the other way round

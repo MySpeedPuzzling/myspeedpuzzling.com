@@ -1467,7 +1467,6 @@ competition_referees:
     "tier_locked": "Úroveň dovedností"
     "compare": "Porovnat"
     "compare_open": "V porovnání"
-    "profile": "Profil"
     "unavailable": "Karta tohoto puzzlera není k dispozici."
   "spotlight":
     "small":
@@ -13907,11 +13906,15 @@ msp_rating:
     card:
         title: "Karta MSP Rating"
         meta_title: "%name% · MSP Rating"
-        kicker: "MSP Rating"
         place: "Místo"
         of_total: "z %total%"
         rating: "Rating"
         best_place: "Nejlepší místo"
+        place_of: "Místo z %total%"
+        best_on: "Nejlepší, %date%"
+        day_by_day: "Den po dni"
+        today: "Dnes"
+        counting: "<strong>1 puzzle</strong> se počítá do ratingu|<strong>%count% puzzle</strong> se počítají do ratingu|<strong>%count% puzzlí</strong> se počítá do ratingu"
         rating_heading: "Rating den po dni"
         place_heading: "Místo den po dni"
         rating_chart_label: "Rating den po dni, 1 den|Rating den po dni, %count% dny|Rating den po dni, %count% dní"

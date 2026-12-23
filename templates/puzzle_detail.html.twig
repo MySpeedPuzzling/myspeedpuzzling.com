@@ -268,11 +268,12 @@
        two things people come to do (add a time, start the stopwatch) - and its rankings on the right, so a leaderboard
        row is not stretched across the whole page. Below 992 px it is one column in the same order as before: head,
        insights, rankings. Product codes, EANs and events are details, folded away (user feedback) #}
-    {#- Puzzle Q&A (docs/features/home-feed/phase-5-puzzle-qa.md "Phone web: the third toggle"): on the web the section
-        is the aside's last block - folded under "Tips and questions" on phones, always open under the box from 992 px;
+    {#- Puzzle Q&A (docs/features/home-feed/phase-5-puzzle-qa.md "The chip"): on the web the section
+        stands in the aside - folded under its chip on phones, always open under the box from 992 px;
         in the apps it stays after the leaderboard (.has-qa places it beside the leaderboard on a wide tablet) -#}
     {%- set qa_shown = puzzle_qa is not null and not (puzzle_qa.isGuest and puzzle_qa.isEmpty()) -%}
     {%- set qa_in_aside = puzzle_qa is not null and not is_native_app() -%}
+    {%- set is_member = logged_user.profile is not null and logged_user.profile.activeMembership -%}
     <div class="puzzle-layout{{ puzzle_qa is not null and not qa_in_aside ? ' has-qa' }}" data-controller="compact-bar">
         {# Takes the header's place once its buttons scroll away (compact_bar_controller.js): which puzzle this is, and ⋯
            with every action - the leaderboard below can be hundreds of rows long #}
@@ -288,45 +289,40 @@
         </div>
 
         <aside class="puzzle-aside">
+            {# The picture first (docs/features/puzzle-page.md): the box in its own light, the name, one line of facts, then what
+               people come to do. From 992 px the same column stands left of the rankings #}
             <div class="puzzle-head">
                 <div class="puzzle-head-image">
                     <div class="gallery">
+                        {# Always the whole box in its own proportions, never cropped: at most 250 × 148 px, 340 px each way from 992 px -
+                           with the ratio known its place is kept before the picture comes #}
                         {% if puzzle.puzzleImage is not null %}
-                            {# The large stripped preset, not the uploaded original (older uploads may carry EXIF/GPS) #}
-                            <a class="gallery-item gallery-item-inline-block" href="{{ puzzle.puzzleImage|thumbnail('puzzle_large') }}">
-                                {# Always the whole box in its own proportions, never cropped: at most 112 px each way on phones, 160 px on tablets,
-                                   340 px wide on desktop - the 900 px preset keeps it sharp there, phones still load the 400 px one #}
-                                <img alt="{{ 'puzzle_img_alt'|trans({'%puzzle%': puzzle.manufacturerName ~ ' ' ~ puzzle.puzzleName}) }}" src="{{ puzzle.puzzleImage|puzzle_image('puzzle_medium') }}" srcset="{{ puzzle.puzzleImage|puzzle_image('puzzle_medium') }} 400w, {{ puzzle.puzzleImage|puzzle_image('puzzle_large') }} 900w" sizes="(min-width: 992px) 340px, (min-width: 768px) 160px, 112px" {{ puzzle_image_dimensions(puzzle.puzzleImageRatio, 110) }} fetchpriority="high">
-                            </a>
+                            {% set box_ratio = puzzle.puzzleImageRatio is not null and puzzle.puzzleImageRatio > 0 ? puzzle.puzzleImageRatio : null %}
+                            {# The large stripped preset, not the uploaded original (older uploads may carry EXIF/GPS). The light behind
+                               the box is a CSS background - the box stays the page's one <img> for search engines - of the small
+                               preset, which the compact bar loads anyway: blurred, nobody sees the difference #}
+                            <div class="puzzle-head-box" style="--puzzle-head-light: url('{{ puzzle.puzzleImage|puzzle_image('puzzle_small')|e('css') }}')">
+                                <a class="gallery-item gallery-item-inline-block" href="{{ puzzle.puzzleImage|thumbnail('puzzle_large') }}">
+                                    <img alt="{{ 'puzzle_img_alt'|trans({'%puzzle%': puzzle.manufacturerName ~ ' ' ~ puzzle.puzzleName}) }}" src="{{ puzzle.puzzleImage|puzzle_image('puzzle_medium') }}" srcset="{{ puzzle.puzzleImage|puzzle_image('puzzle_medium') }} 400w, {{ puzzle.puzzleImage|puzzle_image('puzzle_large') }} 900w" sizes="(min-width: 992px) 340px, 250px" {{ puzzle_image_dimensions(puzzle.puzzleImageRatio, 250, 148) }}{% if box_ratio is not null %} class="puzzle-head-sized" style="--puzzle-head-ratio: {{ box_ratio }}"{% endif %} fetchpriority="high">
+                                </a>
+                            </div>
                         {% else %}
-                            <img alt="{{ 'puzzle_img_alt'|trans({'%puzzle%': puzzle.manufacturerName ~ ' ' ~ puzzle.puzzleName}) }}" src="{{ puzzle.puzzleImage|puzzle_image('puzzle_medium') }}" {{ puzzle_image_dimensions(puzzle.puzzleImageRatio, 110) }} fetchpriority="high">
+                            <img alt="{{ 'puzzle_img_alt'|trans({'%puzzle%': puzzle.manufacturerName ~ ' ' ~ puzzle.puzzleName}) }}" src="{{ puzzle.puzzleImage|puzzle_image('puzzle_medium') }}" {{ puzzle_image_dimensions(puzzle.puzzleImageRatio, 250, 148) }} fetchpriority="high">
                         {% endif %}
                     </div>
-                    {# "Photos from players" (docs/features/result-photos.md "As built: phase 3"): a quiet link to their
-                       grid, only when the puzzle has a photo shown to this viewer - never a gallery on the page itself
-                       (Jan 2026-12-07: the puzzle comes first); the rows below carry a camera each. Under the box on a
-                       wide screen; a phone's box is a 112 px thumbnail, so there it is the last line of the text beside
-                       it, under difficulty, XP and offers #}
-                    {% if puzzle_qa is not null %}
-                        {#- Puzzle Q&A visible: the photos link stays exactly as it is, the Q&A items follow it on the same
-                            wrapping line (docs/features/home-feed/phase-5-puzzle-qa.md D-entry-line) -#}
-                        <div class="qa-entry-line qa-entry-line-aside">
-                            {%- if result_photos.hasAny() -%}
-                                {{ include('result_photos/_puzzle_link.html.twig', {puzzle_id: puzzle.puzzleId, count: result_photos.count, place: 'aside'}, with_context = false) }}
-                            {%- endif -%}
-                            <span class="qa-entry-items qa-entry-items-{{ puzzle.puzzleId }}">{{ include('puzzle_qa/_entry_items.html.twig', {section: puzzle_qa}) }}</span>
-                        </div>
-                    {% elseif result_photos.hasAny() %}
-                        {{ include('result_photos/_puzzle_link.html.twig', {puzzle_id: puzzle.puzzleId, count: result_photos.count, place: 'aside'}, with_context = false) }}
-                    {% endif %}
                 </div>
+
+                {# Share in sight, not only in ⋯ (docs/features/sharing.md); nothing to send while a competition keeps the puzzle secret #}
+                {% if is_shareable %}
+                    {{ include('puzzle/_share_button.html.twig', {class: 'puzzle-head-share', icon_only: true}) }}
+                {% endif %}
 
                 <div class="puzzle-head-info">
                     {# Name, then "500 pieces · Brand" on one line under it; the piece count stays in the H1 (and links to
                        the same page as the breadcrumb) #}
                     <div class="puzzle-head-titles">
                         <h1 class="puzzle-head-title">
-                            <span class="puzzle-head-name"{% if puzzle.nameLanguage is not null %} lang="{{ puzzle.nameLanguage }}"{% endif %}>{{ puzzle.puzzleName }}</span>
+                            <span class="puzzle-head-name{{ puzzle.puzzleName|length > 60 ? ' puzzle-head-name-longest' : (puzzle.puzzleName|length > 32 ? ' puzzle-head-name-long') }}"{% if puzzle.nameLanguage is not null %} lang="{{ puzzle.nameLanguage }}"{% endif %}>{{ puzzle.puzzleName }}</span>
                             {{ include('puzzle/_name.html.twig', {
                                 name: puzzle.puzzleName,
                                 alternative_names: puzzle.puzzleAlternativeNames,
@@ -361,141 +357,81 @@
                         {% endif %}
                     </div>
 
-                    <div class="puzzle-head-chips">
-                        {% if logged_user.profile is not null and logged_user.profile.activeMembership %}
-                            <span class="puzzle-head-difficulty">
+                    {# One line of facts: the difficulty (members), what a solve earns, what is for sale #}
+                    <div class="puzzle-head-facts">
+                        {% if is_member %}
+                            <span class="puzzle-head-fact puzzle-head-difficulty">
                                 {% if puzzle_difficulty is not null and puzzle_difficulty.difficultyScore is not null %}
-                                    {% set dt_name = puzzle_difficulty.difficultyTier.name|lower %}
-                                    {% set dt_icon_map = {'veryeasy':'diff-very-easy','easy':'diff-easy','average':'diff-average','challenging':'diff-challenging','hard':'diff-hard','veryhard':'diff-very-hard'} %}
-                                    <svg class="diff-icon" width="24" height="24" style="color: var(--{{ dt_icon_map[dt_name] ?? 'diff-unknown' }})"><use href="/difficulty-icons-sprite.svg#{{ dt_icon_map[dt_name] ?? 'diff-unknown' }}"/></svg>
-                                    <small>{{ puzzle_difficulty.difficultyTier.translationKey|trans }}</small>
+                                    <svg class="diff-icon" width="18" height="18" aria-hidden="true"><use href="/difficulty-icons-sprite.svg#{{ puzzle_difficulty.difficultyTier.icon }}"/></svg>
+                                    <span>{{ puzzle_difficulty.difficultyTier.translationKey|trans }}</span>
                                 {% elseif estimates|default(null) is not null and estimates.of(puzzle.puzzleId) is not null and estimates.of(puzzle.puzzleId).tier is not null and estimates.of(puzzle.puzzleId).tierEstimated %}
                                     {# Not rated yet, but estimated - from its first solves or its picture (docs/features/insights/estimates.md) #}
                                     {{ include('insights/estimate/_chip.html.twig', {estimate: estimates.of(puzzle.puzzleId)}, with_context = false) }}
                                 {% else %}
-                                    <svg class="diff-icon" width="24" height="24" style="color: var(--diff-unknown)"><use href="/difficulty-icons-sprite.svg#diff-unknown"/></svg>
-                                    <small class="text-muted">{{ 'puzzle_intelligence.difficulty.not_enough_data'|trans }}</small>
+                                    <svg class="diff-icon" width="18" height="18" style="color: var(--diff-unknown)" aria-hidden="true"><use href="/difficulty-icons-sprite.svg#diff-unknown"/></svg>
+                                    <span class="text-muted">{{ 'puzzle_intelligence.difficulty.not_enough_data'|trans }}</span>
                                 {% endif %}
                             </span>
-                        {% else %}
-                            <span class="puzzle-head-difficulty" role="button" title="{{ 'difficulty_ranking.difficulty_locked'|trans }}" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal">
-                                <svg class="diff-icon" width="24" height="24" style="color: var(--diff-locked)"><use href="/difficulty-icons-sprite.svg#diff-locked"/></svg>
-                                <small>{{ 'puzzle_intelligence.difficulty.tier_label'|trans }}</small>
-                            </span>
                         {% endif %}
+                        <twig:XpPuzzleEstimate
+                            puzzleId="{{ puzzle.puzzleId }}"
+                            :piecesCount="puzzle.piecesCount"
+                            :difficultyTier="puzzle_difficulty is not null and puzzle_difficulty.difficultyTier is not null ? puzzle_difficulty.difficultyTier.value : null"
+                        />
+                        {% if offers_count > 0 %}
+                            {% set puzzleDetailReturnUrl = path('puzzle_detail', {puzzleId: puzzle.puzzleId, return: app.request.query.get('return'), return_title: app.request.query.get('return_title')}) %}
+                            <a class="puzzle-head-fact puzzle-offers-badge" href="{{ path('marketplace_puzzle', {puzzleId: puzzle.puzzleId, return: puzzleDetailReturnUrl, return_title: puzzle.puzzleName}) }}">
+                                {%- if lowest_offer_prices is not empty -%}
+                                    {# The cheapest priced offer - the prices of the Product structured data, visible
+                                       on the page. Never compared across currencies: one price per currency. #}
+                                    {%- set offer_prices = [] -%}
+                                    {%- for currency, price in lowest_offer_prices -%}
+                                        {%- set offer_prices = offer_prices|merge([price|format_currency(currency, {fraction_digit: price == price|round ? 0 : 2}, app.request.locale)]) -%}
+                                    {%- endfor -%}
+                                    {{ 'puzzler_offers.badge_from'|trans({'%count%': offers_count, '%price%': offer_prices|join(' / ')}) }}
+                                {%- else -%}
+                                    {{ 'puzzler_offers.badge'|trans({'%count%': offers_count}) }}
+                                {%- endif -%}
+                            </a>
+                        {% endif %}
+                    </div>
 
-                        <div class="puzzle-head-badges" style="display: contents;" id="puzzle-badges-{{ puzzle.puzzleId }}">
+                    {# What the puzzle is to the viewer. Turbo streams put the whole content of #puzzle-badges-… anew (wishlist,
+                       collection, for sale, lending) - nothing else may stand in it, it would be gone after the first change #}
+                    <div class="puzzle-head-pills" data-nosnippet>
+                        <div class="puzzle-head-badges" id="puzzle-badges-{{ puzzle.puzzleId }}">
                             {{ include('puzzle/_badges.html.twig', {
                                 puzzle_id: puzzle.puzzleId,
                                 puzzle_statuses: puzzle_statuses,
                             }) }}
-                            {% if offers_count > 0 %}
-                                {% set puzzleDetailReturnUrl = path('puzzle_detail', {puzzleId: puzzle.puzzleId, return: app.request.query.get('return'), return_title: app.request.query.get('return_title')}) %}
-                                <a href="{{ path('marketplace_puzzle', {puzzleId: puzzle.puzzleId, return: puzzleDetailReturnUrl, return_title: puzzle.puzzleName}) }}"
-                                   class="puzzle-offers-badge mt-1 badge bg-danger badge-shadow rounded-pill text-white link-light">
-                                    <i class="bi bi-shop me-1"></i>
-                                    {% if lowest_offer_prices is not empty %}
-                                        {# The cheapest priced offer - the prices of the Product structured data, visible
-                                           on the page. Never compared across currencies: one price per currency. #}
-                                        {% set offer_prices = [] %}
-                                        {% for currency, price in lowest_offer_prices %}
-                                            {% set offer_prices = offer_prices|merge([price|format_currency(currency, {fraction_digit: price == price|round ? 0 : 2}, app.request.locale)]) %}
-                                        {% endfor %}
-                                        {{ 'puzzler_offers.badge_from'|trans({'%count%': offers_count, '%price%': offer_prices|join(' / ')}) }}
-                                    {% else %}
-                                        {{ 'puzzler_offers.badge'|trans({'%count%': offers_count}) }}
-                                    {% endif %}
-                                </a>
-                            {% endif %}
-                            {% if has_pending_proposals %}
-                                <a href="{{ path('puzzle_pending_proposals', {puzzleId: puzzle.puzzleId}) }}"
-                                   class="mt-1 badge bg-warning text-dark rounded-pill"
-                                   rel="nofollow"
-                                   data-turbo="true"
-                                   data-turbo-frame="modal-frame">
-                                    <i class="bi bi-exclamation-triangle me-1"></i>
-                                    {{ 'pending_proposals.badge'|trans }}
-                                </a>
-                            {% endif %}
                         </div>
+                        {% if has_pending_proposals %}
+                            <a href="{{ path('puzzle_pending_proposals', {puzzleId: puzzle.puzzleId}) }}"
+                               class="badge bg-warning text-dark rounded-pill"
+                               rel="nofollow"
+                               data-turbo="true"
+                               data-turbo-frame="modal-frame">
+                                <i class="bi bi-exclamation-triangle me-1"></i>
+                                {{ 'pending_proposals.badge'|trans }}
+                            </a>
+                        {% endif %}
                     </div>
-
-                    <twig:XpPuzzleEstimate
-                        puzzleId="{{ puzzle.puzzleId }}"
-                        :piecesCount="puzzle.piecesCount"
-                        :difficultyTier="puzzle_difficulty is not null and puzzle_difficulty.difficultyTier is not null ? puzzle_difficulty.difficultyTier.value : null"
-                    />
-
-                    {# Phones and tablets: after difficulty, XP and offers - they matter more here (Jan, 2026-12-07) #}
-                    {% if puzzle_qa is not null and not qa_in_aside %}
-                        {#- Puzzle Q&A visible: the photos link stays exactly as it is, the Q&A items follow it on the same
-                            wrapping line (docs/features/home-feed/phase-5-puzzle-qa.md D-entry-line) -#}
-                        <div class="qa-entry-line qa-entry-line-info">
-                            {%- if result_photos.hasAny() -%}
-                                {{ include('result_photos/_puzzle_link.html.twig', {puzzle_id: puzzle.puzzleId, count: result_photos.count, place: 'info'}, with_context = false) }}
-                            {%- endif -%}
-                            <span class="qa-entry-items qa-entry-items-{{ puzzle.puzzleId }}">{{ include('puzzle_qa/_entry_items.html.twig', {section: puzzle_qa}) }}</span>
-                        </div>
-                    {% elseif result_photos.hasAny() %}
-                        {{ include('result_photos/_puzzle_link.html.twig', {puzzle_id: puzzle.puzzleId, count: result_photos.count, place: 'info'}, with_context = false) }}
-                    {% endif %}
                 </div>
             </div>
 
-            {# The two things people come here to do, then ⋯ with every action on the puzzle - above them your time on it
-               (docs/features/insights/estimates.md), only while Insights are shown to the viewer #}{% if estimate_card|default(null) is not null %}{{ include('insights/estimate/_card.html.twig', {card: estimate_card}, with_context = false) }}{% endif %}
-            <div class="puzzle-head-actions" data-nosnippet data-compact-bar-target="head">
-                <a class="btn btn-primary" data-turbo-frame="_top" rel="nofollow" href="{{ path('puzzle_add', {puzzleId: puzzle.puzzleId}) }}">
-                    <i class="ci-add me-1"></i> {{ 'add_solving'|trans }}
+            {# What people come here to do, in one row: the stopwatch is only its icon on a phone, a long label does without its plus #}
+            {% set add_label = 'add_solving'|trans %}
+            <div class="puzzle-head-actions{{ is_android() ? ' puzzle-head-actions-android' }}{{ add_label|length > 16 ? ' puzzle-head-actions-long' }}" data-nosnippet data-compact-bar-target="head">
+                <a class="btn btn-primary puzzle-head-add" data-turbo-frame="_top" rel="nofollow" href="{{ path('puzzle_add', {puzzleId: puzzle.puzzleId}) }}">
+                    {% if add_label|length <= 20 %}<i class="ci-add me-1" aria-hidden="true"></i>{% endif %}
+                    {{ add_label }}
                 </a>
-                <a class="btn btn-outline-primary" data-turbo-frame="_top" rel="nofollow" href="{{ path('stopwatch_puzzle', {puzzleId: puzzle.puzzleId}) }}">
-                    <i class="ci-time me-1"></i> {{ 'start_solving'|trans }}
+                <a class="btn btn-outline-primary puzzle-head-stopwatch" data-turbo-frame="_top" rel="nofollow" href="{{ path('stopwatch_puzzle', {puzzleId: puzzle.puzzleId}) }}" aria-label="{{ 'stopwatch.title'|trans }}" title="{{ 'stopwatch.title'|trans }}">
+                    {{ own_icon('time') }}
+                    <span class="puzzle-head-stopwatch-word">{{ 'stopwatch.title'|trans }}</span>
                 </a>
                 {{ include('puzzle/_detail_actions_menu.html.twig') }}
             </div>
-
-            {# The other puzzles of its box, one tap away (docs/features/multi-box/README.md) #}
-            {% for box in puzzle_boxes %}
-                {{ include('puzzle/_box_strip.html.twig', {
-                    box: box,
-                    puzzle_id: puzzle.puzzleId,
-                    puzzle_statuses: puzzle_statuses,
-                    return: app.request.query.get('return'),
-                    return_title: app.request.query.get('return_title'),
-                }, with_context = false) }}
-            {% endfor %}
-
-            {# Signed-in players: what this puzzle misses in the database (docs/features/puzzles-needing-improvement.md) #}
-            {% if improvement_hint|default(null) is not null and not improvement_hint.isEmpty() %}
-                {% set improvement_parts = [] %}
-                {% if improvement_hint.eanMissing %}{% set improvement_parts = improvement_parts|merge(['puzzle_detail.improvement_hint.ean_missing'|trans]) %}{% endif %}
-                {% if improvement_hint.wrongPicture %}
-                    {% set improvement_parts = improvement_parts|merge(['puzzle_detail.improvement_hint.wrong_picture'|trans]) %}
-                {% elseif improvement_hint.imageNeedsImprovement %}
-                    {% set improvement_parts = improvement_parts|merge(['puzzle_detail.improvement_hint.better_image'|trans]) %}
-                {% endif %}
-                <p class="fs-sm text-muted mt-2 mb-0" id="puzzle-improvement-hint" data-nosnippet>
-                    <i class="bi bi-lightbulb me-1" aria-hidden="true"></i>{{ 'puzzle_detail.improvement_hint.lead'|trans }}
-                    {{ improvement_parts|join(' · ') }}
-                    <span aria-hidden="true">→</span>
-                    <a href="{{ path('puzzle_suggest_change', {puzzleId: puzzle.puzzleId}) }}" rel="nofollow" data-turbo-frame="modal-frame">{{ 'puzzle_report.dropdown.suggest_change'|trans }}</a>
-                </p>
-            {% endif %}
-
-            {# Moderators and admins change the puzzle straight away and see who changed what (admin pages) #}
-            {% if is_granted('PUZZLE_MODERATION_ACCESS') %}
-                <div class="d-flex flex-wrap gap-2 mt-2" data-nosnippet>
-                    <a class="btn btn-sm btn-outline-secondary" rel="nofollow" href="{{ path('admin_edit_puzzle', {puzzleId: puzzle.puzzleId, return: app.request.requestUri, return_title: puzzle.puzzleName}) }}">
-                        <i class="bi bi-pencil me-1" aria-hidden="true"></i> {{ 'puzzle_detail.moderation.edit'|trans }}
-                    </a>
-                    <a class="btn btn-sm btn-outline-secondary" rel="nofollow" href="{{ path('admin_puzzle_history', {puzzleId: puzzle.puzzleId, return: app.request.requestUri, return_title: puzzle.puzzleName}) }}">
-                        <i class="bi bi-clock-history me-1" aria-hidden="true"></i> {{ 'puzzle_detail.moderation.history'|trans }}
-                    </a>
-                    <a class="btn btn-sm btn-outline-secondary" rel="nofollow" href="{{ path('puzzle_suggest_change', {puzzleId: puzzle.puzzleId, tab: 'same-box'}) }}" data-turbo-frame="modal-frame">
-                        <i class="bi bi-box-seam me-1" aria-hidden="true"></i> {{ 'puzzle_box.same_box.tab'|trans }}
-                    </a>
-                </div>
-            {% endif %}
 
             {# Like the EAN: a secret puzzle's product number would give it away while its image is embargoed #}
             {% set has_codes = not is_image_hidden and (puzzle.puzzleIdentificationNumber is not null or puzzle.puzzleEan or puzzle.puzzleEanAbsent) %}
@@ -505,36 +441,47 @@
                tags are the badges below (docs/features/events-page/high-frequency-series.md P24) #}
             {% set used_at_rounds = show_seo_sections ? [] : puzzle_summary.usedAtRounds %}
             {% set has_used_at = used_at_rounds is not empty %}
-            {% set is_member = logged_user.profile is not null and logged_user.profile.activeMembership %}
-            <div class="puzzle-head-toggles" data-nosnippet>
+            {# What there is to see about it: a chip opens its panel below (Insights, tips and questions, Details) or leads to a page
+               (photos; in the apps the tips and questions too). One line - on a phone it scrolls sideways #}
+            <div class="puzzle-head-toggles{{ is_android() ? ' puzzle-head-toggles-android' }}" data-nosnippet>
                 <button class="puzzle-toggle collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#puzzleInsights" aria-expanded="false" aria-controls="puzzleInsights">
-                    <i class="bi bi-lightbulb" aria-hidden="true"></i>
-                    {{ 'puzzle_intelligence.insights.title'|trans }}
-                    {% if not is_member %}<i class="ci-locked" aria-hidden="true"></i>{% endif %}
+                    {{ own_icon('insights') }}
+                    {{ 'player_header.tabs.insights'|trans }}
                     <i class="bi bi-chevron-down puzzle-toggle-chevron" aria-hidden="true"></i>
                 </button>
+                {# "Photos from players" (docs/features/result-photos.md "As built: phase 3"): the way to their grid, only when the
+                   puzzle has a photo shown to this viewer - never a gallery on the page itself (Jan 2026-12-07) #}
+                {% if result_photos.hasAny() %}
+                    <a class="puzzle-toggle" href="{{ path('puzzle_photos', {puzzleId: puzzle.puzzleId}) }}" title="{{ 'result_photos.link.puzzle'|trans({'%count%': result_photos.count}) }}" data-testid="result-photos-link">
+                        {{ own_icon('photo') }}
+                        <span>{{ 'result_photos.grid.count'|trans({'%count%': result_photos.count}) }}</span>
+                    </a>
+                {% endif %}
+                {#- Web: its panel, open under the box from 992 px anyway. In the apps the page of its own, for guests too -#}
+                {% if qa_shown and qa_in_aside %}
+                    <button class="puzzle-toggle puzzle-toggle-qa collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#puzzleQa" aria-expanded="false" aria-controls="puzzleQa">
+                        {{ own_icon('comment') }}
+                        <span class="qa-chip-label-{{ puzzle.puzzleId }}">{{ include('puzzle_qa/_chip_label.html.twig', {section: puzzle_qa}, with_context = false) }}</span>
+                        <i class="bi bi-chevron-down puzzle-toggle-chevron" aria-hidden="true"></i>
+                    </button>
+                {% elseif qa_shown %}
+                    <a class="puzzle-toggle puzzle-toggle-qa-page" href="{{ path('puzzle_qa_list', {puzzleId: puzzle.puzzleId}) }}">
+                        {{ own_icon('comment') }}
+                        <span class="qa-chip-label-{{ puzzle.puzzleId }}">{{ include('puzzle_qa/_chip_label.html.twig', {section: puzzle_qa}, with_context = false) }}</span>
+                    </a>
+                {% endif %}
                 {% if has_codes or tags or has_other_names or has_used_at %}
                     <button class="puzzle-toggle collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#puzzleDetails" aria-expanded="false" aria-controls="puzzleDetails">
+                        {{ own_icon('info') }}
                         {{ 'puzzle_detail.details'|trans }}
                         <i class="bi bi-chevron-down puzzle-toggle-chevron" aria-hidden="true"></i>
                     </button>
                 {% endif %}
-                {#- Phone web only: the section is open under the box from 992 px -#}
-                {% if qa_in_aside and qa_shown %}
-                    {% set qa_count = puzzle_qa.tipsCount + puzzle_qa.questionsCount %}
-                    <button class="puzzle-toggle puzzle-toggle-qa collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#puzzleQa" aria-expanded="false" aria-controls="puzzleQa">
-                        <i class="bi bi-chat-square-text" aria-hidden="true"></i>
-                        {{ 'puzzle_qa.title'|trans }}
-                        {% if qa_count > 0 %}<span class="puzzle-toggle-count">{{ qa_count }}</span>{% endif %}
-                        <i class="bi bi-chevron-down puzzle-toggle-chevron" aria-hidden="true"></i>
-                    </button>
-                {% endif %}
-                {#- Share in sight, not only in ⋯ (Ciara, 2026-12-14): the end of this quiet line - a fourth square
-                    beside Add / Start / ⋯ pushed ⋯ off a 360-390 px phone in de, es and fr (docs/features/sharing.md) -#}
-                {% if is_shareable %}
-                    {{ include('puzzle/_share_button.html.twig', {class: 'puzzle-toggle puzzle-toggle-share'}) }}
-                {% endif %}
             </div>
+
+            {{ include('puzzle/_difficulty_section.html.twig', {
+                puzzle_difficulty: puzzle_difficulty,
+            }) }}
 
             {% if has_codes or tags or has_other_names or has_used_at %}
                 <div class="collapse" id="puzzleDetails">
@@ -581,6 +528,56 @@
                 </div>
             {% endif %}
 
+            {#- The wrapper stays outside #puzzle-qa, so a morph of the section (_changed.stream) keeps it open -#}
+            {% if qa_in_aside and qa_shown %}
+                <div class="collapse puzzle-qa-collapse" id="puzzleQa" data-controller="puzzle-qa-open">
+                    {{ include('puzzle_qa/_section.html.twig', {section: puzzle_qa, solved: puzzle_qa_solved}) }}
+                </div>
+            {% endif %}
+
+            {# The other puzzles of its box, one tap away (docs/features/multi-box/README.md) #}
+            {% for box in puzzle_boxes %}
+                {{ include('puzzle/_box_strip.html.twig', {
+                    box: box,
+                    puzzle_id: puzzle.puzzleId,
+                    puzzle_statuses: puzzle_statuses,
+                    return: app.request.query.get('return'),
+                    return_title: app.request.query.get('return_title'),
+                }, with_context = false) }}
+            {% endfor %}
+
+            {# Signed-in players: what this puzzle misses in the database (docs/features/puzzles-needing-improvement.md) #}
+            {% if improvement_hint|default(null) is not null and not improvement_hint.isEmpty() %}
+                {% set improvement_parts = [] %}
+                {% if improvement_hint.eanMissing %}{% set improvement_parts = improvement_parts|merge(['puzzle_detail.improvement_hint.ean_missing'|trans]) %}{% endif %}
+                {% if improvement_hint.wrongPicture %}
+                    {% set improvement_parts = improvement_parts|merge(['puzzle_detail.improvement_hint.wrong_picture'|trans]) %}
+                {% elseif improvement_hint.imageNeedsImprovement %}
+                    {% set improvement_parts = improvement_parts|merge(['puzzle_detail.improvement_hint.better_image'|trans]) %}
+                {% endif %}
+                <p class="fs-sm text-muted mt-2 mb-0" id="puzzle-improvement-hint" data-nosnippet>
+                    <i class="bi bi-lightbulb me-1" aria-hidden="true"></i>{{ 'puzzle_detail.improvement_hint.lead'|trans }}
+                    {{ improvement_parts|join(' · ') }}
+                    <span aria-hidden="true">→</span>
+                    <a href="{{ path('puzzle_suggest_change', {puzzleId: puzzle.puzzleId}) }}" rel="nofollow" data-turbo-frame="modal-frame">{{ 'puzzle_report.dropdown.suggest_change'|trans }}</a>
+                </p>
+            {% endif %}
+
+            {# Moderators and admins change the puzzle straight away and see who changed what (admin pages) #}
+            {% if is_granted('PUZZLE_MODERATION_ACCESS') %}
+                <div class="d-flex flex-wrap gap-2 mt-2" data-nosnippet>
+                    <a class="btn btn-sm btn-outline-secondary" rel="nofollow" href="{{ path('admin_edit_puzzle', {puzzleId: puzzle.puzzleId, return: app.request.requestUri, return_title: puzzle.puzzleName}) }}">
+                        <i class="bi bi-pencil me-1" aria-hidden="true"></i> {{ 'puzzle_detail.moderation.edit'|trans }}
+                    </a>
+                    <a class="btn btn-sm btn-outline-secondary" rel="nofollow" href="{{ path('admin_puzzle_history', {puzzleId: puzzle.puzzleId, return: app.request.requestUri, return_title: puzzle.puzzleName}) }}">
+                        <i class="bi bi-clock-history me-1" aria-hidden="true"></i> {{ 'puzzle_detail.moderation.history'|trans }}
+                    </a>
+                    <a class="btn btn-sm btn-outline-secondary" rel="nofollow" href="{{ path('puzzle_suggest_change', {puzzleId: puzzle.puzzleId, tab: 'same-box'}) }}" data-turbo-frame="modal-frame">
+                        <i class="bi bi-box-seam me-1" aria-hidden="true"></i> {{ 'puzzle_box.same_box.tab'|trans }}
+                    </a>
+                </div>
+            {% endif %}
+
             {% if not puzzle.puzzleApproved %}
                 <div class="alert-warning alert small my-1" data-nosnippet>
                     {{ 'puzzle_waiting_for_approval'|trans }}
@@ -595,16 +592,8 @@
                 </div>
             {% endif %}
 
-            {{ include('puzzle/_difficulty_section.html.twig', {
-                puzzle_difficulty: puzzle_difficulty,
-            }) }}
-
-            {#- The wrapper stays outside #puzzle-qa, so a morph of the section (_changed.stream) keeps it open -#}
-            {% if qa_in_aside and qa_shown %}
-                <div class="collapse puzzle-qa-collapse" id="puzzleQa" data-controller="puzzle-qa-open">
-                    {{ include('puzzle_qa/_section.html.twig', {section: puzzle_qa, solved: puzzle_qa_solved}) }}
-                </div>
-            {% endif %}
+            {# Your time on it (docs/features/insights/estimates.md) #}
+            {% if estimate_card|default(null) is not null %}{{ include('insights/estimate/_card.html.twig', {card: estimate_card}, with_context = false) }}{% endif %}
         </aside>
 
         <div class="puzzle-main">

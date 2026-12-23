@@ -9,85 +9,8 @@ $qa-target: 44px;
 // The default avatar (_player_avatar.html.twig: 28 px) - the text, the facts and the footer start after it
 $qa-avatar: 28px;
 
-// The entry line (D-entry-line): the "N player photos" link as it is, then the Q&A items on the same wrapping line
-.qa-entry-line {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    column-gap: .875rem;
-    row-gap: .25rem;
-
-    .rp-photos-link {
-        display: inline-flex;
-        margin-top: 0;
-    }
-}
-
-.qa-entry-line-aside {
-    display: none;
-    margin-top: .5rem;
-}
-
-.qa-entry-line-info {
-    display: flex;
-    margin-top: .375rem;
-}
-
-@include media-breakpoint-up(lg) {
-    .qa-entry-line-aside {
-        display: flex;
-    }
-
-    .qa-entry-line-info {
-        display: none;
-    }
-}
-
-.qa-entry-items {
-    display: contents;
-}
-
-.qa-entry-item {
-    display: inline-flex;
-    align-items: center;
-    gap: .3rem;
-    color: $gray-700;
-    font-size: .8125rem;
-    line-height: 1.25;
-    white-space: nowrap;
-    text-decoration: underline;
-    text-decoration-color: rgba($gray-700, .35);
-    text-underline-offset: .15em;
-
-    .bi {
-        flex-shrink: 0;
-        font-size: .9375rem;
-    }
-
-    &:hover,
-    &:focus-visible {
-        color: $primary;
-        text-decoration-color: currentColor;
-    }
-}
-
-// Phone web: the third toggle "Tips and questions 8" next to Puzzle Insights and Details folds the section (the aside's
-// last block); from 992 px the toggle is gone and the section is always open under the box
-.puzzle-toggle-count {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 1.5rem;
-    height: 1.5rem;
-    padding: 0 .4rem;
-    border-radius: 50rem;
-    background: $gray-200;
-    color: $gray-900;
-    font-size: .8125rem;
-    font-weight: 600;
-    line-height: 1;
-}
-
+// Phone web: the chip "5 tips" / "Tips and questions 8" (_puzzle-page-head.scss) opens the section right below; from 992 px
+// the chip is gone and the section is always open, the last block under the box
 .puzzle-qa-collapse > .puzzle-qa {
     margin-top: .5rem;
 }
@@ -100,7 +23,7 @@ $qa-avatar: 28px;
 }
 
 @include media-breakpoint-up(lg) {
-    // .puzzle-toggle (app.scss, later in the build) sets display
+    // .puzzle-toggle (later in the build) sets display
     .puzzle-toggle.puzzle-toggle-qa {
         display: none;
     }

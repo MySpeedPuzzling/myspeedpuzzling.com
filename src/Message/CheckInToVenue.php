@@ -33,6 +33,7 @@ readonly final class CheckInToVenue implements SerializedByLock
 
     /**
      * @param list<VenueTeam> $teams
+     * @param list<string> $askPartnersIn
      */
     public function __construct(
         public string $checkInId,
@@ -57,6 +58,9 @@ readonly final class CheckInToVenue implements SerializedByLock
         // "Is this you?" (a signed-in player linked to nobody, VenueDoorSignedIn::PickOrJoin): the token of the name they
         // said they are (VenueAccountOffer), or MATCH_NEW for "None of these, I'm new"; null = not asked yet
         public null|string $match = null,
+        // The pair and team rounds the page has not asked about yet ("Who is your partner?" comes after the name, and only
+        // for the rounds this person plays in - VenuePartnersAsked); [] = asked already, or nothing to ask
+        public array $askPartnersIn = [],
     ) {
     }
 

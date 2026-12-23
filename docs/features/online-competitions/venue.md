@@ -964,7 +964,9 @@ stays in view where it is the reason to come (event over, nothing now, no result
 and is gone from waiting, welcome back and the host's card. The passcode field is rendered only when the chosen event's
 door asks this visitor (no hidden, disabled copy any more; the server decides again).
 
-**Who is your partner?** An event with pair or team rounds still to come gets a step of its own after the check-in step
+**Who is your partner?** (Since 2026-12-23 the server's answer to the check-in step, only for the pair/team rounds the
+person plays in - venue-parts.md §9 "The partner step asks only who plays in a pair"; what follows about "Next" and the
+step shown by the script is history.) An event with pair or team rounds still to come gets a step of its own after the check-in step
 - in the same form, one POST: the partners are part of `CheckInToVenue`'s decision under the event lock (a new person at
 a pairs-only event needs a partner or a host), so a step after a finished check-in would change who gets in.
 `online_venue_form_controller.js` shows one step at a time: the check-in step's button ("Next", or "Puzzle as <name>")

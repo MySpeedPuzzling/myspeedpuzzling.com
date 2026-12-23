@@ -1,14 +1,14 @@
 {#
-    "Who is your partner?" for each pair and team round of an event that has not started (docs/features/
-    online-competitions/venue-parts.md §9), in the check-in's own partner step (page.html.twig, venue.md "As built: A1"):
-    one question a round, open - the step is there to answer it. "I'll tell the organiser later" is the step's own button
-    (every round at once), so no round has a tick of its own. Several rounds of one size: the names of an earlier one
-    with one tap. The join link's own fields. It asks everybody the same and shows nobody's name, whoever is on the list.
-    Variables: event (VenueEvent), shown (always true - the chosen event's), teams (round id => {members, name, later}
-    as typed), errors, co_puzzlers.
+    "Who is your partner?" for the pair and team rounds the server asks about (docs/features/online-competitions/
+    venue-parts.md §9), in the check-in's own partner step (page.html.twig, venue.md "As built: A1"): one question a round,
+    open - the step is there to answer it. "I'll tell the organiser later" is the step's own button (every round at once),
+    so no round has a tick of its own. Several rounds of one size: the names of an earlier one with one tap. The join
+    link's own fields. It shows nobody's name, whoever is on the list.
+    Variables: event (VenueEvent), rounds (list<VenueTeamRound> asked about, by start), shown (always true - the chosen
+    event's), teams (round id => {members, name, later} as typed), errors, co_puzzlers.
 #}
 <div class="online-venue-teams" data-venue-teams="{{ event.competitionId }}" data-online-venue-form-target="teams"{% if not shown %} hidden{% endif %}>
-    {% for round in event.teamRounds %}
+    {% for round in rounds %}
         {% set typed = teams[round.id] ?? {members: [], name: '', later: false} %}
         {% set key = 'team_' ~ round.id ~ '_' %}
         {% set partner_errors = {} %}
@@ -43,7 +43,7 @@
             </div>
         </section>
         {# Typed once for several rounds: offered only once an earlier question of the same size has a name and this one none #}
-        {% set alike = event.teamRounds|slice(0, loop.index0)|filter(earlier => earlier.isPair == round.isPair and earlier.slots.count == round.slots.count)|map(earlier => earlier.id) %}
+        {% set alike = rounds|slice(0, loop.index0)|filter(earlier => earlier.isPair == round.isPair and earlier.slots.count == round.slots.count)|map(earlier => earlier.id) %}
         {% if alike is not empty %}
             <button type="button" class="btn btn-outline-secondary online-venue-same" data-online-venue-form-target="same" data-action="online-venue-form#useSame" data-into="{{ round.id }}" data-from="{{ alike|join(' ') }}" data-label="{{ ('online_venue.form.teams.same_' ~ (round.isPair ? 'pair' : 'team'))|trans({'%round%': '%round%'}) }}" hidden></button>
         {% endif %}

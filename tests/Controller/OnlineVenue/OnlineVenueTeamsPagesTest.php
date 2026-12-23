@@ -63,8 +63,8 @@ final class OnlineVenueTeamsPagesTest extends WebTestCase
 
     /**
      * venue.md "As built: A1": the questions are the check-in's own step after the name - "Who is your partner?", one
-     * question a round, and one big "I'll tell the organiser later" for all of them. One form, two screens: without a
-     * script both stand one under the other and either button checks in.
+     * question a round, and one big "I'll tell the organiser later" for all of them. The step is the server's answer to
+     * the check-in step: a name a host decides about is asked for every pair and team round still to come.
      */
     public function testPairAndTeamRoundsAreTheirOwnStepAfterTheNameAndThePairIsOnTheCompetitionPage(): void
     {
@@ -88,15 +88,22 @@ final class OnlineVenueTeamsPagesTest extends WebTestCase
 
         $crawler = $this->browser->request('GET', self::PAGE);
         self::assertResponseIsSuccessful();
-        // Step one: the name and a "Next" that only the script shows (without it, both steps stand and the step's buttons submit)
+        // Step one: the name and "Check in" - nobody is asked about a partner before the door knows who they are
         $next = $crawler->filter('[data-venue-step="check-in"] [data-venue-submit]');
-        self::assertSame('button', $next->attr('type'));
-        self::assertSame('online-venue-form#next', $next->attr('data-action'));
-        self::assertNotNull($next->attr('hidden'));
-        self::assertSame('Next', trim($next->filter('[data-online-venue-form-target="label"]')->text()));
-        // Step two: a question a round, never folded, then "Check in" and the one big "I'll tell the organiser later"
+        self::assertSame('submit', $next->attr('type'));
+        self::assertNull($next->attr('hidden'));
+        self::assertSame('Check in', trim($next->filter('[data-online-venue-form-target="label"]')->text()));
+        self::assertCount(0, $crawler->filter('[data-venue-partner-step], [data-venue-teams]'));
+        // Step two, the answer to a name the list does not have: a question a round, never folded, then "Check in" and the
+        // one big "I'll tell the organiser later" - the check-in step's fields kept out of sight, nothing written yet
+        $crawler = $this->firstStep('Quinn Newcomer');
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame(0, (int) $this->database->fetchOne("SELECT COUNT(*) FROM online_check_in_request WHERE typed_name = 'Quinn Newcomer'"));
+        self::assertNotNull($crawler->filter('[data-venue-step="check-in"]')->attr('hidden'));
+        self::assertSame('Quinn Newcomer', $crawler->filter('input[name="name"]')->attr('value'));
         $step = $crawler->filter('form[data-venue-form] [data-venue-partner-step]');
         self::assertCount(1, $step);
+        self::assertSame('1', $step->filter('input[name="partner_step"]')->attr('value'));
         self::assertNull($step->attr('data-venue-partner-error'));
         self::assertSame([$pairs, $teams, $open], $step->filter('section[data-venue-team]')->extract(['data-venue-team']));
         self::assertCount(0, $crawler->filter('details[data-venue-team], .online-venue-later'), 'No folds, no box a round');
@@ -141,11 +148,13 @@ final class OnlineVenueTeamsPagesTest extends WebTestCase
         $pairs = OnlineVenueScene::addTeamRound($this->database, $this->messageBus);
         $this->database->executeStatement("UPDATE competition_round SET category = 'duo', starts_at = starts_at + INTERVAL '2 hours 45 minutes' WHERE id = :id", ['id' => OnlineVenueScene::SOLO]);
 
-        $crawler = $this->browser->request('GET', self::PAGE);
+        // A new name: every pair round; Arthur of the list: the one he is entered in alone (the former solo round)
+        $crawler = $this->firstStep('Quinn Newcomer');
         self::assertCount(2, $crawler->filter('[data-venue-partner-step] section[data-venue-team]'));
         self::assertCount(1, $crawler->filter('[data-venue-partner-step] [data-venue-later-all]'));
+        self::assertSame([OnlineVenueScene::SOLO], $this->firstStep('Arthur Anonymous')->filter('[data-venue-partner-step] section[data-venue-team]')->extract(['data-venue-team']));
 
-        // Asked of everybody, whoever is on the list
+        // An answer is wanted, whoever is on the list
         foreach (['Arthur Anonymous', 'Quinn Newcomer'] as $name) {
             $crawler = $this->checkIn($name, [$pairs => ['members' => [['name' => ' ']], 'name' => '']]);
             self::assertResponseStatusCodeSame(422);
@@ -166,6 +175,124 @@ final class OnlineVenueTeamsPagesTest extends WebTestCase
         self::assertSame([], $this->database->fetchFirstColumn("SELECT id FROM competition_participant WHERE name = 'Half Typed'"));
         $states = array_column($this->partnersOn($this->browser->followRedirect()), 'state');
         self::assertNotContains('with', $states, 'Nobody named as the partner');
+    }
+
+    /**
+     * "Who is your partner?" only for the pair rounds this person plays in (a guest walk, 2026-12-23: somebody on the list
+     * for Solo only was asked about the Pairs round): Solo only, or already in a full pair = straight in; entered in a pair
+     * round alone = the question for that round only, then the whole check-in with the answer - without a second robot
+     * check (its token is used up) and without paying the door's limit twice
+     */
+    public function testOnlyWhoPlaysInAPairRoundIsAskedAndOnlyAboutThatRound(): void
+    {
+        $pairs = OnlineVenueScene::addTeamRound($this->database, $this->messageBus);
+        $more = OnlineVenueScene::addTeamRound($this->database, $this->messageBus, 'More pairs', startsInMinutes: 300);
+        $paula = OnlineVenueScene::addParticipant($this->database, 'Paula Pair');
+        OnlineVenueScene::enter($this->database, $pairs, [$paula]);
+        OnlineVenueScene::enter($this->database, $more, [OnlineVenueScene::addParticipant($this->database, 'Pete Paired'), OnlineVenueScene::addParticipant($this->database, 'Pia Paired')], together: true);
+
+        // On the list for Solo only: straight in, no partner step
+        $this->firstStep('Arthur Anonymous');
+        self::assertResponseRedirects('/en/compete/' . OnlineRoundsFixture::TOKEN_ANONYMOUS, 303);
+
+        // In the organiser's full pair: nothing to ask either
+        $this->browser->getCookieJar()->clear();
+        $this->firstStep('Pete Paired');
+        self::assertResponseRedirects('/en/compete/' . $this->tokenOf('Pete Paired'), 303);
+
+        // Alone in a pair round: asked for that round only, nothing written yet
+        $this->browser->getCookieJar()->clear();
+        $crawler = $this->firstStep('Paula Pair');
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame([$pairs], $crawler->filter('[data-venue-partner-step] section[data-venue-team]')->extract(['data-venue-team']));
+        self::assertSame(0, (int) $this->database->fetchOne("SELECT COUNT(*) FROM online_check_in_request WHERE typed_name = 'Paula Pair'"));
+        self::assertNull($this->database->fetchOne('SELECT checked_in_at FROM competition_participant WHERE id = :id', ['id' => $paula]));
+        // The step stands alone: the check-in step's fields go along out of sight, no second robot check
+        self::assertNotNull($crawler->filter('[data-venue-step="check-in"]')->attr('hidden'));
+        self::assertNotNull($crawler->filter('[data-venue-sign-in-first]')->attr('hidden'));
+        self::assertNotNull($crawler->filter('[data-venue-more]')->attr('hidden'));
+        self::assertCount(0, $crawler->filter('[data-turnstile-target="widget"]'));
+        self::assertSame(OnlineVenueScene::PASSCODE, $crawler->filter('input[name="passcode"]')->attr('value'));
+        $formKey = (string) $crawler->filter('input[name="form_key"]')->attr('value');
+
+        // The answer: the whole check-in, without a robot check token - this very form passed one a moment ago
+        $this->browser->request('POST', self::PAGE, [
+            '_token' => 'csrf-token',
+            'act' => 'check_in',
+            'form_key' => $formKey,
+            'partner_step' => '1',
+            'passcode' => OnlineVenueScene::PASSCODE,
+            'name' => 'Paula Pair',
+            'teams' => [$pairs => ['members' => [['name' => 'Nora Notoken']], 'name' => '']],
+        ]);
+        self::assertResponseRedirects('/en/compete/' . $this->tokenOf('Paula Pair'), 303);
+        self::assertSame([['roundId' => $pairs, 'round' => 'Pairs', 'state' => 'with', 'names' => 'Nora Notoken']], $this->partnersOn($this->browser->followRedirect()));
+
+        // Another form, another name: no pass - the robot check is asked as ever
+        $this->browser->getCookieJar()->clear();
+        $petra = OnlineVenueScene::addParticipant($this->database, 'Petra Pair');
+        OnlineVenueScene::enter($this->database, $pairs, [$petra]);
+        $this->browser->request('POST', self::PAGE, [
+            '_token' => 'csrf-token',
+            'act' => 'check_in',
+            'form_key' => $formKey,
+            'partner_step' => '1',
+            'passcode' => OnlineVenueScene::PASSCODE,
+            'name' => 'Petra Pair',
+            'teams' => [$pairs => ['members' => [['name' => '']], 'name' => '']],
+            'teams_later' => '1',
+        ]);
+        self::assertResponseStatusCodeSame(422);
+        self::assertCount(1, $this->browser->getCrawler()->filter('[data-venue-error="form"]'));
+
+        // "I'll tell the organiser later" answers the rounds asked about - none they are not in
+        $crawler = $this->firstStep('Petra Pair');
+        $this->browser->request('POST', self::PAGE, [
+            '_token' => 'csrf-token',
+            'act' => 'check_in',
+            'form_key' => (string) $crawler->filter('input[name="form_key"]')->attr('value'),
+            'partner_step' => '1',
+            'passcode' => OnlineVenueScene::PASSCODE,
+            'name' => 'Petra Pair',
+            'teams' => [$pairs => ['members' => [['name' => '']], 'name' => '']],
+            'teams_later' => '1',
+        ]);
+        self::assertResponseRedirects('/en/compete/' . $this->tokenOf('Petra Pair'), 303);
+        $stored = json_decode((string) $this->database->fetchOne("SELECT teams FROM online_check_in_request WHERE typed_name = 'Petra Pair' AND status = 'admitted'"), true, flags: JSON_THROW_ON_ERROR);
+        self::assertIsArray($stored);
+        self::assertSame([$pairs], array_column($stored, 'round'));
+    }
+
+    /**
+     * A signed-in player the same way: their place decides, the account is the proof - one tap for Solo only
+     */
+    public function testASignedInPlayerIsAskedOnlyAboutTheirOwnPairRound(): void
+    {
+        OnlineVenueScene::door($this->messageBus, OnlineVenueScene::anyoneWithThePasscode());
+        $pairs = OnlineVenueScene::addTeamRound($this->database, $this->messageBus);
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+        $this->browser->request('GET', self::PAGE);
+        $this->firstStep(null);
+        self::assertResponseRedirects('/en/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED, 303);
+
+        // Entered in the pair round alone (a host took the first check-in back meanwhile - here: a fresh event day)
+        $this->database->executeStatement('DELETE FROM online_check_in_request');
+        $this->database->executeStatement('UPDATE competition_participant SET checked_in_at = NULL WHERE id = :id', ['id' => OnlineRoundsFixture::PARTICIPANT_CONNECTED]);
+        OnlineVenueScene::enter($this->database, $pairs, [OnlineRoundsFixture::PARTICIPANT_CONNECTED]);
+        $crawler = $this->firstStep(null);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame([$pairs], $crawler->filter('[data-venue-partner-step] section[data-venue-team]')->extract(['data-venue-team']));
+
+        $this->browser->request('POST', self::PAGE, [
+            '_token' => 'csrf-token',
+            'act' => 'check_in',
+            'form_key' => (string) $crawler->filter('input[name="form_key"]')->attr('value'),
+            'partner_step' => '1',
+            'passcode' => OnlineVenueScene::PASSCODE,
+            'teams' => [$pairs => ['members' => [['name' => '']], 'name' => '']],
+            'teams_later' => '1',
+        ]);
+        self::assertResponseRedirects('/en/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED, 303);
     }
 
     /**
@@ -719,7 +846,7 @@ final class OnlineVenueTeamsPagesTest extends WebTestCase
         $teams = OnlineVenueScene::addTeamRound($this->database, $this->messageBus, 'Teams', 4, 300);
         $more = OnlineVenueScene::addTeamRound($this->database, $this->messageBus, 'More pairs', startsInMinutes: 400);
 
-        $same = $this->browser->request('GET', self::PAGE)->filter('[data-online-venue-form-target="same"]');
+        $same = $this->firstStep('Quinn Newcomer')->filter('[data-online-venue-form-target="same"]');
 
         self::assertCount(1, $same);
         self::assertSame([[$more, $pairs, 'Same partner as in %round%']], $same->extract(['data-into', 'data-from', 'data-label']));
@@ -737,7 +864,9 @@ final class OnlineVenueTeamsPagesTest extends WebTestCase
 
         // A host of the event: "Take part yourself" (?form=1) past the host card
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
-        $crawler = $this->browser->request('GET', self::PAGE . '?form=1');
+        $this->browser->request('GET', self::PAGE . '?form=1');
+        $crawler = $this->firstStep(null);
+        self::assertResponseStatusCodeSame(422);
         $offered = $crawler->filter('[data-venue-team="' . $pairs . '"] select option')->extract(['value']);
         self::assertContains(PlayerFixture::PLAYER_WITH_FAVORITES, $offered);
         // Somebody who blocks them is missing, like anybody they never played with
@@ -1151,6 +1280,19 @@ final class OnlineVenueTeamsPagesTest extends WebTestCase
     /**
      * @param array<string, array<string, mixed>> $teams
      */
+    /**
+     * The check-in step as the page sends it: no partner field yet - the server answers with the partner step, or lets in
+     */
+    private function firstStep(null|string $name, array $extra = []): Crawler
+    {
+        return $this->browser->request('POST', self::PAGE, [
+            '_token' => 'csrf-token',
+            'act' => 'check_in',
+            'passcode' => OnlineVenueScene::PASSCODE,
+            'cf-turnstile-response' => TurnstileHttpMock::PASSING_VENUE_TOKEN,
+        ] + ($name !== null ? ['name' => $name] : []) + $extra);
+    }
+
     private function checkIn(null|string $name, array $teams): Crawler
     {
         return $this->browser->request('POST', self::PAGE, [

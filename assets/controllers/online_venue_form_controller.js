@@ -16,14 +16,15 @@ function partnersIn(team) {
  * and "As built: A1") goes out once: a second tap does nothing while the first one is on its way, and the button says it
  * is working. It works again after the browser's Back, and when no answer came. The server knows a second request of the
  * same form anyway (VenueCheckInRepeat) - this only spares the guest the doubt.
- * **Two steps, one form**: for an event with pair or team rounds the check-in step's button ("Next", or "Puzzle as …")
- * leads to the partner step ("Who is your partner?" + Check in + "I'll tell the organiser later"); one step shows at a time,
- * the event's name above the partner step goes back. Without this script both steps stand one under the other and the
- * partner step's buttons send it. An answer about a partner (an error there) opens the partner step at once; Enter on the
- * check-in step goes to the partner step, never out without it.
+ * **Two steps, one form**: the check-in step's button ("Check in", or "Puzzle as …") sends it; for somebody who plays in a
+ * pair or team round the server answers with the partner step ("Who is your partner?" + Check in + "I'll tell the
+ * organiser later", only for their rounds), the check-in step's fields kept out of sight. The event's name above the
+ * partner step goes back: the check-in step again, and the partner step's fields stay out of the next POST, which is a
+ * check-in step's own again. Without this script the server's page shows the partner step alone.
  * A name typed for one round can be taken for a later one of the same size ("Same partner as in Pairs A").
  * Turnstile's own controller decides when the check-in step's button may be pressed at all; its token is used up once
- * sent, so a form that works again asks for a new one - from the check-in step, where the check stands.
+ * sent, so a form that works again asks for a new one. The partner step comes without a check: the server remembers that
+ * this form passed one (VenuePartnerStepPass).
  */
 export default class extends Controller {
     static targets = ['submit', 'label', 'busy', 'teams', 'same', 'checkIn', 'partnerStep', 'back', 'match'];
@@ -45,9 +46,8 @@ export default class extends Controller {
             // "Is this you?": the steps before it are answered - they go along out of sight
             this.show('match', false);
         } else if (this.hasPartnerStepTarget) {
-            // The check-in step's button leads to the partner step: only with this script
-            this.submitTarget.hidden = false;
-            this.show(this.partnerStepTarget.hasAttribute('data-venue-partner-error') ? 'partners' : 'check-in', false);
+            // The server's answer to the check-in step: the check-in step's fields go along out of sight
+            this.show('partners', false);
         }
 
         if (this.unchecked) {
@@ -61,41 +61,38 @@ export default class extends Controller {
         clearTimeout(this.timer);
     }
 
-    /** The check-in step is filled in: on to the partner step (the browser says what is missing first) */
-    next() {
-        if (!this.hasPartnerStepTarget || this.submitTarget.disabled) {
-            return;
-        }
-
+    /** The check-in step's first field the browser finds missing - said there before anything goes out */
+    missingInCheckIn() {
         const missing = [...this.checkInTarget.querySelectorAll('input:not([type="hidden"]), select, textarea')]
             .find((field) => !field.disabled && !field.checkValidity());
 
         if (missing) {
             missing.reportValidity();
             missing.focus();
-
-            return;
         }
 
-        this.show('partners', true);
+        return missing !== undefined;
     }
 
+    /**
+     * Back to the check-in step: what was typed there may change, so its button sends a check-in step again - the
+     * partner step's answers stay out of it (the server asks again for whom it is then)
+     */
     back() {
+        this.partnerStepTarget.querySelectorAll('input, select, textarea, button[type="submit"]').forEach((field) => {
+            field.disabled = true;
+        });
+        this.partnerStepTarget.querySelectorAll('select').forEach((select) => select.tomselect?.disable());
         this.show('check-in', true);
     }
 
     /**
      * The robot check ran out (or failed) - Turnstile's controller says so (`turnstile:expired`): nothing may go out with
-     * the used token, so the partner step's buttons wait too, and a guest on the partner step is brought back to the
-     * check, where the widget asks again. What they typed stays; "Next" leads on once the check passed again.
+     * the used token until the widget passed again. What they typed stays.
      */
     checkLost() {
         this.unchecked = true;
         this.paint();
-
-        if (this.hasPartnerStepTarget && !this.partnerStepTarget.hidden && !this.sent) {
-            this.show('check-in', true);
-        }
     }
 
     checkPassed() {
@@ -190,10 +187,9 @@ export default class extends Controller {
     }
 
     lock(event) {
-        // Enter in a field of the check-in step: on to the partner step, the form stays
-        if (this.hasPartnerStepTarget && this.element.dataset.venueShownStep === 'check-in') {
+        // The form is novalidate (the server says it too): from the check-in step the browser says what is missing first
+        if (!this.sent && this.element.dataset.venueShownStep !== 'partners' && this.element.dataset.venueShownStep !== 'match' && this.missingInCheckIn()) {
             event.preventDefault();
-            this.next();
 
             return;
         }
@@ -227,11 +223,6 @@ export default class extends Controller {
             this.unchecked = true;
             this.paint();
             window.turnstile.reset();
-
-            // The used check is answered again where it stands
-            if (this.hasPartnerStepTarget) {
-                this.show('check-in', false);
-            }
         }
     }
 

@@ -3121,6 +3121,27 @@ before the event, which works today.
 > folds, and one big "I'll tell the organiser later" (`teams_later`, every round later) instead of the per-round "I don't
 > know yet" box (the server still reads `teams[x][later]`). The rest below holds.
 
+> **The partner step asks only who plays in a pair** (2026-12-23, branch `venue-partner-step-only-for-pairs`; a guest walk
+> on the sandbox: somebody on the list for Solo only was asked "Who is your partner?" for the Pairs round). The step is
+> no longer the page's own: the check-in step's button ("Check in" - "Next" is gone) sends the form, and the server
+> answers with the step only when it has something to ask. `CheckInToVenue::$askPartnersIn` = the event's pair/team rounds
+> still to come; the handler decides the own name as ever and, before any write, throws `VenuePartnersAsked` with the
+> rounds to ask (`askPartnersFirst()`): whoever is in by their own place (the one free exact name, a signed-in player on the
+> list, "Yes, I'm …") only for the rounds they are entered in **without a full pair or team** (`VenueTeamPlanner::
+> roundsToAsk()`: alone, or a team with a free place; an open-size team: alone) - Solo only, or in a full pair = straight
+> in; everybody else (a new name, a name a host decides about, "I'm playing instead of …") for every round, as before, so
+> the question tells them nothing. A name the door turns away (list only) is refused at once, nobody asks it a partner.
+> The page (422) shows only those rounds, the check-in step's fields hidden and kept; its POST (`partner_step=1`, `match`
+> along after "Is this you?") is the whole check-in. Turnstile's token is used up by then: `VenuePartnerStepPass` (cache,
+> 10 min, the form's secret + event + person) spares the second robot check and the door's count for that very form -
+> another name = the full check; the handler checks the passcode again. "I'll tell the organiser later" answers only the
+> asked rounds; a pairs-only event wants one answer among them. Back (the event's name) shows the check-in step and leaves
+> the partner fields out of its next POST. A page from before (with `teams` fields) is taken as answered. Accepted: a
+> listed Solo-only person can no longer add themselves to an open Pairs round at the door (a host can), and somebody a
+> guest's form already put into a full pair is not asked again. Tests: `OnlineVenueTeamsPagesTest::
+> testOnlyWhoPlaysInAPairRoundIsAskedAndOnlyAboutThatRound`, `testASignedInPlayerIsAskedOnlyAboutTheirOwnPairRound`,
+> `VenueDoorScriptTest` (the step as the server's answer, its Back).
+
 **The form.** `online_venue/_teams_question.html.twig`: one folded `<details>` for each pair and team round that has not
 started ("Who is your partner?" + the round's name), open after an error. The fields are the join page's own, taken out of
 it into `online_join/_partners.html.twig` and `_team_name.html.twig`. "I don't know yet" is in every question; it goes while

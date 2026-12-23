@@ -25012,7 +25012,6 @@ online_venue:
         summary: "Other options"
         other_event: "Another competition"
     partner_step:
-        next: "Next"
         later: "I'll tell the organiser later"
     match:
         title: "Is this you?"

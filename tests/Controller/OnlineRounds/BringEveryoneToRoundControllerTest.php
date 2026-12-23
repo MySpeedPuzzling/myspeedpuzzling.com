@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Entity\OnlineRound;
 use SpeedPuzzling\Web\Services\OnlineRounds\InMemoryOnlinePresence;
 use SpeedPuzzling\Web\Services\OnlineRounds\NextRoundTaps;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePresence;
+use SpeedPuzzling\Web\Services\OnlineVenue\PartnersOfEvent;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionRoundFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
@@ -60,12 +61,14 @@ final class BringEveryoneToRoundControllerTest extends WebTestCase
     {
         $live = $this->live();
         self::assertArrayNotHasKey('staying', $live, 'nobody: the answer is as ever');
+        $this->forgetThePartners();
         $this->startCountingQueries($this->browser);
         $this->live();
         $nobody = $this->queryCount($this->browser);
 
         $this->stays(self::OLIVIA);
         $this->stays(self::GUEST);
+        $this->forgetThePartners();
         $this->startCountingQueries($this->browser);
         $live = $this->live();
         self::assertSame($nobody + 1, $this->queryCount($this->browser), 'one statement, only while somebody stays');
@@ -173,6 +176,15 @@ final class BringEveryoneToRoundControllerTest extends WebTestCase
         // No such line without online timing
         $page = $this->browser->request('GET', '/en/manage-round-stopwatch/' . CompetitionRoundFixture::ROUND_WJPC_QUALIFICATION);
         self::assertCount(0, $page->filter('[data-online-staying]'));
+    }
+
+    /**
+     * A pair round's answer carries the event's shared partners (PartnersOfEvent), kept for 3 real seconds: on a slow
+     * machine they ran out between two counted requests. Forgotten before each, both read them anew - always the same count.
+     */
+    private function forgetThePartners(): void
+    {
+        self::getContainer()->get(PartnersOfEvent::class)->forget(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP);
     }
 
     private function seed(): void

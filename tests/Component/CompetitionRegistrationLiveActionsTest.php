@@ -145,7 +145,10 @@ final class CompetitionRegistrationLiveActionsTest extends WebTestCase
         self::assertSame('Edie Marsh is in no round.', $component->render()->crawler()->filter('[data-check-in-not-in-round="elsewhere"]')->text());
 
         $component->set('searchQuery', $name);
-        self::assertStringContainsString($name . ' waits for this round (#1).', $component->render()->crawler()->filter('[data-check-in-not-in-round="waits"]')->text());
+        $waits = $component->render()->crawler()->filter('[data-check-in-not-in-round="waits"]');
+        self::assertStringContainsString($name . ' waits for this round (#1).', $waits->text());
+        // Above the limit: asked first, as on the round's page
+        self::assertStringStartsWith('The round is full (1 of 1).', $waits->filter('form')->attr('data-mng-confirm-text') ?? '');
         $component->call('givePlace', ['participantId' => $waiting]);
         self::assertSame(['check-in-' . $waiting], $component->render()->crawler()->filter('.checkin-row')->extract(['id']));
     }

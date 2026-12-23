@@ -20,6 +20,7 @@ use SpeedPuzzling\Web\Results\League\LeaguePuzzlePlanPuzzle;
 use SpeedPuzzling\Web\Results\League\LeaguePuzzlePlanSet;
 use SpeedPuzzling\Web\Results\League\LeaguePuzzlePlanTeam;
 use SpeedPuzzling\Web\Services\Leagues\LeagueHomeAccess;
+use SpeedPuzzling\Web\Services\Leagues\LeagueRoundRights;
 use SpeedPuzzling\Web\Value\RoundDay;
 use SpeedPuzzling\Web\Value\League\LeagueIdentity;
 use SpeedPuzzling\Web\Value\League\LeaguePlanVisibility;
@@ -30,7 +31,7 @@ use SpeedPuzzling\Web\Value\League\LeaguePuzzlePlanCellState;
  * a null viewer is the internal API or a handler (trusted). Four statements whatever the season's size, plus the
  * viewer's permissions.
  *
- * Read like LeagueReader's organiser view: the entries of a night only when the viewer may COMPETITION_EDIT its event, or
+ * Read like LeagueReader's organiser view: the entries of a night only when the viewer may work with its results (LeagueRoundRights), or
  * its results are published on a public event. A puzzle kept secret by any night holding it, by its site-wide date, or
  * known only from nights the viewer cannot see, is told by its letter alone.
  *
@@ -51,6 +52,7 @@ readonly final class LeaguePuzzlePlanReader
         private GetLeagueParticipantEntrants $getLeagueParticipantEntrants,
         private GetLeaguePuzzlePlanRows $getLeaguePuzzlePlanRows,
         private LeagueHomeAccess $leagueHomeAccess,
+        private LeagueRoundRights $leagueRoundRights,
         private ClockInterface $clock,
     ) {
     }
@@ -124,12 +126,15 @@ readonly final class LeaguePuzzlePlanReader
         }
 
         $mayEdit = [];
+        // The viewer edits its event or manages it in this league: named to them, also while the event is a draft
+        $works = [];
         $readable = [];
 
         foreach ($structure['rounds'] as $round) {
             $competitionId = strtolower($round['competition_id']);
             $mayEdit[$competitionId] ??= $this->leagueHomeAccess->canEditCompetition($viewerPlayerId, $competitionId);
-            $readable[strtolower($round['round_id'])] = $mayEdit[$competitionId] || ($round['public'] && $round['published']);
+            $works[strtolower($round['round_id'])] = $this->leagueRoundRights->mayWorkWithResults($viewerPlayerId, $structure['id'], $round['round_id'], $competitionId);
+            $readable[strtolower($round['round_id'])] = ($round['public'] && $round['published']) || $works[strtolower($round['round_id'])];
         }
 
         // The nights, and which divisions each is for
@@ -147,7 +152,7 @@ readonly final class LeaguePuzzlePlanReader
             if ($round['make_up']) {
                 $makeUpRounds[$roundId] ??= strtolower($round['week_id']);
             } else {
-                $nights[$roundId] ??= self::night($round, $mayEdit[strtolower($round['competition_id'])], $readable[$roundId], $now);
+                $nights[$roundId] ??= self::night($round, $mayEdit[strtolower($round['competition_id'])], $works[$roundId], $readable[$roundId], $now);
             }
         }
 
@@ -176,7 +181,7 @@ readonly final class LeaguePuzzlePlanReader
         // Names stay in the order the teams were read (by name); the sort is stable
         usort($planTeams, static fn (LeaguePuzzlePlanTeam $one, LeaguePuzzlePlanTeam $other): int => [$divisionOrder[(string) $one->divisionId] ?? 0, $sideOrder[$one->evening] ?? 99, $one->evening] <=> [$divisionOrder[(string) $other->divisionId] ?? 0, $sideOrder[$other->evening] ?? 99, $other->evening]);
 
-        $facts = self::puzzleFacts($structure, $stored['puzzles'], $mayEdit);
+        $facts = self::puzzleFacts($structure, $stored['puzzles'], $works);
         $ofDivision = self::puzzlesOfDivisions($structure, $divisions, $divisionsOfRound);
         $saved = $stored['set'] !== [];
         $wholeLeague = match (true) {
@@ -233,7 +238,7 @@ readonly final class LeaguePuzzlePlanReader
     /**
      * @param LeagueStructureRound $round
      */
-    private static function night(array $round, bool $mayEdit, bool $readable, DateTimeImmutable $now): LeaguePuzzlePlanNight
+    private static function night(array $round, bool $mayEdit, bool $works, bool $readable, DateTimeImmutable $now): LeaguePuzzlePlanNight
     {
         $competitionId = strtolower($round['competition_id']);
         $latestStart = RoundDay::latestStart($round['starts_at'], $round['day_known']);
@@ -242,9 +247,9 @@ readonly final class LeaguePuzzlePlanReader
             roundId: strtolower($round['round_id']),
             weekId: strtolower($round['week_id']),
             competitionId: $competitionId,
-            // An event the viewer neither edits nor could open is not named
-            competitionName: $mayEdit || $round['public'] ? $round['competition_name'] : '',
-            roundName: $mayEdit || $round['public'] ? $round['round_name'] : '',
+            // An event the viewer neither works with nor could open is not named
+            competitionName: $works || $round['public'] ? $round['competition_name'] : '',
+            roundName: $works || $round['public'] ? $round['round_name'] : '',
             place: $round['place'],
             sideId: $round['side_id'],
             startsAt: $round['starts_at'],
@@ -450,17 +455,17 @@ readonly final class LeaguePuzzlePlanReader
      *
      * @param LeagueStructure $structure
      * @param array<string, array{name: string, pieces: int, brand: null|string, image: null|string, hidden: bool}> $stored
-     * @param array<string, bool> $mayEdit
+     * @param array<string, bool> $works by round id
      * @return array<string, PlanPuzzleFacts> by puzzle id, in the order of the nights
      */
-    private static function puzzleFacts(array $structure, array $stored, array $mayEdit): array
+    private static function puzzleFacts(array $structure, array $stored, array $works): array
     {
         $facts = [];
         $seen = [];
         $imageHidden = [];
 
         foreach ($structure['rounds'] as $round) {
-            $visible = $mayEdit[strtolower($round['competition_id'])] || $round['public'];
+            $visible = $works[strtolower($round['round_id'])] || $round['public'];
 
             foreach ($round['puzzles'] as $puzzle) {
                 $id = $puzzle['puzzle_id'];

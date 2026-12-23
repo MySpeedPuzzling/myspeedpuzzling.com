@@ -41,6 +41,7 @@ class League
     public const int MAX_DIVISIONS = 12;
     public const int MAX_GROUPS = 12;
     public const int MAX_WEEKS = 60;
+    /** The rounds of a league - one shared by several divisions counts once */
     public const int MAX_WEEK_ROUNDS = 400;
     public const int MAX_ENTRANTS = 2000;
 
@@ -206,6 +207,14 @@ class League
         $this->description = $description;
         $this->category = $category;
         $this->rules = $rules->toArray();
+    }
+
+    /**
+     * Its series' or its organization's
+     */
+    public function homeName(): string
+    {
+        return $this->series->name ?? $this->organization->name ?? '';
     }
 
     public function isRanking(): bool

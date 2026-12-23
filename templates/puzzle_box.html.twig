@@ -12,13 +12,20 @@
 {% block title %}{{ 'puzzle_box.page.meta_title'|trans({'%name%': box.name}) }}{% endblock %}
 {% block native_title %}{{ 'puzzle_box.page.native_title'|trans }}{% endblock %}
 {% block meta_description %}{{ 'puzzle_box.page.meta_description'|trans({'%name%': box.name, '%count%': box.count}) }}{% endblock %}
-{% block og_image %}{% if cover %}{{ absolute_url(cover.puzzleImage|thumbnail('puzzle_large')) }}{% else %}{{ parent() }}{% endif %}{% endblock %}
+{% block og_image %}{% if box.image is not null %}{{ absolute_url(box.image|thumbnail('puzzle_large')) }}{% elseif cover %}{{ absolute_url(cover.puzzleImage|thumbnail('puzzle_large')) }}{% else %}{{ parent() }}{% endif %}{% endblock %}
 
 {% block content %}
     <div class="puzzle-box-page">
         {{ include('_return_back_button.html.twig', {fallbackUrl: path('puzzles'), fallbackTitle: 'puzzle_detail.breadcrumb.database'|trans}) }}
 
-        <div class="d-flex align-items-start gap-3">
+        <div class="puzzle-box-page-head{{ box.image is not null ? ' has-photo' }}">
+            {% if box.image is not null %}
+                <div class="gallery puzzle-box-page-head-photo">
+                    <a class="gallery-item puzzle-box-photo" href="{{ box.image|thumbnail('puzzle_large') }}" data-testid="box-photo">
+                        <img src="{{ box.image|thumbnail('puzzle_medium') }}" alt="{{ 'puzzle_box.page.picture'|trans({'%name%': box.name}) }}">
+                    </a>
+                </div>
+            {% endif %}
             <div class="flex-grow-1 min-w-0">
                 <h1 class="h3 mb-1 text-break">{{ box.name }}</h1>
                 <p class="text-muted mb-0">
@@ -41,6 +48,12 @@
                 <span class="fw-medium">{{ 'puzzle_box.page.progress'|trans({'%solved%': solved, '%count%': box.count}) }}</span>
                 <div class="puzzle-box-progress" aria-hidden="true"><span style="width: {{ (100 * solved / box.count)|round }}%"></span></div>
             </div>
+        {% endif %}
+
+        {% if signed_in and box.count > 1 %}
+            <a href="{{ path('collection_add', {puzzleId: box.puzzles[0].puzzleId, box: box.boxId, context: 'box'}) }}" class="btn btn-primary mt-3" rel="nofollow" data-turbo="true" data-turbo-frame="modal-frame" data-testid="add-box">
+                <i class="bi bi-bookmark-plus me-1" aria-hidden="true"></i>{{ 'puzzle_box.page.add'|trans }}
+            </a>
         {% endif %}
 
         {% if box.showsPictures %}
@@ -85,6 +98,13 @@
                     </li>
                 {% endfor %}
             </ul>
+        {% endif %}
+
+        {% if box.missing > 0 %}
+            <p class="puzzle-box-missing" data-testid="box-missing">
+                {{ 'puzzle_box.page.missing'|trans({'%known%': box.inside - box.missing, '%total%': box.inside}) }}
+                {% if signed_in and box.count > 0 %}<a href="{{ path('puzzle_add', {box_with: box.puzzles[0].puzzleId}) }}" rel="nofollow">{{ 'puzzle_box.page.add_missing'|trans }}</a>{% endif %}
+            </p>
         {% endif %}
 
         {% for item in box.wholes %}

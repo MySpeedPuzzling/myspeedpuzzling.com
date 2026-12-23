@@ -55,7 +55,7 @@ readonly final class CompetitionRegistrationMailer
      * @param list<RoundChoicePlacement> $placements
      * @param null|GuestRegistration $guest confirmed in this very transaction - later it is looked up
      */
-    public function sendRounds(CompetitionParticipant $participant, array $placements, bool $paid = false, null|GuestRegistration $guest = null): void
+    public function sendRounds(CompetitionParticipant $participant, array $placements, bool $owes, null|GuestRegistration $guest = null): void
     {
         $rounds = array_map(static fn (RoundChoicePlacement $placement): RegistrationEmailRound => new RegistrationEmailRound(
             name: $placement->round->name,
@@ -71,17 +71,18 @@ readonly final class CompetitionRegistrationMailer
         $this->deliver($participant, $guest, 'competition_registration_rounds', 'competition_registration.' . ($onlyWaiting ? 'waitlisted' : 'reserved') . '.subject', [
             'rounds' => $rounds,
             'onlyWaiting' => $onlyWaiting,
-            // Nothing to pay for a wait, nor again for what they paid before they had a round
-            'withPayment' => $onlyWaiting === false && $paid === false,
+            // Nothing to pay for a wait, nor for a place a payment of theirs pays for (RoundPayments)
+            'withPayment' => $onlyWaiting === false && $owes,
         ]);
     }
 
     /**
      * The organiser gave places in these rounds, or noted that they are paid - one e-mail
      *
+     * @param bool $owes a place of theirs is still to be paid - the e-mail says how
      * @param list<CompetitionRound> $rounds
      */
-    public function sendRoundsOf(CompetitionParticipant $participant, RegistrationEmail $kind, array $rounds, bool $paid = false): void
+    public function sendRoundsOf(CompetitionParticipant $participant, RegistrationEmail $kind, array $rounds, bool $owes = false): void
     {
         $this->deliver($participant, null, 'competition_registration_rounds_' . $kind->value, 'competition_registration.' . $kind->value . '.subject', [
             'rounds' => array_map(static fn (CompetitionRound $round): RegistrationEmailRound => new RegistrationEmailRound(
@@ -91,7 +92,7 @@ readonly final class CompetitionRegistrationMailer
                 startTimeKnown: $round->startTimeKnown,
                 dayKnown: $round->dayKnown,
             ), $rounds),
-            'withPayment' => $kind === RegistrationEmail::Promoted && $paid === false,
+            'withPayment' => $owes,
         ]);
     }
 

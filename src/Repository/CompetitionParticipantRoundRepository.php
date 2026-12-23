@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Repository;
 
+use SpeedPuzzling\Web\Entity\CompetitionParticipant;
 use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\Competition;
@@ -65,6 +66,34 @@ readonly final class CompetitionParticipantRoundRepository
             ->getResult();
 
         return $entries;
+    }
+
+    /**
+     * @param list<CompetitionParticipant> $participants
+     *
+     * @return array<string, list<CompetitionParticipantRound>> participant id => their entries
+     */
+    public function ofParticipants(array $participants): array
+    {
+        if ($participants === []) {
+            return [];
+        }
+
+        /** @var list<CompetitionParticipantRound> $entries */
+        $entries = $this->entityManager->createQueryBuilder()
+            ->select('entry')
+            ->from(CompetitionParticipantRound::class, 'entry')
+            ->where('entry.participant IN (:participantIds)')
+            ->setParameter('participantIds', array_map(static fn (CompetitionParticipant $participant): string => $participant->id->toString(), $participants))
+            ->getQuery()
+            ->getResult();
+        $people = [];
+
+        foreach ($entries as $entry) {
+            $people[$entry->participant->id->toString()][] = $entry;
+        }
+
+        return $people;
     }
 
     public function find(string $id): null|CompetitionParticipantRound

@@ -53,8 +53,12 @@ readonly final class GetOrganization
 )
 SQL;
 
+        // The address of its online venue, once turned on (venue.md §3) - the page links it; only the slug, never the
+        // passcode, and not whether it is open (the door never tells)
+        $venue = '(SELECT v.slug FROM online_venue v WHERE v.organization_id = o.id)';
+
         $row = $this->database
-            ->executeQuery("SELECT {$columns}, {$publicLeagues} AS public_leagues, {$collections} AS collections FROM organization o WHERE o.slug = :slug", ['slug' => $slug])
+            ->executeQuery("SELECT {$columns}, {$publicLeagues} AS public_leagues, {$collections} AS collections, {$venue} AS online_venue_slug FROM organization o WHERE o.slug = :slug", ['slug' => $slug])
             ->fetchAssociative();
 
         if ($row === false) {
@@ -116,6 +120,7 @@ SQL;
             createdAt: self::instant($row['created_at']) ?? new DateTimeImmutable('@0'),
             leagues: LeagueLink::listFromJson($row['public_leagues'] ?? null),
             collections: OrganizationCollectionLink::listFromJson($row['collections'] ?? null),
+            onlineVenueSlug: self::string($row['online_venue_slug'] ?? null),
         );
     }
 

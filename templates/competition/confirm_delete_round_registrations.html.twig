@@ -21,11 +21,8 @@
                         <li>{{ 'round_registration.delete_round.waiting'|trans({'%count%': registrations.waiting}) }}
                             {%- if registrations.waitingOnlyHere > 0 %} {{ 'round_registration.delete_round.waiting_only'|trans({'%count%': registrations.waitingOnlyHere}) }}{% endif %}</li>
                     {% endif %}
-                    {% if registrations.paidKept %}
-                        <li data-paid-kept="{{ registrations.paidKept|length }}">{{ 'round_registration.delete_round.paid_kept'|trans({'%count%': registrations.paidKept|length}) }} <span class="text-muted">{{ registrations.paidKept|join(', ') }}</span></li>
-                    {% endif %}
-                    {% if registrations.paidLost %}
-                        <li data-paid-lost="{{ registrations.paidLost|length }}"><strong>{{ 'round_registration.delete_round.paid_lost'|trans({'%count%': registrations.paidLost|length}) }}</strong> <span class="text-muted">{{ registrations.paidLost|join(', ') }}</span></li>
+                    {% if registrations.paid %}
+                        <li data-paid="{{ registrations.paid|length }}">{{ 'round_registration.delete_round.paid'|trans({'%count%': registrations.paid|length}) }} <span class="text-muted">{{ registrations.paid|join(', ') }}</span></li>
                     {% endif %}
                 </ul>
                 <p class="form-text mt-2 mb-0">{{ 'round_registration.delete_round.no_email'|trans }} <a href="{{ path('registrations_by_round', {competitionId: competition_id, roundId: round.id}) }}">{{ 'round_registration.delete_round.who'|trans }}</a></p>

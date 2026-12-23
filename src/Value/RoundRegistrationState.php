@@ -5,32 +5,19 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Value;
 
 /**
- * THE rule that reads a person's entry in a round and what they asked for there together
- * (docs/features/competitions-management/registration.md "Per round"): the entry decides. With one the person holds a
- * place - paid when the registration says so, else reserved; without one they wait when the registration says so, and
- * otherwise are not in the round. So a change of the entries (the sheet, an import, a substitute) never disagrees with it.
+ * Who waits for a round (docs/features/competitions-management/registration.md "Per round"): they have a turn in its queue
+ * and no place - an entry (CompetitionParticipantRound) is the place, whatever the queue still says.
  */
 final readonly class RoundRegistrationState
 {
-    public static function of(bool $hasEntry, null|RegistrationStatus $registration): null|RegistrationStatus
-    {
-        if ($hasEntry) {
-            return $registration === RegistrationStatus::Paid ? RegistrationStatus::Paid : RegistrationStatus::Reserved;
-        }
-
-        return $registration === RegistrationStatus::Waitlisted ? RegistrationStatus::Waitlisted : null;
-    }
-
     /**
-     * Waiting for the round, as SQL - $registration and $participant are the aliases of its competition_round_registration
-     * and competition_participant rows
+     * As SQL - $registration and $participant are the aliases of its competition_round_registration and
+     * competition_participant rows
      */
     public static function sqlIsWaiting(string $registration, string $participant): string
     {
-        $waitlisted = RegistrationStatus::Waitlisted->value;
-
         return <<<SQL
-({$registration}.status = '{$waitlisted}'
+({$registration}.waiting_since IS NOT NULL
     AND {$participant}.deleted_at IS NULL
     AND NOT EXISTS (
         SELECT 1

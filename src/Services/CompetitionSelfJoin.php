@@ -58,10 +58,11 @@ readonly final class CompetitionSelfJoin
             $this->participantLinks->rejoin($participant, $player, $this->clock->now());
 
             if ($competition->takesRegistrationsByRound()) {
-                // The places were given up with the registration - somebody else may hold them now
+                // The places were given up with the registration - somebody else may hold them now. A payment nobody said yes to
+                // losing (the organiser removed them) is still theirs
                 $this->roundRegistrations->forgetEarlierPlaces($participant);
             } elseif ($competition->registrationManaged) {
-                // What they had paid per round before the choice was switched off went with the registration
+                // What they asked for before the choice was switched off went with the registration
                 $this->roundRegistrations->forgetEarlierRegistrations($participant);
             }
 
@@ -99,7 +100,7 @@ readonly final class CompetitionSelfJoin
     private function takeChoicesAlong(array $letGo, CompetitionParticipant $participant): void
     {
         foreach ($participant->competition->takesRegistrationsByRound() ? $letGo : [] as $row) {
-            $this->roundRegistrations->moveOwnChoices($row, $participant, $this->clock->now());
+            $this->roundRegistrations->moveOwnChoices($row, $participant);
         }
     }
 
@@ -141,7 +142,7 @@ readonly final class CompetitionSelfJoin
 
             if ($isByRound && $keep !== null && $keepRowsInUse) {
                 // Nobody asked them to give up a round: what they chose goes on with the row they go on with
-                $this->roundRegistrations->moveOwnChoices($participant, $keep, $this->clock->now());
+                $this->roundRegistrations->moveOwnChoices($participant, $keep);
             }
 
             // A row holding official results or an online round's record is the organiser's - the player only lets go of it
@@ -149,12 +150,14 @@ readonly final class CompetitionSelfJoin
                 || ($keepRowsInUse && ($participant->onlineToken !== null || $this->isEntered($participantId)));
 
             if ($inUse === false && $participant->source === ParticipantSource::SelfJoined && $this->officialResultsGuard->participantHasOfficialData($participantId) === false) {
+                // They said yes to it before (`release_paid` of the claim flows), or it went on with the other row
+                $this->roundRegistrations->endPayments($participant);
                 $participant->softDelete($this->clock->now());
                 $this->participantLinks->participantRemoved($participant, $this->clock->now());
             } else {
                 if ($isByRound && $keep !== null) {
                     // Nobody's any more: a place or a turn they chose on it would be a second one of theirs
-                    $this->roundRegistrations->releaseOwnChoices($participant, $this->clock->now());
+                    $this->roundRegistrations->releaseOwnChoices($participant, withPayments: true);
                 }
 
                 $this->participantLinks->unlink($participant, ParticipantLinkAction::Unlinked, $player, $this->clock->now());

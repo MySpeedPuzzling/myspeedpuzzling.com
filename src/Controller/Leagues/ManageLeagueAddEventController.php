@@ -54,7 +54,7 @@ final class ManageLeagueAddEventController extends AbstractController
         $playerId = $this->retrieveLoggedUserProfile->getProfile()?->playerId;
         assert($playerId !== null);
 
-        $leagues = $this->getManagedLeagues->forPlayer($playerId, $this->isGranted(AdminAccessVoter::ADMIN_ACCESS), competitionId: $competitionId);
+        $leagues = $this->getManagedLeagues->forPlayer($playerId, $this->isGranted(AdminAccessVoter::ADMIN_ACCESS), competitionId: $competitionId, withManaged: true);
         $hasLeague = $leagues !== [];
         // A pairs night never counts for a solo league
         $leagues = array_values(array_filter($leagues, static fn (ManagedLeague $league): bool => $league->fitsEvent || $league->holdsEvent));

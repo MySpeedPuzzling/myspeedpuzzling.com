@@ -24,9 +24,10 @@ export default class extends Controller {
 
     update() {
         const boxes = this.boxTargets.filter(box => !box.disabled);
-        const added = boxes.filter(box => box.checked && box.dataset.had === 'false');
+        // `name`: theirs on a name of the organiser's list they let go of - registering takes it along or gives it back
+        const added = boxes.filter(box => box.checked && box.dataset.had !== 'true');
         const waitlists = added.filter(box => box.dataset.full === 'true').length;
-        const back = boxes.filter(box => !box.checked && box.dataset.had === 'true');
+        const back = boxes.filter(box => !box.checked && box.dataset.had !== 'false');
         const words = [
             added.length > waitlists ? this.count('places', added.length - waitlists) : null,
             waitlists > 0 ? this.count('waitlists', waitlists) : null,
@@ -63,7 +64,7 @@ export default class extends Controller {
         box.required = asks;
 
         if (asks) {
-            const question = paid.length > 0 ? this.withRounds('paidRounds', paid) : this.textsValue.paidAhead;
+            const question = endsPaid ? this.textsValue.paidAhead : this.withRounds('paidRounds', paid);
             const label = this.paidTarget.querySelector('label');
 
             // A yes is to the rounds it was said about
@@ -99,7 +100,7 @@ export default class extends Controller {
         // What is sent is never hidden: a ticked round of another place, and one of theirs also while it is being given up
         for (const row of this.rowTargets) {
             const box = row.querySelector('input[type="checkbox"]');
-            row.hidden = place !== '' && row.dataset.place !== place && !box.checked && box.dataset.had !== 'true';
+            row.hidden = place !== '' && row.dataset.place !== place && !box.checked && box.dataset.had === 'false';
         }
 
         this.monthTargets.forEach((month, index) => {

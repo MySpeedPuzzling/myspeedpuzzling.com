@@ -1,0 +1,36 @@
+{#
+    Publishing a night's results from the league's pages, for a league's manager - who never opens the event's Results desk
+    (PublishLeagueNightResultsController, docs/features/leagues/managers.md). A button of the page's one form
+    `league-night-results` (_night_publish_form.html.twig): the weeks page is a form itself. The question says what the desk's
+    does (results_desk_controller.js openPublish()), counted instead of named: how many results are in and what becomes of the
+    rest, entries without a chosen puzzle, who then sees what, an event that is not public, standings that score the missing.
+    The desk's other lines are for the event's hosts - results held back or unchecked of people who solved in advance, a
+    puzzle that missed its reveal - or for its own unsent changes. Nothing while no result is in; a night timed online says
+    why it cannot be published yet instead. Variables: fact (LeagueNight), league_id, full_name (LeagueNightTitle), weight (the class of the button when every result is in), extra (more classes).
+#}
+{% set state = fact.state.value %}
+{% if fact.waitsForHosts %}
+    <span class="mng-night-note {{ extra|default('') }}" data-league-night-waits>{{ 'league_manage.night.online_waits'|trans }}</span>
+{% elseif state in ['partly', 'entered', 'published', 'incomplete'] %}
+    {% set public = state in ['published', 'incomplete'] %}
+    {% set category = fact.category.value %}
+    {% set missing = fact.entries - fact.withResult %}
+    {% set question = public
+        ? [full_name ~ '.', 'results_desk.unpublish.intro'|trans]
+        : [
+            ('league_manage.night.publish_count.' ~ category)|trans({'%count%': fact.withResult, '%total%': fact.entries}),
+            missing > 0 ? 'league_manage.night.publish_missing'|trans : '',
+            fact.withoutPuzzle > 0 ? ('league_manage.night.publish_no_puzzle.' ~ category)|trans({'%count%': fact.withoutPuzzle}) : '',
+            ('results_desk.publish.public.' ~ category)|trans,
+            (fact.publishedBefore ? 'results_desk.publish.no_new_notification' : 'results_desk.publish.notification')|trans,
+            fact.eventPublic ? '' : (fact.eventDraft ? 'league_manage.night.publish_draft' : 'results_desk.publish.not_public')|trans,
+            missing > 0 and fact.noShowStandings ? 'competition_toolkit.standings.publish_no_shows'|trans({'%count%': missing, '%standing%': fact.noShowStandings}) : '',
+        ]|filter(sentence => sentence != '') %}
+    <button type="submit" form="league-night-results" formaction="{{ path('league_night_results', {leagueId: league_id, roundId: fact.roundId}) }}" name="publish" value="{{ public ? '0' : '1' }}" formnovalidate
+        class="{{ state == 'entered' ? weight : 'mng-quiet' }} {{ extra|default('') }}"
+        data-league-night-publish="{{ public ? 'unpublish' : 'publish' }}"
+        data-mng-confirm="{{ public ? 'results_desk.unpublish.title'|trans : 'results_desk.publish.title'|trans({'%round%': full_name}) }}"
+        data-mng-confirm-text="{{ question|join(' ') }}"
+        data-mng-confirm-yes="{{ public ? 'results_desk.unpublish.confirm'|trans : (missing > 0 ? 'results_desk.publish.confirm_missing'|trans({'%done%': fact.withResult, '%total%': fact.entries}) : 'results_desk.publish.button'|trans) }}">
+        {{- (public ? 'results_desk.unpublish.button' : 'results_desk.publish.button')|trans }}<span class="visually-hidden">: {{ full_name }}</span></button>
+{% endif %}

@@ -47,7 +47,7 @@
     {# The device of a pairing that films (venue.md §4): a calm picture and its state. Finished is here too - smaller while
        the other device answers, the normal size once it does not (compete_flow.js deviceLook()) #}
     <p class="compete-device-filming" data-device-only="camera"><i class="bi bi-camera-video me-2" aria-hidden="true"></i>{{ 'online_devices.camera.filming'|trans }}</p>
-    <button type="button" class="compete-finish" data-action="pointerdown->compete#finish click->compete#finish">
+    <button type="button" class="compete-finish" data-action="pointerdown->compete#pressFinish pointercancel->compete#cancelFinish click->compete#finish">
         <span class="compete-finish-label">{{ 'compete.finish.button'|trans }}</span>
         <span class="compete-finish-hint compete-finish-hint--full">{{ 'compete.finish.button_hint'|trans }}</span>
         <span class="compete-finish-hint compete-finish-hint--small">{{ 'online_devices.finish.or_elsewhere'|trans }}</span>

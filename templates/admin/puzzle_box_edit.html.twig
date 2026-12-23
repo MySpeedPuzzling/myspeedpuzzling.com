@@ -10,13 +10,14 @@
             <h1 class="h4 mb-3 text-break">{{ editor.name }}</h1>
             {% if error %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endif %}
 
-            <form method="post" action="{{ app.request.requestUri }}" {{ stimulus_controller('same-box', {url: path('puzzle_same_box_search'), labels: true}) }}>
+            <form method="post" action="{{ app.request.requestUri }}" {{ stimulus_controller('same-box', {url: path('puzzle_same_box_search'), labels: true}) }} enctype="multipart/form-data">
                 <input type="hidden" name="_token" value="{{ csrf_token('puzzle-box-edit') }}">
                 <div class="mb-3">
                     <label class="form-label small mb-1" for="box-eans">Barcodes on the box</label>
                     <input type="text" class="form-control" id="box-eans" name="eans" value="{{ app.request.request.get('eans', puzzle_eans(editor.ean)|join(', ')) }}" inputmode="numeric" placeholder="One or more, separated by commas">
                 </div>
                 {{ include('admin/_puzzle_box_fields.html.twig') }}
+                {{ include('admin/_puzzle_box_picture.html.twig') }}
                 <div class="puzzle-box-answers">
                     <button type="submit" class="btn btn-primary" name="answer" value="save">Save the box</button>
                 </div>

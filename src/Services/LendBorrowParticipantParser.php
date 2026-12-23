@@ -23,19 +23,34 @@ readonly final class LendBorrowParticipantParser
     }
 
     /**
+     * The other side of a player's own lend, borrow or pass: never the player themselves.
+     *
      * @throws PlayerNotFound
      * @throws CannotLendToSelf
      */
     public function parse(string $input, string $actingPlayerId): LendBorrowParticipant
     {
+        $participant = $this->parseAnybody($input);
+
+        if ($participant->playerId === $actingPlayerId) {
+            throw new CannotLendToSelf();
+        }
+
+        return $participant;
+    }
+
+    /**
+     * Who borrows from an organization (organization-collections.md O20): the lender is the club, so whoever records the
+     * loan may be the borrower too.
+     *
+     * @throws PlayerNotFound
+     */
+    public function parseAnybody(string $input): LendBorrowParticipant
+    {
         $cleaned = trim($input, "# \t\n\r\0");
 
         if (str_starts_with(trim($input), '#')) {
             $player = $this->playerRepository->getByCode($cleaned);
-
-            if ($player->id->toString() === $actingPlayerId) {
-                throw new CannotLendToSelf();
-            }
 
             return new LendBorrowParticipant($player->id->toString(), null, PlayerDisplayName::of($player->name, $player->code));
         }

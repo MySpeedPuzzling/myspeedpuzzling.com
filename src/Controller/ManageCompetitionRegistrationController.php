@@ -72,6 +72,8 @@ final class ManageCompetitionRegistrationController extends AbstractController
         $this->denyAccessUnlessGranted(CompetitionEditVoter::COMPETITION_EDIT, $competitionId);
 
         $rounds = $this->getRegistrationRounds->ofCompetition($competitionId);
+        // Switched on, it can always be switched off - also with every round deleted
+        $asksAboutRounds = $rounds !== [] || $competition->registrationByRound;
         $formData = CompetitionRegistrationFormData::fromCompetition(
             $competition,
             $this->defaultTimezone($competitionId),
@@ -80,7 +82,7 @@ final class ManageCompetitionRegistrationController extends AbstractController
         );
         $form = $this->createForm(CompetitionRegistrationFormType::class, $formData, [
             // Asked with the rounds only (_registration_rounds.html.twig)
-            'has_divisions' => $rounds !== [] && $this->competitionDivisionRepository->ofCompetition($this->competitionRepository->get($competitionId)) !== [],
+            'has_divisions' => $asksAboutRounds && $this->competitionDivisionRepository->ofCompetition($this->competitionRepository->get($competitionId)) !== [],
         ]);
         $form->handleRequest($request);
 
@@ -125,8 +127,8 @@ final class ManageCompetitionRegistrationController extends AbstractController
                     timezone: $formData->timezone,
                     entryFeeText: $formData->trimmedEntryFee(),
                     paymentInstructions: $formData->trimmedPaymentInstructions(),
-                    // A form without the event's rounds has nothing to say about them
-                    roundChoice: $rounds !== [] ? new RoundChoiceSettings(
+                    // A form that did not ask about the rounds has nothing to say about them
+                    roundChoice: $asksAboutRounds ? new RoundChoiceSettings(
                         byRound: $formData->registrationByRound,
                         divisionQuestion: $formData->divisionQuestion,
                         // Switched off, the numbers stay as they were saved

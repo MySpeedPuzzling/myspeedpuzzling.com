@@ -20,6 +20,8 @@ readonly final class ManageRoundRegistration implements SerializedByLock
         public string $participantId,
         public RoundRegistrationAction $action,
         public null|string $roundId = null,
+        // Taking back "paid": only what no place of theirs needs
+        public bool $onlyPaidAhead = false,
     ) {
     }
 

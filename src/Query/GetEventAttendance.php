@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Results\CompetitionEvent;
 use SpeedPuzzling\Web\Results\EventAttendance;
 use SpeedPuzzling\Web\Results\EventRegistration;
 use SpeedPuzzling\Web\Results\ParticipantClaimCandidate;
+use SpeedPuzzling\Web\Results\PersonsRounds;
 use SpeedPuzzling\Web\Results\RoundChoice;
 use SpeedPuzzling\Web\Value\CountryCode;
 use SpeedPuzzling\Web\Value\LinkRequestStatus;
@@ -403,7 +404,7 @@ SQL;
             hasListedNames: $row['has_not_connected_participants'],
             choice: $event->registrationByRound ? new RoundChoice(
                 $this->getRegistrationRounds->ofCompetition($event->id),
-                $row['player_participant_id'] !== null ? $this->getRoundRegistrations->ofParticipant($event->id, $row['player_participant_id']) : [],
+                $row['player_participant_id'] !== null ? $this->getRoundRegistrations->ofParticipant($event->id, $row['player_participant_id']) : new PersonsRounds(),
             ) : null,
             // Competition::takesGuestRegistrations()
             withoutAccount: $event->registrationWithoutAccount && ($event->dateTo ?? $event->dateFrom) !== null,

@@ -6,19 +6,18 @@ namespace SpeedPuzzling\Web\Tests\MessageHandler;
 
 use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
-use SpeedPuzzling\Web\Message\AnswerCompetitionJoinInvite;
-use SpeedPuzzling\Web\Message\ApplyParticipantSheetChanges;
 use SpeedPuzzling\Web\Message\ChooseRegistrationRounds;
 use SpeedPuzzling\Web\Message\JoinCompetition;
 use SpeedPuzzling\Web\Message\LeaveCompetition;
+use SpeedPuzzling\Web\Query\CountCompetitionRegistrations;
+use SpeedPuzzling\Web\Query\GetRoundRegistrations;
+use SpeedPuzzling\Web\Results\RoundPlacesToGive;
 use SpeedPuzzling\Web\Message\MarkParticipantPaid;
 use SpeedPuzzling\Web\Value\RoundPlaces;
 use SpeedPuzzling\Web\Value\RoundRegistrationAction;
 use SpeedPuzzling\Web\Value\RoundRegistrationRefusal;
 use SpeedPuzzling\Web\Value\SheetChange;
-use SpeedPuzzling\Web\Value\SheetChangeGroup;
 use Symfony\Component\Clock\ClockInterface;
-use Symfony\Component\Messenger\Stamp\HandledStamp;
 
 /**
  * What people paid and where they wait, when they get a place another way, move or let go of a name - one case each of
@@ -44,12 +43,12 @@ final class RoundRegistrationMovesTest extends RoundRegistrationTestCase
         $this->choose(self::REGULAR, [self::SECOND]);
         self::assertSame([self::FIRST => 'waitlisted #1', self::SECOND => 'waitlisted #1'], $this->roundsOf(self::REGULAR));
         $this->choose(self::REGULAR, [], [self::SECOND]);
-        self::assertSame('paid', $this->eventStatusOf(self::REGULAR));
+        self::assertSame('paid', $this->sheetRow($this->rowOf(self::REGULAR))->status->value);
 
         $this->assertRefused(RoundRegistrationRefusal::Paid, new ChooseRegistrationRounds(self::EVENT, self::REGULAR, [], [self::FIRST]));
         self::assertSame([self::FIRST => 'waitlisted #1'], $this->roundsOf(self::REGULAR));
 
-        $this->messageBus->dispatch(new ChooseRegistrationRounds(self::EVENT, self::REGULAR, [], [self::FIRST], releasePaid: true));
+        $this->messageBus->dispatch(new ChooseRegistrationRounds(self::EVENT, self::REGULAR, [], [self::FIRST], releasedPayments: $this->paymentIdsOf(self::REGULAR)));
         self::assertNotNull($this->database->fetchOne('SELECT deleted_at FROM competition_participant WHERE id = ?', [$this->rowOf(self::REGULAR)]));
     }
 
@@ -85,6 +84,42 @@ final class RoundRegistrationMovesTest extends RoundRegistrationTestCase
         self::assertSame([self::FIRST => 'waitlisted #1', self::SECOND => 'waitlisted #2'], $this->roundsOf(self::FAVORITES));
     }
 
+    public function testAtAFullEventAPlaceOnTheNameTheyLetGoOfBecomesTheTurnTheyGotItWith(): void
+    {
+        $this->byRound(capacity: 1);
+        $this->listed('Robin Reed', player: self::REGULAR);
+        $this->choose(self::REGULAR, [self::FIRST]);
+        self::getContainer()->get(ClockInterface::class)->sleep(60);
+        $this->choose(self::FAVORITES, [self::FIRST]);
+        self::assertSame([self::FIRST => 'waitlisted #1'], $this->roundsOf(self::FAVORITES));
+
+        $this->messageBus->dispatch(new ChooseRegistrationRounds(self::EVENT, self::REGULAR, [self::FIRST], notOnTheList: true));
+
+        self::assertSame([self::FIRST => 'waitlisted #1'], $this->roundsOf(self::REGULAR));
+        self::assertStringContainsString('#1', (string) $this->lastMail()->getHtmlBody(), 'The e-mail says the number they really have');
+        self::assertSame([self::FIRST => 'waitlisted #2'], $this->roundsOf(self::FAVORITES));
+    }
+
+    public function testAPlaceInARoundIsNotFreeForSomebodyNewAtAFullEvent(): void
+    {
+        $this->byRound([new RoundPlaces(self::FIRST, 1, false)], capacity: 2);
+        $this->choose(self::REGULAR, [self::FIRST]);
+        $this->choose(self::ADMIN, [self::FIRST, self::SECOND]);
+        $this->choose(self::FAVORITES, [self::FIRST]);
+        $this->choose(self::REGULAR, [self::SECOND], [self::FIRST]);
+
+        $toGive = new RoundPlacesToGive($this->rounds()[self::FIRST], self::getContainer()->get(CountCompetitionRegistrations::class)->of(self::EVENT), 2);
+        [$going, $new] = self::getContainer()->get(GetRoundRegistrations::class)->ofRound(self::EVENT, self::FIRST);
+
+        // Going already: only the round's place is needed
+        self::assertSame([true, null], [$toGive->hasOneFor($going), $toGive->question($going, $going->name)]);
+        self::assertSame('round_registration.manage.waiting_free', $toGive->summary([$going, $new])->getMessage());
+
+        self::assertFalse($toGive->hasOneFor($new));
+        self::assertSame('round_registration.manage.waiting_event_full', $toGive->summary([$new])->getMessage());
+        self::assertSame('round_registration.manage.give_over_event_first', $toGive->question($new, $going->name)?->getMessage());
+    }
+
     public function testAPaidRoundOnANameOfTheListIsNotLetGoOfWithoutAYes(): void
     {
         $this->byRound();
@@ -110,10 +145,8 @@ final class RoundRegistrationMovesTest extends RoundRegistrationTestCase
         $this->choose(self::REGULAR, [self::FIRST, self::SECOND]);
         $this->manage(self::REGULAR, RoundRegistrationAction::MarkPaid, self::SECOND);
         self::assertSame([self::FIRST => 'waitlisted #1', self::SECOND => 'paid'], $this->roundsOf(self::REGULAR));
-        $invite = Uuid::uuid7()->toString();
-        $this->database->executeStatement('INSERT INTO competition_join_invite (id, participant_round_id, invited_player_id, created_at) SELECT ?, id, ?, ? FROM competition_participant_round WHERE participant_id = ?', [$invite, self::REGULAR, $this->now()->format('Y-m-d H:i:s'), self::LISTED]);
 
-        $this->messageBus->dispatch(new AnswerCompetitionJoinInvite(self::EVENT, $invite, self::REGULAR, accept: true));
+        $this->acceptInvitation(self::LISTED, self::REGULAR);
 
         self::assertSame(self::LISTED, $this->rowOf(self::REGULAR));
         self::assertSame([self::FIRST => 'reserved', self::SECOND => 'paid'], $this->roundsOf(self::REGULAR));
@@ -170,7 +203,7 @@ final class RoundRegistrationMovesTest extends RoundRegistrationTestCase
         $this->sheet(SheetChange::place($row, self::FIRST, 'in', 'out'), SheetChange::place($row, self::SECOND, 'out', 'in'));
         self::assertSame([self::SECOND => 'paid'], $this->roundsOf(self::REGULAR));
 
-        // Out of their only round: paid for the event, and for the next round they get
+        // Out of their only round: paid ahead, for the next round they get
         $this->sheet(SheetChange::place($row, self::SECOND, 'in', 'out'));
         self::assertSame('paid', $this->sheetRow($row)->status->value);
         $this->sheet(SheetChange::place($row, self::FIRST, 'out', 'in'));
@@ -208,13 +241,7 @@ final class RoundRegistrationMovesTest extends RoundRegistrationTestCase
         $this->choose(self::ADMIN, [self::FIRST, self::SECOND]);
         $this->choose(self::REGULAR, [self::FIRST]);
         self::assertSame([self::FIRST => 'waitlisted #1'], $this->roundsOf(self::REGULAR));
-        self::assertSame('paid', $this->eventStatusOf(self::REGULAR));
-    }
-
-    private function sheet(SheetChange $change, null|SheetChange $another = null): mixed
-    {
-        return $this->messageBus->dispatch(new ApplyParticipantSheetChanges(self::EVENT, self::ADMIN, Uuid::uuid7()->toString(), [
-            new SheetChangeGroup('g1', $another !== null ? [$change, $another] : [$change]),
-        ]))->last(HandledStamp::class)?->getResult();
+        self::assertSame('reserved', $this->eventStatusOf(self::REGULAR), 'Going, but "paid" is said of rounds only');
+        self::assertSame('paid', $this->sheetRow($this->rowOf(self::REGULAR))->status->value);
     }
 }

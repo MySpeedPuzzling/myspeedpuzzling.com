@@ -1663,12 +1663,26 @@ competition_referees:
   "count": "%count%個のパズル"
   "whole_as_one": "すべてで1枚の絵"
   "solved": "完成済み"
+  "choice":
+    "have": "お持ちのものは？"
+    "want": "ほしいものは？"
+    "just_this": "このパズルだけ"
+    "whole": "箱ごとすべて"
+  "in_collection":
+    "one_by_one": "1つずつ表示"
+    "as_one": "箱でまとめて表示"
+    "lent": "貸出中：%count%"
+    "select": "箱「%name%」をすべて選択"
   "page":
     "native_title": "箱"
     "meta_title": "%name%：箱に入っているパズル"
     "meta_description": "%name%：1つの箱に%count%個のパズル。それぞれの絵とベストタイムを見られます。"
     "pieces_each": "各%count%ピース"
     "progress": "%count%個中%solved%個完成"
+    "add": "箱をコレクションに追加"
+    "missing": "この箱のパズル%total%個のうち、%known%個が登録されています。"
+    "add_missing": "足りないパズルを追加"
+    "picture": "箱「%name%」の写真"
   "add_form":
     "in_box": "箱「%box%」に入っています"
     "with_puzzle": "「%puzzle%」と同じ箱に入っています"
@@ -3759,6 +3773,8 @@ badges:
   "flash":
     "default_changed": "デフォルトのコレクションを変更しました。"
     "puzzle_added_to": "パズルを%collection%に追加しました。"
+    "puzzle_already_in": "パズルはすでに%collection%に入っています。"
+    "box_added_to": "{0}箱のパズルはすべて%collection%に入っています。|[1,Inf[箱のパズル%count%個を%collection%に追加しました。"
     "collection_unavailable": "このコレクションは現在ご利用いただけません。削除された可能性があります。"
     "comment_updated": "コメントが正常に更新されました。"
     "created": "コレクションが正常に作成されました。"
@@ -3925,6 +3941,7 @@ badges:
   "add":
     "button": "ウィッシュリストに追加"
     "success": "パズルがウィッシュリストに追加されました。"
+    "box_success": "{0}箱のパズルはすべてお持ちか、ウィッシュリストに入っています。|[1,Inf[箱のパズル%count%個をウィッシュリストに追加しました。"
     "title": "ウィッシュリストに追加"
   "already_in_list": "このパズルは既にウィッシュリストにあります。"
   "auto_remove_enabled": "自動削除有効"
@@ -6032,6 +6049,7 @@ round_registration:
         waiting: "キャンセル待ち（%count%）"
         waiting_free: "空きがあります。枠を割り当てた人にメールが届きます。"
         waiting_full: "満員です。上限を超えて枠を割り当てることもできます。"
+        waiting_event_full: "イベントは満員です。上限を超えて枠を割り当てることもできます。"
         placed: "枠を確保済み（%count%）"
         give_place: "枠を割り当てる"
         take_back: "支払い済みを取り消す"
@@ -6050,6 +6068,8 @@ round_registration:
         give_question: "%name%さんに枠を割り当てますか？"
         give_over_first: "ラウンドは満員（%taken% / %capacity%）で、先頭は%first%さんです。%name%さんにすぐメールが届きます。"
         give_over: "ラウンドは満員です（%taken% / %capacity%）。%name%さんにすぐメールが届きます。"
+        give_over_event: "イベントは満員です（%taken% / %capacity%）。%name%さんにすぐメールが届きます。"
+        give_over_event_first: "イベントは満員（%taken% / %capacity%）で、先頭は%first%さんです。%name%さんにすぐメールが届きます。"
         give_first: "先頭は%first%さんです。%name%さんにすぐメールが届きます。"
     check_in:
         no_rounds: "まだラウンドがありません"
@@ -6063,8 +6083,7 @@ round_registration:
         places: "{1}このラウンドに枠がある人が1人います。|[0,Inf[このラウンドに枠がある人が%count%人います。"
         waiting: "{1}キャンセル待ちが1人います。|[0,Inf[キャンセル待ちが%count%人います。"
         waiting_only: "{1}そのうち1人は他のラウンドがないため、登録が終了します。|[0,Inf[そのうち%count%人は他のラウンドがないため、登録が終了します。"
-        paid_kept: "{1}1人がこのラウンドの支払い済みで、他のラウンドに枠がありません。支払い済みのまま残ります：|[0,Inf[%count%人がこのラウンドの支払い済みで、他のラウンドに枠がありません。支払い済みのまま残ります："
-        paid_lost: "{1}1人がこのラウンドの支払い済みで、他のラウンドにも枠があります。この支払いの記録はラウンドと一緒に削除されます。先に控えてください：|[0,Inf[%count%人がこのラウンドの支払い済みで、他のラウンドにも枠があります。これらの支払いの記録はラウンドと一緒に削除されます。先に控えてください："
+        paid: "{1}そのうち1人が支払い済みです。支払いは本人のものとして残り、別のラウンドに使われます：|[0,Inf[そのうち%count%人が支払い済みです。支払いは本人のものとして残り、別のラウンドに使われます："
         no_email: "メールは誰にも送られません。先に知らせてください："
         checkbox: "これらの登録が削除されることを理解しました"
         who: "このラウンドの人を見る"
@@ -6159,6 +6178,8 @@ competition_registration:
     releases_waitlist: "主催者の名簿から名前を選ぶと、キャンセル待ちから外れます。"
     releases_paid: "ご自身の登録は支払い済みです。主催者の名簿から名前を選ぶと、その登録はキャンセルされ、枠は開放されます。MySpeedPuzzlingでは支払いを処理しません。お支払いの記録は主催者が保管していますので、参加費に関することは主催者にお尋ねください。"
     releases_paid_confirm: "支払い済みの登録をキャンセルして、選んだ名前に紐付ける"
+    releases_paid_rounds: "ご自身で選んだラウンドは支払い済みです。別の名前を選ぶと、選んだラウンドもお支払いも引き継がれません。MySpeedPuzzlingでは支払いを処理しませんので、参加費に関することは主催者にお尋ねください。"
+    releases_paid_rounds_confirm: "支払い済みのラウンドを手放して、選んだ名前に紐付ける"
 event_photos:
     native_title: "写真"
     page:
@@ -8282,7 +8303,6 @@ difficulty_ranking:
     breadcrumb_pieces: "%pieces%ピースパズル"
     median_solo: "中央値 %time%"
     solo_solves: "ソロ記録%count%件"
-    difficulty: "難易度"
     difficulty_locked: "難易度 – メンバー限定"
     members_cta:
         title: "%total%個のパズルの完全ランキング（難易度つき）"
@@ -10464,7 +10484,7 @@ participants_sheet_people:
   card_rounds: "%count%ラウンド"
   add_people: "参加者を追加"
   round_wait_title: "このラウンドのキャンセル待ちです。チェックするとメールなしで枠を割り当てます。"
-  paid_ahead: "イベントとして支払い済みです。次に入るラウンドに充てられます。"
+  paid_ahead: "{1}どのラウンドにも使われていない支払いが1件あります。次に枠を得たラウンドに使われます。|[0,Inf[どのラウンドにも使われていない支払いが%count%件あります。それぞれ、次に枠を得たラウンドに使われます。"
   counter_round_capacity: "%round%：%taken% / %capacity%枠"
   counter_round: "%round%：%taken%枠"
   counter_waiting: "キャンセル待ち %count%"
@@ -10941,6 +10961,7 @@ shared_collection:
     you_can_add: "追加できます"
     not_allowed: "このコレクションはもう変更できません。"
     only_owner_removes: "このパズルを削除できるのは%name%だけです。"
+    only_team_removes: "このパズルを削除できるのは%organization%のチームだけです。"
     remove: "このコレクションから削除"
     remove_label: "「%name%」をこのコレクションから削除"
     remove_confirm: "「%name%」をこのコレクションから削除しますか？"
@@ -11132,6 +11153,7 @@ organization_page:
         title: "%name% - パズルイベント"
         description: "%name%：MySpeedPuzzlingでのスピードパズルの今後のイベント、運営するシリーズ、過去のイベントを紹介します。"
     header:
+        online_check_in: "オンライン入場"
         own_profile: "あなたのプロフィール"
         social_links: "%name%のその他のリンク"
         website: "ウェブサイト"
@@ -19647,6 +19669,50 @@ native_chrome:
 league:
     title: "リーグ"
     rules:
+        everybody:
+            default_name: "全員"
+            none:
+                name: "全員の表なし"
+                help: "リーグ本来の表だけです。"
+                explain: "全員の表なし"
+            own_points:
+                name: "独自のポイント"
+                help: "開催日ごとに全員をまとめて順位付けし、下のリストの順位に応じてポイントを付けます。ほかの表のポイントは変わりません。"
+                explain: "%name%: 全員を一緒に順位付けし、独自のポイントを使うもう1つの表"
+                params:
+                    table: "1位、2位、3位…のポイント"
+                    participationPoints: "参加した週ごとのポイント"
+                    afterTable: "表の範囲外の順位"
+                    name: "表の名前"
+                    n: "この表で数える週（空欄 = リーグと同じ）"
+                    minWeeks: "順位に必要な週の数"
+                    position: "表示位置"
+                params_help:
+                    name: "空欄 = 読む人の言語で「全員」。"
+                    minWeeks: "空欄 = リーグと同じ。"
+                choices:
+                    afterTable:
+                        zero: "0ポイント"
+                        last: "最後の数をもう一度"
+                    position:
+                        first: "最初"
+                        last: "最後"
+            league_scoring:
+                name: "リーグと同じ計算"
+                help: "開催日ごとに全員を一緒に順位付けし、リーグと同じ方法で計算します。"
+                explain: "%name%: 全員を一緒に順位付けし、リーグと同じ方法で計算するもう1つの表"
+                params:
+                    name: "表の名前"
+                    n: "この表で数える週（空欄 = リーグと同じ）"
+                    minWeeks: "順位に必要な週の数"
+                    position: "表示位置"
+                params_help:
+                    name: "空欄 = 読む人の言語で「全員」。"
+                    minWeeks: "空欄 = リーグと同じ。"
+                choices:
+                    position:
+                        first: "最初"
+                        last: "最後"
         scoring:
             total_time:
                 name: "合計タイム"
@@ -19734,6 +19800,7 @@ league:
                 params:
                     seconds: "欠場した週のタイム（秒）"
         together:
+            sides_own: "陣営ごとに順位を付けます"
             set_aside: "欠席した週は、出場した週より先に外されます"
             no_place:
                 solo: "1週でも欠席すると順位がつきません"
@@ -19770,6 +19837,10 @@ league:
                     team: "ディビジョンの表には、今そこにいるチームが、どこでプレイしたかに関わらずすべての週と一緒に載ります。"
             division_scoring: "%division%: %rule%"
         sides:
+            none:
+                name: "陣営は比べない"
+                help: "陣営ごとにチームがあり、陣営同士の表はありません。"
+                explain: "陣営同士は比べません"
             sum_top_equal:
                 name: "各サイドのベストチーム"
                 help: "各サイドは、小さい方のサイドの順位がついたチーム数と同じ数だけ、ベストチームの合計を足します。タイムのリーグでは小さい方、ポイントのリーグでは大きい方が勝ちです。"
@@ -19894,6 +19965,7 @@ league_manage:
         empty: "まだリーグもランキングもありません。"
         weeks: "%count%週"
         admin_all: "管理者として、ここにはすべてのリーグとランキングが表示されます。"
+        managed: "あなたが管理しているリーグ"
     new:
         title: "新しいリーグ・ランキング"
         intro: "名前と所属先を決めてください。結果の集計方法はその後で設定します。"
@@ -19937,6 +20009,7 @@ league_manage:
     errors:
         empty: "名前を入力してください。"
         too_long: "長すぎます。"
+        nights_not_yours: "この操作を行うと、夜がリーグから外れます。行えるのは %home% の主催者だけです。"
         duplicate: "同じ名前の項目が2つあります。"
         duplicate_divisions: "同じ名前のディビジョンが2つあります。"
         duplicate_sides: "同じ名前のサイドが2つあります。"
@@ -20001,7 +20074,7 @@ league_manage:
         view_public: "公開ページを見る"
         publish_question: "「%name%」を公開しますか？"
         unpublish_question: "「%name%」を非公開にしますか？"
-        unpublish_explainer: "リーグはあなたとあなたのチームにだけ表示されます。何も削除されず、いつでも再公開できます。"
+        unpublish_explainer: "リーグは管理している人にだけ表示されます。何も削除されず、いつでも再公開できます。"
     settings:
         title: "設定"
         basics: "リーグ"
@@ -20020,8 +20093,53 @@ league_manage:
         logo_of: "%name% のロゴ"
         logo_remove_help: "保存すると %name% のロゴが外れます。新しいファイルを選んだ場合はそちらが使われます。"
         logo_none: "ロゴなし"
+    managers:
+        title: "このリーグの管理者"
+        help: "%home% の主催者と、このリーグだけのために追加した人です。"
+        line: "{0}管理者：%names%|[1,Inf[管理者：%names%、ほか%count%人"
+        team_of: "%home% の主催者"
+        change_team: "主催者を変更"
+        line_change: "管理する人を追加・削除"
+        line_see: "担当を見る"
+        nobody: "まだいません"
+        help_manager: "あなたはこのリーグの管理者です。ルール、チーム、各夜の結果を管理できます。イベント、リーグの所属先、管理者の変更は %home% の主催者が行います。"
+        set_by: "%home% の主催者が設定します。"
+        this_league: "このリーグだけを管理"
+        add_label: "このリーグの管理者を追加"
+        add_one: "管理者を追加"
+        add_help: "名前または #コード。MySpeedPuzzling のアカウントが必要です。"
+        they_can: "できること：ルール、週、ディビジョン、チームの変更、各夜の結果の入力と公開、リーグの公開・非公開の切り替え。"
+        they_cannot: "できないこと：イベントの変更、夜の追加、リーグの削除、管理者の追加。"
+        add: "追加"
+        nothing_added: "先に追加する人を選んでください。"
+        outcome:
+            added: "管理者を%count%人追加しました。通知は送られません。「%events%」→「%list%」を開くように伝えてください。"
+            already_manager: "%count%人はすでに管理者です。変更はありません。"
+            home_team: "%count%人はすでに主催者で、そのままリーグを管理できるため、追加されませんでした。"
+            unknown_player: "%count%人のプレイヤーはもう存在しません。"
+            limit_reached: "1つのリーグに設定できる管理者は最大%limit%人です。"
+        remove: "外す"
+        remove_question: "%name%さんを「%league%」の管理者から外しますか？"
+        remove_text: "リーグのページを開いたり、夜の結果を入力したりできなくなります。これまでの作業内容は残ります。"
+        removed: "管理者を外しました。これまでの作業内容は残ります。"
+        nights_need_event: "週は追加できます。夜を追加するのは %home% の主催者です。足りない夜があれば主催者に伝えてください。"
+        nights_stay:
+            first: "最初のディビジョンを追加すると夜がリーグから外れるため、追加できるのは %home% の主催者だけです。"
+            night: "この夜をリーグから外せるのは %home% の主催者だけです。"
+            week: "この週を削除できるのは %home% の主催者だけです。削除すると、その夜がリーグから外れます。"
+            division: "このディビジョンを削除できるのは %home% の主催者だけです。削除すると、その夜がリーグから外れます。"
+        online_night_waits: "この夜はオンラインで計測されていて、まだすべての結果が確定していません。終了してすべての結果が確定すると公開できます。イベントの主催者は今すぐ公開できます。"
+        stay_on_move: "このリーグ専任の管理者はそのまま残ります。移動先のイベントで行われるリーグの夜の結果を入力・公開できます。"
+        remove_night_help: "結果は順位表に集計されなくなります。夜と結果はイベントに残ります。もう一度追加できるのは、イベントを管理している人だけです。"
+        remove_line_help: "この行の結果は順位表に集計されなくなります。夜はもう一方の行でリーグに残ります。"
     rules:
+        side_tables:
+            label: "表での陣営の扱い"
+            together: "すべての陣営を一緒に"
+            own: "陣営ごとに別の表"
+            help: "複数の街で行うリーグ向けです。別の表にすると、ある街の1位がほかの街の結果に左右されません。"
         family:
+            everybody: "全員の表"
             overall: "総合表"
             scoring: "週の採点方法"
             count: "集計する週"
@@ -20032,7 +20150,8 @@ league_manage:
             divisionsFrom: "ディビジョン間の移動"
             divisionTables: "ディビジョンの表"
         family_help:
-            overall: "すべてのディビジョンの結果を合計するもう一つの表です。プレイヤーがディビジョン間を移るリーグや、全員をまとめて順位付けしたいときに。"
+            everybody: "開催日ごとに、ディビジョンや陣営に関係なく全員をタイム順に1つの表で順位付けし直します。（上の総合表は、ディビジョンの結果を合計するだけです。）"
+            overall: "各プレイヤーがディビジョンで得た結果を合計するもう一つの表です。プレイヤーがディビジョン間を移るリーグに向いています。全員をまとめて順位付けするには、下の「全員の表」を使ってください。"
             scoring: "1週がチームにとってどれだけの価値か、週をどう合計するか。"
             count: "すべての週か、上位の週だけか。"
             missedWeek: "チームが参加しなかった週の価値。"
@@ -20086,6 +20205,7 @@ league_manage:
                 zero: "0"
                 last: "最後と同じ"
     warnings:
+        night_without_side: "%round%には陣営がないため、どの陣営の表にも数えられません。「週」のページで陣営を選んでください。"
         overall_needs_divisions: "総合表には2つ以上のディビジョンが必要です。リーグにディビジョンができるまで表示されません。"
         unlinked: "%week%の結果がまだリーグに入っていません。"
         conflict: "%week%で、1つの結果のメンバーが別々のチームに属しています。この結果は除外されます。"
@@ -20110,7 +20230,7 @@ league_manage:
         divisions_name: "ディビジョン名"
         divisions_placeholder: "例：競技"
         sides_title: "陣営"
-        sides_help: "チームは陣営として参加することもできます（例：2つの街の対抗戦）。チームの陣営はチームのページで、陣営の得点方法は設定で決めます。"
+        sides_help: "チームは陣営として参加することもできます（例：2つの街の対抗戦）。チームの陣営はチームのページで、陣営の得点方法は設定で決めます。陣営が2つ以上あれば、それぞれに表を持たせることができます（設定で選びます）。"
         sides_name: "陣営名"
         sides_placeholder: "例：北"
         saved_divisions: "ディビジョンを保存しました。"
@@ -20140,6 +20260,12 @@ league_manage:
             renamed: "名前が%name%になりました。"
         short_name: "短い表示"
         short_name_help: "12文字まで。このディビジョンで行われた週の横に表に表示されます。"
+        at_events:
+            title: "イベントのディビジョン"
+            help: "任意の設定で、上のリーグのディビジョンとは別のものです。イベント独自のディビジョンで順位を付けたい場合だけ使います。"
+            help_from_event: "リーグは各プレイヤーのディビジョンをここから取得するため、どのイベントにもディビジョンが必要です。"
+            none: "なし（リーグには不要）"
+            none_yet: "まだありません（リーグに必要）"
         moving:
             title: "ディビジョン間の移動"
             help: "プレイヤーがシーズン中ひとつのディビジョンにとどまるか、毎晩エントリーしたディビジョンでプレイするか。"
@@ -20484,6 +20610,7 @@ league_manage:
         more: "その他の操作"
         rename: "名前と説明"
     night:
+        event_not_public: "非公開のイベント"
         entered: "%total%件中%done%件入力済み"
         state:
             upcoming: "これから"
@@ -20492,6 +20619,20 @@ league_manage:
             entered: "未公開"
         publish_in_desk: "確認して公開"
         published_missing: "公開済み、タイム未入力%count%件"
+        publish_count:
+            solo: "%total%人中%count%人の結果が入力されています。"
+            duo: "%total%ペア中%count%ペアの結果が入力されています。"
+            team: "%total%チーム中%count%チームの結果が入力されています。"
+        publish_missing: "残りはタイムが入力されるとすぐに一覧に表示されます。"
+        publish_draft: "このイベントは下書きのため、結果ページは表示されません。イベントの主催者が公開した時点で、公開済みの結果がプレイヤーに通知されます。"
+        publish_no_puzzle:
+            solo: "パズルが選ばれていない人が%count%人います。"
+            duo: "パズルが選ばれていないペアが%count%組あります。"
+            team: "パズルが選ばれていないチームが%count%組あります。"
+        published_done: "公開しました：%night%。"
+        unpublished_done: "非公開にしました：%night%。"
+        online_waits: "オンライン計測です。公開はイベントの主催者が行います。終了して結果が確定すると、あなたも公開できます。"
+        results_elsewhere: "結果はこのイベントの主催者が入力します。"
     now:
         next: "次：%night%"
         today: "今日：%night%"
@@ -20503,6 +20644,19 @@ league_manage:
         plays_in_now_help_now: "現在のディビジョンです。このディビジョンの表にだけ載ります。"
 
 league_public:
+    parts:
+        label: "リーグの表"
+        everybody: "全員"
+        divisions: "ディビジョン別"
+        league: "リーグ表"
+        season: "シーズン"
+        dates: "シーズンの1週"
+    week_ranking:
+        placed_by_puzzle: "この開催日は全員が同じパズルを組んだわけではありません。順位は同じパズルを組んだ人の中での順位です。"
+        result: "タイム"
+        points: "ポイント"
+        placed: "%count%ピース配置"
+        did_not_start: "不参加"
     manage: "リーグを管理"
     your_puzzle: "あなたのパズル"
     title: "リーグの順位表"
@@ -20536,6 +20690,7 @@ league_public:
         played_in_week: "%week%は%date%からの週に行われました。"
         played: "%week%は終了しました。"
         appears: "その夜の結果が公開されると、ここにタイムが表示されます。"
+        appears_everybody: "%week%はまだこの表に入っていません。その回の夜がすべて終わり、結果が公開されると追加されます。"
     # The rule chips above a table: a league that does not count a night played with a substitute (README "Who played")
     chip:
         substitute_not_counted: "代理ありの夜は数えません"
@@ -20584,7 +20739,7 @@ league_public:
     updated: "%time%に更新"
     links: "[0,1]リーグ:|]1,Inf[リーグ:"
     preview:
-        banner: "プレビュー - このリーグはまだ公開されていません。あなたと他の主催者だけが見られます。"
+        banner: "プレビュー - このリーグはまだ公開されていません。管理している人だけが見られます。"
         publish: "公開する"
         back_to_manage: "リーグの管理に戻る"
     sides:
@@ -20738,7 +20893,7 @@ league_link:
         other_event: "うち%count%人は別の主催者のイベントの参加者です。確認できるのはその主催者だけです。"
     unlinked:
         title: "まだリーグに入っていない結果"
-        help: "まだどのチームにも属していない夜の結果です。あなただけに表示されます。"
+        help: "まだどのチームにも属していない夜の結果です。このリーグを管理している人にだけ表示されます。"
         suggestions: "候補："
         add_as_teams: "チェックしたものを新しいチームとして追加"
         add_all: "{1}新しいチームとして追加|[0,Inf[%count%件すべてを新しいチームとして追加"
@@ -20790,7 +20945,7 @@ league_link:
         not_an_earlier_week: "振替は、その夜の週より前の週にのみ集計できます。"
     needs_look:
         title: "確認が必要"
-        help: "まだ正しく集計されていない結果です。あなたにだけ表示されます。"
+        help: "まだ正しく集計されていない結果です。このリーグを管理している人にだけ表示されます。"
         make_up: "%names%は%team%として振替の夜%round%をプレイしました。現在は%week%に集計されています（別の結果と重なっているか、集計されていません）。どの前の週の振替ですか？"
     by_hand:
         title: "手動で設定"
@@ -21380,7 +21535,7 @@ league_wizard:
             team: "チーム"
         category_locked: "夜の日程を作成した後は変更できません。"
         home: "どこに属しますか？"
-        home_help: "クラブや団体のページにリーグが表示されます。まだない場合は、このリーグ専用のページを作成します。"
+        home_help: "クラブや団体のページにリーグが表示されます。そのページの主催者もリーグを管理できます。このリーグだけの管理者は、後で設定から追加できます。まだない場合は、このリーグ専用のページを作成します。"
         home_new: "専用のページ（新規）"
         home_not_managed: "そこにはリーグを追加できません。別の場所か専用のページを選んでください。"
         home_is: "%name% に属しています"
@@ -21392,6 +21547,8 @@ league_wizard:
             duo: "二人で一緒に組み立てます。"
             team: "三人以上で、毎回同じチームです。"
         home_new_help: "このリーグ専用のページを作ります。"
+        home_new_managed: "最初はあなただけが管理します。"
+        home_new_managed_under: "%name% の主催者も管理できます。"
         home_kind_series: "定期開催イベント"
         home_kind_organization: "団体"
         home_rest: "そのほかのページ（%count%）"
@@ -21406,6 +21563,15 @@ league_wizard:
         logo_goes_on_series: "%name% のロゴになります。独自のロゴがないイベントにはすべてこのロゴが表示されます。"
         logo_replaces: "ファイルを選ぶとこのロゴが置き換わります。"
     places:
+        ranked_apart: "会場ごとに順位を付ける"
+        ranked_apart_help: "別々の街の会場向けです。同じ会場の人とだけ順位を比べます。全員の表は、あとからリーグの設定で追加できます。"
+        share_round: "すべてのグループで1つの結果リストを使う"
+        share_round_help: "グループごとではなく、一晩に1つのリストです。結果ごとにグループが示され、シーズン中に別のグループへ移ることもできます。"
+        preview_rounds_shared: "全グループ（%groups%）で一晩に1件の結果リスト。全部で%count%件。"
+        preview_rounds_each: "グループ：%groups%。結果リストは全%count%件（毎回グループごとに1件）。"
+        preview_ranked_apart: "会場ごとに順位付け：%places%。それぞれに表があります。"
+        preview_ranked_apart_groups: "会場ごとに順位付け：%places%。それぞれにグループごとの表があります。"
+        preview_ranked_together: "すべての会場をまとめて順位付けします。"
         title: "どこで、いつ開催しますか？"
         where: "場所"
         where_help: "同じ場所で2つの曜日に開催しますか？曜日ごとに1回ずつ、2回追加してください。"
@@ -21903,6 +22069,9 @@ result_photos:
         hidden_title: "このプロフィールでは非表示です。ここではこの記録のメンバーだけに表示されます。"
         note: "他の人と一緒に完成させた記録の写真は、記録を追加した人が共有するとここに表示されます。写真の目のアイコンをタップすると、自分のプロフィールで非表示にできます。"
         note_hidden: "非表示の写真は、ここではあなたとその記録のメンバーだけに表示されます。記録を追加した人が共有しているため、記録そのものとその人のプロフィールには引き続き表示されます。"
+        note_all_off: "パートナーの写真は、あなたのプロフィールでは他の人に表示されません。ここではあなたと各記録のメンバーだけに表示されます。"
+        all_off_link: "設定で変更"
+        all_link: "設定ですべて非表示にする"
     label: "完成したパズルの写真"
     drop: "ここに写真をドロップするか"
     choose: "選択してください"
@@ -24016,6 +24185,8 @@ event_manage:
         day: "当日"
         referees: "%count%人"
         referees_none: "まだいません。スマートフォンからタイムを入力できます。"
+        divisions: "%count%個のディビジョン"
+        divisions_none: "なし（全員が1つの順位表）"
         names:
             full: "フルネーム"
             after_event: "イベント後は短縮表示"
@@ -24188,6 +24359,12 @@ settings:
             'on': "パズラーがメッセージリクエストを送れます"
             'off': "すでにやり取りしている人、あなたの出品への問い合わせ、自分が送ったリクエストへの返信のみ"
         photos_help: "最初の設定です。結果ごとに変更できます"
+        partners_photos:
+            label: "プロフィールにパートナーの写真を表示"
+            'on': "パートナーが追加して公開しているペア・チームの写真を、全員が見られます"
+            'off': "あなたのプロフィールでは、あなたとその記録のメンバーだけに表示されます"
+            more: "オフにすると、今後の写真も含めて、その記録のメンバー以外にはあなたのプロフィールと写真リンクで表示されなくなります。記録そのもの、記録を追加した人のプロフィール、あなたが入れたアルバムには引き続き表示されます。1枚だけ隠すには、オンのまま写真の目のアイコンをタップします。"
+            on_private: "パートナーが追加して公開しているペア・チームの写真を、あなたのプロフィールを見られる人が見られます"
         older_photos: "以前の写真%count%枚"
         older_photos_help: "今はあなたと、その結果に参加した人だけに表示されます"
         older_photos_button: "他の人に表示"
@@ -24935,7 +25112,7 @@ organization_collection:
     belongs_to: "%organization% のコレクション"
     edit_link: "団体に所属させる…"
     manage:
-        button: "団体"
+        button: "管理"
         title: "団体のコレクション"
         lead: "%collection% は %organization% のものです。チームの全員がパズルの追加・削除・編集・貸出をできます。"
         holder:
@@ -24948,11 +25125,15 @@ organization_collection:
             button: "引き継ぐ"
             help: "パズルはその人のアカウントに移ります。前の管理者の独自フィールドとこれらの品の写真は削除されます。"
             nobody: "チームにはまだほかに誰もいません。"
+            confirm: "%collection% を引き継ぎますか？%name% さんがこれらのパズルに付けた自分用の項目と写真は完全に削除されます。パズル、コメント、追加した人の記録、貸出はそのまま残ります。"
+            confirm_librarians: "{1}係もそのままです。|[0,Inf[係 %count% 人もそのままです。"
         detach:
             title: "団体から外す"
             lead: "コレクションは管理者自身のものに戻り、%organization% のページから消えます。"
             loans_going_back: "団体が貸し出したパズル %count% 個は、管理者自身の貸出に戻ります。"
             button: "外す"
+            confirm: "%collection% を %organization% から外しますか？チームはパズルの追加・編集・貸出ができなくなり、団体のページからも消えます。コレクションは %name% さんのもとに残り、パズル、コメント、見られる人は変わりません。"
+            confirm_librarians: "{1}係は担当から外れます。|[0,Inf[係 %count% 人は担当から外れます。"
     attach:
         title: "団体に所属させる"
         lead: "%collection% を、あなたがチームにいる団体に渡します。パズルは団体の貸出用の棚になります。"
@@ -24966,7 +25147,30 @@ organization_collection:
             hidden_holder: "団体のページにコレクションが表示されます。チーム外の人には、あなたが管理していることは分かりません。"
             listings: "これらのうち %count% 個は売買・交換リストに載っています。そのまま残ります。"
         button: "団体に渡す"
+    librarians:
+        title: "係"
+        lead: "任意です。チームに入らずに、このコレクションを手伝う人です。"
+        line: "{0}チームが管理しています|{1}チームと係1人が管理しています|]1,Inf[チームと係%count%人が管理しています"
+        choose: "係を選ぶ"
+        change: "係を変更"
+        add_label: "ほかに誰が担当しますか？"
+        add_help: "通知は届かないので、本人に伝えてください。コレクションはその人のパズルライブラリにあります。"
+        add: "係を追加"
+        added: "追加しました：%names%"
+        remove: "外す"
+        remove_label: "%name% を外す"
+        removed: "外しました。"
+        you: "あなたはこのコレクションの係です"
+        stop: "係をやめる"
+        stop_confirm: "このコレクションの係をやめますか？チームはもう一度あなたを選べます。"
+        stopped: "%collection% の係をやめました。"
+        library_title: "担当しているコレクション"
+        lead_can: "パズルの追加・削除、貸出、返却の記録、名前・説明・見た目の変更ができます。チームだけに公開中でも見えます。"
+        lead_can_not: "見られる人の変更、係の選択、借りたいという依頼への返事、%organization% のほかの管理はできません。"
+        add_placeholder: "名前または #コード"
     refused:
+        on_team_already: "%name% さんはすでにチームにいて、すべてのコレクションを担当しています。"
+        too_many_librarians: "1つのコレクションの係は最大%limit%人です。"
         not_my_puzzles: "団体に所属できるのは、自分のパズルのコレクションだけです。"
         still_attached: "このコレクションは団体に所属しています。削除する前に団体から外してください。"
         not_on_team: "これは団体のチームの人だけができます。"
@@ -24974,19 +25178,52 @@ organization_collection:
         not_attached: "このコレクションはどの団体にも所属していません。"
         not_on_shelf: "そのパズルは団体のコレクションにありません。"
         loans_can_not_go_back: "管理者がこのコレクションのパズルを個人でも貸し出しています。先にその返却を記録してください。"
+        lent_out_already: "このパズルは今 %name% が持っています。先に返却を記録してから借りてください。"
+        lent_out: "このパズルは現在貸出中です。"
+        changed_meanwhile: "ほかの人が先に操作したため、状況が変わりました。今だれが持っているか確認して、もう一度選んでください。"
     flash:
         attach: "コレクションは団体のものになりました。"
         detach: "コレクションは管理者自身のものに戻りました。"
         hand_over: "引き継ぎました。"
+    visibility:
+        private: "チームだけ"
+        shared: "チームと選んだ人"
+        public: "全員"
+        people_help: "選んだ人とチームだけが見られます。追加しても本人には通知されません。"
     lend:
-        returned_flash: "%organization%のコレクションに戻りました。"
+        who: "誰が借りますか？"
+        who_help: "アカウントがない人は、名前を入力してください。"
+        as_typed: "アカウントがない人"
+        myself: "自分で借りる"
+        out: "今は %name% さんが持っています。次に渡す人を選んでください。"
+        you_have_it: "今はあなたが持っています。"
+        off_the_list: "このコレクションにはもうありませんが、まだ貸出中です"
+        off_the_list_hint: "パズルが戻ってきたら、ここで記録してください。"
+        secret_puzzle: "非公開のパズル"
+        borrowed_flash: "%organization% から %puzzle% を借りました。"
+        returned_flash: "%name% さんから %puzzle% が戻りました。"
         returned_button: "返却済み"
         title: "%organization% として貸し出す"
         lead: "この貸出は団体のものです。チームの全員が見られ、返却を記録できます。"
+        lent_before: "以前に貸した人"
+        button: "貸す"
+        button_label: "%puzzle% を貸す"
+        returned_label: "%puzzle% が戻ってきた"
+        pass_on: "次の人に渡す"
+        pass_on_label: "%puzzle% を次の人に渡す"
+        pass_on_submit: "渡す"
+        out_you: "今はあなたが持っています。次に渡す人を選んでください。"
+        lent_flash: "%puzzle% を %name% さんに貸しました。"
+        returned_plain: "パズルが戻りました。"
+        unknown_code: "コード %code% のプレイヤーはいません。確認するか、名前を入力してください。"
+        team_records: "貸し出し中 - 返却はチームが記録します"
+        out_unnamed: "今は貸し出し中です。次に渡す人を選んでください。"
+        lent_out: "貸し出し中"
+        returned_unnamed: "%puzzle% が戻りました。"
     ask:
         team_items: "団体のコレクションにこれらのパズルがあります。%name%さんに貸しますか？パズルごとに答えてください。まだ何も受け渡されません。"
         not_owned: "もうコレクションにありません"
-        team_hint: "「はい」と答えると%name%さんとのチャットが開き、受け渡しを相談できます。パズルを渡したら、団体のコレクションで「プレイヤーに貸す」から記録してください。チーム全員に貸出が見えます。"
+        team_hint: "「はい」と答えると%name%さんとのチャットが開き、受け渡しを相談できます。パズルを渡したら、団体のコレクションで「貸す」から記録してください。チーム全員に貸出が見えます。"
         lent_out: "現在貸出中"
         button: "借りたいと頼む"
         hint: "借りたいものがあれば %organization% に頼んでください。"
@@ -25001,10 +25238,15 @@ organization_collection:
             lent_out: "%organization% はこのパズルを今貸し出し中です。"
             already_asked: "このパズルはすでに %organization% に頼んでいます。"
             unavailable: "今はこのパズルを頼めません。"
+        button_label: "%puzzle% を借りたいと頼む"
+        sign_in: "ログインするとパズルを借りたいと頼めます。"
     page:
         title: "私たちのパズル"
         lead: "借りられるパズルです。コレクションを開いて頼んでください。"
-        lead_team: "団体のコレクションです。ほかの人には公開のものだけが表示されます。"
+        lead_team: "団体のコレクションです。ほかの人に見えるのは、全員に公開したものか、選んだ人に公開したものだけです。"
+    filter:
+        label: "空いている／貸し出し中"
+        free: "今借りられる"
 online_timelapse:
     notification:
         ready: "%competition%の%round%のタイムラプスができました"
@@ -25304,6 +25546,16 @@ unofficial_results:
 league_round:
     league:
         rules:
+            everybody:
+                own_points:
+                    params:
+                        participationPoints: "参加した節ごとのポイント"
+                        n: "この表で数える節（空欄 = リーグと同じ）"
+                        minWeeks: "順位に必要な節の数"
+                league_scoring:
+                    params:
+                        n: "この表で数える節（空欄 = リーグと同じ）"
+                        minWeeks: "順位に必要な節の数"
             scoring:
                 total_time:
                     help: "各節、その節のチームの最も良いパズルのタイムを数えます。完成しなかったパズルは制限時間に、置けなかったピースごとのペナルティを加えて数えます。合計が最も小さいチームが勝ちです。"
@@ -25474,6 +25726,7 @@ league_round:
                 missedWeek: "チームが参加しなかった節の価値。"
             penalty_seconds_per_piece_help: "節をタイムで採点する場合、未完成のパズルは、制限時間に足りないピースごとのこの秒数を足したタイムとして扱われます。"
         warnings:
+            night_without_side: "%round%には陣営がないため、どの陣営の表にも数えられません。「節」のページで陣営を選んでください。"
             different_puzzles: "%week%ではチームごとに違うパズルを解きました。ポイントは節全体で比較されます。"
             conflict: "%week%で、1つの結果のメンバーが別々のチームに属しています。この結果は除外されます。"
             played_twice: "%team%は%week%に複数回参加しました。最良の結果が採用されます。"
@@ -25532,7 +25785,14 @@ league_round:
                 second_night: "%count%チームが同じ節の2つの夜に登録されています。計画は1チームにつき1節に1つ、最初の夜にパズルを割り当てます。割り当てがない夜: %nights%。プレイしない夜からチームを外してください。"
                 second_night_one: "%team%は同じ節の2つの夜に登録されています。計画は1チームにつき1節に1つ、最初の夜にパズルを割り当てます。割り当てがない夜: %nights%。プレイしない夜からチームを外してください。"
         put_nights_back: "夜を節に戻す"
+        managers:
+            they_can: "できること：ルール、節、ディビジョン、チームの変更、各夜の結果の入力と公開、リーグの公開・非公開の切り替え。"
+            nights_need_event: "節は追加できます。夜を追加するのは %home% の主催者です。足りない夜があれば主催者に伝えてください。"
+            nights_stay:
+                week: "この節を削除できるのは %home% の主催者だけです。削除すると、その夜がリーグから外れます。"
     league_public:
+        parts:
+            dates: "シーズンの1節"
         week: "第%number%節"
         progress:
             counted: "{1}<strong>%count%節中%counted%節</strong>を集計済み。|[0,Inf[<strong>%count%節中%counted%節</strong>を集計済み。"

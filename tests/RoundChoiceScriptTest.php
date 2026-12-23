@@ -36,6 +36,14 @@ final class RoundChoiceScriptTest extends TestCase
         self::assertSame(['oneLeft' => null, 'nothingLeft' => 'You paid already.'], $ahead);
     }
 
+    public function testRoundsOfANameLetGoOfComeAlongUnlessTheyAreUnticked(): void
+    {
+        ['letGoOf' => $facts] = $this->scenarios(['letGoOf']);
+
+        self::assertSame(['bar' => '1 place · 1 waitlist', 'question' => null], $facts['again']);
+        self::assertSame(['bar' => '1 waitlist · You give up: Evening 1', 'question' => 'You paid for Evening 1.'], $facts['without']);
+    }
+
     public function testARoundBeingGivenUpStaysInSightUnderEveryPlace(): void
     {
         ['places' => $facts] = $this->scenarios(['places']);

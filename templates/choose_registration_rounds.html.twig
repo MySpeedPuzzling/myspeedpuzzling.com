@@ -2,8 +2,8 @@
 
 {# "Choose your rounds" (ChooseRegistrationRoundsController, docs/features/competitions-management/registration.md "Per
    round"): the first registration and every later change of it. Opening it registers nobody. Works without JavaScript;
-   round_choice_controller.js adds the place chips and says what the button will do. `let_go_of` (round id => RoundRegistrant):
-   "Not on the list?" - what they chose on the name they let go of. #}
+   round_choice_controller.js adds the place chips and says what the button will do. choice.letGoOf: "Not on the list?" - what
+   they chose on the name they let go of. #}
 
 {% set hide_comparison_launcher = true %}
 {% set title = (registration.isRegistered ? 'round_registration.page.title_change' : 'round_registration.page.title')|trans %}
@@ -43,7 +43,7 @@
         <form method="post" action="{{ path('choose_registration_rounds', {competitionId: competition.id}) }}"
               data-controller="round-choice"
               data-action="change->round-choice#update"
-              {{ include('_registration_rounds_controller.html.twig', {paid_ahead: registration.isPaidAhead and registration.playerSelfJoined}, with_context: false) }}>
+              {{ include('_registration_rounds_controller.html.twig', {paid_ahead: registration.isPaidAhead and registration.playerSelfJoined and not choice.hasRoundsOver}, with_context: false) }}>
             <input type="hidden" name="_token" value="{{ csrf_token(csrf_id) }}">
             {% if not_on_list %}<input type="hidden" name="not_on_list" value="1">{% endif %}
 
@@ -54,11 +54,10 @@
                 division_question: competition.registrationDivisionQuestion.value,
                 ticked: ticked,
                 division_id: division_id,
-                let_go_of: let_go_of,
             }, with_context: false) }}
 
             <div class="rr-bar">
-                {{ include('_registration_rounds_paid_question.html.twig', {choice: choice, let_go_of: let_go_of, paid_ahead: registration.isPaidAhead and registration.playerSelfJoined}, with_context: false) }}
+                {{ include('_registration_rounds_paid_question.html.twig', {choice: choice}, with_context: false) }}
                 <span class="rr-bar-text">
                     <span data-round-choice-target="summary" role="status">{{ (registration.isRegistered ? 'round_registration.page.hint_change' : 'round_registration.page.hint')|trans }}</span>
                     {% if registration.closesAt and registration.isOpen %}<small>{{ 'competition_registration.card.closes_at'|trans({'%date%': zoned_datetime(registration.closesAt, registration.timezone)}) }}</small>{% endif %}

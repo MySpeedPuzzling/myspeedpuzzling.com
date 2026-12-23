@@ -15,6 +15,8 @@ use SpeedPuzzling\Web\Repository\LentPuzzleRepository;
 use SpeedPuzzling\Web\Repository\OrganizationRepository;
 use SpeedPuzzling\Web\Services\CollectionAccess;
 use SpeedPuzzling\Web\Services\Doctrine\IdLock;
+use SpeedPuzzling\Web\Services\OrganizationCollections\ClubLoanLock;
+use SpeedPuzzling\Web\Services\OrganizationCollections\CollectionLibrarians;
 use SpeedPuzzling\Web\Value\CollectionType;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
@@ -32,7 +34,9 @@ readonly final class AttachCollectionToOrganizationHandler
         private LentPuzzleRepository $lentPuzzleRepository,
         private GetOrganizationCollectionLoans $getOrganizationCollectionLoans,
         private CollectionAccess $collectionAccess,
+        private CollectionLibrarians $collectionLibrarians,
         private IdLock $idLock,
+        private ClubLoanLock $clubLoanLock,
     ) {
     }
 
@@ -51,6 +55,7 @@ readonly final class AttachCollectionToOrganizationHandler
 
         // Nobody adds or removes while its puzzles change hands
         $this->idLock->lockUntilCommit(Uuid::fromString($message->collectionId));
+        $this->collectionRepository->refresh($collection);
 
         if ($collection->organization !== null) {
             throw OrganizationCollectionNotPossible::alreadyAttached();
@@ -67,15 +72,23 @@ readonly final class AttachCollectionToOrganizationHandler
         }
 
         // Read before the collection stops being the holder's own: "the holder has it among other own puzzles"
-        $loans = $this->getOrganizationCollectionLoans->movingOnAttach(
+        $moving = fn (): array => $this->getOrganizationCollectionLoans->movingOnAttach(
             $collection->id->toString(),
             $collection->player->id->toString(),
             $organization->id->toString(),
         );
+        // The club may be lending the same puzzle out of another collection right now: then the holder keeps theirs
+        $this->clubLoanLock->lockPuzzles($organization->id->toString(), array_map(
+            fn (string $loanId): string => $this->lentPuzzleRepository->get($loanId)->puzzle->id->toString(),
+            $moving(),
+        ));
 
-        foreach ($loans as $loanId) {
-            $this->lentPuzzleRepository->get($loanId)->becomeTheOrganizations($organization);
+        foreach ($moving() as $loanId) {
+            $this->lentPuzzleRepository->getNow($loanId)->becomeTheOrganizations($organization, $collection);
         }
+
+        // Whoever looked after it before did so for another organization, or for this one's earlier decision (O23)
+        $this->collectionLibrarians->dropAllOf($collection);
 
         $collection->attachTo($organization);
     }

@@ -55,7 +55,7 @@ function context(model, server, announced = [], extra = {}) {
 }
 
 export default function (test) {
-    test('people choose their rounds: a place, a payment and a check-in are of the selected round, the event only pays', async () => {
+    test('people choose their rounds: a place, a payment and a check-in are of the selected round, all of them only pay', async () => {
         const rounds = [
             { round: 'r1', ...reg('paid', { paidAt: '2026-09-02T08:00:00+00:00', waitlistPosition: null }) },
             { round: 'r2', ...reg('waitlisted', { registeredAt: '2026-09-02T08:00:00+00:00', waitlistPosition: 2 }) },
@@ -65,10 +65,10 @@ export default function (test) {
 
         assert.deepEqual(allowedActions(chooser), ['unmarkPaid']);
         assert.deepEqual(allowedActions(waiting), []);
-        // Paid for the event before they had a round: the record can be taken back, nothing else
-        const ahead = person('d', 'D', { registration: reg('paid', { rounds: [rounds[1]] }) });
+        // Two payments no place needs: they can be taken back, nothing else
+        const ahead = person('d', 'D', { registration: reg('paid', { rounds: [rounds[1]], paidAhead: 2 }) });
         assert.deepEqual(allowedActions(ahead), ['unmarkPaid']);
-        assert.deepEqual([paidAhead(ahead), paidAhead(chooser), paidAhead(waiting), paidAhead(person('e', 'E', { registration: reg('paid') }))], [true, false, false, false]);
+        assert.deepEqual([paidAhead(ahead), paidAhead(chooser), paidAhead(waiting), paidAhead(person('e', 'E', { registration: reg('paid') }))], [2, 0, 0, 0]);
         assert.deepEqual(allowedActions(inRound(chooser, 'r1')), ['unmarkPaid', 'checkIn']);
         assert.deepEqual(allowedActions(inRound(chooser, 'r2')), ['promote', 'promoteAndMarkPaid']);
         assert.deepEqual(allowedActions(inRound(chooser, 'r3')), []);
@@ -86,7 +86,8 @@ export default function (test) {
         };
         await sendRegistrationAction({ url: '/x', csrfToken: 't', request }, 'a', 'promote', 'r2');
         await sendRegistrationAction({ url: '/x', csrfToken: 't', request }, 'a', 'markPaid');
-        assert.deepEqual(bodies, [{ participant: 'a', action: 'promote', round: 'r2' }, { participant: 'a', action: 'markPaid' }]);
+        await sendRegistrationAction({ url: '/x', csrfToken: 't', request }, 'd', 'unmarkPaid', null, true);
+        assert.deepEqual(bodies, [{ participant: 'a', action: 'promote', round: 'r2' }, { participant: 'a', action: 'markPaid' }, { participant: 'd', action: 'unmarkPaid', ahead: true }]);
     });
 
     test('a row without a status holds a spot; an event without management has no registration', () => {

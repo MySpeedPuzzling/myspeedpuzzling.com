@@ -20,6 +20,7 @@ use SpeedPuzzling\Web\Results\ParticipantsSheet\ParticipantsSheetRegistration;
 use SpeedPuzzling\Web\Results\ParticipantsSheet\ParticipantsSheetRound;
 use SpeedPuzzling\Web\Results\ParticipantsSheet\ParticipantsSheetState;
 use SpeedPuzzling\Web\Results\ParticipantsSheet\ParticipantsSheetTeam;
+use SpeedPuzzling\Web\Results\PersonsRounds;
 use SpeedPuzzling\Web\Results\RoundDivision;
 use SpeedPuzzling\Web\Services\CompetitionToolkit\RoundPuzzleFormats;
 use SpeedPuzzling\Web\Services\Leagues\PuzzlePlan\PlannedRoundPuzzles;
@@ -357,7 +358,11 @@ FROM (
         cp.connected_via,
         cp.registration_status,
         cp.registered_at,
-        cp.paid_at,
+        -- Removed where people choose their rounds: what they had paid is still theirs when they come back
+        CASE WHEN cp.deleted_at IS NOT NULL AND c.registration_by_round
+            THEN GREATEST(cp.paid_at, (SELECT MAX(crr.paid_at) FROM competition_round_registration crr WHERE crr.participant_id = cp.id))
+            ELSE cp.paid_at
+        END AS paid_at,
         cp.checked_in_at,
         CASE WHEN cp.deleted_at IS NULL AND cp.registration_status = '{$waitlisted}' THEN ROW_NUMBER() OVER (
             PARTITION BY cp.deleted_at IS NULL AND cp.registration_status IS NOT DISTINCT FROM '{$waitlisted}'
@@ -405,7 +410,7 @@ SQL,
         $first = $rows[0] ?? null;
         $places = match (true) {
             $first === null || $first['registration_managed'] === false || $first['registration_by_round'] === false => null,
-            $participantId !== null => [$participantId => array_values($this->getRoundRegistrations->ofParticipant($competitionId, $participantId))],
+            $participantId !== null => [strtolower($participantId) => $this->getRoundRegistrations->ofParticipant($competitionId, $participantId)],
             default => $this->getRoundRegistrations->ofCompetition($competitionId),
         };
 
@@ -445,7 +450,7 @@ SQL,
                     eventStatus: RegistrationStatus::tryFrom((string) $row['registration_status']) ?? RegistrationStatus::Reserved,
                     registeredAt: self::date($row['registered_at']),
                     waitlistPosition: $row['waitlist_position'] !== null ? (int) $row['waitlist_position'] : null,
-                    rounds: $places[strtolower($row['id'])] ?? [],
+                    rounds: $places[strtolower($row['id'])] ?? new PersonsRounds(),
                     eventPaidAt: self::date($row['paid_at']),
                     eventCheckedInAt: self::date($row['checked_in_at']),
                 ) : ($managed ? new ParticipantsSheetRegistration(

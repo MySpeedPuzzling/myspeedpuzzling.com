@@ -291,8 +291,10 @@ final class RevertPuzzleMergeRequestHandlerTest extends KernelTestCase
         $before = [$places($both), $places($onlyMerged), $separated()];
         $this->entityManager->clear();
 
+        $inside = static fn (): mixed => $connection->fetchOne('SELECT puzzles_count FROM puzzle_box WHERE id = :box', ['box' => $both]);
         $mergeRequestId = $this->merge('Merged Name');
 
+        self::assertSame(2, $inside(), 'a complete box is complete without the one it had twice');
         self::assertSame([PuzzleFixture::PUZZLE_500_04, PuzzleFixture::PUZZLE_500_01], array_column($places($both), 'puzzle_id'));
         self::assertSame(['puzzle_id' => PuzzleFixture::PUZZLE_500_04, 'position' => 2, 'label' => 'Second'], $places($onlyMerged)[1] ?? null);
         self::assertContains(PuzzleFixture::PUZZLE_500_04, $separated());
@@ -305,6 +307,7 @@ final class RevertPuzzleMergeRequestHandlerTest extends KernelTestCase
         ));
 
         self::assertSame($before, [$places($both), $places($onlyMerged), $separated()]);
+        self::assertSame(3, $inside());
     }
 
     /**

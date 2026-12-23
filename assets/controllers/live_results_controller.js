@@ -4712,7 +4712,11 @@ export default class extends Controller {
             this.showFind({ focus: false });
             this.releaseHistory();
             const link = fillLink(this.scanUrlValue, tag.id, this.settings.competitionId);
-            this.notice(this.t('scanNotInRound', { '%round%': this.settings.roundName }), 'warning', ` <a class="alert-link" href="${escapeHtml(link)}">${escapeHtml(this.t('openTheirRound'))}</a>`);
+            this.notice(
+                this.t('scanNotInRound', { '%round%': this.settings.roundName }),
+                'warning',
+                this.settings.leagueOnly ? '' : ` <a class="alert-link" href="${escapeHtml(link)}">${escapeHtml(this.t('openTheirRound'))}</a>`,
+            );
 
             return;
         }
@@ -4730,7 +4734,7 @@ export default class extends Controller {
                 const href = theirs === null
                     ? tagPath(tag)
                     : `${this.liveUrl(theirs.roundId)}?entry=${encodeURIComponent(entryOfTag(theirs.state.entries, tag).ref)}`;
-                link = ` <a class="alert-link" href="${escapeHtml(href)}">${escapeHtml(this.t('openTheirRound'))}</a>`;
+                link = theirs === null && this.settings.leagueOnly ? '' : ` <a class="alert-link" href="${escapeHtml(href)}">${escapeHtml(this.t('openTheirRound'))}</a>`;
             }
 
             if (this.isConnected()) {

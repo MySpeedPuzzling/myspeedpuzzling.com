@@ -11,7 +11,7 @@ const require = createRequire(import.meta.url);
 const input = JSON.parse(readFileSync(0, 'utf8'));
 const { JSDOM } = require('jsdom');
 
-const dom = new JSDOM('<!doctype html><html><body><form><input type="text" id="field"></form></body></html>', { pretendToBeVisual: true });
+const dom = new JSDOM('<!doctype html><html><body><form><input type="text" id="field"></form></body></html>', { url: 'https://example.test/', pretendToBeVisual: true });
 
 for (const name of ['window', 'document', 'navigator', 'HTMLElement', 'Element', 'Node', 'Event', 'KeyboardEvent', 'MouseEvent', 'FocusEvent', 'CustomEvent', 'getComputedStyle']) {
     const value = name === 'window' ? dom.window : (name === 'document' ? dom.window.document : dom.window[name]);
@@ -103,11 +103,53 @@ async function scenario({ options, create = true, firstMatchFirst = true, typed,
     return result;
 }
 
+// The real person picker (multiscan_picker_controller.js on its own <select>, with suggestions in groups and a player
+// search that answers after `searchTakes` ms) - the lend window of an organization's collection and the multiscan tray
+async function personPicker({ groups, found, searchTakes, typed, keys = [] }) {
+    const { Application } = await import('@hotwired/stimulus');
+    const { default: PickerController } = await import('../assets/controllers/multiscan_picker_controller.js');
+    const document = dom.window.document;
+    globalThis.MutationObserver = dom.window.MutationObserver;
+    globalThis.fetch = async () => {
+        await pause(searchTakes);
+
+        return { ok: true, json: async () => found };
+    };
+
+    const select = document.createElement('select');
+    select.innerHTML = '<option value=""></option>' + Object.entries(groups).map(([label, people]) => `<optgroup label="${label}">${people.map((person) => `<option value="${person.value}" data-data='${JSON.stringify({ code: person.code ?? null })}'>${person.text}</option>`).join('')}</optgroup>`).join('');
+    Object.assign(select.dataset, { controller: 'multiscan-picker', multiscanPickerModeValue: 'person', multiscanPickerSearchUrlValue: 'https://example.test/players', multiscanPickerCreateLabelValue: 'Somebody without an account', multiscanPickerNoResultsLabelValue: 'Nobody' });
+    document.body.append(select);
+
+    const application = Application.start(document.documentElement);
+    application.register('multiscan-picker', PickerController);
+    await pause(20);
+
+    const tom = select.tomselect;
+    tom.focus();
+    await pause(20);
+    const people = () => Array.from(tom.dropdown_content.querySelectorAll('[data-selectable]')).map((row) => (row.classList.contains('active') ? '*' : '')
+        + (row.classList.contains('create') ? '+' + row.querySelector('.create__name').textContent : row.querySelector('.text-truncate').textContent));
+    const beforeTyping = people();
+    type(tom, typed);
+    await pause(350);
+    const whileSearching = people();
+    await pause(searchTakes + 300);
+    const rowsShown = people();
+    keys.forEach((key) => press(tom, key));
+    const value = select.value;
+    application.stop();
+    select.remove();
+
+    return { beforeTyping, whileSearching, rows: rowsShown, value };
+}
+
 const results = [];
 
 for (const item of input.scenarios) {
-    results.push(await scenario(item));
+    results.push(await (item.groups ? personPicker(item) : scenario(item)));
 }
 
 process.stdout.write(JSON.stringify(results));
 dom.window.close();
+process.exit(0);

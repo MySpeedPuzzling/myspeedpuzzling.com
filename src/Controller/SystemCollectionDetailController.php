@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Controller;
 
 use SpeedPuzzling\Web\Entity\Collection;
 use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
+use SpeedPuzzling\Web\Query\GetPuzzleBoxes;
 use SpeedPuzzling\Web\Query\GetCollectionItems;
 use SpeedPuzzling\Web\Query\GetPlayerProfile;
 use SpeedPuzzling\Web\Query\GetUserPuzzleStatuses;
@@ -46,6 +47,7 @@ final class SystemCollectionDetailController extends AbstractController
         readonly private CollectionOwnerSolves $collectionOwnerSolves,
         readonly private EventCollectionAccess $eventCollectionAccess,
         readonly private ResolveBorrowableFromOwner $resolveBorrowableFromOwner,
+        readonly private GetPuzzleBoxes $getPuzzleBoxes,
     ) {
     }
 
@@ -68,7 +70,7 @@ final class SystemCollectionDetailController extends AbstractController
         try {
             $player = $this->getPlayerProfile->byId($playerId);
         } catch (PlayerNotFound) {
-            $this->addFlash('primary', $this->translator->trans('flashes.player_not_found'));
+            $this->addFlash('warning', $this->translator->trans('flashes.player_not_found'));
             return $this->redirectToRoute('msp_rating_ladder');
         }
 
@@ -112,6 +114,8 @@ final class SystemCollectionDetailController extends AbstractController
         );
 
         return $this->render('collections/detail.html.twig', [
+            // Boxes with every puzzle here: one card each (docs/features/multi-box/README.md "As built: part 4")
+            'full_boxes' => $this->getPuzzleBoxes->fullAmong(array_column($items, 'puzzleId')),
             'collection' => $collectionOverview,
             'items' => $items,
             'player' => $player,

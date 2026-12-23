@@ -51,7 +51,8 @@ final class LeagueEmbedController extends AbstractController
 
         try {
             $head = $this->leaguePublicRenderer->publicHeadById($leagueId);
-            $html = $this->leagueSnapshots->embedHtml($head, $request->getLocale(), $theme, fn (): string => $this->leaguePublicRenderer->embedHtml($head, $theme));
+            $shown = $this->leaguePublicRenderer->shown($head, $request);
+            $html = $this->leagueSnapshots->embedHtml($head, $request->getLocale(), $theme, fn (): string => $this->leaguePublicRenderer->embedHtml($head, $theme, $shown), $shown->cacheKey());
         } catch (LeagueNotFound) {
             $response = $this->render('league/embed_not_found.html.twig', ['theme' => $theme], new Response(status: Response::HTTP_NOT_FOUND));
             self::headers($response);

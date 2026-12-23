@@ -5,18 +5,20 @@
     weeks, divisions, sides, places, many_events, league, error (the refused save's, when it is about this
     night), error_field ('day'|'time' when the error is about the night's date or start time - said at that field),
     week_nights (the week's nights) + nights (round id => LeagueNight) for the rest of its evening, is_main (the ONE
-    night of the page with the solid button), typed_start ({day, time} typed before a refused save, else null).
+    night of the page with the solid button), home_team (the viewer is on the home's team), rows_of_night (round id => how many of the page's rows are that night), typed_start ({day, time} typed before a refused save, else null).
 #}
 {% import 'competition/_start_time_hint.html.twig' as start_time_hint %}
 {% set league_id = league.id.toString %}
 {% set night_places = fact ? (places[fact.competitionId].places ?? {}) : {} %}
 {# The place it is played at now; its own name stands in the facts when it says more #}
 {% set title = fact ? (night.place ?: (fact.ownName ?: fact.competitionName)) : 'league_manage.weeks.night_gone'|trans %}
-{% set full_name = title ~ (fact ? ', ' ~ include('league_manage/_night_when.html.twig', {night: fact}, with_context: false)) %}
 {% set division_names = divisions|filter(d => d.id.toString|lower in night.divisionIds)|map(d => d.name) %}
+{% set full_name = fact ? league_night_title(fact, division_names, title) : title %}
 {% set side_names = sides|filter(s => night.sideId is not null and s.id.toString|lower == night.sideId|lower)|map(s => s.name) %}
 {# Nothing to do there now: to come, or published #}
-{% set works = fact and fact.mayEdit and night.saved %}
+{% set works = fact and fact.mayEnterResults and night.saved %}
+{# A league's manager takes out no night they could not put back (LeagueRounds::assertMayLeave()); one with another row stays in the league #}
+{% set may_leave = home_team or not fact or fact.mayEdit or not night.saved or (rows_of_night[night.roundId] ?? 0) > 1 %}
 {% set quiet = works and not fact.today and fact.state.value in ['upcoming', 'published'] %}
 <li class="mng-row mng-row--editable" id="{{ night.anchor }}" data-league-week-round="{{ night.roundId }}">
     <input type="hidden" name="{{ name }}[roundId]" value="{{ night.roundId }}">
@@ -30,6 +32,7 @@
         not_saved: not night.saved,
         many_events: many_events,
         works: works,
+        league_id: league_id,
         quiet: quiet,
         back: {return: path('league_weeks', {leagueId: league_id}), return_title: league.name},
         is_main: is_main,
@@ -41,7 +44,7 @@
         <div class="mng-edit-panel">
             {% set field_error = error and error_field in ['day', 'time'] ? error_field : null %}
             {% if error and field_error is null %}<p class="mng-field-error mt-0 mb-3" data-league-week-round-error>{{ error }}</p>{% endif %}
-            {% if quiet %}<a href="{{ path('live_results', {roundId: night.roundId, return: path('league_weeks', {leagueId: league_id}), return_title: league.name}) }}" class="btn btn-outline-secondary mng-below-lg mb-3" data-turbo="false">{{ 'league_manage.enter_times'|trans }}</a>{% endif %}
+            {% if quiet %}<a href="{{ path('live_results', {roundId: night.roundId, return: path('league_weeks', {leagueId: league_id}), return_title: league.name}) }}" class="btn btn-outline-secondary mng-below-lg mb-3" data-turbo="false">{{ 'league_manage.enter_times'|trans }}</a>{% if not fact.mayEdit %} {{ include('league_manage/_night_publish.html.twig', {fact: fact, league_id: league_id, full_name: full_name, weight: 'btn btn-outline-secondary', extra: 'mng-below-lg mb-3'}, with_context: false) }}{% endif %}{% endif %}
             <div class="mng-fields">
                 {#- Its date and start time, at the night's place (LeagueNightStarts) - the night stays in its week -#}
                 {% if fact and fact.mayEdit and night.saved %}
@@ -134,7 +137,8 @@
                 {% elseif night.sideId is not null %}
                     <input type="hidden" name="{{ name }}[sideId]" value="{{ night.sideId }}">
                 {% endif %}
-                {% if weeks|length > 1 %}
+                {# A night whose day is not known yet moves its start along with its week - its event's organiser's to do #}
+                {% if weeks|length > 1 and (not fact or fact.dayKnown or fact.mayEdit) %}
                     <label><span class="form-label d-block">{{ 'league_manage.weeks.week'|league_trans }}</span>
                         <select class="form-select" name="{{ name }}[week]">
                             {% for week in weeks %}<option value="{{ loop.index0 }}"{{ loop.index0 == week_index ? ' selected' }}>{{ week.name ?: 'league_manage.week_label'|league_trans({'%n%': loop.index}) }}</option>{% endfor %}
@@ -150,12 +154,13 @@
                 <button type="submit" class="btn btn-primary">{{ 'organizer.save'|trans }}</button>
                 <button type="button" class="mng-quiet" data-action="organizer-edit-form#cancel">{{ 'organizer.cancel'|trans }}</button>
                 <div class="mng-edit-rare">
-                    <button type="submit" class="mng-quiet mng-quiet--danger" name="{{ name }}[remove]" value="1" data-league-week-round-remove
+                    {% if may_leave %}<button type="submit" class="mng-quiet mng-quiet--danger" name="{{ name }}[remove]" value="1" data-league-week-round-remove
                         data-mng-confirm="{{ 'league_manage.weeks.remove_night_question'|trans({'%night%': full_name}) }}"
-                        data-mng-confirm-text="{{ 'league_manage.weeks.remove_night_help'|trans }}"
-                        data-mng-confirm-danger>{{ 'league_manage.weeks.remove_night'|trans }}</button>
+                        data-mng-confirm-text="{{ (not fact or fact.mayEdit ? 'league_manage.weeks.remove_night_help' : ((rows_of_night[night.roundId] ?? 0) > 1 ? 'league_manage.managers.remove_line_help' : 'league_manage.managers.remove_night_help'))|trans }}"
+                        data-mng-confirm-danger>{{ 'league_manage.weeks.remove_night'|trans }}</button>{% endif %}
                 </div>
             </div>
+            {% if not may_leave %}<p class="form-text mb-0" data-league-kept-by-nights>{{ 'league_manage.managers.nights_stay.night'|trans({'%home%': league.homeName}) }}</p>{% endif %}
         </div>
     </details>
 </li>

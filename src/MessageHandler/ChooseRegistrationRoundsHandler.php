@@ -17,6 +17,7 @@ use SpeedPuzzling\Web\Query\IsCompetitionPubliclyVisible;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
 use SpeedPuzzling\Web\Repository\CompetitionRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
+use SpeedPuzzling\Web\Results\RoundChoicePlacement;
 use SpeedPuzzling\Web\Results\RoundChoicePlan;
 use SpeedPuzzling\Web\Services\CompetitionRegistrationMailer;
 use SpeedPuzzling\Web\Services\CompetitionSelfJoin;
@@ -74,8 +75,8 @@ readonly final class ChooseRegistrationRoundsHandler
         $leaving = null;
 
         if ($message->notOnTheList && $participant?->source !== ParticipantSource::SelfJoined) {
-            // The name they were connected to is not them: takeOwnRow() lets go of it with what they chose on it, the
-            // organiser's rounds of it stay
+            // The name they were connected to is not them: takeOwnRow() lets go of it. What they chose on it goes on with them
+            // or is given back, the organiser's rounds of it stay
             $leaving = $participant;
             $participant = null;
         }
@@ -87,20 +88,20 @@ readonly final class ChooseRegistrationRoundsHandler
             $message->cancelRoundIds,
             $message->divisionId,
             $now,
-            $message->releasePaid,
+            $message->releasedPayments,
             recordedRoundIds: $participant === null ? $this->competitionSelfJoin->roundsKeptByARecord($message->competitionId, $message->playerId) : [],
             leaving: $leaving,
         );
 
         if ($plan->leavesNothing() && $participant?->source === ParticipantSource::SelfJoined) {
-            $this->messageBus->dispatch(new LeaveCompetition($message->competitionId, $message->playerId));
+            $this->messageBus->dispatch(new LeaveCompetition($message->competitionId, $message->playerId, releasedPayments: $message->releasedPayments));
 
             return $plan;
         }
 
         // Everything is decided - from here on, the writes
         if ($leaving !== null) {
-            $this->roundRegistrations->releaseOwnChoices($leaving, $now);
+            $this->roundRegistrations->releaseOwnChoices($leaving, withPayments: true, exceptRoundIds: array_map(static fn (RoundChoicePlacement $placement): string => $placement->round->id, $plan->added));
         }
 
         if ($participant === null) {
@@ -118,7 +119,7 @@ readonly final class ChooseRegistrationRoundsHandler
         }
 
         if ($plan->added !== []) {
-            $this->registrationMailer->sendRounds($participant, $plan->added, $plan->isPaidAlready);
+            $this->registrationMailer->sendRounds($participant, $plan->added, $this->roundRegistrations->owes($participant));
         }
 
         if ($plan->placed() !== [] || $plan->cancelledRoundIds !== []) {

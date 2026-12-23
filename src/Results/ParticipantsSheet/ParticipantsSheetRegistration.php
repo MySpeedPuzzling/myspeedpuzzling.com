@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Results\ParticipantsSheet;
 
 use DateTimeImmutable;
+use SpeedPuzzling\Web\Results\PersonsRounds;
 use SpeedPuzzling\Web\Results\RoundRegistrant;
 use SpeedPuzzling\Web\Value\RegistrationStatus;
 
@@ -23,35 +24,31 @@ readonly final class ParticipantsSheetRegistration implements \JsonSerializable
         // 1-based place in the event's waitlist (GetEventAttendance's order: registered_at, none first, then id) - only
         // while waitlisted and not removed, null otherwise
         public null|int $waitlistPosition = null,
-        /** @var null|list<RoundRegistrant> where people choose their rounds (registration.md "Per round"): their places and waits */
-        public null|array $rounds = null,
+        // Where people choose their rounds (registration.md "Per round"): their places and waits, and what they paid ahead
+        public null|PersonsRounds $rounds = null,
     ) {
     }
 
     /**
-     * People choose their rounds: the person's status is told from their rounds - paid = every place of theirs is. Without
-     * a place, a payment or check-in noted for the event before they had one is said (RoundRegistrations::takePaymentAlong())
-     *
-     * @param list<RoundRegistrant> $rounds
+     * People choose their rounds: paid = they owe nothing, with a place or before they have one. Not paid, the date is the
+     * organiser's record of a payment from before a cancelled registration
      */
-    public static function byRound(RegistrationStatus $eventStatus, null|DateTimeImmutable $registeredAt, null|int $waitlistPosition, array $rounds, null|DateTimeImmutable $eventPaidAt = null, null|DateTimeImmutable $eventCheckedInAt = null): self
+    public static function byRound(RegistrationStatus $eventStatus, null|DateTimeImmutable $registeredAt, null|int $waitlistPosition, PersonsRounds $rounds, null|DateTimeImmutable $eventPaidAt = null, null|DateTimeImmutable $eventCheckedInAt = null): self
     {
-        $places = array_filter($rounds, static fn (RoundRegistrant $round): bool => $round->isWaiting() === false);
-        $paid = $places !== [] ? array_all($places, static fn (RoundRegistrant $round): bool => $round->isPaid()) : $eventStatus === RegistrationStatus::Paid;
-        $paidAt = array_filter($places !== [] ? array_map(static fn (RoundRegistrant $round): null|DateTimeImmutable => $round->paidAt, $places) : [$eventPaidAt]);
+        $status = $rounds->statusAtTheEvent($eventStatus);
 
         return new self(
-            status: $eventStatus === RegistrationStatus::Waitlisted ? $eventStatus : ($paid ? RegistrationStatus::Paid : RegistrationStatus::Reserved),
+            status: $status,
             registeredAt: $registeredAt,
-            paidAt: $paid && $paidAt !== [] ? max($paidAt) : null,
-            checkedInAt: $places === [] ? $eventCheckedInAt : null,
+            paidAt: $status === RegistrationStatus::Paid ? $rounds->lastPaidAt() : $eventPaidAt,
+            checkedInAt: $rounds->places() === [] ? $eventCheckedInAt : null,
             waitlistPosition: $waitlistPosition,
             rounds: $rounds,
         );
     }
 
     /**
-     * @return array{status: string, registeredAt: null|string, paidAt: null|string, checkedInAt: null|string, waitlistPosition: null|int, rounds?: list<array{round: string, status: string, registeredAt: null|string, paidAt: null|string, checkedInAt: null|string, waitlistPosition: null|int}>}
+     * @return array{status: string, registeredAt: null|string, paidAt: null|string, checkedInAt: null|string, waitlistPosition: null|int, rounds?: list<array{round: string, status: string, registeredAt: null|string, paidAt: null|string, checkedInAt: null|string, waitlistPosition: null|int}>, paidAhead?: int}
      */
     public function jsonSerialize(): array
     {
@@ -68,7 +65,7 @@ readonly final class ParticipantsSheetRegistration implements \JsonSerializable
                 'paidAt' => $round->paidAt?->format(DateTimeImmutable::ATOM),
                 'checkedInAt' => $round->checkedInAt?->format(DateTimeImmutable::ATOM),
                 'waitlistPosition' => $round->waitlistPosition,
-            ], $this->rounds)] : []),
+            ], array_values($this->rounds->rounds)), 'paidAhead' => count($this->rounds->paidAhead)] : []),
         ];
     }
 }

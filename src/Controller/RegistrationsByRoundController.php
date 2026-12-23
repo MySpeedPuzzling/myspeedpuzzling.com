@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller;
 
 use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
+use SpeedPuzzling\Web\Query\CountCompetitionRegistrations;
 use SpeedPuzzling\Web\Query\GetCompetitionEvents;
 use SpeedPuzzling\Web\Query\GetRegistrationRounds;
 use SpeedPuzzling\Web\Query\GetRoundRegistrations;
 use SpeedPuzzling\Web\Results\CompetitionEvent;
 use SpeedPuzzling\Web\Results\RegistrationRound;
+use SpeedPuzzling\Web\Results\RoundPlacesToGive;
 use SpeedPuzzling\Web\Security\CompetitionEditVoter;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
@@ -27,6 +29,7 @@ final class RegistrationsByRoundController extends AbstractController
     public function __construct(
         private readonly GetCompetitionEvents $getCompetitionEvents,
         private readonly GetRegistrationRounds $getRegistrationRounds,
+        private readonly CountCompetitionRegistrations $countCompetitionRegistrations,
         private readonly GetRoundRegistrations $getRoundRegistrations,
     ) {
     }
@@ -56,11 +59,37 @@ final class RegistrationsByRoundController extends AbstractController
 
         $rounds = $this->getRegistrationRounds->ofCompetition($competitionId);
         $response = $roundId === null
-            ? $this->render('registrations_by_round.html.twig', ['competition' => $competition, 'rounds' => array_values($rounds)])
+            ? $this->overview($competition, $rounds)
             : $this->round($competition, $rounds[strtolower($roundId)] ?? throw $this->createNotFoundException());
         $response->headers->set('Cache-Control', 'private, no-store');
 
         return $response;
+    }
+
+    /**
+     * @param array<string, RegistrationRound> $rounds
+     */
+    private function overview(CompetitionEvent $competition, array $rounds): Response
+    {
+        $counts = $this->countCompetitionRegistrations->of($competition->id);
+        $paid = $placeToGive = [];
+
+        foreach ($this->getRoundRegistrations->ofCompetition($competition->id) as $person) {
+            foreach ($person->rounds as $roundId => $registrant) {
+                if ($registrant->isPaid()) {
+                    $paid[$roundId] = ($paid[$roundId] ?? 0) + 1;
+                } elseif ($registrant->isWaiting() && new RoundPlacesToGive($rounds[$roundId], $counts, $competition->capacity)->hasOneFor($registrant)) {
+                    $placeToGive[$roundId] = $roundId;
+                }
+            }
+        }
+
+        return $this->render('registrations_by_round.html.twig', [
+            'competition' => $competition,
+            'rounds' => array_values($rounds),
+            'paid' => $paid,
+            'place_to_give' => $placeToGive,
+        ]);
     }
 
     private function round(CompetitionEvent $competition, RegistrationRound $round): Response
@@ -69,6 +98,7 @@ final class RegistrationsByRoundController extends AbstractController
             'competition' => $competition,
             'round' => $round,
             'people' => $this->getRoundRegistrations->ofRound($competition->id, $round->id),
+            'to_give' => new RoundPlacesToGive($round, $this->countCompetitionRegistrations->of($competition->id), $competition->capacity),
             'csrf_id' => ManageRoundRegistrationController::CSRF_PREFIX . $competition->id,
         ]);
     }

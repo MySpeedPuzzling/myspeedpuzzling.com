@@ -1766,12 +1766,26 @@ puzzle_box:
     count: "{1}%count% puzzle|[0,Inf[%count% puzzles"
     whole_as_one: "All of them as one picture"
     solved: "Solved"
+    choice:
+        have: "What do you have?"
+        want: "What do you want?"
+        just_this: "Just this puzzle"
+        whole: "The whole box"
+    in_collection:
+        one_by_one: "Show one by one"
+        as_one: "Show as one box"
+        lent: "Lent out: %count%"
+        select: "Select the whole box %name%"
     page:
         native_title: "Box"
         meta_title: "%name%: puzzles in the box"
         meta_description: "%name%: %count% puzzles that come in one box. See each picture and the best times."
         pieces_each: "%count% pieces each"
         progress: "%solved% of %count% solved"
+        add: "Add the box to my collection"
+        missing: "We know %known% of the %total% puzzles in this box."
+        add_missing: "Add a missing puzzle"
+        picture: "Photo of the box %name%"
     add_form:
         in_box: "It comes in the box %box%"
         with_puzzle: "It comes in one box with %puzzle%"
@@ -4378,6 +4392,8 @@ collections:
     flash:
         default_changed: "Default collection changed."
         puzzle_added_to: "Puzzle added to %collection%."
+        puzzle_already_in: "It is already in %collection%."
+        box_added_to: "{0}The whole box is already in %collection%.|{1}1 puzzle from the box added to %collection%.|[2,Inf[%count% puzzles from the box added to %collection%."
         created: "Collection was successfully created."
         updated: "Collection was successfully updated."
         deleted: "Collection was successfully deleted."
@@ -4611,6 +4627,7 @@ wish_list:
         title: "Add to Wish List"
         button: "Add to Wish List"
         success: "Puzzle was added to your wish list."
+        box_success: "{0}You already have or want all puzzles of this box.|{1}1 puzzle from the box is now on your wish list.|[2,Inf[%count% puzzles from the box are now on your wish list."
     remove:
         button: "Remove from Wish List"
         success: "Puzzle was removed from your wish list."
@@ -6594,6 +6611,7 @@ round_registration:
         waiting: "Waitlist (%count%)"
         waiting_free: "A place is free. Whoever you give it to gets an e-mail."
         waiting_full: "The round is full. You can give a place above the limit too."
+        waiting_event_full: "The event is full. You can give a place above the limit too."
         placed: "Has a place (%count%)"
         give_place: "Give a place"
         take_back: "Take back \"paid\""
@@ -6612,6 +6630,8 @@ round_registration:
         give_question: "Give %name% a place?"
         give_over_first: "The round is full (%taken% of %capacity%) and %first% is first in line. %name% gets an e-mail right away."
         give_over: "The round is full (%taken% of %capacity%). %name% gets an e-mail right away."
+        give_over_event: "The event is full (%taken% of %capacity%). %name% gets an e-mail right away."
+        give_over_event_first: "The event is full (%taken% of %capacity%) and %first% is first in line. %name% gets an e-mail right away."
         give_first: "%first% is first in line. %name% gets an e-mail right away."
     check_in:
         no_rounds: "No rounds yet"
@@ -6625,8 +6645,7 @@ round_registration:
         places: "{1}One person has a place in this round.|[0,Inf[%count% people have a place in this round."
         waiting: "{1}One person waits for a place.|[0,Inf[%count% people wait for a place."
         waiting_only: "{1}One of them has no other round, so their registration ends.|[0,Inf[%count% of them have no other round, so their registration ends."
-        paid_kept: "{1}One person paid for this round and has a place in no other. They stay marked as paid:|[0,Inf[%count% people paid for this round and have a place in no other. They stay marked as paid:"
-        paid_lost: "{1}One person paid for this round and has another round too. This payment is deleted with the round - note it down first:|[0,Inf[%count% people paid for this round and have another round too. These payments are deleted with the round - note them down first:"
+        paid: "{1}One of them paid. The payment stays with them and counts for another round of theirs:|[0,Inf[%count% of them paid. The payments stay with them and count for another round of theirs:"
         no_email: "Nobody gets an e-mail, so tell them first:"
         checkbox: "I understand that these registrations will be deleted"
         who: "see who is in this round"
@@ -6707,6 +6726,8 @@ competition_registration:
         releases_waitlist: "Picking a name from the organiser's list takes you off the waitlist."
         releases_paid: "You paid for your own registration. Picking a name from the organiser's list cancels it and releases its spot. MySpeedPuzzling does not process payments - the organiser keeps the record of your payment, so ask them about anything to do with the fee."
         releases_paid_confirm: "Cancel my paid registration and connect me to the name I picked"
+        releases_paid_rounds: "You paid for a round you chose yourself. If you pick another name, neither your rounds nor your payment goes with you. MySpeedPuzzling does not process payments, so ask the organiser about anything to do with the fee."
+        releases_paid_rounds_confirm: "Give up my paid rounds and connect me to the name I picked"
     manage:
         mark_paid: "Mark paid"
     check_in:
@@ -8792,7 +8813,6 @@ difficulty_ranking:
     breadcrumb_pieces: "%pieces%-Piece Puzzles"
     median_solo: "Median %time%"
     solo_solves: "%count% solo solve|%count% solo solves"
-    difficulty: "Difficulty"
     difficulty_locked: "Difficulty rating – for members"
     members_cta:
         title: "Full ranking of %total% puzzles with difficulty scores"
@@ -11090,7 +11110,7 @@ participants_sheet_people:
 # Owner tools of a collection: filters and sorts, "Set a field…", totals, shelf labels, "You own this"
 # (docs/features/collections/home-collection/README.md "Owner tools")
     round_wait_title: "Waits for this round. Ticking gives the place without an e-mail."
-    paid_ahead: "Paid for the event. It counts for the next round they get."
+    paid_ahead: "{1}One payment is not used by any round. It counts for the next round they get.|[0,Inf[%count% payments are not used by any round. Each counts for the next round they get."
     counter_round_capacity: "%round%: %taken% / %capacity% places"
     counter_round: "%round%: %taken% places taken"
     counter_waiting: "%count% waiting"
@@ -11276,6 +11296,7 @@ shared_collection:
     you_can_add: "You can add"
     not_allowed: "You can no longer change this collection."
     only_owner_removes: "Only %name% can remove this puzzle."
+    only_team_removes: "Only the team of %organization% can remove this puzzle."
     remove: "Remove from this collection"
     remove_label: "Remove “%name%” from this collection"
     remove_confirm: "Remove “%name%” from this collection?"
@@ -11467,6 +11488,7 @@ organization_page:
         title: "%name% - puzzle events"
         description: "%name%: upcoming speed puzzling events, the series it runs and its past events on MySpeedPuzzling."
     header:
+        online_check_in: "Online check-in"
         own_profile: "Your profile"
         social_links: "%name% elsewhere"
         website: "Website"
@@ -19940,6 +19962,50 @@ native_chrome:
 league:
     title: "League"
     rules:
+        everybody:
+            default_name: "Everybody"
+            none:
+                name: "No table of everybody"
+                help: "Only the league's own tables."
+                explain: "No table of everybody"
+            own_points:
+                name: "With points of its own"
+                help: "On every date everybody is ranked together and gets points by rank from the list below. Points in the other tables stay as they are."
+                explain: "%name%: one more table, everybody ranked together, with points of its own"
+                params:
+                    table: "Points for 1st, 2nd, 3rd … place"
+                    participationPoints: "Points for every week played"
+                    afterTable: "Places after the table get"
+                    name: "Name of the table"
+                    n: "Weeks that count in it (empty = as in the league)"
+                    minWeeks: "Weeks needed to be ranked"
+                    position: "Where it stands"
+                params_help:
+                    name: "Empty = “Everybody” in the reader's language."
+                    minWeeks: "Empty = as in the league."
+                choices:
+                    afterTable:
+                        zero: "0 points"
+                        last: "the last number again"
+                    position:
+                        first: "First"
+                        last: "Last"
+            league_scoring:
+                name: "Scored like the league"
+                help: "On every date everybody is ranked together and scored the way the league scores."
+                explain: "%name%: one more table, everybody ranked together, scored like the league"
+                params:
+                    name: "Name of the table"
+                    n: "Weeks that count in it (empty = as in the league)"
+                    minWeeks: "Weeks needed to be ranked"
+                    position: "Where it stands"
+                params_help:
+                    name: "Empty = “Everybody” in the reader's language."
+                    minWeeks: "Empty = as in the league."
+                choices:
+                    position:
+                        first: "First"
+                        last: "Last"
         scoring:
             total_time:
                 name: "Total time"
@@ -20027,6 +20093,7 @@ league:
                 params:
                     seconds: "Time for a missed week (seconds)"
         together:
+            sides_own: "Each side is ranked on its own"
             set_aside: "Missed weeks are dropped before played ones"
             no_place:
                 solo: "Anyone who misses a week is not ranked"
@@ -20063,6 +20130,10 @@ league:
                     team: "A division's table lists the teams in it now, with every week wherever it was played."
             division_scoring: "%division%: %rule%"
         sides:
+            none:
+                name: "Sides are not compared"
+                help: "Each side has its own teams, and there is no table of side against side."
+                explain: "Sides are not compared with each other"
             sum_top_equal:
                 name: "Best teams of each side"
                 help: "Each side adds up the totals of its best teams, as many as the smaller side has ranked teams. The lower sum wins in time leagues, the higher in points leagues."
@@ -20187,6 +20258,7 @@ league_manage:
         empty: "You have no league or ranking yet."
         weeks: "1 week|%count% weeks"
         admin_all: "As an admin you see every league and ranking here."
+        managed: "You manage this league"
     new:
         title: "New league or ranking"
         intro: "Give it a name and say where it belongs. How results add up is set next."
@@ -20230,6 +20302,7 @@ league_manage:
     errors:
         empty: "Fill in a name."
         too_long: "This is too long."
+        nights_not_yours: "This would take nights out of the league. Only the organisers of %home% can do that."
         duplicate: "Two items have the same name."
         duplicate_divisions: "Two divisions have the same name."
         duplicate_sides: "Two sides have the same name."
@@ -20294,7 +20367,7 @@ league_manage:
         view_public: "View the public page"
         publish_question: "Publish “%name%”?"
         unpublish_question: "Hide “%name%”?"
-        unpublish_explainer: "Only you and your team will see the league. Nothing is deleted, and you can publish it again at any time."
+        unpublish_explainer: "Only the people who manage this league will see it. Nothing is deleted, and you can publish it again at any time."
     settings:
         title: "Settings"
         basics: "The league"
@@ -20313,8 +20386,53 @@ league_manage:
         logo_of: "Logo of %name%"
         logo_remove_help: "Saving removes the logo of %name%. A new file you choose wins."
         logo_none: "No logo"
+    managers:
+        title: "Who manages this league"
+        help: "The organisers of %home%, and anybody you add for this league only."
+        line: "{0}Managed by %names%|[1,Inf[Managed by %names% and %count% more"
+        team_of: "Organisers of %home%"
+        change_team: "Change organisers"
+        line_change: "Add or remove people"
+        line_see: "See who does what"
+        nobody: "Nobody yet"
+        help_manager: "You manage this league: its rules, its teams and the results of its nights. The events, where the league belongs and who manages it are up to the organisers of %home%."
+        set_by: "Set by the organisers of %home%."
+        this_league: "Manages this league only"
+        add_label: "Add managers of this league"
+        add_one: "Add a manager"
+        add_help: "Name or #code. They need a MySpeedPuzzling account."
+        they_can: "They can: change the rules, weeks, divisions and teams, enter and publish results of its nights, and publish or hide the league."
+        they_cannot: "They cannot: change your events, add nights, delete the league or add managers."
+        add: "Add"
+        nothing_added: "Choose somebody to add first."
+        outcome:
+            added: "Added as a manager. We do not send them a message - tell them to open %events% → %list%.|Added %count% managers. We do not send them a message - tell them to open %events% → %list%."
+            already_manager: "Already a manager - nothing changed.|%count% players are managers already - nothing changed."
+            home_team: "Already one of its organisers and can manage the league anyway - not added.|%count% players are organisers already and can manage the league anyway - not added."
+            unknown_player: "This player does not exist any more.|%count% players do not exist any more."
+            limit_reached: "A league can have at most %limit% managers."
+        remove: "Remove"
+        remove_question: "Remove %name% as a manager of “%league%”?"
+        remove_text: "They can no longer open the league's pages or enter results of its nights. What they did stays."
+        removed: "Manager removed. What they did stays."
+        nights_need_event: "You can add weeks. Their nights are added by the organisers of %home% - ask them when one is missing."
+        nights_stay:
+            first: "The first division takes the nights out of the league, so only the organisers of %home% can add it."
+            night: "Only the organisers of %home% can take this night out of the league."
+            week: "Only the organisers of %home% can remove this week, because its nights would leave the league."
+            division: "Only the organisers of %home% can remove this division, because its nights would leave the league."
+        online_night_waits: "This night is timed online and not everything is decided yet. You can publish it once it is over and every result is decided. The event's organisers can publish it now."
+        stay_on_move: "The league's own managers stay. They can enter and publish results of its nights at the new home's events."
+        remove_night_help: "Its results no longer count in the table. The night and its results stay on the event. Only somebody who manages the event can add it again."
+        remove_line_help: "The results of this line no longer count in the table. The night stays in the league with its other line."
     rules:
+        side_tables:
+            label: "Sides in the tables"
+            together: "All sides together"
+            own: "Each side has its own tables"
+            help: "For a league that plays in several towns: with tables of its own, the first place in one town never depends on the results of another."
         family:
+            everybody: "A table of everybody"
             overall: "Overall table"
             scoring: "How a week is scored"
             count: "Which weeks count"
@@ -20325,7 +20443,8 @@ league_manage:
             divisionsFrom: "Moving between divisions"
             divisionTables: "Division tables"
         family_help:
-            overall: "One more table that adds up the results of every division - for leagues where players move between divisions, or to rank everybody together."
+            everybody: "Ranks everybody again on every date, by their times, in one table across all divisions and sides. (The overall table above only adds up the results from the divisions.)"
+            overall: "One more table that adds up what each player earned in the divisions - for leagues where players move between divisions. To rank everybody against each other, use \"A table of everybody\" below."
             scoring: "What one week is worth for a team and how the weeks add up."
             count: "All weeks, or only the best ones."
             missedWeek: "What a week a team did not play is worth."
@@ -20379,6 +20498,7 @@ league_manage:
                 zero: "0"
                 last: "Last again"
     warnings:
+        night_without_side: "%round% has no side, so no side's table counts it. Choose its side on the page “Weeks”."
         overall_needs_divisions: "The overall table needs at least 2 divisions - it is not shown until the league has them."
         unlinked: "A result in %week% is not in the league yet."
         conflict: "In %week% the people of one result play for different teams - the result is left out."
@@ -20403,7 +20523,7 @@ league_manage:
         divisions_name: "Division name"
         divisions_placeholder: "e.g. Competitive"
         sides_title: "Sides"
-        sides_help: "Teams can also play for a side - for example two cities against each other. Which side a team plays for is set on the Teams page, how sides score in the settings."
+        sides_help: "Teams can also play for a side - for example two cities against each other. Which side a team plays for is set on the Teams page, how sides score in the settings. With two sides or more, each side can have its own tables - choose it in the settings."
         sides_name: "Side name"
         sides_placeholder: "e.g. North"
         saved_divisions: "Divisions saved."
@@ -20433,6 +20553,12 @@ league_manage:
             renamed: "Now called %name%."
         short_name: "Short mark"
         short_name_help: "Up to 12 characters. Tables show it next to a week played in this division."
+        at_events:
+            title: "Divisions at your events"
+            help: "Optional, and separate from the league's divisions above. Only for an event that should rank its own divisions."
+            help_from_event: "The league takes every player's division from here, so each event needs its divisions."
+            none: "None - not needed for the league"
+            none_yet: "None yet - the league needs them"
         moving:
             title: "Moving between divisions"
             help: "Whether a player keeps one division all season, or plays in the division they are entered in at each night."
@@ -20777,6 +20903,7 @@ league_manage:
         more: "More actions"
         rename: "Name and description"
     night:
+        event_not_public: "An event that is not public"
         entered: "%done% of %total% entered"
         state:
             upcoming: "To come"
@@ -20785,6 +20912,20 @@ league_manage:
             entered: "Not published yet"
         publish_in_desk: "Check and publish"
         published_missing: "Published, 1 time missing|Published, %count% times missing"
+        publish_count:
+            solo: "1 of %total% players has a result.|%count% of %total% players have a result."
+            duo: "1 of %total% pairs has a result.|%count% of %total% pairs have a result."
+            team: "1 of %total% teams has a result.|%count% of %total% teams have a result."
+        publish_missing: "The others appear on the list as soon as their time is entered."
+        publish_draft: "The event is a draft - its results pages stay hidden. The players are told about published results once the event's organisers publish it."
+        publish_no_puzzle:
+            solo: "1 person has no puzzle chosen.|%count% people have no puzzle chosen."
+            duo: "1 pair has no puzzle chosen.|%count% pairs have no puzzle chosen."
+            team: "1 team has no puzzle chosen.|%count% teams have no puzzle chosen."
+        published_done: "Published: %night%."
+        unpublished_done: "Not public any more: %night%."
+        online_waits: "Timed online - the event's organisers publish it. You can once it is over and decided."
+        results_elsewhere: "Results are entered by this event's organisers."
     now:
         next: "Next: %night%"
         today: "Today: %night%"
@@ -20796,6 +20937,19 @@ league_manage:
         plays_in_now_help_now: "Their division now - they show in this division's table only."
 
 league_public:
+    parts:
+        label: "Tables of the league"
+        everybody: "Everybody"
+        divisions: "By division"
+        league: "League table"
+        season: "Season"
+        dates: "One week of the season"
+    week_ranking:
+        placed_by_puzzle: "Not everybody solved the same puzzle on this date: a place is among those who solved the same one."
+        result: "Time"
+        points: "Points"
+        placed: "{1}%count% piece placed|[0,Inf[%count% pieces placed"
+        did_not_start: "Did not start"
     manage: "Manage this league"
     your_puzzle: "Your puzzle|Your puzzles"
     title: "League table"
@@ -20829,6 +20983,7 @@ league_public:
         played_in_week: "%week% was played in the week of %date%."
         played: "%week% has been played."
         appears: "Its times appear here once the results of the night are published."
+        appears_everybody: "%week% is not in this table yet. It is added once all its nights are played and their results are published."
     # The rule chips above a table: a league that does not count a night played with a substitute (README "Who played")
     chip:
         substitute_not_counted: "Substitute nights don't count"
@@ -20877,7 +21032,7 @@ league_public:
     updated: "Updated at %time%"
     links: "[0,1]League:|]1,Inf[Leagues:"
     preview:
-        banner: "Preview - this league is not published yet. Only you and the other organisers can see it."
+        banner: "Preview - this league is not published yet. Only the people who manage it can see it."
         publish: "Publish"
         back_to_manage: "Back to managing the league"
     sides:
@@ -21031,7 +21186,7 @@ league_link:
         other_event: "%count% is of another organiser's event - only they can confirm it.|%count% are of another organiser's event - only they can confirm them."
     unlinked:
         title: "Not in the league yet"
-        help: "Results of your nights that no team takes yet. Only you see them."
+        help: "Results of your nights that no team takes yet. Only the people who manage this league see them."
         suggestions: "Maybe:"
         add_as_teams: "Add the ticked ones as new teams"
         add_all: "{1}Add it as a new team|[0,Inf[Add all %count% as new teams"
@@ -21083,7 +21238,7 @@ league_link:
         not_an_earlier_week: "A make-up counts only for an earlier week than its own night."
     needs_look:
         title: "Needs a look"
-        help: "Results that do not count the way they should yet. Only you see them."
+        help: "Results that do not count the way they should yet. Only the people who manage this league see them."
         make_up: "%names% played the make-up night %round% for %team% - it counts for %week% now, next to another result or not at all. Which earlier week does it make up for?"
     by_hand:
         title: "Set by hand"
@@ -21673,7 +21828,7 @@ league_wizard:
             team: "Teams"
         category_locked: "Fixed once the nights are set up."
         home: "Where does it belong?"
-        home_help: "Your club or organisation page shows the league. Nothing there yet? We start a page just for this league."
+        home_help: "Your club or organisation page shows the league. Its organisers can manage the league too. You can add people for this league only later, in Settings. Nothing there yet? We start a page just for this league."
         home_new: "A page of its own (new)"
         home_not_managed: "You cannot add a league there - pick another place or a page of its own."
         home_is: "Belongs to %name%"
@@ -21685,6 +21840,8 @@ league_wizard:
             duo: "Two players solve together."
             team: "Three or more, the same team every night."
         home_new_help: "We start a page just for this league."
+        home_new_managed: "Only you manage it at first."
+        home_new_managed_under: "The organisers of %name% can manage it too."
         home_kind_series: "Regular events"
         home_kind_organization: "Organisation"
         home_rest: "All other pages (%count%)"
@@ -21699,6 +21856,15 @@ league_wizard:
         logo_goes_on_series: "It becomes the logo of %name% - every event in it without its own logo shows it."
         logo_replaces: "A file you choose replaces it."
     places:
+        ranked_apart: "Each place has its own ranking"
+        ranked_apart_help: "For places in different towns: everyone is ranked only against people at the same place. You can add a table of everybody later, in the league's settings."
+        share_round: "All groups share one results list"
+        share_round_help: "One list a night instead of one for each group. Every result says which group it is in, and players can move to another group during the season."
+        preview_rounds_shared: "{1}One results list for all groups (%groups%).|[0,Inf[One results list a night for all groups (%groups%) - %count% in all."
+        preview_rounds_each: "{1}Groups: %groups%. %count% results list.|[0,Inf[Groups: %groups%. %count% results lists in all: each night one for every group."
+        preview_ranked_apart: "Ranked separately: %places% - each with its own table."
+        preview_ranked_apart_groups: "Ranked separately: %places% - each with its own table for every group."
+        preview_ranked_together: "All places are ranked together."
         title: "Where and when do you play?"
         where: "Places"
         where_help: "Playing at one place on two days? Add it twice, once for each day."
@@ -22196,6 +22362,9 @@ result_photos:
         hidden_title: "Hidden from this profile. Only the people in this result see it here."
         note: "Photos of results you did with others show here when the one who added the result shares them. Tap the eye on a photo to hide it from your profile."
         note_hidden: "Hidden photos are seen here only by you and the others in that result. They still show on the result itself and on the profile of the one who added it, because they shared them."
+        note_all_off: "Your partners' photos are hidden from everybody else on your profile. Only you and the others in each result see them here."
+        all_off_link: "Change in Settings"
+        all_link: "Hide all of them in Settings"
     label: "Photos of the finished puzzle"
     drop: "Drop photos here or"
     choose: "choose them"
@@ -24316,6 +24485,8 @@ event_manage:
         day: "On the day"
         referees: "1 referee|%count% referees"
         referees_none: "Nobody yet - they enter times from their phones"
+        divisions: "1 division|%count% divisions"
+        divisions_none: "None - everybody in one ranking"
         names:
             full: "Full names"
             after_event: "Shortened after the event"
@@ -24488,6 +24659,12 @@ settings:
             'on': "Puzzlers can send you a message request"
             'off': "Only people you already chat with, buyers asking about your listings, and answers to requests you sent"
         photos_help: "The starting choice. You still decide on every result"
+        partners_photos:
+            label: "Show my partners' photos on my profile"
+            'on': "Everybody sees the pair and team photos your partners added and share"
+            'off': "Only you and the others in each result see them on your profile"
+            more: "Off hides them from everybody outside the result, on your profile and in your photo link, new ones too. They still show on the result itself, on the profile of the one who added it and in an album you put them in. To hide just one, leave this on and tap the eye on its photo."
+            on_private: "Whoever may see your profile sees the pair and team photos your partners added and share"
         older_photos: "1 older photo|%count% older photos"
         older_photos_help: "Now only you and the others in each result see them"
         older_photos_button: "Show to others"
@@ -25236,7 +25413,7 @@ organization_collection:
     belongs_to: "Collection of %organization%"
     edit_link: "Belongs to an organization…"
     manage:
-        button: "Organization"
+        button: "Manage"
         title: "Organization's collection"
         lead: "%collection% belongs to %organization%. Everybody on its team adds, removes, edits and lends its puzzles."
         holder:
@@ -25249,11 +25426,15 @@ organization_collection:
             button: "Hand over"
             help: "The puzzles move to their account. The previous keeper's own fields and photos of these copies are deleted."
             nobody: "Nobody else is on the team yet."
+            confirm: "Hand %collection% over? The fields and photos that %name% added to these copies for themselves are deleted for good. The puzzles, their comments, who added them and the loans stay."
+            confirm_librarians: "{1}Its librarian stays too.|[0,Inf[Its %count% librarians stay too."
         detach:
             title: "Take it out of the organization"
             lead: "The collection becomes its keeper's own again and leaves the page of %organization%."
             loans_going_back: "{1}One puzzle the organization lent out goes back to the keeper's own loans.|[0,Inf[%count% puzzles the organization lent out go back to the keeper's own loans."
             button: "Take it out"
+            confirm: "Take %collection% out of %organization%? The team can no longer add, edit or lend its puzzles, and it leaves the organization's page. It stays with %name%: the puzzles, their comments and who can see it do not change."
+            confirm_librarians: "{1}Its librarian stops looking after it.|[0,Inf[Its %count% librarians stop looking after it."
     attach:
         title: "Belongs to an organization"
         lead: "Give %collection% to an organization you are on the team of: its puzzles become the organization's shelf to lend."
@@ -25267,7 +25448,30 @@ organization_collection:
             hidden_holder: "The organization's page shows the collection; nobody outside the team learns that you keep it."
             listings: "{1}One of these puzzles is on your sell/swap list - it stays there.|[0,Inf[%count% of these puzzles are on your sell/swap list - they stay there."
         button: "Give it to the organization"
+    librarians:
+        title: "Librarians"
+        lead: "Optional. People who help with this collection without joining the team."
+        line: "{0}Looked after by the team|{1}Looked after by the team and 1 librarian|]1,Inf[Looked after by the team and %count% librarians"
+        choose: "Choose librarians"
+        change: "Change librarians"
+        add_label: "Who else looks after it?"
+        add_help: "Nobody gets a notification, so tell them: it is in their Puzzle Library."
+        add: "Add librarian"
+        added: "Added: %names%."
+        remove: "Remove"
+        remove_label: "Remove %name%"
+        removed: "Removed."
+        you: "You look after this collection"
+        stop: "Stop looking after it"
+        stop_confirm: "Stop looking after this collection? The team can choose you again."
+        stopped: "You no longer look after %collection%."
+        library_title: "Collections you look after"
+        lead_can: "They can add and remove puzzles, lend them, take them back, and change its name, description and look. They see it even when it is only for the team."
+        lead_can_not: "They can't change who sees it, choose librarians, answer requests to borrow, or manage anything else of %organization%."
+        add_placeholder: "Name or #code"
     refused:
+        on_team_already: "%name% is on the team already and looks after every collection."
+        too_many_librarians: "A collection has at most %limit% librarians."
         not_my_puzzles: "Only a collection of your own puzzles can belong to an organization."
         still_attached: "This collection belongs to an organization - take it out of the organization before deleting it."
         not_on_team: "Only somebody on the organization's team can do that."
@@ -25275,19 +25479,52 @@ organization_collection:
         not_attached: "This collection does not belong to an organization."
         not_on_shelf: "That puzzle is not in the organization's collections."
         loans_can_not_go_back: "The keeper has lent out a puzzle of this collection themselves too - record that return first."
+        lent_out_already: "%name% has this puzzle right now. Record its return first, then borrow it."
+        lent_out: "This puzzle is lent out right now."
+        changed_meanwhile: "Somebody was faster: this has just changed. Look who has it now and choose again."
     flash:
         attach: "The collection belongs to the organization now."
         detach: "The collection is its keeper's own again."
         hand_over: "Handed over."
+    visibility:
+        private: "Only the team"
+        shared: "The team and people we choose"
+        public: "Everybody"
+        people_help: "They and the team see it, nobody else. Nobody is told when you add them."
     lend:
-        returned_flash: "Back in the collection of %organization%."
+        who: "Who borrows it?"
+        who_help: "Somebody without an account? Just type their name."
+        as_typed: "Somebody without an account"
+        myself: "Borrow it myself"
+        out: "%name% has it now. Choose who gets it next."
+        you_have_it: "You have it right now."
+        off_the_list: "Not in this collection any more, but still lent out"
+        off_the_list_hint: "When a puzzle comes back, record it here."
+        secret_puzzle: "Secret puzzle"
+        borrowed_flash: "%puzzle% is yours to puzzle - borrowed from %organization%."
+        returned_flash: "%puzzle% is back from %name%."
         returned_button: "Returned"
         title: "Lend for %organization%"
         lead: "The loan is the organization's: everybody on the team sees it and can record the return."
+        lent_before: "Lent to before"
+        button: "Lend"
+        button_label: "Lend %puzzle%"
+        returned_label: "%puzzle% is back"
+        pass_on: "Pass on"
+        pass_on_label: "Pass on %puzzle%"
+        pass_on_submit: "Pass it on"
+        out_you: "You have it now. Choose who gets it next."
+        lent_flash: "%puzzle% is lent to %name%."
+        returned_plain: "The puzzle is back."
+        unknown_code: "No player has the code %code%. Check it, or type a name instead."
+        team_records: "Lent out - the team records the return"
+        out_unnamed: "It is lent out now. Choose who gets it next."
+        lent_out: "Lent out"
+        returned_unnamed: "%puzzle% is back."
     ask:
         team_items: "The organization's collection has these puzzles. Could %name% borrow them? Answer for each puzzle - nothing changes hands yet."
         not_owned: "Not in our collection any more"
-        team_hint: "A yes opens a chat with %name% so you can agree on the hand-over. Once the puzzle changes hands, record it in the organization's collection with \"Lend to player\" - everybody on the team sees the loan."
+        team_hint: "A yes opens a chat with %name% so you can agree on the hand-over. Once the puzzle changes hands, record it in the organization's collection with \"Lend\" - everybody on the team sees the loan."
         lent_out: "Lent out right now"
         button: "Ask to borrow"
         hint: "Want one? Ask %organization% to lend it."
@@ -25302,10 +25539,15 @@ organization_collection:
             lent_out: "%organization% has lent this puzzle out right now."
             already_asked: "You have asked %organization% for this puzzle already."
             unavailable: "This puzzle can not be asked for right now."
+        button_label: "Ask to borrow %puzzle%"
+        sign_in: "Sign in to ask for a puzzle."
     page:
         title: "Our puzzles"
         lead: "Puzzles to borrow - open a collection and ask for one."
-        lead_team: "Your organization's collections. Only the public ones show to others."
+        lead_team: "Your organization's collections. Others see only those open to everybody, or to people you chose."
+    filter:
+        label: "Free or lent out"
+        free: "Free now"
 online_timelapse:
     notification:
         ready: "Your time-lapse of %round% (%competition%) is ready"
@@ -25605,6 +25847,16 @@ unofficial_results:
 league_round:
     league:
         rules:
+            everybody:
+                own_points:
+                    params:
+                        participationPoints: "Points for every round played"
+                        n: "Rounds that count in it (empty = as in the league)"
+                        minWeeks: "Rounds needed to be ranked"
+                league_scoring:
+                    params:
+                        n: "Rounds that count in it (empty = as in the league)"
+                        minWeeks: "Rounds needed to be ranked"
             scoring:
                 total_time:
                     help: "Each round counts the team's time on its best puzzle that round; an unfinished puzzle counts as the time limit plus the penalty for each piece not placed. The lowest total wins."
@@ -25775,6 +26027,7 @@ league_round:
                 missedWeek: "What a round a team did not play is worth."
             penalty_seconds_per_piece_help: "When rounds are scored by time, an unfinished puzzle counts as the time limit plus this for each missing piece."
         warnings:
+            night_without_side: "%round% has no side, so no side's table counts it. Choose its side on the page “Rounds”."
             different_puzzles: "Teams solved different puzzles in %week% - points are compared over the whole round."
             conflict: "In %week% the people of one result play for different teams - the result is left out."
             played_twice: "%team% played more than once in %week% - the best result counts."
@@ -25833,7 +26086,14 @@ league_round:
                 second_night: "{1}1 team is entered in two nights of one round. The plan gives it one puzzle a round, for the first night - without one is: %nights%. Take it out of the night it does not play.|[0,Inf[%count% teams are entered in two nights of one round. The plan gives a team one puzzle a round, for the first night - without one are: %nights%. Take each team out of the night it does not play."
                 second_night_one: "%team% is entered in two nights of one round. The plan gives a team one puzzle a round, for the first night - without one: %nights%. Take it out of the night it does not play."
         put_nights_back: "Put the nights back"
+        managers:
+            they_can: "They can: change the rules, rounds, divisions and teams, enter and publish results of its nights, and publish or hide the league."
+            nights_need_event: "You can add rounds. Their nights are added by the organisers of %home% - ask them when one is missing."
+            nights_stay:
+                week: "Only the organisers of %home% can remove this round, because its nights would leave the league."
     league_public:
+        parts:
+            dates: "One round of the season"
         week: "Round %number%"
         progress:
             counted: "{1}<strong>%counted% of %count% round</strong> counted.|[0,Inf[<strong>%counted% of %count% rounds</strong> counted."

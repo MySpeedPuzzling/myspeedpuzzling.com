@@ -14,12 +14,15 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Results\ParticipantsSheet\ParticipantsSheetRegistration;
 use SpeedPuzzling\Web\Query\GetParticipantsSheetState;
 use SpeedPuzzling\Web\Exceptions\RoundRegistrationRefused;
+use SpeedPuzzling\Web\Message\AnswerCompetitionJoinInvite;
+use SpeedPuzzling\Web\Message\ApplyParticipantSheetChanges;
 use SpeedPuzzling\Web\Message\ChangeCompetitionRegistrationSettings;
 use SpeedPuzzling\Web\Message\ChooseRegistrationRounds;
 use SpeedPuzzling\Web\Message\ManageRoundRegistration;
 use SpeedPuzzling\Web\Query\GetRegistrationRounds;
 use SpeedPuzzling\Web\Query\GetRoundRegistrations;
 use SpeedPuzzling\Web\Repository\CompetitionRepository;
+use SpeedPuzzling\Web\Results\RoundPayment;
 use SpeedPuzzling\Web\Results\RoundRegistrant;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionRoundFixture;
@@ -28,9 +31,12 @@ use SpeedPuzzling\Web\Value\RoundChoiceSettings;
 use SpeedPuzzling\Web\Value\RoundPlaces;
 use SpeedPuzzling\Web\Value\RoundRegistrationAction;
 use SpeedPuzzling\Web\Value\RoundRegistrationRefusal;
+use SpeedPuzzling\Web\Value\SheetChange;
+use SpeedPuzzling\Web\Value\SheetChangeGroup;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\HandledStamp;
 
 /**
  * People choose their rounds (docs/features/competitions-management/registration.md "Per round"), through the real bus.
@@ -144,7 +150,7 @@ abstract class RoundRegistrationTestCase extends KernelTestCase
      */
     protected function places(string $participantId): array
     {
-        return self::getContainer()->get(GetRoundRegistrations::class)->ofParticipant(self::EVENT, $participantId);
+        return self::getContainer()->get(GetRoundRegistrations::class)->ofParticipant(self::EVENT, $participantId)->rounds;
     }
 
     protected function lastMail(): TemplatedEmail
@@ -215,5 +221,43 @@ abstract class RoundRegistrationTestCase extends KernelTestCase
         self::assertNotNull($row->registration);
 
         return $row->registration;
+    }
+
+    /**
+     * @return int payments noted for the row, whatever round each was made for
+     */
+    protected function paymentsOf(string $participantId): int
+    {
+        $payments = $this->database->fetchOne('SELECT COUNT(*) FROM competition_round_registration WHERE participant_id = ? AND paid_at IS NOT NULL', [$participantId]);
+        self::assertIsInt($payments);
+
+        return $payments;
+    }
+
+    /**
+     * @return list<string> what the pages name before it is given up (RoundPayment::$id)
+     */
+    protected function paymentIdsOf(string $playerId): array
+    {
+        return array_map(static fn (RoundPayment $payment): string => $payment->id, self::getContainer()->get(GetRoundRegistrations::class)->ofParticipant(self::EVENT, $this->rowOf($playerId))->payments());
+    }
+
+    protected function sheet(SheetChange ...$changes): mixed
+    {
+        self::assertNotEmpty($changes);
+
+        return $this->messageBus->dispatch(new ApplyParticipantSheetChanges(self::EVENT, self::ADMIN, Uuid::uuid7()->toString(), [
+            new SheetChangeGroup('g1', array_values($changes)),
+        ]))->last(HandledStamp::class)?->getResult();
+    }
+
+    /**
+     * The player says yes to a partner who named them as the row
+     */
+    protected function acceptInvitation(string $participantId, string $playerId): void
+    {
+        $invite = Uuid::uuid7()->toString();
+        $this->database->executeStatement('INSERT INTO competition_join_invite (id, participant_round_id, invited_player_id, created_at) SELECT ?, id, ?, ? FROM competition_participant_round WHERE participant_id = ? LIMIT 1', [$invite, $playerId, $this->now()->format('Y-m-d H:i:s'), $participantId]);
+        $this->messageBus->dispatch(new AnswerCompetitionJoinInvite(self::EVENT, $invite, $playerId, accept: true));
     }
 }

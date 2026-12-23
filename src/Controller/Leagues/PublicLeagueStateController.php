@@ -48,10 +48,11 @@ final class PublicLeagueStateController extends AbstractController
     {
         try {
             $head = $this->leaguePublicRenderer->publicHeadById($leagueId);
+            $shown = $this->leaguePublicRenderer->shown($head, $request);
             $data = $this->leagueSnapshots->guestJson($head, fn (): array => [
-                ...$this->leaguePublicRenderer->json($head),
+                ...$this->leaguePublicRenderer->json($head, $shown),
                 'generatedAtMs' => (int) $this->clock->now()->format('Uv'),
-            ]);
+            ], $shown->cacheKey());
         } catch (LeagueNotFound) {
             return self::notFound();
         }

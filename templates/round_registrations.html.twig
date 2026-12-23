@@ -1,7 +1,7 @@
 {% extends 'event_manage/_layout.html.twig' %}
 
 {# The people of one round (RegistrationsByRoundController): who waits, in order, then who has a place. Variables:
-   competition, round (RegistrationRound), people (list<RoundRegistrant>), csrf_id. #}
+   competition, round (RegistrationRound), people (list<RoundRegistrant>), to_give (RoundPlacesToGive), csrf_id. #}
 
 {% set competition_id = competition.id %}
 {% set active = 'participants' %}
@@ -24,7 +24,7 @@
     {% import _self as rr %}
     {% set waiting = people|filter(person => person.isWaiting) %}
     {% set placed = people|filter(person => not person.isWaiting) %}
-    <div class="mng-section" data-controller="organizer-confirm">
+    <div class="mng-section">
         {% embed 'organizer/_section_head.html.twig' with {
             title: round.name,
             help: [round.dayKnown ? round.localStart|events_date('MMMEd') : week_of(round.startsAt, round.timezone, 'MMMd'), round.place, round.capacity is null ? 'round_registration.settings.taken'|trans({'%count%': round.taken}) : 'round_registration.places_taken'|trans({'%taken%': round.taken, '%capacity%': round.capacity})]|filter(fact => fact)|join(' · '),
@@ -38,21 +38,20 @@
 
         {% if waiting is not empty %}
             <div class="mng-card mng-card--list mb-3" data-round-waitlist>
-                <div class="mng-card-head"><div><h3 class="mng-card-title">{{ 'round_registration.manage.waiting'|trans({'%count%': waiting|length}) }}</h3><p class="mng-card-sub mb-0">{{ (round.hasPlaceToGive ? 'round_registration.manage.waiting_free' : 'round_registration.manage.waiting_full')|trans }}</p></div></div>
+                <div class="mng-card-head"><div><h3 class="mng-card-title">{{ 'round_registration.manage.waiting'|trans({'%count%': waiting|length}) }}</h3><p class="mng-card-sub mb-0">{{ to_give.summary(waiting)|trans }}</p></div></div>
                 <ul class="mng-list">
                     {% for person in waiting %}
                         {# Asked only when somebody is passed or the round gets fuller than it is meant to be #}
-                        {% set is_full = not round.hasPlaceToGive %}
-                        {% set ask = is_full and not loop.first ? 'give_over_first' : (is_full ? 'give_over' : (not loop.first ? 'give_first' : null)) %}
+                        {% set question = to_give.question(person, waiting|first.name) %}
                         <li class="mng-row" data-round-person="{{ person.participantId }}">
                             <div class="mng-row-main">
                                 <div class="mng-row-title">{{ person.waitlistPosition }}. {{ person.name }}{% if person.country %} <small class="fi fi-{{ person.country.name }}"></small>{% endif %}</div>
                                 {% if person.division %}<ul class="mng-facts mng-facts--small"><li>{{ person.division }}</li></ul>{% endif %}
                             </div>
                             <div class="mng-row-work"><div></div><div class="mng-row-actions">
-                                {{ rr.action(competition, round, person, 'promote', 'round_registration.manage.give_place'|trans, csrf_id, 'btn ' ~ (loop.first and round.hasPlaceToGive ? 'btn-primary' : 'btn-outline-secondary'),
-                                    ask ? 'round_registration.manage.give_question'|trans({'%name%': person.name}) : null,
-                                    ask ? ('round_registration.manage.' ~ ask)|trans({'%name%': person.name, '%first%': waiting|first.name, '%taken%': round.taken, '%capacity%': round.capacity}) : null) }}
+                                {{ rr.action(competition, round, person, 'promote', 'round_registration.manage.give_place'|trans, csrf_id, 'btn ' ~ (loop.first and not question ? 'btn-primary' : 'btn-outline-secondary'),
+                                    question ? 'round_registration.manage.give_question'|trans({'%name%': person.name}) : null,
+                                    question ? question|trans : null) }}
                             </div></div>
                         </li>
                     {% endfor %}

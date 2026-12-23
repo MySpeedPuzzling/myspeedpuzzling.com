@@ -95,6 +95,7 @@ import {
     startBanner,
     startsInText,
     TAKEOVER_GRACE_MS,
+    FinishTap,
     TapHold,
     takeoverVerdict,
     undoAccepted,
@@ -252,9 +253,6 @@ const CLOCK_SAMPLE_REQUESTS = ['heartbeat', 'state'];
 const CLOCK_SCREENS = ['waiting', 'countdown', 'running', 'finished', 'timeup'];
 const COMPETING_SCREENS = ['countdown', 'running', 'finished'];
 
-// A click this soon after a handled pointerdown is the same tap
-const SAME_TAP_MS = 1500;
-
 /**
  * The panels of the page (venue-parts.md §0): every assets/online/<name>_panel.js, imported once with this chunk - each
  * calls panels.js register(). A module that throws while it loads is left out, the page goes on without it.
@@ -272,17 +270,6 @@ function loadPanelModules() {
 }
 
 loadPanelModules();
-
-/**
- * A tap's moment on performance.now()'s clock: the event's own timestamp (taken when the finger touched, before any
- * handler ran) - unless an old engine gives an epoch value or a stale one.
- */
-function tapMoment(event) {
-    const now = performance.now();
-    const stamp = event?.timeStamp;
-
-    return Number.isFinite(stamp) && stamp > 0 && stamp <= now + 1 && now - stamp < 1000 ? stamp : now;
-}
 
 export default class extends Controller {
     static targets = ['initialState', 'video', 'cameraBox', 'notice', 'consentBox', 'consentButton', 'readyButton', 'piecesInput', 'piecesError', 'pairingQr', 'filmConsentBox', 'filmConsentButton', 'filmConsent'];
@@ -338,6 +325,8 @@ export default class extends Controller {
         this.reachableSince = null;
         // "Tap here once" goes, but its place stays until this tap is over
         this.wakeHold = new TapHold();
+        // The Finished button's touch, until its click makes it a finish (a scroll never does)
+        this.finishTap = new FinishTap();
         this.state = this.readInitialState();
         this.roundId = this.state?.round?.id ?? null;
         // The run = the start of the round clock: the Finished taps and the pieces are kept per run (compete_flow.js)
@@ -939,21 +928,25 @@ export default class extends Controller {
     }
 
     /**
-     * The Finished button - on pointerdown (the earliest moment of a tap); a click counts only without one before it
-     * (a keyboard, a screen reader's activation).
+     * The Finished button's touch: only its moment is kept (FinishTap) - the finish is the click
+     */
+    pressFinish(event) {
+        this.finishTap.press(event);
+    }
+
+    /**
+     * The browser took the touch for a scroll: no click comes, nothing is a finish
+     */
+    cancelFinish() {
+        this.finishTap.cancel();
+    }
+
+    /**
+     * The Finished button - on its click (a tap completed on the button, a keyboard, a screen reader's activation), at
+     * the moment of the touch (FinishTap)
      */
     finish(event) {
-        if (event.type === 'pointerdown') {
-            if ((event.button ?? 0) !== 0) {
-                return;
-            }
-
-            this.lastFinishPointerAt = performance.now();
-        } else if (event.type === 'click' && this.lastFinishPointerAt !== undefined && performance.now() - this.lastFinishPointerAt < SAME_TAP_MS) {
-            return;
-        }
-
-        const perf = tapMoment(event);
+        const perf = this.finishTap.click(event);
 
         if (this.practice !== null) {
             this.practiceFinish(perf);
@@ -982,9 +975,8 @@ export default class extends Controller {
     undoFinish() {
         const finish = this.shownFinish();
 
-        // Within the window (of the finish's last tap - another device's may be part of it) - and never the click the
-        // phone makes of the Finished tap itself, which lands here when this button appears under the finger
-        // (compete_flow.js UNDO_GUARD_MS)
+        // Within the window (of the finish's last tap - another device's may be part of it) - and never the second tap of
+        // a double tap, which lands here when this button appears under the finger (compete_flow.js UNDO_GUARD_MS)
         if (finish === null || !this.competesHere() || !undoAccepted({ momentMs: finish.lastMomentMs }, this.clock.serverNow())) {
             return;
         }

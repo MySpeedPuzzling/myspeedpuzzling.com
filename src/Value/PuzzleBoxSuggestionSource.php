@@ -17,6 +17,8 @@ enum PuzzleBoxSuggestionSource: string
     case PuzzleNames = 'puzzle_names';
     // The nightly job: a shared barcode and "4 x 500" read from the photo of the box
     case BoxText = 'box_text';
+    // The nightly job: a shared barcode, and every one of them has another barcode too
+    case OtherBarcodes = 'other_barcodes';
     // Left out of a box a moderator confirmed - still two or more with the same question
     case LeftOut = 'left_out';
 }

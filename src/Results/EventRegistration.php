@@ -63,7 +63,7 @@ readonly final class EventRegistration
         return clone($this, [
             'playerStatus' => null,
             'playerWaitlistPosition' => null,
-            'choice' => $this->choice !== null ? new RoundChoice($this->choice->rounds) : null,
+            'choice' => $this->choice !== null ? new RoundChoice($this->choice->rounds, letGoOf: $this->choice->ownChoices()) : null,
         ]);
     }
 
@@ -87,10 +87,10 @@ readonly final class EventRegistration
         return $this->playerStatus === RegistrationStatus::Paid || $this->choice?->hasPaid() === true;
     }
 
-    /** Paid for the event where payments are of rounds: it counts for the next round they get (RoundRegistrations) */
+    /** They paid and no place of theirs needs it: it counts for the next round they get (RoundPayments) */
     public function isPaidAhead(): bool
     {
-        return $this->choice !== null && $this->playerStatus === RegistrationStatus::Paid;
+        return ($this->choice->paidAhead ?? []) !== [];
     }
 
     /**

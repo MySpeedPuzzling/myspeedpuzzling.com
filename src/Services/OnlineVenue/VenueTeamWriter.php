@@ -191,7 +191,11 @@ readonly final class VenueTeamWriter
                 $team = $this->teamRepository->find($cameWith['team']);
 
                 if ($team === null) {
-                    $this->takeOutOfTheRound($cameWith, $participant, $now);
+                    $row = $this->takeOutOfTheRound($cameWith, $participant, $now);
+
+                    if ($row !== null) {
+                        $deleted[$row->id->toString()] = $row;
+                    }
 
                     continue;
                 }
@@ -228,7 +232,7 @@ readonly final class VenueTeamWriter
                     // Any online entry keeps the row, also one of a solve recorded in advance: it would go with it
                     if ($entered[$id] && $cameThemselves === false && $row->hasOfficialData() === false && $this->onlineEntryRepository->ofEntry($row->id->toString()) === null) {
                         $this->participantRoundRepository->delete($row);
-                        $deleted[] = $row->id->toString();
+                        $deleted[$row->id->toString()] = $row;
                     } else {
                         $row->removeFromTeam();
                     }
@@ -243,8 +247,11 @@ readonly final class VenueTeamWriter
         }
 
         foreach (array_unique($created) as $participantId) {
-            $this->removeIfNobodyCame($participantId, $deleted, $now);
+            $this->removeIfNobodyCame($participantId, array_keys($deleted), $now);
         }
+
+        // Where people choose their rounds, whoever waited for one waits again
+        $this->roundRegistrations->entriesRemoved(...array_values($deleted));
 
         if ($changed) {
             $this->tellThePages($participant);
@@ -258,20 +265,26 @@ readonly final class VenueTeamWriter
      * hangs on it and they are with nobody else
      *
      * @param CameWith $cameWith
+     *
+     * @return null|CompetitionParticipantRound the entry that goes
      */
-    private function takeOutOfTheRound(array $cameWith, CompetitionParticipant $participant, DateTimeImmutable $now): void
+    private function takeOutOfTheRound(array $cameWith, CompetitionParticipant $participant, DateTimeImmutable $now): null|CompetitionParticipantRound
     {
         $row = $cameWith['entered'] ? $this->participantRoundRepository->findOfParticipantInRound($participant->id->toString(), $cameWith['round']) : null;
 
         if ($row === null || $row->team !== null) {
-            return;
+            return null;
         }
 
         $this->competitionRoundRepository->lockForChange($row->round);
 
-        if (VenueTeamPlanner::mayChange($row->round, $now) && $row->hasOfficialData() === false && $this->onlineEntryRepository->ofEntry($row->id->toString()) === null) {
-            $this->participantRoundRepository->delete($row);
+        if (VenueTeamPlanner::mayChange($row->round, $now) === false || $row->hasOfficialData() || $this->onlineEntryRepository->ofEntry($row->id->toString()) !== null) {
+            return null;
         }
+
+        $this->participantRoundRepository->delete($row);
+
+        return $row;
     }
 
     /**
@@ -459,6 +472,11 @@ readonly final class VenueTeamWriter
             if (in_array($row->id->toString(), $deletedRows, true) === false) {
                 return;
             }
+        }
+
+        if ($this->roundRegistrations->hasPayment($participant)) {
+            // The organiser noted money for them: theirs to sort out
+            return;
         }
 
         $participant->softDelete($now);

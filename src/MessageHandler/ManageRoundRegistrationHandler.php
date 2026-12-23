@@ -5,20 +5,18 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\MessageHandler;
 
 use SpeedPuzzling\Web\Query\EventIsOnline;
-use SpeedPuzzling\Web\Value\ParticipantSource;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Entity\CompetitionParticipant;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
-use SpeedPuzzling\Web\Entity\CompetitionRoundRegistration;
 use SpeedPuzzling\Web\Exceptions\CompetitionParticipantNotFound;
 use SpeedPuzzling\Web\Exceptions\RoundRegistrationRefused;
 use SpeedPuzzling\Web\Message\ManageRoundRegistration;
 use SpeedPuzzling\Web\Message\SignalOnlineEventPeopleChanged;
 use SpeedPuzzling\Web\Query\GetRoundRegistrations;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
-use SpeedPuzzling\Web\Repository\CompetitionRoundRegistrationRepository;
+use SpeedPuzzling\Web\Results\PersonsRounds;
 use SpeedPuzzling\Web\Results\RoundRegistrant;
 use SpeedPuzzling\Web\Services\CompetitionRegistrationMailer;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePersonalLinks;
@@ -41,7 +39,6 @@ readonly final class ManageRoundRegistrationHandler
 {
     public function __construct(
         private CompetitionParticipantRepository $participantRepository,
-        private CompetitionRoundRegistrationRepository $registrationRepository,
         private GetRoundRegistrations $getRoundRegistrations,
         private RoundRegistrations $roundRegistrations,
         private CompetitionRegistrationMailer $registrationMailer,
@@ -65,95 +62,111 @@ readonly final class ManageRoundRegistrationHandler
         }
 
         $now = $this->clock->now();
-        $current = $this->getRoundRegistrations->ofParticipant($message->competitionId, $participant->id->toString());
+        $theirs = $this->getRoundRegistrations->ofParticipant($message->competitionId, $participant->id->toString());
 
-        if ($message->roundId !== null) {
-            $roundId = strtolower($message->roundId);
-            $current = isset($current[$roundId]) ? [$roundId => $current[$roundId]] : [];
-        }
-
-        if ($message->action === RoundRegistrationAction::UnmarkPaid && $message->roundId === null && $participant->registrationStatus === RegistrationStatus::Paid) {
-            // Paid for the event and no round to pay for yet: the organiser takes that back
-            $participant->unmarkPaid();
-
-            if ($participant->source === ParticipantSource::SelfJoined && $current !== [] && array_all($current, static fn (RoundRegistrant $registrant): bool => $registrant->isWaiting())) {
-                $participant->waitForAPlace($participant->registeredAt ?? $now);
-            }
+        if ($message->action === RoundRegistrationAction::UnmarkPaid) {
+            $this->takePaymentsBack($participant, $theirs, $message, $now);
 
             return;
         }
 
-        // Paid or checked in needs a place; giving one needs somebody who waits
-        $theirs = array_filter(
-            $current,
-            static fn (RoundRegistrant $registrant): bool => $message->action->givesPlace() || $registrant->isWaiting() === false,
-        );
+        $here = $message->roundId === null ? $theirs->rounds : array_intersect_key($theirs->rounds, [strtolower($message->roundId) => true]);
 
-        if ($theirs === []) {
+        if ($message->action->givesPlace()) {
+            if ($here === []) {
+                throw new RoundRegistrationRefused(RoundRegistrationRefusal::NoPlace);
+            }
+
+            $this->givePlaces($participant, $here, $message->action === RoundRegistrationAction::GivePlaceAndMarkPaid, $now);
+
+            return;
+        }
+
+        // Paid or checked in needs a place
+        $places = array_filter($here, static fn (RoundRegistrant $registrant): bool => $registrant->isWaiting() === false);
+
+        if ($places === []) {
             throw new RoundRegistrationRefused(RoundRegistrationRefusal::NoPlace);
         }
 
-        if ($message->action->givesPlace()) {
-            $this->givePlaces($participant, $theirs, $message->action === RoundRegistrationAction::GivePlaceAndMarkPaid, $now);
-
-            return;
-        }
-
-        $paid = [];
-
-        foreach ($theirs as $roundId => $registrant) {
-            $registration = $this->registrationRepository->getOrCreate($participant, $this->roundRegistrations->round($roundId));
-
-            match ($message->action) {
-                RoundRegistrationAction::MarkPaid => $registrant->isPaid() ? null : $paid[] = $this->markPaid($registration, $now),
-                RoundRegistrationAction::UnmarkPaid => $registrant->isPaid() ? $registration->unmarkPaid() : null,
-                RoundRegistrationAction::CheckIn => $registration->checkIn($now),
-                RoundRegistrationAction::UndoCheckIn => $registration->undoCheckIn(),
-                // Handled above (givePlaces())
-                RoundRegistrationAction::GivePlace, RoundRegistrationAction::GivePlaceAndMarkPaid => null,
-            };
-        }
-
-        if (
-            $message->action === RoundRegistrationAction::UndoCheckIn
-            && EventIsOnline::of($participant->competition) === false
-            && array_all($this->registrationRepository->ofParticipant($participant), static fn (CompetitionRoundRegistration $registration): bool => $registration->checkedInAt === null)
-        ) {
-            // Checked in for the event before people chose their rounds: not here after all (an online event's is the venue's)
-            $participant->undoCheckIn();
-        }
-
-        if ($paid !== []) {
-            $this->registrationMailer->sendRoundsOf($participant, RegistrationEmail::Paid, $paid);
-        }
-    }
-
-    private function markPaid(CompetitionRoundRegistration $registration, DateTimeImmutable $now): CompetitionRound
-    {
-        $registration->markPaid($now);
-
-        return $registration->round;
+        match ($message->action) {
+            RoundRegistrationAction::MarkPaid => $this->markPaid($participant, $places, $now),
+            RoundRegistrationAction::CheckIn => $this->roundRegistrations->checkIn($participant, $this->roundsOf($places), $now),
+            default => $this->undoCheckIn($participant, array_keys($places)),
+        };
     }
 
     /**
-     * @param array<string, RoundRegistrant> $theirs
+     * What pays for the place in the round - or, of all rounds at once, everything they paid
+     *
+     * @throws RoundRegistrationRefused
      */
-    private function givePlaces(CompetitionParticipant $participant, array $theirs, bool $andMarkPaid, DateTimeImmutable $now): void
+    private function takePaymentsBack(CompetitionParticipant $participant, PersonsRounds $theirs, ManageRoundRegistration $message, DateTimeImmutable $now): void
+    {
+        $here = $message->roundId !== null ? $theirs->places()[strtolower($message->roundId)] ?? null : null;
+
+        if ($message->roundId !== null && $here === null) {
+            throw new RoundRegistrationRefused(RoundRegistrationRefusal::NoPlace);
+        }
+
+        $payments = match (true) {
+            $here !== null => $here->payment !== null ? [$here->payment] : [],
+            $message->onlyPaidAhead => $theirs->paidAhead,
+            default => $theirs->payments(),
+        };
+
+        if ($payments !== []) {
+            $this->roundRegistrations->takePaymentsBack($participant, $theirs, $payments, $now);
+        }
+    }
+
+    /**
+     * @param array<string, RoundRegistrant> $places
+     */
+    private function markPaid(CompetitionParticipant $participant, array $places, DateTimeImmutable $now): void
+    {
+        $rounds = $this->roundsOf(array_filter($places, static fn (RoundRegistrant $registrant): bool => $registrant->isPaid() === false));
+
+        if ($rounds !== []) {
+            $this->roundRegistrations->markPaid($participant, $rounds, $now);
+            $this->registrationMailer->sendRoundsOf($participant, RegistrationEmail::Paid, $rounds);
+        }
+    }
+
+    /**
+     * @param list<string> $roundIds
+     */
+    private function undoCheckIn(CompetitionParticipant $participant, array $roundIds): void
+    {
+        if ($this->roundRegistrations->undoCheckIn($participant, $roundIds) && EventIsOnline::of($participant->competition) === false) {
+            // Checked in for the event before people chose their rounds: not here after all (an online event's is the venue's)
+            $participant->undoCheckIn();
+        }
+    }
+
+    /**
+     * @param array<string, RoundRegistrant> $registrants
+     *
+     * @return list<CompetitionRound>
+     */
+    private function roundsOf(array $registrants): array
+    {
+        return array_map($this->roundRegistrations->round(...), array_keys($registrants));
+    }
+
+    /**
+     * @param array<string, RoundRegistrant> $here
+     */
+    private function givePlaces(CompetitionParticipant $participant, array $here, bool $andMarkPaid, DateTimeImmutable $now): void
     {
         // Without the ones given already (a second click, another device)
-        $given = array_map($this->roundRegistrations->round(...), array_keys(array_filter($theirs, static fn (RoundRegistrant $registrant): bool => $registrant->isWaiting())));
+        $given = $this->roundsOf(array_filter($here, static fn (RoundRegistrant $registrant): bool => $registrant->isWaiting()));
 
         if ($given === []) {
             return;
         }
 
-        $isPaid = $this->roundRegistrations->givePlaces($participant, $given, $now);
-
-        if ($andMarkPaid) {
-            foreach ($given as $round) {
-                $this->registrationRepository->getOrCreate($participant, $round)->markPaid($now);
-            }
-        }
+        $this->roundRegistrations->givePlaces($participant, $given);
 
         if ($participant->registrationStatus === RegistrationStatus::Waitlisted) {
             // Going with the first place - and the personal link of an online event comes with it
@@ -166,7 +179,19 @@ readonly final class ManageRoundRegistrationHandler
             }
         }
 
+        $owes = $this->roundRegistrations->owes($participant);
+
+        if ($andMarkPaid && $owes) {
+            // Only the places given now, and of these the ones a payment of theirs does not pay for already
+            $places = $this->getRoundRegistrations->ofParticipant($participant->competition->id->toString(), $participant->id->toString())->places();
+            $this->roundRegistrations->markPaid($participant, array_values(array_filter(
+                $given,
+                static fn (CompetitionRound $round): bool => ($places[$round->id->toString()] ?? null)?->isPaid() === false,
+            )), $now);
+            $owes = false;
+        }
+
         $this->messageBus->dispatch(new SignalOnlineEventPeopleChanged($participant->competition->id->toString(), boardToo: true), [new DispatchAfterCurrentBusStamp()]);
-        $this->registrationMailer->sendRoundsOf($participant, RegistrationEmail::Promoted, $given, paid: $andMarkPaid || $isPaid);
+        $this->registrationMailer->sendRoundsOf($participant, RegistrationEmail::Promoted, $given, $owes);
     }
 }

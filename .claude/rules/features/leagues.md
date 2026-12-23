@@ -112,6 +112,8 @@ import: `docs/features/leagues/roster-import.md`; wizard: `docs/features/competi
 - **Permissions:** `LeagueEditVoter::LEAGUE_EDIT` (subject = league id) = admin or edit rights on the home.
   `LEAGUE_DELETE` (same voter) = admin or the home's owner (`canDeleteSeries` / `canDeleteOrganization`, as deleting the
   home) - the settings page shows the danger zone only to them, others see "Only the owner of … can delete".
+  "Managed by" (overview line, settings section): `GetLeagueHomeTeams`, organiser pages only. The league's own managers
+  (`LEAGUE_MANAGE`, most manage routes): `.claude/rules/features/league-managers.md`.
 
 ## Public league (PUB) - as built
 - **Routes:** `league_detail` (`/{_locale}/leagues/{slug}`, localized prefixes), `league_table` fragment (the

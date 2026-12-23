@@ -40,7 +40,7 @@ readonly final class UndoParticipantCheckInHandler
             throw new RoundRegistrationRefused(RoundRegistrationRefusal::ByRound);
         }
 
-        $this->roundRegistrations->undoCheckInsOf($participant);
+        $this->roundRegistrations->undoCheckIn($participant);
         $participant->undoCheckIn();
     }
 }

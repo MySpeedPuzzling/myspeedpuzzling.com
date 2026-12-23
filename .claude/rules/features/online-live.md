@@ -290,7 +290,8 @@ changing behaviour; update both when behaviour changes.
   (XLSX second sheet, CSV rows at the end + "Unofficial" column, only when there are some). Account deletion: sent rows
   deleted, host rows unlinked. In the Blocklist / PrivateProfile / Draft / HtmlEscaping canaries (`UnofficialResultsScene`).
 - **Giveaways** (venue-parts.md §6 "As built: I"): `OnlineGiveawayPoolRule` = who may win, draw/choice/replace under the
-  participants lock, each winner row stores its pool + pick; in the four canaries (`OnlineGiveawaysScene`).
+  participants lock, each winner row stores its pool + pick; in the four canaries (`OnlineGiveawaysScene`). The round's
+  results page lets a signed-in winner choose (proven row only, `OnlineGiveawayWins::ofPlayerInEvent()`; others see the same page).
 - **Stage and studio** (venue-parts.md §3 "As built: E", "E2" - read first): `online_stage` per event day (typed source
   refs), `stage_layout.js` pure, read `/api/compete/{token}/stage`, hosts' `online_stage` tab; guests: `studio_invite.place`;
   live `wall` = `LoungeWall` per viewer. Host's mic = the stage's or a call (`h:…call`, always heard): `host_voices.js`.

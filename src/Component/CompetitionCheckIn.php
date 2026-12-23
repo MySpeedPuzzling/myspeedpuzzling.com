@@ -8,12 +8,15 @@ use SpeedPuzzling\Web\Message\CheckInParticipant;
 use SpeedPuzzling\Web\Message\ManageRoundRegistration;
 use SpeedPuzzling\Web\Message\MarkParticipantPaid;
 use SpeedPuzzling\Web\Message\UndoParticipantCheckIn;
+use SpeedPuzzling\Web\Query\CountCompetitionRegistrations;
+use SpeedPuzzling\Web\Query\GetCompetitionEvents;
 use SpeedPuzzling\Web\Query\GetCompetitionParticipantsForManagement;
 use SpeedPuzzling\Web\Query\GetParticipantTeamNames;
 use SpeedPuzzling\Web\Query\GetRegistrationRounds;
 use SpeedPuzzling\Web\Query\GetRoundRegistrations;
 use SpeedPuzzling\Web\Results\ManageableCompetitionParticipant;
 use SpeedPuzzling\Web\Results\NotInRound;
+use SpeedPuzzling\Web\Results\RoundPlacesToGive;
 use SpeedPuzzling\Web\Results\RoundRegistrant;
 use SpeedPuzzling\Web\Security\CompetitionEditVoter;
 use SpeedPuzzling\Web\Value\RegistrationStatus;
@@ -76,6 +79,9 @@ final class CompetitionCheckIn
     /** @var array<string, RoundRegistrant> participant id => their place in the round */
     private array $places = [];
 
+    /** @var array<string, RoundRegistrant> participant id => their wait for it, in its order */
+    private array $waiting = [];
+
     /** @var list<ManageableCompetitionParticipant> of the event, without a place in the round */
     private array $others = [];
 
@@ -90,6 +96,8 @@ final class CompetitionCheckIn
         private readonly GetParticipantTeamNames $getParticipantTeamNames,
         private readonly GetRoundRegistrations $getRoundRegistrations,
         private readonly GetRegistrationRounds $getRegistrationRounds,
+        private readonly GetCompetitionEvents $getCompetitionEvents,
+        private readonly CountCompetitionRegistrations $countCompetitionRegistrations,
         private readonly MessageBusInterface $messageBus,
         private readonly Security $security,
     ) {
@@ -117,10 +125,12 @@ final class CompetitionCheckIn
         ));
 
         if ($this->roundId !== null) {
-            $this->places = [];
+            $this->places = $this->waiting = [];
 
             foreach ($this->getRoundRegistrations->ofRound($this->competitionId, $this->roundId) as $registrant) {
-                if ($registrant->isWaiting() === false) {
+                if ($registrant->isWaiting()) {
+                    $this->waiting[$registrant->participantId] = $registrant;
+                } else {
                     $this->places[$registrant->participantId] = $registrant;
                 }
             }
@@ -186,17 +196,25 @@ final class CompetitionCheckIn
         $registrations = $this->getRoundRegistrations->ofCompetition($this->competitionId);
         $rounds = $this->getRegistrationRounds->ofCompetition($this->competitionId);
 
-        return array_map(function (ManageableCompetitionParticipant $participant) use ($registrations, $rounds): NotInRound {
-            $own = $registrations[$participant->participantId] ?? [];
+        $toGive = $this->waiting !== [] ? new RoundPlacesToGive(
+            $rounds[strtolower($this->roundId)],
+            $this->countCompetitionRegistrations->of($this->competitionId),
+            $this->getCompetitionEvents->byId($this->competitionId)->capacity,
+        ) : null;
+        $first = array_first($this->waiting)->name ?? '';
+
+        return array_map(function (ManageableCompetitionParticipant $participant) use ($registrations, $rounds, $toGive, $first): NotInRound {
+            $waits = $this->waiting[$participant->participantId] ?? null;
 
             return new NotInRound(
                 participantId: $participant->participantId,
                 name: $participant->participantName,
-                waitlistPosition: array_find($own, fn (RoundRegistrant $registrant): bool => $registrant->roundId === $this->roundId)?->waitlistPosition,
+                waitlistPosition: $waits?->waitlistPosition,
                 roundNames: array_values(array_map(
                     static fn (RoundRegistrant $registrant): string => $rounds[$registrant->roundId]->name,
-                    array_filter($own, static fn (RoundRegistrant $registrant): bool => $registrant->isWaiting() === false),
+                    ($registrations[$participant->participantId] ?? null)?->places() ?? [],
                 )),
+                question: $waits !== null ? $toGive?->question($waits, $first) : null,
             );
         }, $found);
     }

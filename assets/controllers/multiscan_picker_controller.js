@@ -68,8 +68,9 @@ export default class extends Controller {
             } : {}),
         });
 
-        // Quick-add's brand like the add form's: real matches first, "Add as a new brand" last
-        if (brand) {
+        // Quick-add's brand like the add form's: real matches first, "Add as a new brand" last. The same for a person: a
+        // name typed above the real player of that name was the easy tap that lent to nobody we know
+        if (brand || person) {
             realMatchesFirst(this.tomSelect);
         }
 
@@ -149,7 +150,10 @@ export default class extends Controller {
             }
 
             const players = await response.json();
-            callback(players.map((player) => ({
+            callback(players.map((player, index) => ({
+                // Below the suggestions: Tom Select counts the order of loaded options from 1 again, which put a stranger
+                // above the people the list was built for
+                $order: 1000 + index,
                 value: '#' + player.code,
                 text: player.label,
                 code: player.code,

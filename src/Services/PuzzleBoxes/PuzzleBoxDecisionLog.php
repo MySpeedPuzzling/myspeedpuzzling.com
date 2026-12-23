@@ -46,6 +46,7 @@ readonly final class PuzzleBoxDecisionLog
             'name' => $box->name,
             'ean' => $box->ean,
             'puzzlesCount' => $box->puzzlesCount,
+            'image' => $box->image,
             'places' => array_map(static fn (PuzzleBoxItem $item): array => [
                 'puzzleId' => $item->puzzle->id->toString(),
                 'puzzleName' => $item->puzzle->name,

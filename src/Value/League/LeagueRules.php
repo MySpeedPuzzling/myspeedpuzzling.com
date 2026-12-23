@@ -35,6 +35,9 @@ use SpeedPuzzling\Web\Value\StandingRules;
  * `seasonWord` (LeagueSeasonWord, moving-divisions.md Part 4) - what one date of the season is called: stored only when
  * `round`, read leniently like the settings of divisions.
  *
+ * Sides ranked on their own and the table of everybody (side-tables.md): `sideTables` (LeagueSideTables, a plain setting)
+ * and the family `everybody` (LeagueEverybodyRule) - each stored only when not the default.
+ *
  * Points per division (moving-divisions.md Part 2): `divisionScoring` = `{"<league division id>": {<params of the
  * league's scoring mode>}}` - one mode for the whole league, its params per division (a division not named scores with
  * the league's). Stored only when set; choosing another scoring mode clears it (withChoice()). Read leniently: a wrong
@@ -62,12 +65,15 @@ final readonly class LeagueRules
     public const string DIVISION_SCORING = 'divisionScoring';
     public const string OVERALL = 'overall';
     public const string SEASON_WORD = 'seasonWord';
+    public const string SIDE_TABLES = 'sideTables';
+    public const string EVERYBODY = 'everybody';
 
     public const string DEFAULT_SCORING = 'total_time';
     public const string DEFAULT_COUNT = 'best_n';
     public const string DEFAULT_MISSED_WEEK = 'not_counted';
     public const string DEFAULT_SIDES = 'sum_top_equal';
     public const string DEFAULT_OVERALL = 'none';
+    public const string DEFAULT_EVERYBODY = 'none';
 
     /**
      * @param list<LeagueRuleChoice> $tieBreaks in order
@@ -96,6 +102,8 @@ final readonly class LeagueRules
         public array $divisionScoring = [],
         public LeagueRuleChoice $overall = new LeagueRuleChoice(self::DEFAULT_OVERALL),
         public LeagueSeasonWord $seasonWord = LeagueSeasonWord::Week,
+        public LeagueSideTables $sideTables = LeagueSideTables::Together,
+        public LeagueRuleChoice $everybody = new LeagueRuleChoice(self::DEFAULT_EVERYBODY),
     ) {
         if ($version < 1) {
             throw new InvalidLeagueRules('v', 'v is a whole number from 1.');
@@ -159,6 +167,13 @@ final readonly class LeagueRules
             $unread[] = self::SEASON_WORD;
         }
 
+        $sideTables = $data[self::SIDE_TABLES] ?? null;
+        $sideTablesValue = is_string($sideTables) ? LeagueSideTables::tryFrom($sideTables) : null;
+
+        if ($sideTables !== null && $sideTablesValue === null) {
+            $unread[] = self::SIDE_TABLES;
+        }
+
         $divisionScoring = self::readDivisionScoring($data[self::DIVISION_SCORING] ?? []);
 
         if ($divisionScoring === null) {
@@ -182,11 +197,13 @@ final readonly class LeagueRules
             divisionScoring: $divisionScoring ?? [],
             overall: array_key_exists(self::OVERALL, $data) ? LeagueRuleChoice::fromArray($data[self::OVERALL], self::OVERALL) : $defaults->overall,
             seasonWord: $seasonWordValue ?? $defaults->seasonWord,
+            sideTables: $sideTablesValue ?? $defaults->sideTables,
+            everybody: array_key_exists(self::EVERYBODY, $data) ? LeagueRuleChoice::fromArray($data[self::EVERYBODY], self::EVERYBODY) : $defaults->everybody,
         );
     }
 
     /**
-     * @return array{v: int, scoring: array{key: string, params: array<string, mixed>}, count: array{key: string, params: array<string, mixed>}, missedWeek: array{key: string, params: array<string, mixed>}, tieBreaks: list<array{key: string, params: array<string, mixed>}>, sides: array{key: string, params: array<string, mixed>}, awards: list<array{key: string, params: array<string, mixed>}>, penaltySecondsPerPiece: int, penaliseFinishedMissing: bool, order: string, divisionsFrom?: string, divisionTables?: string, divisionScoring?: array<string, array<string, mixed>>, overall?: array{key: string, params: array<string, mixed>}, seasonWord?: string}
+     * @return array{v: int, scoring: array{key: string, params: array<string, mixed>}, count: array{key: string, params: array<string, mixed>}, missedWeek: array{key: string, params: array<string, mixed>}, tieBreaks: list<array{key: string, params: array<string, mixed>}>, sides: array{key: string, params: array<string, mixed>}, awards: list<array{key: string, params: array<string, mixed>}>, penaltySecondsPerPiece: int, penaliseFinishedMissing: bool, order: string, divisionsFrom?: string, divisionTables?: string, divisionScoring?: array<string, array<string, mixed>>, overall?: array{key: string, params: array<string, mixed>}, seasonWord?: string, sideTables?: string, everybody?: array{key: string, params: array<string, mixed>}}
      */
     public function toArray(): array
     {
@@ -224,6 +241,14 @@ final readonly class LeagueRules
             $stored[self::SEASON_WORD] = $this->seasonWord->value;
         }
 
+        if ($this->sideTables !== LeagueSideTables::Together) {
+            $stored[self::SIDE_TABLES] = $this->sideTables->value;
+        }
+
+        if ($this->everybody->key !== self::DEFAULT_EVERYBODY) {
+            $stored[self::EVERYBODY] = $this->everybody->toArray();
+        }
+
         return $stored;
     }
 
@@ -232,23 +257,7 @@ final readonly class LeagueRules
      */
     public function withDivisionSettings(LeagueDivisionsFrom $divisionsFrom, LeagueDivisionTables $divisionTables): self
     {
-        return new self(
-            scoring: $this->scoring,
-            count: $this->count,
-            missedWeek: $this->missedWeek,
-            tieBreaks: $this->tieBreaks,
-            sides: $this->sides,
-            awards: $this->awards,
-            penaltySecondsPerPiece: $this->penaltySecondsPerPiece,
-            penaliseFinishedMissing: $this->penaliseFinishedMissing,
-            order: $this->order,
-            version: $this->version,
-            divisionsFrom: $divisionsFrom,
-            divisionTables: $divisionTables,
-            divisionScoring: $this->divisionScoring,
-            overall: $this->overall,
-            seasonWord: $this->seasonWord,
-        );
+        return clone($this, ['divisionsFrom' => $divisionsFrom, 'divisionTables' => $divisionTables, 'unreadSettings' => []]);
     }
 
     /**
@@ -259,24 +268,7 @@ final readonly class LeagueRules
      */
     public function withDivisionScoring(array $divisionScoring): self
     {
-        return new self(
-            scoring: $this->scoring,
-            count: $this->count,
-            missedWeek: $this->missedWeek,
-            tieBreaks: $this->tieBreaks,
-            sides: $this->sides,
-            awards: $this->awards,
-            penaltySecondsPerPiece: $this->penaltySecondsPerPiece,
-            penaliseFinishedMissing: $this->penaliseFinishedMissing,
-            order: $this->order,
-            version: $this->version,
-            divisionsFrom: $this->divisionsFrom,
-            divisionTables: $this->divisionTables,
-            unreadSettings: $this->unreadSettings,
-            divisionScoring: $divisionScoring,
-            overall: $this->overall,
-            seasonWord: $this->seasonWord,
-        );
+        return clone($this, ['divisionScoring' => $divisionScoring]);
     }
 
     /**
@@ -284,24 +276,29 @@ final readonly class LeagueRules
      */
     public function withSeasonWord(LeagueSeasonWord $seasonWord): self
     {
-        return new self(
-            scoring: $this->scoring,
-            count: $this->count,
-            missedWeek: $this->missedWeek,
-            tieBreaks: $this->tieBreaks,
-            sides: $this->sides,
-            awards: $this->awards,
-            penaltySecondsPerPiece: $this->penaltySecondsPerPiece,
-            penaliseFinishedMissing: $this->penaliseFinishedMissing,
-            order: $this->order,
-            version: $this->version,
-            divisionsFrom: $this->divisionsFrom,
-            divisionTables: $this->divisionTables,
-            unreadSettings: $this->unreadSettings,
-            divisionScoring: $this->divisionScoring,
-            overall: $this->overall,
-            seasonWord: $seasonWord,
-        );
+        return clone($this, ['seasonWord' => $seasonWord]);
+    }
+
+    /**
+     * The same rules with the sides ranked together or each on its own (side-tables.md).
+     */
+    public function withSideTables(LeagueSideTables $sideTables): self
+    {
+        return clone($this, ['sideTables' => $sideTables]);
+    }
+
+    /**
+     * The rules of the table of everybody (side-tables.md): one field, no divisions - the rest is the league's.
+     */
+    public function forEverybody(LeagueRuleChoice $scoring, LeagueRuleChoice $count): self
+    {
+        return clone($this, [
+            'scoring' => $scoring,
+            'count' => $count,
+            'divisionsFrom' => LeagueDivisionsFrom::Team,
+            'divisionScoring' => [],
+            'overall' => new LeagueRuleChoice(self::DEFAULT_OVERALL),
+        ]);
     }
 
     /**
@@ -313,30 +310,23 @@ final readonly class LeagueRules
     }
 
     /**
-     * The same rules with one single-choice family (scoring, count, missedWeek, sides, overall) swapped - LeagueRulesValidator
+     * The same rules with one single-choice family (scoring, count, missedWeek, sides, overall, everybody) swapped - LeagueRulesValidator
      * stores the normalised params, LeagueRulesResolver falls back to a default. Another scoring mode clears the params
      * per division (they are the old mode's).
      */
     public function withChoice(string $family, LeagueRuleChoice $choice): self
     {
-        return new self(
-            scoring: $family === self::SCORING ? $choice : $this->scoring,
-            count: $family === self::COUNT ? $choice : $this->count,
-            missedWeek: $family === self::MISSED_WEEK ? $choice : $this->missedWeek,
-            tieBreaks: $this->tieBreaks,
-            sides: $family === self::SIDES ? $choice : $this->sides,
-            awards: $this->awards,
-            penaltySecondsPerPiece: $this->penaltySecondsPerPiece,
-            penaliseFinishedMissing: $this->penaliseFinishedMissing,
-            order: $this->order,
-            version: $this->version,
-            divisionsFrom: $this->divisionsFrom,
-            divisionTables: $this->divisionTables,
-            unreadSettings: $this->unreadSettings,
-            divisionScoring: $family === self::SCORING && $choice->key !== $this->scoring->key ? [] : $this->divisionScoring,
-            overall: $family === self::OVERALL ? $choice : $this->overall,
-            seasonWord: $this->seasonWord,
-        );
+        $changes = match ($family) {
+            self::SCORING => ['scoring' => $choice] + ($choice->key !== $this->scoring->key ? ['divisionScoring' => []] : []),
+            self::COUNT => ['count' => $choice],
+            self::MISSED_WEEK => ['missedWeek' => $choice],
+            self::SIDES => ['sides' => $choice],
+            self::OVERALL => ['overall' => $choice],
+            self::EVERYBODY => ['everybody' => $choice],
+            default => [],
+        };
+
+        return clone($this, $changes);
     }
 
     /**
@@ -346,24 +336,13 @@ final readonly class LeagueRules
      */
     public function withList(string $family, array $choices): self
     {
-        return new self(
-            scoring: $this->scoring,
-            count: $this->count,
-            missedWeek: $this->missedWeek,
-            tieBreaks: $family === self::TIE_BREAKS ? $choices : $this->tieBreaks,
-            sides: $this->sides,
-            awards: $family === self::AWARDS ? $choices : $this->awards,
-            penaltySecondsPerPiece: $this->penaltySecondsPerPiece,
-            penaliseFinishedMissing: $this->penaliseFinishedMissing,
-            order: $this->order,
-            version: $this->version,
-            divisionsFrom: $this->divisionsFrom,
-            divisionTables: $this->divisionTables,
-            unreadSettings: $this->unreadSettings,
-            divisionScoring: $this->divisionScoring,
-            overall: $this->overall,
-            seasonWord: $this->seasonWord,
-        );
+        self::checkList($choices, $family, $family === self::AWARDS ? self::AWARDS_MAX : self::TIE_BREAKS_MAX);
+
+        return match ($family) {
+            self::TIE_BREAKS => clone($this, ['tieBreaks' => $choices]),
+            self::AWARDS => clone($this, ['awards' => $choices]),
+            default => $this,
+        };
     }
 
     /**

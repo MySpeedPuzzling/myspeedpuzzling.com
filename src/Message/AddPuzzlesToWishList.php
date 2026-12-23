@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Message;
 
 /**
- * Multiscan batch.
+ * Multiscan batch, or the whole box from a puzzle's page (Services\WholeBox).
  */
 readonly final class AddPuzzlesToWishList
 {
@@ -15,6 +15,7 @@ readonly final class AddPuzzlesToWishList
     public function __construct(
         public string $playerId,
         public array $puzzleIds,
+        public bool $removeOnCollectionAdd = false,
     ) {
     }
 }

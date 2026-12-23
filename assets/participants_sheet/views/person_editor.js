@@ -718,10 +718,14 @@ export class PersonEditor {
             return `<li class="mb-2"><p class="mb-1">${escapeHtml(round)} <span class="sheet-reg sheet-reg-${escapeHtml(status)}">${escapeHtml(label)}</span></p><div class="sheet-person-actions">${actions}</div></li>`;
         }).join('');
 
-        // Paid for the event before they had a round: the record, and the way to take it back
-        const ahead = !paidAhead(person) ? '' : `<p class="mb-1 small">${escapeHtml(this.say('paid_ahead'))}</p><div class="sheet-person-actions mb-2"><button type="button" class="btn btn-sm btn-outline-secondary" data-registration="unmarkPaid" data-focus-key="reg-event-unmarkPaid" title="${escapeHtml(this.say('reg_unmarkPaid_help'))}">${escapeHtml(this.say('reg_unmarkPaid'))}</button></div>`;
+        // What they paid that no place needs, and the way to take only that back
+        const ahead = paidAhead(person) === 0 ? '' : `<p class="mb-1 small">${escapeHtml(this.sayCount('paid_ahead', paidAhead(person)))}</p><div class="sheet-person-actions mb-2"><button type="button" class="btn btn-sm btn-outline-secondary" data-registration="unmarkPaid" data-registration-ahead data-focus-key="reg-event-unmarkPaid" title="${escapeHtml(this.say('reg_unmarkPaid_help'))}">${escapeHtml(this.say('reg_unmarkPaid'))}</button></div>`;
+
+        const paidOnce = paidBefore(person);
+        const before = paidOnce ? `<p class="mb-1 small text-body-secondary">${escapeHtml(this.say('paid_before', { date: formatDate(paidOnce, this.context.locale, false) }))}</p>` : '';
 
         return `<h3 class="form-label">${escapeHtml(this.say('col_registration'))}</h3>
+            ${before}
             ${ahead}
             ${lines === '' ? `<p class="mb-1 small text-body-secondary">${escapeHtml(this.say('registration_no_round'))}</p>` : `<ul class="list-unstyled mb-1">${lines}</ul>`}
             ${this.markerHtml(`person:${person.id}:registration`)}`;
@@ -1170,7 +1174,7 @@ export class PersonEditor {
         const registration = target.closest('[data-registration]');
 
         if (registration) {
-            performRegistrationAction(this.context, person.id, registration.dataset.registration, { anchor: registration, round: registration.dataset.registrationRound ?? null });
+            performRegistrationAction(this.context, person.id, registration.dataset.registration, { anchor: registration, round: registration.dataset.registrationRound ?? null, ahead: 'registrationAhead' in registration.dataset });
 
             return;
         }

@@ -22,8 +22,8 @@ readonly final class ChooseRegistrationRounds implements SerializedByLock
         /** @var list<string> */
         public array $cancelRoundIds = [],
         public null|string $divisionId = null,
-        // The player confirmed that a paid round goes too
-        public bool $releasePaid = false,
+        /** @var list<string> payments (RoundPayment::$id) the player was told of and said yes to losing */
+        public array $releasedPayments = [],
         // "Not on the list?" - a name of the organiser's list they were connected to is not them and is let go of
         public bool $notOnTheList = false,
     ) {

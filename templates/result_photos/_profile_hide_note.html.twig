@@ -1,6 +1,7 @@
 {#
     Under the owner's own photo row / grid (docs/features/result-photos.md "Hide from my profile"): what the eye button
-    on a partner's photo does, and - once one is hidden - who still sees it. Nothing for anybody else, nothing without a
+    on a partner's photo does, and - once one is hidden - who still sees it; with "Show my partners' photos on my profile" off,
+    that the setting hides them all. The link leads to that setting. Nothing for anybody else, nothing without a
     partner's photo.
 
     Variables: photos (list<SharedResultPhoto>), profile_owner_id
@@ -9,13 +10,16 @@
 {%- if viewer_id is not null and viewer_id == profile_owner_id -%}
     {%- set partners = photos|filter(photo => photo.playerId != viewer_id) -%}
     {%- if partners is not empty -%}
+        {%- set all_off = not logged_user.profile.showPartnersPhotosOnProfile -%}
         <p class="rp-hide-note" data-testid="result-photos-hide-note">
             <i class="bi bi-eye-slash me-1" aria-hidden="true"></i>
-            {%- if partners|filter(photo => photo.hiddenFromProfile) is not empty -%}
+            {%- if all_off -%}
+                {{ 'result_photos.profile_hide.note_all_off'|trans }}
+            {%- elseif partners|filter(photo => photo.hiddenFromProfile) is not empty -%}
                 {{ 'result_photos.profile_hide.note_hidden'|trans }}
             {%- else -%}
                 {{ 'result_photos.profile_hide.note'|trans }}
-            {%- endif -%}
+            {%- endif %} <a href="{{ path('settings_privacy') }}#partners-photos" data-testid="result-photos-partners-setting">{{ (all_off ? 'result_photos.profile_hide.all_off_link' : 'result_photos.profile_hide.all_link')|trans }}</a>
         </p>
     {%- endif -%}
 {%- endif -%}

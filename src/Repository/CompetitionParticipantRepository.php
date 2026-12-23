@@ -7,7 +7,9 @@ namespace SpeedPuzzling\Web\Repository;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Query;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Entity\Competition;
 use SpeedPuzzling\Web\Entity\CompetitionParticipant;
+use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Entity\CompetitionParticipantRound;
 use SpeedPuzzling\Web\Exceptions\CompetitionParticipantNotFound;
 use SpeedPuzzling\Web\Exceptions\OnlineLinkNotFound;
@@ -291,6 +293,39 @@ readonly final class CompetitionParticipantRepository
             ->getOneOrNullResult();
 
         return $participant ?? throw new CompetitionParticipantNotFound();
+    }
+
+    /**
+     * Every row of the event, also removed ones (they can come back)
+     *
+     * @return list<CompetitionParticipant>
+     */
+    public function everybodyOf(Competition $competition): array
+    {
+        return $this->entityManager->getRepository(CompetitionParticipant::class)->findBy(['competition' => $competition], ['id' => 'ASC']);
+    }
+
+    /**
+     * The player's rows at events where people choose their rounds
+     *
+     * @return list<CompetitionParticipant>
+     */
+    public function choosingTheirRounds(Player $player): array
+    {
+        /** @var list<CompetitionParticipant> $participants */
+        $participants = $this->entityManager->createQueryBuilder()
+            ->select('participant', 'competition')
+            ->from(CompetitionParticipant::class, 'participant')
+            ->innerJoin('participant.competition', 'competition')
+            ->where('participant.player = :playerId')
+            ->andWhere('participant.deletedAt IS NULL')
+            ->andWhere('competition.registrationManaged = true')
+            ->andWhere('competition.registrationByRound = true')
+            ->setParameter('playerId', $player->id->toString())
+            ->getQuery()
+            ->getResult();
+
+        return $participants;
     }
 
     /**

@@ -24,7 +24,7 @@ trait DifficultyRankingPageAssertions
         self::assertStringNotContainsString('data-difficulty-tier', $html);
 
         foreach (DifficultyTier::cases() as $tier) {
-            // Neither the tier icons nor the tier names - the lock icon is the only difficulty icon
+            // Neither the tier icons nor the tier names
             self::assertStringNotContainsString('#' . $tier->icon(), $html);
 
             $name = $this->translateTo($tier->translationKey(), $locale);

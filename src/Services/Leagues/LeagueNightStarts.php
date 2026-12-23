@@ -182,7 +182,7 @@ final readonly class LeagueNightStarts
      *
      * @return list<LeagueNightStart>
      */
-    public static function withWeekMoves(array $starts, array $before, array $after, array $rounds): array
+    public static function withWeekMoves(array $starts, array $before, array $after, array $rounds, callable $mayEdit): array
     {
         $weekBefore = self::regularWeekOf($before);
         $weekAfter = self::regularWeekOf($after);
@@ -197,7 +197,7 @@ final readonly class LeagueNightStarts
             $from = $weekBefore[$roundId] ?? null;
             $to = $weekAfter[$roundId] ?? null;
 
-            if ($round->dayKnown || ($typed !== null && $typed->dayKnown) || $from === null || $to === null || $from['id'] === $to['id'] || $to['startsOn'] === '') {
+            if ($round->dayKnown || ($typed !== null && $typed->dayKnown) || $from === null || $to === null || $from['id'] === $to['id'] || $to['startsOn'] === '' || $mayEdit($round) === false) {
                 continue;
             }
 

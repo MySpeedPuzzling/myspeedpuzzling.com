@@ -468,7 +468,7 @@
                 {% if is_web() %}
                     {# `?return=` (a league's "Enter times"): back there, else the event's rounds #}
                     {%- set back_label = back|default(null) ? 'back_to'|trans ~ ' ' ~ (back.title ?: 'league_manage.list.title'|trans) : 'live_results.back_to_rounds'|trans -%}
-                    <a class="lr-icon-btn" href="{{ back.url|default('#') }}" hidden data-live-results-target="organiserLink"{% if not back|default(null) %} data-href="{{ path('manage_competition_rounds', {competitionId: competition_placeholder}) }}"{% endif %} aria-label="{{ back_label }}" title="{{ back_label }}">
+                    <a class="lr-icon-btn" href="{{ back.url|default('#') }}"{% if not back_shown|default(false) %} hidden data-live-results-target="organiserLink"{% endif %}{% if not back|default(null) %} data-href="{{ path('manage_competition_rounds', {competitionId: competition_placeholder}) }}"{% endif %} aria-label="{{ back_label }}" title="{{ back_label }}">
                         <i class="bi bi-arrow-left" aria-hidden="true"></i>
                     </a>
                 {% endif %}

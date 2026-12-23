@@ -13,7 +13,6 @@ use SpeedPuzzling\Web\Query\GetCompetitionEvents;
 use SpeedPuzzling\Web\Query\GetEventAttendance;
 use SpeedPuzzling\Web\Query\IsCompetitionPubliclyVisible;
 use SpeedPuzzling\Web\Results\RoundChoicePlan;
-use SpeedPuzzling\Web\Results\RoundRegistrant;
 use SpeedPuzzling\Web\Services\CompetitionDetailUrl;
 use SpeedPuzzling\Web\Services\ParticipantsSheetLiveUpdates;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
@@ -97,9 +96,6 @@ final class ChooseRegistrationRoundsController extends AbstractController
             && $registration->isRegistered()
             && $registration->playerSelfJoined === false;
 
-        // What they chose themselves on that name goes with it, unless they choose it again
-        $letGoOf = $notOnTheList ? $registration->choice->ownChoices() : [];
-
         if ($notOnTheList) {
             $registration = $registration->ofSomebodyNew();
             assert($registration->choice !== null);
@@ -120,10 +116,8 @@ final class ChooseRegistrationRoundsController extends AbstractController
             // What was ticked stays ticked after a refusal
             'ticked' => match (true) {
                 $request->isMethod('POST') => self::ids($request, 'rounds'),
-                $letGoOf !== [] => array_keys(array_filter($letGoOf, static fn (RoundRegistrant $registrant): bool => $registrant->isPaid() === false)),
                 default => $registration->choice->tickedFirst(),
             },
-            'let_go_of' => $letGoOf,
             'division_id' => $request->request->getString('division'),
             'csrf_id' => self::CSRF_PREFIX . $competitionId,
         ], $refusal !== null ? new Response(status: Response::HTTP_UNPROCESSABLE_ENTITY) : null);
@@ -143,7 +137,7 @@ final class ChooseRegistrationRoundsController extends AbstractController
                 addRoundIds: $ticked,
                 cancelRoundIds: array_values(array_diff(self::ids($request, 'had'), $ticked)),
                 divisionId: $request->request->getString('division'),
-                releasePaid: $request->request->getBoolean('release_paid'),
+                releasedPayments: $request->request->getBoolean('release_paid') ? self::ids($request, 'paid') : [],
                 notOnTheList: $request->request->getBoolean('not_on_list'),
             ))->last(HandledStamp::class)?->getResult();
         } catch (RoundRegistrationRefused $refused) {

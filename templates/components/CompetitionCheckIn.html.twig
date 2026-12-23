@@ -75,7 +75,10 @@
                             <p class="mb-0">{{ 'round_registration.check_in.waits'|trans({'%name%': person.name, '%position%': person.waitlistPosition}) }}</p>
                             <p class="checkin-sub">{{ 'round_registration.check_in.gets_email'|trans }}</p>
                         </div>
-                        <button type="button" class="btn btn-outline-secondary flex-shrink-0 text-nowrap" data-action="live#action" data-live-action-param="givePlace" data-live-participant-id-param="{{ person.participantId }}">{{ 'round_registration.manage.give_place'|trans }}<span class="visually-hidden">: {{ person.name }}</span></button>
+                        {# Asked first when the round is full or somebody is passed, as on the round's page (organizer_confirm_controller.js) #}
+                        <form class="flex-shrink-0" data-action="submit->live#action:prevent" data-live-action-param="givePlace" data-live-participant-id-param="{{ person.participantId }}"{% if person.question %} data-mng-confirm="{{ 'round_registration.manage.give_question'|trans({'%name%': person.name}) }}" data-mng-confirm-text="{{ person.question|trans }}" data-mng-confirm-yes="{{ 'round_registration.manage.give_place'|trans }}"{% endif %}>
+                            <button type="submit" class="btn btn-outline-secondary text-nowrap">{{ 'round_registration.manage.give_place'|trans }}<span class="visually-hidden">: {{ person.name }}</span></button>
+                        </form>
                     {% else %}
                         <div class="checkin-who"><p class="mb-0">{{ (person.roundNames is empty ? 'round_registration.check_in.nowhere' : 'round_registration.check_in.elsewhere')|trans({'%name%': person.name, '%rounds%': person.roundNames|join(', ')}) }}</p></div>
                     {% endif %}

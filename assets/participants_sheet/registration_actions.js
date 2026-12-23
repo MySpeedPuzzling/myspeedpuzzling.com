@@ -57,9 +57,9 @@ export function inRound(person, roundId) {
     return { ...person, registration: person.registration.rounds.find((round) => round.round === roundId) ?? null };
 }
 
-/** Paid for the event where payments are of rounds: they got no round to pay yet (RoundRegistrations, "a payment waits"). */
+/** Where payments are of rounds: how many of theirs no place needs - each is for the next round they get (RoundPayments). */
 export function paidAhead(person) {
-    return byRound(person) && registrationStatus(person) === PAID && !person.registration.rounds.some((round) => round.status === PAID);
+    return byRound(person) ? (person.registration.paidAhead ?? 0) : 0;
 }
 
 /** The person holds a spot (reserved or paid, not removed). */
@@ -99,8 +99,7 @@ export function allowedActions(person, { checkIn = true } = {}) {
     }
 
     if (byRound(person)) {
-        // Of all their rounds at once only the payment - a place and a check-in are of one round (inRound()). Paid for the
-        // event and no round to pay yet: only taking it back
+        // Of all their rounds at once only the payment - a place and a check-in are of one round (inRound())
         if (status === PAID) {
             return ['unmarkPaid'];
         }
@@ -273,13 +272,14 @@ export function matchesRegistrationFilter(person, filter) {
  * @param {string} personId
  * @param {string} action one of ACTIONS
  * @param {string|null} [round] the round it is about, where people choose their rounds
+ * @param {boolean} [ahead] take back only what they paid ahead
  */
-export async function sendRegistrationAction({ url, csrfToken, request = officialResultsRequest }, personId, action, round = null) {
+export async function sendRegistrationAction({ url, csrfToken, request = officialResultsRequest }, personId, action, round = null, ahead = false) {
     if (!ACTIONS.includes(action)) {
         return { ok: false, kind: 'client', error: 'invalid_request', message: null };
     }
 
-    const answer = await request(url, { method: 'POST', body: { participant: personId, action, ...(round === null ? {} : { round }) }, csrfToken });
+    const answer = await request(url, { method: 'POST', body: { participant: personId, action, ...(round === null ? {} : { round }), ...(ahead ? { ahead } : {}) }, csrfToken });
 
     if (answer.kind === 'ok' && answer.data?.ok === true && answer.data.person && typeof answer.data.person === 'object') {
         return { ok: true, person: answer.data.person, version: answer.data.version ?? null };
@@ -401,7 +401,7 @@ function tell(context, text, options) {
  * @returns {Promise<object>} the sendRegistrationAction() answer ({ok: false, kind: 'busy'} while one is on its way,
  *          {ok: false, kind: 'unsaved'} when the person's edits could not be saved first)
  */
-export async function performRegistrationAction(context, personId, action, { request = officialResultsRequest, schedule = (task, ms) => setTimeout(task, ms), cancel = (id) => clearTimeout(id), quiet = false, anchor = null, round = null } = {}) {
+export async function performRegistrationAction(context, personId, action, { request = officialResultsRequest, schedule = (task, ms) => setTimeout(task, ms), cancel = (id) => clearTimeout(id), quiet = false, anchor = null, round = null, ahead = false } = {}) {
     const { model } = context;
     const say = (key, params) => context.texts.people.t(key, params);
     const busy = inFlight.get(model) ?? new Set();
@@ -419,7 +419,7 @@ export async function performRegistrationAction(context, personId, action, { req
 
     try {
         if (await waitForSaves(context, personId, { schedule, cancel })) {
-            answer = await sendRegistrationAction({ url: context.urls.registration, csrfToken: context.csrfToken, request }, personId, action, round);
+            answer = await sendRegistrationAction({ url: context.urls.registration, csrfToken: context.csrfToken, request }, personId, action, round, ahead);
         } else {
             answer = { ok: false, kind: 'unsaved', error: null, message: say('reg_failed_unsaved', { name: model.person(personId)?.name ?? '' }) };
         }

@@ -19,7 +19,8 @@
       - profile_owner_id (a player's own row / grid): whose profile lists these photos - on the owner's own view a
         pair/team result somebody else added gets "Hide from my profile" / "Show on my profile"
         (docs/features/result-photos.md "Hide from my profile"); a result they hid (only ever listed for the people in
-        it) is dimmed and marked "Hidden" for whoever sees it
+        it) is dimmed and marked "Hidden" for whoever sees it. While "Show my partners' photos on my profile" is off there
+        is no eye - the switch hides them all (_profile_hide_note.html.twig says so)
 #}
 {%- set variant = variant|default('grid') -%}
 {%- set viewer_platform = is_ios() ? 'ios' : (is_android() ? 'android' : 'web') -%}
@@ -38,7 +39,7 @@
     {%- set result = group.result -%}
     {%- set player_name = player_display_name(result.playerName, result.playerCode) -%}
     {%- set alt = 'result_photos.grid.alt'|trans({'%puzzle%': result.puzzleName, '%player%': player_name}) -%}
-    {%- set can_hide = owners_view and result.playerId != viewer_id -%}
+    {%- set can_hide = owners_view and result.playerId != viewer_id and logged_user.profile.showPartnersPhotosOnProfile -%}
     <div class="rp-group"
          data-controller="photo-viewer"
          data-photo-viewer-platform-value="{{ viewer_platform }}"

@@ -13,8 +13,9 @@ use SpeedPuzzling\Web\Value\RegistrationStatus;
  * (docs/features/competitions-management/registration.md, `release_paid`): the player's own row, on an event that manages
  * registration (a paid status left from before means nothing there), paid as a whole or - where people choose their rounds
  * - for any of them, also for one they chose themselves on a name of the organiser's list, and after the choice was
- * switched off (the payment is kept for when it is on again). Read by every claim (ParticipantClaims, ClaimParticipantByToken), the claim page and the approval of
- * a claim in the participants sheet.
+ * switched off (the payment is kept for when it is on again). Read by every claim (ParticipantClaims,
+ * ClaimParticipantByToken), the pages that ask for the yes (the claim page, "Change name") and the approval of a claim in
+ * the participants sheet.
  */
 readonly final class GetOwnPaidRegistration
 {
@@ -27,7 +28,7 @@ readonly final class GetOwnPaidRegistration
      * Any live row of the player at the event besides $exceptParticipantId - read from the database as it is now, so a
      * caller under the event's lock sees a payment noted after its request began
      */
-    public function isHeldBy(string $playerId, string $competitionId, string $exceptParticipantId): bool
+    public function isHeldBy(string $playerId, string $competitionId, null|string $exceptParticipantId = null): bool
     {
         $isPaid = self::sql('cp', 'c');
 
@@ -40,7 +41,7 @@ SELECT EXISTS (
     WHERE cp.competition_id = :competitionId
         AND cp.player_id = :playerId
         AND cp.deleted_at IS NULL
-        AND cp.id <> :exceptId
+        AND cp.id IS DISTINCT FROM CAST(:exceptId AS uuid)
         AND {$isPaid}
 )
 SQL,
@@ -61,7 +62,7 @@ SQL,
         OR EXISTS (
             SELECT 1
             FROM competition_round_registration paid_round
-            WHERE paid_round.participant_id = {$participant}.id AND paid_round.status = '{$paid}'
+            WHERE paid_round.participant_id = {$participant}.id AND paid_round.paid_at IS NOT NULL
                 AND ({$participant}.source = '{$selfJoined}' OR paid_round.registered_at IS NOT NULL)
         )
     ))

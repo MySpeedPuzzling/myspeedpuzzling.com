@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Message\TakeEntryOutOfRound;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRoundRepository;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Repository\CompetitionTeamRepository;
+use SpeedPuzzling\Web\Services\RoundRegistrations;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\RoundEntryRef;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
@@ -26,6 +27,7 @@ readonly final class TakeEntryOutOfRoundHandler
         private CompetitionParticipantRoundRepository $participantRoundRepository,
         private CompetitionTeamRepository $teamRepository,
         private MessageBusInterface $messageBus,
+        private RoundRegistrations $roundRegistrations,
     ) {
     }
 
@@ -59,6 +61,7 @@ readonly final class TakeEntryOutOfRoundHandler
             }
 
             $this->participantRoundRepository->delete($participantRound);
+            $this->roundRegistrations->entriesRemoved($participantRound);
             $this->tellTheOnlinePages($message);
 
             return;
@@ -75,9 +78,13 @@ readonly final class TakeEntryOutOfRoundHandler
         }
 
         // The members are in the round only as this pair/team - their places in it go with it
-        foreach ($this->participantRoundRepository->findByTeam($team) as $participantRound) {
+        $participantRounds = $this->participantRoundRepository->findByTeam($team);
+
+        foreach ($participantRounds as $participantRound) {
             $this->participantRoundRepository->delete($participantRound);
         }
+
+        $this->roundRegistrations->entriesRemoved(...$participantRounds);
 
         $this->teamRepository->delete($team);
         $this->tellTheOnlinePages($message);

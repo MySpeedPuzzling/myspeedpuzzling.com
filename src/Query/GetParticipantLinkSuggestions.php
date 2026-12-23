@@ -108,7 +108,7 @@ SELECT
         WHEN s.id IS NULL THEN NULL
         WHEN {$officialData} THEN 'official_data'
         WHEN EXISTS (SELECT 1 FROM competition_participant_round entry WHERE entry.participant_id = s.id) THEN 'round_entries'
-        WHEN e.registration_managed AND s.registration_status = '{$paid}' THEN 'paid'
+        WHEN e.registration_managed AND (s.registration_status = '{$paid}' OR EXISTS (SELECT 1 FROM competition_round_registration round_paid WHERE round_paid.participant_id = s.id AND round_paid.paid_at IS NOT NULL)) THEN 'paid'
         WHEN e.registration_managed AND s.registration_status = '{$waitlisted}' THEN 'waitlisted'
         WHEN e.registration_managed AND s.registration_status IS NOT NULL THEN 'registered'
     END AS merge_refusal

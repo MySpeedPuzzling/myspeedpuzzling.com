@@ -10,12 +10,21 @@ namespace SpeedPuzzling\Web\Results;
  */
 readonly final class RoundChoice
 {
+    /** @var array<string, RoundRegistrant> round id => the viewer's place or wait there */
+    public array $mine;
+
+    /** @var list<RoundPayment> what they paid that no place of theirs needs */
+    public array $paidAhead;
+
     public function __construct(
         /** @var array<string, RegistrationRound> round id => round, by start */
         public array $rounds,
-        /** @var array<string, RoundRegistrant> round id => the viewer's place or wait there */
-        public array $mine = [],
+        PersonsRounds $person = new PersonsRounds(),
+        /** @var array<string, RoundRegistrant> "Not on the list?": what they chose on the name they let go of (ownChoices()) - chosen again it goes on with them */
+        public array $letGoOf = [],
     ) {
+        $this->mine = $person->rounds;
+        $this->paidAhead = $person->paidAhead;
     }
 
     /**
@@ -28,7 +37,7 @@ readonly final class RoundChoice
         $months = [];
 
         foreach ($this->rounds as $round) {
-            if ($round->isOffered() || ($round->isAhead && isset($this->mine[$round->id]))) {
+            if ($round->isOffered() || ($round->isAhead && (isset($this->mine[$round->id]) || isset($this->letGoOf[$round->id])))) {
                 $months[$round->month()][] = $round;
             }
         }
@@ -82,9 +91,33 @@ readonly final class RoundChoice
         return count(array_filter($this->rounds, static fn (RegistrationRound $round): bool => $round->isOffered() && $round->isFull() === false));
     }
 
+    /**
+     * Every payment the page tells of - a yes to giving one back is to these (ChooseRegistrationRounds::$releasedPayments)
+     *
+     * @return list<string> RoundPayment::$id
+     */
+    public function paymentIds(): array
+    {
+        $payments = $this->paidAhead;
+
+        foreach ([...$this->mine, ...$this->letGoOf] as $registrant) {
+            if ($registrant->payment !== null) {
+                $payments[] = $registrant->payment;
+            }
+        }
+
+        return array_map(static fn (RoundPayment $payment): string => $payment->id, $payments);
+    }
+
     public function hasPaid(): bool
     {
-        return array_any($this->mine, static fn (RoundRegistrant $registrant): bool => $registrant->isPaid());
+        return $this->paymentIds() !== [];
+    }
+
+    /** A round of theirs is over: giving back the others does not end the registration */
+    public function hasRoundsOver(): bool
+    {
+        return array_any($this->mine, fn (RoundRegistrant $registrant): bool => $this->rounds[$registrant->roundId]->isAhead === false);
     }
 
     /**
@@ -106,8 +139,7 @@ readonly final class RoundChoice
      */
     public function ownChoices(): array
     {
-        return array_filter($this->mine, fn (RoundRegistrant $registrant): bool => $registrant->registeredAt !== null
-            && $registrant->isCancellable()
+        return array_filter($this->mine, fn (RoundRegistrant $registrant): bool => $registrant->wasAskedForByThem()
             && $this->rounds[$registrant->roundId]->isAhead);
     }
 
@@ -120,7 +152,9 @@ readonly final class RoundChoice
     {
         $offered = array_keys(array_filter($this->rounds, static fn (RegistrationRound $round): bool => $round->isOffered()));
 
-        return $this->mine === [] && count($offered) === 1 ? $offered : array_keys($this->mine);
+        $theirs = array_keys([...$this->mine, ...$this->letGoOf]);
+
+        return $theirs === [] && count($offered) === 1 ? $offered : $theirs;
     }
 
     /** Something to choose or to give back */

@@ -264,6 +264,9 @@ readonly final class AnswerVenueCheckInRequestHandler
         $substitute = $own ?? $this->newPerson($request, $newName);
         $this->confirm($request, $substitute, $now);
 
+        // With the place gone the original may have nothing left but a wait in another round
+        $this->roundRegistrations->entriesRemoved(...$entries);
+
         foreach ($entries as $entry) {
             $entry->handOverTo($substitute);
         }

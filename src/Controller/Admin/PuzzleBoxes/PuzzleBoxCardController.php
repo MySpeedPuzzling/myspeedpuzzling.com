@@ -24,6 +24,7 @@ use SpeedPuzzling\Web\Results\PuzzleBoxCard;
 use SpeedPuzzling\Web\Security\AdminAccessVoter;
 use SpeedPuzzling\Web\Security\PuzzleModerationVoter;
 use SpeedPuzzling\Web\Services\DecidedMeanwhile;
+use SpeedPuzzling\Web\Services\PuzzleBoxes\SubmittedBoxPicture;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\EscalationSubject;
 use SpeedPuzzling\Web\Value\ReturnUrl;
@@ -54,6 +55,7 @@ final class PuzzleBoxCardController extends AbstractController
         private readonly DecidedMeanwhile $decidedMeanwhile,
         private readonly RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         private readonly MessageBusInterface $messageBus,
+        private readonly SubmittedBoxPicture $submittedBoxPicture,
     ) {
     }
 
@@ -141,18 +143,25 @@ final class PuzzleBoxCardController extends AbstractController
         switch ($request->request->getString('answer')) {
             case self::ONE_BOX:
                 $boxId = $request->request->getString('box');
+                $newBoxId = Uuid::uuid7();
                 $closed = $this->messageBus->dispatch(new ConfirmPuzzleBoxSuggestion(
                     suggestionId: $card->id,
                     moderatorId: $moderatorId,
                     name: $submitted->name,
                     places: $submitted->places,
                     puzzlesCount: $submitted->puzzlesCount,
-                    newBoxId: Uuid::uuid7(),
+                    newBoxId: $newBoxId,
                     shownPuzzleIds: SubmittedPuzzleBox::shownPuzzleIds($request),
                     existingBoxId: $boxId !== '' ? strtolower($boxId) : null,
                     mergeRequestId: $mergeRequestId,
                 ))->last(HandledStamp::class)?->getResult();
                 $this->addFlash('success', sprintf('"%s" is one box now.', $submitted->name));
+                $problem = $this->submittedBoxPicture->save($request, $boxId !== '' ? strtolower($boxId) : $newBoxId->toString(), $moderatorId);
+
+                if ($problem !== null) {
+                    $this->addFlash('warning', $problem);
+                }
+
                 break;
 
             case self::SEPARATE:

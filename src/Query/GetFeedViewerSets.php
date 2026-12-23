@@ -10,7 +10,7 @@ use SpeedPuzzling\Web\Results\HomeFeed\FeedViewerSets;
 
 /**
  * The viewer's best solo time per puzzle for Home's "You: 41:12" (docs/features/home-feed/ranking.md), one statement on
- * a signed-in All page by `custom_pst_intelligence` - only the viewer's own times, shown to the viewer alone
+ * a signed-in page of every chip but Market by `custom_pst_intelligence` - only the viewer's own times, shown to the viewer alone
  */
 readonly final class GetFeedViewerSets
 {

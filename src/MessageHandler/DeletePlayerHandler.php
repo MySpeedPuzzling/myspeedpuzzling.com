@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Entity\Badge;
 use SpeedPuzzling\Web\Entity\ChatMessage;
 use SpeedPuzzling\Web\Entity\Collection;
 use SpeedPuzzling\Web\Entity\CollectionItem;
+use SpeedPuzzling\Web\Entity\CollectionLibrarian;
 use SpeedPuzzling\Web\Entity\CollectionViewer;
 use SpeedPuzzling\Web\Entity\CopyPhoto;
 use SpeedPuzzling\Web\Entity\Competition;
@@ -82,7 +83,9 @@ use SpeedPuzzling\Web\Services\EventResultsImport\EventResultSlotRelease;
 use SpeedPuzzling\Web\Repository\ResultClaimLogRepository;
 use SpeedPuzzling\Web\Repository\ResultMediaRepository;
 use SpeedPuzzling\Web\Repository\HiddenResultRepository;
+use SpeedPuzzling\Web\Services\RoundRegistrations;
 use SpeedPuzzling\Web\Services\SecretPuzzleHides;
+use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
 use SpeedPuzzling\Web\Repository\ResultPhotoRepository;
 use SpeedPuzzling\Web\Services\ParticipantLinking\ParticipantLinksOfDeletedAccount;
 use SpeedPuzzling\Web\Services\PuzzlingTeamMemberConversion;
@@ -120,6 +123,8 @@ final class DeletePlayerHandler
         private readonly EventResultSlotRelease $eventResultSlotRelease,
         private readonly ResultClaimLogRepository $resultClaimLogRepository,
         private readonly ParticipantLinksOfDeletedAccount $participantLinksOfDeletedAccount,
+        private readonly CompetitionParticipantRepository $participantRepository,
+        private readonly RoundRegistrations $roundRegistrations,
         private readonly GetParticipantOnlineMedia $getParticipantOnlineMedia,
         private readonly OnlineCheckInRequestRepository $onlineCheckInRequestRepository,
         private readonly OnlineMessageRepository $onlineMessageRepository,
@@ -201,6 +206,7 @@ final class DeletePlayerHandler
         $this->deleteUserBlocks($playerId);
         $this->deletePrivateProfileViewers($playerId);
         $this->deleteCollectionViewers($playerId);
+        $this->deleteCollectionLibrarians($playerId);
         $this->deleteGalleries($playerId);
         $this->deleteFromEventCollections($playerId);
         $storedFiles = [...$storedFiles, ...$this->deleteCommunityEventPhotos($playerId)];
@@ -261,6 +267,9 @@ final class DeletePlayerHandler
             }
         }
 
+        // Rounds they chose themselves on a name of an organiser's list go with them - while the rows still say who they are
+        $this->roundRegistrations->releaseOwnChoicesOf($this->participantRepository->choosingTheirRounds($player));
+        $this->entityManager->flush();
         $erasedParticipantIds = $this->participantLinksOfDeletedAccount->release($playerId);
         $this->anonymizeBulkSimpleFks($playerId);
         // The address lives on the account row, which goes below - read it while it is still there
@@ -620,6 +629,17 @@ final class DeletePlayerHandler
     {
         $this->entityManager->createQuery(
             'DELETE FROM ' . CollectionViewer::class . ' cv WHERE cv.owner = :p OR cv.viewer = :p',
+        )->setParameter('p', $playerId)->execute();
+    }
+
+    /**
+     * The organizations' collections they look after (docs/features/collections/organization-collections.md O23) - the
+     * collection stays. Deleted here although the foreign key cascades, like the collection viewers above.
+     */
+    private function deleteCollectionLibrarians(string $playerId): void
+    {
+        $this->entityManager->createQuery(
+            'DELETE FROM ' . CollectionLibrarian::class . ' cl WHERE cl.player = :p',
         )->setParameter('p', $playerId)->execute();
     }
 

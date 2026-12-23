@@ -3,8 +3,7 @@
     "Per round"): place chips, months and the division question. The yes to give up a payment is
     in the bar (_registration_rounds_paid_question.html.twig).
     Variables: choice (RoundChoice), registration_open, event_full (somebody new waits everywhere), division_question
-    (`off`, `optional`, `required`), ticked (round ids), division_id,
-    let_go_of (round id => RoundRegistrant, only "Not on the list?").
+    (`off`, `optional`, `required`), ticked (round ids), division_id.
 #}
 {% set months = choice.months %}
 {% set places = choice.places %}
@@ -27,7 +26,7 @@
                 {{ include('_registration_round_row.html.twig', {
                     round: round,
                     mine: choice.mine[round.id]|default(null),
-                    again: let_go_of[round.id]|default(null),
+                    again: choice.letGoOf[round.id]|default(null),
                     ticked: round.id in ticked,
                     may_add: registration_open,
                     event_full: event_full,

@@ -1,0 +1,51 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Box - {{ editor.name }}{% endblock %}
+
+{% block content %}
+    {% include '_return_back_button.html.twig' with {fallbackUrl: path('admin_puzzle_boxes'), fallbackTitle: 'Boxes'} %}
+
+    <div class="row">
+        <div class="col-xl-9 mb-4">
+            <h1 class="h4 mb-3 text-break">{{ editor.name }}</h1>
+            {% if error %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endif %}
+
+            <form method="post" action="{{ app.request.requestUri }}" {{ stimulus_controller('same-box', {url: path('puzzle_same_box_search'), labels: true}) }}>
+                <input type="hidden" name="_token" value="{{ csrf_token('puzzle-box-edit') }}">
+                <div class="mb-3">
+                    <label class="form-label small mb-1" for="box-eans">Barcodes on the box</label>
+                    <input type="text" class="form-control" id="box-eans" name="eans" value="{{ app.request.request.get('eans', puzzle_eans(editor.ean)|join(', ')) }}" inputmode="numeric" placeholder="One or more, separated by commas">
+                </div>
+                {{ include('admin/_puzzle_box_fields.html.twig') }}
+                <div class="puzzle-box-answers">
+                    <button type="submit" class="btn btn-primary" name="answer" value="save">Save the box</button>
+                </div>
+            </form>
+
+            <details class="mt-4" data-role="split">
+                <summary class="fw-semibold">Split into two boxes</summary>
+                <form method="post" action="{{ app.request.requestUri }}" class="mt-3">
+                    <input type="hidden" name="_token" value="{{ csrf_token('puzzle-box-edit') }}">
+                    <p class="small text-muted mb-2">Tick the puzzles that move to a box of their own. The others stay here.</p>
+                    <ul class="same-box-tiles mb-3">
+                        {% for place in editor.places %}
+                            {% if editor.puzzles[place.puzzleId] is defined %}{{ include('puzzle-report/_same_box_tile.html.twig', {puzzle: editor.puzzles[place.puzzleId]}, with_context = false) }}{% endif %}
+                        {% endfor %}
+                    </ul>
+                    <label class="form-label small mb-1" for="split-name">Name of the new box</label>
+                    <input type="text" class="form-control mb-3" id="split-name" name="split_name" maxlength="255" required>
+                    <button type="submit" class="btn btn-outline-primary" name="answer" value="split">Split the box</button>
+                </form>
+            </details>
+
+            <details class="mt-3" data-role="undo">
+                <summary class="fw-semibold">Undo this box</summary>
+                <form method="post" action="{{ app.request.requestUri }}" class="mt-2">
+                    <input type="hidden" name="_token" value="{{ csrf_token('puzzle-box-edit') }}">
+                    <p class="small text-muted mb-2">The puzzles are no longer linked. They stay in the catalogue with everything recorded on them.</p>
+                    <button type="submit" class="btn btn-outline-danger" name="answer" value="undo">Undo the box</button>
+                </form>
+            </details>
+        </div>
+    </div>
+{% endblock %}

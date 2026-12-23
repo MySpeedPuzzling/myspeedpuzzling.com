@@ -15,13 +15,23 @@ readonly final class ClubLoanHolder
         public null|string $playerId,
         /** Null: a librarian is not told - the loan is of another collection, or the borrower is private to them (O23) */
         public null|string $name,
-        /** "Lend to player" hands the puzzle on - of a librarian only for the loans of their own collections */
-        public bool $mayHandOver = true,
+        /** What "Who borrows it?" takes for them: `#CODE`, or the name of somebody without an account. Null like the name */
+        public null|string $value,
+        /** "Pass on" - of a librarian only for the loans of their own collections */
+        public bool $mayHandOver,
     ) {
     }
 
     public function is(string $playerId): bool
     {
         return $this->playerId === strtolower($playerId);
+    }
+
+    /**
+     * A suggestion of the lend window that is them: whoever has the puzzle is not who gets it next.
+     */
+    public function isValue(string $value): bool
+    {
+        return $this->value !== null && mb_strtolower($this->value) === mb_strtolower($value);
     }
 }

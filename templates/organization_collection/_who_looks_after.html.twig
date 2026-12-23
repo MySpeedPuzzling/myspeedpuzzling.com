@@ -10,6 +10,6 @@
     <form method="post" action="{{ path('collection_librarian_remove', {collectionId: collection_id, playerId: viewer_id}) }}" class="text-muted small" data-turbo-confirm="{{ 'organization_collection.librarians.stop_confirm'|trans }}" data-testid="organization-collection-librarian">
         <input type="hidden" name="_token" value="{{ csrf_token('organization_collection') }}">
         {{ 'organization_collection.librarians.you'|trans }} ·
-        <button type="submit" class="btn btn-link btn-sm p-0 align-baseline fw-normal text-muted text-decoration-underline">{{ 'organization_collection.librarians.stop'|trans }}</button>
+        <button type="submit" class="btn btn-link btn-sm px-0 fw-normal text-muted text-decoration-underline org-librarian-stop">{{ 'organization_collection.librarians.stop'|trans }}</button>
     </form>
 {% endif %}

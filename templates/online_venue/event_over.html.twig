@@ -1,4 +1,4 @@
-{% extends 'base.html.twig' %}
+{% extends 'online_venue/_layout.html.twig' %}
 
 {#
     Only finished events are left in the venue's window (OnlineVenueController): nobody arrives any more - the way to
@@ -7,17 +7,11 @@
     (null|CompetitionRound).
 #}
 
-{% set hide_comparison_launcher = true %}
-
 {% block title %}{{ 'online_venue.event_over.title'|trans }}{% endblock %}
-
-{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
-
-{% block page_stylesheets %}{{ encore_entry_link_tags('online_join') }}{% endblock %}
 
 {% block content %}
     <div class="online-join" data-venue-state="event_over">
-        {{ include('online_venue/_head.html.twig') }}
+        {{ include('online_venue/_head.html.twig', {send_link: true}) }}
         <section class="online-join-card text-center">
             <span class="online-join-check text-muted" aria-hidden="true"><i class="bi bi-flag fs-1"></i></span>
             <h2 class="h4">{{ 'online_venue.event_over.title'|trans }}</h2>

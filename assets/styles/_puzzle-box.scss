@@ -11,8 +11,113 @@
   display: flex;
   align-items: center;
   gap: .5rem;
-  margin-bottom: .625rem;
+  // A finger's height without a taller card
+  margin: -.75rem -.75rem -.125rem;
+  padding: .75rem;
   color: $gray-800;
+  text-decoration: none;
+
+  &:hover {
+    color: $gray-900;
+  }
+}
+
+.puzzle-box-more {
+  flex: none;
+  color: $gray-700;
+  font-size: .75rem;
+}
+
+// The box's own page (templates/puzzle_box.html.twig)
+.puzzle-box-progress {
+  height: .5rem;
+  margin-top: .5rem;
+  overflow: hidden;
+  border-radius: .25rem;
+  background: $gray-200;
+
+  > span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: shade-color($success, 15%);
+  }
+}
+
+.puzzle-box-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+  gap: 1rem;
+  margin: 1.5rem 0 0;
+  padding: 0;
+  list-style: none;
+
+  @include media-breakpoint-down(sm) {
+    grid-template-columns: 1fr 1fr;
+    gap: .75rem;
+  }
+}
+
+.puzzle-box-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  border-radius: .75rem;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba($gray-900, .13), 0 6px 18px -6px rgba($gray-900, .22);
+  color: $gray-800;
+  text-decoration: none;
+
+  &:hover {
+    color: $gray-900;
+    box-shadow: 0 1px 3px rgba($gray-900, .16), 0 10px 22px -6px rgba($gray-900, .3);
+  }
+
+  img,
+  > .puzzle-box-card-empty {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    background: $gray-100;
+    color: $gray-600;
+    font-size: 2rem;
+    object-fit: cover;
+  }
+}
+
+.puzzle-box-card-text {
+  flex: 1;
+  padding: .625rem .75rem .75rem;
+  font-size: $font-size-sm;
+  line-height: 1.35;
+
+  > b {
+    display: block;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+  }
+
+  > span {
+    display: flex;
+    align-items: center;
+    gap: .375rem;
+    margin-top: .25rem;
+    color: $gray-700;
+  }
+}
+
+.puzzle-box-page .puzzle-box-numbers {
+  max-width: 40rem;
+  margin-top: 1.5rem;
+}
+
+.puzzle-box-page .puzzle-box-whole {
+  max-width: 40rem;
+  min-height: 3.5rem;
+  margin-top: 1rem;
 }
 
 .puzzle-box-name {
@@ -131,5 +236,315 @@
 
   .puzzle-box-solved {
     margin-left: auto;
+  }
+}
+
+// The add form's question "Which puzzle from the box is it?" (time_form_autocomplete_controller.js): lies on the form's own
+// card, so no frame of its own
+.shared-box {
+  padding: .75rem 0;
+  border-top: 1px solid rgba($gray-800, .14);
+
+  &__head {
+    display: flex;
+    align-items: baseline;
+    gap: .5rem;
+    margin-bottom: .625rem;
+    color: $gray-800;
+  }
+
+  &__title {
+    min-width: 0;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+
+  &__count {
+    flex: none;
+    margin-left: auto;
+    color: $gray-700;
+    font-size: $font-size-sm;
+  }
+
+  &__pictures {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
+    gap: .75rem;
+  }
+
+  &__puzzle {
+    display: flex;
+    flex-direction: column;
+    gap: .25rem;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    border-radius: .5rem;
+    background: none;
+    color: $gray-800;
+    font-size: $font-size-sm;
+    line-height: 1.3;
+    text-align: start;
+
+    &:active .shared-box__picture {
+      filter: brightness(.9);
+    }
+
+    @media (hover: hover) {
+      &:hover .shared-box__picture {
+        filter: brightness(.95);
+      }
+    }
+  }
+
+  &__picture {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    border-radius: .5rem;
+    background: $gray-200 center / cover no-repeat;
+    color: $gray-600;
+    font-size: 1.5rem;
+  }
+
+  &__name {
+    overflow-wrap: anywhere;
+  }
+
+  &__solved {
+    display: inline-flex;
+    align-items: center;
+    gap: .25rem;
+    color: shade-color($success, 45%);
+    font-weight: 500;
+  }
+
+  .puzzle-box-tile.is-next {
+    border: 2px solid $primary;
+    font-weight: 700;
+  }
+}
+
+// "More from this box?" on the page after a saved result
+.puzzle-box-next {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .625rem .75rem;
+  padding: .875rem 1rem;
+  border-radius: $border-radius-xl;
+  background: #fff;
+  box-shadow: 0 0 0 1px rgba($gray-800, .08), 0 .25rem 1rem rgba($gray-900, .08);
+
+  > .bi {
+    color: $gray-700;
+    font-size: 1.375rem;
+  }
+
+  > .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    @media (max-width: 575.98px) {
+      width: 100%;
+      min-height: 2.75rem;
+    }
+  }
+}
+
+.puzzle-box-next-text {
+  display: flex;
+  flex: 1 1 14rem;
+  flex-direction: column;
+  min-width: 0;
+
+  > span {
+    color: $gray-700;
+    font-size: $font-size-sm;
+  }
+}
+
+// Puzzles to tick: the "Same box" tab and the moderators' box pages (puzzle-report/_same_box_tile.html.twig)
+.same-box-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr));
+  gap: .75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  &:empty {
+    display: none;
+  }
+
+  > .text-muted {
+    grid-column: 1 / -1;
+  }
+}
+
+.same-box-tile {
+  min-width: 0;
+
+  > label {
+    display: block;
+    cursor: pointer;
+  }
+
+  input:checked + .same-box-picture {
+    box-shadow: 0 0 0 2px #fff, 0 0 0 4.5px $primary;
+  }
+
+  input:focus-visible + .same-box-picture {
+    outline: 2px solid $gray-800;
+    outline-offset: 5px;
+  }
+
+  input:checked + .same-box-picture .same-box-tick {
+    opacity: 1;
+  }
+}
+
+.same-box-picture {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 5.5rem;
+  border-radius: .625rem;
+  background: $gray-200 center / cover no-repeat;
+  color: $gray-600;
+  font-size: 1.5rem;
+}
+
+.same-box-tick {
+  position: absolute;
+  top: .375rem;
+  right: .375rem;
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  background: $primary;
+  color: #fff;
+  font-size: 1rem;
+  line-height: 1;
+  opacity: 0;
+}
+
+.same-box-name {
+  display: -webkit-box;
+  overflow: hidden;
+  margin-top: .5rem;
+  color: $gray-800;
+  font-size: $font-size-sm;
+  font-weight: 500;
+  line-height: 1.3;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.same-box-facts {
+  display: block;
+  color: $gray-700;
+  font-size: $font-size-xs;
+}
+
+// The moderators compare the pictures and read the whole names ("no. 2 of 4")
+.same-box-tiles.is-large {
+  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+
+  .same-box-picture {
+    height: 8rem;
+  }
+
+  .same-box-name {
+    -webkit-line-clamp: 4;
+  }
+}
+
+.same-box-fields {
+  display: grid;
+  gap: .375rem;
+  margin-top: .375rem;
+}
+
+.same-box-known {
+  display: flex;
+  gap: .75rem;
+  margin-bottom: 1rem;
+  padding: .75rem;
+  border-radius: .75rem;
+  background: $gray-100;
+  color: $gray-800;
+}
+
+.same-box-loading {
+  height: 12rem;
+  border-radius: .75rem;
+  background: $gray-100;
+}
+
+// "Is it the same picture?" - two boxes with one barcode, as big as the screen lets them
+.same-picture {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: .75rem;
+  margin-bottom: 1rem;
+
+  img {
+    width: 100%;
+    height: clamp(9rem, 40vw, 15rem);
+    border-radius: .75rem;
+    background: $gray-100;
+    object-fit: contain;
+  }
+}
+
+// The moderators' "Boxes" (templates/admin/puzzle_boxes.html.twig, puzzle_box_card.html.twig)
+.puzzle-box-row {
+  display: grid;
+  flex: none;
+  grid-template-columns: 1.75rem 1.75rem;
+  gap: .1875rem;
+
+  > span {
+    height: 1.75rem;
+    border-radius: .25rem;
+    background: $gray-200 center / cover no-repeat;
+  }
+}
+
+.puzzle-box-reasons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .375rem;
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+
+  > li {
+    padding: .25rem .625rem;
+    border-radius: 1rem;
+    background: tint-color($success, 85%);
+    color: shade-color($success, 60%);
+    font-size: $font-size-sm;
+  }
+
+  > .is-against {
+    background: tint-color($warning, 80%);
+    color: shade-color($warning, 60%);
+  }
+}
+
+.puzzle-box-answers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  margin-top: 1.5rem;
+
+  @include media-breakpoint-down(sm) {
+    flex-direction: column;
   }
 }

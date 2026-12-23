@@ -86,8 +86,10 @@
                     <span data-testid="collection-type-name">{{ ('collections.type.' ~ collection.type.value ~ '.name')|trans }}</span>
                     <span class="text-muted px-2">•</span>
                 {% endif %}
+                {% if organization is not null %}<span class="text-nowrap">{% endif %}
                 {{ include('_puzzle_icon.html.twig', {class: 'bi me-1'}) }}
                 {{ 'collections.items_count'|trans({'%count%': '<span id="collection-count" data-collection-items-target="count">' ~ items|length ~ '</span>'})|raw }}
+                {% if organization is not null %}</span>{% endif %}
             </p>
             {% if looks_after %}
                 {{ include('organization_collection/_who_looks_after.html.twig', {collection_id: collection.collectionId, viewer_id: logged_user.profile.playerId, is_team: is_team, librarian_count: librarian_count|default(0)}, with_context = false) }}
@@ -116,7 +118,7 @@
                 </a>
             {% endif %}
             {% if organization is not null %}
-                {{ include('organization_collection/_team_actions.html.twig', {collection: collection, organization: organization, is_team: is_team, looks_after: looks_after, asks_club: asks_club|default(false), items: items}, with_context = false) }}
+                {{ include('organization_collection/_team_actions.html.twig', {collection: collection, organization: organization, is_team: is_team, looks_after: looks_after, asks_club: asks_club|default(false), is_guest: logged_user.profile is null, items: items}, with_context = false) }}
             {% endif %}
             {% if own_collection_page and collection.visibility.value == 'public' %}
                 {% if collection.collectionId %}
@@ -165,6 +167,10 @@
         </div>
     </div>
 
+    {% if organization is not null and logged_user.profile is not null %}
+        {# What a loan or a return did, for screen readers - organization_loan_controller.js #}
+        <div id="organization-collection-status" class="visually-hidden" role="status"></div>
+    {% endif %}
 
     {% if collection and collection.description %}
         <p class="small">

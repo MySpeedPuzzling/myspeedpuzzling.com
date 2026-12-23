@@ -16,10 +16,14 @@
     <div class="col-12 col-md-6">
         <div class="border rounded-3 p-3 h-100 shadow-sm {{ likelihood == 'likely' ? 'border-2 border-danger' : (likelihood == 'possible' ? 'border-2 border-warning') }}">
             <div class="mb-2">
-                {% if candidate.sameEanOtherName %}
+                {% if candidate.toldApart %}
+                    <span class="badge bg-light text-dark border">Another puzzle with the same barcode - not a duplicate</span>
+                {% elseif candidate.sameEanOtherName %}
                     <span class="badge bg-warning text-dark">Same barcode, different name - compare the pictures</span>
                 {% elseif likelihood == 'likely' %}
                     <span class="badge bg-danger">Same EAN - very likely the same puzzle</span>
+                {% elseif candidate.numberedApart and candidate.mayBeOneBox %}
+                    <span class="badge bg-warning text-dark">Different numbers - one box?</span>
                 {% elseif likelihood == 'possible' %}
                     <span class="badge bg-warning text-dark">{{ candidate.sameBrand ? 'Same brand' : 'Probably the same brand' }} - compare the box</span>
                 {% else %}
@@ -58,6 +62,9 @@
                     <i class="bi bi-intersect me-1"></i> It's the same puzzle - merge
                 </button>
             </form>
+            {% if candidate.mayBeOneBox %}
+                {{ include('admin/_link_one_box.html.twig', {class: 'text-end mt-2', return_url: app.request.requestUri, puzzle_ids: [puzzle.puzzleId, candidate.puzzleId]}, with_context = false) }}
+            {% endif %}
         </div>
     </div>
 {% endmacro %}
@@ -302,6 +309,15 @@
 
                 <div class="pt-3 mt-2 border-top">
                     <div class="small mb-3" data-puzzle-record-target="summary" aria-live="polite"></div>
+
+                    {% if box_to_join is not null %}
+                        {# The player said it comes in a box we know - one tap instead of a card of its own #}
+                        <div class="form-check mb-3">
+                            <input type="checkbox" class="form-check-input" id="add_to_box" name="add_to_box" value="{{ box_to_join.suggestionId }}" {{ box_ticked ? 'checked' }}>
+                            <label class="form-check-label" for="add_to_box">Add it to the box <a href="{{ path('puzzle_box', {boxId: box_to_join.box.boxId}) }}" target="_blank">{{ box_to_join.box.name }}</a></label>
+                            <div class="form-text">The player says it comes in this box. Untick it to decide later under Boxes.</div>
+                        </div>
+                    {% endif %}
 
                     <div class="d-grid d-sm-flex gap-2">
                         <button type="submit" class="btn btn-success">

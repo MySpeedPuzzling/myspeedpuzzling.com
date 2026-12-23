@@ -145,6 +145,8 @@ return App::config([
                 // The Solo · Pair · Team switch of the puzzle page's estimate card (ChangeEstimateCardTabController): on every
                 // puzzle page a member opens - a session-backed token would write the session on each view
                 'estimate_card_tab',
+                // "Same box" (SameBoxController): a tab of "Suggest changes", open while the box is looked at
+                'puzzle_same_box',
             ],
         ],
     ],

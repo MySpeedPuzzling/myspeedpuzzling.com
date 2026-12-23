@@ -33,4 +33,10 @@ enum PuzzleHistoryEntryKind: string
     case Approved = 'approved';
     case BrandApproved = 'brand_approved';
     case BrandMerged = 'brand_merged';
+    // Boxes with several puzzles (docs/features/multi-box/README.md) - on every puzzle the answer was about
+    case BoxConfirmed = 'box_confirmed';
+    case BoxEdited = 'box_edited';
+    case BoxSplit = 'box_split';
+    case BoxDeleted = 'box_deleted';
+    case BoxesSeparate = 'boxes_separate';
 }

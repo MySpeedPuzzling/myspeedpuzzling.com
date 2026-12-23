@@ -1,4 +1,4 @@
-{% extends 'base.html.twig' %}
+{% extends 'online_venue/_layout.html.twig' %}
 
 {#
     A host at their own venue (OnlineVenueController, venue.md §3 "As built: the door"): a host never stands at the door.
@@ -6,13 +6,7 @@
     the form (?form=1) - without a passcode. Variables: venue, hosted (list<VenueEvent>), page_url.
 #}
 
-{% set hide_comparison_launcher = true %}
-
 {% block title %}{{ 'online_venue.title'|trans }}{% endblock %}
-
-{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
-
-{% block page_stylesheets %}{{ encore_entry_link_tags('online_join') }}{% endblock %}
 
 {% block content %}
     <div class="online-join" data-venue-state="host">

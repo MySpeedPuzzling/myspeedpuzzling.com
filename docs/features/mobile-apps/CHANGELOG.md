@@ -15,20 +15,37 @@ request moves its item from here to the version's lines below when it merges; a 
 - **A January release (no number yet: smaller versions may go out before it; it takes the next free number - Jan, 2026-12-19), on Jan's day for the icon:** the normal icon instead of the Santa hat (both), the system rating
   prompt after a happy moment (both), the iPhone microphone text naming the lounge and the microphone test (before the
   Canadian online event's tests, 24 Feb), App Store keywords checked ("puzzle tracker" first)
-- **The next release, whichever it is:** the bundled path configuration knows the address of a puzzler's pairs and teams on
-  the personal link. The server's rules bring it to every installed version; no page looks different *(both)* -
-  [venue-parts.md](../online-competitions/venue-parts.md) §9
-- **The next release, whichever it is:** the bundled path configuration knows the address of a puzzler's earlier rounds on the
-  personal link. The page reads it itself, nobody opens it, so an installed version with the older copy does nothing
-  different; the server's rules bring it anyway *(both)* - [README.md](../online-competitions/README.md) §5.4 "After a round"
-- **The next version after 1.3.0 (its builds are sent):** the bundled path configuration knows the pages of a solve recorded
-  in advance - no pull to refresh while the camera films, on the typed name and on the host's check; never a kept copy of
-  the recording page. No pull to refresh on "Online timing for all dates" either (§10). The server's rules bring both to
-  every installed version already *(both)* - [venue-parts.md](../online-competitions/venue-parts.md) §7
 - **Later:** a dark theme following the phone's setting (web + both apps, design first), a scanner that reads several codes in
   a row inside the apps
 
-## 1.3.0 - sent 2026-12-19: App Store build 1587, Google Play build 1693 (released automatically when approved)
+## 1.3.1 - in preparation
+
+No new native code so far: the referral program is new for players, the other lines are copies of the server's path
+configuration, which already reaches every installed version.
+
+- The referral program in the apps: "Know someone who sent you here?" on the paywall, the Referral Program page and its menu
+  item, the supporters on the own profile. The pages come from the server and appear from this version on
+  (`PlatformDetector::REFERRAL_PROGRAM_APP_VERSION`; does this version get another number, change it there); the Notes for
+  Review describe it (`ios/fastlane/metadata/review_information/notes.txt`) *(both)* -
+  [referral-program.md](../referral-program.md) "In the apps"
+- The bundled path configuration knows the address of a puzzler's pairs and teams on
+  the personal link. The server's rules bring it to every installed version; no page looks different *(both)* -
+  [venue-parts.md](../online-competitions/venue-parts.md) §9
+- The bundled path configuration knows the address of a puzzler's earlier rounds on the
+  personal link. The page reads it itself, nobody opens it, so an installed version with the older copy does nothing
+  different; the server's rules bring it anyway *(both)* - [README.md](../online-competitions/README.md) §5.4 "After a round"
+- The bundled path configuration knows the pages of a solve recorded
+  in advance - no pull to refresh while the camera films, on the typed name and on the host's check; never a kept copy of
+  the recording page. No pull to refresh on "Online timing for all dates" either (§10). The server's rules bring both to
+  every installed version already *(both)* - [venue-parts.md](../online-competitions/venue-parts.md) §7
+- The bundled path configuration knows the address of "Same box", the third tab of
+  "Suggest changes". It loads inside that sheet, nobody opens it, so an installed version with the older copy does nothing
+  different; the server's rules bring it anyway *(both)* - [README.md](../multi-box/README.md)
+- The bundled path configuration knows the page asking for the two-factor code after
+  signing in - no pull to refresh. The server's rules bring it to every installed version already
+  *(both)* - [two-factor.md](../auth-hardening/two-factor.md)
+
+## 1.3.0 - public 2026-12-19 on Google Play (build 1693), 2026-12-20 on the App Store (build 1587)
 
 Merged after the 1.2.1 builds were made (both from `1b8918df0`, 2026-12-17 23:38 Prague). Opened as 1.2.2; 1.3.0 since the
 iPhone gets a new widget (a new native feature = the middle number). Most lines are copies of the server's path

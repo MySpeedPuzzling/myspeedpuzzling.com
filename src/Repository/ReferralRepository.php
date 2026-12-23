@@ -61,6 +61,17 @@ readonly class ReferralRepository
         }
     }
 
+    public function isSomebodysSupporter(string $playerId): bool
+    {
+        try {
+            $this->getBySubscriberId($playerId);
+
+            return true;
+        } catch (ReferralNotFound) {
+            return false;
+        }
+    }
+
     public function save(Referral $referral): void
     {
         $this->entityManager->persist($referral);

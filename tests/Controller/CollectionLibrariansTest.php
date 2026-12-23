@@ -173,7 +173,10 @@ final class CollectionLibrariansTest extends WebTestCase
         $browser->submit($form, ['share_collection_form[players]' => implode(',', [PlayerFixture::PLAYER_PRIVATE, self::LIBRARIAN, self::TEAM])]);
         self::assertResponseRedirects('/en/collection/' . self::COLLECTION . '/organization');
         $page = $browser->followRedirect();
-        self::assertStringContainsString('on the team already', $page->text());
+        self::assertStringContainsString(PlayerFixture::PLAYER_WITH_FAVORITES_NAME . ' is on the team already and looks after every collection.', $page->text());
+        // Somebody private to the team member is their code, here too
+        self::assertStringContainsString('Added: #PLAYER2, ' . PlayerFixture::PLAYER_REGULAR_NAME . '.', $page->text());
+        self::assertStringContainsString('Its 2 librarians stop looking after it.', (string) $page->filter('[data-testid="organization-collection-detach"]')->closest('form')?->attr('data-turbo-confirm'));
         self::assertEqualsCanonicalizing([PlayerFixture::PLAYER_PRIVATE, self::LIBRARIAN], $this->librarians());
 
         $list = $page->filter('[data-testid="organization-collection-librarians"]');
@@ -280,6 +283,81 @@ final class CollectionLibrariansTest extends WebTestCase
         $browser->restart();
         TestingLogin::asPlayer($browser, self::LIBRARIAN);
         self::assertStringContainsString('Lent to Bilby Borrower', $this->card($browser, self::PUZZLE)->text());
+    }
+
+    /**
+     * The answer to a loan and a return draws the card again: a librarian gets no more from it than from the page
+     */
+    public function testTheAnswersTellALibrarianNoMoreThanThePage(): void
+    {
+        $browser = $this->browser();
+        $this->makeLibrarian(self::LIBRARIAN, self::COLLECTION);
+        $turbo = ['HTTP_ACCEPT' => 'text/vnd.turbo-stream.html, text/html', 'HTTP_TURBO_FRAME' => 'modal-frame'];
+        TestingLogin::asPlayer($browser, self::LIBRARIAN);
+
+        $form = $browser->request('GET', '/en/collection/' . self::COLLECTION . '/lend/' . self::PUZZLE)->filter('form[name="lend_puzzle_form"]')->form();
+        $form->disableValidation();
+        $stream = $browser->submit($form, ['lend_puzzle_form[borrowerCode]' => 'Numbat Borrower', 'lend_puzzle_form[notes]' => 'Two bags'], $turbo);
+        self::assertStringContainsString('Numbat Borrower', $stream->filter('#organization-loan-' . self::PUZZLE)->text());
+        self::assertSame('Two bags', $stream->filter('[data-testid="organization-collection-loan-note"]')->text());
+        self::assertSame('Two bags', $this->card($browser, self::PUZZLE)->filter('[data-testid="organization-collection-loan-note"]')->text());
+
+        // Passed on to somebody private to them: the #code they picked is all they read - and the note may name her
+        $form = $browser->request('GET', '/en/collection/' . self::COLLECTION . '/lend/' . self::PUZZLE)->filter('form[name="lend_puzzle_form"]')->form();
+        $form->disableValidation();
+        $stream = $browser->submit($form, ['lend_puzzle_form[borrowerCode]' => '#PLAYER2', 'lend_puzzle_form[notes]' => 'For Jane Smith'], $turbo);
+        self::assertSame('Puzzle 9 is lent to #PLAYER2.', $stream->filter('#organization-loan-' . self::PUZZLE)->attr('data-organization-loan-message-value'));
+        self::assertStringNotContainsString('Jane', $stream->html());
+        self::assertStringNotContainsString('Jane', $this->card($browser, self::PUZZLE)->html());
+
+        $stream = $browser->submit($this->card($browser, self::PUZZLE)->filter('[data-testid="organization-collection-return"]')->form(), [], $turbo);
+        self::assertSame('Puzzle 9 is back.', $stream->filter('#organization-loan-' . self::PUZZLE)->attr('data-organization-loan-message-value'));
+        self::assertCount(1, $stream->filter('[data-testid="organization-collection-lend"]'));
+
+        // Taken off while it is out: the row below the list goes with the return, its place stays for the next one
+        $this->lend($browser, self::COLLECTION, self::PUZZLE, 'Quokka Borrower', '');
+        $this->remove(self::PUZZLE);
+        $return = $browser->request('GET', '/en/collection/' . self::COLLECTION)->filter('#organization-collection-off-the-list [data-testid="organization-collection-return"]')->form();
+        $stream = $browser->submit($return, [], $turbo);
+        self::assertSame(['organization-collection-off-the-list', 'toast-container'], $stream->filter('turbo-stream')->each(static fn (Crawler $node): string => (string) $node->attr('target')));
+        self::assertSame('Puzzle 9 is back from Quokka Borrower.', $stream->filter('#organization-collection-off-the-list')->attr('data-organization-loan-message-value'));
+        self::assertCount(0, $stream->filter('[data-testid="organization-collection-off-the-list"]'));
+    }
+
+    /**
+     * "Lent to before" is the club's history. A librarian reads only the part that went out of their collection
+     */
+    public function testALibrarianIsNotOfferedWhomTheRestOfTheClubLendsTo(): void
+    {
+        $browser = $this->browser();
+        $this->makeLibrarian(self::LIBRARIAN, self::COLLECTION);
+        // Theirs, the other collection's, and one of a puzzle that stands on both shelves by now
+        $this->put(self::NEW_PUZZLE, self::OTHER_COLLECTION, '-3 days');
+        $this->put(PuzzleFixture::PUZZLE_500_01, self::COLLECTION, '-3 days');
+        $this->put(PuzzleFixture::PUZZLE_500_01, self::OTHER_COLLECTION, '-3 days');
+        $this->database()->update('collection_item', ['added_at' => TestClock::now()->modify('-3 days')->format('Y-m-d H:i:s')], ['collection_id' => self::COLLECTION, 'puzzle_id' => self::PUZZLE]);
+
+        foreach (
+            [
+            [self::PUZZLE, 'Numbat Borrower', null, '-1 day'],
+            [self::PUZZLE, 'Emu Borrower', null, '-9 days'],
+            [self::PUZZLE, null, PlayerFixture::PLAYER_PRIVATE, '-1 day'],
+            [self::NEW_PUZZLE, 'Wombat Borrower', null, '-1 day'],
+            [PuzzleFixture::PUZZLE_500_01, 'Quokka Borrower', null, '-1 day'],
+            ] as [$puzzleId, $name, $playerId, $when]
+        ) {
+            $this->database()->insert('lent_puzzle_transfer', ['id' => Uuid::uuid7()->toString(), 'to_player_name' => $name, 'to_player_id' => $playerId, 'transferred_at' => TestClock::now()->modify($when)->format('Y-m-d H:i:s'), 'transfer_type' => 'initial_lend', 'puzzle_id' => $puzzleId, 'organization_id' => self::ORGANIZATION]);
+        }
+
+        $offered = function (string $playerId) use ($browser): array {
+            $browser->restart();
+            TestingLogin::asPlayer($browser, $playerId);
+
+            return $browser->request('GET', '/en/collection/' . self::COLLECTION . '/lend/' . self::PUZZLE)->filter('optgroup[label="Lent to before"] option')->each(static fn (Crawler $option): string => $option->text());
+        };
+
+        self::assertSame(['Numbat Borrower'], $offered(self::LIBRARIAN));
+        self::assertCount(5, $offered(self::TEAM));
     }
 
     /**
@@ -398,12 +476,15 @@ final class CollectionLibrariansTest extends WebTestCase
         $card = $this->card($browser);
         self::assertStringContainsStringIgnoringCase('lent out', $card->text());
         self::assertStringNotContainsString('Wombat Borrower', $card->text());
-        self::assertCount(0, $card->filter('[data-testid="organization-collection-return"], [data-testid="organization-collection-lend"]'));
+        // Not since when and not the note either - only who takes care of it
+        self::assertSame('Lent out - the team records the return', $card->filter('.org-loan')->text());
+        self::assertCount(0, $card->filter('.org-loan button, .org-loan a'));
 
         // The window of a page that is out of date: no name, nothing to send
         $window = $browser->request('GET', '/en/collection/' . self::COLLECTION . '/lend/' . self::NEW_PUZZLE)->filter('turbo-frame#modal-frame');
         self::assertCount(1, $window->filter('[data-testid="organization-collection-out"]'));
         self::assertStringNotContainsString('Wombat Borrower', $window->text());
+        self::assertStringNotContainsString('The loan is the organization', $window->text());
         self::assertCount(0, $window->filter('form'));
 
         foreach (['Quokka Borrower', '#player1'] as $borrower) {

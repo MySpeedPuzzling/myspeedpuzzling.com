@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Query;
 
 use SpeedPuzzling\Web\Results\PuzzleOverview;
+use SpeedPuzzling\Web\Results\ScannedEanLookup;
 use SpeedPuzzling\Web\Value\Ean;
 
 /**
@@ -26,6 +27,14 @@ readonly final class GetMultiscanCandidates
      */
     public function forEan(Ean $ean): array
     {
-        return $this->findPuzzlesByScannedEan->byEan($ean->digits)->puzzles;
+        return $this->lookup($ean)->puzzles;
+    }
+
+    /**
+     * With the code the puzzles really carry when this one is a misread of it - what a box is found by.
+     */
+    public function lookup(Ean $ean): ScannedEanLookup
+    {
+        return $this->findPuzzlesByScannedEan->byEan($ean->digits);
     }
 }

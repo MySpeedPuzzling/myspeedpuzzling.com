@@ -96,14 +96,15 @@ export default class extends Controller {
 
             if (type) {
                 parts.push(this._text(type.closest('label')?.querySelector('[data-collection-form-target="typeName"]')));
-            } else if (this.hasTypeNameTarget) {
-                // An organization's collection: no type to pick, one line says whose it is
-                parts.push(this._text(this.typeNameTarget));
             }
 
             if (visibility) {
                 parts.push(this._text(visibility.closest('label')?.querySelector('[data-collection-form-target="visibilityName"]')));
             }
+
+            // An organization's collection: no type to pick, whose it is comes last - a long name is what gets cut, never
+            // who can see it
+            parts.push(this.previewMetaTarget.dataset.organization ?? '');
 
             this.previewMetaTarget.textContent = parts.filter(Boolean).join(' · ');
         }

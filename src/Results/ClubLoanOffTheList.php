@@ -11,14 +11,11 @@ namespace SpeedPuzzling\Web\Results;
 readonly final class ClubLoanOffTheList
 {
     public function __construct(
-        public string $loanId,
-        public string $puzzleId,
+        public ClubLoan $loan,
         public string $puzzleName,
         public int $piecesCount,
         public null|string $manufacturerName,
         public null|string $image,
-        /** Null: private to the librarian who looks (O23) */
-        public null|string $borrowerName,
     ) {
     }
 }

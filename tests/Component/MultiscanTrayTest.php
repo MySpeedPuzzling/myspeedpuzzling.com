@@ -8,6 +8,7 @@ use Doctrine\DBAL\Connection;
 use League\Flysystem\Filesystem;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Component\MultiscanTray;
+use SpeedPuzzling\Web\Results\PuzzleOverview;
 use SpeedPuzzling\Web\Services\PhotoStash\PhotoStash;
 use SpeedPuzzling\Web\Tests\DataFixtures\CollectionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\ManufacturerFixture;
@@ -27,6 +28,8 @@ use Symfony\UX\LiveComponent\Test\TestLiveComponent;
  * docs/features/multiscan/README.md - the tray as the member sees it: PLAYER_WITH_STRIPE owns
  * PUZZLE_300 (library), lends PUZZLE_2000 to PLAYER_REGULAR and PUZZLE_1500_01 to "Jane Doe",
  * borrows PUZZLE_1500_02; PUZZLE_6000 is nobody's; PUZZLE_4000/5000 share one code; PUZZLE_9000 has none.
+ *
+ * @phpstan-import-type TrayRow from MultiscanTray
  */
 final class MultiscanTrayTest extends WebTestCase
 {
@@ -98,7 +101,7 @@ final class MultiscanTrayTest extends WebTestCase
         self::assertCount(0, self::rows($tray));
     }
 
-    public function testAmbiguousCodeAsksUnlessOneCandidateIsAlreadyMine(): void
+    public function testASharedCodeAsksWhichPuzzleItIs(): void
     {
         $client = self::createClient();
         // PLAYER_ADMIN owns neither PUZZLE_4000 nor PUZZLE_5000
@@ -221,7 +224,7 @@ final class MultiscanTrayTest extends WebTestCase
         self::assertSame([], self::rows($tray));
     }
 
-    public function testAmbiguousCodeAutoPicksTheCandidateInMyLibrary(): void
+    public function testASharedCodeAsksAlsoWithOneOfThemInTheLibraryAndOffersThatOneFirst(): void
     {
         $client = self::createClient();
         $tray = $this->tray($client);
@@ -230,13 +233,16 @@ final class MultiscanTrayTest extends WebTestCase
         $database = self::getContainer()->get(Connection::class);
         $database->executeStatement(
             'INSERT INTO collection_item (id, collection_id, player_id, puzzle_id, comment, added_at) VALUES (gen_random_uuid(), NULL, :player, :puzzle, NULL, ' . TestClock::SQL_NOW . ')',
-            ['player' => PlayerFixture::PLAYER_WITH_STRIPE, 'puzzle' => PuzzleFixture::PUZZLE_4000],
+            ['player' => PlayerFixture::PLAYER_WITH_STRIPE, 'puzzle' => PuzzleFixture::PUZZLE_5000],
         );
 
         $tray->call('scan', ['ean' => PuzzleFixture::EAN_SHARED_4000_5000]);
 
-        self::assertSame('resolved', self::rows($tray)[0]['state']);
-        self::assertSame(PuzzleFixture::PUZZLE_4000, self::rows($tray)[0]['puzzleId']);
+        // The other one may be in the same box - picking silently would lose it
+        self::assertSame('ambiguous', self::rows($tray)[0]['state']);
+        $row = self::component($tray)->trayRows()[0];
+        self::assertSame([PuzzleFixture::PUZZLE_5000, PuzzleFixture::PUZZLE_4000], array_map(static fn (PuzzleOverview $c): string => $c->puzzleId, $row->candidates));
+        self::assertStringContainsString('multiscan-chip-in_library', $tray->render()->toString());
     }
 
     public function testUnknownCodeOpensTheResolveSheetWithTheBrandDetected(): void
@@ -559,7 +565,7 @@ final class MultiscanTrayTest extends WebTestCase
         $html = $tray->render()->toString();
 
         self::assertStringContainsString('data-multiscan-notice="linked"', $html);
-        self::assertSame([['key' => $key, 'ean' => PuzzleFixture::EAN_PUZZLE_6000, 'puzzleId' => PuzzleFixture::PUZZLE_9000, 'state' => 'resolved', 'candidateIds' => []]], self::rows($tray));
+        self::assertSame([['key' => $key, 'ean' => PuzzleFixture::EAN_PUZZLE_6000, 'puzzleId' => PuzzleFixture::PUZZLE_9000, 'state' => 'resolved', 'candidateIds' => [], 'boxId' => null, 'boxIds' => [], 'undecided' => false, 'foundIds' => []]], self::rows($tray));
         self::assertStringContainsString('data-multiscan-sheet-open="0"', $html);
 
         /** @var Connection $database */
@@ -1126,7 +1132,7 @@ final class MultiscanTrayTest extends WebTestCase
     }
 
     /**
-     * @return list<array{key: string, ean: string, puzzleId: null|string, state: string, candidateIds: list<string>}>
+     * @return list<TrayRow>
      */
     private static function rows(TestLiveComponent $tray): array
     {

@@ -46,6 +46,12 @@ LEFT JOIN puzzle pmr_puzzle ON pmr_puzzle.id = pmr.source_puzzle_id
 LEFT JOIN player pmr_reviewer ON pmr_reviewer.id = pmr.reviewed_by_id
 LEFT JOIN puzzle approval ON e.subject = 'puzzle_approval' AND approval.id = e.subject_id
 LEFT JOIN player approval_reviewer ON approval_reviewer.id = approval.approved_by_id
+LEFT JOIN puzzle_box_suggestion box_card ON e.subject = 'puzzle_box' AND box_card.id = e.subject_id
+LEFT JOIN LATERAL (
+    SELECT box_member.id, box_member.name, box_member.image FROM puzzle box_member
+    WHERE box_member.id = (box_card.puzzle_ids ->> 0)::uuid
+) box_puzzle ON true
+LEFT JOIN player box_reviewer ON box_reviewer.id = box_card.decided_by_id
 LEFT JOIN suspicious_time_case stc ON e.subject = 'time_case' AND stc.id = e.subject_id
 LEFT JOIN puzzle_solving_time stc_time ON stc_time.id = stc.time_id
 LEFT JOIN puzzle stc_puzzle ON stc_puzzle.id = stc_time.puzzle_id
@@ -58,6 +64,7 @@ CASE e.subject
     WHEN 'change_request' THEN COALESCE(pcr.status, 'gone')
     WHEN 'merge_request' THEN COALESCE(pmr.status, 'gone')
     WHEN 'puzzle_approval' THEN CASE WHEN approval.id IS NULL THEN 'gone' WHEN approval.approved THEN 'approved' ELSE 'pending' END
+    WHEN 'puzzle_box' THEN COALESCE(box_card.status, 'gone')
     WHEN 'time_case' THEN CASE WHEN stc.id IS NULL THEN 'gone' WHEN stc.detected_at > e.escalated_at THEN 'raised_again' ELSE stc.status END
 END
 SQL;
@@ -174,11 +181,11 @@ SQL;
         $rows = $this->database->fetchAllAssociative(<<<SQL
 SELECT
     {$columns},
-    COALESCE(pcr_puzzle.id, pmr_puzzle.id, approval.id, stc_puzzle.id) AS puzzle_id,
-    COALESCE(pcr_puzzle.name, pmr_puzzle.name, pmr.source_puzzle_name, approval.name, stc_puzzle.name) AS puzzle_name,
-    COALESCE(pcr_puzzle.image, pmr_puzzle.image, approval.image, stc_puzzle.image) AS puzzle_image,
+    COALESCE(pcr_puzzle.id, pmr_puzzle.id, approval.id, box_puzzle.id, stc_puzzle.id) AS puzzle_id,
+    COALESCE(pcr_puzzle.name, pmr_puzzle.name, pmr.source_puzzle_name, approval.name, box_puzzle.name, stc_puzzle.name) AS puzzle_name,
+    COALESCE(pcr_puzzle.image, pmr_puzzle.image, approval.image, box_puzzle.image, stc_puzzle.image) AS puzzle_image,
     {$status} AS item_status,
-    COALESCE(pcr_reviewer.name, pmr_reviewer.name, approval_reviewer.name, stc_decider.name) AS decided_by_name,
+    COALESCE(pcr_reviewer.name, pmr_reviewer.name, approval_reviewer.name, box_reviewer.name, stc_decider.name) AS decided_by_name,
     CASE e.subject
         WHEN 'change_request' THEN pcr.rejection_reason
         WHEN 'merge_request' THEN pmr.rejection_reason

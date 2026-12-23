@@ -19,6 +19,7 @@ use SpeedPuzzling\Web\Results\PlayerMembership;
 use SpeedPuzzling\Web\Results\StoreSubscriptionNotice;
 use SpeedPuzzling\Web\Services\Membership\MembershipPlanSwitching;
 use SpeedPuzzling\Web\Services\PlatformDetector;
+use SpeedPuzzling\Web\Services\Referral\ReferralCookieToAccount;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Services\StoreBilling\InAppDiscounts;
 use SpeedPuzzling\Web\Services\StoreBilling\InAppPaywall;
@@ -53,6 +54,7 @@ final class MembershipController extends AbstractController
         readonly private MessageBusInterface $messageBus,
         readonly private GetPurchasedGiftVouchers $getPurchasedGiftVouchers,
         readonly private InAppDiscounts $inAppDiscounts,
+        readonly private ReferralCookieToAccount $referralCookieToAccount,
     ) {
     }
 
@@ -86,6 +88,9 @@ final class MembershipController extends AbstractController
 
         // How many look at what a membership offers, on the web and in the apps (AppMetric)
         AppMetricSubscriber::note($request, AppMetric::MembershipPage, $profile->activeMembership ? 'member' : 'not_member', $profile->playerId);
+
+        // A link opened before the account remembered links (or before the account had its player)
+        $this->referralCookieToAccount->copy($request, $profile->playerId);
 
         // The apps never get the web's prices, plans, voucher, trial or referral (docs/features/mobile-apps/README.md D5)
         if ($this->platformDetector->isNativeApp()) {

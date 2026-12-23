@@ -1310,6 +1310,40 @@ competition_referees:
   "count": "{1}%count% puzzle|[0,Inf[%count% puzzles"
   "whole_as_one": "Tous en une seule image"
   "solved": "Terminé"
+  "page":
+    "native_title": "Boîte"
+    "meta_title": "%name% : les puzzles de la boîte"
+    "meta_description": "%name% : %count% puzzles dans une seule boîte. Découvrez chaque image et les meilleurs temps."
+    "pieces_each": "%count% pièces chacun"
+    "progress": "%solved% sur %count% terminés"
+  "add_form":
+    "in_box": "Il est dans la boîte %box%"
+    "with_puzzle": "Il est dans la même boîte que %puzzle%"
+    "with_others": "Il est dans une boîte avec d'autres puzzles"
+  "next":
+    "title": "D'autres puzzles dans cette boîte ?"
+    "text": "La marque, le nombre de pièces et le code-barres sont déjà remplis. Il manque le nom, la photo et le temps."
+    "button": "Ajouter le puzzle suivant"
+  "same_box":
+    "tab": "Même boîte"
+    "question": "Qu'y a-t-il d'autre dans la boîte ?"
+    "missing": "Y a-t-il un autre puzzle dans cette boîte ?"
+    "same_barcode": "Ceux-ci ont le même code-barres. Touchez ceux qui étaient dans votre boîte."
+    "find": "Cherchez les autres puzzles par nom ou scannez leur code-barres."
+    "search": "Autre puzzle ou code-barres"
+    "submit": "Envoyer"
+    "sent": "Merci ! Un modérateur va relier les puzzles."
+    "pick_one": "Touchez au moins un autre puzzle de la boîte."
+    "not_available": "Un de ces puzzles n'est pas disponible. Choisissez à nouveau."
+    "known_box": "Ces puzzles sont déjà reliés dans la boîte %name%."
+    "known_separate": "Un modérateur a déjà vérifié ces puzzles."
+    "nothing_found": "Aucun puzzle trouvé"
+    "comes_with_others": "Il est dans une boîte avec d'autres puzzles"
+  "same_picture":
+    "question": "Est-ce la même image ?"
+    "known_box": "Les deux sont dans la boîte %name%, comme puzzles différents."
+    "yes": "Oui, deux fois le même puzzle"
+    "no": "Non, des puzzles différents"
 
 "puzzle_detail":
   "details": "Détails"
@@ -2539,6 +2573,7 @@ competition_referees:
   "shared_code":
     "not_this": "Pas celui-ci ?"
     "several": "%count% puzzles portent ce code-barres. Lequel avez-vous ?"
+    "which_of_box": "Quel puzzle de la boîte est-ce ?"
     "none": "Aucun, chercher par nom"
     "show_all": "Afficher les %count%"
     "also_on": "Ce code-barres est déjà sur un autre puzzle. Est-ce le vôtre ?"
@@ -3161,7 +3196,7 @@ competition_referees:
     <p>Nous utilisons des cookies et des technologies de stockage similaires dans votre navigateur aux fins suivantes :</p>
     <ul>
         <li><strong>Les cookies nécessaires</strong> vous maintiennent connecté (jusqu'à 30 jours après votre dernière visite), protègent les formulaires contre les abus et nous aident à distinguer les vrais visiteurs des robots. Le site ne peut pas fonctionner sans eux.</li>
-        <li><strong>Cookie de parrainage :</strong> si vous ouvrez un lien contenant le code de parrainage d'un joueur, nous mémorisons ce code pendant 30 jours, afin que ce joueur soit crédité si vous devenez membre.</li>
+        <li><strong>Cookie de parrainage :</strong> si vous ouvrez un lien contenant le code de parrainage d'un joueur, nous mémorisons ce code pendant 30 jours, afin que ce joueur soit crédité si vous devenez membre. Si vous êtes connecté, nous le conservons aussi avec votre compte pendant la même durée.</li>
         <li><strong>Les cookies Google Analytics</strong> (<code>_ga</code>, <code>_ga_*</code>) comptent les visites ; ils sont conservés jusqu'à 2 ans.</li>
     </ul>
     <p>Vous pouvez supprimer ou bloquer les cookies à tout moment dans les paramètres de votre navigateur ; si vous bloquez les cookies nécessaires, la connexion ne fonctionnera plus.</p>
@@ -3243,6 +3278,7 @@ competition_referees:
         <li>La sécurité de nos utilisateurs est notre priorité – serveurs et bases de données sont protégés contre l'accès non autorisé, les fuites de données et autres cybermenaces.</li>
         <li>Toutes les communications avec le site web sont chiffrées (HTTPS), et seules les personnes qui exploitent la plateforme ont accès à la base de données.</li>
         <li>Nous respectons toutes les mesures de sécurité standard et travaillons continuellement à améliorer notre sécurité.</li>
+        <li>La <strong>connexion en deux étapes</strong> est facultative : si vous l'activez, nous conservons la clé partagée avec votre application d'authentification (chiffrée), vos codes de secours (uniquement sous forme de hash), la date d'activation et la fenêtre de temps du dernier code utilisé. Ces données sont supprimées lorsque vous la désactivez ou supprimez votre compte. Vous choisissez l'application ; nous ne lui envoyons rien.</li>
     </ul>
     <h2>8. Connexion avec Google, Microsoft, Apple et Facebook (Meta)</h2>
     <p>Au lieu d'utiliser un mot de passe, vous pouvez vous connecter avec votre compte Google, Microsoft, Apple ou Facebook. Si vous utilisez Instagram, vous pouvez vous connecter via le compte Facebook qui y est associé dans l'Espace Comptes de Meta. Ces modes de connexion sont entièrement facultatifs : vous pouvez toujours vous connecter avec votre adresse e-mail et votre mot de passe, ou avec un lien de connexion envoyé par e-mail.</p>
@@ -3285,7 +3321,7 @@ competition_referees:
         <li>Apple (Apple Distribution International Limited) : <a href="https://www.apple.com/fr/legal/privacy/" target="_blank" rel="noopener">apple.com/legal/privacy</a></li>
     </ul>
     <h2>9. Journal de sécurité des connexions</h2>
-    <p>Pour protéger votre compte, nous enregistrons les événements liés à sa sécurité : connexions réussies et échouées, déconnexions, demandes de liens de connexion ou de réinitialisation du mot de passe, changements de mot de passe et d'adresse e-mail, inscription, association et dissociation de Google, Microsoft, Apple ou Facebook, ainsi que les demandes de suppression du compte.</p>
+    <p>Pour protéger votre compte, nous enregistrons les événements liés à sa sécurité : connexions réussies et échouées, déconnexions, demandes de liens de connexion ou de réinitialisation du mot de passe, changements de mot de passe et d'adresse e-mail, inscription, association et dissociation de Google, Microsoft, Apple ou Facebook, ainsi que les demandes de suppression du compte. Le journal enregistre aussi l'activation et la désactivation de la connexion en deux étapes et si un code saisi était correct – jamais le code lui-même.</p>
     <ul>
         <li>Chaque entrée contient le type d'événement, sa date et son heure, le mode de connexion utilisé, l'adresse e-mail concernée, l'adresse IP et l'identification de votre navigateur et de votre appareil (le « user agent »).</li>
         <li>Nous l'utilisons pour détecter les accès non autorisés aux comptes et enquêter à leur sujet, ainsi que pour vous montrer votre propre historique – vous pouvez le consulter à tout moment sur la page <strong>Activité récente du compte</strong>, dans les réglages.</li>
@@ -3332,7 +3368,8 @@ competition_referees:
     <p>Nous utilisons des cookies et des technologies de stockage similaires dans votre navigateur aux fins suivantes :</p>
     <ul>
         <li><strong>Les cookies nécessaires</strong> vous maintiennent connecté (jusqu'à 30 jours après votre dernière visite), protègent les formulaires contre les abus et nous aident à distinguer les vrais visiteurs des robots. Le site ne peut pas fonctionner sans eux.</li>
-        <li><strong>Cookie de parrainage :</strong> si vous ouvrez un lien contenant le code de parrainage d'un joueur, nous mémorisons ce code pendant 30 jours, afin que ce joueur soit crédité si vous devenez membre.</li>
+        <li><strong>Cookie de la connexion en deux étapes</strong> (<code>msp_2fa_…</code>) : si vous utilisez la connexion en deux étapes, votre navigateur retient pendant 30 jours que vous avez saisi le code sur cet appareil (il est supprimé après 31 jours) ; il retient aussi que vous vous êtes connecté(e) avec Google, Microsoft, Apple ou Facebook, pour ne pas demander de code (400 jours au maximum).</li>
+        <li><strong>Cookie de parrainage :</strong> si vous ouvrez un lien contenant le code de parrainage d'un joueur, nous mémorisons ce code pendant 30 jours, afin que ce joueur soit crédité si vous devenez membre. Si vous êtes connecté, nous le conservons aussi avec votre compte pendant la même durée.</li>
         <li><strong>Cookie de compétition en ligne :</strong> si vous rejoignez sans compte une compétition en ligne par son lien, votre navigateur mémorise votre lien personnel pendant 60 jours, afin que la page puisse vous le montrer à nouveau.</li>
         <li><strong>Cookies d'entrée aux événements en ligne :</strong> si vous entrez sans compte sur la page propre à un événement en ligne, votre navigateur mémorise votre lien personnel pendant 60 jours (<code>msp_venue</code>), afin que la page vous reconnaisse à votre retour. Pendant que vous attendez qu'un organisateur vous fasse entrer, il mémorise votre demande pendant 1 jour (<code>msp_venue_wait</code>). Si vous envoyez votre temps aux organisateurs après une manche, il le mémorise pendant 60 jours (<code>msp_unofficial</code>), afin que vous puissiez voir leur réponse et modifier le temps. Seules les pages d'entrée de cette organisation utilisent ces cookies ; « Ce n'est pas vous ? » y supprime les deux premiers.</li>
         <li><strong>Cookie de saisie des résultats :</strong> si vous saisissez les résultats d'un événement en tant qu'organisateur ou arbitre, votre navigateur mémorise pendant 30 jours quel joueur le fait sur cet appareil (<code>msp_live_player</code>), afin que la page puisse montrer sans connexion les résultats qui y sont enregistrés. Il est supprimé lorsque vous vous déconnectez.</li>
@@ -7174,7 +7211,7 @@ edition:
     "how_it_works_title": "Comment ça marche"
     "how_it_works_step1": "Partagez votre lien ou code de parrainage avec votre communauté"
     "how_it_works_step2": "Quand quelqu'un s'abonne via votre lien ou code, il devient votre soutien"
-    "how_it_works_step3": "Vous gagnez 10 % de son paiement d'abonnement tant qu'il reste abonné"
+    "how_it_works_step3": "Vous gagnez 10 % de chacun de ses paiements d'abonnement, où qu'il se soit abonné, tant qu'il reste abonné"
     "clicks":
       "title": "Clics sur le lien"
       "total": "%count% au total"
@@ -7657,10 +7694,10 @@ account_activity:
         account_deletion_requested: "Suppression du compte demandée"
         sign_in_code_used: "Connexion avec un code reçu par e-mail"
         sign_in_code_failed: "Code de connexion erroné saisi"
-        admin_two_factor_enabled: "Double authentification administrateur activée"
-        admin_two_factor_passed: "Code de double authentification administrateur accepté"
-        admin_two_factor_failed: "Code de double authentification administrateur erroné saisi"
-        admin_two_factor_reset: "Double authentification administrateur réinitialisée"
+        admin_two_factor_enabled: "Connexion en deux étapes activée"
+        admin_two_factor_passed: "Code de connexion en deux étapes accepté"
+        admin_two_factor_failed: "Code de connexion en deux étapes erroné saisi"
+        admin_two_factor_reset: "Connexion en deux étapes désactivée"
 
 account_deletion:
     store_notice:
@@ -8558,9 +8595,14 @@ multiscan:
         none_of_these: "Aucun de ceux-ci : trouver le bon puzzle"
         remove: "Retirer"
         ambiguous: "%count% puzzles partagent le code %ean% - lequel est-ce ?"
+        which_one: "Lequel as-tu ?"
+        all_in_my_box: "Ils sont tous dans ma boîte"
         unknown: "Puzzle inconnu"
         resolve: "Identifier"
         pick_source: "Dans plusieurs collections : laquelle quitte-t-il ?"
+    box:
+        all: "{0}%count% puzzle|{1}%count% puzzle|]1,Inf[Les %count% puzzles"
+        some: "%ticked% sur %count% puzzles"
     action:
         label: "Que faire des puzzles scannés"
         add_to_library: "Ajouter à la bibliothèque"
@@ -12222,6 +12264,11 @@ online_rounds:
             without: "Sans notre chrono"
             to_confirm: "{1}1 à confirmer|[0,Inf[%count% à confirmer"
             not_entered: "{0,1}%count% personne participe, mais n'est pas encore dans cette manche|[2,Inf[%count% personnes participent, mais ne sont pas encore dans cette manche"
+            gap: "{0,1}%count% personne qui a terminé %earlier% n'est pas dans %round%|[2,Inf[%count% personnes qui ont terminé %earlier% ne sont pas dans %round%"
+            gap_several: "{0,1}%count% personne qui a terminé une manche plus tôt aujourd'hui n'est pas dans %round%|[2,Inf[%count% personnes qui ont terminé des manches plus tôt aujourd'hui ne sont pas dans %round%"
+            gap_of_them: "{0,1}%count% d'entre elles a terminé %earlier%|[2,Inf[%count% d'entre elles ont terminé %earlier%"
+            gap_of_them_several: "{0,1}%count% d'entre elles a terminé une manche plus tôt aujourd'hui|[2,Inf[%count% d'entre elles ont terminé des manches plus tôt aujourd'hui"
+            gap_add: "Les ajouter"
             nobody:
                 solo: "Personne n'est encore dans cette manche"
                 duo: "Aucun duo n'est encore dans cette manche"
@@ -12786,18 +12833,18 @@ online_rounds:
                 offline: "Pas de connexion – réessayez une fois en ligne."
                 failed: "Cela n'a pas fonctionné – réessayez."
     studio:
-        title: "Studio"
-        intro: "Parlez à l'antenne avec ceux qui ont terminé – tous ceux qui regardent la manche en direct voient et entendent le studio. Invitez-les depuis la salle de contrôle : ils apparaissent ici dès qu'ils arrivent."
+        title: "Diffusion publique"
+        intro: "Parlez à l'antenne avec ceux qui ont terminé – tous ceux qui regardent la manche en direct voient et entendent cette diffusion. Invitez-les dans le studio depuis la salle de contrôle : ils apparaissent ici dès qu'ils arrivent."
         control_room: "Salle de contrôle"
         live: "En direct"
         not_live: "Pas en direct"
         audience: "{0}Personne ne regarde encore|{1}1 personne regarde|]1,Inf[%count% personnes regardent"
         missing:
-            unavailable: "La vidéo en direct n'est pas encore disponible sur ce serveur, le studio ne peut donc pas s'ouvrir."
-            "off": "La vidéo en direct est désactivée pour cette manche. Activez-la dans le chronométrage en ligne de la manche, puis rouvrez le studio."
+            unavailable: "La vidéo en direct n'est pas encore disponible sur ce serveur, la diffusion publique ne peut donc pas s'ouvrir."
+            "off": "La vidéo en direct est désactivée pour cette manche. Activez-la dans le chronométrage en ligne de la manche, puis rouvrez la diffusion publique."
         stage:
             name_loading: "Chargement du nom…"
-            title: "Sur le plateau"
+            title: "Dans la diffusion"
             you: "Vous"
             on_air: "À l'antenne"
             off_air: "Hors antenne"
@@ -24340,8 +24387,21 @@ online_venue:
         not_let_in: "L'organisateur n'a pas pu vous faire entrer ainsi. Parlez-lui, ou connectez-vous et réessayez."
         account_now: "Cet événement demande maintenant un compte MySpeedPuzzling. Connectez-vous pour vous enregistrer."
         request_ended: "Votre demande a pris fin avant la réponse d'un organisateur. Refaites-la ci-dessous."
+    choose:
+        title: "Pour quelle compétition êtes-vous là ?"
+    more:
+        summary: "Autres options"
+        other_event: "Une autre compétition"
+    partner_step:
+        next: "Suivant"
+        later: "Je le dirai à l'organisateur plus tard"
+    match:
+        title: "Est-ce vous ?"
+        help: "L'hôte a ce nom sur sa liste."
+        help_several: "L'hôte a ces noms sur sa liste."
+        yes: "Oui, je suis %name%"
+        new: "Aucun, c'est ma première fois"
     form:
-        event: "Quelle compétition ?"
         finished: "terminée"
         earlier: "Votre page de compétition : %event%"
         passcode: "Mot de passe"
@@ -24356,9 +24416,8 @@ online_venue:
         teams:
             question_pair: "Avec qui jouez-vous en duo ?"
             question_team: "Qui est dans votre équipe ?"
-            later: "Je ne sais pas encore"
-            help_pair: "L'autre personne peut aussi s'enregistrer sur son propre appareil. Un duo formé par l'organisateur ne change pas. Si quelqu'un d'autre vous a nommé, l'organisateur décide."
-            help_team: "Les autres peuvent aussi s'enregistrer sur leurs propres appareils. Une équipe formée par l'organisateur ne change pas. Si quelqu'un d'autre vous a nommé, l'organisateur décide."
+            help_pair: "L'autre personne peut aussi s'enregistrer sur son propre téléphone."
+            help_team: "Les autres peuvent aussi s'enregistrer sur leurs propres téléphones."
             same_pair: "Même duo que dans %round%"
             same_team: "Même équipe que dans %round%"
         submit: "Entrer"
@@ -24371,7 +24430,7 @@ online_venue:
         expired: "La page est restée ouverte trop longtemps. Veuillez réessayer."
         name_missing: "Écrivez votre nom."
         name_too_long: "Ce nom est trop long."
-        partner_missing: "Écrivez avec qui vous jouez, ou cochez « Je ne sais pas encore »."
+        partner_missing: "Écrivez avec qui vous jouez, ou touchez « Je le dirai à l'organisateur plus tard »."
         partner_is_you: "C'est votre propre nom. Écrivez avec qui vous jouez."
         partner_twice: "Vous avez écrit ce nom deux fois."
         partner_name_too_long: "Ce nom est trop long."
@@ -24389,6 +24448,7 @@ online_venue:
         account_required: "Cette compétition est réservée aux comptes MySpeedPuzzling. Connectez-vous pour vous enregistrer."
         sign_in_button: "Se connecter avec MySpeedPuzzling"
         or_guest: "Ou entrez comme invité"
+        guest_button: "Entrer comme invité"
         by_qr: "Vous venez par le QR code de l'organisateur : pas besoin de mot de passe."
         welcome_back: "Bon retour, %name%"
         not_you: "Vous n'êtes pas %name% ?"
@@ -24410,7 +24470,7 @@ online_venue:
                 help: "Seulement les personnes de votre liste, avec un compte MySpeedPuzzling. Tout le monde saisit le mot de passe."
             balanced:
                 title: "Équilibrée"
-                help: "Votre liste, et d'autres dès que vous les laissez entrer. Seuls ceux que nous ne reconnaissons pas saisissent le mot de passe : les joueurs connectés de votre liste, le QR code de la salle et les appareils mémorisés %days% jours s'en passent."
+                help: "Votre liste, et d'autres dès que vous les laissez entrer ; les joueurs connectés choisissent leur nom ou entrent tout de suite. Seuls ceux que nous ne reconnaissons pas saisissent le mot de passe : les joueurs connectés de votre liste, le QR code de la salle et les appareils mémorisés %days% jours s'en passent."
             convenient:
                 title: "La plus pratique"
                 help: "Toute personne ayant l'adresse, selon les règles du lien d'inscription. Personne ne saisit de mot de passe. Invités bienvenus."
@@ -24424,6 +24484,11 @@ online_venue:
             list_and_asked: "Ma liste, et les personnes que je laisse entrer"
             anyone: "Toute personne ayant l'adresse"
             help: "Une nouvelle personne entre tout de suite seulement par le lien d'inscription de la compétition et une manche individuelle ouverte à l'inscription. Sinon, elle vous attend."
+        signed_in:
+            label: "Personnes connectées absentes de ma liste"
+            pick: "Elles choisissent leur nom ou entrent tout de suite"
+            wait: "Elles m'attendent"
+            help: "Elles choisissent un nom libre de votre liste qui correspond au nom de leur profil, ou entrent comme nouvelles. Une compétition avec inscription (payante, par exemple) vous attend toujours, tout comme une compétition dont le lien d'inscription n'accepte personne en ce moment."
         passcode:
             label: "Qui saisit le mot de passe"
             everyone: "Tout le monde"
@@ -24522,6 +24587,11 @@ online_venue:
         door_none: "Il n'y a personne à la porte."
         arrived: "Arrivés (%count%)"
         newcomers: "Pas sur votre liste (%count%)"
+        new_name: "Nouveau nom"
+        waiting_help_open: "Avant qu'ils ne jouent : vérifiez ces noms - quelqu'un ici a le même nom ou un nom proche, ou le lien n'accepte personne de nouveau pour l'instant."
+        account_name_open: "Ce nom appartient à quelqu'un qui a un compte MySpeedPuzzling. Si c'est cette personne, demandez-lui de se connecter : le mot de passe suffira ensuite. « Faire entrer comme nouvelle personne » ajoute une deuxième personne de ce nom."
+        alike_open: "%count% personnes du nom de %name% sont ici, et rien ne les distingue. Demandez quelque chose que seule la bonne personne sait."
+        instead_no_list: "Personne ne peut prendre la place : votre événement n'a pas de liste, et personne ici ne porte ce nom. Vous pouvez la faire entrer comme nouvelle personne, ou ne pas la faire entrer."
         missing: "Absents (%count%)"
         replaced: "Remplacés (%count%)"
         replaced_by: "Remplacement par : %name%"
@@ -24538,6 +24608,7 @@ online_venue:
         round_with: "%round% avec %names%"
         round_with_by: "%round% avec %names% (d'après %by%)"
         no_facts: "Rien de plus sur votre liste"
+        no_facts_open: "Rien de plus n'est connu"
         alike: "Votre liste compte %count% personnes du nom de %name%, et rien ne les distingue. Demandez quelque chose que seule la bonne personne sait."
         instead_of: "Joue à la place de : %name%"
         instead_unknown: "Personne sur la liste ne porte ce nom. Vous pouvez la faire entrer comme nouvelle personne, ou ne pas la faire entrer."
@@ -24624,6 +24695,7 @@ online_venue:
             passcode: "mot de passe"
             open: "porte ouverte"
             personal_link: "lien personnel"
+            picked_name: "a choisi son nom"
     links_card:
         title: "Salle en ligne"
         line: "Les gens entrent sur %address%."
@@ -24664,7 +24736,7 @@ organization_collection:
     belongs_to: "Collection de %organization%"
     edit_link: "Appartient à une organisation…"
     manage:
-        button: "Organisation"
+        button: "Gérer"
         title: "Collection de l'organisation"
         lead: "%collection% appartient à %organization%. Toute son équipe ajoute, retire, modifie et prête ses puzzles."
         holder:
@@ -24677,11 +24749,15 @@ organization_collection:
             button: "Confier"
             help: "Les puzzles passent dans son compte. Les champs personnels et les photos de ces exemplaires de la personne précédente sont supprimés."
             nobody: "Personne d'autre n'est encore dans l'équipe."
+            confirm: "Confier %collection% à quelqu'un d'autre ? Les champs personnels et les photos que %name% a ajoutés à ces exemplaires sont supprimés définitivement. Les puzzles, leurs commentaires, qui les a ajoutés et les prêts restent."
+            confirm_librarians: "{1}Sa personne responsable reste aussi.|]1,Inf[Ses %count% responsables restent aussi."
         detach:
             title: "La retirer de l'organisation"
             lead: "La collection redevient celle de la personne qui la garde et quitte la page de %organization%."
             loans_going_back: "{1}Un puzzle prêté par l'organisation revient dans les prêts personnels de la personne qui la garde.|[0,Inf[%count% puzzles prêtés par l'organisation reviennent dans les prêts personnels de la personne qui la garde."
             button: "La retirer"
+            confirm: "Retirer %collection% de %organization% ? L'équipe ne pourra plus ajouter, modifier ni prêter ses puzzles, et elle disparaît de la page de l'organisation. Elle reste chez %name% : les puzzles, leurs commentaires et les personnes qui la voient ne changent pas."
+            confirm_librarians: "{1}Sa personne responsable ne s'en occupe plus.|]1,Inf[Ses %count% responsables ne s'en occupent plus."
     attach:
         title: "Appartient à une organisation"
         lead: "Confiez %collection% à une organisation dont vous êtes dans l'équipe : ses puzzles deviennent l'étagère de prêt de l'organisation."
@@ -24697,24 +24773,27 @@ organization_collection:
         button: "La confier à l'organisation"
     librarians:
         title: "Responsables"
-        lead: "Facultatif. Une personne responsable s'occupe uniquement de cette collection : elle ajoute et retire des puzzles, les prête, les récupère et modifie son nom et son apparence. Elle n'a aucun autre droit dans %organization% et voit la collection même si elle est réservée à l'équipe."
+        lead: "Facultatif. Des personnes qui aident pour cette collection sans rejoindre l'équipe."
         line: "{0}L'équipe s'en occupe|{1}L'équipe et 1 responsable s'en occupent|]1,Inf[L'équipe et %count% responsables s'en occupent"
         choose: "Choisir des responsables"
         change: "Changer les responsables"
         add_label: "Qui d'autre s'en occupe ?"
-        add_help: "Cherchez par nom ou code de joueur. Personne ne reçoit de notification."
-        add: "Ajouter"
-        added: "Ajouté. La collection apparaît dans leur bibliothèque de puzzles."
+        add_help: "Personne ne reçoit de notification, prévenez-les donc : la collection est dans leur bibliothèque de puzzles."
+        add: "Ajouter une personne responsable"
+        added: "Ajouté : %names%."
         remove: "Retirer"
         remove_label: "Retirer %name%"
         removed: "Retiré."
         you: "Vous vous occupez de cette collection"
-        stop: "Arrêter"
+        stop: "Ne plus s'en occuper"
         stop_confirm: "Ne plus vous occuper de cette collection ? L'équipe peut vous choisir à nouveau."
         stopped: "Vous ne vous occupez plus de %collection%."
         library_title: "Collections dont vous vous occupez"
+        lead_can: "Elles peuvent ajouter et retirer des puzzles, les prêter, les reprendre et changer le nom, la description et l'apparence. Elles la voient même si elle est réservée à l'équipe."
+        lead_can_not: "Elles ne peuvent pas changer qui la voit, choisir les responsables, répondre aux demandes d'emprunt ni gérer autre chose de %organization%."
+        add_placeholder: "Nom ou #code"
     refused:
-        on_team_already: "Une personne choisie est déjà dans l'équipe : l'équipe s'occupe de toutes les collections de l'organisation."
+        on_team_already: "%name% est déjà dans l'équipe et s'occupe de toutes les collections."
         too_many_librarians: "Une collection peut avoir au maximum %limit% responsables."
         not_my_puzzles: "Seule une collection de vos propres puzzles peut appartenir à une organisation."
         still_attached: "Cette collection appartient à une organisation – retirez-la de l'organisation avant de la supprimer."
@@ -24737,22 +24816,36 @@ organization_collection:
     lend:
         who: "Qui emprunte ce puzzle ?"
         who_help: "Une personne sans compte ? Tapez simplement son nom."
-        as_typed: "Utiliser ce que j’ai saisi"
+        as_typed: "Une personne sans compte"
         myself: "L'emprunter moi-même"
-        out: "%name% l'a en ce moment."
+        out: "%name% l'a en ce moment. Choisissez qui le reçoit ensuite."
         you_have_it: "Vous l'avez en ce moment."
-        out_hands_over: "Si vous le prêtez à quelqu'un d'autre, il lui est transmis."
         off_the_list: "Plus dans cette collection, mais toujours prêtés"
         off_the_list_hint: "Quand un puzzle revient, enregistrez-le ici."
-        borrowed_flash: "Ce puzzle est chez vous – emprunté à %organization%."
-        returned_flash: "De retour dans la collection de %organization%."
+        borrowed_flash: "%puzzle% est chez vous – emprunté à %organization%."
+        returned_flash: "%puzzle% est de retour, rendu par %name%."
         returned_button: "Rendu"
         title: "Prêter pour %organization%"
         lead: "Le prêt est celui de l'organisation : toute l'équipe le voit et peut enregistrer le retour."
+        lent_before: "Ont déjà emprunté"
+        button: "Prêter"
+        button_label: "Prêter %puzzle%"
+        returned_label: "%puzzle% est de retour"
+        pass_on: "Transmettre"
+        pass_on_label: "Transmettre %puzzle%"
+        pass_on_submit: "Le transmettre"
+        out_you: "Vous l'avez en ce moment. Choisissez qui le reçoit ensuite."
+        lent_flash: "%puzzle% est prêté à %name%."
+        returned_plain: "Le puzzle est de retour."
+        unknown_code: "Aucun joueur n'a le code %code%. Vérifiez-le ou tapez plutôt un nom."
+        team_records: "Prêté - l'équipe enregistre le retour"
+        out_unnamed: "Il est prêté en ce moment. Choisissez qui le reçoit ensuite."
+        lent_out: "Prêté"
+        returned_unnamed: "%puzzle% est de retour."
     ask:
         team_items: "La collection de l'organisation contient ces puzzles. %name% peut-il les emprunter ? Réponds pour chaque puzzle - rien ne change encore de mains."
         not_owned: "N'est plus dans notre collection"
-        team_hint: "Un oui ouvre une discussion avec %name% pour convenir de la remise. Une fois le puzzle remis, enregistre-le dans la collection de l'organisation avec \"Prêter à un joueur\" - toute l'équipe voit le prêt."
+        team_hint: "Un oui ouvre une discussion avec %name% pour convenir de la remise. Une fois le puzzle remis, enregistrez-le dans la collection de l'organisation avec \"Prêter\" - toute l'équipe voit le prêt."
         lent_out: "Prêté en ce moment"
         button: "Demander à emprunter"
         hint: "Envie d'un puzzle ? Demandez à %organization% de vous le prêter."
@@ -24767,10 +24860,15 @@ organization_collection:
             lent_out: "%organization% a prêté ce puzzle en ce moment."
             already_asked: "Vous avez déjà demandé ce puzzle à %organization%."
             unavailable: "Ce puzzle ne peut pas être demandé pour le moment."
+        button_label: "Demander à emprunter %puzzle%"
+        sign_in: "Connectez-vous pour demander un puzzle."
     page:
         title: "Nos puzzles"
         lead: "Des puzzles à emprunter – ouvrez une collection et demandez-en un."
-        lead_team: "Les collections de votre organisation. Les autres ne voient que les publiques."
+        lead_team: "Les collections de votre organisation. Les autres ne voient que celles ouvertes à tout le monde ou aux personnes choisies."
+    filter:
+        label: "Libres ou prêtés"
+        free: "Libres"
 online_timelapse:
     notification:
         ready: "Ton timelapse de %round% (%competition%) est prêt"
@@ -25493,7 +25591,7 @@ online_stage:
     on_air_badge: "Animateurs à l'antenne"
     off_air_badge: "Animateurs hors antenne"
     tabs:
-        label: "Studio"
+        label: "Scène et diffusion publique"
         stage: "Scène"
         broadcast: "Diffusion publique"
     scenes:
@@ -25980,3 +26078,45 @@ online_advance:
             other_account: "Cette personne a un compte, et qui demande n'y est pas connecté. Demandez-lui de se connecter d'abord."
             not_in_round: "Cette personne n'est pas dans la manche. Les paires et les équipes se composent dans la feuille des participants."
             name_taken: "Quelqu'un de ce nom est déjà à l'événement. Choisissez cette personne, ou demandez un nom plus long."
+
+two_factor:
+    title: "Connexion en deux étapes"
+    row_help: "Un code de votre téléphone sur chaque nouvel appareil"
+    social: "Il n'est pas demandé si vous vous connectez avec Google, Microsoft, Apple ou Facebook."
+    on: "Activée"
+    off: "Désactivée"
+    turned_off: "La connexion en deux étapes est désactivée."
+    error:
+        empty: "Saisissez le code."
+        wrong: "Ce code ne fonctionne pas. Saisissez le plus récent affiché par votre application."
+        too_many: "Trop d'essais. Attendez une heure et réessayez."
+    challenge:
+        title: "Saisissez votre code"
+        lead: "La connexion en deux étapes est activée. Ouvrez votre application d'authentification et saisissez le code à 6 chiffres. Il ne sera plus demandé sur cet appareil pendant 30 jours."
+        submit: "Continuer"
+        backup_code: "Code de secours"
+        use_backup: "Utiliser un code de secours"
+        use_app: "Utiliser le code de l'application"
+        no_phone: "Ni téléphone ni codes de secours ? Écrivez-nous depuis l'adresse e-mail de votre compte."
+        contact: "Nous écrire"
+        log_out: "Se déconnecter"
+    set_up:
+        lead: "Après la connexion sur un nouvel appareil, vous saisissez aussi un code d'une application de votre téléphone. Votre mot de passe seul ne suffit plus pour entrer."
+        lead_admin: "Votre compte peut ouvrir les pages d'administration : il lui faut une deuxième étape, un code d'une application de votre téléphone."
+        scan: "Scannez ceci avec une application d'authentification (Google Authenticator, 1Password, Mots de passe d'Apple…) :"
+        key: "Vous êtes sur ce téléphone ? Copiez la clé dans l'application :"
+        copy: "Copier la clé"
+        copied: "Copiée"
+        password: "Votre mot de passe actuel"
+        code: "Code à 6 chiffres de l'application"
+        submit: "Activer"
+    manage:
+        save_codes: "Enregistrez maintenant ces codes de secours"
+        codes_help: "Chacun fonctionne une fois si vous perdez votre téléphone. Ils ne seront plus affichés."
+        saved: "C'est enregistré, continuer"
+        on_since: "Activée depuis le %date%."
+        codes_left: "Codes de secours restants : %count%."
+        code: "Saisissez un code pour modifier quelque chose"
+        new_codes: "Créer de nouveaux codes de secours"
+        turn_off: "Désactiver"
+        another_app: "Configurer une autre application d'authentification"

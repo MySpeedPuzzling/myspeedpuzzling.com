@@ -13,7 +13,8 @@
 #
 # Settings (environment): WORKTREE_SLOTS (heavy jobs at once, default from the Docker VM's CPUs and memory), WORKTREE_CPUS (per
 # container, default 4), WORKTREE_MEMORY (default 4g), WORKTREE_TEST_PROCESSES (ParaTest workers, default = CPUs),
-# WORKTREE_IMAGE, WORKTREE_NETWORK.
+# WORKTREE_SERVE_WORKERS (FrankenPHP workers of `serve`, default 4), WORKTREE_SERVE_MEMORY (default 2g), WORKTREE_IMAGE,
+# WORKTREE_NETWORK.
 
 set -euo pipefail
 
@@ -29,9 +30,15 @@ Usage: bin/worktree <command> [arguments]
   composer <args>       Composer
   checks                every gate after a PHP change: cs-fix, phpstan, tests, schema:validate, cache:warmup
   run <command…>        any command in the container (no slot, no cap on time)
-  status                what this worktree uses (vendor, test database, result cache, busy slots)
-  cleanup               drop this worktree's test databases, Xcode DerivedData and own simulators/emulators
-                        (`wt_<slug>…`) - before `git worktree remove`
+  serve [options]       this worktree's web server for a browser: FrankenPHP in worker mode, in the background, on a
+                        port of its own. Run it again to restart it (other options, a changed .env)
+                          --database <name>  a database of the dev Postgres (default: the one of the .env files)
+                          --port <port>      host port (default: always the same one for this worktree)
+                          -e KEY=VALUE       environment variable, repeatable
+  serve stop | logs     stop it / its output (extra args go to `docker logs`, e.g. -f)
+  status                what this worktree uses (web server, vendor, test database, result cache, busy slots)
+  cleanup               stop the web server, drop this worktree's test databases, Xcode DerivedData and own
+                        simulators/emulators (`wt_<slug>…`) - before `git worktree remove`
 USAGE
 }
 
@@ -269,6 +276,105 @@ heavy() {
     done
 }
 
+# --- serve: the worktree's web server -------------------------------------------------------------------------------
+
+SERVE_NAME="wt-$(printf '%s' "$SLUG" | tr '_' '-')-serve"
+
+port_is_free() {
+    ! /usr/bin/nc -z 127.0.0.1 "$1" >/dev/null 2>&1
+}
+
+# The same port every time (from the worktree's name), so an open tab survives a restart; the next free one if taken
+serve_port() {
+    local port tries=0
+    port=$(( 18200 + $(printf '%s' "$NAME" | cksum | cut -d' ' -f1) % 700 ))
+    until port_is_free "$port"; do
+        port=$(( port + 1 ))
+        tries=$(( tries + 1 ))
+        [ "$tries" -lt 50 ] || die "no free port near $port - pass one: serve --port <port>"
+    done
+    echo "$port"
+}
+
+# "http://127.0.0.1:<port>" of the running server, nothing when there is none
+serve_url() {
+    local address
+    address="$(docker port "$SERVE_NAME" 8080/tcp 2>/dev/null | head -1)" || return 0
+    [ -z "$address" ] || echo "http://$address"
+}
+
+# Two worktrees whose names share their first 30 characters share the container's name: never touch the other one's
+serve_stop() {
+    local owner
+    owner="$(docker inspect -f '{{index .Config.Labels "msp.worktree"}}' "$SERVE_NAME" 2>/dev/null)" || return 1
+    [ "$owner" = "$WORKTREE" ] || die "container $SERVE_NAME belongs to ${owner:-somebody else}, not to this worktree"
+    docker rm -f -v "$SERVE_NAME" >/dev/null
+    # `--rm` may still be removing it: its name and port are free only afterwards
+    while docker inspect "$SERVE_NAME" >/dev/null 2>&1; do sleep 0.2; done
+}
+
+serve_start() {
+    local port="" database="" environment=()
+    while [ "$#" -gt 0 ]; do
+        case "$1" in
+            --port|--database|-e) [ "$#" -ge 2 ] && [ -n "$2" ] || die "serve: $1 needs a value" ;;
+        esac
+        case "$1" in
+            --port) port="$2" ;;
+            --database) database="$2" ;;
+            -e) environment+=(-e "$2") ;;
+            *) die "serve: unknown option '$1' (see bin/worktree help)" ;;
+        esac
+        shift 2
+    done
+    if [ -n "$database" ]; then
+        environment+=(-e "DATABASE_URL=postgresql://postgres:postgres@postgres:5432/$database?serverVersion=18&charset=utf8")
+    fi
+
+    serve_stop || true
+    if [ -z "$port" ]; then
+        port="$(serve_port)"
+    else
+        port_is_free "$port" || die "port $port is taken"
+    fi
+
+    # - the image's own entrypoint and Caddyfile, like the dev stack and production. Only the long browser cache goes:
+    #   a dev build's app.js keeps its name when it changes (the ETag still makes an unchanged file a 304)
+    # - workers keep the code in memory, so FrankenPHP watches it and restarts them after an edit
+    # - the Symfony cache stays inside the container: faster than the mount, and phpstan's or the console's
+    #   cache:warmup / cache:clear in the same worktree cannot pull it away from under the server
+    docker run -d --rm --init --name "$SERVE_NAME" --label "msp.worktree=$WORKTREE" \
+        --cpus="$CPUS" --memory="${WORKTREE_SERVE_MEMORY:-2g}" \
+        --network "$NETWORK" -p "127.0.0.1:$port:8080" \
+        -v "$WORKTREE:/app" ${VENDOR_MOUNT[@]+"${VENDOR_MOUNT[@]}"} ${ASSET_MOUNTS[@]+"${ASSET_MOUNTS[@]}"} \
+        -w /app \
+        -e APP_ENV="${APP_ENV:-dev}" -e XDEBUG_MODE=off -e APP_CACHE_DIR=/tmp/app-cache \
+        -e FRANKENPHP_WORKER=1 -e FRANKENPHP_WORKER_NUM="${WORKTREE_SERVE_WORKERS:-4}" \
+        -e FRANKENPHP_WATCH=1 -e FRANKENPHP_MAX_WAIT_TIME=30s -e ZEND_DONT_UNLOAD_MODULES=1 \
+        -e 'FRANKENPHP_WATCH_PATHS=./src/**/*.php ./config/**/*.{php,yaml,yml} ./templates/**/*.twig ./translations/**/*.{yaml,yml}' \
+        ${environment[@]+"${environment[@]}"} \
+        "$IMAGE" sh -c 'sed -E "s/public, max-age=[0-9]+(, immutable)?/no-cache/" /etc/caddy/Caddyfile > /tmp/Caddyfile
+            exec frankenphp run --config /tmp/Caddyfile' >/dev/null
+
+    # The first request compiles the container (10-20 s): make it here, not in the browser
+    echo "bin/worktree: starting ${SERVE_NAME}…" >&2
+    local code="000" deadline=$(( SECONDS + 120 ))
+    while [ "$code" = "000" ]; do
+        if ! docker inspect "$SERVE_NAME" >/dev/null 2>&1; then
+            die "the server stopped while starting - see why with: bin/worktree run frankenphp run --config /etc/caddy/Caddyfile"
+        fi
+        [ "$SECONDS" -lt "$deadline" ] || die "no answer after 120 s - see bin/worktree serve logs"
+        sleep 0.5
+        code="$(curl -s -o /dev/null -m 60 -w '%{http_code}' "http://127.0.0.1:$port/login" || true)"
+    done
+
+    echo "web server:      http://127.0.0.1:$port   (not localhost: the dev site's cookies would sign you out)"
+    echo "from containers: http://$SERVE_NAME:8080"
+    echo "database:        ${database:-the one of the .env files (the shared dev database unless .env.local says otherwise)}"
+    echo "stop / output:   bin/worktree serve stop | logs"
+    [ "$code" = "200" ] || echo "bin/worktree: /login answered $code - see bin/worktree serve logs" >&2
+}
+
 require_postgres() {
     docker network inspect "$NETWORK" >/dev/null 2>&1 \
         || die "Docker network $NETWORK is missing - start the stack in the main checkout: docker compose up -d postgres"
@@ -351,6 +457,24 @@ case "$command" in
         container run "$@"
         ;;
 
+    serve)
+        case "${1:-}" in
+            stop)
+                serve_stop && echo "stopped $SERVE_NAME" || echo "no web server of this worktree is running"
+                ;;
+            logs)
+                shift
+                docker logs "$@" "$SERVE_NAME"
+                ;;
+            *)
+                require_postgres
+                prepare_vendor
+                prepare_assets
+                serve_start "$@"
+                ;;
+        esac
+        ;;
+
     checks)
         require_postgres
         "$SELF" cs-fix
@@ -377,6 +501,8 @@ case "$command" in
         echo "worktree:       $WORKTREE"
         echo "main checkout:  $MAIN"
         echo "own devices:    wt_${SLUG} or wt_${SLUG}-… (iOS simulator / Android emulator; cleanup deletes them)"
+        url="$(serve_url)"
+        echo "web server:     ${url:-none (bin/worktree serve)}"
         if [ -f "$WORKTREE/vendor/autoload.php" ]; then
             echo "vendor:         own"
         elif same_lock; then
@@ -406,6 +532,8 @@ case "$command" in
         case "$database" in
             speedpuzzling|speedpuzzling_test|listmonk|postgres|'') die "refusing to drop '$database'" ;;
         esac
+        # Before the databases: its connections would block the drop
+        if serve_stop; then echo "stopped $SERVE_NAME"; fi
         postgres=(docker exec -i speedpuzzlingcz-postgres-1 psql -U postgres -v ON_ERROR_STOP=1 -At)
         databases="$("${postgres[@]}" -c "SELECT datname FROM pg_database WHERE datname = '$database' OR datname LIKE '${database}\\_%' ORDER BY 1")"
         if [ -z "$databases" ]; then

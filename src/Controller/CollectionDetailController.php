@@ -148,12 +148,11 @@ final class CollectionDetailController extends AbstractController
         $isTeam = $organizationId !== null && $this->collectionAccess->isTeam($organizationId);
         // The team, and a librarian of this very collection (O23): add, remove, lend, take back, edit the look
         $looksAfter = $isTeam || ($organizationId !== null && $this->isGranted(CollectionVoter::LOOK_AFTER, $collection));
-        $puzzleStatuses = match (true) {
-            $organizationId === null => $this->getUserPuzzleStatuses->byPlayerId($player->playerId),
-            $isTeam => $this->getOrganizationCollectionLoans->teamStatuses($organizationId),
-            $looksAfter && $loggedPlayerProfile !== null => $this->getOrganizationCollectionLoans->librarianStatuses($organizationId, $loggedPlayerProfile->playerId),
-            default => GetOrganizationCollectionLoans::noStatuses(),
-        };
+        // A librarian is told less of the club's loans than the team
+        $librarianId = $isTeam ? null : $loggedPlayerProfile?->playerId;
+        $puzzleStatuses = $organizationId === null
+            ? $this->getUserPuzzleStatuses->byPlayerId($player->playerId)
+            : GetOrganizationCollectionLoans::noStatuses();
 
         // A Wishlist collection: offers, who could lend and the own asks like on the built-in wishlist - for the owner
         // alone, nobody else learns them (docs/features/collections/types-and-look.md "The Wishlist type")
@@ -212,10 +211,12 @@ final class CollectionDetailController extends AbstractController
             // The team's own line about its librarians; a librarian is told they are one, never who else is
             'librarian_count' => $isTeam ? count($this->getCollectionLibrarians->ofCollection($collection->id->toString())) : 0,
             // Lent from here and taken off since: no card shows them, their return is recorded below the list
-            'lent_off_the_list' => $looksAfter && $loggedPlayerProfile !== null
-                ? $this->getOrganizationCollectionLoans->takenOffWhileOut($collection->id->toString(), $isTeam ? null : $loggedPlayerProfile->playerId)
+            'lent_off_the_list' => $looksAfter
+                ? $this->getOrganizationCollectionLoans->takenOffWhileOut($collection->id->toString(), $librarianId)
                 : [],
             'is_holder' => $isOrganizations && $loggedPlayerProfile?->playerId === $player->playerId,
+            // Who has what since when, and the note: for whoever records the return, never for a member or a guest (O24)
+            'club_loans' => $organizationId !== null && $looksAfter ? $this->getOrganizationCollectionLoans->open($organizationId, $librarianId) : [],
             // Anybody else signed in asks the club to lend (O14)
             'asks_club' => $isOrganizations && $loggedPlayerProfile !== null && $looksAfter === false,
             // What the club has lent out now: shown as lent out, not askable (O14)

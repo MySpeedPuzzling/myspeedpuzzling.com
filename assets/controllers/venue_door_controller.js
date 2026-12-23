@@ -39,6 +39,7 @@ export default class extends Controller {
             qr: checked('qr') !== null,
             remember: checked('remember') !== null,
             account: checked('account') !== null,
+            signed_in: checked('signed_in')?.value ?? '',
         };
     }
 
@@ -47,7 +48,8 @@ export default class extends Controller {
             && door.passcode === now.passcode
             && door.qr === now.qr
             && (door.remember_days > 0) === now.remember
-            && door.account === now.account;
+            && door.account === now.account
+            && door.signed_in === now.signed_in;
     }
 
     paint(door) {
@@ -60,5 +62,8 @@ export default class extends Controller {
         this.element.querySelector('[data-venue-door-field="qr"]').checked = door.qr;
         this.element.querySelector('[data-venue-door-field="remember"]').checked = door.remember_days > 0;
         this.element.querySelector('[data-venue-door-field="account"]').checked = door.account;
+        this.element.querySelectorAll('[data-venue-door-field="signed_in"]').forEach((radio) => {
+            radio.checked = radio.value === door.signed_in;
+        });
     }
 }

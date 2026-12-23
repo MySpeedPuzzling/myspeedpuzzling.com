@@ -6,7 +6,7 @@
 {# A box of numbers marks the day itself - "5 of 23" over a marked 6 (a day nobody added yet) would only confuse, and neither would "1 of 1" say anything #}
 {% set number = box.showsPictures and box.count > 1 ? box.numberOf(puzzle_id) : null %}
 <nav class="puzzle-box" aria-label="{{ box.name }}: {{ 'puzzle_box.title'|trans({'%count%': box.count}) }}">
-    <div class="puzzle-box-head">
+    <a class="puzzle-box-head" href="{{ path('puzzle_box', {boxId: box.boxId}) }}">
         <i class="bi bi-box-seam" aria-hidden="true"></i>
         <span class="puzzle-box-name">{{ box.name }}</span>
         <span class="puzzle-box-count">
@@ -16,7 +16,8 @@
                 {{ 'puzzle_box.count'|trans({'%count%': box.count}) }}
             {%- endif -%}
         </span>
-    </div>
+        <i class="bi bi-chevron-right puzzle-box-more" aria-hidden="true"></i>
+    </a>
     <ul class="puzzle-box-puzzles {{ box.showsPictures ? 'puzzle-box-pictures' : 'puzzle-box-numbers' }}"{% if box.showsPictures %} style="--puzzle-box-columns: {{ box.columns }}"{% endif %}>
         {% for item in box.puzzles %}
             {% set is_current = item.puzzleId == puzzle_id %}

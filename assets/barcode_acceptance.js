@@ -243,3 +243,48 @@ export class HelperBudget {
         this.nextAt = now + cost * ((1 - HELPER_SHARE) / HELPER_SHARE) * this.backoff;
     }
 }
+
+/**
+ * Continuous scanning (multiscan): a code is taken once for each time it is held up. A box that stays in front of the
+ * camera while the player answers "which one do you have?" is not another scan of it - it counts again only after it was
+ * out of the picture for goneMs, and never within cooldownMs.
+ */
+export class ContinuousReads {
+    constructor(cooldownMs, goneMs = 1500) {
+        this.cooldownMs = cooldownMs;
+        this.goneMs = goneMs;
+        this.takenAt = new Map();
+        this.seenAt = new Map();
+        this.heldSince = new Map();
+    }
+
+    seen(code, now) {
+        if (now - (this.seenAt.get(code) ?? -Infinity) >= this.goneMs) {
+            this.heldSince.set(code, now);
+        }
+
+        this.seenAt.set(code, now);
+    }
+
+    isTaken(code, now) {
+        const takenAt = this.takenAt.get(code);
+
+        return takenAt !== undefined && (now - takenAt < this.cooldownMs || takenAt >= (this.heldSince.get(code) ?? Infinity));
+    }
+
+    /** @returns {boolean} false = still the same box, or too soon */
+    take(code, now) {
+        if (this.isTaken(code, now)) {
+            return false;
+        }
+
+        this.takenAt.set(code, now);
+
+        return true;
+    }
+
+    /** Nothing was read while the scanner was paused - that is not the box going away */
+    wasPaused(ms) {
+        this.seenAt.forEach((at, code) => this.seenAt.set(code, at + ms));
+    }
+}

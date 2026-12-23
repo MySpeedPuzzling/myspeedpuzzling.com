@@ -1,5 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
-import { HelperBudget, ReadAcceptance, canonicalCode } from '../barcode_acceptance.js';
+import { ContinuousReads, HelperBudget, ReadAcceptance, canonicalCode } from '../barcode_acceptance.js';
 import { NATIVE_SCANNER_COMPONENT, hasNativeBridgeComponent, sendToNative } from '../native_bridge.js';
 import { haptic } from '../haptics.js';
 import { SHOWN_AGAIN_EVENT, TAB_LEFT_EVENT, installNativeTabFront } from '../native_tab_front.js';
@@ -100,7 +100,7 @@ export default class extends Controller {
         this.paused = false;
         this.cameraSession = 0;
         this._resetCameraState();
-        this.acceptedAt = new Map();
+        this.continuousReads = new ContinuousReads(this.cooldownMsValue);
         this.nativeAwaitingResume = false;
         this.audioContext = null;
         this.soundEnabled = this._readSoundPreference();
@@ -1177,8 +1177,10 @@ export default class extends Controller {
         // A frame that reads two different codes is not trusted at all: two boxes in view, or a misread
         const sameCodeOnly = barcodes.every(b => canonicalCode(b.rawValue) === code);
 
+        new Set(barcodes.map(b => canonicalCode(b.rawValue))).forEach(seen => this.continuousReads.seen(seen, now));
+
         // Something to read: every frame again - unless it is only the box multiscan just took, still in view
-        if (!this.continuousValue || barcodes.some(b => now - (this.acceptedAt.get(canonicalCode(b.rawValue)) || 0) >= this.cooldownMsValue)) {
+        if (!this.continuousValue || barcodes.some(b => !this.continuousReads.isTaken(canonicalCode(b.rawValue), now))) {
             this.lastActivityAt = performance.now();
         }
 
@@ -1334,7 +1336,7 @@ export default class extends Controller {
         this._resetCameraState();
         this._updateHud();
         this.paused = false;
-        this.acceptedAt = new Map();
+        this.continuousReads = new ContinuousReads(this.cooldownMsValue);
     }
 
     // --- Why the camera (the apps, R4-10): one line next to the phone's first camera prompt ---
@@ -1739,16 +1741,13 @@ export default class extends Controller {
     // --- Continuous mode helpers (multiscan) ---
 
     /**
-     * @returns {boolean} whether the code was handed over (false = inside the cooldown, dropped)
+     * @returns {boolean} whether the code was handed over (false = still the box just taken, or inside the cooldown: dropped)
      */
     _acceptContinuous(code, now) {
-        const last = this.acceptedAt.get(code) || 0;
-
-        if (now - last < this.cooldownMsValue) {
+        if (!this.continuousReads.take(code, now)) {
             return false;
         }
 
-        this.acceptedAt.set(code, now);
         this.inputTarget.value = code;
         this.feedback('read');
         this._emitScanned(code);
@@ -1787,10 +1786,15 @@ export default class extends Controller {
      * Stop detecting (camera stays on) - the host is showing a sheet for the last result.
      */
     pause() {
+        this.pausedAt = this.paused ? this.pausedAt : Date.now();
         this.paused = true;
     }
 
     resume() {
+        if (this.paused) {
+            this.continuousReads.wasPaused(Date.now() - this.pausedAt);
+        }
+
         this.paused = false;
 
         if (this.continuousValue && this.nativeAwaitingResume && hasNativeBridgeComponent(NATIVE_SCANNER_COMPONENT)) {

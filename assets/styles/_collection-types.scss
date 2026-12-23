@@ -616,10 +616,60 @@
     box-shadow: $box-shadow !important;
 }
 
-// An organization's collection (organization-collections.md): on a phone the team's Lend / Returned buttons on a card
-// are icons, the words stay for screen readers - the card's text column keeps its width at 375 px
-.org-card-action-label {
+// The last row of a card on an organization's collection (organization-collections.md O24): who has the puzzle, and what to
+// do with it - on a phone whole-width buttons a thumb hits while the other hand holds the puzzles
+.org-loan {
+    margin-top: .5rem;
+
+    // A card with nothing to say keeps its height
+    &:not(:has(.org-loan-actions > *, .org-loan-who)) {
+        display: none;
+    }
+
+    // Who has it and the note are what the lent card (.puzzle-lent) is for now - never faded with the rest
+    .puzzle-lent & .text-muted {
+        opacity: 1;
+    }
+}
+
+// The picker's × stands where a refused field has its mark; the red border and the words below say it
+.org-loan-borrower .ts-wrapper.is-invalid.single {
+    background-size: 16px 12px, 0 0;
+}
+
+.org-loan-who + .org-loan-actions {
+    margin-top: .5rem;
+}
+
+.org-loan-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem;
+
     @include media-breakpoint-down(sm) {
-        @include visually-hidden();
+        > form,
+        > .btn {
+            flex: 1 1 0;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            min-height: 44px;
+        }
+    }
+}
+
+// "Stop looking after it" in the quiet line under the title: a finger's height on a phone, a word in the line elsewhere
+.org-librarian-stop {
+    min-height: 44px;
+
+    @include media-breakpoint-up(md) {
+        min-height: 0;
+        padding-block: 0;
+        vertical-align: baseline;
     }
 }

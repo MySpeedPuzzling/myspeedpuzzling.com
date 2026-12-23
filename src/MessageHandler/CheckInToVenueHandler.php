@@ -35,7 +35,9 @@ use SpeedPuzzling\Web\Results\VenueGuestTeams;
 use SpeedPuzzling\Web\Services\CompetitionSelfJoin;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineJoinCoPuzzlers;
 use SpeedPuzzling\Web\Services\OnlineVenue\OnlineVenueAttempts;
+use SpeedPuzzling\Web\Services\OnlineVenue\VenueAccountMatches;
 use SpeedPuzzling\Web\Services\OnlineVenue\VenueCheckInRepeat;
+use SpeedPuzzling\Web\Services\ParticipantLinking\ParticipantLinks;
 use SpeedPuzzling\Web\Services\OnlineVenue\VenueDoor;
 use SpeedPuzzling\Web\Services\OnlineVenue\VenueNameMatcher;
 use SpeedPuzzling\Web\Services\OnlineVenue\VenueTeamNames;
@@ -51,6 +53,7 @@ use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\VenueCheckInRefusal;
 use SpeedPuzzling\Web\Value\VenueCheckInVia;
 use SpeedPuzzling\Web\Value\VenueDoorCredentials;
+use SpeedPuzzling\Web\Value\VenueDoorPolicy;
 use SpeedPuzzling\Web\Value\VenueDoorWho;
 use SpeedPuzzling\Web\Value\VenueTeam;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
@@ -74,6 +77,10 @@ use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
  *    (CompetitionParticipant::isProvenToBeThePlayers()). A name they only picked from the list ("This is me") is nobody's
  *    proof and never hands out the personal link, and neither does a participant whose last check-in a host took back
  *    or who gave every round to a substitute: all are a host's decision. One with a request waiting gets it again;
+ *    3b. a signed-in player linked to nobody of the event, at a door whose signed-in people pick or join
+ *    (VenueDoorSignedIn::PickOrJoin) and an event that does not manage registration: "Is this you?" among the free names
+ *    that match their profile name, else a new participant by the join link's rules (pickOrJoin()); a door that waits
+ *    (VenueDoorSignedIn::Wait) goes on as below;
  * 4. a name (the guest's, or the profile name of a signed-in player linked to nobody there) is compared with the event's
  *    people (VenueNameMatcher). **Exactly one free exact match** (not linked to an account, not used, going) is in at
  *    once - and only for a guest. Anything else that matches - linked, used, several, or only similar - is a request:
@@ -127,6 +134,8 @@ readonly final class CheckInToVenueHandler
         private MessageBusInterface $messageBus,
         private ClockInterface $clock,
         private VenueDoor $door,
+        private VenueAccountMatches $accountMatches,
+        private ParticipantLinks $participantLinks,
         private RateLimiterFactoryInterface $onlineJoinIpLimiter,
         private RateLimiterFactoryInterface $onlineJoinEventLimiter,
         private RateLimiterFactoryInterface $onlineVenueRequestsLimiter,
@@ -249,6 +258,16 @@ readonly final class CheckInToVenueHandler
             }
         }
 
+        // 3b. Signed in and linked to nobody here, at a door whose signed-in people pick their name or join (Jan,
+        // 2026-12-22) - never at an event that manages registration (a paid one): a host decides there, as before
+        if ($player !== null && $policy->signedInPickOrJoin() && $competition->registrationManaged === false) {
+            $picked = $this->pickOrJoin($message, $via, $formSecret, $venue, $competition, $policy, $player, $typedName, $teams, $now, $newPeopleLeft);
+
+            if ($picked !== null) {
+                return $picked;
+            }
+        }
+
         // 4. The name
         $matches = $this->nameMatcher->match($competition->id->toString(), $player !== null ? ($player->name ?? '') : $typedName);
 
@@ -285,6 +304,97 @@ readonly final class CheckInToVenueHandler
 
         if ($policy->who === VenueDoorWho::ListAndAsked) {
             return $this->request($message, $via, $formSecret, $venue, $competition, $player, $typedName, $teams, null, $now);
+        }
+
+        $theirTeams = $this->teamPlanner->forGuest($competition, null, $typedName, $player, $teams, $now, $newPeopleLeft);
+        $joined = $this->joinAsNew($competition, $player, $typedName, $message->locale, withPartner: $theirTeams->plans !== [], clientIp: $message->clientIp);
+
+        if ($joined === null) {
+            return $this->request($message, $via, $formSecret, $venue, $competition, $player, $typedName, $teams, null, $now);
+        }
+
+        return $this->admit($message, $via, $formSecret, $venue, $competition, $player, $typedName, $teams, $theirTeams, $joined, $now, created: true);
+    }
+
+    /**
+     * "Signed-in people not on my list" = pick or join (VenueDoorSignedIn::PickOrJoin, venue.md §3 "As built: signed-in
+     * people not on the list"), for an account linked to nobody of the event:
+     * - free names of the list that match their profile name (VenueAccountMatches): "Is this you?" first (WhichOneIsYou,
+     *   nothing written); "Yes, I'm …" links the account to that name (ParticipantLinkMethod::VenueMatch, the record's
+     *   `linkedAccount` - a take-back unlinks it) and they are in - only while the name is still free now, under the lock:
+     *   taken meanwhile (another account was quicker) = a request with that candidate;
+     * - "None of these, I'm new", or no name like theirs: a new participant at once by the join link's rules (joinAsNew()),
+     *   else a request - and at a door for the list only nobody new: back to the steps below;
+     * - their name only matches a place that is not free (another account's, used, asked for): back to the steps below,
+     *   where a host decides.
+     * Null = the steps below decide.
+     *
+     * @param list<VenueTeam> $teams
+     *
+     * @throws VenueCheckInRefused
+     */
+    private function pickOrJoin(
+        CheckInToVenue $message,
+        VenueCheckInVia $via,
+        string $formSecret,
+        OnlineVenue $venue,
+        Competition $competition,
+        VenueDoorPolicy $policy,
+        Player $player,
+        string $typedName,
+        array $teams,
+        DateTimeImmutable $now,
+        int $newPeopleLeft,
+    ): null|VenueCheckInOutcome {
+        // A host took a check-in of theirs back here: never their own way in again, a host decides (as in step 3)
+        if ($this->requestRepository->wasTakenBackFromPlayer($competition->id->toString(), $player->id->toString())) {
+            return null;
+        }
+
+        $offer = $this->accountMatches->of($competition->id->toString(), $player->id->toString(), $player->name);
+
+        if ($offer->claimsEnded || $offer->onlyTaken()) {
+            return null;
+        }
+
+        if ($message->match === null && $offer->offered !== []) {
+            throw new VenueCheckInRefused(VenueCheckInRefusal::WhichOneIsYou);
+        }
+
+        if ($message->match !== null && $message->match !== CheckInToVenue::MATCH_NEW) {
+            $chosen = $offer->offers($message->match);
+
+            if ($chosen === null) {
+                return $this->request($message, $via, $formSecret, $venue, $competition, $player, $typedName, $teams, $offer->matched($message->match), $now);
+            }
+
+            $participant = $this->participantRepository->get($chosen->participantId);
+            $this->participantRepository->refresh($participant);
+
+            // Read again under the lock: somebody else may have taken it since the question - and a place whose check-in a
+            // host took back is a host's decision again
+            if (
+                $participant->player !== null
+                || $participant->checkedInAt !== null
+                || $participant->isGoing() === false
+                || $this->requestRepository->wasLastTakenBack($participant->id->toString())
+                || $this->getVenueReplacement->isReplaced($participant->id->toString())
+            ) {
+                return $this->request($message, $via, $formSecret, $venue, $competition, $player, $typedName, $teams, $participant->id->toString(), $now);
+            }
+
+            $theirTeams = $this->teamPlanner->forGuest($competition, $participant, $typedName, $player, $teams, $now, $newPeopleLeft);
+            $this->participantLinks->link($participant, $player, ParticipantLinkMethod::VenueMatch, $player, $now);
+            // Their account holds this row's link from now on: the next check-in knows them (step 3)
+            $participant->confirmOnlineLink($now);
+            $this->giveTheRoundsOfANewPerson($participant, null, $now);
+
+            return $this->admit($message, $via, $formSecret, $venue, $competition, $player, $typedName, $teams, $theirTeams, $participant, $now, created: false, linkedAccount: true);
+        }
+
+        // A free place matched them too loosely for one tap (or too many did): "None of these" is no way past it
+        if ($policy->who === VenueDoorWho::ListOnly || $offer->hostDecides) {
+            return null;
         }
 
         $theirTeams = $this->teamPlanner->forGuest($competition, null, $typedName, $player, $teams, $now, $newPeopleLeft);
@@ -427,6 +537,7 @@ readonly final class CheckInToVenueHandler
         CompetitionParticipant $participant,
         DateTimeImmutable $now,
         bool $created,
+        bool $linkedAccount = false,
     ): VenueCheckInOutcome {
         if ($participant->onlineToken === null) {
             $participant->assignOnlineToken(OnlineToken::generate(), $now);
@@ -449,7 +560,7 @@ readonly final class CheckInToVenueHandler
             teams: $teams,
             via: $via,
         );
-        $record->admit($participant, $now, $created);
+        $record->admit($participant, $now, $created, $linkedAccount);
 
         // Checked in once more (a player's second tap, with a partner this time): the last word about a round counts
         foreach ($teams === [] ? [] : $this->requestRepository->inOfParticipant($participant->id->toString()) as $earlier) {

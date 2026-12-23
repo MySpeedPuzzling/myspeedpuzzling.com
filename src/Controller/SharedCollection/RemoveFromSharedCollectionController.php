@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Message\RemovePuzzleFromSharedCollection;
 use SpeedPuzzling\Web\Query\GetCollectionItems;
 use SpeedPuzzling\Web\Query\GetPuzzlesOnSharedCollection;
 use SpeedPuzzling\Web\Repository\CollectionRepository;
+use SpeedPuzzling\Web\Services\CollectionAccess;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -32,6 +33,7 @@ final class RemoveFromSharedCollectionController extends AbstractController
         private readonly CollectionRepository $collectionRepository,
         private readonly GetCollectionItems $getCollectionItems,
         private readonly GetPuzzlesOnSharedCollection $getPuzzlesOnSharedCollection,
+        private readonly CollectionAccess $collectionAccess,
         private readonly RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         private readonly MessageBusInterface $messageBus,
         private readonly TranslatorInterface $translator,
@@ -60,9 +62,13 @@ final class RemoveFromSharedCollectionController extends AbstractController
         } catch (CollectionNotFound | CollectionChangeNotAllowed) {
             $refusal = $this->translator->trans('shared_collection.not_allowed');
         } catch (OnlyOwnerRemovesPuzzle) {
-            // Thrown only to somebody who sees the collection, so its owner is no secret to them
-            $owner = $this->collectionRepository->get($collectionId)->player;
-            $refusal = $this->translator->trans('shared_collection.only_owner_removes', ['%name%' => PlayerDisplayName::of($owner->name, $owner->code)]);
+            // Thrown only to somebody who sees the collection, so its owner is no secret to them - the holder of an
+            // organization's collection is, outside its team (organization-collections.md O13)
+            $collection = $this->collectionRepository->get($collectionId);
+            $organization = $collection->organization;
+            $refusal = $organization === null || $this->collectionAccess->isTeam($organization->id->toString())
+                ? $this->translator->trans('shared_collection.only_owner_removes', ['%name%' => PlayerDisplayName::of($collection->player->name, $collection->player->code)])
+                : $this->translator->trans('shared_collection.only_team_removes', ['%organization%' => $organization->name]);
         }
 
         $status = $refusal !== null ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK;

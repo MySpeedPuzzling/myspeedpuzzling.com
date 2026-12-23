@@ -233,6 +233,11 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Scanning into an organization's collection from multiscan (today: the adding page's scanner)
 - [ ] API v1: `organization` on the holder's collections (O19), the team's writes through the API
 - [ ] Lend/borrow history: a club loan's transfers show no owner name - "from <organization>" there too (Borrowed list and export have it)
+- [ ] A new librarian gets no notification (the page says so); "Add to collection" on a puzzle does not list the collections they look after
+- [ ] Old club loans of a puzzle in no collection are listed on every collection of the organization - one with no collection left has
+      no page for them, and they block deleting it
+- [ ] A puzzle that a competition makes secret later keeps its name on the cards of every collection (players' own ones too)
+- [ ] The label of "Returned" ("... is back") does not contain the visible word, so voice control does not find the button
 
 ## Online venue: two devices (`docs/features/online-competitions/venue.md` §4 "As built")
 
@@ -1925,7 +1930,8 @@ Measured on production 2026-10-26 (`log_min_duration_statement = 500`) and a loc
       five done (boxes exist, linking + moderators, scanning + adding, collections, the picture of the box)
 - [ ] Maybe: cut the puzzles' pictures out of one photo of the box - only after a read-only trial on real photos
 - [ ] "More from this box?" comes only after a saved time or tracking - adding a new puzzle straight to a collection has no such page
-- [ ] Walk the box strip in both app shells: a tap uses `data-turbo-action="replace"` - check a puzzle opened by a deep link (a replaced tab root goes blank on Android)
+- [x] Walk the box strip in both app shells (2026-12-23): a puzzle opened by a deep link on Android has the puzzle list under it, so a tap that replaces the page and then Back never shows an empty tab
+- [ ] A shared link to a box page (`/en/box/{id}`) opens in the browser, not in the apps: add the route to `NativeAppLinks::ROUTES` + the Android manifest filter with the next app version
 - [ ] Known and accepted: a box split between a merge and its revert - the puzzle returns to the original box, a moderator edits it
 - [ ] Decide Wasgij (the image is not the puzzle, solution picture = spoiler) - open questions in the doc
 - [x] Duplicate checks (merge review, `duplicate_puzzle_signal`, approval queue) must not offer merging puzzles of one box
@@ -2562,8 +2568,8 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
 - [x] Photo tiles overlap on profiles and have card padding in every photo grid: the result page's .rp-tile
       (_result-page.scss, #945) collides with the photo tiles' .rp-tile (components/_result-photos.scss) - rename or
       scope the result page's one. Promised to Ana-Maria (MSP #694, follow-up F339).
-- [ ] "Hide from my profile" (docs/features/result-photos.md): also in the photo viewer's ⋯ menu, and a "Hide all my
-      partners' photos" for whoever has many - decide after hearing from the player who asked (MSP #694)
+- [ ] "Hide from my profile" (docs/features/result-photos.md): also in the photo viewer's ⋯ menu; while "Show my partners' photos on
+      my profile" (Settings → Privacy, #1176) is off, there is no way to show just one of them
 - [x] Android app: the barcode scanner sometimes freezes on an empty 'Barcode reader' sheet (no camera) - the add form
       kept the sheet open until the code's lookup answered, and hers never did; docs/features/barcode-scanner/README.md
       §5.11. Reply to Asma about it is a separate mail (Jan).

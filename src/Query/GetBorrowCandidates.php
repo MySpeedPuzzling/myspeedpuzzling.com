@@ -153,7 +153,7 @@ SQL;
     /**
      * The organizations the asker may ask to lend these puzzles (docs/features/collections/organization-collections.md
      * O14): the puzzle is in an organization's collection the asker may see (the organization publicly visible, the
-     * collection public or shared with the asker), the asker is not on its team, never a secret puzzle. Not limited to
+     * collection public or shared with the asker), the asker is not on its team nor looks after that collection, never a secret puzzle. Not limited to
      * favorites or wishes - the club's shelf is there to be borrowed from. Lent out = the club lent it right now. Which
      * team member gets the ask (blocks) is the handler's business: nobody here learns who is on the team.
      *
@@ -187,6 +187,7 @@ JOIN puzzle p ON p.id = ci.puzzle_id
 WHERE ci.puzzle_id = ANY(:puzzleIds)
     AND {$public}
     AND NOT {$onTeam}
+    AND NOT EXISTS (SELECT 1 FROM collection_librarian WHERE collection_librarian.collection_id = c.id AND collection_librarian.player_id = :askerId)
     AND (c.visibility = 'public' OR {$sharedCustom})
     AND (p.hide_until IS NULL OR p.hide_until <= :now::timestamp)
 ORDER BY ci.puzzle_id, o.name

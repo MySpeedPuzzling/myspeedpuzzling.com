@@ -1,0 +1,11 @@
+{# Who has a puzzle the organization has lent out, since when, and the note - on its card and below the list
+   (organization-collections.md O24). A librarian reads less: of a loan of another collection only that the team records the
+   return, of a borrower private to them no name (O23). Variables: loan (ClubLoan) #}
+<div class="org-loan-who" data-testid="organization-collection-loan">
+    {% if loan.mayRecord %}
+        <span class="badge bg-purple text-wrap text-start"><i class="bi bi-box-arrow-up-right me-1" aria-hidden="true"></i>{{ loan.borrowerName is null ? 'organization_collection.lend.lent_out'|trans : 'lend_borrow.lent_to'|trans({'%name%': loan.borrowerName}) }}{% if loan.since is not null %} · {{ result_date(loan.since, null, 'compact') }}{% endif %}</span>
+        {% if loan.note %}<div class="small text-muted text-break mt-1" data-testid="organization-collection-loan-note">{{ loan.note|nl2br }}</div>{% endif %}
+    {% else %}
+        <div class="small text-muted"><i class="bi bi-box-arrow-up-right me-1" aria-hidden="true"></i>{{ 'organization_collection.lend.team_records'|trans }}</div>
+    {% endif %}
+</div>

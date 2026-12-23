@@ -7,7 +7,7 @@ namespace SpeedPuzzling\Web\Results;
 use DateTimeImmutable;
 
 /**
- * The cached first page of All time on the puzzle database's starting view (`initial_puzzles_v7`): the most solved
+ * The cached first page of All time on the puzzle database's starting view (`initial_puzzles_v8`): the most solved
  * puzzles under the popular view's hard rule (SearchPuzzle `startingView`), fully hydrated. Never rendered as it is:
  * PopularPuzzles reads it through the read-time guard into a PopularAllTimeList. A new shape = a new key version (Redis
  * is shared across blue-green).

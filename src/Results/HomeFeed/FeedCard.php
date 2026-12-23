@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Results\HomeFeed;
 
 use DateTimeImmutable;
+use SpeedPuzzling\Web\Value\FeedMoment;
 use SpeedPuzzling\Web\Value\FeedRowIds;
 
 /**
@@ -60,6 +61,8 @@ readonly final class FeedCard
         public array $extra = [],
         public null|BeatYourTime $beat = null,
         public null|QuestionForYou $question = null,
+        // A finish shown as a big moment (FeedAssembler::momentOf()), null = an ordinary one
+        public null|FeedMoment $moment = null,
     ) {
     }
 

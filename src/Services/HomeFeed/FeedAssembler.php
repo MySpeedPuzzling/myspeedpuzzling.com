@@ -9,10 +9,12 @@ use DateTimeZone;
 use SpeedPuzzling\Web\Results\HomeFeed\FeedCard;
 use SpeedPuzzling\Web\Results\HomeFeed\FeedPreferences;
 use SpeedPuzzling\Web\Results\HomeFeed\FeedRow;
+use SpeedPuzzling\Web\Results\HomeFeed\FeedViewerSets;
 use SpeedPuzzling\Web\Value\FeedCardKind;
 use SpeedPuzzling\Web\Value\FeedChip;
 use SpeedPuzzling\Web\Value\FeedEventKind;
 use SpeedPuzzling\Web\Value\FeedFacts;
+use SpeedPuzzling\Web\Value\FeedMoment;
 use SpeedPuzzling\Web\Value\FeedWeight;
 
 /**
@@ -31,9 +33,9 @@ final class FeedAssembler
      * @param list<string> $followedIds
      * @return list<FeedCard>
      */
-    public function plain(array $rows, null|string $viewerId, array $followedIds, FeedChip $chip): array
+    public function plain(array $rows, null|string $viewerId, array $followedIds, FeedChip $chip, FeedPreferences $preferences, FeedViewerSets $sets): array
     {
-        return array_map(function (FeedRow $row) use ($viewerId, $followedIds, $chip): FeedCard {
+        return array_map(function (FeedRow $row) use ($viewerId, $followedIds, $chip, $preferences, $sets): FeedCard {
             $reason = FeedCard::REASON_CHIP;
 
             if ($row->kind === FeedEventKind::Finish) {
@@ -45,8 +47,53 @@ final class FeedAssembler
                 };
             }
 
-            return $this->single($row, $reason);
+            return $this->single($row, $reason, $viewerId, $preferences, $sets);
         }, $rows);
+    }
+
+    /**
+     * Whether a finish is a big moment for this viewer: the fastest time on a puzzle with at least 10 solvers of its kind,
+     * or a personal best - the record leads when it is both. None with "Records" switched off, without a picture to
+     * show, for a relax solve, and on a finish that shows photos (the photos are its big picture)
+     */
+    public static function momentOf(FeedRow $row, FeedPreferences $preferences): null|FeedMoment
+    {
+        if (
+            $row->kind !== FeedEventKind::Finish
+            || $row->seconds === null
+            || $row->puzzleImage === null
+            || $row->hasPhoto()
+            || $preferences->isOn(FeedCardKind::Records) === false
+        ) {
+            return null;
+        }
+
+        $facts = $row->facts;
+
+        if (
+            $facts->puzzleRecord
+            && ($facts->of ?? 0) >= FeedWeight::MIN_SOLVERS_RECORD
+            // Rows written before 2026-12-23 also call the record holder's slower repeat a record
+            && ($facts->prevBestSeconds === null || $row->seconds < $facts->prevBestSeconds)
+        ) {
+            return FeedMoment::Record;
+        }
+
+        return $facts->pbPrevious !== null ? FeedMoment::PersonalBest : null;
+    }
+
+    /**
+     * The viewer's own best time on the puzzle of somebody else's finish
+     *
+     * @return array<string, int>
+     */
+    public static function viewerSecondsOf(FeedRow $row, null|string $viewerId, FeedViewerSets $sets): array
+    {
+        $seconds = $viewerId !== null && $row->kind === FeedEventKind::Finish && $row->involves($viewerId) === false
+            ? $sets->bestSecondsOn($row->puzzleId)
+            : null;
+
+        return $seconds !== null ? ['viewer_seconds' => $seconds] : [];
     }
 
     /**
@@ -110,7 +157,7 @@ final class FeedAssembler
         return $at->setTimezone($zone)->setTime(0, 0);
     }
 
-    private function single(FeedRow $row, string $reason): FeedCard
+    private function single(FeedRow $row, string $reason, null|string $viewerId, FeedPreferences $preferences, FeedViewerSets $sets): FeedCard
     {
         $type = match ($row->kind) {
             FeedEventKind::Listing => FeedCard::LISTING,
@@ -118,6 +165,14 @@ final class FeedAssembler
             default => FeedCard::FINISH,
         };
 
-        return new FeedCard(type: $type, domId: 'feed-card-' . $row->id, at: $row->occurredAt, row: $row, reason: $reason);
+        return new FeedCard(
+            type: $type,
+            domId: 'feed-card-' . $row->id,
+            at: $row->occurredAt,
+            row: $row,
+            reason: $reason,
+            extra: self::viewerSecondsOf($row, $viewerId, $sets),
+            moment: self::momentOf($row, $preferences),
+        );
     }
 }

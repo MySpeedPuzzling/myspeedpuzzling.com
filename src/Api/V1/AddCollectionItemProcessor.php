@@ -59,9 +59,12 @@ final readonly class AddCollectionItemProcessor implements ProcessorInterface
 
         // Whose list it goes on: their own, or - for a chosen person with that right - somebody else's
         $ownerId = $playerId;
+        $organizationId = null;
 
         if ($dbCollectionId !== null) {
-            $ownerId = $this->collectionRepository->get($dbCollectionId)->player->id->toString();
+            $collection = $this->collectionRepository->get($dbCollectionId);
+            $ownerId = $collection->player->id->toString();
+            $organizationId = $collection->organization?->id->toString();
         }
 
         if ($dbCollectionId !== null && $ownerId !== $playerId) {
@@ -93,9 +96,11 @@ final readonly class AddCollectionItemProcessor implements ProcessorInterface
         }
 
         // The created item has the same shape as an item of GET /me/collections/{id}/items (/players/{owner}/… for somebody else's)
-        $insights = $this->puzzleResponseFactory->insightsFor([$item->puzzleId], solvesOfPlayerId: $ownerId, includePrediction: true);
+        // An organization's collection never tells who holds it: their solves are nobody's business here (O13)
+        $solvesOf = $organizationId !== null && $ownerId !== $playerId ? null : $ownerId;
+        $insights = $this->puzzleResponseFactory->insightsFor([$item->puzzleId], solvesOfPlayerId: $solvesOf, includePrediction: true);
         $whoAdded = $dbCollectionId !== null && $ownerId !== $playerId
-            ? $this->whoAddedPuzzles->on([$item], $ownerId, $dbCollectionId, CollectionVisibility::Shared, organizationId: null)
+            ? $this->whoAddedPuzzles->on([$item], $ownerId, $dbCollectionId, CollectionVisibility::Shared, organizationId: $organizationId)
             : [];
 
         return new CollectionItemResponse(

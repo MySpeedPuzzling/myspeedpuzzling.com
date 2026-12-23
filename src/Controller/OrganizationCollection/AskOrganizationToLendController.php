@@ -79,8 +79,8 @@ final class AskOrganizationToLendController extends AbstractController
         $listUrl = $this->generateUrl('collection_detail', ['collectionId' => $collection->id->toString()]);
         $organizationId = $organization->id->toString();
 
-        // The team lends, it does not ask
-        if ($this->collectionAccess->isTeam($organizationId)) {
+        // The team and the collection's librarians lend, they do not ask
+        if ($this->collectionAccess->looksAfter($collection->id->toString(), $organizationId)) {
             return $this->redirect($listUrl);
         }
 

@@ -90,7 +90,6 @@ final class OwnIconMeaningsTest extends TestCase
                 'templates/collections/_make_default_button.html.twig' => 'the default list: choices to be drawn',
                 'templates/gallery/manage.html.twig' => 'the cover photo: choices to be drawn',
                 'templates/methodology/index.html.twig' => 'how first tries count in the rating: choices to be drawn',
-                'templates/onboarding/getting_started.html.twig' => 'membership: moves with the gem',
             ],
             'instead' => "own_icon('fav')",
             'old' => '<i class="ci-star-filled text-warning me-1"></i>',
@@ -163,6 +162,46 @@ final class OwnIconMeaningsTest extends TestCase
             ],
             'instead' => "own_icon('event')",
             'old' => '<i class="bi bi-trophy-fill"></i> {{ time.competitionName }}',
+        ];
+
+        yield 'The gem is membership and is drawn by our own set' => [
+            'glyph' => '~\bbi-gem\b~',
+            'words' => null,
+            'allowed' => [],
+            'instead' => "own_icon('gem')",
+            'old' => '<i class="bi bi-gem"></i>',
+        ];
+
+        yield 'Membership is the gem - no heart, star or person' => [
+            'glyph' => '~\b(?:bi|ci)-(?:heart|star|person|user)(?!s)~',
+            'words' => '~player_header\.member\b|menu\.membership|membership\.modal\.cta~',
+            'allowed' => [
+                'templates/base.html.twig' => self::MENU,
+                'templates/native/_menu_items.html.twig' => self::MENU,
+                'templates/native/more.html.twig' => self::MENU,
+                'templates/native/you.html.twig' => self::MENU,
+            ],
+            'instead' => "own_icon('gem')",
+            'old' => '<a class="player-head-member"><i class="ci-heart-filled"></i> {{ \'player_header.member\'|trans }}</a>',
+        ];
+
+        yield 'The referral program is the gift - no heart (wishlist), no megaphone' => [
+            'glyph' => '~\b(?:bi|ci)-(?:heart|megaphone)~',
+            'words' => '~referral|affiliate~i',
+            'allowed' => [
+                'templates/_account_menu_items.html.twig' => self::MENU,
+                'templates/admin/' => 'administration',
+            ],
+            'instead' => "own_icon('gift')",
+            'old' => '<i class="ci-heart me-1"></i> {{ \'referral.supporters.title\'|trans }}',
+        ];
+
+        yield 'Helpful, karma and thanks are the thumb - no heart (wishlist)' => [
+            'glyph' => '~\b(?:bi|ci)-(?:heart|hand-thumbs-up)~',
+            'words' => '~karma|helpful|thanks~i',
+            'allowed' => ['assets/online/console_video.js' => self::ORGANISER],
+            'instead' => "own_icon('thumb')",
+            'old' => "{{ hub_row(path('karma_explainer'), 'bi-heart', 'karma') }}",
         ];
 
         yield 'The way to the events is the calendar with a star, a plain calendar is a date' => [

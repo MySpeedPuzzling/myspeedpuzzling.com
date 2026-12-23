@@ -26578,5 +26578,6 @@ extra_time:
   tag: "Nachspielzeit"
   tag_title: "Hat nach dem Zeitlimit in der Nachspielzeit weitergepuzzelt"
   export_column: "Nachspielzeit"
-  desk_mark: "In der Nachspielzeit"
-  desk_unmark: "Nicht in der Nachspielzeit"
+  desk_mark: "Als Nachspielzeit markieren"
+  desk_unmark: "Markierung Nachspielzeit entfernen"
+  desk_none: "Keine Nachspielzeit"

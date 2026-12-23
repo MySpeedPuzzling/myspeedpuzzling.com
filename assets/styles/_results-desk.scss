@@ -108,6 +108,21 @@
 }
 
 // What stands under the words of a cell one can edit - under the words, not under the 44 px around them
+// "Extra time" after a result (online-competitions/extra-time.md): a quiet note, on a line of its own, not underlined
+.results-desk-extra-time {
+  display: block;
+  flex-basis: 100%;
+  color: $gray-700;
+  font-size: .8125rem;
+  font-weight: normal;
+  text-align: inherit;
+}
+
+// The result button is a flex row: the note wraps under the time
+.results-desk-result:has(.results-desk-extra-time) {
+  flex-wrap: wrap;
+}
+
 .results-desk-edit {
   text-decoration: underline dashed $gray-500;
   text-decoration-thickness: 1px;
@@ -665,6 +680,11 @@
       max-width: 11rem;
       text-align: right;
       white-space: normal !important;
+    }
+
+    // With "Extra time" under it the time stays at the end of the line
+    .results-desk-result:has(.results-desk-extra-time) {
+      justify-content: flex-end;
     }
 
     // "43 missing" on a line of its own, without the dot that would end the line above

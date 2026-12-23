@@ -584,7 +584,7 @@ export default class extends Controller {
         // "Entered" is a column from 992 px - below it, it stands under the result (real events L1)
         const entered = this.enteredHtml(this.entries.get(entry.ref));
         cells.push(`<td class="is-result">
-            <button type="button" class="btn btn-sm btn-link text-reset text-decoration-none text-nowrap results-desk-cell results-desk-result" data-action="results-desk#editResult" data-ref="${ref}" data-focus-key="result:${ref}" aria-label="${escapeHtml(this.t('edit_result_label', { name }))}"><span class="results-desk-edit${entry.result === null ? ' is-empty' : ''}">${entry.result === null ? escapeHtml(this.t('add_result')) : this.formatResultHtml(entry.result, this.shown(entry, MISSING_PIECES), this.entryPieces(entry))}${this.extraTimeHtml(entry)}</span></button>
+            <button type="button" class="btn btn-sm btn-link text-reset text-decoration-none text-nowrap results-desk-cell results-desk-result" data-action="results-desk#editResult" data-ref="${ref}" data-focus-key="result:${ref}" aria-label="${escapeHtml(this.t('edit_result_label', { name }))}"><span class="results-desk-edit${entry.result === null ? ' is-empty' : ''}">${entry.result === null ? escapeHtml(this.t('add_result')) : this.formatResultHtml(entry.result, this.shown(entry, MISSING_PIECES), this.entryPieces(entry))}</span>${this.extraTimeHtml(entry)}</button>
             ${this.leagueSavedHtml(entry)}
             ${this.recordHtml(entry)}
             ${this.lineUpRowHtml(entry)}
@@ -917,7 +917,7 @@ export default class extends Controller {
         }
 
         if (field === EXTRA_TIME) {
-            return value ? this.t('extra_time_mark') : this.t('extra_time_unmark');
+            return value ? this.t('extra_time_tag') : this.t('extra_time_none');
         }
 
         return value ? this.t('qualified_yes') : this.t('qualified_no');
@@ -2329,7 +2329,7 @@ export default class extends Controller {
         const result = this.shown(entry, RESULT);
 
         return this.shown(entry, EXTRA_TIME) === true && rankedResult(result)
-            ? `<span class="results-desk-result-dot"> · </span><span class="results-desk-extra-time" data-extra-time title="${escapeHtml(this.t('extra_time_title'))}">${escapeHtml(this.t('extra_time_tag'))}</span>`
+            ? `<span class="results-desk-extra-time" data-extra-time title="${escapeHtml(this.t('extra_time_title'))}">${escapeHtml(this.t('extra_time_tag'))}</span>`
             : '';
     }
 

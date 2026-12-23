@@ -26578,5 +26578,6 @@ extra_time:
   tag: "Prodloužení"
   tag_title: "Skládal(a) dál v prodloužení po časovém limitu"
   export_column: "Prodloužení"
-  desk_mark: "V prodloužení"
-  desk_unmark: "Ne v prodloužení"
+  desk_mark: "Označit jako prodloužení"
+  desk_unmark: "Odebrat označení prodloužení"
+  desk_none: "Bez prodloužení"

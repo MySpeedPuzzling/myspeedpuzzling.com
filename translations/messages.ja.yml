@@ -26542,5 +26542,6 @@ extra_time:
   tag: "延長時間"
   tag_title: "制限時間後も延長時間に続けて組んだ"
   export_column: "延長時間"
-  desk_mark: "延長時間あり"
-  desk_unmark: "延長時間なし"
+  desk_mark: "延長時間としてマーク"
+  desk_unmark: "延長時間のマークを外す"
+  desk_none: "延長時間なし"

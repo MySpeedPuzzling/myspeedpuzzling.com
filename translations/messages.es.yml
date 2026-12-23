@@ -26581,5 +26581,6 @@ extra_time:
   tag: "Tiempo extra"
   tag_title: "Siguió montando en el tiempo extra después del límite"
   export_column: "Tiempo extra"
-  desk_mark: "En tiempo extra"
-  desk_unmark: "No en tiempo extra"
+  desk_mark: "Marcar como tiempo extra"
+  desk_unmark: "Quitar la marca de tiempo extra"
+  desk_none: "Sin tiempo extra"

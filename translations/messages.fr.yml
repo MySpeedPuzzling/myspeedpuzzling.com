@@ -26574,5 +26574,6 @@ extra_time:
   tag: "Temps additionnel"
   tag_title: "A continué pendant le temps additionnel après la limite"
   export_column: "Temps additionnel"
-  desk_mark: "En temps additionnel"
-  desk_unmark: "Pas en temps additionnel"
+  desk_mark: "Marquer en temps additionnel"
+  desk_unmark: "Retirer la marque de temps additionnel"
+  desk_none: "Sans temps additionnel"

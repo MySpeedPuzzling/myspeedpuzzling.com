@@ -26843,5 +26843,6 @@ extra_time:
     tag: "Extra time"
     tag_title: "Kept puzzling into the extra time after the time limit"
     export_column: "Extra time"
-    desk_mark: "In extra time"
-    desk_unmark: "Not in extra time"
+    desk_mark: "Mark as extra time"
+    desk_unmark: "Remove the extra time mark"
+    desk_none: "No extra time"

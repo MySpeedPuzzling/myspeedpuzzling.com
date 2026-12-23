@@ -161,7 +161,7 @@ London Postcard                         38:41
 - **👏** is the emoji ([D-q2](#decisions)). **Not applauded:** the emoji greyed (`filter: grayscale(1)`, opacity .6).
   **Applauded:** full colour in a tinted round (`rgba($primary, .12)`), the count in `$gray-900` semi-bold. The state
   change is colour vs grey + the round, plus `aria-pressed`, never the tint alone (WCAG 1.4.11).
-- **♡** is `bi-heart` / `bi-heart-fill` in `$primary` - **filled = the puzzle is on your wishlist** (one meaning
+- **♡** is our own `wish` icon, empty or solid red (`docs/design-system/icons.md`) - **filled = the puzzle is on your wishlist** (one meaning
   site-wide, [D-want](#decisions)). While its count is 0 and the heart is empty, the word "Want it" stands next to it
   (a bare heart reads as a "like"); with a count, ♡ + the count.
 - **Count slot reserved** even at 0 (`min-width: 3ch`, `font-variant-numeric: tabular-nums`, the 0 not printed), so a

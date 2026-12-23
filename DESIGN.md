@@ -180,6 +180,10 @@ switches, filter pills; those are 8px on Android). Avatars are round.
 
 ## Components
 
+**The Made Of Components Rule.** A page is put together only from shared components: one partial and one style file each, used
+everywhere, no variant for a single page. One that nobody decided, or that does not fit, keeps today's look until choices are
+drawn and Jan picks one; then it changes everywhere at once.
+
 **The Big Moment Rule.** A list of equals is dull. A fastest time (from `FeedWeight::MIN_SOLVERS_RECORD` puzzlers on) and every
 personal best (`pb_previous`: their fastest solo time at that piece count) get the big picture in its own light; other finishes stay
 one compact row. A finish with photos shows its photos, without the glow. The order stays newest first. The viewer's own time
@@ -242,7 +246,8 @@ its facts. Wishlist and collection change at once, with Undo; what Undo could no
   the picture's corner in a list and a round toggle on the puzzle page, never a row of coloured pills.
 - **Fields.** Label above. Mark what is optional, not what is required. A hint only where people really go wrong; the error
   says what to do. Rare fields fold behind "More details".
-- **Numbers** come with a comparison (last month, the median). **Charts:** you in coral, others grey-blue, labels on the chart.
+- **Numbers** come with a comparison (last month, the median). **Charts** keep the look they have
+  (`PuzzleTimesChart`): you in red with the word "You", first tries blue, repeats light coral, the median a dashed line.
 - **Tables:** a small grey head, dividers, no stripes.
 - **Empty, loading, error, locked:** say what will be here and offer the one step. A placeholder has the final height. One lock per section.
 - **Motion:** 150-250 ms, only to show a change. The celebration belongs to the moment after a finished puzzle.

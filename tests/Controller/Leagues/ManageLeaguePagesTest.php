@@ -1027,6 +1027,84 @@ SQL,
         self::assertResponseStatusCodeSame(403);
     }
 
+    /**
+     * "Managed by": the people of the team the league belongs to, on its overview and its settings - with the way to that
+     * team only for who may change it.
+     */
+    public function testALeagueSaysWhoManagesIt(): void
+    {
+        $this->database->executeStatement('INSERT INTO competition_series_maintainer (competition_series_id, player_id) VALUES (:series, :player)', ['series' => LeagueFixture::SERIES_BROOKFIELD, 'player' => PlayerFixture::PLAYER_REGULAR]);
+        $codes = static fn (Crawler $page, string $kind): array => $page->filter('[data-league-managed-by="' . $kind . '"] [data-league-managed-by-person]')->each(static fn (Crawler $person): string => (string) $person->attr('data-league-managed-by-person'));
+
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+        $crawler = $this->browser->request('GET', self::PAIRS . '/settings');
+        $organiser = $this->database->fetchOne('SELECT code FROM player WHERE id = :id', ['id' => self::ORGANISER]);
+        $regular = $this->database->fetchOne('SELECT code FROM player WHERE id = :id', ['id' => PlayerFixture::PLAYER_REGULAR]);
+        self::assertSame([$organiser, $regular], $codes($crawler, 'series'));
+        self::assertCount(0, $crawler->filter('[data-league-managed-by="organization"]'));
+        $change = $crawler->filter('[data-league-managed-by-change]');
+        self::assertStringStartsWith('/en/edit-series/' . LeagueFixture::SERIES_BROOKFIELD . '?return=', (string) $change->attr('href'));
+        self::assertStringEndsWith('#series-team', (string) $change->attr('href'));
+        self::assertSame('Change organisers: ' . LeagueFixture::SERIES_BROOKFIELD_NAME, $change->text());
+
+        // The way back, by the button and after the save
+        $form = $this->browser->click($change->link());
+        self::assertSame(self::PAIRS . '/settings#managed-by', $form->filter('.web-back a')->attr('href'));
+        $this->browser->submit($form->filter('form.mng-form')->form());
+        self::assertResponseRedirects(self::PAIRS . '/settings#managed-by');
+
+        $line = $this->browser->request('GET', self::PAIRS)->filter('[data-league-managed-by-line]');
+        self::assertStringStartsWith('Managed by ', $line->text());
+        self::assertStringNotContainsString('more', $line->text());
+
+        // In an organization: its team, an organization's people managing the leagues of its series too
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+        $riverbend = $codes($this->browser->request('GET', self::RIVERBEND . '/settings'), 'organization');
+        self::assertSame($organiser, $riverbend[0]);
+        self::assertCount(2, $riverbend);
+        $this->database->executeStatement('UPDATE competition_series SET organization_id = :organization WHERE id = :series', ['organization' => OrganizationFixture::ORGANIZATION_RIVERBEND, 'series' => LeagueFixture::SERIES_BROOKFIELD]);
+        $crawler = $this->browser->request('GET', self::PAIRS . '/settings');
+        self::assertSame([$organiser, $regular], $codes($crawler, 'series'));
+        self::assertSame($riverbend, $codes($crawler, 'organization'));
+
+        // On the series' team only: nothing leads to an organization they cannot change
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+        $crawler = $this->browser->request('GET', self::PAIRS . '/settings');
+        self::assertCount(1, $crawler->filter('[data-league-managed-by-change]'));
+        self::assertCount(0, $crawler->filter('[data-league-managed-by="organization"] [data-league-managed-by-change]'));
+    }
+
+    /**
+     * An event's divisions are found from its league: every event of its nights with how many it has - an event the
+     * viewer does not edit is not named.
+     */
+    public function testTheDivisionsPageLeadsToTheDivisionsOfItsEvents(): void
+    {
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+        $links = static fn (Crawler $page): array => $page->filter('[data-league-event-own-divisions]')->each(static fn (Crawler $link): string => (string) $link->attr('data-league-event-own-divisions'));
+        $crawler = $this->browser->request('GET', self::PAIRS . '/divisions');
+        self::assertEqualsCanonicalizing([LeagueFixture::VENUE_A, LeagueFixture::VENUE_B], $links($crawler));
+        self::assertStringContainsString('None - not needed for the league', $crawler->filter('[data-league-events-divisions]')->text());
+
+        // A league that takes its divisions from the events needs them
+        $rules = $this->database->fetchOne('SELECT rules FROM league WHERE id = :id', ['id' => LeagueFixture::LEAGUE_PAIRS]);
+        self::assertIsString($rules);
+        $this->database->executeStatement("UPDATE league SET rules = (rules::jsonb || '{\"divisionsFrom\": \"event\"}'::jsonb)::json WHERE id = :id", ['id' => LeagueFixture::LEAGUE_PAIRS]);
+        $needed = $this->browser->request('GET', self::PAIRS . '/divisions')->filter('[data-league-events-divisions]')->text();
+        self::assertStringContainsString('each event needs its divisions', $needed);
+        self::assertStringNotContainsString('not needed', $needed);
+        $this->database->executeStatement('UPDATE league SET rules = :rules WHERE id = :id', ['rules' => $rules, 'id' => LeagueFixture::LEAGUE_PAIRS]);
+
+        $this->browser->click($crawler->filter('[data-league-event-own-divisions]')->first()->link());
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('[data-competition-divisions]');
+
+        $this->database->executeStatement('UPDATE competition SET series_id = NULL, added_by_player_id = :other WHERE id = :venue', ['other' => PlayerFixture::PLAYER_REGULAR, 'venue' => LeagueFixture::VENUE_B]);
+        $crawler = $this->browser->request('GET', self::PAIRS . '/divisions');
+        self::assertSame([LeagueFixture::VENUE_A], $links($crawler));
+        self::assertStringNotContainsString(LeagueFixture::VENUE_B_NAME, $crawler->filter('[data-league-events-divisions]')->text());
+    }
+
     public function testARefereeManagesNoLeague(): void
     {
         $this->database->insert('competition_referee', ['id' => Uuid::uuid7()->toString(), 'added_at' => TestClock::now()->format('Y-m-d H:i:s'), 'competition_id' => LeagueFixture::VENUE_A, 'player_id' => PlayerFixture::PLAYER_REGULAR]);

@@ -1,0 +1,27 @@
+{#
+    Who manages a league (docs/features/leagues/README.md "Permissions"): the people of the team it belongs to - its series'
+    and its organization's - with the way to that team for those who may change it. Variables: teams (list<LeagueHomeTeam>), league_id,
+    league_name (the way back).
+    Organiser pages only: a team is not public.
+#}
+<ul class="mng-list">
+    {% for team in teams %}
+        {% set back = {return: path('league_settings', {leagueId: league_id}) ~ '#managed-by', return_title: league_name} %}
+        {% set change_url = team.kind == 'series'
+            ? (is_granted('COMPETITION_SERIES_EDIT', team.id) ? path('edit_competition_series', {seriesId: team.id}|merge(back)) ~ '#series-team' : null)
+            : (is_granted('ORGANIZATION_EDIT', team.id) ? path('edit_organization', {organizationId: team.id}|merge(back)) ~ '#org-team' : null) %}
+        <li class="mng-row" data-league-managed-by="{{ team.kind }}">
+            <div class="mng-row-main mng-setting">
+                <div class="mng-setting-name">{{ 'league_manage.managers.team_of'|trans({'%home%': team.name}) }}</div>
+                <div class="mng-setting-value{{ team.people is empty ? ' mng-setting-value--none' }}">
+                    {%- for person in team.people -%}
+                        <span class="d-inline-block" data-league-managed-by-person="{{ person.code }}">{{ player_display_name(person.name, person.code) }}{% if person.name %} <span class="mng-people-code">#{{ person.code|upper }}</span>{% endif %}{{ loop.last ? '' : ',' }}</span>{{ loop.last ? '' : ' ' }}
+                    {%- else -%}
+                        {{ 'league_manage.managers.nobody'|trans }}
+                    {%- endfor -%}
+                </div>
+            </div>
+            {% if change_url %}<div class="mng-row-aside"><a href="{{ change_url }}" class="mng-quiet" data-league-managed-by-change>{{ 'league_manage.managers.change_team'|trans }}<span class="visually-hidden">: {{ team.name }}</span></a></div>{% endif %}
+        </li>
+    {% endfor %}
+</ul>

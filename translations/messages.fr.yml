@@ -19823,6 +19823,13 @@ league_manage:
         logo_of: "Logo de %name%"
         logo_remove_help: "L'enregistrement retire le logo de %name%. Un nouveau fichier choisi l'emporte."
         logo_none: "Pas de logo"
+    managers:
+        title: "Qui gère cette ligue"
+        help: "Les organisateurs de %home% peuvent la gérer."
+        line: "{0}Gérée par %names%|[1,Inf[Gérée par %names% et %count% de plus"
+        team_of: "Organisateurs de %home%"
+        change_team: "Modifier les organisateurs"
+        nobody: "Personne pour l'instant"
     rules:
         family:
             overall: "Tableau général"
@@ -19943,6 +19950,12 @@ league_manage:
             renamed: "Nouveau nom : %name%."
         short_name: "Repère court"
         short_name_help: "12 caractères au plus. Les tableaux l'affichent à côté d'une semaine jouée dans cette division."
+        at_events:
+            title: "Les divisions de vos événements"
+            help: "Facultatif, et indépendant des divisions de la ligue ci-dessus. Seulement pour un événement qui doit classer ses propres divisions."
+            help_from_event: "La ligue reprend d'ici la division de chaque joueur : chaque événement a donc besoin de ses divisions."
+            none: "Aucune : la ligue n'en a pas besoin"
+            none_yet: "Aucune pour l'instant : la ligue en a besoin"
         moving:
             title: "Changements de division"
             help: "Si un joueur reste dans une division toute la saison, ou joue chaque soirée dans la division où il est inscrit."
@@ -21183,7 +21196,7 @@ league_wizard:
             team: "Équipes"
         category_locked: "Non modifiable une fois les soirées créées."
         home: "À qui appartient-elle ?"
-        home_help: "La page de votre club ou organisation affiche la ligue. Pas encore de page ? Nous en créons une juste pour cette ligue."
+        home_help: "La page de votre club ou organisation affiche la ligue. Ses organisateurs peuvent aussi gérer la ligue. Pas encore de page ? Nous en créons une juste pour cette ligue."
         home_new: "Une page à elle (nouvelle)"
         home_not_managed: "Vous ne pouvez pas ajouter de ligue ici : choisissez un autre endroit ou une page à elle."
         home_is: "Appartient à %name%"
@@ -21195,6 +21208,8 @@ league_wizard:
             duo: "Deux personnes assemblent ensemble."
             team: "Trois ou plus, la même équipe chaque soir."
         home_new_help: "Nous créons une page rien que pour cette ligue."
+        home_new_managed: "Au début, vous êtes seul à la gérer."
+        home_new_managed_under: "Les organisateurs de %name% peuvent aussi la gérer."
         home_kind_series: "Événements réguliers"
         home_kind_organization: "Organisation"
         home_rest: "Toutes les autres pages (%count%)"
@@ -23816,6 +23831,8 @@ event_manage:
         day: "Le jour J"
         referees: "1 arbitre|%count% arbitres"
         referees_none: "Personne pour l'instant. Ils saisissent les temps sur leur téléphone."
+        divisions: "1 division|%count% divisions"
+        divisions_none: "Aucune : tout le monde dans un seul classement"
         names:
             full: "Noms complets"
             after_event: "Abrégés après l'événement"

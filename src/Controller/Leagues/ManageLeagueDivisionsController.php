@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Exceptions\LeagueDivisionsInUse;
 use SpeedPuzzling\Web\Exceptions\LeagueInputRefused;
 use SpeedPuzzling\Web\Message\SetLeagueDivisions;
 use SpeedPuzzling\Web\Message\SetLeagueGroups;
+use SpeedPuzzling\Web\Query\GetLeagueEventDivisionCounts;
 use SpeedPuzzling\Web\Repository\LeagueDivisionRepository;
 use SpeedPuzzling\Web\Repository\LeagueEntrantRepository;
 use SpeedPuzzling\Web\Repository\LeagueGroupRepository;
@@ -65,6 +66,7 @@ final class ManageLeagueDivisionsController extends AbstractController
         private readonly TranslatorInterface $translator,
         private readonly LeagueEventDivisionMapping $leagueEventDivisionMapping,
         private readonly LeagueWords $leagueWords,
+        private readonly GetLeagueEventDivisionCounts $getLeagueEventDivisionCounts,
     ) {
     }
 
@@ -143,6 +145,7 @@ final class ManageLeagueDivisionsController extends AbstractController
             'in_use' => $inUse,
             'short_names' => $shortNames,
             'moving' => $this->moving($league),
+            'events' => $this->getLeagueEventDivisionCounts->ofLeague($leagueId),
         ], new Response(status: $errors['divisions'] !== null || $errors['sides'] !== null || $errors['settings'] !== null || $inUse !== null ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
         $response->setPrivate();
         $response->headers->addCacheControlDirective('no-store');

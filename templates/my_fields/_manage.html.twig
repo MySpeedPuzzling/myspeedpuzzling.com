@@ -13,7 +13,7 @@
                             <div class="fs-sm text-muted">{{ ('my_fields.type.' ~ standard.type.value)|trans }}</div>
                             {{ include('my_fields/_field_places.html.twig', {for_results: standard.forResults, for_collection_items: standard.forCollectionItems}) }}
                         </div>
-                        <button type="submit" class="btn btn-outline-primary flex-shrink-0" style="min-height: 44px; min-width: 44px;"{{ disabled ? ' disabled' }} aria-label="{{ 'my_fields.ready_made.add'|trans({'%field%': standard.labelKey|trans}) }}">
+                        <button type="submit" class="btn btn-icon-until-sm btn-outline-primary flex-shrink-0" style="min-height: 44px; min-width: 44px;"{{ disabled ? ' disabled' }} aria-label="{{ 'my_fields.ready_made.add'|trans({'%field%': standard.labelKey|trans}) }}">
                             <i class="bi bi-plus-lg"></i><span class="d-none d-sm-inline ms-1">{{ 'forms.add'|trans }}</span>
                         </button>
                     </form>

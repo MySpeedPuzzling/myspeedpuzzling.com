@@ -259,6 +259,11 @@ form.ns-row-action {
     min-height: 2.5rem;
     padding: .375rem .875rem;
     font-size: .875rem;
+
+    // The address beside "Modifier" keeps its line on a 320 px phone
+    @media (max-width: 359.98px) {
+        padding-inline: .625rem;
+    }
 }
 
 // Badge, texts and a button next to each other: the button goes under the text when a language needs the room
@@ -359,8 +364,8 @@ form.ns-row-action {
     margin-top: 1.125rem;
 
     .btn {
-        padding-right: .5rem;
-        padding-left: .5rem;
+        padding-right: .875rem;
+        padding-left: .875rem;
         white-space: normal;
     }
 }

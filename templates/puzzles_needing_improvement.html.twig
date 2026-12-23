@@ -129,7 +129,7 @@
 
                     {# The box in hand: scan its barcode straight onto the puzzle (no review while it has none) #}
                     {% if offer_scan and puzzle.eanMissing and not puzzle.eanProposed %}
-                        <button type="button" class="btn btn-sm btn-primary flex-shrink-0"
+                        <button type="button" class="btn btn-sm btn-icon-until-lg btn-primary flex-shrink-0"
                                 id="improvement-scan-{{ puzzle.puzzleId }}"
                                 data-puzzle-id="{{ puzzle.puzzleId }}"
                                 data-puzzle-name="{{ puzzle.puzzleName }}"
@@ -142,7 +142,7 @@
                     {% endif %}
 
                     {# Always there - with a suggestion already waiting, the form shows it (pending proposals) #}
-                    <a class="btn btn-sm btn-outline-primary flex-shrink-0"
+                    <a class="btn btn-sm btn-icon-until-lg btn-outline-primary flex-shrink-0"
                        id="improvement-action-{{ puzzle.puzzleId }}"
                        href="{{ path('puzzle_suggest_change', {puzzleId: puzzle.puzzleId}) }}"
                        rel="nofollow"

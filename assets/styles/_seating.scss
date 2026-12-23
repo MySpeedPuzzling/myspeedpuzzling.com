@@ -73,8 +73,9 @@
 }
 
 .seating-icon-button {
-    min-width: 44px;
-    min-height: 44px;
+    width: 44px;
+    height: 44px;
+    padding: 0;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -332,6 +333,10 @@
         > .seating-icon-button {
             justify-content: flex-start;
             gap: .75rem;
+            width: auto;
+            height: auto;
+            min-height: 44px;
+            padding: $btn-padding-y $btn-padding-x;
             text-align: left;
 
             &::after {

@@ -159,7 +159,7 @@ final class NativeLinkMenuTest extends WebTestCase
 
             self::assertSame([
                 ['title' => 'Add solving', 'url' => "/en/puzzle-add/{$puzzleId}", 'icon' => 'add'],
-                ['title' => 'Start solving', 'url' => "/en/puzzle-stopwatch/{$puzzleId}", 'icon' => 'stopwatch'],
+                ['title' => 'Stopwatch', 'url' => "/en/puzzle-stopwatch/{$puzzleId}", 'icon' => 'stopwatch'],
             ], $actions);
         }
 

@@ -15,11 +15,11 @@
 
         <div class="d-flex align-items-center gap-2 my-3">
             {% if month.previous is not null %}
-                <a class="btn btn-outline-secondary btn-sm" href="{{ path('api_usage', query|merge({month: month.previous.value})) }}" aria-label="{{ 'api_usage.previous_month'|trans }}"><i class="bi bi-chevron-left"></i></a>
+                <a class="btn btn-icon btn-outline-secondary btn-sm" href="{{ path('api_usage', query|merge({month: month.previous.value})) }}" aria-label="{{ 'api_usage.previous_month'|trans }}"><i class="bi bi-chevron-left"></i></a>
             {% endif %}
             <h2 class="h5 mb-0 text-capitalize">{{ month.start|format_date(pattern: 'LLLL y') }}</h2>
             {% if month.next is not null %}
-                <a class="btn btn-outline-secondary btn-sm" href="{{ path('api_usage', query|merge({month: month.next.value})) }}" aria-label="{{ 'api_usage.next_month'|trans }}"><i class="bi bi-chevron-right"></i></a>
+                <a class="btn btn-icon btn-outline-secondary btn-sm" href="{{ path('api_usage', query|merge({month: month.next.value})) }}" aria-label="{{ 'api_usage.next_month'|trans }}"><i class="bi bi-chevron-right"></i></a>
             {% endif %}
         </div>
 

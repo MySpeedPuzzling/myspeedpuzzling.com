@@ -68,7 +68,7 @@ Loaded when you touch the puzzle list's starting view. Design of record: `docs/f
   of the same length, ranked in the refresh under today's visibility rule, `.lb-move-*` look); All time = time + "N×",
   no movement; a borderless ⋯ on the name's line (Android ⋮); the whole row opens the
   puzzle (stretched name link; brand, chip, menu above). In an app with `link-menu` the name link carries
-  `data-native-link-menu-actions` (the ⋯ menu's Add solving + Start solving) - a long press offers them natively. On the desktop web the list sits in one white card with the homepage's shadow. Trending tiles:
+  `data-native-link-menu-actions` (the ⋯ menu's Add solving + Stopwatch) - a long press offers them natively. On the desktop web the list sits in one white card with the homepage's shadow. Trending tiles:
   square grey picture boxes as in recent activity (124/128/132 px web/iOS/Android), reason line ("N puzzlers · new" / "N · usually
   M a week", `usualWeek()`); event cards: logo or initials, Online / Series / "City · day", 3 covers, whole card links
   the event. Platform looks branch in Twig (`popular-rows-ios|android|web`, `popular-strip-ios|android|web`), never by

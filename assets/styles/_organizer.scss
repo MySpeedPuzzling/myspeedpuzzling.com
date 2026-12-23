@@ -69,6 +69,18 @@ $mng-focus: 0 0 0 3px rgba(#c9393f, .28);
         .ci {
             flex: none;
         }
+
+        // Its word is hidden here (.mng-btn-word): a circle
+        &:has(> .mng-btn-word) {
+            @include media-breakpoint-down(md) {
+                width: 2.75rem;
+                padding: 0;
+            }
+        }
+    }
+
+    .btn-icon {
+        padding: 0;
     }
 
     .btn-outline-secondary {
@@ -1489,7 +1501,7 @@ $mng-focus: 0 0 0 3px rgba(#c9393f, .28);
         width: 2.75rem;
         height: 2.75rem;
         border: 1px solid $gray-400;
-        border-radius: .5rem;
+        border-radius: 50%;
         background: $white;
         color: $gray-700;
         font-size: 1.25rem;

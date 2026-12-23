@@ -77,7 +77,7 @@
                     {% endfor %}
                 </select>
                 {# The direction is a link, not a field: choosing another sort starts in that sort's own direction #}
-                <a class="btn btn-outline-secondary my-data-tap d-inline-flex align-items-center" data-testid="my-data-direction"
+                <a class="btn btn-icon btn-outline-secondary my-data-tap" data-testid="my-data-direction"
                    href="{{ path('my_data', criteria.sortQuery(criteria.ownSortFieldId ?? criteria.sort.value)) }}" title="{{ (criteria.descending ? 'my_data.dir.desc' : 'my_data.dir.asc')|trans }}">
                     <i class="bi bi-sort-{{ criteria.descending ? 'down' : 'up' }}" aria-hidden="true"></i>
                     <span class="visually-hidden">{{ (criteria.descending ? 'my_data.dir.desc' : 'my_data.dir.asc')|trans }}</span>

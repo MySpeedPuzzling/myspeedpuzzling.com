@@ -1,0 +1,144 @@
+// The question before something is done (templates/_question.html.twig, assets/question.js; DESIGN.md "The Question Rule"):
+// a small card in the middle of the dimmed page. Phone: the main button over the whole width, Cancel under it as plain
+// words. From 576 px: side by side at the right, Cancel first
+
+.question {
+    width: min(420px, 100vw - 40px);
+    max-width: none;
+    max-height: calc(100vh - 2rem);
+    max-height: calc(100dvh - 2rem);
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    border-radius: $window-radius-phone;
+    background: $white;
+    box-shadow: $shadow-window;
+    // It has the focus while both buttons are off; a double click selects no word of it
+    outline: 0;
+    user-select: none;
+
+    &[open] {
+        display: flex;
+    }
+
+    &::backdrop {
+        background: rgba($gray-900, .45);
+    }
+
+    @include media-breakpoint-up(sm) {
+        border-radius: $window-radius;
+    }
+}
+
+.question-card {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-width: 0;
+    padding: 1.25rem 1rem 1rem;
+
+    @include media-breakpoint-up(sm) {
+        padding: 1.5rem;
+    }
+}
+
+.question-title {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: $font-weight-medium;
+    line-height: 1.25;
+    color: $gray-900;
+    overflow-wrap: anywhere;
+}
+
+// A long text scrolls, the buttons stay
+.question-text {
+    flex: 0 1 auto;
+    min-height: 0;
+    margin: .5rem 0 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    color: $gray-700;
+    overflow-wrap: anywhere;
+}
+
+.question-failed {
+    margin: .75rem 0 0;
+    font-size: $font-size-sm;
+    color: $primary-ink;
+}
+
+.question-buttons {
+    display: flex;
+    flex: none;
+    flex-direction: column-reverse;
+    gap: .375rem;
+    margin-top: 1.25rem;
+
+    .btn {
+        min-height: 2.75rem;
+        white-space: normal;
+    }
+
+    @include media-breakpoint-up(sm) {
+        flex-direction: row;
+        justify-content: flex-end;
+        gap: .5rem;
+
+        .btn {
+            min-width: 6.5rem;
+        }
+    }
+}
+
+@include media-breakpoint-down(sm) {
+    .question-no.btn {
+        --#{$prefix}btn-bg: transparent;
+        --#{$prefix}btn-border-color: transparent;
+        --#{$prefix}btn-disabled-bg: transparent;
+        --#{$prefix}btn-disabled-border-color: transparent;
+        --#{$prefix}btn-color: #{$text-soft};
+    }
+}
+
+// Nothing jumps or fades while the answer is awaited
+.question .btn {
+    --#{$prefix}btn-disabled-opacity: 1;
+}
+
+// On its way: the words give their place to a wheel, so the button keeps its size - only when it takes longer, a quick
+// answer shows nothing
+.question[data-busy] .question-yes {
+    position: relative;
+    animation: question-words 0s linear .4s forwards;
+
+    &::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        width: 1.25rem;
+        height: 1.25rem;
+        margin: auto;
+        border: 2px solid var(--#{$prefix}btn-disabled-color);
+        border-right-color: transparent;
+        border-radius: 50%;
+        opacity: 0;
+        animation: spinner-border .75s linear infinite, question-wheel 0s linear .4s forwards;
+    }
+}
+
+.question[data-busy] .question-no:disabled {
+    animation: question-off 0s linear .4s forwards;
+}
+
+@keyframes question-off {
+    to { opacity: .5; }
+}
+
+@keyframes question-wheel {
+    to { opacity: 1; }
+}
+
+@keyframes question-words {
+    to { color: transparent; }
+}

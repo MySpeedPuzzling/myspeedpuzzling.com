@@ -1,0 +1,331 @@
+/**
+ * The site's own question before something is done, in place of the browser's OK / Cancel box
+ * (templates/_question.html.twig, DESIGN.md "The Question Rule"). On the web only: the apps keep the system's box, and the iOS app
+ * finds its red verb by the exact text of `confirm()` (ios/MySpeedPuzzling/FrameGuard.swift ConfirmHints).
+ *
+ * A form (or the button pressed) carries `data-turbo-confirm` = the question, `data-native-confirm-button` = the verb and
+ * `data-native-confirm-style="destructive"` where something is gone afterwards - the same attributes the iOS app reads.
+ * Without the verb the browser's box asks as before, so does a page without the dialog in it.
+ * - A form Turbo sends: nothing more, Turbo asks here (installQuestion).
+ * - A form with Turbo off: also `onsubmit` with window.askFirst(event), see notifications/_event.html.twig.
+ * - A script: `await ask(question, { yes, danger, opener })`.
+ *
+ * After "yes" to a form the question stays, its verb busy, until the answer is there: a second press has nothing to hit.
+ * A lost connection is said in the question, and the verb sends the form once more.
+ */
+
+// The second click of a double click: never an answer to a question that opened under it, nor a press on what lies under
+// one that has just closed
+export const DOUBLE_CLICK_MS = 350;
+
+// No answer for this long: the question can be closed, the form is still on its way
+export const SLOW_MS = 10000;
+
+let current = null;
+// The form being sent again by us - its question is answered
+let sure = null;
+
+const isApp = () => window.isNativeApp === true;
+
+/** The question is the title, what comes after it the text. The last "?" - a name in the question
+ * may hold one too; Japanese goes on without a space, after either of its two question marks */
+export function splitQuestion(message) {
+    const mark = [...message.matchAll(/[\u3000-\uffff]\?|\?(?=\s|$|[\u3000-\uffff])|？/g)].pop();
+    const end = mark === undefined ? message.length : mark.index + mark[0].length;
+
+    return { title: message.slice(0, end).trim(), text: message.slice(end).trim() };
+}
+
+/**
+ * @param {string} message
+ * @param {{yes?: string|null, danger?: boolean, opener?: Element|null, form?: HTMLFormElement|null, submitter?: Element|null}} options
+ *        `form`: what is sent after "yes" - the question waits for its answer
+ * @returns {Promise<boolean>}
+ */
+export function ask(message, { yes = null, danger = false, opener = null, form = null, submitter = null } = {}) {
+    const box = isApp() || !yes ? null : document.getElementById('question');
+
+    if (typeof box?.showModal !== 'function') {
+        return Promise.resolve(window.confirm(message));
+    }
+
+    if (current !== null) {
+        return Promise.resolve(false);
+    }
+
+    return new Promise((resolve) => {
+        current = new Question(box, { message, yes, danger, opener: opener ?? document.activeElement, form, submitter, resolve });
+    });
+}
+
+class Question {
+    constructor(box, { message, yes, danger, opener, form, submitter, resolve }) {
+        this.box = box;
+        this.opener = opener;
+        this.form = form;
+        this.submitter = submitter;
+        this.resolve = resolve;
+        this.busy = false;
+        this.listeners = new AbortController();
+        this.part = (name) => box.querySelector(`[data-question-${name}]`);
+
+        const { title, text } = splitQuestion(message);
+        this.part('title').textContent = title;
+        this.part('text').textContent = text;
+        this.part('text').hidden = text === '';
+        this.part('failed').hidden = true;
+        this.part('yes').textContent = yes;
+        this.part('yes').classList.toggle('btn-delete', danger);
+        this.part('yes').classList.toggle('btn-primary', !danger);
+        this.wait(false);
+
+        const { signal } = this.listeners;
+        box.addEventListener('click', (event) => this.click(event), { signal });
+        box.addEventListener('cancel', (event) => {
+            event.preventDefault();
+            this.no();
+        }, { signal });
+        // Closed by the browser itself (a phone's Back, a second close request). The event comes a moment after the closing:
+        // the last question's must not end this one
+        box.addEventListener('close', () => box.open || this.end(), { signal });
+        // Escape is for the question alone: the window under it listens on the document (dynamic_modal_controller.js).
+        // The browser's own closing (`cancel`) does not need the event to travel. While the form is on its way not even
+        // that: a browser closes at the second Escape whatever `cancel` says
+        window.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape') {
+                event.stopPropagation();
+
+                if (this.busy) {
+                    event.preventDefault();
+                }
+            }
+        }, { signal, capture: true });
+        // The second press of a double click does not take the focus from the button either
+        box.addEventListener('mousedown', (event) => this.isJustOpened() && event.preventDefault(), { signal });
+        // The page goes, or comes back from the browser's memory after the form was sent. `before-cache`: in the copy Turbo
+        // keeps for Back an open dialog would come back with nobody listening
+        document.addEventListener('turbo:before-cache', () => this.end(), { signal });
+        document.addEventListener('turbo:before-render', () => this.end(), { signal });
+        window.addEventListener('pageshow', (event) => event.persisted && this.end(), { signal });
+
+        this.openedAt = Date.now();
+        box.showModal();
+        // Enter answers a harmless question, never one after which something is gone
+        this.part(danger ? 'no' : 'yes').focus({ preventScroll: true });
+    }
+
+    isJustOpened() {
+        return Date.now() - this.openedAt < DOUBLE_CLICK_MS;
+    }
+
+    click(event) {
+        const on = (name) => this.part(name).contains(event.target);
+
+        // Only when it takes long: Cancel says Close by then (wait)
+        if (this.busy) {
+            if (on('no') && !this.part('no').disabled) {
+                this.end();
+            }
+
+            return;
+        }
+
+        const pressed = event.detail > 0;
+
+        if (pressed && this.isJustOpened()) {
+            return;
+        }
+
+        // Beside the card: the dialog itself
+        if (!on('yes') && !on('no') && event.target !== this.box) {
+            return;
+        }
+
+        if (pressed) {
+            ignoreSecondClick();
+        }
+
+        if (on('yes')) {
+            this.yes();
+        } else {
+            this.no();
+        }
+    }
+
+    no() {
+        if (!this.busy) {
+            this.end();
+        }
+    }
+
+    yes() {
+        if (this.form === null) {
+            this.end(true);
+
+            return;
+        }
+
+        // The page changed under the question: nothing left to send
+        if (!this.form.isConnected) {
+            this.end();
+
+            return;
+        }
+
+        this.wait(true);
+
+        if (this.resolve !== null) {
+            const { signal } = this.listeners;
+            // An answer, whatever it says: closed before Turbo draws it. A message that comes with it would move into the open
+            // question (toast_controller.js) and go away with it
+            this.form.addEventListener('turbo:before-fetch-response', (event) => event.target === this.form && this.end(), { signal });
+            this.form.addEventListener('turbo:submit-end', (event) => this.sent(event), { signal });
+            this.resolve(true);
+            this.resolve = null;
+
+            return;
+        }
+
+        sendAgain(this.form, this.submitter);
+    }
+
+    sent(event) {
+        if (event.detail?.error === undefined) {
+            this.end();
+
+            return;
+        }
+
+        this.wait(false);
+        this.part('failed').hidden = false;
+        this.part('yes').focus({ preventScroll: true });
+    }
+
+    /** The form is on its way: nothing here can take it back, so nothing here can be pressed */
+    wait(busy) {
+        this.busy = busy;
+        clearTimeout(this.slow);
+        this.box.toggleAttribute('data-busy', busy);
+        this.box.setAttribute('aria-busy', String(busy));
+        this.part('yes').disabled = busy;
+        this.part('no').disabled = busy;
+        this.part('no').textContent = this.part('no').dataset.questionNo;
+
+        if (busy) {
+            this.part('failed').hidden = true;
+            this.slow = setTimeout(() => {
+                this.part('no').textContent = this.part('no').dataset.questionClose;
+                this.part('no').disabled = false;
+            }, SLOW_MS);
+        }
+    }
+
+    end(answer = false) {
+        if (current !== this) {
+            return;
+        }
+
+        current = null;
+        clearTimeout(this.slow);
+        this.listeners.abort();
+
+        if (this.box.open) {
+            this.box.close();
+        }
+
+        backTo(this.opener);
+        this.resolve?.(answer);
+    }
+}
+
+/** The focus goes back to what asked - from a menu that has closed meanwhile, to the button that opens it */
+function backTo(opener) {
+    if (!(opener instanceof Element) || !opener.isConnected || opener === document.body) {
+        return;
+    }
+
+    const menu = opener.closest('.dropdown-menu');
+    const target = isVisible(opener)
+        ? opener
+        : menu?.parentElement?.querySelector('[data-bs-toggle="dropdown"]') ?? opener.closest('details')?.querySelector('summary');
+
+    target?.focus({ preventScroll: true });
+}
+
+function isVisible(element) {
+    return typeof element.checkVisibility !== 'function' || element.checkVisibility();
+}
+
+function ignoreSecondClick() {
+    const since = Date.now();
+    const ignore = (event) => {
+        if (event.detail > 0 && Date.now() - since < DOUBLE_CLICK_MS) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+        }
+    };
+
+    window.addEventListener('click', ignore, true);
+    setTimeout(() => window.removeEventListener('click', ignore, true), DOUBLE_CLICK_MS);
+}
+
+function sendAgain(form, submitter) {
+    sure = form;
+
+    try {
+        form.requestSubmit(submitter?.isConnected ? submitter : undefined);
+    } finally {
+        // Turbo and askFirst() ask while the submit event runs
+        sure = null;
+    }
+}
+
+function askForForm(message, form, submitter) {
+    const said = (name) => submitter?.getAttribute(name) ?? form.getAttribute(name);
+
+    return ask(message, {
+        yes: said('data-native-confirm-button'),
+        danger: said('data-native-confirm-style') === 'destructive',
+        opener: submitter,
+        form,
+        submitter,
+    });
+}
+
+/** Turbo's question (`Turbo.config.forms.confirm`) */
+export function confirmForTurbo(message, form, submitter) {
+    return sure === form ? Promise.resolve(true) : askForForm(message, form, submitter);
+}
+
+/** `onsubmit` of a form Turbo does not send: false until the question is answered, then the form is sent again */
+export function askFirst(event) {
+    const form = event.target;
+    const submitter = event.submitter ?? null;
+    const message = submitter?.getAttribute('data-turbo-confirm') ?? form.getAttribute('data-turbo-confirm');
+
+    // Sent by Turbo after all (a page whose Turbo is off on the web only): it asks by itself
+    if (sure === form || message === null || form.closest('[data-turbo]')?.dataset.turbo !== 'false') {
+        return true;
+    }
+
+    // The system's box, asked at once: the answer is the return value
+    if (isApp()) {
+        return window.confirm(message);
+    }
+
+    askForForm(message, form, submitter).then((yes) => {
+        if (yes) {
+            sendAgain(form, submitter);
+        }
+    });
+
+    return false;
+}
+
+export function installQuestion(Turbo) {
+    window.askFirst = askFirst;
+
+    if (!isApp()) {
+        Turbo.config.forms.confirm = confirmForTurbo;
+    }
+}

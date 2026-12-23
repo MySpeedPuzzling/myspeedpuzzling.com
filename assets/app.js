@@ -37,6 +37,7 @@ window.bootstrap = { Modal, Dropdown, Collapse, Tab };
 
 import * as Turbo from '@hotwired/turbo';
 import './turbo-stream-actions.js'
+import { installQuestion } from './question.js';
 import { installCreateOptionLabels } from './tom_select_create_option.js';
 import { installDefaultOptionBadges } from './tom_select_default_option.js';
 
@@ -81,6 +82,9 @@ document.addEventListener('turbo:load', () => {
 installPushOpenMarkerCleanup(document, window);
 
 Turbo.config.drive.progressBarDelay = 0;
+
+// "Delete this comment?" in our own window instead of the browser's box - web only (question.js)
+installQuestion(Turbo);
 
 // Force native browser navigation for back/forward (restoration visits)
 // This ensures iOS swipe-back, browser back/forward buttons all work identically to a non-Turbo site.

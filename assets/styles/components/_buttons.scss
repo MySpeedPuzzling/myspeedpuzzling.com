@@ -130,6 +130,27 @@ $btn-kept: ':where(.compete *, .online-stage *, .online-stage-leave *)';
   }
 }
 
+// A button that deletes (DESIGN.md): white with red words, only where something is gone afterwards. Quiet on purpose -
+// nothing invites a press
+.btn-delete {
+  --#{$prefix}btn-color: #{$primary-ink};
+  --#{$prefix}btn-bg: #{$white};
+  --#{$prefix}btn-border-color: #{$edge};
+  --#{$prefix}btn-hover-color: #{$primary-ink};
+  --#{$prefix}btn-hover-bg: #{tint-color($primary-ink, 92%)};
+  --#{$prefix}btn-hover-border-color: #{$primary-ink};
+  --#{$prefix}btn-active-color: #{$primary-ink};
+  --#{$prefix}btn-active-bg: #{tint-color($primary-ink, 84%)};
+  --#{$prefix}btn-active-border-color: #{$primary-ink};
+  --#{$prefix}btn-disabled-color: #{$primary-ink};
+  --#{$prefix}btn-disabled-bg: #{$white};
+  --#{$prefix}btn-disabled-border-color: #{$edge};
+
+  &:focus-visible {
+    box-shadow: 0 0 0 .2rem rgba($primary-ink, .3);
+  }
+}
+
 // The theme has no focus ring ($input-btn-focus-width: 0): the keyboard's focus gets one of its own, on this button
 // only - a mouse never shows it
 .btn-outline-primary {

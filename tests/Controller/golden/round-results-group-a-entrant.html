@@ -1406,6 +1406,18 @@
                  data-mercure-hub-mercure-url-value="http://localhost:8082/.well-known/mercure"
                  data-mercure-hub-topics-value="&#x5B;&quot;&#x5C;&#x2F;unread-count&#x5C;&#x2F;018d0000-0000-0000-0000-000000000003&quot;,&quot;&#x5C;&#x2F;conversations&#x5C;&#x2F;018d0000-0000-0000-0000-000000000003&quot;,&quot;&#x5C;&#x2F;notifications-count&#x5C;&#x2F;018d0000-0000-0000-0000-000000000003&quot;,&quot;&#x5C;&#x2F;imports&#x5C;&#x2F;018d0000-0000-0000-0000-000000000003&quot;&#x5D;"
                  style="display: none;"></div>
+                    <dialog id="question" class="question" role="alertdialog" aria-labelledby="question-title" aria-describedby="question-text">
+    <div class="question-card">
+        <h2 class="question-title" id="question-title" data-question-title></h2>
+        <p class="question-text" id="question-text" data-question-text></p>
+        <p class="question-failed" role="alert" data-question-failed hidden>That didn&#039;t work. Check your connection and try again.</p>
+        <div class="question-buttons">
+            <button type="button" class="btn btn-outline-secondary question-no" data-question-no="Cancel" data-question-close="Close">Cancel</button>
+            <button type="button" class="btn btn-primary question-yes" data-question-yes></button>
+        </div>
+    </div>
+</dialog>
+
         
     </body>
 </html>

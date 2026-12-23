@@ -222,7 +222,15 @@ not fit on a phone is a round button with only its icon. The label says what hap
 
 - 44 px high (48 on Android), `row` at 500, 1.125rem at both ends (1rem on an icon's side), .375rem between buttons.
 - Only the stopwatch and ⋯ go without a word, always with an `aria-label`. If a long label does not fit, its plus goes first.
-- Hover, pressed, focus, disabled, loading and danger are not drawn yet: keep today's.
+- A button that deletes is white with `primary-ink` words (`.btn-delete`), never solid red. So far only in the question below.
+- Hover, pressed, focus, disabled and loading are not drawn yet: keep today's.
+
+**The Question Rule.** Before something is gone the website asks in its own small window: the question as the title, what happens
+as the text, the button says what it does ("Delete", "Block", never "OK"), Cancel beside it. The apps ask with the system's box.
+
+- 420 px wide with 16px corners; on a phone 20px from both sides with 20px corners, the buttons under each other, Cancel last as
+  plain text. No ×. Escape and a tap beside it are Cancel. The focus starts on Cancel where something is gone, else on the verb.
+- While it is sent the window stays: a wheel in the button after .4 s, "Close" after 10 s. A lost connection is said in it.
 
 **The One Look Per Choice Rule.** *One of a few* (Solo / Pair / Team, Week / Month): a grey track; the chosen one is a white
 plate with a coral edge and a soft shadow, on Android tinted in Material's joined shape. An icon above the word where one helps

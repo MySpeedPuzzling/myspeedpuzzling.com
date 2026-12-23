@@ -108,7 +108,7 @@
                 {{ rows.noscript_save() }}
             </form>
             {% if older_private_result_photos > 0 %}
-                <form class="ns-row ns-row-static ns-row-action" method="post" action="{{ path('result_photos_show_older') }}" data-turbo-confirm="{{ 'edit_profile.result_photos.older_confirm'|trans({'%count%': older_private_result_photos}) }}"{% if is_native_app() %} data-turbo-action="replace"{% endif %}>
+                <form class="ns-row ns-row-static ns-row-action" method="post" action="{{ path('result_photos_show_older') }}" data-turbo-confirm="{{ 'edit_profile.result_photos.older_confirm'|trans({'%count%': older_private_result_photos}) }}" data-native-confirm-button="{{ 'settings.privacy.older_photos_button'|trans }}"{% if is_native_app() %} data-turbo-action="replace"{% endif %}>
                     <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\ShowOlderResultPhotosController::CSRF_TOKEN_ID')) }}">
                     <span class="ns-row-main">
                         <span class="ns-row-label">{{ 'settings.privacy.older_photos'|trans({'%count%': older_private_result_photos}) }}</span>

@@ -21,6 +21,7 @@ use SpeedPuzzling\Web\Message\HandOverOrganizationCollection;
 use SpeedPuzzling\Web\Message\LendOrganizationPuzzles;
 use SpeedPuzzling\Web\Message\RemoveCollectionLibrarian;
 use SpeedPuzzling\Web\Message\RemoveOrganizationMaintainer;
+use SpeedPuzzling\Web\Message\StopLookingAfterCollection;
 use SpeedPuzzling\Web\Query\GetBorrowCandidates;
 use SpeedPuzzling\Web\Repository\CollectionRepository;
 use SpeedPuzzling\Web\Tests\DataFixtures\CollectionFixture;
@@ -68,9 +69,17 @@ final class CollectionLibrarianHandlersTest extends KernelTestCase
         // A librarian chooses nobody and takes nobody off - themselves they may
         $this->refused(new AddCollectionLibrarian(self::LIBRARIAN, self::COLLECTION, PlayerFixture::PLAYER_ADMIN));
         $this->messageBus->dispatch(new AddCollectionLibrarian(self::MAINTAINER, self::COLLECTION, PlayerFixture::PLAYER_ADMIN));
-        $this->refused(new RemoveCollectionLibrarian(self::LIBRARIAN, self::COLLECTION, PlayerFixture::PLAYER_ADMIN));
-        $this->messageBus->dispatch(new RemoveCollectionLibrarian(self::LIBRARIAN, self::COLLECTION, self::LIBRARIAN));
+        $admin = $this->entryOf(PlayerFixture::PLAYER_ADMIN);
+        $this->refused(new RemoveCollectionLibrarian(self::LIBRARIAN, self::COLLECTION, $admin));
+        $this->messageBus->dispatch(new StopLookingAfterCollection(self::LIBRARIAN, self::COLLECTION));
         self::assertSame([PlayerFixture::PLAYER_ADMIN], $this->librarians());
+        $this->refused(new StopLookingAfterCollection(self::LIBRARIAN, self::COLLECTION));
+
+        // The team takes an entry off the collection it is on, never through another one
+        $this->refused(new RemoveCollectionLibrarian(self::MAINTAINER, self::OTHER_COLLECTION, $admin));
+        self::assertSame([PlayerFixture::PLAYER_ADMIN], $this->librarians());
+        $this->messageBus->dispatch(new RemoveCollectionLibrarian(self::MAINTAINER, self::COLLECTION, $admin));
+        self::assertSame([], $this->librarians());
 
         try {
             $this->messageBus->dispatch(new AddCollectionLibrarian(self::HOLDER, self::COLLECTION, self::MAINTAINER));
@@ -219,6 +228,14 @@ final class CollectionLibrarianHandlersTest extends KernelTestCase
         }
 
         self::assertInstanceOf(CollectionNotFound::class, $refusal, $message::class . ' was not refused.');
+    }
+
+    private function entryOf(string $playerId): string
+    {
+        $id = $this->database->fetchOne('SELECT id FROM collection_librarian WHERE collection_id = :collection AND player_id = :player', ['collection' => self::COLLECTION, 'player' => $playerId]);
+        self::assertIsString($id);
+
+        return $id;
     }
 
     /**

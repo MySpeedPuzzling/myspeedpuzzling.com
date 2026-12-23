@@ -304,7 +304,8 @@ $puzzle-row-disc-shadow: 0 1px 2px rgba($gray-900, .2), 0 3px 8px rgba($gray-900
     justify-content: center;
     width: 44px;
     height: 44px;
-    margin: -.75rem -.75rem -.75rem 0;
+    // In a list edge to edge the button ends at the edge of the screen
+    margin: -.75rem calc(-1 * var(--list-edge-room, .75rem)) -.75rem 0;
     padding: 0;
     border: 0;
     border-radius: 50%;
@@ -325,8 +326,9 @@ $puzzle-row-disc-shadow: 0 1px 2px rgba($gray-900, .2), 0 3px 8px rgba($gray-900
     &.puzzle-row-menu-button-android {
         width: 48px;
         height: 48px;
-        margin: -.875rem -.875rem -.875rem 0;
+        margin: -.875rem calc(-1 * var(--list-edge-room, .875rem)) -.875rem 0;
     }
+
 }
 
 // The results of a search, a brand, a piece count, an artist, an event's puzzles (_puzzle_item.html.twig): plain rows
@@ -334,6 +336,9 @@ $puzzle-row-disc-shadow: 0 1px 2px rgba($gray-900, .2), 0 3px 8px rgba($gray-900
 .puzzle-rows {
     --#{$prefix}gutter-x: .5rem;
     --#{$prefix}gutter-y: 0;
+
+    // A whole box among the rows (collections/_box_card.html.twig) keeps the same room beside its card
+    @include list-edge-to-edge('> * > .puzzle-row, > .collection-box');
 
     // No line under the last row. The library's filter and sort hide and order the rows by style, so which one is last
     // is not in the markup: the list's own last pixel covers its line

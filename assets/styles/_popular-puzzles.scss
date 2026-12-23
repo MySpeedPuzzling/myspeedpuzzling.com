@@ -519,6 +519,8 @@ a.popular-event-link:hover .popular-event-name {
 .popular-rows {
     --#{$prefix}gutter-x: 2.5rem;
     --#{$prefix}gutter-y: 0;
+
+    @include list-edge-to-edge('> * > .puzzle-row');
 }
 
 @include media-breakpoint-down(lg) {

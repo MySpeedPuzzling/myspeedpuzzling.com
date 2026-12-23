@@ -3824,10 +3824,10 @@ badges:
   "no_puzzles": "このコレクションにパズルはありません"
   "no_puzzles_description": "このコレクションは空です。パズルを追加して始めましょう！"
   "private_page":
-    "title": "プライベートコレクション"
-    "message": "%name%のコレクションは非公開のため、閲覧できません。"
-  "private_collection": "非公開コレクション"
-  "private_collection_message": "%player%のコレクション「%collection%」は非公開で表示できません。"
+    "title": "このリストは非公開です"
+    "message": "%name%さんはほかの人に公開していません。"
+    "to_profile": "プロフィールへ"
+  "private_collection": "このコレクションは非公開です"
   "private": "プライベート"
   "public": "公開"
   "change_to_public_hint": "共有するには公開に変更"
@@ -3930,8 +3930,7 @@ badges:
   "meta":
     "title": "未完成のパズル"
   "name": "未完成のパズル"
-  "private": "非公開の未完成パズル"
-  "private_message": "%player%の未完成パズルリスト「%collection%」は非公開のため閲覧できません。"
+  "private": "この未完成パズルリストは非公開です"
   "title": "未完成のパズル"
   "title_other": "%name%の未完成のパズル"
 "wish_list":
@@ -3968,8 +3967,7 @@ badges:
   "meta":
     "title": "ウィッシュリスト"
   "name": "ウィッシュリスト"
-  "private": "非公開ウィッシュリスト"
-  "private_message": "%player%のウィッシュリストは非公開のため閲覧できません。"
+  "private": "このウィッシュリストは非公開です"
   "on_wishlist": "ウィッシュリストに登録済み"
   "remove":
     "button": "ウィッシュリストから削除"
@@ -4246,8 +4244,7 @@ badges:
   "meta":
     "title": "完成パズル"
   "name": "完成パズル"
-  "private": "非公開の完成パズル"
-  "private_message": "%player%の完成パズルリスト「%collection%」は非公開のため閲覧できません。"
+  "private": "この完成パズルリストは非公開です"
   "title": "完成パズル"
   "title_other": "%name%の完成パズル"
 "status":
@@ -21821,9 +21818,8 @@ gallery:
         report_without_account: "写真に写っていてアカウントをお持ちでない方は、%email% までご連絡ください。"
     link_gone:
         title: "このリンクは使えません"
-        text: "共有した人がリンクを再発行したか、共有を停止した可能性があります。"
-        sign_in: "誰かから共有された場合は、ログインしてください"
-        home: "MySpeedPuzzlingへ"
+        text: "共有した人が共有を停止した可能性があります。"
+        sign_in: "共有された方はログインしてください"
     card:
         photo_wall_title: "パズル写真"
         by: "投稿者: %player%"
@@ -26515,3 +26511,7 @@ puzzle_toggles:
     failed: "うまくいきませんでした。接続を確認して、もう一度お試しください。"
     owned_already: "すでにコレクションにあります。"
     borrowed_already: "借りているパズルです。"
+
+# Pages that say one thing (templates/_one_thing.html.twig)
+one_thing:
+    to_site: "MySpeedPuzzlingへ"

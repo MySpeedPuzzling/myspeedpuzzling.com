@@ -1710,6 +1710,56 @@ final class PrivateProfileCanaryTest extends WebTestCase
     }
 
     /**
+     * "This list is private" of a player whose whole profile is private, with its button to her profile: a guest and
+     * strangers read the masked name there and behind the button, the name of her collection nobody. Her friend reads her
+     * name on the page, the page's title (a link's preview, a search engine) never has it.
+     */
+    public function testHerPrivateListsAndTheProfileBehindTheirButtonNameHerForTheFriendOnly(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        $collection = Uuid::uuid7()->toString();
+        $database->executeStatement(
+            "UPDATE player SET wish_list_visibility = 'private', solved_puzzles_visibility = 'private', unsolved_puzzles_visibility = 'private',
+                puzzle_collection_visibility = 'private', lend_borrow_list_visibility = 'private' WHERE id = :id",
+            ['id' => self::OWNER],
+        );
+        $database->executeStatement(
+            "INSERT INTO collection (id, player_id, name, description, visibility, created_at) VALUES (:id, :owner, 'Zzyzx Secret Shelf', NULL, 'private', " . TestClock::SQL_NOW . ')',
+            ['id' => $collection, 'owner' => self::OWNER],
+        );
+
+        foreach ([null, ...array_values(self::STRANGERS), self::FRIEND] as $viewer) {
+            $browser->restart();
+            if ($viewer !== null) {
+                TestingLogin::asPlayer($browser, $viewer);
+            }
+
+            foreach (['wish-list', 'solved-puzzles', 'unsolved-puzzles', 'puzzle-collection', 'lend-borrow-list', 'collection'] as $list) {
+                $url = '/en/' . $list . '/' . ($list === 'collection' ? $collection : self::OWNER);
+                $content = $this->get($browser, $url);
+                $page = $browser->getCrawler();
+                self::assertCount(1, $page->filter('[data-testid="private-list"]'), $url . ' is not the private page - no canary.');
+                self::assertStringNotContainsString('Zzyzx Secret Shelf', $content, $url);
+                self::assertStringNotContainsString(self::OWNER_NAME, $page->filter('head')->html(), $url);
+                $profile = $page->filter('.one-thing .btn')->attr('href');
+                self::assertSame('/en/player-profile/' . self::OWNER, $profile);
+
+                if ($viewer === self::FRIEND) {
+                    self::assertStringContainsString(self::OWNER_NAME, $page->filter('.one-thing-text')->text(), $url);
+                } else {
+                    self::assertStringNotContainsString(self::OWNER_NAME, $content, $url);
+                }
+            }
+
+            $content = $this->get($browser, '/en/player-profile/' . self::OWNER);
+            $viewer === self::FRIEND
+                ? self::assertStringContainsString(self::OWNER_NAME, $content)
+                : self::assertStringNotContainsString(self::OWNER_NAME, $content, 'The button of a private list leads to her name.');
+        }
+    }
+
+    /**
      * "Only people I choose" (docs/features/collections/home-collection/sharing.md): she shares her main collection
      * with the friend and with a member stranger. Being chosen never reveals a private profile - the stranger gets
      * neither the collection nor her name, on her pages or in "Shared with you" on their own library; the friend

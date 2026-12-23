@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Repository\VoucherPurchaseRepository;
 use SpeedPuzzling\Web\Services\GiftVoucher\GiftVoucherLinks;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\VoucherFixture;
+use SpeedPuzzling\Web\Tests\OneThingPageAssertions;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\ReferralCookie;
@@ -27,6 +28,8 @@ use Symfony\Component\Messenger\MessageBusInterface;
  */
 final class GiftVoucherPagesTest extends WebTestCase
 {
+    use OneThingPageAssertions;
+
     private const string SESSION_ID = 'cs_test_gift_pages';
 
     public function testAGuestSeesThePricesAndASignInButton(): void
@@ -121,7 +124,7 @@ final class GiftVoucherPagesTest extends WebTestCase
         $browser->request('GET', self::getContainer()->get(GiftVoucherLinks::class)->imageUrl($voucherId, 1));
 
         $this->assertResponseStatusCodeSame(410);
-        $this->assertSelectorExists('[data-testid="gift-voucher-gone"]');
+        self::assertSaysOneThing($browser->getCrawler(), 'gift-voucher-gone', 'This voucher is no longer available', '/');
     }
 
     public function testTheBuyerSeesTheirVouchersAndNeverWhoRedeemedThem(): void

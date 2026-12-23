@@ -4442,8 +4442,7 @@ collections:
     added_on: "Added on %date%"
     back_to_library: "Puzzle Library"
     select_collection_help: "Choose a collection or leave empty to add to your default Puzzle Collection"
-    private_collection: "Private Collection"
-    private_collection_message: "The collection \"%collection%\" by %player% is private and cannot be viewed."
+    private_collection: "This collection is private"
     collection_not_found: "Collection not found"
     edit_system:
         title: "Edit Puzzle Collection"
@@ -4470,8 +4469,9 @@ collections:
     no_copy_target_message: "There are no other collections to copy this puzzle to. Create custom collections to organize your puzzles."
     comment_help: "Add an optional comment about this puzzle in your collection."
     private_page:
-        title: "Private Collection"
-        message: "The collection by %name% is private and cannot be viewed."
+        title: "This list is private"
+        message: "%name% doesn't show it to others."
+        to_profile: "Go to the profile"
     add_puzzle_form:
         title: "Add Puzzle to Collection"
         button: "Add Puzzle"
@@ -4560,8 +4560,7 @@ unsolved_puzzles:
         visibility_help: "Public unsolved puzzles list is visible to all users, private only to you."
     flash:
         updated: "Unsolved puzzles visibility was successfully updated."
-    private: "Private Unsolved Puzzles"
-    private_message: "The unsolved puzzles list \"%collection%\" by %player% is private and cannot be viewed."
+    private: "This list of unsolved puzzles is private"
 
 solved_puzzles:
     name: "Solved Puzzles"
@@ -4586,8 +4585,7 @@ solved_puzzles:
         visibility_help: "Public solved puzzles list is visible to all users, private only to you."
     flash:
         updated: "Solved puzzles visibility was successfully updated."
-    private: "Private Solved Puzzles"
-    private_message: "The solved puzzles list \"%collection%\" by %player% is private and cannot be viewed."
+    private: "This list of solved puzzles is private"
 
 wish_list:
     name: "Wish List"
@@ -4617,8 +4615,7 @@ wish_list:
         added: "Puzzle was added to your wish list."
         removed: "Puzzle was removed from your wish list."
         login_required: "You must be logged in to manage your wish list."
-    private: "Private Wish List"
-    private_message: "The wish list by %player% is private and cannot be viewed."
+    private: "This wish list is private"
     on_wishlist: "On Wish List"
     add:
         title: "Add to Wish List"
@@ -22114,9 +22111,8 @@ gallery:
         report_without_account: "Are you in a photo and have no account? Write to %email%."
     link_gone:
         title: "This link doesn't work"
-        text: "The person who shared it may have reset it or stopped sharing."
-        sign_in: "If someone shared it with you, sign in"
-        home: "Go to MySpeedPuzzling"
+        text: "The person who shared it may have stopped sharing."
+        sign_in: "Shared with you? Sign in"
     card:
         photo_wall_title: "Puzzle photos"
         by: "by %player%"
@@ -26816,3 +26812,7 @@ puzzle_toggles:
     failed: "That did not work. Please check your connection and try again."
     owned_already: "It is in your collection already."
     borrowed_already: "You have borrowed it."
+
+# Pages that say one thing (templates/_one_thing.html.twig)
+one_thing:
+    to_site: "Go to MySpeedPuzzling"

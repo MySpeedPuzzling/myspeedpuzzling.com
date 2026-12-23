@@ -20,15 +20,12 @@
 {% block json_ld %}{% endblock %}
 
 {% block content %}
-    <div class="text-center py-5 mx-auto" style="max-width: 32rem;" data-testid="gallery-link-gone">
-        <i class="bi bi-link-45deg d-block mb-3 text-muted" style="font-size: 3rem;" aria-hidden="true"></i>
-        <h1 class="h3 mb-3">{{ 'gallery.link_gone.title'|trans }}</h1>
-        <p class="text-muted mb-4">{{ 'gallery.link_gone.text'|trans }}</p>
-        {% if app.user is null %}
-            <p class="fs-sm mb-4">
-                <a href="{{ path('login', {return: path('my_galleries')}) }}" data-testid="gallery-link-gone-sign-in">{{ 'gallery.link_gone.sign_in'|trans }}</a>
-            </p>
-        {% endif %}
-        <a href="{{ path('homepage') }}" class="btn btn-outline-primary">{{ 'gallery.link_gone.home'|trans }}</a>
-    </div>
+    {{ include('_one_thing.html.twig', {
+        glyph: 'bi bi-link-45deg',
+        title: 'gallery.link_gone.title'|trans,
+        text: 'gallery.link_gone.text'|trans,
+        button: {url: path('homepage'), label: 'one_thing.to_site'|trans},
+        quiet: app.user is null ? {url: path('login', {return: path('my_galleries')}), label: 'gallery.link_gone.sign_in'|trans, test_id: 'gallery-link-gone-sign-in'} : null,
+        test_id: 'gallery-link-gone',
+    }, with_context = false) }}
 {% endblock %}

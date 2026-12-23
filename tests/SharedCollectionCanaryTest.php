@@ -449,7 +449,7 @@ final class SharedCollectionCanaryTest extends WebTestCase
         $content = (string) $browser->getResponse()->getContent();
         self::assertStringNotContainsString(self::CUSTOM_SENTINEL, $content, 'A shared custom collection was shown to somebody not chosen.');
         if ($browser->getResponse()->isSuccessful()) {
-            self::assertStringContainsString('Private Collection', $content);
+            self::assertStringContainsString('This collection is private', $content);
         }
 
         $browser->request('GET', self::MAIN_URL);

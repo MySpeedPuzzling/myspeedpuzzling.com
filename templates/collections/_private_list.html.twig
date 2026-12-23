@@ -1,0 +1,14 @@
+{#
+    "This list is private": the one message of a list its owner does not show to this viewer. Never the name of the list,
+    it can say what is in it. The profile answers for itself what it shows (PrivateProfileAccess).
+
+    title: string
+    player: PlayerProfile
+#}
+{{ include('_one_thing.html.twig', {
+    icon: 'hidden',
+    title: title,
+    text: 'collections.private_page.message'|trans({'%name%': profile_name(player)}),
+    button: {url: path('player_profile', {playerId: player.playerId}), label: 'collections.private_page.to_profile'|trans},
+    test_id: 'private-list',
+}, with_context = false) }}

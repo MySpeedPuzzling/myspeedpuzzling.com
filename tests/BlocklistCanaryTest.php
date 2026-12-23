@@ -3206,6 +3206,64 @@ final class BlocklistCanaryTest extends WebTestCase
         self::assertResponseStatusCodeSame(404);
     }
 
+    /**
+     * "This list is private" and its button to the profile: the blocked player's lists are not even private for the
+     * blocker, they are not there - the same answer as for a player who does not exist, on every one of them
+     */
+    public function testTheBlockedPlayersPrivateListsAreNotThereForTheBlocker(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        $collection = Uuid::uuid7()->toString();
+        $database->executeStatement(
+            "UPDATE player SET wish_list_visibility = 'private', solved_puzzles_visibility = 'private', unsolved_puzzles_visibility = 'private',
+                puzzle_collection_visibility = 'private', lend_borrow_list_visibility = 'private' WHERE id = :id",
+            ['id' => self::BLOCKED],
+        );
+        $database->executeStatement(
+            "INSERT INTO collection (id, player_id, name, description, visibility, created_at) VALUES (:id, :owner, 'Shelf', NULL, 'private', " . TestClock::SQL_NOW . ')',
+            ['id' => $collection, 'owner' => self::BLOCKED],
+        );
+        $this->block();
+
+        foreach (['wish-list', 'solved-puzzles', 'unsolved-puzzles', 'puzzle-collection', 'lend-borrow-list', 'collection'] as $list) {
+            $url = '/en/' . $list . '/' . ($list === 'collection' ? $collection : self::BLOCKED);
+
+            TestingLogin::asPlayer($browser, self::BYSTANDER);
+            $browser->request('GET', $url);
+            self::assertResponseIsSuccessful($url);
+            self::assertStringContainsString(self::BLOCKED_NAME, $browser->getCrawler()->filter('.one-thing')->text(), 'No canary: the bystander does not read whose list is private.');
+
+            TestingLogin::asPlayer($browser, self::BLOCKER);
+            $browser->request('GET', $url);
+            self::assertFalse($browser->getResponse()->isSuccessful(), $url);
+            self::assertStringNotContainsString(self::BLOCKED_NAME, (string) $browser->getResponse()->getContent(), $url);
+        }
+
+        $browser->request('GET', '/en/player-profile/' . self::BLOCKED);
+        self::assertFalse($browser->getResponse()->isSuccessful());
+    }
+
+    /** The other way round nothing may tell the blocked player about the block: they read what anybody reads */
+    public function testTheBlockersPrivateListTellsTheBlockedPlayerNothingAboutTheBlock(): void
+    {
+        $browser = self::createClient();
+        self::getContainer()->get(Connection::class)->executeStatement("UPDATE player SET wish_list_visibility = 'private' WHERE id = :id", ['id' => self::BLOCKER]);
+        $this->block();
+        $read = [];
+
+        foreach ([self::BYSTANDER, self::BLOCKED] as $viewer) {
+            TestingLogin::asPlayer($browser, $viewer);
+            $page = $browser->request('GET', '/en/wish-list/' . self::BLOCKER);
+            self::assertResponseIsSuccessful();
+            $read[] = $page->filter('[data-testid="private-list"]')->outerHtml();
+            $browser->request('GET', '/en/player-profile/' . self::BLOCKER);
+            self::assertResponseIsSuccessful();
+        }
+
+        self::assertSame($read[0], $read[1]);
+    }
+
     public function testAPhotoWallLinkIsTheOne404PageBetweenABlockerAndTheBlockedEitherWay(): void
     {
         $browser = self::createClient();

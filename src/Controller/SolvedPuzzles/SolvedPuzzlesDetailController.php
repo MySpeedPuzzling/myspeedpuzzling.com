@@ -50,7 +50,7 @@ final class SolvedPuzzlesDetailController extends AbstractController
         try {
             $player = $this->getPlayerProfile->byId($playerId);
         } catch (PlayerNotFound) {
-            $this->addFlash('primary', $this->translator->trans('flashes.player_not_found'));
+            $this->addFlash('warning', $this->translator->trans('flashes.player_not_found'));
             return $this->redirectToRoute('msp_rating_ladder');
         }
 

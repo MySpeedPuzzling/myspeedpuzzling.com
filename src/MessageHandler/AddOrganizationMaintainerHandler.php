@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Exceptions\OrganizationTeamFull;
 use SpeedPuzzling\Web\Message\AddOrganizationMaintainer;
 use SpeedPuzzling\Web\Repository\OrganizationRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
+use SpeedPuzzling\Web\Services\OrganizationCollections\CollectionLibrarians;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 /**
@@ -20,6 +21,7 @@ readonly final class AddOrganizationMaintainerHandler
     public function __construct(
         private OrganizationRepository $organizationRepository,
         private PlayerRepository $playerRepository,
+        private CollectionLibrarians $collectionLibrarians,
     ) {
     }
 
@@ -37,5 +39,6 @@ readonly final class AddOrganizationMaintainerHandler
         }
 
         $organization->maintainers->add($player);
+        $this->collectionLibrarians->teamChanged($organization);
     }
 }

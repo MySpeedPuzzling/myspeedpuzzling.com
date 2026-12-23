@@ -16,6 +16,8 @@ readonly final class PuzzleListInsight
         public null|float $difficultyScore = null,
         // The puzzle's artists in order, empty for a secret one - the lists' artist filter (data-artists)
         public PuzzleArtists $artists = new PuzzleArtists(),
+        // PuzzleOverview::$usualTimeSolo, the same rule
+        public null|int $usualTimeSolo = null,
     ) {
     }
 }

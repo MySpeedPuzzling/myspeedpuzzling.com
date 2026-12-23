@@ -12,9 +12,13 @@ use SpeedPuzzling\Web\Results\HomeFeed\FeedCard;
 use SpeedPuzzling\Web\Results\HomeFeed\FeedMember;
 use SpeedPuzzling\Web\Results\HomeFeed\FeedPreferences;
 use SpeedPuzzling\Web\Results\HomeFeed\FeedRow;
+use SpeedPuzzling\Web\Results\HomeFeed\FeedViewerSets;
 use SpeedPuzzling\Web\Services\HomeFeed\FeedAssembler;
+use PHPUnit\Framework\Attributes\DataProvider;
+use SpeedPuzzling\Web\Value\FeedChip;
 use SpeedPuzzling\Web\Value\FeedEventKind;
 use SpeedPuzzling\Web\Value\FeedFacts;
+use SpeedPuzzling\Web\Value\FeedMoment;
 use SpeedPuzzling\Web\Value\FeedWeight;
 
 /**
@@ -43,6 +47,61 @@ final class FeedAssemblerTest extends TestCase
 
         self::assertSame(FeedWeight::RARE, FeedAssembler::effectiveWeight($record, new FeedPreferences()));
         self::assertSame(FeedWeight::PLAIN, FeedAssembler::effectiveWeight($record, new FeedPreferences(kinds: ['records' => false])));
+    }
+
+    #[DataProvider('provideMoments')]
+    public function testWhichFinishIsABigMoment(null|FeedMoment $expected, FeedRow $row, FeedPreferences $preferences = new FeedPreferences()): void
+    {
+        self::assertSame($expected, FeedAssembler::momentOf($row, $preferences));
+    }
+
+    /**
+     * @return iterable<string, array{0: null|FeedMoment, 1: FeedRow, 2?: FeedPreferences}>
+     */
+    public static function provideMoments(): iterable
+    {
+        $actor = '018d0000-0000-0000-0000-0000000000d1';
+        $record = new FeedFacts(rank: 1, of: 10, puzzleRecord: true, recordPrevious: 3700);
+        $best = new FeedFacts(rank: 40, of: 90, pbPrevious: 4000);
+        $recordsOff = new FeedPreferences(kinds: ['records' => false]);
+
+        yield 'the fastest of ten' => [FeedMoment::Record, self::row(1, $actor, facts: $record)];
+        yield 'the fastest of nine' => [null, self::row(1, $actor, facts: new FeedFacts(rank: 1, of: 9, puzzleRecord: true))];
+        yield 'a tie with the record' => [null, self::row(1, $actor, facts: new FeedFacts(rank: 1, of: 40))];
+        yield 'the record holder again, slower (an older row)' => [null, self::row(1, $actor, facts: new FeedFacts(rank: 1, of: 40, puzzleRecord: true, prevBestSeconds: 3500))];
+        yield 'their own record beaten' => [FeedMoment::Record, self::row(1, $actor, facts: new FeedFacts(rank: 1, of: 40, puzzleRecord: true, prevBestSeconds: 3700))];
+        yield 'a personal best' => [FeedMoment::PersonalBest, self::row(1, $actor, facts: $best)];
+        yield 'both: the record leads' => [FeedMoment::Record, self::row(1, $actor, facts: new FeedFacts(rank: 1, of: 40, puzzleRecord: true, pbPrevious: 4000))];
+        yield 'beat their own time on the puzzle only' => [null, self::row(1, $actor, facts: new FeedFacts(rank: 5, of: 40, ownBestPrevious: 4000))];
+        yield 'second of many' => [null, self::row(1, $actor, facts: new FeedFacts(rank: 2, of: 400))];
+        yield 'a milestone alone' => [null, self::row(1, $actor, facts: new FeedFacts(nthResult: 100))];
+        yield 'a relax solve' => [null, self::row(1, $actor, seconds: null, facts: $best)];
+        yield 'a record without a picture' => [null, self::row(1, $actor, facts: $record, image: null)];
+        yield 'a record with photos' => [null, self::row(1, $actor, facts: $record, photos: ['p.jpg'])];
+        yield 'a record with Records off' => [null, self::row(1, $actor, facts: $record), $recordsOff];
+        yield 'a personal best with Records off' => [null, self::row(1, $actor, facts: $best), $recordsOff];
+        yield 'a pair' => [FeedMoment::Record, self::row(1, $actor, facts: $record, type: 'duo')];
+    }
+
+    public function testEveryChipsCardsHaveTheirMomentAndTheViewersOwnTime(): void
+    {
+        $other = '018d0000-0000-0000-0000-0000000000d1';
+        $sets = new FeedViewerSets(['italy' => 2472]);
+        $rows = [
+            self::row(30, $other, 'italy', facts: new FeedFacts(pbPrevious: 4000)),
+            self::row(20, $other, 'other'),
+            self::row(10, self::VIEWER, 'italy'),
+        ];
+        $assembler = new FeedAssembler();
+
+        $cards = $assembler->plain($rows, self::VIEWER, [], FeedChip::Records, new FeedPreferences(), $sets);
+        self::assertSame([FeedMoment::PersonalBest, null, null], array_map(static fn (FeedCard $card): null|FeedMoment => $card->moment, $cards));
+        // On somebody else's finish of a puzzle the viewer solved - never on their own
+        self::assertSame([['viewer_seconds' => 2472], [], []], array_map(static fn (FeedCard $card): array => $card->extra, $cards));
+
+        $guest = $assembler->plain($rows, null, [], FeedChip::Records, new FeedPreferences(), new FeedViewerSets());
+        self::assertSame([[], [], []], array_map(static fn (FeedCard $card): array => $card->extra, $guest));
+        self::assertSame(FeedMoment::PersonalBest, $guest[0]->moment);
     }
 
     public function testTheSeenMarkerSitsWhereTheViewerLeftOff(): void
@@ -145,7 +204,7 @@ final class FeedAssemblerTest extends TestCase
     /**
      * @param list<string> $photos
      */
-    private static function row(int $minute, string $actor, string $puzzle = 'p', int $weight = FeedWeight::PLAIN, null|FeedFacts $facts = null, null|int $seconds = 3600, array $photos = []): FeedRow
+    private static function row(int $minute, string $actor, string $puzzle = 'p', int $weight = FeedWeight::PLAIN, null|FeedFacts $facts = null, null|int $seconds = 3600, array $photos = [], null|string $image = 'puzzle.jpg', string $type = 'solo'): FeedRow
     {
         return new FeedRow(
             id: Uuid::uuid7()->toString(),
@@ -159,9 +218,10 @@ final class FeedAssemblerTest extends TestCase
             piecesCount: 1000,
             puzzleId: $puzzle,
             puzzleName: 'Puzzle ' . $puzzle,
+            puzzleImage: $image,
             timeId: Uuid::uuid7()->toString(),
             seconds: $seconds,
-            puzzlingType: 'solo',
+            puzzlingType: $type,
             photos: $photos,
         );
     }

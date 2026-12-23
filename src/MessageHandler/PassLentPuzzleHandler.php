@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Message\PassLentPuzzle;
 use SpeedPuzzling\Web\Repository\LentPuzzleRepository;
 use SpeedPuzzling\Web\Repository\LentPuzzleTransferRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
+use SpeedPuzzling\Web\Services\OrganizationCollections\ClubLoanLock;
 use SpeedPuzzling\Web\Value\TransferType;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -27,6 +28,7 @@ readonly final class PassLentPuzzleHandler
         private LentPuzzleTransferRepository $lentPuzzleTransferRepository,
         private MessageBusInterface $messageBus,
         private ClockInterface $clock,
+        private ClubLoanLock $clubLoanLock,
     ) {
     }
 
@@ -37,6 +39,13 @@ readonly final class PassLentPuzzleHandler
     public function __invoke(PassLentPuzzle $message): void
     {
         $lentPuzzle = $this->lentPuzzleRepository->get($message->lentPuzzleId);
+
+        // The club may record its return, or lend it on, at this very moment (organization-collections.md O7)
+        if ($lentPuzzle->isOrganizations()) {
+            $this->clubLoanLock->lockLoans([$lentPuzzle]);
+            $lentPuzzle = $this->lentPuzzleRepository->getNow($message->lentPuzzleId);
+        }
+
         $currentHolder = $this->playerRepository->get($message->currentHolderPlayerId);
 
         // Resolve new holder - either registered player or plain text name
@@ -112,6 +121,7 @@ readonly final class PassLentPuzzleHandler
                 $lentPuzzle->ownerPlayer,
                 $lentPuzzle->ownerName,
                 $lentPuzzle->organization,
+                $lentPuzzle->collection,
             );
 
             $this->lentPuzzleTransferRepository->save($transfer);

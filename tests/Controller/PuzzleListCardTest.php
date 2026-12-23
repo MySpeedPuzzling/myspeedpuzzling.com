@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Controller;
 
 use Doctrine\DBAL\Connection;
+use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\TagFixture;
+use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
@@ -73,6 +75,23 @@ final class PuzzleListCardTest extends WebTestCase
         self::assertCount(1, $code);
         self::assertCount(1, $code->filter('.bi-upc-scan'));
         self::assertSame('4005556123456', $code->filter('.search-highlight')->text());
+    }
+
+    public function testOnlyAMemberSeesADifficultyAndNobodyALock(): void
+    {
+        foreach ([null, PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_WITH_STRIPE] as $viewer) {
+            self::ensureKernelShutdown();
+            $browser = self::createClient();
+
+            if ($viewer !== null) {
+                TestingLogin::asPlayer($browser, $viewer);
+            }
+
+            $card = $this->card($browser, 'RB-500-001', PuzzleFixture::PUZZLE_500_01);
+
+            self::assertCount($viewer === PlayerFixture::PLAYER_WITH_STRIPE ? 1 : 0, $card->filter('svg.diff-icon'), $viewer ?? 'guest');
+            self::assertCount(0, $card->filter('svg.diff-icon[data-bs-target="#membersExclusiveModal"]'), $viewer ?? 'guest');
+        }
     }
 
     private function card(KernelBrowser $browser, string $search, string $puzzleId): Crawler

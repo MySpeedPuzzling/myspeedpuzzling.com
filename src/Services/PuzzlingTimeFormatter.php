@@ -81,6 +81,23 @@ readonly final class PuzzlingTimeFormatter
         return "{$seconds}s";
     }
 
+    /**
+     * A usual or typical time the way people say it, rounded to the minute: "55 min", "1 h 13", "2 h" (the puzzle lists) -
+     * never a measured time. The spaces do not break.
+     */
+    public function roundedTime(int $interval): string
+    {
+        $minutes = max(1, (int) round(abs($interval) / 60));
+        $hours = intdiv($minutes, 60);
+        $minutes %= 60;
+
+        if ($hours === 0) {
+            return "{$minutes}\u{00A0}min";
+        }
+
+        return $minutes > 0 ? "{$hours}\u{00A0}h\u{00A0}{$minutes}" : "{$hours}\u{00A0}h";
+    }
+
     public function daysElapsed(null|int $interval): int
     {
         $interval = (int) abs($interval ?? 0);

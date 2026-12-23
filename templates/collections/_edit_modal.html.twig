@@ -9,7 +9,7 @@
             attr: {'data-turbo': 'false'}
         }) }}
 
-        {{ include('collections/_form_fields.html.twig', {form: form, sharing_url: sharing_url}) }}
+        {{ include('collections/_form_fields.html.twig', {form: form, sharing_url: sharing_url, organization_name: organization_name}) }}
 
         {% if organization_link|default(null) is not null %}
             {# docs/features/collections/organization-collections.md decision 6 #}

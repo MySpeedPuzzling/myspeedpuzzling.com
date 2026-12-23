@@ -127,11 +127,9 @@
 
 // ---- organization page: body ---------------------------------------------------------------------------------------------
 
-// Its collections (docs/features/collections/organization-collections.md): a section under the body, rows two to a line
-// from 768 px
+// Its collections (docs/features/collections/organization-collections.md): right under the description, rows two to a
+// line from 768 px
 .ev-org-collections {
-    margin-top: 1.75rem;
-
     ul {
         @include media-breakpoint-up(md) {
             display: grid !important;
@@ -150,7 +148,7 @@
         margin-top: 0;
     }
 
-    // From 992 px "What we run" is a side column beside About, Coming up and Past; the last row takes what is left
+    // From 992 px "What we run" is a side column beside the intro (About, Our puzzles), Coming up and Past; the last row takes what is left
     @include media-breakpoint-up(lg) {
         &.ev-org-body-run {
             grid-template-columns: minmax(0, 1fr) 320px;
@@ -161,16 +159,16 @@
             column-gap: 2rem;
             align-items: start;
 
-            &.ev-org-body-about {
+            &.ev-org-body-intro {
                 grid-template-areas:
-                    "about run"
+                    "intro run"
                     "coming run"
                     "past run";
                 grid-template-rows: auto auto 1fr;
             }
 
-            .ev-org-about {
-                grid-area: about;
+            .ev-org-intro {
+                grid-area: intro;
             }
 
             .ev-org-coming {
@@ -185,6 +183,16 @@
                 grid-area: past;
             }
         }
+    }
+}
+
+.ev-org-intro {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.25rem;
+
+    > .ev-detail-section {
+        margin-top: 0;
     }
 }
 

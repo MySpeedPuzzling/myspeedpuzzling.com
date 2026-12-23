@@ -11,6 +11,7 @@
       data-url-param="owner_solved": the owner's solves - "Solved by Rodica" for a visitor, the owner's own "Solved"
       on their page; never a visitor's "Solved by me". Nobody else has such a group, so the link opens unfiltered.
     - "At home / Lent out": the owner's page of a collection of their own puzzles only (CollectionType).
+    - "Free now / Lent out": everybody signed in on an organization's collection - its loans, never who has a puzzle.
     - The sort, for everybody (Easiest / Hardest only where the cards carry a difficulty - members), remembered per
       collection in this browser.
     - "Filter by my fields": the owner's own fields live in My data, never on this page.
@@ -18,7 +19,9 @@
     Expects: collection (CollectionOverview), player (the owner's PlayerProfile), logged_user, viewer_puzzle_statuses,
     owner_solved, insights_with_difficulty
 #}
-{% set own_page = logged_user.profile is not null and logged_user.profile.playerId == collection.playerId %}
+{# An organization's collection is nobody's own page: its holder is one of the team there (organization-collections.md O3) #}
+{% set club_page = organization|default(null) is not null %}
+{% set own_page = logged_user.profile is not null and logged_user.profile.playerId == collection.playerId and not club_page %}
 {% set solved_known = own_page or viewer_puzzle_statuses|default(null) is not null %}
 {% set owner_solved_known = not own_page and owner_solved|default(null) is not null %}
 
@@ -55,9 +58,9 @@
             </div>
         {% endif %}
 
-        {% if own_page and collection.countsAsOwned %}
-            <div class="d-flex flex-wrap align-items-center gap-1" role="group" aria-label="{{ 'collection_tools.filter.lent_label'|trans }}">
-                {% for value, label in {'': 'collection_tools.filter.all', '0': 'collection_tools.filter.at_home', '1': 'collection_tools.filter.lent_out'} %}
+        {% if (own_page and collection.countsAsOwned) or (club_page and logged_user.profile is not null) %}
+            <div class="d-flex flex-wrap align-items-center gap-1" role="group" aria-label="{{ (club_page ? 'organization_collection.filter.label' : 'collection_tools.filter.lent_label')|trans }}">
+                {% for value, label in {'': 'collection_tools.filter.all', '0': club_page ? 'organization_collection.filter.free' : 'collection_tools.filter.at_home', '1': 'collection_tools.filter.lent_out'} %}
                     <div class="form-check form-option form-check-inline mb-0">
                         <input type="radio" class="form-check-input" name="collection-lent-filter" id="collection-lent-{{ value == '' ? 'all' : value }}" value="{{ value }}"
                                {{ value == '' ? 'checked' }}

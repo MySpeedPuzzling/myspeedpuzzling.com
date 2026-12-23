@@ -41,7 +41,7 @@ use Symfony\Contracts\Cache\ItemInterface;
  * on top (Trending, At events this week), then the week and month rankings with their "why" chips.
  *
  * Shared entries in `popular_puzzles_cache` (cache.app, Redis), fully hydrated, 2 hours (LIFETIME_SECONDS):
- * `popular_puzzles_v3_week`, `popular_puzzles_v3_month`, `popular_strips_v3`, All time's first page `initial_puzzles_v7`
+ * `popular_puzzles_v4_week`, `popular_puzzles_v4_month`, `popular_strips_v4`, All time's first page `initial_puzzles_v8`
  * and the starting view's count `puzzle_starting_count_v1`. `myspeedpuzzling:refresh-popular-puzzles` overwrites them
  * every 10 minutes by cron (lily.srv `5-59/10`; refresh(): compute, then save over the old value - readers always find
  * one), so a request never computes unless the cache is empty; a miss (cold Redis, first deploy) computes on the request
@@ -58,13 +58,13 @@ use Symfony\Contracts\Cache\ItemInterface;
  */
 readonly final class PopularPuzzles
 {
-    /** v2: the chip Rising became Trending (the enum case is in the payload); v3: the previous window's places (movement) */
-    public const string KEY_WEEK = 'popular_puzzles_v3_week';
-    public const string KEY_MONTH = 'popular_puzzles_v3_month';
-    /** v2: Trending + At events this week (v1 also held New in the catalogue and Most wanted); v3: the cards' baseline, the events' logo, place and day */
-    public const string KEY_STRIPS = 'popular_strips_v3';
-    /** v7: under the hard rule (v6 was PuzzleSearch's own, hide_until only) */
-    public const string KEY_ALL_TIME = 'initial_puzzles_v7';
+    /** v2: the chip Rising became Trending (the enum case is in the payload); v3: the previous window's places (movement); v4: PuzzleOverview::$usualTimeSolo */
+    public const string KEY_WEEK = 'popular_puzzles_v4_week';
+    public const string KEY_MONTH = 'popular_puzzles_v4_month';
+    /** v2: Trending + At events this week (v1 also held New in the catalogue and Most wanted); v3: the cards' baseline, the events' logo, place and day; v4: PuzzleOverview::$usualTimeSolo */
+    public const string KEY_STRIPS = 'popular_strips_v4';
+    /** v7: under the hard rule (v6 was PuzzleSearch's own, hide_until only); v8: PuzzleOverview::$usualTimeSolo */
+    public const string KEY_ALL_TIME = 'initial_puzzles_v8';
     public const string KEY_STARTING_COUNT = 'puzzle_starting_count_v1';
     /**
      * Every entry's lifetime: 2 hours (Jan 2026-12-07), so a skipped cron run never makes a visitor compute - the 10-minute

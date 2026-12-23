@@ -129,29 +129,22 @@
                                         {%- endif -%}
                                     </span> · <span class="text-nowrap">{{ 'difficulty_ranking.solo_solves'|trans({'%count%': entry.soloSolvesCount}) }}</span>
                                 </div>
-                                {# The median next to the difficulty: locked for everybody but members #}
-                                <div class="d-flex flex-wrap align-items-center mt-1" style="column-gap: .5rem;">
-                                    {% if entry.medianTimeSolo is not null %}
-                                        <span class="fs-sm text-muted text-nowrap">
-                                            {#- %time% is our own formatted duration, never user input -#}
-                                            {{ 'difficulty_ranking.median_solo'|trans({'%time%': '<strong class="text-body">' ~ entry.medianTimeSolo|compactTime ~ '</strong>'})|raw }}
-                                        </span>
-                                    {% endif %}
+                                {# The median next to the difficulty (members only - nobody else is told of it row by row) #}
+                                {% set shows_difficulty = ranking.withDifficulty and entry.difficultyTier is not null and entry.difficultyScore is not null %}
+                                {% if entry.medianTimeSolo is not null or shows_difficulty %}
+                                    <div class="d-flex flex-wrap align-items-center mt-1" style="column-gap: .5rem;">
+                                        {% if entry.medianTimeSolo is not null %}
+                                            <span class="fs-sm text-muted text-nowrap">
+                                                {#- %time% is our own formatted duration, never user input -#}
+                                                {{ 'difficulty_ranking.median_solo'|trans({'%time%': '<strong class="text-body">' ~ entry.medianTimeSolo|compactTime ~ '</strong>'})|raw }}
+                                            </span>
+                                        {% endif %}
 
-                                    {% if ranking.withDifficulty and entry.difficultyTier is not null and entry.difficultyScore is not null %}
-                                        {{ difficulty_badge(entry.difficultyTier.name|lower, 'my-1') }}
-                                    {% elseif not ranking.withDifficulty %}
-                                        <button type="button"
-                                                class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-1 py-0 px-2 my-1"
-                                                data-bs-toggle="modal"
-                                                data-bs-target="#membersExclusiveModal"
-                                                title="{{ 'difficulty_ranking.difficulty_locked'|trans }}"
-                                                aria-label="{{ 'difficulty_ranking.difficulty_locked'|trans }}">
-                                            <svg class="diff-icon" width="16" height="16" style="color: var(--diff-locked)" aria-hidden="true"><use href="/difficulty-icons-sprite.svg#diff-locked"/></svg>
-                                            <span class="fs-xs">{{ 'difficulty_ranking.difficulty'|trans }}</span>
-                                        </button>
-                                    {% endif %}
-                                </div>
+                                        {% if shows_difficulty %}
+                                            {{ difficulty_badge(entry.difficultyTier.name|lower, 'my-1') }}
+                                        {% endif %}
+                                    </div>
+                                {% endif %}
 
                                 {% if ranking.withDifficulty and entry.difficultyScore is not null %}
                                     <div class="fs-sm text-muted">{{ human_difficulty(entry.difficultyScore) }}</div>

@@ -19,6 +19,7 @@ readonly final class CompetitionPermissions
      * @param array<string, true> $refereeCompetitionIds
      * @param array<string, true> $editableOrganizationIds
      * @param array<string, true> $deletableOrganizationIds
+     * @param array<string, true> $librarianCollectionIds
      * @param array<string, true> $managedLeagueIds
      */
     public function __construct(
@@ -29,6 +30,7 @@ readonly final class CompetitionPermissions
         private array $refereeCompetitionIds = [],
         private array $editableOrganizationIds = [],
         private array $deletableOrganizationIds = [],
+        private array $librarianCollectionIds = [],
         private array $managedLeagueIds = [],
     ) {
     }
@@ -109,6 +111,15 @@ readonly final class CompetitionPermissions
     public function canDeleteOrganization(string $organizationId): bool
     {
         return isset($this->deletableOrganizationIds[strtolower($organizationId)]);
+    }
+
+    /**
+     * Librarian of this very collection of an organization - CollectionAccess::isLibrarian() asks here, everybody else
+     * asks CollectionAccess.
+     */
+    public function isLibrarianOf(string $collectionId): bool
+    {
+        return isset($this->librarianCollectionIds[strtolower($collectionId)]);
     }
 
     /**

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests;
 
+use SpeedPuzzling\Web\Tests\Services\Leagues\LeagueReaderPartsTest;
 use SpeedPuzzling\Web\Tests\Services\Leagues\Ranking\WithRankingData;
 use DateTimeImmutable;
 use DateTimeZone;
@@ -2408,6 +2409,30 @@ final class BlocklistCanaryTest extends WebTestCase
         $content = (string) $browser->getResponse()->getContent();
         self::assertStringContainsString('"overall"', $content, 'No canary: API v1 has no overall table.');
         self::assertStringNotContainsString('Tea & Tiles', $content, 'The token of a blocker is given the team in the overall table.');
+    }
+
+    /**
+     * A league shown in parts (leagues/side-tables.md): the table of everybody, one date of it and a side's tables - the team
+     * with a member the viewer blocked is in none of them, and the others keep their places.
+     */
+    public function testATeamWithABlockedMemberIsInNoPartOfALeague(): void
+    {
+        $browser = self::createClient();
+        LeagueReaderPartsTest::sidesByVenue(self::getContainer()->get(Connection::class));
+
+        foreach (['?table=everybody' => '[data-league-row]', '?table=everybody&round=1' => '[data-league-week-row]', '?table=north' => '[data-league-row]'] as $query => $row) {
+            foreach (['/en/leagues/' . LeagueFixture::LEAGUE_PAIRS_SLUG, '/en/league-table/' . LeagueFixture::LEAGUE_PAIRS] as $url) {
+                $places = static fn (Crawler $crawler): array => $crawler->filter($row)->each(static fn (Crawler $node): string => $node->attr('data-league-rank') . ' ' . $node->filter('[data-league-team]')->first()->text());
+                $browser->restart();
+                $guest = $places($browser->request('GET', $url . $query));
+                self::assertNotSame([], preg_grep('/Tea & Tiles/', $guest), 'No canary: ' . $url . $query);
+
+                TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+                $viewer = $places($browser->request('GET', $url . $query));
+                self::assertStringNotContainsString('Tea &amp; Tiles', (string) $browser->getResponse()->getContent(), 'The blocker is shown the team: ' . $url . $query);
+                self::assertSame(array_values(preg_grep('/Tea & Tiles/', $guest, PREG_GREP_INVERT) ?: []), $viewer, 'The others keep their places: ' . $url . $query);
+            }
+        }
     }
 
     /**

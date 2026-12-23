@@ -140,13 +140,16 @@ final readonly class LeagueCalculator
             if ($sideOfTeam !== []) {
                 $sides = $rules->sides;
                 $sideTable = $sides->rule->sides($table, $sideOfTeam, $sideIds, $lowerIsBetter, $sides->params);
-                $groupTables[] = new LeagueGroupTable(
-                    divisionId: $divisionId,
-                    rows: $sideTable->rows,
-                    k: $sideTable->k,
-                    topBySide: self::topBySide($table, $sideOfTeam, $input->entrants),
-                    format: $sides->rule->valueFormat($format, $sides->params),
-                );
+
+                if ($sideTable !== null) {
+                    $groupTables[] = new LeagueGroupTable(
+                        divisionId: $divisionId,
+                        rows: $sideTable->rows,
+                        k: $sideTable->k,
+                        topBySide: self::topBySide($table, $sideOfTeam, $input->entrants),
+                        format: $sides->rule->valueFormat($format, $sides->params),
+                    );
+                }
             }
 
             foreach ($rules->awards as $award) {

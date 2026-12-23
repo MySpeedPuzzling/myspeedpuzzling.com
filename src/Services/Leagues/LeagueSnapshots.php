@@ -47,7 +47,7 @@ readonly final class LeagueSnapshots
      * The guests' HTML of the league's table part in a locale (the page and the `league_table` fragment).
      *
      * @param \Closure(): string $render
-     * @param string $variant a ranking shown whole
+     * @param string $variant a ranking shown whole, a part of a league (LeagueShown::cacheKey())
      */
     public function guestHtml(LeaguePublicHead $head, string $locale, \Closure $render, string $variant = ''): string
     {
@@ -59,9 +59,9 @@ readonly final class LeagueSnapshots
      *
      * @param \Closure(): string $render
      */
-    public function embedHtml(LeaguePublicHead $head, string $locale, string $theme, \Closure $render): string
+    public function embedHtml(LeaguePublicHead $head, string $locale, string $theme, \Closure $render, string $variant = ''): string
     {
-        return $this->string(sprintf('league_embed_%s_%s_%s_%s_%s', self::VERSION, $head->id, $locale, $theme, $this->key($head)), $render);
+        return $this->string(sprintf('league_embed_%s_%s_%s_%s_%s%s', self::VERSION, $head->id, $locale, $theme, $this->key($head), $variant), $render);
     }
 
     /**
@@ -71,10 +71,10 @@ readonly final class LeagueSnapshots
      * @param \Closure(): array<string, mixed> $compute
      * @return array<string, mixed>
      */
-    public function guestJson(LeaguePublicHead $head, \Closure $compute): array
+    public function guestJson(LeaguePublicHead $head, \Closure $compute, string $variant = ''): array
     {
         $data = $this->cached(
-            sprintf('league_json_%s_%s_%s', self::VERSION, $head->id, $this->key($head)),
+            sprintf('league_json_%s_%s_%s%s', self::VERSION, $head->id, $this->key($head), $variant),
             static function (ItemInterface $item) use ($compute): array {
                 $item->expiresAfter(self::SNAPSHOT_LIFETIME);
 

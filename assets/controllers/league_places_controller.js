@@ -12,11 +12,12 @@ const SIDE_PICKS = 4;
  * - the awards night follows the season (a week after its last night) until the organiser picks another day;
  * - "Plays for": the sides typed at the other places are one tap away, and while only one side has a place the
  *   page says which place is missing, next to the button that adds it;
+ * - "Each place has its own ranking" is asked once two places have a name;
  * - "Create the nights" writes what the preview above the form shows: with an answer changed since, it makes way for
  *   "Show the nights again" ([data-league-wizard-stale]) until the answers are the previewed ones again.
  */
 export default class extends Controller {
-    static targets = ['season', 'place', 'side', 'picks', 'addPlace', 'oneSide', 'awardsDate'];
+    static targets = ['season', 'place', 'side', 'picks', 'addPlace', 'oneSide', 'awardsDate', 'rankedApart'];
 
     connect() {
         this.awardsDefault = this.seasonAwardsDefault();
@@ -123,6 +124,12 @@ export default class extends Controller {
             picks: place.querySelector('[data-league-places-target~="picks"]'),
             filled: (place.querySelector('input[name$="[name]"]')?.value.trim() ?? '') !== '',
         }));
+        const venues = new Set(this.placeTargets.map((place) => (place.querySelector('input[name$="[name]"]')?.value.trim().replace(/\s+/g, ' ') ?? '').toLowerCase()).filter((name) => name !== ''));
+
+        if (this.hasRankedApartTarget) {
+            this.rankedApartTarget.hidden = venues.size < 2;
+        }
+
         const sides = new Map();
 
         for (const { side } of places) {

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Value\League;
 
 use SpeedPuzzling\Web\Value\RoundCategory;
+use SpeedPuzzling\Web\Results\LeagueManage\LeagueWizardNightState;
 use SpeedPuzzling\Web\Results\LeagueManage\LeagueWizardState;
 
 /**
@@ -50,7 +51,7 @@ enum LeagueWizardStep: string
         return match ($this) {
             self::Basics => true,
             self::Places, self::Scoring => $state->hasNights(),
-            self::Puzzles => $state->editableNights() !== [] && $state->nightsWithPuzzles() === count($state->editableNights()),
+            self::Puzzles => $state->editableNights() !== [] && array_all($state->editableNights(), static fn (LeagueWizardNightState $night): bool => $night->puzzleIds !== []),
             self::Teams => $state->teamsCount > 0,
             self::Review => $state->published,
         };

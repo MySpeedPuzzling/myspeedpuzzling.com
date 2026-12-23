@@ -4,9 +4,15 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\MessageHandler;
 
+use SpeedPuzzling\Web\Services\Leagues\Rules\Sides\NoSides;
+use SpeedPuzzling\Web\Value\League\LeagueRules;
+use SpeedPuzzling\Web\Value\League\LeagueRuleChoice;
 use SpeedPuzzling\Web\Entity\LeagueDivision;
 use SpeedPuzzling\Web\Entity\LeagueGroup;
 use SpeedPuzzling\Web\Message\SetLeagueDivisions;
+use SpeedPuzzling\Web\Message\SetLeagueDivisionSettings;
+use SpeedPuzzling\Web\Value\League\LeagueDivisionsFrom;
+use SpeedPuzzling\Web\Value\League\LeagueSideTables;
 use SpeedPuzzling\Web\Message\SetLeagueGroups;
 use SpeedPuzzling\Web\Message\SetLeagueWeeks;
 use SpeedPuzzling\Web\Message\SetUpLeagueWizardPlaces;
@@ -49,7 +55,7 @@ readonly final class SetUpLeagueWizardPlacesHandler
             return;
         }
 
-        foreach ([...$message->events, ...$message->rounds] as $inner) {
+        foreach ([...$message->events, ...$message->rounds, ...$message->eventDivisions] as $inner) {
             $this->messageBus->dispatch($inner);
         }
 
@@ -109,6 +115,17 @@ readonly final class SetUpLeagueWizardPlacesHandler
             expectedVersion: LeagueWeeksVersion::of([]),
             actingPlayerId: $message->actingPlayerId,
         ));
+
+        // One round for every group: whose table a night counts in is said by the result's own division - the events'
+        // divisions, just named as the league's, are mapped by the switch
+        if ($message->eventDivisions !== []) {
+            $this->messageBus->dispatch(new SetLeagueDivisionSettings($message->leagueId, LeagueDivisionsFrom::Event));
+        }
+
+        if ($message->sidesRankedApart) {
+            // A winner in every place - and no place against another, which nobody asked for
+            $league->changeRules($league->rules()->withSideTables(LeagueSideTables::Own)->withChoice(LeagueRules::SIDES, new LeagueRuleChoice(NoSides::KEY)));
+        }
     }
 
     /**

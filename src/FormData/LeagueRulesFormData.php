@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Value\League\LeagueRuleChoice;
 use SpeedPuzzling\Web\Value\League\LeagueRuleParam;
 use SpeedPuzzling\Web\Value\League\LeagueRules;
 use SpeedPuzzling\Web\Value\League\LeagueSeasonWord;
+use SpeedPuzzling\Web\Value\League\LeagueSideTables;
 use SpeedPuzzling\Web\Value\StandingOrder;
 
 /**
@@ -33,12 +34,12 @@ final readonly class LeagueRulesFormData
      *
      * @return array<string, mixed>
      */
-    public static function fromRules(LeagueRules $rules, LeagueRuleFamilies $families, array $divisionIds = []): array
+    public static function fromRules(LeagueRules $rules, LeagueRuleFamilies $families, array $divisionIds = [], int $sides = 0): array
     {
         $data = [];
 
         foreach (LeagueRuleFamilies::SINGLE as $family) {
-            if (count($divisionIds) < 2 && in_array($family, LeagueRuleFamilies::FROM_TWO_DIVISIONS, true)) {
+            if (LeagueRuleFamilies::isOffered($family, count($divisionIds), $sides) === false) {
                 continue;
             }
 
@@ -96,6 +97,11 @@ final readonly class LeagueRulesFormData
         }
 
         $data[LeagueRules::SEASON_WORD] = $rules->seasonWord;
+
+        if ($sides >= 2) {
+            $data[LeagueRules::SIDE_TABLES] = $rules->sideTables;
+        }
+
         $data['penaltySecondsPerPiece'] = $rules->penaltySecondsPerPiece;
         $data['penaliseFinishedMissing'] = $rules->penaliseFinishedMissing;
         $data['order'] = $rules->order;
@@ -174,6 +180,7 @@ final readonly class LeagueRulesFormData
         $penalty = $data['penaltySecondsPerPiece'] ?? null;
         $seasonWord = $data[LeagueRules::SEASON_WORD] ?? null;
         $order = $data['order'] ?? null;
+        $sideTables = $data[LeagueRules::SIDE_TABLES] ?? null;
 
         return new LeagueRules(
             scoring: $rules->scoring,
@@ -192,6 +199,8 @@ final readonly class LeagueRulesFormData
             divisionScoring: $rules->divisionScoring,
             overall: $rules->overall,
             seasonWord: $seasonWord instanceof LeagueSeasonWord ? $seasonWord : $current->seasonWord,
+            sideTables: $sideTables instanceof LeagueSideTables ? $sideTables : $current->sideTables,
+            everybody: $rules->everybody,
         );
     }
 
@@ -209,7 +218,7 @@ final readonly class LeagueRulesFormData
         $family = $parts[0];
         $param = $parts[1] ?? null;
 
-        if (in_array($family, ['penaltySecondsPerPiece', 'penaliseFinishedMissing', 'order', LeagueRules::SEASON_WORD], true)) {
+        if (in_array($family, ['penaltySecondsPerPiece', 'penaliseFinishedMissing', 'order', LeagueRules::SEASON_WORD, LeagueRules::SIDE_TABLES], true)) {
             return [$family];
         }
 
@@ -292,6 +301,7 @@ final readonly class LeagueRulesFormData
             LeagueRules::COUNT => $rules->count,
             LeagueRules::MISSED_WEEK => $rules->missedWeek,
             LeagueRules::OVERALL => $rules->overall,
+            LeagueRules::EVERYBODY => $rules->everybody,
             default => $rules->sides,
         };
     }

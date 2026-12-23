@@ -24,6 +24,7 @@ use SpeedPuzzling\Web\Services\Leagues\LeagueWords;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\League\LeagueWarningKind;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
@@ -64,7 +65,7 @@ final class ManageLeagueController extends AbstractController
         requirements: ['leagueId' => FirstTryConflictsController::ID_REQUIREMENT],
         methods: ['GET'],
     )]
-    public function __invoke(string $leagueId): Response
+    public function __invoke(Request $request, string $leagueId): Response
     {
         $leagueId = strtolower($leagueId);
         $this->denyAccessUnlessGranted(LeagueEditVoter::LEAGUE_EDIT, $leagueId);
@@ -86,10 +87,16 @@ final class ManageLeagueController extends AbstractController
             : [];
         $eventsInNoWeek = array_values(array_unique(array_column($inNoWeek, 'competitionId')));
 
+        // A league shown in parts (side-tables.md): the tables of the one chosen (`?table=`) - everything else on the page is
+        // the whole league's
+        $table = $request->query->all()['table'] ?? '';
+        $tablesView = $view->parts !== [] ? $this->leagueReader->organiserView($leagueId, $playerId, is_string($table) ? $table : '') : $view;
+
         $response = $this->render('league_manage/manage.html.twig', [
             'league' => $view,
+            'tables_view' => $tablesView,
             // What each table says beyond its numbers (why somebody has no place) - computed from the view, nothing read
-            'tables' => $this->leaguePublicTablesBuilder->build($view),
+            'tables' => $this->leaguePublicTablesBuilder->build($tablesView),
             'nights' => $nights,
             'now' => LeagueNightsNow::of($nights),
             'partners_to_link' => count($partners),

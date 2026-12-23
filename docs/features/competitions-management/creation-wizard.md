@@ -382,6 +382,10 @@ pages say "%event% is managed by someone else".
 | Teams (Players / Pairs for solo / pair leagues - their own words) | upload sign-up lists (the league's roster import, J18), add by hand (teams page), or later | nothing - links only, never an import inside a wizard write |
 | Check and publish | every answer with "Edit", puzzles set n of m, teams, J17 awards explainer, a draft series home it publishes too / a draft organization it does not | `PublishLeagueWizard` = `PublishCompetitionSeries` (draft home only, never other dates of the series) + `PublishCompetition` per draft event of the league's nights the player may edit + `PublishLeague`; nothing again once published. The message after it tells the truth (`GetLeaguePublicHead`): public, public with events still waiting, waiting for the admins' check, or hidden behind a draft organization. Both buttons end on "All set" |
 
+### Two optional answers of the places step (2026-12)
+
+"Each place has its own ranking" and "All groups share one results list": `docs/features/leagues/side-tables.md`.
+
 ### Season, sides and start times of the places step (2026-12-16)
 - **"Varies"** (2026-12; short so it fits the Day select at 375 px in all 6 languages, "Wechselt", "Mění se"…): the
   last choice of a place's weekday, appended after Sunday (the guide's words and order stay); the place's days below

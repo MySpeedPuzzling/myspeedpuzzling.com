@@ -110,12 +110,15 @@ font-display: optional; // No FOUT - invisible text until font loads, falls back
 - One look everywhere: white, 14 px corners, the soft dark blue double shadow `$shadow-card`, no line around it
 - Bootstrap's `.card` is that card (`assets/styles/components/_card.scss`); the helpers `.shadow`, `.shadow-sm`, `.shadow-lg` on it
   change nothing, so a new card is just `class="card"`. A box that cannot be a `.card` takes `@include white-card`
+- Where a card has to stand out (a big moment in the feed, "Today in the community" and the three feature cards on the guests'
+  home): `@include white-card-big`, 16 px corners and `$shadow-card-big`. In a scroll area it needs ~40 px below
 - A scroll area around cards clips their shadow: leave ~14 px of padding and take it back with a negative margin
   (`.ev-rail`, `.hf-rail`)
 - Thin grey lines only between its own parts (`.card-header`, `.card-footer`, a list inside)
 - No cards in cards: a `.card` inside a `.card` and a `.card.bg-light` lie flat with a thin line
 - A coloured frame (`.border-danger`, `.border-warning` …) only where the colour says something, never as decoration
 - Windows, menus, notices and the organisers' option cards are not cards and keep their own look
+- Settings groups (`.ns-group`) are cards on the web only; in the apps they follow the platform's own list
 
 ### Buttons
 

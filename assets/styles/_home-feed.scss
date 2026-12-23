@@ -2148,7 +2148,7 @@ $hf-chips-fade: 28px;
 // file once more behind it, blurred. The light has a layer of its own that ends at the card's edge; the card itself never
 // clips, its ⋯ dropdown opens over the next one
 
-$hf-moment-radius: 1rem;
+$hf-moment-radius: $card-border-radius-big;
 
 .hf-list > .hf-card.is-moment {
     margin-bottom: 1rem;

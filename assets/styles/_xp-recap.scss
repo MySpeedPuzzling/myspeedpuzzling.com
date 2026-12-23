@@ -8,11 +8,8 @@
 // ------------------------------------------------------------------ the card
 
 .recap-card {
-  border: 1px solid $border-color;
-  border-radius: $border-radius-lg;
-  background: $white;
-  box-shadow: $box-shadow-sm;
-  overflow: visible clip;                // the first separator is hidden under the top edge; pieces may fly sideways
+  @include white-card;
+  overflow: visible clip;                // the first separator is hidden above the top edge; pieces may fly sideways
 
   // nothing moved (XP opted out, not a participant, no place): no empty frame - a card with content of its own (the
   // unfinished result's panel) is never empty

@@ -78,9 +78,7 @@
 // ---- Today in the community, the apps' look: a card lifted off the white page by a soft shadow ----
 .community-today--app {
     padding: .875rem .875rem .25rem;
-    border-radius: 1.125rem;
-    background: $white;
-    box-shadow: 0 0 0 1px rgba($gray-900, .06), 0 2px 6px -2px rgba($gray-900, .12), 0 16px 32px -12px rgba($gray-900, .3);
+    @include white-card-big;
 
     h2 {
         margin: 0;
@@ -416,9 +414,7 @@
     display: grid;
     grid-template-columns: 5fr 7fr;
     overflow: hidden;
-    border-radius: 1.375rem;
-    background: $white;
-    box-shadow: 0 0 0 1px rgba($gray-900, .06), 0 2px 6px -2px rgba($gray-900, .1), 0 26px 50px -24px rgba($gray-900, .35);
+    @include white-card-big;
 
     .community-today-intro {
         display: flex;
@@ -594,7 +590,6 @@
 
     @include media-breakpoint-down(lg) {
         grid-template-columns: minmax(0, 1fr);
-        border-radius: 1.125rem;
 
         .community-today-intro {
             padding: 1.25rem 1.125rem 1.125rem;

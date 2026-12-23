@@ -30,6 +30,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\OfficialResultsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PartnerFinderFixture;
 use SpeedPuzzling\Web\Query\GetNotifications;
 use SpeedPuzzling\Web\Tests\DataFixtures\CollectionFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
@@ -1058,6 +1059,7 @@ final class BlocklistCanaryTest extends WebTestCase
         self::assertResponseIsSuccessful();
         $content = (string) $browser->getResponse()->getContent();
         self::assertStringContainsString(self::BLOCKED_NAME, $content, 'No canary: the bystander does not see the relay team.');
+        self::assertStringContainsString('data-player-card="/en/puzzler-card/' . self::BLOCKED . '"', $content, 'No canary: the name opens no card.');
         self::assertStringContainsString('01:23:45', $content);
 
         TestingLogin::asPlayer($browser, self::BLOCKER);
@@ -1066,6 +1068,7 @@ final class BlocklistCanaryTest extends WebTestCase
         $content = (string) $browser->getResponse()->getContent();
         self::assertStringNotContainsString(self::BLOCKED_NAME, $content, 'The blocker is shown a player they blocked.');
         self::assertStringNotContainsString('01:23:45', $content, 'The blocked player\'s relay team is gone, not just their name.');
+        self::assertStringNotContainsString(self::BLOCKED, $content);
     }
 
     /**
@@ -3811,6 +3814,7 @@ final class BlocklistCanaryTest extends WebTestCase
         TestingLogin::asPlayer($browser, self::BYSTANDER);
         $browser->request('GET', UnofficialResultsScene::RESULTS_PAGE);
         self::assertStringContainsString(self::BLOCKED_NAME, (string) $browser->getResponse()->getContent(), 'The unofficial results name nobody - it is no canary.');
+        self::assertStringContainsString('data-player-card="/en/puzzler-card/' . self::BLOCKED . '"', (string) $browser->getResponse()->getContent(), 'No canary: the name opens no card.');
 
         $database->executeStatement(
             "INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (:id, :blocker, :blocked, " . TestClock::SQL_NOW . ", 'self')",
@@ -3822,6 +3826,33 @@ final class BlocklistCanaryTest extends WebTestCase
         $content = (string) $browser->getResponse()->getContent();
         self::assertStringNotContainsString(self::BLOCKED_NAME, $content, 'The blocker is shown the unofficial result of a player they blocked.');
         self::assertStringNotContainsString('Sent Under Another Name', $content);
+        self::assertStringNotContainsString(self::BLOCKED, $content);
+    }
+
+    /**
+     * Who's going on the event page: the name opens the player card - for the blocker neither the row nor the card
+     */
+    public function testWhosGoingOnTheEventPageLeavesOutTheBlockedPlayer(): void
+    {
+        $browser = self::createClient();
+        self::getContainer()->get(Connection::class)->insert('competition_participant', [
+            'id' => Uuid::uuid7()->toString(),
+            'name' => 'Going Under Another Name',
+            'source' => 'imported',
+            'player_id' => self::BLOCKED,
+            'competition_id' => CompetitionFixture::COMPETITION_WJPC_2024,
+        ]);
+        $this->block();
+
+        TestingLogin::asPlayer($browser, self::BYSTANDER);
+        $browser->request('GET', '/en/events/wjpc-2024');
+        self::assertStringContainsString('data-player-card="/en/puzzler-card/' . self::BLOCKED . '"', (string) $browser->getResponse()->getContent(), 'No canary: the name opens no card.');
+
+        TestingLogin::asPlayer($browser, self::BLOCKER);
+        $browser->request('GET', '/en/events/wjpc-2024');
+        self::assertResponseIsSuccessful();
+        self::assertStringNotContainsString('Going Under Another Name', (string) $browser->getResponse()->getContent());
+        self::assertStringNotContainsString(self::BLOCKED, (string) $browser->getResponse()->getContent());
     }
 
     /**

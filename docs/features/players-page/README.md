@@ -221,6 +221,10 @@ profile), `_card_star`, `_card_close`. What the viewer may do is decided in one 
   Templates with a name of their own: the Home feed's cards, pair and team pages, "Your place" on the result page, who applauded,
   comments, puzzle questions and tips, the photo grids, a shared gallery, a public league's teams and people (on a phone in the
   unfolded part of a row - its closed line unfolds). The embeds have no script for the card: the league's passes `with_card: false`.
+  Event lists: the times puzzlers added for a round (one card per linked player of a pair or team), unofficial results, who's
+  going. A guest or a typed name is plain text. At an online event a name somebody only picked from the list keeps its profile link
+  and opens no card: `ParticipantLinkProven::sql()`, the bar of `CompetitionParticipant::isProvenToBeThePlayers()`, read by the
+  queries as `opensPlayerCard`. The participants import's preview links nobody, so it has no card either.
 - **Apps, sheets**: a page the shells show as a sheet (`NativePathConfiguration::ALL_MODAL_ROUTES`, e.g. who applauded) has no
   card: `base.html.twig` leaves the controller out, a name closes the sheet and opens the profile.
 - **Apps**: Android's Back closes the card first (`msp:overlay-changed` → `native_overlay_controller.js`), no pull-to-refresh under it,

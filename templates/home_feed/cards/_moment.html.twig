@@ -14,7 +14,7 @@
 {# On both: the browser asks through the light, it comes first #}
 {% set priority = leads ? ' fetchpriority="high"' : '' %}
 <div class="hf-moment-glow" aria-hidden="true">
-    <img class="hf-moment-light" src="{{ src }}" srcset="{{ srcset }}" sizes="272px" {{ puzzle_image_dimensions(row.puzzleImageRatio, 272) }} alt="" loading="{{ loading }}"{{ priority|raw }} decoding="async">
+    <img class="hf-moment-light{{ known_ratio ? '' : ' is-fitted' }}" src="{{ src }}" srcset="{{ srcset }}" sizes="272px" {{ puzzle_image_dimensions(row.puzzleImageRatio, 272) }} alt="" loading="{{ loading }}"{{ priority|raw }} decoding="async">
 </div>
 <div class="hf-moment-stage">
     <span class="hf-moment-frame diff-corner-host hf-above">

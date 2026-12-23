@@ -75,7 +75,7 @@ readonly final class PuzzleSearchWords
                 continue;
             }
 
-            $words[] = PuzzleSearchWord::of($texts[$index], isLast: $index === $last);
+            $words[] = PuzzleSearchWord::of($texts[$index]);
         }
 
         $isPiecesAlone = count($words) === 1 && $words[0]->names === [];

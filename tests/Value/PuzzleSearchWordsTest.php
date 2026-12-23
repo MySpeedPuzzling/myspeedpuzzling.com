@@ -54,26 +54,25 @@ final class PuzzleSearchWordsTest extends TestCase
         yield 'too many' => ['a b c d e f g h i', null];
     }
 
-    public function testAShortWordStartsAWordAndIsAWholeBrandWordUnlessStillTyped(): void
+    public function testAShortWordStartsAWordOfANameAndIsAWholeWordOfABrand(): void
     {
-        $typed = PuzzleSearchWord::of('of', isLast: false);
-        self::assertSame(["%\nof%", '% of%'], $typed->names);
-        self::assertSame('% of %', $typed->brandWord);
-        self::assertNull($typed->brandStart);
-        self::assertNull($typed->artist);
+        $short = PuzzleSearchWord::of('of');
+        self::assertSame(["%\nof%", '% of%'], $short->names);
+        self::assertSame('% of %', $short->brandWord);
+        self::assertNull($short->brandStart);
+        self::assertNull($short->artist);
 
-        self::assertSame('% of%', PuzzleSearchWord::of('of', isLast: true)->brandWord);
-        self::assertSame(['%time%'], PuzzleSearchWord::of('time', isLast: false)->names);
+        $word = PuzzleSearchWord::of('time');
+        self::assertSame(['%time%'], $word->names);
+        self::assertSame('% time%', $word->brandWord);
+        self::assertSame('time%', $word->brandStart);
     }
 
-    public function testOnlyTheFirstTwoDigitsStandForALongerPieceCount(): void
+    public function testANumberIsThePieceCountUnlessItIsTooLong(): void
     {
-        self::assertSame('50%', PuzzleSearchWord::of('50', isLast: true)->piecesStart);
-        self::assertNull(PuzzleSearchWord::of('50', isLast: false)->piecesStart);
-        self::assertNull(PuzzleSearchWord::of('100', isLast: true)->piecesStart);
-        self::assertSame(100, PuzzleSearchWord::of('100', isLast: true)->pieces);
-        // An EAN is no piece count
-        self::assertNull(PuzzleSearchWord::of('4005556147090', isLast: true)->pieces);
+        self::assertSame(100, PuzzleSearchWord::of('100')->pieces);
+        self::assertNull(PuzzleSearchWord::of('4005556147090')->pieces);
+        self::assertNull(PuzzleSearchWord::of('time')->pieces);
     }
 
     public function testStretchesAreTheRunsOfNeighbouringWordsLongestFirst(): void

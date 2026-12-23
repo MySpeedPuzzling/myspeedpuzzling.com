@@ -349,10 +349,6 @@ readonly final class PuzzleTextSearch
                 $factsOfWord[] = "{$alias}.pieces_count = :ptsWord{$index}Pieces::int";
             }
 
-            if ($word->piecesStart !== null) {
-                $factsOfWord[] = "{$alias}.pieces_count::text LIKE :ptsWord{$index}PiecesStart";
-            }
-
             foreach (['CodePart' => $word->codePart, 'EanExact' => $word->eanExact, 'CodeExact' => $word->codeExact] as $name => $pattern) {
                 if ($pattern !== null) {
                     $factsOfWord[] = "({$alias}.search_codes LIKE :ptsWord{$index}{$name} AND " . self::codesPublic($alias) . ')';
@@ -387,7 +383,12 @@ readonly final class PuzzleTextSearch
 
             $everyWord[] = '(' . implode(' OR ', $tests) . ')';
             $facts = [...$facts, ...$factsOfWord];
-            $brands = [...$brands, ...$brandTests];
+            $brands = $word->namesABrand() ? [...$brands, ...$brandTests] : $brands;
+        }
+
+        // Nothing but short or generic words ("of the") and no number: a search for a name
+        if ($brands === [] && $facts === []) {
+            $facts[] = 'FALSE';
         }
 
         if ($brands !== []) {
@@ -426,7 +427,6 @@ readonly final class PuzzleTextSearch
                 "ptsWord{$index}Brand" => $word->brandWord,
                 "ptsWord{$index}BrandStart" => $word->brandStart,
                 "ptsWord{$index}Pieces" => $word->pieces,
-                "ptsWord{$index}PiecesStart" => $word->piecesStart,
                 "ptsWord{$index}EanExact" => $word->eanExact,
                 "ptsWord{$index}CodeExact" => $word->codeExact,
                 "ptsWord{$index}CodePart" => $word->codePart,

@@ -14,10 +14,10 @@ readonly final class PuzzleSearchWord
     /** A shorter word matches only where a word of a name starts with it: "of" is no part of "sofa" here */
     private const int MIN_CONTAINS_LENGTH = 3;
 
-    /** "5" and "50" on their way to "500" - three digits already are a piece count people mean (100, 200, 300) */
-    private const int MAX_PIECES_START_LENGTH = 2;
-
     private const int MAX_PIECES_LENGTH = 5;
+
+    /** In the names of many brands ("The Puzzle Co"): they say no brand on their own */
+    private const array GENERIC_BRAND_WORDS = ['the', 'and', 'puzzle', 'puzzles', 'jigsaw', 'jigsaws', 'game', 'games'];
 
     /**
      * @param list<string> $names
@@ -30,9 +30,8 @@ readonly final class PuzzleSearchWord
         public null|string $brandWord = null,
         /** LIKE: the brand's name written as one word starts with it ("cobblehill") */
         public null|string $brandStart = null,
+        /** The whole number only: the "1" of "wasgij 1" is no start of 1000 pieces */
         public null|int $pieces = null,
-        /** LIKE: the first digits of a piece count - the last word while it is typed */
-        public null|string $piecesStart = null,
         /** LIKE: a whole barcode without leading zeros */
         public null|string $eanExact = null,
         /** LIKE: a whole brand code */
@@ -55,7 +54,7 @@ readonly final class PuzzleSearchWord
     /**
      * @param string $text a folded word holding a letter or a digit at both ends
      */
-    public static function of(string $text, bool $isLast): self
+    public static function of(string $text): self
     {
         $length = mb_strlen($text);
         $alnum = SearchText::code($text);
@@ -72,9 +71,9 @@ readonly final class PuzzleSearchWord
                 : [...$names, "%\n" . $escaped . '%', '% ' . $escaped . '%'];
         }
 
-        // Letters and digits only from here on - nothing to escape. A short word is a whole word of the brand's name
-        // ("a cat" is no search for every brand starting with "a"), unless it is still being typed
-        $startsBrandWord = $length >= self::MIN_CONTAINS_LENGTH || $isLast;
+        // Letters and digits only from here on - nothing to escape. A short word is a whole word of the brand's name:
+        // "a cat" and "vitamin c" are no search for every brand starting with "a" or "c"
+        $startsBrandWord = $length >= self::MIN_CONTAINS_LENGTH;
 
         return new self(
             text: $text,
@@ -82,12 +81,20 @@ readonly final class PuzzleSearchWord
             brandWord: '% ' . $alnum . ($startsBrandWord ? '%' : ' %'),
             brandStart: $startsBrandWord ? $alnum . '%' : null,
             pieces: $digits !== '' && strlen($digits) <= self::MAX_PIECES_LENGTH ? (int) $digits : null,
-            piecesStart: $isLast && $digits !== '' && strlen($digits) <= self::MAX_PIECES_START_LENGTH ? $digits . '%' : null,
             eanExact: $digits !== '' && $hasCodePart === false ? '%e:' . $digits . "\n%" : null,
             codeExact: $hasCodePart === false ? '%c:' . $alnum . "\n%" : null,
             codePart: $hasCodePart ? '%' . $codePart . '%' : null,
             artist: $length >= PuzzleSearchQuery::MIN_ARTIST_LENGTH ? '%' . addcslashes($text, '\\%_') . '%' : null,
         );
+    }
+
+    /**
+     * Whether the brand holding the word makes the text a search for more than a name: "trefl" does, the "the" of
+     * "the good" or the "puzzle" of "puzzle 1" only goes along with a word that does
+     */
+    public function namesABrand(): bool
+    {
+        return $this->brandStart !== null && in_array($this->text, self::GENERIC_BRAND_WORDS, true) === false;
     }
 
     /**

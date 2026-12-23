@@ -352,15 +352,18 @@ final class SearchPuzzleBestMatchTest extends KernelTestCase
             'summer time 500pcs' => $of500,
             'summer time 500 dílků' => $of500,
             'summer time ravensburger 500' => $of500,
-            // On the way to it, so the list does not go empty between "summer time" and "summer time 500"
-            'summer time 5' => $of500,
-            'summer time 50' => $of500,
+            // The unit still being typed
             'summer time 500 pie' => $of500,
+            // A number is a piece count only as a whole ("wasgij 1" means the first one, not 1000 pieces), one letter
+            // no start of a brand ("vitamin c")
+            'summer time 5' => [],
+            'summer time 50' => [],
+            'summer time t' => [],
+            'summer time tre' => [PuzzleFixture::PUZZLE_6000],
             'summer time 9,000' => [PuzzleFixture::PUZZLE_9000],
             'summer time trefl' => [PuzzleFixture::PUZZLE_6000],
             'TREFL summer time' => [PuzzleFixture::PUZZLE_6000],
             'summer time (Trefl)' => [PuzzleFixture::PUZZLE_6000],
-            'summer time t' => [PuzzleFixture::PUZZLE_6000],
             'summer time 37533' => [PuzzleFixture::PUZZLE_6000],
             'trefl 6000' => [PuzzleFixture::PUZZLE_6000],
             // Every word counts
@@ -381,6 +384,16 @@ final class SearchPuzzleBestMatchTest extends KernelTestCase
             $this->search('summer time'),
         );
         self::assertSame([], $this->search('time summer'));
+
+        // A generic word of a brand's name makes no brand search - with a piece count it goes along
+        self::getContainer()->get(Connection::class)->executeStatement(
+            "UPDATE manufacturer SET name = 'The Puzzle Co' WHERE id = (SELECT manufacturer_id FROM puzzle WHERE id = :id)",
+            ['id' => PuzzleFixture::PUZZLE_6000],
+        );
+        self::assertSame([], $this->search('the summer'));
+        self::assertSame([], $this->search('summer puzzle'));
+        self::assertSame([], $this->search('of the'));
+        self::assertSame([PuzzleFixture::PUZZLE_6000], $this->search('the puzzle co summer 6000'));
     }
 
     public function testABrandIsFoundHoweverItsNameIsWritten(): void

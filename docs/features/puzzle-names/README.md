@@ -166,9 +166,11 @@ patterns of one), one more OR branch of `condition()` finds a puzzle when
 Rules of a word: 1-2 letters match the start of a word of a name and a whole word of a brand ("of" is not in "sofa");
 the brand by the start of any of its words or of its name written as one word ("cobblehill"), never by a part inside
 ("sand" is not in "Bits and Pieces"); a number with its unit ("500 pieces", "500pcs", "500 dílků", "500ピース",
-`PIECES_UNITS`) is the piece count only, also alone; "1,000" = 1000. The **last word may be unfinished**: "5" / "50"
-stand for every piece count starting so, "500 pie" for "500 pieces", one letter for a brand starting with it - the
-list does not go empty while somebody types. Codes and artists keep the secrecy rule (`codesPublic()`).
+`PIECES_UNITS`, the last word may be the start of one: "500 pie") is the piece count only, also alone; "1,000" = 1000.
+**A number is a piece count only as a whole, a brand starts from 3 letters**: guessing "1" → 1000 while somebody types
+made "wasgij 1" and "puzzle 1" list every 1000-piece one, and the API sorts by the most solved. For the same reason the
+generic words of brand names ("the", "puzzle", `GENERIC_BRAND_WORDS`) and 1-2 letters do not count as the brand of the
+second rule, they only go along. Codes and artists keep the secrecy rule (`codesPublic()`).
 
 These rows rank after everything the whole text matches, by the longest run of neighbouring typed words a name holds
 (`PuzzleSearchStretch`): whole name, whole words, part - "Summer Time", "Summer Times: The Stone Bridge", "Timeless

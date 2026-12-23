@@ -39,7 +39,7 @@ final class PlayerFavoritePuzzlersControllerTest extends WebTestCase
         ));
 
         // Nobody has Michael in favorites
-        self::assertSelectorTextContains('section[aria-labelledby="fp-followers-title"]', 'Nobody has added you to their favorites yet.');
+        self::assertSelectorTextContains('section[aria-labelledby="fp-followers-title"]', 'Puzzlers who add you to their favorites will be here');
 
         // Personal, never indexed, and its head does not speak about "somebody's" favorites
         self::assertSame('noindex, nofollow', $crawler->filter('meta[name="robots"]')->attr('content'));
@@ -173,9 +173,9 @@ final class PlayerFavoritePuzzlersControllerTest extends WebTestCase
         $crawler = $this->ownPage($browser, PlayerFixture::PLAYER_WITH_STRIPE);
 
         self::assertCount(0, $crawler->filter('.fp-list'));
-        self::assertSelectorTextContains('section[aria-labelledby="fp-favorites-title"]', 'You have no favorite puzzlers yet.');
+        self::assertSelectorTextContains('section[aria-labelledby="fp-favorites-title"]', 'Who do you like to follow?');
         self::assertSelectorExists('section[aria-labelledby="fp-favorites-title"] a[href="/en/puzzlers"]');
-        self::assertSelectorTextContains('section[aria-labelledby="fp-followers-title"]', 'Nobody has added you to their favorites yet.');
+        self::assertSelectorTextContains('section[aria-labelledby="fp-followers-title"]', 'Puzzlers who add you to their favorites will be here');
     }
 
     private function ownPage(KernelBrowser $browser, string $playerId): Crawler

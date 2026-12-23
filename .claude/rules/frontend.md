@@ -119,7 +119,7 @@ address to nobody. Two independent halves:
   `data-controller="fold"` on the list opens the one the address names. "Tell me more" inside a text is `more: true`. Folded
   on a phone only to save room and open on a computer = the mixin `details-open-from` (footer, membership benefits, Records'
   filters). Pages not moved yet keep theirs until they are touched.
-- **A list with nothing in it** (DESIGN.md "The Nothing Here Rule") is `_nothing_here.html.twig`: the kind of its rows, a sentence,
+- **A list with nothing in it** (DESIGN.md "The Nothing Here Rule") is `_nothing_here.html.twig`: the kind of its rows (`puzzles`, `results`, `people`, `events`, `offers`, `photos`; by the width of its place, not the screen), a sentence,
   a button; its texts under `nothing_here.*`. The owner's list gets the button, anybody else's only the sentence. A Turbo
   stream that empties a list renders the same partial as the page.
 - **Bootstrap's CSS custom properties are `--cz-*`, never `--bs-*`** (the theme compiles Bootstrap 5.2 with `$prefix: cz-`): `var(--#{$prefix}border-color)` in SCSS, `--cz-…` in a template or a page entry without the variables. Bootstrap 5.2 has no secondary-color, secondary/tertiary-bg, `*-subtle`, `*-emphasis` or form-(in)valid-color property - use `$text-muted`, `--cz-gray-*`, `$form-feedback-invalid-color`, `tint-color()`/`shade-color()`. `CssCustomPropertyPrefixTest` fails on any `--bs-` read or write

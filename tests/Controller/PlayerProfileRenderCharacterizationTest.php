@@ -131,7 +131,7 @@ final class PlayerProfileRenderCharacterizationTest extends WebTestCase
                 // runs on one database), the order itself is PlayerAverageTimeChartTest's. The heading above pins the default
                 'pieces' => self::sorted($chart->filter('select[data-model="pieces"] option')->each(static fn (Crawler $option): string => (string) $option->attr('value'))),
                 'brands' => self::sorted($chart->filter('select[data-model="brand"] option')->each(static fn (Crawler $option): string => $option->attr('value') . ' = ' . self::text($option))),
-                'locked' => $chart->filter('.player-chart-placeholder')->count(),
+                'locked' => $chart->filter('[data-members-glass="average_time"]')->count(),
                 'canvas' => $chart->filter('canvas')->count(),
             ],
             'results' => $results->count() === 0 ? null : self::resultsExtract($results),

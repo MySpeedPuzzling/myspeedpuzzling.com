@@ -307,6 +307,12 @@ $puzzle-head-chip-ground: #f3f5f9;
     hyphens: manual;
     overflow-wrap: anywhere;
     text-wrap: balance;
+
+    // "Wunschliste" is one word: whole in a quarter of a 320 px screen
+    @media (max-width: 359.98px) {
+        font-size: .6875rem;
+        letter-spacing: -.01em;
+    }
 }
 
 #my-times,

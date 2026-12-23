@@ -29,6 +29,9 @@
  * `video` = what the page's video can do: `{inHall: bool, unreachable: bool, cameras?: [ids]}` (compete_video_page.js
  * loungeStatus(); `cameras` = whose camera the hall has now, absent = not known) or null (no live video on this page) - a
  * layout that needs a camera then shows the logo instead, with the line; slides, results and the break never need it.
+ * `noPart: true` = this page has no part in the video and never joins it (loungeStatus() `videoRole` false: a pair's
+ * phone that only follows the one that competes, a page without an entry) - the logo without the line: nothing is down
+ * there, and "Video can't be reached" would stand on that phone the whole evening (sandbox walk 2026-12-23).
  *
  * **Live** (venue-parts.md §3 "As built: Live"): `wall` = the puzzle cameras the server lets this viewer watch, typed
  * references `{kind: 'participant', video}` in the server's order (LoungeWall; `video` null = no picture for this viewer -
@@ -197,7 +200,7 @@ export function stageLayout({ stage = null, video = null, wall = [], puzzleSlots
             tiles: [],
             puzzles: [],
             videos: { cameras: [], screen: null },
-            line: 'video_down',
+            line: video?.noPart === true ? null : 'video_down',
             logo,
         };
     }

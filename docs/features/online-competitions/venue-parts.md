@@ -873,6 +873,12 @@ the hosts. Somebody still solving cannot be asked; the server refuses.
 
 **Video down:** slides, results and messages go on. The stage page says "Video can't be reached. Slides and messages
 still work."
+A page that has no part in the video says nothing of the kind (2026-12-23): a pair's or team's phone that only follows the
+one that competes (replaced by it, or never ready) and a page without an entry never join the hall, so nothing is down
+there - the stage shows the logo (slides and results as usual) without the line. The stage panel passes
+`noPart` = `loungeStatus().videoRole === false` to `stageLayout()`; a camera device still joining keeps the line. Before,
+the partner's phone of a pair said "Video can't be reached" from the Done to the end (sandbox walk 2026-12-23).
+Whether such a phone should watch the hosts by itself (join as a screen) is open; today "Use as a second screen" does it.
 
 ### Data, messages, files
 

@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Tests\HomeFeedSeeding;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Contracts\Cache\CacheInterface;
 
 /**
  * The big moment card (templates/home_feed/cards/_moment.html.twig) and the quiet row beside it (_row.html.twig): what its headline says is not said again, what it
@@ -112,6 +113,8 @@ final class HomeFeedMomentTest extends WebTestCase
             $places[] = self::facts($database, $time, ['rank' => $rank, 'of' => $of]);
         }
 
+        // Today's numbers are cached outside the database: a test before this one on the same worker may have left 0 there
+        $container->get(CacheInterface::class)->delete('home_feed_rail_today_v1');
         $crawler = $browser->request('GET', '/en/hub');
         self::assertResponseIsSuccessful();
 

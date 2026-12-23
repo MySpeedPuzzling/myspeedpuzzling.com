@@ -1,7 +1,7 @@
 import { Controller } from '@hotwired/stimulus';
 import { compressImage } from '../image_compression.js';
 import { onPhotoJoined } from '../result_picture/joined.js';
-import { showToast } from './reactions_controller.js';
+import { say } from '../floating_message.js';
 
 const keyOf = (file) => [file.name, file.size, file.lastModified].join('|');
 
@@ -155,11 +155,11 @@ export default class extends Controller {
         const counted = (text) => text.replace('%added%', added).replace('%count%', chosen.length);
 
         if (problem !== null) {
-            showToast(added > 0 ? counted(this.textsValue.partial) : problem, 'danger', this.textsValue.close);
+            say(added > 0 ? counted(this.textsValue.partial) : problem, 'danger');
         } else if (files.length < chosen.length) {
-            showToast(counted(this.textsValue.full), 'info', this.textsValue.close);
+            say(counted(this.textsValue.full), 'info');
         } else {
-            showToast(this.textsValue.added, 'success', this.textsValue.close);
+            say(this.textsValue.added);
         }
     }
 

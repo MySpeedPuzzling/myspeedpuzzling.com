@@ -7,7 +7,7 @@ import { tellPhotoJoined } from '../result_picture/joined.js';
 import { blobOf, canShareFiles, download, icon, isAppleTouch, keepClearOfSystemBar, node, rebuild } from '../result_picture/dom.js';
 import * as engine from '../result_picture/engine.js';
 import { FONTS } from '../result_picture/styles.js';
-import { showToast } from './reactions_controller.js';
+import { say } from '../floating_message.js';
 
 /**
  * "Create your picture" (templates/result_picture/editor.html.twig, docs/features/result-picture.md): the result on the
@@ -1867,7 +1867,7 @@ export default class extends Controller {
     }
 
     toast(message, type = 'success') {
-        showToast(message, type, this.textsValue.close);
+        say(message, type);
     }
 
     // ---------- the choices of this device

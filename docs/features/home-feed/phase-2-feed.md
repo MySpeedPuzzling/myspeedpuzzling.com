@@ -238,7 +238,7 @@ The apps keep the phone layout at every width, tablets included: no left list an
 ### Stacking and sticky (z-order, bottom to top)
 
 feed cards → sticky chips (1010) → "↑ N new" pill (1015) → site header / #688 bottom tab bar (1030, Bootstrap's
-fixed/sticky) → ⋯ and Customize offcanvas sheets (1045) → toasts (1090, placed above the tab bar).
+fixed/sticky) → ⋯ and Customize offcanvas sheets (1045) → the site's floating message (`$zindex-floating-message`).
 
 ### Chip switch and loading (all platforms)
 
@@ -393,8 +393,8 @@ shared list #688 introduces, gated by the flag (added on the rebase onto #688).
 ### The card ⋯ menu and "Show fewer like this" (D7)
 
 "Show fewer like this" moves **one visible setting one step**. Nothing is hidden that Customize does not show, so a
-player can always see and undo it. A toast says what changed ("You'll now see finishes from your country"), with
-**Undo** and "Customize feed".
+player can always see and undo it. The site's floating message says what changed ("You'll now see finishes from your country"), with
+**Undo** (one action at most, DESIGN.md "The Message Rule"; "Customize feed" stays in the feed's own ⚙).
 
 | Card | ⋯ items | "Show fewer like this" changes |
 |------|---------|-------------------------------|

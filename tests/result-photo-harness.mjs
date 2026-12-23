@@ -12,7 +12,7 @@ registerHooks({
     resolve: (specifier, context, next) => ({
         '@hotwired/stimulus': () => ({ url: stimulusUrl, format: 'module', shortCircuit: true }),
         '../image_compression.js': () => fake('export const compressImage = async (file) => { if (file.name === "broken") throw new Error("broken"); return file; };'),
-        './reactions_controller.js': () => fake('export const showToast = (message, type) => globalThis.toasts.push([message, type]);'),
+        '../floating_message.js': () => fake('export const say = (message, type = "success") => globalThis.toasts.push([message, type]);'),
     }[specifier]?.() ?? next(specifier, context)),
 });
 

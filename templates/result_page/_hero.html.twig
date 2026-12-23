@@ -20,7 +20,7 @@
         first: 'result_page.add_photo'|trans, more: 'result_page.photo.more'|trans, adding: 'result_page.photo.adding'|trans,
         added: (solved_puzzle.photosPublic is same as(true) ? 'result_page.photo.added_public' : (solved_puzzle.players is not null ? 'result_page.photo.added_team' : 'result_page.photo.added'))|trans,
         partial: 'result_page.photo.partial'|trans, full: 'result_page.photo.full'|trans({'%max%': max_photos}),
-        failed: 'result_page.photo.failed'|trans, unreadable: 'result_picture.photo.failed'|trans, alt: 'result_page.your_photo'|trans, close: 'forms.close'|trans,
+        failed: 'result_page.photo.failed'|trans, unreadable: 'result_picture.photo.failed'|trans, alt: 'result_page.your_photo'|trans,
     }|json_encode }}"{% endif %}>
     {# The picture's own colours behind the whole first screen - the same file, blurred #}
     {% if picture is not null %}<div class="rp-glow" aria-hidden="true"><img src="{{ picture|thumbnail('puzzle_large') }}" alt="" decoding="async" data-result-hero-target="copy"></div>{% endif %}

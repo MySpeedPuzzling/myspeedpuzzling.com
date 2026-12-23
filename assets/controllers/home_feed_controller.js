@@ -7,7 +7,7 @@ import { COALESCE_MS } from '../refresh_coalesce.js';
 /**
  * Home's feed (docs/features/home-feed/phase-2-feed.md): infinite scroll, the chips (in place - no navigation), "↑ N new"
  * without jumps, the card ⋯ menu (a bottom sheet on phones and in the apps, a dropdown on desktop), the card actions'
- * Turbo Streams and toasts, and the seen beacon on leaving.
+ * Turbo Streams and messages, and the seen beacon on leaving.
  *
  * Rules it keeps:
  * - the list never moves by itself: new rows wait behind the pill until it is tapped (Jan's rule);
@@ -23,7 +23,6 @@ const POLL_MS = 60000;
 const IDLE_STOP_MS = 30 * 60 * 1000;
 const SLOW_MS = 300;
 const SEEN_MIN_VISIBLE_MS = 2000;
-const TOAST_MS = 10000;
 const NEW_HIGHLIGHT_MS = 1600;
 
 export default class extends Controller {
@@ -47,6 +46,9 @@ export default class extends Controller {
     connect() {
         this.readState();
         this.lastInteraction = Date.now();
+        // The Undo of a card action's answer stands in the site's floating message, outside this element (_toast.html.twig)
+        this.onMessageUndo = (event) => event.target.matches('[data-home-feed-undo]') && this.undo(event);
+        document.addEventListener('submit', this.onMessageUndo);
         this.visibleSince = document.visibilityState === 'visible' ? Date.now() : null;
         this.sentTop = null;
         this.armSeen();
@@ -108,6 +110,7 @@ export default class extends Controller {
         window.clearInterval(this.timer);
         ['pointerdown', 'keydown', 'scroll', 'touchstart'].forEach((name) => window.removeEventListener(name, this.onInteraction));
         document.removeEventListener('visibilitychange', this.onVisibility);
+        document.removeEventListener('submit', this.onMessageUndo);
         document.removeEventListener('turbo:before-visit', this.onLeave);
         window.removeEventListener('pagehide', this.onLeave);
         document.removeEventListener('msp:page-refreshed', this.onRefreshed);
@@ -581,7 +584,7 @@ export default class extends Controller {
         this.sentTop = this.top;
     }
 
-    // --- The card ⋯ menu, actions and toasts -----------------------------------------------------------------------
+    // --- The card ⋯ menu and actions --------------------------------------------------------------------------------
 
     openMenu(event) {
         const button = event.currentTarget;
@@ -632,7 +635,6 @@ export default class extends Controller {
             if (response.ok) {
                 Turbo.renderStreamMessage(await response.text());
                 this.numberArticles();
-                window.setTimeout(() => this.armToasts(), 0);
             }
         } finally {
             if (button) {
@@ -651,7 +653,7 @@ export default class extends Controller {
         data.append('script', '1');
 
         const response = await fetch(form.action, { method: 'POST', body: data, credentials: 'same-origin' });
-        form.closest('[data-home-feed-toast], .hf-card')?.remove();
+        form.closest('.floating-message, .hf-card')?.remove();
 
         if (response.ok) {
             // The player asked for the change back: the list reads again from the top (not an unasked jump)
@@ -671,26 +673,6 @@ export default class extends Controller {
 
     removeCard(event) {
         event.currentTarget.closest('.hf-card')?.remove();
-    }
-
-    armToasts() {
-        this.element.querySelectorAll('[data-home-feed-toast]:not([data-armed])').forEach((toast) => {
-            toast.setAttribute('data-armed', '');
-            let timer = null;
-            const start = () => {
-                window.clearTimeout(timer);
-                timer = window.setTimeout(() => {
-                    if (!toast.matches(':hover') && !toast.contains(document.activeElement)) {
-                        toast.remove();
-                    } else {
-                        start();
-                    }
-                }, TOAST_MS);
-            };
-            toast.addEventListener('mouseleave', start);
-            toast.addEventListener('focusout', start);
-            start();
-        });
     }
 
     // --- Photo strip: a swipe never opens the card ----------------------------------------------------------------

@@ -3,7 +3,7 @@ import { Controller } from '@hotwired/stimulus';
 import { renderLetters } from '../result_picture/carousel.js';
 import { fonts, load, palette } from '../result_picture/engine.js';
 import { onMonthShared } from '../result_picture/joined.js';
-import { showToast } from './reactions_controller.js';
+import { say } from '../floating_message.js';
 
 /**
  * The month recap's card on Home and the own profile (templates/month_recap/_card.html.twig): the letters of the month out of
@@ -13,7 +13,7 @@ import { showToast } from './reactions_controller.js';
 export default class extends Controller {
     static targets = ['letters'];
 
-    static values = { month: String, url: String, token: String, hiddenText: String, failedText: String, closeText: String };
+    static values = { month: String, url: String, token: String, hiddenText: String, failedText: String };
 
     /** Shared in the editor over this page: the card has done its work */
     connect() {
@@ -68,12 +68,12 @@ export default class extends Controller {
                 throw new Error(`Answered ${response.status}`);
             }
 
-            showToast(this.hiddenTextValue, 'info', this.closeTextValue);
+            say(this.hiddenTextValue, 'info');
             this.element.remove();
         } catch {
             // Not kept, so it would be back on the next page anyway
             this.element.hidden = false;
-            showToast(this.failedTextValue, 'danger', this.closeTextValue);
+            say(this.failedTextValue, 'danger');
         }
     }
 }

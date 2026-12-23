@@ -1,7 +1,7 @@
 // Home's feed (templates/home_feed/, docs/features/home-feed/phase-2-feed.md). Light only (the apps and the site have no
 // dark theme). Stacking, bottom to top: cards (a card with its ⋯ dropdown open: 5) → sticky chips (1010) → "↑ N new"
 // (1015) → header / tab bar (1030) → Bootstrap's offcanvas backdrop (1079) → the ⋯ sheet (Bootstrap's offcanvas, 1080 -
-// above its own backdrop, else every tap closes it) → toasts (1090).
+// above its own backdrop, else every tap closes it) → the floating message ($zindex-floating-message).
 
 // Colours (Jan 2026-12-09): the site's primary coral and its tint only - no darkened reds, no new values. Coral text is
 // 2.8:1 on white, so a selected chip or tag keeps neutral dark text ($gray-900) with the coral icon and indicator; links
@@ -601,7 +601,7 @@ $hf-chips-fade: 28px;
     gap: .5rem;
     padding-top: .25rem;
     // The web ends like other pages; the apps keep room so their floating tab bar never covers the last card, the
-    // sentinel or a toast (on the web a 5 rem band made a ~300 px gap above the footer on desktop)
+    // sentinel (on the web a 5 rem band made a ~300 px gap above the footer on desktop)
     padding-bottom: .5rem;
     transition: opacity .15s;
 
@@ -1590,7 +1590,7 @@ $hf-chips-fade: 28px;
     }
 }
 
-// --- The ⋯ sheet and the toasts --------------------------------------------------------------------------------------
+// --- The ⋯ sheet ---------------------------------------------------------------------------------------------------
 
 .hf-sheet {
     position: fixed;
@@ -1651,54 +1651,6 @@ $hf-chips-fade: 28px;
             background: $gray-100;
         }
     }
-}
-
-.hf-toasts {
-    position: fixed;
-    right: 1rem;
-    bottom: calc(env(safe-area-inset-bottom, 0px) + 5.5rem);
-    left: 1rem;
-    z-index: 1090;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: .5rem;
-    pointer-events: none;
-}
-
-.hf-toast {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: .25rem .75rem;
-    max-width: 560px;
-    padding: .625rem .75rem .625rem 1rem;
-    border-radius: .75rem;
-    background: $gray-900;
-    color: $white;
-    font-size: .9375rem;
-    box-shadow: $box-shadow-lg;
-    pointer-events: auto;
-}
-
-.hf-toast-text {
-    margin: 0;
-}
-
-.hf-toast-actions {
-    display: flex;
-    gap: .25rem;
-
-    form {
-        display: inline;
-    }
-}
-
-.hf-toast-button {
-    min-height: 36px;
-    color: $primary;
-    font-weight: $font-weight-semibold;
-    text-decoration: none;
 }
 
 // --- Customize feed ----------------------------------------------------------------------------------------------------

@@ -40,7 +40,7 @@ final class HomeFeedMomentTest extends WebTestCase
         $noPicture = self::insertFeedTime($container, PlayerFixture::PLAYER_ADMIN, $puzzles[2], 2400, 250);
         $third = self::insertFeedTime($container, PlayerFixture::PLAYER_WITH_STRIPE, $puzzles[3], 3000, 380);
         self::backfillHomeFeed($container);
-        $recordFacts = ['puzzle_record' => true, 'rank' => 1, 'of' => 3318, 'record_previous' => 2374, 'pb_previous' => 2360, 'nth_result' => 500];
+        $recordFacts = ['puzzle_record' => true, 'rank' => 1, 'of' => 2000, 'record_previous' => 2400, 'pb_previous' => 2360, 'nth_result' => 500];
         $cards = [
             'record' => self::facts($database, $record, $recordFacts),
             'best' => self::facts($database, $best, ['rank' => 300, 'of' => 420, 'pb_previous' => 3645]),
@@ -57,7 +57,7 @@ final class HomeFeedMomentTest extends WebTestCase
         self::assertSame('Fastest time on this puzzle', trim($card->filter('.hf-moment-title')->text()));
         self::assertSame('You 00:41:12', $card->filter('.hf-own-time')->text());
         self::assertSame(
-            ['#1 of 3,318', '1:14 faster than the old record', 'Personal best on 500 pieces by 1:00', 'Puzzle #500'],
+            ['#1 of 2,000', '1:40 faster than the old record', 'Personal best on 500 pieces by 1:00', 'Puzzle #500'],
             str_replace(self::pieces($database, $puzzles[0]) . ' pieces', '500 pieces', $card->filter('.hf-facts .result-fact')->each(static fn (Crawler $fact): string => trim($fact->text()))),
         );
         self::assertCount(1, $card->filter('.hf-pace'));

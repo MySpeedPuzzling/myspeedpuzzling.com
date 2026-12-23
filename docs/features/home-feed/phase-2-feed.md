@@ -478,7 +478,7 @@ Size: about 1,700 rows a day before pruning → about 150k rows at 90 days, a fe
   the solver's own earlier time (the record holder's slower repeat was called a record). Below that the rank is shown,
   with no "record".
 - `record_previous` (since 2026-12-23, only with `puzzle_record`): the best time before it, the solver's own included -
-  "1:14 faster than the old record". Rows written before have none and leave the words out, until
+  "1:40 faster than the old record". Rows written before have none and leave the words out, until
   `feed:recalculate-places` runs over them.
 - `pb_pieces` + `pb_previous`: personal best on the piece count, with **the same definition as
   `PlayerMomentDetector::personalBests()`**, shared through one SQL builder. A test pins that both agree.
@@ -1229,12 +1229,12 @@ of its own shape, `home_feed/cards/_moment.html.twig`; every other finish keeps 
 - **The picture in its own light:** the puzzle's picture up to 272 px wide or high, and the same file once more behind
   it, blurred. Both `<img>` carry the same `src`, `srcset`, `sizes` and `loading`, so the browser asks once. The light
   has a layer of its own that ends at the card's edge; the card does not clip, its ⋯ dropdown opens over the next one.
-- **Words:** the headline says what it is, the facts say the numbers behind it ("#1 of 3,318", "1:14 faster than the old
+- **Words:** the headline says what it is, the facts say the numbers behind it ("#1 of 2,000", "1:40 faster than the old
   record" from `record_previous`; a row written before that fact exists just leaves it out). Nothing is said twice and
   nothing is lost: a milestone is one more fact here.
 - **The line** shows where the time stands among everybody's, only in the faster half. Decoration (`aria-hidden`), the
   rank is in the facts.
-- **"You 00:35:00"** (`_own_time.html.twig`): the viewer's own best above the time, in the same shape as the time. Never
+- **"You 00:40:00"** (`_own_time.html.twig`): the viewer's own best above the time, in the same shape as the time. Never
   for a guest, never on an own finish.
 - **Loading:** on Home's first page a big card among the first two loads its picture at once, the first big one with
   `fetchpriority="high"`; everything else is lazy.

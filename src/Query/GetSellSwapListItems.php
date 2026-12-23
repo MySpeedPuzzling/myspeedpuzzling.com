@@ -10,6 +10,7 @@ use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Results\PuzzleMarketplaceOffer;
+use SpeedPuzzling\Web\Results\PuzzleOffers;
 use SpeedPuzzling\Web\Results\SellSwapListItemOverview;
 use SpeedPuzzling\Web\Services\HiddenPlayers;
 use SpeedPuzzling\Web\Value\ListingType;
@@ -359,6 +360,24 @@ SQL;
             ->fetchOne();
 
         return is_numeric($result) ? (int) $result : 0;
+    }
+
+    public function offersOfPuzzle(string $puzzleId): null|PuzzleOffers
+    {
+        $query = <<<SQL
+SELECT puzzle.name AS puzzle_name, COUNT(sell_swap_list_item.id) AS offer_count
+FROM puzzle
+LEFT JOIN sell_swap_list_item ON sell_swap_list_item.puzzle_id = puzzle.id AND sell_swap_list_item.published_on_marketplace = true
+WHERE puzzle.id = :puzzleId
+GROUP BY puzzle.id
+SQL;
+
+        /** @var false|array{puzzle_name: string, offer_count: int|string} $row */
+        $row = $this->database
+            ->executeQuery($query, ['puzzleId' => $puzzleId])
+            ->fetchAssociative();
+
+        return $row === false ? null : new PuzzleOffers($row['puzzle_name'], (int) $row['offer_count']);
     }
 
     /**

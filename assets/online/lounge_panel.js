@@ -425,6 +425,9 @@ export function createLoungePanel({
     let voiceGivenBackAtMs = null;
     // Try again was tapped: once a stop on its way is over, the place is asked for anew (micRetried())
     let retryWanted = false;
+    // The place this page gave back is still owed: Try again asks for it once - not after the person's own Microphone
+    // or Hand, nor after a later refusal while they were not speaking
+    let reopenOwed = false;
     // F2: the view of the cameras, its page, the spotlight (a typed source reference), the tiles' elements by key, the
     // tiles handed to the video, "camera as it was" asked once per mount, the page's state (the puzzle picture)
     let tab = 'everyone';
@@ -916,9 +919,13 @@ export function createLoungePanel({
             return;
         }
 
+        reopenOwed = false;
         voice(ownVoiceView().state === 'speaking' ? 'stop' : 'open');
     };
-    const handPressed = () => voice(ownVoiceView().state === 'in_line' ? 'stop' : 'hand');
+    const handPressed = () => {
+        reopenOwed = false;
+        voice(ownVoiceView().state === 'in_line' ? 'stop' : 'hand');
+    };
 
     // F2: the person's camera for the lounge - the server decides; `auto` = "camera as it was" (asked once, by itself)
     const camera = async (action, { auto = false } = {}) => {
@@ -1463,6 +1470,7 @@ export function createLoungePanel({
 
         busy = true;
         voiceGivenBackAtMs = now();
+        reopenOwed = true;
         draw();
         const read = await context.api.loungeVoice({ action: 'stop' });
         busy = false;
@@ -1476,6 +1484,7 @@ export function createLoungePanel({
         refusedStopFailedAt = done ? null : answerAsOfMs;
         // Answered: only an answer read from now on knows it; not through: the voice is still open
         voiceGivenBackAtMs = done ? now() : null;
+        reopenOwed = done;
         askVenue();
         draw();
         talkAfterBusy();
@@ -1497,8 +1506,10 @@ export function createLoungePanel({
         }
 
         retryWanted = false;
+        const owed = reopenOwed;
+        reopenOwed = false;
 
-        if (voiceGivenBackAtMs !== null && talkReady()) {
+        if (owed && talkReady()) {
             voice('open');
 
             return;
@@ -1805,6 +1816,7 @@ export function createLoungePanel({
             refusedStopFailedAt = null;
             voiceGivenBackAtMs = null;
             retryWanted = false;
+            reopenOwed = false;
             tab = 'everyone';
             page = 0;
             spotlight = null;

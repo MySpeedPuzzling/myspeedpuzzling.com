@@ -928,6 +928,60 @@ const scenarios = {
         setup.panel.unmount();
     },
 
+    'the place given back is asked for once: after the person turns the microphone off, a later refusal and Try again open nothing': async () => {
+        const room = venue({ voice: true, voices: [ME], heard: ['h:*', 'p:' + ME] });
+        const video = fakeVideo({ status: { inHall: true, unreachable: false, micOn: false, micError: 'NotAllowedError', hearing: 0, audioBlocked: false, publishing: false, canShowCamera: true } });
+        video.retryLoungeMicrophone = () => { video.status = { ...video.status, micError: null }; };
+        const { panel, element, log, timers } = await mounted({ video, venues: [room], voiceAnswers: [{ done: true }] });
+        await flush();
+        element.find(byClass('compete-lounge__retry')).click();
+        await flush();
+        assert.deepEqual(log.voice, ['stop', 'open']);
+        await timers.advance(MIN_BETWEEN_READS_MS);
+        await flush();
+        // Their own Microphone off: the server closes the voice
+        element.find(byClass('compete-lounge__mic')).click();
+        await flush();
+        assert.deepEqual(log.voice, ['stop', 'open', 'stop']);
+        room.me.voice = false;
+        room.lounge.voices = [];
+        await timers.advance(MIN_BETWEEN_READS_MS);
+        await flush();
+        // Refused again while not speaking, then Try again: the browser is asked, no place
+        video.status = { ...video.status, micError: 'NotAllowedError' };
+        await timers.advance(MIN_BETWEEN_READS_MS);
+        await flush();
+        element.find(byClass('compete-lounge__retry')).click();
+        await flush();
+        assert.deepEqual(log.voice, ['stop', 'open', 'stop'], 'nothing owed any more');
+        panel.unmount();
+    },
+
+    'Try again while the stop is on its way and the stop fails: no open (the voice is still open on the server)': async () => {
+        const talking = venue({ voice: true, voices: [ME], heard: ['h:*', 'p:' + ME] });
+        const video = fakeVideo({ status: { inHall: true, unreachable: false, micOn: false, micError: 'NotAllowedError', hearing: 0, audioBlocked: false, publishing: false, canShowCamera: true } });
+        video.retryLoungeMicrophone = () => { video.status = { ...video.status, micError: null }; };
+        const setup = setUpPanel({ video, venues: [talking] });
+        const answers = [];
+        setup.context.api.loungeVoice = ({ action }) => {
+            setup.log.voice.push(action);
+
+            return new Promise((resolve) => answers.push(() => resolve({ kind: 'offline' })));
+        };
+        setup.panel.mount(setup.element, setup.context);
+        setup.panel.update({}, { screen: 'finished' });
+        await setup.timers.advance(0);
+        await flush();
+        assert.deepEqual(setup.log.voice, ['stop']);
+        setup.element.find(byClass('compete-lounge__retry')).click();
+        await flush();
+        answers.shift()();
+        await flush();
+        assert.deepEqual(setup.log.voice, ['stop'], 'the voice was never given back: nothing to ask for');
+        assert.equal(video.lastPlan().speak, true, 'the browser is asked for the voice the server still has');
+        setup.panel.unmount();
+    },
+
     'a refused microphone while the camera request is on its way: the place goes back right after it, exactly once': async () => {
         const talking = venue({ voice: true, voices: [ME], heard: ['h:*', 'p:' + ME], cameraAsItWas: false });
         const video = fakeVideo();

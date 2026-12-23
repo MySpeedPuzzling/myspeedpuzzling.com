@@ -233,6 +233,78 @@ final class CollectionLibrariansTest extends WebTestCase
     }
 
     /**
+     * Since a loan says which collection it went out of: a puzzle on two shelves is whose page it was lent from
+     */
+    public function testALoanBelongsToTheCollectionItWasLentFrom(): void
+    {
+        $browser = $this->browser();
+        $this->makeLibrarian(self::LIBRARIAN, self::COLLECTION);
+        $this->put(self::PUZZLE, self::OTHER_COLLECTION, '-3 days');
+        $loan = fn (): array|false => $this->database()->fetchAssociative('SELECT collection_id, current_holder_name FROM lent_puzzle WHERE organization_id = :id', ['id' => self::ORGANIZATION]);
+        TestingLogin::asPlayer($browser, self::LIBRARIAN);
+
+        // Lent by the librarian: they read who has it, hand it on and take it back
+        $this->lend($browser, self::COLLECTION, self::PUZZLE, 'Numbat Borrower', '');
+        self::assertSame(['collection_id' => self::COLLECTION, 'current_holder_name' => 'Numbat Borrower'], $loan());
+        self::assertStringContainsString('Lent to Numbat Borrower', $this->card($browser, self::PUZZLE)->text());
+        $this->lend($browser, self::COLLECTION, self::PUZZLE, 'Quokka Borrower', '');
+        self::assertSame(['collection_id' => self::COLLECTION, 'current_holder_name' => 'Quokka Borrower'], $loan());
+
+        // Taken off the collection while it is out: still theirs to take back, below the list
+        $this->remove(self::PUZZLE);
+        $offTheList = $browser->request('GET', '/en/collection/' . self::COLLECTION)->filter('[data-testid="organization-collection-off-the-list"]');
+        self::assertStringContainsString('Lent to Quokka Borrower', $offTheList->text());
+        $browser->submit($offTheList->filter('[data-testid="organization-collection-return"]')->form());
+        self::assertFalse($loan());
+        self::assertCount(0, $browser->request('GET', '/en/collection/' . self::COLLECTION)->filter('[data-testid="organization-collection-off-the-list"]'));
+
+        // Lent by the team from the other collection: only "lent out" here, taken off that one it shows there alone
+        $this->put(self::PUZZLE, self::COLLECTION, '-3 days');
+        $browser->restart();
+        TestingLogin::asPlayer($browser, self::TEAM);
+        $this->lend($browser, self::OTHER_COLLECTION, self::PUZZLE, 'Wombat Borrower', '');
+        self::assertSame(['collection_id' => self::OTHER_COLLECTION, 'current_holder_name' => 'Wombat Borrower'], $loan());
+        $this->remove(self::PUZZLE, self::OTHER_COLLECTION);
+        self::assertStringContainsString('Lent to Wombat Borrower', $browser->request('GET', '/en/collection/' . self::OTHER_COLLECTION)->filter('[data-testid="organization-collection-off-the-list"]')->text());
+
+        $browser->restart();
+        TestingLogin::asPlayer($browser, self::LIBRARIAN);
+        self::assertStringNotContainsString('Wombat Borrower', $this->card($browser, self::PUZZLE)->text());
+        self::assertCount(0, $browser->request('GET', '/en/collection/' . self::COLLECTION)->filter('[data-testid="organization-collection-off-the-list"]'));
+
+        // The team lends it on from this collection: from now on it is this one's
+        $browser->restart();
+        TestingLogin::asPlayer($browser, self::TEAM);
+        $this->lend($browser, self::COLLECTION, self::PUZZLE, 'Bilby Borrower', '');
+        self::assertSame(['collection_id' => self::COLLECTION, 'current_holder_name' => 'Bilby Borrower'], $loan());
+        $browser->restart();
+        TestingLogin::asPlayer($browser, self::LIBRARIAN);
+        self::assertStringContainsString('Lent to Bilby Borrower', $this->card($browser, self::PUZZLE)->text());
+    }
+
+    /**
+     * Private to the librarian: unnamed below the list as on the cards - and nobody else reads that list at all
+     */
+    public function testWhatWasTakenOffWhileOutIsForTheTeamAndItsLibrarianOnly(): void
+    {
+        $browser = $this->browser();
+        $this->makeLibrarian(self::LIBRARIAN, self::COLLECTION);
+        $this->database()->update('collection', ['visibility' => 'public'], ['id' => self::COLLECTION]);
+        $this->database()->update('lent_puzzle', ['collection_id' => self::COLLECTION, 'current_holder_name' => null, 'current_holder_player_id' => PlayerFixture::PLAYER_PRIVATE], ['id' => $this->lentOut()]);
+        $this->remove(self::PUZZLE);
+
+        foreach ([self::TEAM => 'Lent to Jane Smith', self::LIBRARIAN => 'Lent out', self::OTHER => null] as $who => $says) {
+            $browser->restart();
+            TestingLogin::asPlayer($browser, $who);
+            $page = $browser->request('GET', '/en/collection/' . self::COLLECTION);
+            $list = $page->filter('[data-testid="organization-collection-off-the-list"]');
+            self::assertCount($says === null ? 0 : 1, $list, $who);
+            self::assertStringContainsString($says ?? '', $list->count() > 0 ? $list->text() : '');
+            self::assertSame($who === self::TEAM, str_contains($page->filter('main')->html(), 'Jane Smith'), $who);
+        }
+    }
+
+    /**
      * A borrower private to the librarian, or with a block between the two, has no name there - the return is recorded all
      * the same. The team lent it: it reads the name.
      */

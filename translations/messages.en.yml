@@ -25010,6 +25010,8 @@ organization_collection:
         out: "%name% has it right now."
         you_have_it: "You have it right now."
         out_hands_over: "Lending it to somebody else hands it over."
+        off_the_list: "Not in this collection any more, but still lent out"
+        off_the_list_hint: "When a puzzle comes back, record it here."
         borrowed_flash: "It's yours to puzzle - borrowed from %organization%."
         returned_flash: "Back in the collection of %organization%."
         returned_button: "Returned"

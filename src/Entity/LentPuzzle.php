@@ -31,6 +31,16 @@ class LentPuzzle
     #[JoinColumn(nullable: true)]
     public null|Organization $organization = null;
 
+    /**
+     * An organization's loan: the collection it went out of (organization-collections.md O23) - who looks after that one
+     * reads and records it. It stays when the puzzle is taken off the collection. Null: a player's loan, or an
+     * organization's from before this was kept.
+     */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[ManyToOne]
+    #[JoinColumn(nullable: true, onDelete: 'SET NULL')]
+    public null|Collection $collection = null;
+
     public function __construct(
         #[Id]
         #[Immutable]
@@ -67,6 +77,7 @@ class LentPuzzle
         UuidInterface $id,
         Puzzle $puzzle,
         Organization $organization,
+        null|Collection $collection,
         null|Player $holder,
         null|string $holderName,
         DateTimeImmutable $lentAt,
@@ -74,6 +85,7 @@ class LentPuzzle
     ): self {
         $loan = new self($id, $puzzle, null, null, $holder, $holder === null ? $holderName : null, $lentAt, $notes);
         $loan->organization = $organization;
+        $loan->collection = $collection;
 
         return $loan;
     }
@@ -87,9 +99,10 @@ class LentPuzzle
      * The holder's collection became the organization's and this puzzle went out of it (AttachCollectionToOrganization):
      * the club lends it now.
      */
-    public function becomeTheOrganizations(Organization $organization): void
+    public function becomeTheOrganizations(Organization $organization, Collection $collection): void
     {
         $this->organization = $organization;
+        $this->collection = $collection;
         $this->ownerPlayer = null;
     }
 
@@ -99,7 +112,16 @@ class LentPuzzle
     public function becomeThePlayers(Player $owner): void
     {
         $this->organization = null;
+        $this->collection = null;
         $this->ownerPlayer = $owner;
+    }
+
+    /**
+     * Handed on from the page of a collection: it is that one's loan from now on.
+     */
+    public function lentOnFrom(Collection $collection): void
+    {
+        $this->collection = $collection;
     }
 
     public function changeCurrentHolder(null|Player $player, null|string $name): void

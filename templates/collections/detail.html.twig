@@ -261,6 +261,10 @@
     {% endif %}
     </div>
 
+    {% if looks_after %}
+        {{ include('organization_collection/_lent_off_the_list.html.twig', {loans: lent_off_the_list|default([]), collection_id: collection.collectionId}, with_context = false) }}
+    {% endif %}
+
     {# To do and Ordered: what is finished, for the owner alone - the component asks who is looking #}
     {% if own_collection_page %}
         <twig:Collections:DoneSection :collectionId="collection.collectionId" :openCount="items|length" />

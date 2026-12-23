@@ -24746,6 +24746,8 @@ organization_collection:
         out: "Právě ho má %name%."
         you_have_it: "Právě ho máš ty."
         out_hands_over: "Když ho půjčíš někomu dalšímu, předá se mu."
+        off_the_list: "Už nejsou v téhle kolekci, ale pořád jsou půjčené"
+        off_the_list_hint: "Až se puzzle vrátí, označ to tady."
         borrowed_flash: "Puzzle máš teď u sebe. Půjčuje: %organization%."
         returned_flash: "Puzzle je zpátky v kolekci %organization%."
         returned_button: "Vráceno"

@@ -26,6 +26,11 @@ final class Version20261222215121 extends AbstractMigration
         $this->addSql('CREATE UNIQUE INDEX UNIQ_1B9F4C16514956FD99E6F5DF ON collection_librarian (collection_id, player_id)');
         $this->addSql('ALTER TABLE collection_librarian ADD CONSTRAINT FK_1B9F4C16514956FD FOREIGN KEY (collection_id) REFERENCES collection (id) ON DELETE CASCADE NOT DEFERRABLE');
         $this->addSql('ALTER TABLE collection_librarian ADD CONSTRAINT FK_1B9F4C1699E6F5DF FOREIGN KEY (player_id) REFERENCES player (id) ON DELETE CASCADE NOT DEFERRABLE');
+
+        $this->addSql('ALTER TABLE lent_puzzle ADD collection_id UUID DEFAULT NULL');
+        $this->addSql('ALTER TABLE lent_puzzle ADD CONSTRAINT FK_FCC55859514956FD FOREIGN KEY (collection_id) REFERENCES collection (id) ON DELETE SET NULL NOT DEFERRABLE');
+        // NULL on every player's loan: partial in place of Doctrine's full index (.claude/rules/database.md)
+        $this->addSql('CREATE INDEX custom_lent_puzzle_fk_collection ON lent_puzzle (collection_id) WHERE collection_id IS NOT NULL');
     }
 
     public function down(Schema $schema): void
@@ -34,5 +39,9 @@ final class Version20261222215121 extends AbstractMigration
         $this->addSql('ALTER TABLE collection_librarian DROP CONSTRAINT FK_1B9F4C16514956FD');
         $this->addSql('ALTER TABLE collection_librarian DROP CONSTRAINT FK_1B9F4C1699E6F5DF');
         $this->addSql('DROP TABLE collection_librarian');
+
+        $this->addSql('ALTER TABLE lent_puzzle DROP CONSTRAINT FK_FCC55859514956FD');
+        $this->addSql('DROP INDEX custom_lent_puzzle_fk_collection');
+        $this->addSql('ALTER TABLE lent_puzzle DROP collection_id');
     }
 }

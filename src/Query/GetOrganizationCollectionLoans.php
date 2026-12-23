@@ -6,7 +6,9 @@ namespace SpeedPuzzling\Web\Query;
 
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
+use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Results\ClubLoanHolder;
+use SpeedPuzzling\Web\Results\ClubLoanOffTheList;
 use SpeedPuzzling\Web\Results\UserPuzzleStatuses;
 use SpeedPuzzling\Web\Services\PrivateProfileAccess;
 use SpeedPuzzling\Web\Value\OwnedCollectionItem;
@@ -22,6 +24,7 @@ readonly final class GetOrganizationCollectionLoans
     public function __construct(
         private Connection $database,
         private PrivateProfileAccess $privateProfileAccess,
+        private ClockInterface $clock,
     ) {
     }
 
@@ -61,8 +64,9 @@ SQL, ['collectionId' => $collectionId, 'holderId' => $holderId, 'organizationId'
     }
 
     /**
-     * The club's open loans that go back to the holder when the collection is detached: the puzzle is in this
-     * collection and in no other collection of the organization. Not those the holder has at home themselves
+     * The club's open loans that go back to the holder when the collection is detached: those lent from it - also of a
+     * puzzle taken off it since - and, where the loan does not say, of a puzzle in this collection and in no other
+     * collection of the organization. Not those the holder has at home themselves
      * (endingOnDetach()).
      *
      * @return list<string>
@@ -93,14 +97,17 @@ SQL, ['collectionId' => $collectionId, 'holderId' => $holderId, 'organizationId'
 SELECT lp.id
 FROM lent_puzzle lp
 WHERE lp.organization_id = :organizationId
-    AND EXISTS (SELECT 1 FROM collection_item ci WHERE ci.collection_id = :collectionId AND ci.puzzle_id = lp.puzzle_id)
-    AND NOT EXISTS (
-        SELECT 1 FROM collection_item other
-        JOIN collection other_collection ON other_collection.id = other.collection_id
-        WHERE other_collection.organization_id = :organizationId
-            AND other_collection.id <> :collectionId
-            AND other.puzzle_id = lp.puzzle_id
-    )
+    AND (lp.collection_id = :collectionId OR (
+        lp.collection_id IS NULL
+        AND EXISTS (SELECT 1 FROM collection_item ci WHERE ci.collection_id = :collectionId AND ci.puzzle_id = lp.puzzle_id)
+        AND NOT EXISTS (
+            SELECT 1 FROM collection_item other
+            JOIN collection other_collection ON other_collection.id = other.collection_id
+            WHERE other_collection.organization_id = :organizationId
+                AND other_collection.id <> :collectionId
+                AND other.puzzle_id = lp.puzzle_id
+        )
+    ))
     AND {$whoHasIt}
 ORDER BY lp.id
 SQL, ['collectionId' => $collectionId, 'organizationId' => $organizationId, 'holderId' => $holderId])->fetchFirstColumn();
@@ -189,14 +196,16 @@ SQL,
     }
 
     /**
-     * THE rule whose loan it is (O23). A loan is kept per organization and puzzle, it does not say from which collection
-     * the box went out - but when it began, only the collections that held the puzzle then could have lent it. It is
-     * the librarian's when they look after one of those and there was no other: a puzzle in somebody else's collection
-     * too is undecided, so it stays the team's. A puzzle added while it is out never brings its loan along.
+     * THE rule whose loan it is (O23): it says from which collection the box went out, and whoever looks after that one has it.
+     * One that does not say (lent before that was kept) could only have come from the collections that held the puzzle
+     * when it began: it is the librarian's when they look after one of those and there was no other. A puzzle in
+     * somebody else's collection too is undecided, so it stays the team's; one added while it is out never brings the
+     * loan along.
      */
     private static function sqlIsLoanOfLibrarian(string $loan, string $playerId): string
     {
-        $librarian = "EXISTS (SELECT 1 FROM collection_librarian WHERE collection_librarian.collection_id = shelf.id AND collection_librarian.player_id = {$playerId})";
+        $looksAfter = static fn (string $collectionId): string => "EXISTS (SELECT 1 FROM collection_librarian WHERE collection_librarian.collection_id = {$collectionId} AND collection_librarian.player_id = {$playerId})";
+        $librarian = $looksAfter('shelf.id');
         $lentFrom = static fn (string $whose): string => <<<SQL
 EXISTS (
             SELECT 1 FROM collection_item ci
@@ -206,7 +215,8 @@ EXISTS (
         )
 SQL;
 
-        return '(' . $lentFrom($librarian) . ' AND NOT ' . $lentFrom('NOT ' . $librarian) . ')';
+        return "CASE WHEN {$loan}.collection_id IS NOT NULL THEN " . $looksAfter($loan . '.collection_id')
+            . ' ELSE ' . $lentFrom($librarian) . ' AND NOT ' . $lentFrom('NOT ' . $librarian) . ' END';
     }
 
     /**
@@ -257,6 +267,44 @@ SQL, ['organizationId' => $organizationId, 'collectionId' => $collectionId, 'puz
             name: $row['code'] !== null ? PlayerDisplayName::of($row['name'], $row['code']) : $row['name'],
             mayHandOver: $row['is_theirs'],
         );
+    }
+
+    /**
+     * What was lent from this collection, is still out and is not in it any more: no card of the list shows it, so the page
+     * lists it below. For whoever looks after the collection - `$librarianId` = a librarian, a borrower private to them
+     * stays unnamed.
+     *
+     * @return list<ClubLoanOffTheList>
+     */
+    public function takenOffWhileOut(string $collectionId, null|string $librarianId): array
+    {
+        [$isTheirs, $isMasked] = $this->shownTo($librarianId);
+
+        /** @var list<array{id: string, puzzle_id: string, puzzle_name: string, pieces_count: int, manufacturer_name: null|string, image: null|string, holder_name: null|string, holder_code: null|string}> $rows */
+        $rows = $this->database->executeQuery(<<<SQL
+SELECT lp.id, p.id AS puzzle_id, p.name AS puzzle_name, p.pieces_count, m.name AS manufacturer_name,
+    CASE WHEN p.hide_image_until IS NOT NULL AND p.hide_image_until > :now::timestamp THEN NULL ELSE p.image END AS image,
+    CASE WHEN NOT {$isMasked} THEN COALESCE(holder.name, lp.current_holder_name) END AS holder_name,
+    CASE WHEN NOT {$isMasked} THEN holder.code END AS holder_code
+FROM lent_puzzle lp
+JOIN puzzle p ON p.id = lp.puzzle_id
+LEFT JOIN manufacturer m ON m.id = p.manufacturer_id
+LEFT JOIN player holder ON holder.id = lp.current_holder_player_id
+WHERE lp.collection_id = :collectionId
+    AND {$isTheirs}
+    AND NOT EXISTS (SELECT 1 FROM collection_item ci WHERE ci.collection_id = lp.collection_id AND ci.puzzle_id = lp.puzzle_id)
+ORDER BY lp.lent_at DESC, lp.id
+SQL, ['collectionId' => $collectionId, 'now' => $this->clock->now()->format('Y-m-d H:i:s')])->fetchAllAssociative();
+
+        return array_map(static fn (array $row): ClubLoanOffTheList => new ClubLoanOffTheList(
+            loanId: $row['id'],
+            puzzleId: $row['puzzle_id'],
+            puzzleName: $row['puzzle_name'],
+            piecesCount: $row['pieces_count'],
+            manufacturerName: $row['manufacturer_name'],
+            image: $row['image'],
+            borrowerName: $row['holder_code'] !== null ? PlayerDisplayName::of($row['holder_name'], $row['holder_code']) : $row['holder_name'],
+        ), $rows);
     }
 
     /**

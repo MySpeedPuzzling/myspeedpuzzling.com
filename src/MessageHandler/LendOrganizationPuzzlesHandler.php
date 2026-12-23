@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\MessageHandler;
 
 use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Entity\Collection;
 use SpeedPuzzling\Web\Entity\LentPuzzle;
 use SpeedPuzzling\Web\Entity\LentPuzzleTransfer;
 use SpeedPuzzling\Web\Events\LendingTransferCompleted;
@@ -65,13 +66,12 @@ readonly final class LendOrganizationPuzzlesHandler
         $organization = $this->organizationRepository->get($message->organizationId);
         $organizationId = $organization->id->toString();
 
-        $onlyCollectionId = $this->collectionAccess->isTeamNow($organizationId, $message->actingPlayerId)
-            ? null
-            : $this->librariansCollection($message, $organizationId);
+        $isTeam = $this->collectionAccess->isTeamNow($organizationId, $message->actingPlayerId);
+        $collection = $this->lentFrom($message, $organizationId, $isTeam);
 
         $puzzleIds = array_values(array_unique(array_filter($message->puzzleIds, static fn (string $id): bool => Uuid::isValid($id))));
 
-        $shelved = $this->getOrganizationCollectionLoans->onShelf($organizationId, $puzzleIds, $onlyCollectionId);
+        $shelved = $this->getOrganizationCollectionLoans->onShelf($organizationId, $puzzleIds, $collection?->id->toString());
 
         if ($puzzleIds === [] || count($shelved) !== count($puzzleIds)) {
             throw OrganizationCollectionNotPossible::notOnShelf();
@@ -89,7 +89,7 @@ readonly final class LendOrganizationPuzzlesHandler
             $loan = $this->lentPuzzleRepository->findByOrganizationAndPuzzle($organization, $puzzle);
 
             // Out of another collection of the organization: not the librarian's to hand on (O23)
-            if ($loan !== null && $onlyCollectionId !== null && $this->getOrganizationCollectionLoans->isLoanOfLibrarian($loan->id->toString(), $message->actingPlayerId) === false) {
+            if ($loan !== null && $isTeam === false && $this->getOrganizationCollectionLoans->isLoanOfLibrarian($loan->id->toString(), $message->actingPlayerId) === false) {
                 throw OrganizationCollectionNotPossible::lentOut();
             }
 
@@ -113,8 +113,12 @@ readonly final class LendOrganizationPuzzlesHandler
                 $previousHolderName = $loan->currentHolderName;
                 $loan->changeCurrentHolder($borrower, $borrowerName);
                 $loan->changeNotes($message->notes);
+
+                if ($collection !== null) {
+                    $loan->lentOnFrom($collection);
+                }
             } else {
-                $loan = LentPuzzle::ofOrganization(Uuid::uuid7(), $puzzle, $organization, $borrower, $borrowerName, $now, $message->notes);
+                $loan = LentPuzzle::ofOrganization(Uuid::uuid7(), $puzzle, $organization, $collection, $borrower, $borrowerName, $now, $message->notes);
                 $this->lentPuzzleRepository->save($loan);
             }
 
@@ -153,23 +157,25 @@ readonly final class LendOrganizationPuzzlesHandler
     }
 
     /**
+     * The collection the loan is of - a librarian always names one they look after, the team may name none
+     *
      * @throws CollectionNotFound
      */
-    private function librariansCollection(LendOrganizationPuzzles $message, string $organizationId): string
+    private function lentFrom(LendOrganizationPuzzles $message, string $organizationId, bool $isTeam): null|Collection
     {
         if ($message->collectionId === null) {
-            throw new CollectionNotFound();
+            return $isTeam ? null : throw new CollectionNotFound();
         }
 
         $collection = $this->collectionRepository->get($message->collectionId);
 
         if (
             $collection->organization?->id->toString() !== $organizationId
-            || $this->collectionAccess->isLibrarianNow($collection, $message->actingPlayerId) === false
+            || ($isTeam === false && $this->collectionAccess->isLibrarianNow($collection, $message->actingPlayerId) === false)
         ) {
             throw new CollectionNotFound();
         }
 
-        return $collection->id->toString();
+        return $collection;
     }
 }

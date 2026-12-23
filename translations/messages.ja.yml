@@ -24710,6 +24710,8 @@ organization_collection:
         out: "今は %name% が持っています。"
         you_have_it: "今はあなたが持っています。"
         out_hands_over: "別の人に貸すと、その人に引き継がれます。"
+        off_the_list: "このコレクションにはもうありませんが、まだ貸出中です"
+        off_the_list_hint: "パズルが戻ってきたら、ここで記録してください。"
         borrowed_flash: "%organization% からパズルを借りました。"
         returned_flash: "%organization%のコレクションに戻りました。"
         returned_button: "返却済み"

@@ -1,0 +1,30 @@
+{# Below an organization's collection, for its team and librarians: puzzles lent from it and taken off it while they are out
+   (GetOrganizationCollectionLoans::takenOffWhileOut()) - no card of the list shows them, their return is recorded here.
+   Nothing at all while there are none. Variables: loans (list of ClubLoanOffTheList), collection_id #}
+{% if loans is not empty %}
+    <section class="mt-4" data-testid="organization-collection-off-the-list">
+        <h2 class="h6 mb-1">{{ 'organization_collection.lend.off_the_list'|trans }}</h2>
+        <p class="fs-sm text-muted mb-2">{{ 'organization_collection.lend.off_the_list_hint'|trans }}</p>
+        <div class="row g-3">
+            {% for loan in loans %}
+                <div class="col-12 col-lg-6">
+                    <div class="card card-body shadow p-2">
+                        <div class="d-flex align-items-start">
+                            <a href="{{ path('puzzle_detail', {puzzleId: loan.puzzleId}) }}" class="flex-shrink-0" style="width: 60px" tabindex="-1" aria-hidden="true">
+                                {{ lazy_puzzle_image(loan.image, 'puzzle_small', loan.puzzleName, 999, 60, 'rounded') }}
+                            </a>
+                            <div class="flex-grow-1 ms-2 min-w-0">
+                                <a href="{{ path('puzzle_detail', {puzzleId: loan.puzzleId}) }}">{{ loan.puzzleName }}</a>
+                                <div class="fs-sm text-muted">{{ 'pieces_count'|trans({'%count%': loan.piecesCount})|raw }}{% if loan.manufacturerName is not null %} · {{ loan.manufacturerName }}{% endif %}</div>
+                                <span class="badge bg-purple text-wrap text-start mt-1"><i class="bi bi-box-arrow-up-right me-1" aria-hidden="true"></i>{{ loan.borrowerName is null ? 'organization_collection.ask.lent_out'|trans : 'lend_borrow.lent_to'|trans({'%name%': loan.borrowerName}) }}</span>
+                            </div>
+                            <div class="flex-shrink-0 ms-2">
+                                {{ include('organization_collection/_return_button.html.twig', {collection_id: collection_id, loan_id: loan.loanId}, with_context = false) }}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    </section>
+{% endif %}

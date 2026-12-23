@@ -77,7 +77,7 @@ readonly final class AttachCollectionToOrganizationHandler
         );
 
         foreach ($loans as $loanId) {
-            $this->lentPuzzleRepository->get($loanId)->becomeTheOrganizations($organization);
+            $this->lentPuzzleRepository->get($loanId)->becomeTheOrganizations($organization, $collection);
         }
 
         // Whoever looked after it before did so for another organization, or for this one's earlier decision (O23)

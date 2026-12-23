@@ -389,6 +389,45 @@ final class OrganizationCollectionHandlersTest extends KernelTestCase
         );
     }
 
+    /**
+     * The loan goes with the collection it was lent from - also of a puzzle another collection has too, or taken off since
+     */
+    public function testALoanFollowsItsCollection(): void
+    {
+        $loans = fn (): array => $this->database->fetchAllAssociative('SELECT puzzle_id, organization_id, collection_id, owner_player_id FROM lent_puzzle WHERE puzzle_id IN (:a, :b) AND (organization_id = :org OR owner_player_id = :holder) ORDER BY puzzle_id', ['a' => PuzzleFixture::PUZZLE_1000_04, 'b' => PuzzleFixture::PUZZLE_3000, 'org' => self::ORGANIZATION, 'holder' => self::HOLDER]);
+        $other = CollectionFixture::COLLECTION_FAVORITES;
+        $this->lendPersonally(PuzzleFixture::PUZZLE_1000_04);
+        $this->attach();
+        self::assertSame([['puzzle_id' => PuzzleFixture::PUZZLE_1000_04, 'organization_id' => self::ORGANIZATION, 'collection_id' => self::COLLECTION, 'owner_player_id' => null]], $loans());
+
+        $this->database->update('collection', ['organization_id' => self::ORGANIZATION], ['id' => $other]);
+
+        foreach ([self::COLLECTION, $other] as $collectionId) {
+            $this->messageBus->dispatch(new AddPuzzleToSharedCollection(self::HOLDER, $collectionId, PuzzleFixture::PUZZLE_3000));
+        }
+
+        $this->messageBus->dispatch(new AddPuzzleToSharedCollection(self::HOLDER, $other, PuzzleFixture::PUZZLE_1000_04));
+        $this->messageBus->dispatch(new LendOrganizationPuzzles(self::MAINTAINER, self::ORGANIZATION, [PuzzleFixture::PUZZLE_3000], borrowerName: 'Wanda', collectionId: $other));
+        $this->messageBus->dispatch(new RemovePuzzleFromSharedCollection(self::HOLDER, self::COLLECTION, PuzzleFixture::PUZZLE_1000_04));
+
+        $this->messageBus->dispatch(new DetachCollectionFromOrganization(self::MAINTAINER, self::COLLECTION));
+        self::assertSame([
+            ['puzzle_id' => PuzzleFixture::PUZZLE_1000_04, 'organization_id' => null, 'collection_id' => null, 'owner_player_id' => self::HOLDER],
+            ['puzzle_id' => PuzzleFixture::PUZZLE_3000, 'organization_id' => self::ORGANIZATION, 'collection_id' => $other, 'owner_player_id' => null],
+        ], $loans());
+
+        // The collection is gone (an account deleted with nobody left on the team): the loan stays the organization's
+        $this->database->delete('collection', ['id' => $other]);
+        self::assertSame(['puzzle_id' => PuzzleFixture::PUZZLE_3000, 'organization_id' => self::ORGANIZATION, 'collection_id' => null, 'owner_player_id' => null], $loans()[1]);
+    }
+
+    public function testNothingIsLentFromACollectionOfAnotherOrganization(): void
+    {
+        $this->attach();
+        $this->expectException(CollectionNotFound::class);
+        $this->messageBus->dispatch(new LendOrganizationPuzzles(self::MAINTAINER, self::ORGANIZATION, [PuzzleFixture::PUZZLE_1000_04], borrowerName: 'Wanda', collectionId: CollectionFixture::COLLECTION_FAVORITES));
+    }
+
     private function attach(): void
     {
         $this->messageBus->dispatch(new AttachCollectionToOrganization(self::HOLDER, self::COLLECTION, self::ORGANIZATION));

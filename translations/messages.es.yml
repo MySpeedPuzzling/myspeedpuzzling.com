@@ -24749,6 +24749,8 @@ organization_collection:
         out: "Ahora mismo lo tiene %name%."
         you_have_it: "Ahora mismo lo tienes tú."
         out_hands_over: "Si lo prestas a otra persona, pasa a ella."
+        off_the_list: "Ya no están en esta colección, pero siguen prestados"
+        off_the_list_hint: "Cuando vuelva un puzzle, regístralo aquí."
         borrowed_flash: "Ahora lo tienes tú, prestado por %organization%."
         returned_flash: "De vuelta en la colección de %organization%."
         returned_button: "Devuelto"

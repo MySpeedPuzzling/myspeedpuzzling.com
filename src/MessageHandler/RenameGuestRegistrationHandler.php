@@ -48,11 +48,13 @@ readonly final class RenameGuestRegistrationHandler
         }
 
         $participant = $this->access->participantToChange($registration);
-        // The name as the organiser wrote it is no reason to refuse a new country
-        $name = trim($message->name) === $participant->name
+        // Only what the person changed: a name the organiser corrected since the page was opened stays, and one they wrote
+        // that no visitor could type is no reason to refuse a new country
+        $name = trim($message->name) === trim($message->shownName)
             ? $participant->name
             : GuestName::read($message->name) ?? throw new GuestRegistrationRefused(GuestRegistrationRefusal::NameInvalid);
-        $country = CountryCode::fromCode($message->country)?->name;
+        $typedCountry = CountryCode::fromCode($message->country)?->name;
+        $country = $typedCountry === CountryCode::fromCode($message->shownCountry)?->name ? $participant->country : $typedCountry;
 
         if ($participant->name === $name && $participant->country === $country) {
             return;

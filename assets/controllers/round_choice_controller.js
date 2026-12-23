@@ -9,7 +9,7 @@ import { chooseTranslation } from '../translation_choice.js';
  * enabled button are there and the server decides.
  */
 export default class extends Controller {
-    static targets = ['row', 'box', 'chips', 'month', 'monthCount', 'summary', 'submit', 'paid', 'ends', 'division'];
+    static targets = ['row', 'box', 'chips', 'month', 'monthCount', 'monthTicked', 'summary', 'submit', 'paid', 'ends', 'division'];
     static values = { texts: Object, paidAhead: Boolean };
 
     connect() {
@@ -49,6 +49,17 @@ export default class extends Controller {
         this.askAboutPaid(back);
         this.sayItEnds(back);
         this.noteSameTimes();
+        this.countPerMonth();
+    }
+
+    // Said on the header, so a folded month does not hide what is ticked in it
+    countPerMonth() {
+        this.monthTickedTargets.forEach((label, index) => {
+            const ticked = this.boxTargets.filter(box => box.checked && this.monthTargets[index].contains(box)).length;
+
+            label.hidden = ticked === 0;
+            label.textContent = this.textsValue.ticked.replace('%count%', ticked);
+        });
     }
 
     // What the page of a registration without an account says about giving back the last round: the bar tells it, the red
@@ -135,7 +146,8 @@ export default class extends Controller {
             month.hidden = shown === 0;
             this.monthCountTargets[index].textContent = this.count('rounds', shown);
 
-            if (place !== '') {
+            // A long one waits to be opened, as on the page as it came
+            if (place !== '' && shown <= this.textsValue.mostUnfolded) {
                 month.open = true;
             }
         });

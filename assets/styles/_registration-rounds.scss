@@ -90,6 +90,24 @@
     color: #5f6b80;
 }
 
+.rr-month-ticked {
+    margin-left: auto;
+    padding: .125rem .625rem;
+    border-radius: 2rem;
+    background: rgba($primary, .1);
+    font-size: .875rem;
+    font-weight: 600;
+    color: #1f2937;
+
+    &[hidden] {
+        display: none;
+    }
+
+    &:not([hidden]) + .rr-month-count {
+        margin-left: 0;
+    }
+}
+
 .rr-row {
     display: flex;
     align-items: center;
@@ -245,6 +263,16 @@
     .btn {
         flex: none;
     }
+}
+
+// What takes the focus by the keyboard, or by a link to a mistake, comes to rest above the bar
+html:has(.rr-bar) {
+    scroll-padding-bottom: 8.5rem;
+}
+
+// The iOS keyboard covers the bottom of the page without making it shorter (_settings.scss)
+html.native-keyboard-up .rr-bar {
+    position: static;
 }
 
 // Two sentences and a long button: on a phone each its own row
@@ -529,6 +557,30 @@
     display: flex;
     flex-wrap: wrap;
     gap: 0 1.5rem;
+}
+
+// The height of the check, so nothing moves when it comes
+.gr-check {
+    min-height: 65px;
+    margin-top: 1rem;
+    scroll-margin-top: calc(var(--header-height, 101px) + 1rem);
+}
+
+.gr-check-waits {
+    display: none;
+    font-size: .875rem;
+
+    .rr-bar:has(> .btn:disabled) & {
+        display: block;
+        animation: gr-check-waits 4s step-end;
+    }
+}
+
+@keyframes gr-check-waits {
+    from {
+        visibility: hidden;
+        max-height: 0;
+    }
 }
 
 .gr-submit {

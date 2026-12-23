@@ -75,6 +75,26 @@ final class RedactOnlineTokensProcessorTest extends TestCase
     }
 
     /**
+     * A pattern that fails (PCRE's limits) leaves a note, never the text with its token and never nothing at all
+     */
+    public function testATextThePatternsFailOnIsLeftOut(): void
+    {
+        $limit = (string) ini_get('pcre.backtrack_limit');
+        $jit = (string) ini_get('pcre.jit');
+        ini_set('pcre.jit', '0');
+        ini_set('pcre.backtrack_limit', '1');
+
+        try {
+            $text = new OnlineTokenRedactor(new RequestStack())->redact('Open https://example.com/en/registration/' . self::TOKEN . ' to confirm.');
+        } finally {
+            ini_set('pcre.jit', $jit);
+            ini_set('pcre.backtrack_limit', $limit);
+        }
+
+        self::assertSame(OnlineTokenRedactor::UNREADABLE, $text);
+    }
+
+    /**
      * The claim page's request (participant-linking.md §6.5, R4) - its route is one of `participant_claim*`
      */
     public function testTheRoutersRecordOfAClaimLinksRequest(): void

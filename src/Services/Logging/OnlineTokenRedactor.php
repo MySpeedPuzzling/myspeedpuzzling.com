@@ -48,6 +48,8 @@ use Symfony\Component\HttpFoundation\RequestStack;
 final readonly class OnlineTokenRedactor
 {
     public const string REDACTED = '[redacted]';
+    /** In place of a whole text the patterns failed on (a PCRE limit): it may hold a token, and an empty text would hide that */
+    public const string UNREADABLE = '[left out: this text could not be checked for private links]';
 
     private const string SLASH = '(?:\\\\?/|%2F)';
     private const string TOKEN_CHARACTER = '[1-9A-HJ-NP-Za-km-z]';
@@ -97,23 +99,14 @@ final readonly class OnlineTokenRedactor
             }
         }
 
-        if (self::mayHoldAnAccountLinkPath($text)) {
-            $text = (string) preg_replace(self::accountLinkPattern(), '$1' . self::REDACTED, $text);
-        }
+        $patterns = array_filter([
+            self::mayHoldAnAccountLinkPath($text) ? [self::accountLinkPattern(), '$1' . self::REDACTED] : null,
+            self::mayHoldADoorKey($text) ? [self::DOOR_KEY_PATTERN, '$1$2' . self::REDACTED] : null,
+            self::mayHoldAGalleryPath($text) ? [self::galleryPattern(), '$1' . self::REDACTED] : null,
+            self::mayHoldALinkPath($text) ? [self::pattern(), '$1' . self::REDACTED] : null,
+        ]);
 
-        if (self::mayHoldADoorKey($text)) {
-            $text = (string) preg_replace(self::DOOR_KEY_PATTERN, '$1$2' . self::REDACTED, $text);
-        }
-
-        if (self::mayHoldAGalleryPath($text)) {
-            $text = (string) preg_replace(self::galleryPattern(), '$1' . self::REDACTED, $text);
-        }
-
-        if (self::mayHoldALinkPath($text) === false) {
-            return $text;
-        }
-
-        return (string) preg_replace(self::pattern(), '$1' . self::REDACTED, $text);
+        return $patterns === [] ? $text : preg_replace(array_column($patterns, 0), array_column($patterns, 1), $text) ?? self::UNREADABLE;
     }
 
     /**

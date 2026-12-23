@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Repository;
 
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
+use SpeedPuzzling\Web\Entity\CompetitionParticipant;
 use SpeedPuzzling\Web\Entity\GuestRegistration;
 use SpeedPuzzling\Web\Exceptions\GuestRegistrationNotFound;
 
@@ -37,6 +38,15 @@ readonly final class GuestRegistrationRepository
     public function findOfParticipant(string $participantId): null|GuestRegistration
     {
         return $this->entityManager->getRepository(GuestRegistration::class)->findOneBy(['participant' => $participantId]);
+    }
+
+    /**
+     * Registered without an account and no account has it: only the link in their own e-mail, or the organiser, connects one -
+     * never who the row was handed to by its name (the venue's door)
+     */
+    public function holdsForAGuest(CompetitionParticipant $participant): bool
+    {
+        return $participant->player === null && $this->findOfParticipant($participant->id->toString()) !== null;
     }
 
     /**

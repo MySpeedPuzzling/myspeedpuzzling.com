@@ -282,7 +282,9 @@ could end one asks through it; the card's "Cancel registration" says that it is 
   a box beside it (`round_places_controller.js`), with their numbers; nothing is said while it stays as it was. Not shown for an
   event without rounds, unless it is on - then it can be switched off. Sent as
   `RoundChoiceSettings` inside `ChangeCompetitionRegistrationSettings`.
-- **`choose_registration_rounds`** (`/en/choose-rounds/{competitionId}`): upcoming rounds by month, the first two open, chips by
+- **`choose_registration_rounds`** (`/en/choose-rounds/{competitionId}`): upcoming rounds by month, the first two open, but one with more than 20 rounds
+  (`RoundChoice::MOST_UNFOLDED`) folded - its header has the number of rounds and of ticked ones, and a month with something
+  ticked is always open -, chips by
   place when the rounds have more than one (the place of a published league's night, `league_week_round.place`). The place
   filter never hides a round that is ticked or being given back, and never changes the months' numbers. A round given back
   is crossed out ("Giving up"). Two **ticked** rounds with the same start say so quietly, only when both times are known. The
@@ -319,13 +321,18 @@ asked or kept (no IP address either).
    says: the place counts only once the link in the e-mail is confirmed, the link lasts 24 hours, the name is on the event's
    list of participants, the e-mail is seen by the organisers only. Everything to correct (name, e-mail, rounds, division) is
    said **at once** (`GuestRegistrationChecks::mistakes()`), before the bot check is used up: a summary on top that takes the
-   focus, with a link to each field.
+   focus, with a link to each field. Where people choose rounds, the bar of "Change rounds" stands under them: what is asked for
+   and "Send me the link", in sight along the whole list, never over the name and the address. The bot check, "You are not
+   registered yet…" and the privacy line stay above it; a button asleep for four seconds gets a link to the check.
 2. `RequestGuestRegistration` writes a `guest_registration` row - **outside `competition_participant`**, so an unconfirmed
    stranger is in no list, no count and no waitlist - and mails the link. The answer is always the same page: "Check your
    e-mail". It **survives a reload** (a phone loads the tab again after the visit to the mail app): `GuestRegistrationMemo` keeps
-   what was sent in the session, per event, for the 24 hours of the link. "Send it again" posts the same once more - all three
+   what was sent, per event, for the 24 hours of the link - in the cache pool `guest_registration_memo_cache` with that expiry,
+   under a random key that is all the session holds (a session lives 30 days and goes on with whoever signs in). Signing in
+   forgets it, and an entry the cache lost is the empty form. "Send it again" posts the same once more - all three
    limits count it, the bot check does not run again (this browser passed it) - and answers the same for everybody; "Use another
-   address" opens the form with everything but the address, once. Confirmed or cancelled in the same browser, it is forgotten,
+   address" opens the form with everything but the address, once. Asked for when nothing is
+   remembered any more, both lead to the form. Confirmed or cancelled in the same browser, it is forgotten,
    and these pages are `no-store`: the next one at a shared computer finds an empty form.
 3. The link (`guest_registration_link`, `/registration/{token}`) opens the registration's own page. Opening it changes nothing
    (mail scanners open links); the button "Confirm my registration" does (`ConfirmGuestRegistration`, under the event's
@@ -335,7 +342,8 @@ asked or kept (no IP address either).
    with what they gave (the address is asked once more; the old request dies by itself).
 4. The same link later shows, changes and cancels the registration. Rounds (`ChangeGuestRegistration`) and name + country
    (`RenameGuestRegistration`) are two messages: a name the organiser wrote ("Robin @ Club") would not pass the form's
-   rule and must never stand in the way of a round. **The last round given back ends the registration** and with it the
+   rule and must never stand in the way of a round. The second one changes only what the person changed on the page (it is
+   sent with the name and country the page showed), so a new country never brings back a name the organiser corrected. **The last round given back ends the registration** and with it the
    address and the link - only with a yes (`mayEnd`, the field `ends`): the bar and the red button say it, without JavaScript
    a box is ticked; the handler refuses without it.
 5. The switch off again: whoever is registered keeps the registration and the link. A request still waiting for its confirmation
@@ -394,8 +402,13 @@ Never by itself and never by name:
 - a signed-in player whose **verified** account e-mail is the confirmed address sees on the event page "You registered here
   as …" with the same link.
 - A name picked from the list ("Is this you?", "This is me") that belongs to a guest is always a request to the organiser,
-  whatever the event's claim policy: a stranger must not take over a place somebody confirmed. The venue's door is no way
-  around it: a name matching a guest's row is never one tap away there, a host decides (`VenueAccountMatches`).
+  whatever the event's claim policy: a stranger must not take over a place somebody confirmed. 
+- **At the venue's door a name opens the place, never the registration.** Signed in, a name matching a guest's row is never
+  one tap away - a host decides (`VenueAccountMatches`). Signed out, whoever types the name walks in and competes there, as at
+  every place without an account - and signing in on that competition page afterwards connects nobody:
+  `OnlineConnectRules` and `ConnectCompetitionParticipantHandler` refuse a row held by a guest
+  (`GuestRegistrationRepository::holdsForAGuest()`), also an organiser's "This is me". The page says that the link in the
+  registration e-mail connects it, and shows neither that link nor the claim link: the visitor may be anybody.
 - The event's card shows "You registered here…" **before** its register button, which steps back to an outline under "Was that
   for somebody else?". Whoever registers anyway has two rows - the account's and the guest's, each with its place - until they
   connect: then what the account chose moves to the guest's row and one is left.
@@ -407,10 +420,11 @@ Never by itself and never by name:
 
 ### Deleting
 
-`myspeedpuzzling:prune-guest-registrations` (hourly): not confirmed for 24 hours → deleted. `erase-participant-emails` (daily, exists) also
+`myspeedpuzzling:prune-guest-registrations` (hourly): not confirmed for 24 hours → deleted, 15 minutes later than the link dies: a
+confirmation of the last second is still at work then. `erase-participant-emails` (daily, exists) also
 deletes the guest registrations of events that ended more than 60 days ago; the participant's name stays with the results as everybody's.
-**An event that lost its date** (postponed) has no last day: its guests' addresses go 60 days after its last round's day, and
-without a round 12 months after the person confirmed (`GetGuestRegistrationsWithoutEventDate` - both columns; an address the
+**An event that lost its date** (postponed) has no last day: its guests' addresses go 12 months after the person confirmed, or
+60 days after its last round's day if that is later - postponed, its rounds often keep their old days (`GetGuestRegistrationsWithoutEventDate` - both columns; an address the
 organiser typed there stays as before, participant-linking.md D15). The hourly deletion asks its condition in the statement
 that deletes, so a request confirmed or sent again meanwhile stays.
 

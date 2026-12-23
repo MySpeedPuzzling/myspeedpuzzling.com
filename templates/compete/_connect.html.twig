@@ -6,6 +6,7 @@
     already_connected: connect.playerName ? 'compete.connect.connected_as'|trans({'%name%': connect.playerName}) : 'compete.connect.connected'|trans,
     belongs_to_other: 'compete.connect.belongs_to_other'|trans,
     is_other_participant: 'compete.connect.is_other_participant'|trans,
+    guest_registration: 'compete.connect.guest_registration'|trans,
     auto: connect.url is not null ? 'compete.connect.connecting'|trans : '',
 } %}
 {% set connect_line = connect_lines[connect.status] ?? '' %}

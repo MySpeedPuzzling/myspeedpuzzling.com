@@ -5,8 +5,11 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Controller;
 
 use Doctrine\DBAL\Connection;
+use Doctrine\ORM\EntityManagerInterface;
+use Psr\Cache\CacheItemPoolInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Controller\NewsletterSubscribeController;
+use SpeedPuzzling\Web\Entity\UserAccount;
 use SpeedPuzzling\Web\Message\ChangeCompetitionRegistrationSettings;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionRoundFixture;
@@ -101,10 +104,25 @@ final class GuestRegistrationControllerTest extends WebTestCase
         self::assertInputValueSame('name', 'robin@example.com');
         self::assertSelectorExists('[data-guest-change="person"][open] #guest-name-error');
 
-        $browser->submit($person->form(['name' => 'Robin Reedman', 'country' => 'ca']));
+        // Corrected by the organiser while the page is open: a new country does not bring the old name back
+        $database = self::getContainer()->get(Connection::class);
+        $database->executeStatement("UPDATE competition_participant SET name = 'Robin R. Reed' WHERE name = 'Robin Reed' AND competition_id = ?", [self::EVENT]);
+        $browser->submit($person->form(['country' => 'us']));
+        self::assertResponseRedirects($link, 303);
+        $crawler = $browser->followRedirect();
+        self::assertSelectorTextContains('[data-guest-name]', 'Robin R. Reed');
+        self::assertSelectorExists('[data-guest-name] .fi-us');
+
+        $browser->submit($crawler->filter('[data-guest-change="person"] form')->form(['name' => 'Robin Reedman', 'country' => 'ca']));
         self::assertResponseRedirects($link, 303);
         $crawler = $browser->followRedirect();
         self::assertSelectorTextContains('[data-guest-name]', 'Robin Reedman');
+
+        // ... and "Send it again" of the tab still open leads there too, instead of to mistakes in a form nobody filled in
+        foreach (['again', 'other'] as $action) {
+            $browser->request('POST', self::FORM, ['action' => $action, '_token' => $crawler->filter('input[name="_token"]')->attr('value')]);
+            self::assertResponseRedirects(self::FORM, 303);
+        }
 
         // Never the address in public
         self::assertStringNotContainsString('first@example.com', (string) $browser->request('GET', self::EVENT_PAGE)->html());
@@ -239,6 +257,16 @@ final class GuestRegistrationControllerTest extends WebTestCase
         $this->send($browser, $crawler, $person);
         $this->assertMailsSince(1);
         $crawler = $browser->followRedirect();
+
+        // "Send it again" and "Use another address" by a forged form: neither sends nor forgets
+        foreach (['again', 'other'] as $action) {
+            $browser->request('POST', self::FORM, ['action' => $action, '_token' => 'forged']);
+            self::assertResponseStatusCodeSame(422);
+            self::assertSelectorTextContains('[data-guest-registration-sent]', 'flood@example.com');
+            self::assertSelectorExists('[data-guest-refusal]');
+        }
+
+        $this->assertMailsSince(0);
         $again = $crawler->filter('[data-guest-registration-sent] button[value="again"]')->form();
 
         // One tap each - and the sixth of the day is not said: it would tell that somebody asked for the address before
@@ -325,6 +353,35 @@ final class GuestRegistrationControllerTest extends WebTestCase
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_FAVORITES);
         $browser->request('GET', self::FORM);
         self::assertResponseRedirects('/en/join-event/' . self::EVENT);
+    }
+
+    /**
+     * The session goes on with whoever signs in - the name and address typed before that do not
+     */
+    public function testSigningInForgetsWhatWasTypedWithoutAnAccount(): void
+    {
+        $browser = self::createClient();
+        $this->settings();
+        $this->forgetMailsTo('shared@example.com');
+        $this->send($browser, $this->form($browser), ['name' => 'Robin Reed', 'email' => 'shared@example.com']);
+        $browser->followRedirect();
+        self::assertSelectorTextContains('[data-guest-registration-sent]', 'shared@example.com');
+        $session = $browser->getRequest()->getSession();
+        self::assertStringNotContainsString('shared@example.com', (string) json_encode($session->all()));
+        $remembered = 'sent_' . $session->get('guest_registration_memo') . '_' . self::EVENT;
+        $cache = self::getContainer()->get('guest_registration_memo_cache');
+        self::assertInstanceOf(CacheItemPoolInterface::class, $cache);
+        self::assertTrue($cache->hasItem($remembered));
+
+        $account = new UserAccount(Uuid::uuid7(), 'msp|shared-computer', 'account@example.com', TestClock::now());
+        $account->changePassword(password_hash('shared-computer-password', PASSWORD_ARGON2ID));
+        self::getContainer()->get(EntityManagerInterface::class)->persist($account);
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
+        $browser->request('POST', '/login', ['email' => 'account@example.com', 'password' => 'shared-computer-password', '_csrf_token' => 'csrf-token'], server: ['HTTP_ORIGIN' => 'http://localhost']);
+        self::assertResponseRedirects();
+
+        self::assertFalse($browser->getRequest()->getSession()->has('guest_registration_memo'));
+        self::assertFalse($cache->hasItem($remembered));
     }
 
     /**

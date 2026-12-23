@@ -82,7 +82,12 @@ final class GuestRegistrationController extends AbstractController
         $sent = $this->memo->sentForm($request, $competitionId);
         $action = $request->request->getString('action');
 
-        if ($request->isMethod('POST') && $sent !== null && ($action === 'other' || $action === 'again')) {
+        if ($request->isMethod('POST') && ($action === 'other' || $action === 'again')) {
+            if ($sent === null) {
+                // Confirmed in another tab meanwhile, or a day later: nothing to send again and nothing typed to correct
+                return $this->redirectToRoute('guest_registration', ['competitionId' => $competitionId], Response::HTTP_SEE_OTHER);
+            }
+
             $refusal = $this->isCsrfTokenValid(self::CSRF_PREFIX . $competitionId, $request->request->getString('_token'))
                 ? null
                 : 'guest_registration.form.expired';

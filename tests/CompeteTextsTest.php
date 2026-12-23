@@ -33,7 +33,7 @@ final class CompeteTextsTest extends KernelTestCase
         // compete_flow.js readPieces() reasons
         'pieces_invalid_' => ['empty', 'not_a_number', 'too_many'],
         // the connect answers shown as a line (compete_controller.js paintConnect())
-        'connect_' => ['belongs_to_other', 'is_other_participant'],
+        'connect_' => ['belongs_to_other', 'is_other_participant', 'guest_registration'],
         // the status line's connection (compete_flow.js connectionStatus())
         'status_' => ['online', 'offline', 'problem'],
         // two devices (compete_controller.js paintDevices()): what this device is for

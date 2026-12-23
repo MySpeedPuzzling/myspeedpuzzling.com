@@ -147,8 +147,13 @@ final class GuestRegistrationLinkController extends AbstractController
             // As they were sent - none ticked is an answer too
             'ticked' => $refusal !== null && $request->request->getString('action') === 'rounds' ? self::ids($request, 'rounds') : $choice?->tickedFirst() ?? [],
             'person' => $refusal !== null && $request->request->getString('action') === 'person'
-                ? ['name' => $request->request->getString('name'), 'country' => $request->request->getString('country')]
-                : ['name' => $view->name, 'country' => $view->country],
+                ? [
+                    'name' => $request->request->getString('name'),
+                    'country' => $request->request->getString('country'),
+                    'had_name' => $request->request->getString('had_name'),
+                    'had_country' => $request->request->getString('had_country'),
+                ]
+                : ['name' => $view->name, 'country' => $view->country, 'had_name' => $view->name, 'had_country' => $view->country],
             'division_id' => $request->request->getString('division'),
             'countries' => CountryCode::choices($request->getLocale()),
             'csrf_id' => self::CSRF_TOKEN_ID,
@@ -191,6 +196,8 @@ final class GuestRegistrationLinkController extends AbstractController
                 registrationId: $view->id,
                 name: $request->request->getString('name'),
                 country: $request->request->getString('country'),
+                shownName: $request->request->getString('had_name'),
+                shownCountry: $request->request->getString('had_country'),
             ),
             'cancel', 'forget' => new CancelGuestRegistration($view->competitionId, $view->id, $payments),
             default => null,

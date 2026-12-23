@@ -83,33 +83,54 @@
                 </div>
             </div>
 
+            {% set what_next = 'guest_registration.form.what_next'|trans({'%hours%': constant('SpeedPuzzling\\Web\\Entity\\GuestRegistration::CONFIRM_WITHIN_HOURS')}) %}
             {% if choice %}
-                <div role="group" aria-labelledby="guest-rounds"{% if errors.rounds is defined %} aria-describedby="guest-rounds-error"{% endif %}>
-                <h2 class="h5 mb-2" id="guest-rounds" tabindex="-1">{{ 'round_registration.page.title'|trans }}</h2>
-                {% if errors.rounds is defined %}
-                    <p class="text-danger mb-2" id="guest-rounds-error" data-guest-error="rounds">{{ errors.rounds|trans }}</p>
-                {% endif %}
-                {{ include('_registration_rounds_choice.html.twig', {
-                    choice: choice,
-                    registration_open: true,
-                    event_full: registration.isFull,
-                    division_question: competition.registrationDivisionQuestion.value,
-                    ticked: ticked,
-                    division_id: values.divisionId,
-                    division_error: errors.division is defined ? errors.division|trans : null,
-                }, with_context: false) }}
+                {# The bar stays in sight along the rounds only - never over the name and the address while a keyboard is open #}
+                <div class="gr-rounds">
+                    <div role="group" aria-labelledby="guest-rounds"{% if errors.rounds is defined %} aria-describedby="guest-rounds-error"{% endif %}>
+                        <h2 class="h5 mb-2" id="guest-rounds" tabindex="-1">{{ 'round_registration.page.title'|trans }}</h2>
+                        {% if errors.rounds is defined %}
+                            <p class="text-danger mb-2" id="guest-rounds-error" data-guest-error="rounds">{{ errors.rounds|trans }}</p>
+                        {% endif %}
+                        {{ include('_registration_rounds_choice.html.twig', {
+                            choice: choice,
+                            registration_open: true,
+                            event_full: registration.isFull,
+                            division_question: competition.registrationDivisionQuestion.value,
+                            ticked: ticked,
+                            division_id: values.divisionId,
+                            division_error: errors.division is defined ? errors.division|trans : null,
+                        }, with_context: false) }}
+                    </div>
+                    {{ _self.bot_check(turnstile_site_key) }}
+                    <p class="gr-next"><i class="bi bi-envelope-check" aria-hidden="true"></i><span>{{ what_next }}</span></p>
+                    {{ _self.privacy() }}
+                    <div class="rr-bar" data-guest-bar>
+                        <span class="rr-bar-text">
+                            <span data-round-choice-target="summary" role="status">{{ 'round_registration.page.hint'|trans }}</span>
+                            {# Shown when the button has been asleep for a while: the check is far below a long list #}
+                            {% if turnstile_site_key %}<a href="#guest-check" class="gr-check-waits">{{ 'guest_registration.form.check_waits'|trans }}</a>{% endif %}
+                        </span>
+                        <button type="submit" class="btn btn-primary"{% if turnstile_site_key %} data-turnstile-target="submit"{% endif %}>{{ 'guest_registration.form.submit'|trans }}</button>
+                    </div>
                 </div>
-                <p class="fw-semibold mt-3 mb-0" data-round-choice-target="summary" role="status">{{ 'round_registration.page.hint'|trans }}</p>
+            {% else %}
+                {{ _self.bot_check(turnstile_site_key) }}
+                <p class="gr-next"><i class="bi bi-envelope-check" aria-hidden="true"></i><span>{{ what_next }}</span></p>
+                <button type="submit" class="btn btn-primary gr-submit"{% if turnstile_site_key %} data-turnstile-target="submit"{% endif %}>{{ 'guest_registration.form.submit'|trans }}</button>
+                {{ _self.privacy() }}
             {% endif %}
-
-            {% if turnstile_site_key %}
-                <div class="mt-3" style="min-height: 65px" data-turnstile-target="widget"></div>
-                <p class="small text-danger" data-turnstile-target="unavailable" hidden>{{ 'online_join.error.check_not_loaded'|trans }}</p>
-            {% endif %}
-
-            <p class="gr-next"><i class="bi bi-envelope-check" aria-hidden="true"></i><span>{{ 'guest_registration.form.what_next'|trans({'%hours%': constant('SpeedPuzzling\\Web\\Entity\\GuestRegistration::CONFIRM_WITHIN_HOURS')}) }}</span></p>
-            <button type="submit" class="btn btn-primary gr-submit"{% if turnstile_site_key %} data-turnstile-target="submit"{% endif %}>{{ 'guest_registration.form.submit'|trans }}</button>
-            <p class="small text-muted mt-2 mb-0">{{ 'guest_registration.form.privacy'|trans }} <a href="{{ path('privacy_policy') }}#competitions">{{ 'guest_registration.form.privacy_link'|trans }}</a></p>
         </form>
     </div>
 {% endblock %}
+
+{% macro bot_check(site_key) %}
+    {% if site_key %}
+        <div class="gr-check" id="guest-check" data-turnstile-target="widget"></div>
+        <p class="small text-danger" data-turnstile-target="unavailable" hidden>{{ 'online_join.error.check_not_loaded'|trans }}</p>
+    {% endif %}
+{% endmacro %}
+
+{% macro privacy() %}
+    <p class="small text-muted mt-2 mb-0">{{ 'guest_registration.form.privacy'|trans }} <a href="{{ path('privacy_policy') }}#competitions">{{ 'guest_registration.form.privacy_link'|trans }}</a></p>
+{% endmacro %}

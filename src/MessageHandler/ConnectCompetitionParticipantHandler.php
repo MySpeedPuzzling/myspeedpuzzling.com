@@ -8,11 +8,13 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 use SpeedPuzzling\Web\Exceptions\CompetitionParticipantAlreadyConnectedToDifferentPlayer;
 use SpeedPuzzling\Web\Exceptions\CompetitionParticipantNotFound;
+use SpeedPuzzling\Web\Exceptions\ParticipantRegisteredWithoutAccount;
 use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
 use SpeedPuzzling\Web\Message\ConnectCompetitionParticipant;
 use SpeedPuzzling\Web\Message\SignalOnlineEventPeopleChanged;
 use SpeedPuzzling\Web\Query\GetCompetitionParticipants;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
+use SpeedPuzzling\Web\Repository\GuestRegistrationRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Services\ParticipantLinking\ParticipantLinks;
 use SpeedPuzzling\Web\Services\RoundRegistrations;
@@ -28,6 +30,7 @@ readonly final class ConnectCompetitionParticipantHandler
     public function __construct(
         private CompetitionParticipantRepository $participantRepository,
         private PlayerRepository $playerRepository,
+        private GuestRegistrationRepository $guestRegistrationRepository,
         private LoggerInterface $logger,
         private ClockInterface $clock,
         private GetCompetitionParticipants $getCompetitionParticipants,
@@ -43,6 +46,7 @@ readonly final class ConnectCompetitionParticipantHandler
      * @throws CompetitionParticipantNotFound
      * @throws PlayerNotFound
      * @throws CompetitionParticipantAlreadyConnectedToDifferentPlayer
+     * @throws ParticipantRegisteredWithoutAccount
      */
     public function __invoke(ConnectCompetitionParticipant $message): void
     {
@@ -62,6 +66,12 @@ readonly final class ConnectCompetitionParticipantHandler
             ]);
 
             throw new CompetitionParticipantAlreadyConnectedToDifferentPlayer();
+        }
+
+        // The personal link of an online round is handed out by name at the venue's door - it proves nothing about their
+        // registration (OnlineConnectRules says it before; here for whoever dispatches this next)
+        if ($participant !== null && $this->guestRegistrationRepository->holdsForAGuest($participant)) {
+            throw new ParticipantRegisteredWithoutAccount();
         }
 
         $now = $this->clock->now();

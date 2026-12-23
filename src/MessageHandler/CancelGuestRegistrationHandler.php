@@ -5,18 +5,17 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\MessageHandler;
 
 use Psr\Clock\ClockInterface;
-use SpeedPuzzling\Web\Entity\CompetitionParticipant;
-use SpeedPuzzling\Web\Entity\CompetitionRoundRegistration;
 use SpeedPuzzling\Web\Exceptions\GuestRegistrationNotFound;
 use SpeedPuzzling\Web\Exceptions\GuestRegistrationRefused;
+use SpeedPuzzling\Web\Exceptions\RoundRegistrationRefused;
 use SpeedPuzzling\Web\Message\CancelGuestRegistration;
 use SpeedPuzzling\Web\Message\SignalOnlineEventPeopleChanged;
-use SpeedPuzzling\Web\Repository\CompetitionRoundRegistrationRepository;
 use SpeedPuzzling\Web\Repository\GuestRegistrationRepository;
 use SpeedPuzzling\Web\Services\GuestRegistrationAccess;
+use SpeedPuzzling\Web\Services\GuestRegistrationAddress;
 use SpeedPuzzling\Web\Services\ParticipantLinking\ParticipantLinks;
-use SpeedPuzzling\Web\Value\GuestRegistrationRefusal;
-use SpeedPuzzling\Web\Value\RegistrationStatus;
+use SpeedPuzzling\Web\Services\RoundRegistrations;
+use SpeedPuzzling\Web\Value\RoundRegistrationRefusal;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
@@ -30,7 +29,8 @@ readonly final class CancelGuestRegistrationHandler
 {
     public function __construct(
         private GuestRegistrationRepository $guestRegistrationRepository,
-        private CompetitionRoundRegistrationRepository $roundRegistrationRepository,
+        private RoundRegistrations $roundRegistrations,
+        private GuestRegistrationAddress $address,
         private GuestRegistrationAccess $access,
         private ParticipantLinks $participantLinks,
         private MessageBusInterface $messageBus,
@@ -41,6 +41,7 @@ readonly final class CancelGuestRegistrationHandler
     /**
      * @throws GuestRegistrationNotFound
      * @throws GuestRegistrationRefused
+     * @throws RoundRegistrationRefused
      */
     public function __invoke(CancelGuestRegistration $message): void
     {
@@ -59,23 +60,15 @@ readonly final class CancelGuestRegistrationHandler
 
         $participant = $this->access->participantToChange($registration);
 
-        if ($message->releasePaid === false && $this->isPaid($participant)) {
-            throw new GuestRegistrationRefused(GuestRegistrationRefusal::Paid);
+        if ($this->roundRegistrations->mayEnd($participant, $message->releasedPayments) === false) {
+            throw new RoundRegistrationRefused(RoundRegistrationRefusal::Paid);
         }
 
         $now = $this->clock->now();
+        $this->roundRegistrations->endPayments($participant);
         $participant->softDelete($now);
-        $participant->updateEmail(null);
         $this->participantLinks->participantRemoved($participant, $now);
-        $this->guestRegistrationRepository->delete($registration);
+        $this->address->forget($participant);
         $this->messageBus->dispatch(new SignalOnlineEventPeopleChanged($message->competitionId, boardToo: true), [new DispatchAfterCurrentBusStamp()]);
-    }
-
-    private function isPaid(CompetitionParticipant $participant): bool
-    {
-        return $participant->registrationStatus === RegistrationStatus::Paid || ($participant->competition->takesRegistrationsByRound() && array_any(
-            $this->roundRegistrationRepository->ofParticipant($participant),
-            static fn (CompetitionRoundRegistration $registration): bool => $registration->status === RegistrationStatus::Paid,
-        ));
     }
 }

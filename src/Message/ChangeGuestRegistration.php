@@ -23,8 +23,8 @@ readonly final class ChangeGuestRegistration implements SerializedByLock
         /** @var list<string> */
         public array $cancelRoundIds = [],
         public null|string $divisionId = null,
-        // They confirmed that a paid round goes too
-        public bool $releasePaid = false,
+        /** @var list<string> payments they were told go with what they give back (ChooseRegistrationRounds) */
+        public array $releasedPayments = [],
     ) {
     }
 

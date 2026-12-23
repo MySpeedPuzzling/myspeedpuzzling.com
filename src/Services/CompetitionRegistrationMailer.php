@@ -14,7 +14,6 @@ use SpeedPuzzling\Web\Value\RegistrationEmail;
 use SpeedPuzzling\Web\Value\RegistrationEmailRound;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Component\Mailer\MailerInterface;
-use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -38,7 +37,7 @@ readonly final class CompetitionRegistrationMailer
         private CompetitionDetailUrl $competitionDetailUrl,
         private ClockInterface $clock,
         private GuestRegistrationRepository $guestRegistrationRepository,
-        private UrlGeneratorInterface $urlGenerator,
+        private GuestRegistrationLinks $guestRegistrationLinks,
     ) {
     }
 
@@ -135,7 +134,7 @@ readonly final class CompetitionRegistrationMailer
                 'competitionName' => $competition->name,
                 'eventUrl' => $guest === null
                     ? $this->competitionDetailUrl->absoluteOf($competition->id->toString(), $locale)
-                    : $this->urlGenerator->generate('guest_registration_link', ['token' => $guest->token, '_locale' => $locale], UrlGeneratorInterface::ABSOLUTE_URL),
+                    : $this->guestRegistrationLinks->of($guest, $locale),
                 'guest' => $guest !== null,
                 'entryFeeText' => $paymentDetails ? $competition->entryFeeText : null,
                 'paymentInstructions' => $paymentDetails ? $competition->paymentInstructions : null,

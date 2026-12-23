@@ -43,6 +43,11 @@ class GuestRegistration
     #[Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
     public null|DateTimeImmutable $confirmedAt = null;
 
+    /** SHA-256 of the token in the personal link (GuestRegistrationLinks) - null: no e-mail carried one yet */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(length: 64, unique: true, nullable: true)]
+    public null|string $tokenHash = null;
+
     public function __construct(
         #[Id]
         #[Immutable]
@@ -65,10 +70,6 @@ class GuestRegistration
         #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
         #[Column(length: 5)]
         public string $locale,
-        // OnlineToken's format - who opens the link holds the registration
-        #[Immutable]
-        #[Column(length: 32, unique: true)]
-        public string $token,
         /** @var list<string> the rounds asked for, until the confirmation */
         #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
         #[Column(type: Types::JSON, options: ['jsonb' => true])]
@@ -96,6 +97,11 @@ class GuestRegistration
         $this->roundIds = $roundIds;
         $this->divisionId = $divisionId;
         $this->requestedAt = $now;
+    }
+
+    public function openWith(string $tokenHash): void
+    {
+        $this->tokenHash = $tokenHash;
     }
 
     public function confirm(CompetitionParticipant $participant, DateTimeImmutable $now): void

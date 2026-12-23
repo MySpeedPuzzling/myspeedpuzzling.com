@@ -10,7 +10,7 @@ use Doctrine\Migrations\AbstractMigration;
 /**
  * Auto-generated Migration: Please modify to your needs!
  */
-final class Version20261222221949 extends AbstractMigration
+final class Version20261223121804 extends AbstractMigration
 {
     public function getDescription(): string
     {
@@ -20,8 +20,8 @@ final class Version20261222221949 extends AbstractMigration
     public function up(Schema $schema): void
     {
         // this up() migration is auto-generated, please modify it to your needs
-        $this->addSql('CREATE TABLE guest_registration (confirmed_at TIMESTAMP(0) WITHOUT TIME ZONE DEFAULT NULL, id UUID NOT NULL, name VARCHAR(255) NOT NULL, country VARCHAR(255) DEFAULT NULL, email VARCHAR(254) NOT NULL, locale VARCHAR(5) NOT NULL, token VARCHAR(32) NOT NULL, round_ids JSONB NOT NULL, division_id UUID DEFAULT NULL, requested_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL, participant_id UUID DEFAULT NULL, competition_id UUID NOT NULL, PRIMARY KEY (id))');
-        $this->addSql('CREATE UNIQUE INDEX UNIQ_619970105F37A13B ON guest_registration (token)');
+        $this->addSql('CREATE TABLE guest_registration (confirmed_at TIMESTAMP(0) WITHOUT TIME ZONE DEFAULT NULL, token_hash VARCHAR(64) DEFAULT NULL, id UUID NOT NULL, name VARCHAR(255) NOT NULL, country VARCHAR(255) DEFAULT NULL, email VARCHAR(254) NOT NULL, locale VARCHAR(5) NOT NULL, round_ids JSONB NOT NULL, division_id UUID DEFAULT NULL, requested_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL, participant_id UUID DEFAULT NULL, competition_id UUID NOT NULL, PRIMARY KEY (id))');
+        $this->addSql('CREATE UNIQUE INDEX UNIQ_61997010B3BC57DA ON guest_registration (token_hash)');
         $this->addSql('CREATE UNIQUE INDEX UNIQ_619970109D1C3019 ON guest_registration (participant_id)');
         $this->addSql('CREATE INDEX IDX_619970107B39D312E7927C74 ON guest_registration (competition_id, email)');
         $this->addSql('CREATE INDEX IDX_619970107B39D312 ON guest_registration (competition_id)');

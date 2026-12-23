@@ -10,7 +10,6 @@ use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Value\RegistrationEmailRound;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Component\Mailer\MailerInterface;
-use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -24,7 +23,7 @@ readonly final class GuestRegistrationMailer
     public function __construct(
         private MailerInterface $mailer,
         private TranslatorInterface $translator,
-        private UrlGeneratorInterface $urlGenerator,
+        private GuestRegistrationLinks $links,
         private CompetitionRoundRepository $roundRepository,
     ) {
     }
@@ -63,7 +62,7 @@ readonly final class GuestRegistrationMailer
             ->context([
                 'locale' => $locale,
                 'eventName' => $registration->competition->name,
-                'linkUrl' => $this->urlGenerator->generate('guest_registration_link', ['token' => $registration->token, '_locale' => $locale], UrlGeneratorInterface::ABSOLUTE_URL),
+                'linkUrl' => $this->links->of($registration, $locale),
                 ...$context,
             ]);
         $email->getHeaders()->addTextHeader('X-Transport', 'transactional');

@@ -18,7 +18,8 @@ use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
  * What stands between the open form of a registration without an account and the e-mail it sends
  * (docs/features/competitions-management/registration.md "Bots and floods"). In this order: the fields, the bot check, the
  * limits - a person's bot check is never used up on a mistake, and a refused robot uses up nobody's limit. The answers
- * are the same for every address, registered here or not.
+ * are the same for every address, registered here or not - the limit of mails to one address is silent for that reason
+ * (RequestGuestRegistrationHandler).
  */
 readonly final class GuestRegistrationChecks
 {
@@ -27,7 +28,6 @@ readonly final class GuestRegistrationChecks
     public function __construct(
         private TurnstileVerifier $turnstile,
         private EmailDomainMailCheck $emailDomainMailCheck,
-        private RateLimiterFactoryInterface $guestRegistrationEmailLimiter,
         private RateLimiterFactoryInterface $guestRegistrationIpLimiter,
         private RateLimiterFactoryInterface $guestRegistrationEventLimiter,
     ) {
@@ -72,7 +72,6 @@ readonly final class GuestRegistrationChecks
             [
             $this->guestRegistrationIpLimiter->create(OnlineVenueAttempts::addressOf($request->getClientIp())),
             $this->guestRegistrationEventLimiter->create(strtolower($competitionId)),
-            $this->guestRegistrationEmailLimiter->create($address),
             ] as $limiter
         ) {
             if ($limiter->consume()->isAccepted() === false) {

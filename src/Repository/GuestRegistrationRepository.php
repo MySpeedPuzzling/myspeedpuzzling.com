@@ -8,7 +8,6 @@ use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use SpeedPuzzling\Web\Entity\GuestRegistration;
 use SpeedPuzzling\Web\Exceptions\GuestRegistrationNotFound;
-use SpeedPuzzling\Web\Value\OnlineToken;
 
 readonly final class GuestRegistrationRepository
 {
@@ -33,13 +32,6 @@ readonly final class GuestRegistrationRepository
     public function get(string $id): GuestRegistration
     {
         return $this->entityManager->find(GuestRegistration::class, $id) ?? throw new GuestRegistrationNotFound();
-    }
-
-    public function findByToken(string $token): null|GuestRegistration
-    {
-        return OnlineToken::looksValid($token)
-            ? $this->entityManager->getRepository(GuestRegistration::class)->findOneBy(['token' => $token])
-            : null;
     }
 
     public function findOfParticipant(string $participantId): null|GuestRegistration

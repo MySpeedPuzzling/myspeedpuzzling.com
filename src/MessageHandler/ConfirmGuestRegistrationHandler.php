@@ -106,7 +106,7 @@ readonly final class ConfirmGuestRegistrationHandler
 
         if ($plan !== null) {
             $this->roundRegistrations->apply($participant, $plan, $now);
-            $this->registrationMailer->sendRounds($participant, $plan->added, guest: $registration);
+            $this->registrationMailer->sendRounds($participant, $plan->added, $this->roundRegistrations->owes($participant), $registration);
         } elseif ($spot !== null) {
             $this->registrationMailer->send($participant, $spot->email(), $spot->waitlistPosition, $registration);
         }

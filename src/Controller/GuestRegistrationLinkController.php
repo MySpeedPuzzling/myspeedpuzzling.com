@@ -146,7 +146,8 @@ final class GuestRegistrationLinkController extends AbstractController
      */
     private function act(string $action, GuestRegistrationView $view, Request $request): null|string
     {
-        $releasePaid = $request->request->getBoolean('release_paid');
+        // A yes is to the payments the page told of - one noted since then is asked about first
+        $payments = self::ids($request, 'paid');
         $ticked = self::ids($request, 'rounds');
 
         $message = match ($action) {
@@ -159,7 +160,7 @@ final class GuestRegistrationLinkController extends AbstractController
                 addRoundIds: $ticked,
                 cancelRoundIds: array_values(array_diff(self::ids($request, 'had'), $ticked)),
                 divisionId: $request->request->getString('division'),
-                releasePaid: $releasePaid,
+                releasedPayments: $request->request->getBoolean('release_paid') ? $payments : [],
             ),
             'person' => new ChangeGuestRegistration(
                 competitionId: $view->competitionId,
@@ -167,7 +168,7 @@ final class GuestRegistrationLinkController extends AbstractController
                 name: $request->request->getString('name'),
                 country: $request->request->getString('country'),
             ),
-            'cancel', 'forget' => new CancelGuestRegistration($view->competitionId, $view->id, $releasePaid),
+            'cancel', 'forget' => new CancelGuestRegistration($view->competitionId, $view->id, $payments),
             default => null,
         };
 

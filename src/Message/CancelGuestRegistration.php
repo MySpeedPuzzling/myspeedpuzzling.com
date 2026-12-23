@@ -16,8 +16,8 @@ readonly final class CancelGuestRegistration implements SerializedByLock
     public function __construct(
         public string $competitionId,
         public string $registrationId,
-        // They confirmed that a payment goes too
-        public bool $releasePaid = false,
+        /** @var list<string> payments they were told go with it (LeaveCompetition) */
+        public array $releasedPayments = [],
     ) {
     }
 

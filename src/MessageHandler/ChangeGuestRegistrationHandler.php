@@ -80,10 +80,10 @@ readonly final class ChangeGuestRegistrationHandler
                 throw new RoundRegistrationRefused(RoundRegistrationRefusal::NotByRound);
             }
 
-            $plan = $this->roundRegistrations->plan($competition, $participant, $message->addRoundIds, $message->cancelRoundIds, $message->divisionId, $now, $message->releasePaid);
+            $plan = $this->roundRegistrations->plan($competition, $participant, $message->addRoundIds, $message->cancelRoundIds, $message->divisionId, $now, $message->releasedPayments);
 
             if ($plan->leavesNothing()) {
-                $this->messageBus->dispatch(new CancelGuestRegistration($message->competitionId, $message->registrationId, $message->releasePaid));
+                $this->messageBus->dispatch(new CancelGuestRegistration($message->competitionId, $message->registrationId, $message->releasedPayments));
 
                 return $plan;
             }
@@ -107,7 +107,7 @@ readonly final class ChangeGuestRegistrationHandler
             }
 
             if ($plan->added !== []) {
-                $this->registrationMailer->sendRounds($participant, $plan->added, $plan->isPaidAlready, $registration);
+                $this->registrationMailer->sendRounds($participant, $plan->added, $this->roundRegistrations->owes($participant), $registration);
             }
         }
 

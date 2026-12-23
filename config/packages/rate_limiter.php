@@ -52,7 +52,7 @@ return App::config([
                 'interval' => '1 hour',
             ],
             // Registering for an event without an account (docs/features/competitions-management/registration.md "Without an
-            // account"): the e-mail that asks to confirm - 5 a day to one address over the whole site, so nobody floods a
+            // account"): e-mails to an address nobody proved - 5 a day over the whole site, so nobody floods a
             // stranger's mailbox. Per IP a club behind one NAT passes, per event the minutes after registration opens do.
             'guest_registration_email' => [
                 'policy' => 'sliding_window',

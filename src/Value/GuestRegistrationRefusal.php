@@ -20,6 +20,4 @@ enum GuestRegistrationRefusal: string
     case NotYours = 'not_yours';
     // A result, or the organiser's own list - theirs to change
     case AskOrganiser = 'ask_organiser';
-    // A payment is given up only on an explicit yes
-    case Paid = 'paid';
 }

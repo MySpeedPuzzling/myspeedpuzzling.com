@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Results\GuestRegistrationView;
 use SpeedPuzzling\Web\Results\OwnGuestRegistration;
+use SpeedPuzzling\Web\Services\GuestRegistrationLinks;
 use SpeedPuzzling\Web\Services\OfficialResultsGuard;
 use SpeedPuzzling\Web\Value\OnlineToken;
 use SpeedPuzzling\Web\Value\ParticipantSource;
@@ -51,9 +52,9 @@ SELECT gr.id, gr.competition_id, gr.name, gr.country, gr.round_ids, gr.requested
     ) END AS waitlist_position
 FROM guest_registration gr
 LEFT JOIN competition_participant cp ON cp.id = gr.participant_id
-WHERE gr.token = :token
+WHERE gr.token_hash = :tokenHash
 SQL,
-            ['token' => $token, 'selfJoined' => ParticipantSource::SelfJoined->value],
+            ['tokenHash' => GuestRegistrationLinks::hash($token), 'selfJoined' => ParticipantSource::SelfJoined->value],
         );
 
         if ($row === false) {

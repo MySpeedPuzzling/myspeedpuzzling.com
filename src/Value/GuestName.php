@@ -27,6 +27,7 @@ final class GuestName
             return null;
         }
 
-        return preg_match(self::ADDRESS, $name) === 1 ? null : $name;
+        // `=…`, `+…`, `-…`, `@…` become a formula where the organiser pastes the list into a spreadsheet
+        return preg_match('/^[=+\-@]/', $name) === 1 || preg_match(self::ADDRESS, $name) === 1 ? null : $name;
     }
 }

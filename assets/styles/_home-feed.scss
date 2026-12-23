@@ -1961,6 +1961,11 @@ $hf-chips-fade: 28px;
     align-items: baseline;
     gap: 0 .6rem;
     margin: .5rem 0 .75rem;
+
+    .hf-nothing-new + &,
+    .hf-since + & {
+        margin-top: 1rem;
+    }
 }
 
 .hf-feed:not([data-hf-chip="all"]) .hf-heading {
@@ -2079,8 +2084,18 @@ $hf-chips-fade: 28px;
         margin-top: .2rem;
     }
 
+    // A fact moves to the next line whole: beside the times there is little room, an icon would stay behind alone
     .hf-facts {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: .125rem .5rem;
         margin-top: .2rem;
+        line-height: 1.5;
+
+        > * {
+            margin-left: 0;
+        }
     }
 }
 

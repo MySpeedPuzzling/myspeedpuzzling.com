@@ -21,12 +21,13 @@ use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Tests\TestingViewer;
 use SpeedPuzzling\Web\Value\FeedChip;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 
 /**
  * The All chip's "Balanced" ranking end to end (docs/features/home-feed/ranking.md): pages end at fixed time edges and
  * share one page mark - pages 1..n hold every row of the day once; a row written between two pages is on no later page
  * but in "↑ N new", which brings exactly the rows it counted as a block of its own; the viewer's own best time on a
- * puzzle they solved ("You: 41:12") and a new puzzler's first result on the cards.
+ * puzzle they solved ("You 00:41:12") and a new puzzler's first result on the cards.
  */
 final class HomeFeedRankingTest extends WebTestCase
 {
@@ -328,8 +329,7 @@ final class HomeFeedRankingTest extends WebTestCase
         self::assertResponseIsSuccessful();
         $html = (string) $browser->getResponse()->getContent();
 
-        self::assertStringContainsString('You: 41:12', $html, 'No "You: 41:12" on a puzzle the viewer solved');
-        self::assertSame(1, substr_count($html, 'You: 41:12'), 'Only on the card of the puzzle they solved');
+        self::assertSame(1, self::ownTimes($crawler, 'You 00:41:12'), 'Once, on the card of the puzzle they solved');
         self::assertStringContainsString('New puzzler, first puzzle logged', $html);
         self::assertGreaterThan(0, $crawler->filter('#home-feed article.hf-card')->count());
 
@@ -337,7 +337,6 @@ final class HomeFeedRankingTest extends WebTestCase
         $browser->getCookieJar()->clear();
         $crawler = $browser->request('GET', '/en/hub');
         self::assertResponseIsSuccessful();
-        self::assertStringNotContainsString('You: ', (string) $browser->getResponse()->getContent());
         self::assertCount(0, $crawler->filter('.hf-own-time'));
 
         // The other chips say it too - Market has no finishes and asks nothing
@@ -345,16 +344,20 @@ final class HomeFeedRankingTest extends WebTestCase
         TestingLogin::asPlayer($browser, self::VIEWER);
 
         foreach (['following', 'records'] as $chip) {
-            $browser->request('GET', '/en/hub/feed?chip=' . $chip);
+            $crawler = $browser->request('GET', '/en/hub/feed?chip=' . $chip);
             self::assertResponseIsSuccessful();
-            self::assertSame(1, substr_count((string) $browser->getResponse()->getContent(), 'You: 41:12'), $chip);
+            self::assertSame(1, self::ownTimes($crawler, 'You 00:41:12'), $chip);
         }
 
         $browser->getCookieJar()->clear();
         $crawler = $browser->request('GET', '/en/hub/feed?chip=records');
         self::assertResponseIsSuccessful();
-        self::assertStringNotContainsString('You: ', (string) $browser->getResponse()->getContent());
         self::assertCount(0, $crawler->filter('.hf-own-time'));
+    }
+
+    private static function ownTimes(Crawler $page, string $text): int
+    {
+        return $page->filter('.hf-own-time')->reduce(static fn (Crawler $pill): bool => $pill->text() === $text)->count();
     }
 
     private function markAsPersonalBest(Connection $database, string $playerId, string $puzzleId): void

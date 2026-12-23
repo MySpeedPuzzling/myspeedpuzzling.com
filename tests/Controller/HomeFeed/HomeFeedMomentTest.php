@@ -12,7 +12,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 
 /**
- * The big moment card (templates/home_feed/cards/_moment.html.twig): what its headline says is not said again, what it
+ * The big moment card (templates/home_feed/cards/_moment.html.twig) and the quiet row beside it (_row.html.twig): what its headline says is not said again, what it
  * does not say (a milestone, a personal best under a record) is never lost, the light behind the picture costs no
  * request of its own, and it stays a finish like every other one - its link, its footer, its place in the list.
  */
@@ -79,8 +79,12 @@ final class HomeFeedMomentTest extends WebTestCase
         self::assertStringNotContainsString('Personal best', $card->filter('.hf-facts')->text());
         self::assertStringContainsString('45 s faster than before on', $card->filter('.hf-facts')->text());
 
-        // Without a picture there is nothing to light up: the same words on an ordinary card
-        self::assertCount(1, $crawler->filter('article.hf-row-card#' . $cards['noPicture']));
+        // Without a picture there is nothing to light up: a quiet row that says the same in its facts
+        $row = $crawler->filter('#hf-list > article.hf-card-finish.hf-card-row#' . $cards['noPicture']);
+        self::assertCount(1, $row);
+        self::assertStringContainsString('Puzzle record', $row->filter('.hf-facts')->text());
+        self::assertSame('500 puzzles finished', trim($row->filter('.hf-milestone')->text()));
+        self::assertSame('No picture', $row->filter('.hf-line-no-picture')->attr('aria-label'));
 
         // Only the first cards of Home itself load at once, a page read while scrolling never
         self::assertSame('eager', $crawler->filter('#' . $cards['record'] . ' img.hf-moment-picture')->attr('loading'));
@@ -89,6 +93,47 @@ final class HomeFeedMomentTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/hub/feed?chip=records');
         self::assertResponseIsSuccessful();
         self::assertSame('lazy', $crawler->filter('#' . $cards['record'] . ' img.hf-moment-picture')->attr('loading'));
+    }
+
+    public function testAnOrdinaryFinishIsAQuietRowUnderToday(): void
+    {
+        $browser = self::createClient();
+        $container = self::getContainer();
+        $database = $container->get(Connection::class);
+        /** @var list<string> $puzzles */
+        $puzzles = $database->fetchFirstColumn('SELECT id FROM puzzle p WHERE hide_until IS NULL AND NOT EXISTS (SELECT 1 FROM puzzle_solving_time t WHERE t.puzzle_id = p.id) ORDER BY id LIMIT 3');
+        self::assertCount(3, $puzzles);
+        $places = [];
+
+        // [place, of]: only the first three of at least ten are worth a word on a row
+        foreach ([[900, 1500], [2, 95], [2, 4]] as $i => [$rank, $of]) {
+            $time = self::insertFeedTime($container, PlayerFixture::PLAYER_ADMIN, $puzzles[$i], 3000, 30 + 120 * $i);
+            self::backfillHomeFeed($container);
+            $places[] = self::facts($database, $time, ['rank' => $rank, 'of' => $of]);
+        }
+
+        $crawler = $browser->request('GET', '/en/hub');
+        self::assertResponseIsSuccessful();
+
+        foreach ($places as $place) {
+            $row = $crawler->filter('#hf-list > article.hf-card-row#' . $place);
+            self::assertCount(1, $row);
+            self::assertSame('00:50:00', $row->filter('.hf-line-end .hf-time')->text());
+            self::assertCount(1, $row->filter('.hf-line-end .hf-menu-button'), 'The card\'s ⋯ stays');
+            self::assertCount(1, $row->filter('.post-footer'));
+            self::assertCount(0, $row->filter('.hf-meta-brand'));
+        }
+
+        self::assertCount(0, $crawler->filter('#' . $places[0] . ' .hf-facts'));
+        self::assertStringContainsString('#2 of 95', $crawler->filter('#' . $places[1] . ' .hf-facts')->text());
+        self::assertCount(0, $crawler->filter('#' . $places[2] . ' .hf-facts'));
+
+        // "Today" stands above the list, never in it, and knows the chip from #home-feed
+        self::assertCount(1, $crawler->filter('#home-feed[data-hf-chip="all"] > .hf-heading + #hf-list'));
+        self::assertCount(0, $crawler->filter('#hf-list .hf-heading'));
+        self::assertMatchesRegularExpression('/^\\d+ puzzles? by \\d+ puzzlers?$/', trim($crawler->filter('.hf-heading-numbers')->text()));
+        $crawler = $browser->request('GET', '/en/hub?chip=records');
+        self::assertCount(1, $crawler->filter('#home-feed[data-hf-chip="records"]'));
     }
 
     /**

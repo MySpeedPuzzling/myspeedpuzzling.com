@@ -8,9 +8,9 @@
         <span class="qa-name-line"><span class="qa-name" id="{{ label_id }}">{{ 'secret_puzzler_name'|trans }}</span>{% if verb|default(null) is not null %} <span class="qa-verb">{{ verb }}</span>{% endif %}</span>
     {% else %}
         {%- set name = player_display_name(entry.authorName, entry.authorCode) -%}
-        <a class="qa-avatar" href="{{ path('player_profile', {playerId: entry.authorId}) }}" data-turbo-frame="_top" tabindex="-1" aria-hidden="true">
+        <a class="qa-avatar" href="{{ path('player_profile', {playerId: entry.authorId}) }}" data-turbo-frame="_top"{{ player_card(entry.authorId, hidden: entry.isMasked) }} tabindex="-1" aria-hidden="true">
             {{- include('_player_avatar.html.twig', {player_id: entry.authorId, name: name, avatar: entry.authorAvatar, country_code: entry.authorCountry}) -}}
         </a>
-        <span class="qa-name-line"><a class="qa-name" id="{{ label_id }}" href="{{ path('player_profile', {playerId: entry.authorId}) }}" data-turbo-frame="_top">{{ name }}</a>{% if verb|default(null) is not null %} <span class="qa-verb">{{ verb }}</span>{% endif %}</span>
+        <span class="qa-name-line"><a class="qa-name" id="{{ label_id }}" href="{{ path('player_profile', {playerId: entry.authorId}) }}" data-turbo-frame="_top"{{ player_card(entry.authorId, hidden: entry.isMasked) }}>{{ name }}</a>{% if verb|default(null) is not null %} <span class="qa-verb">{{ verb }}</span>{% endif %}</span>
     {% endif %}
 </div>

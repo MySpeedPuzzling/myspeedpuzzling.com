@@ -146,9 +146,10 @@ final class BlocklistCanaryTest extends WebTestCase
     {
         $browser = self::createClient();
         $this->block();
+        self::seedHomeFeed(self::getContainer(), [self::BLOCKED]);
         $card = 'data-player-card="/en/puzzler-card/' . self::BLOCKED . '"';
 
-        foreach (['/en/puzzle/' . PuzzleFixture::PUZZLE_500_02, '/en/ladder/solo/500-pieces', '/en/recent-activity'] as $url) {
+        foreach (['/en/hub', '/en/puzzle/' . PuzzleFixture::PUZZLE_500_02, '/en/ladder/solo/500-pieces', '/en/recent-activity'] as $url) {
             TestingLogin::asPlayer($browser, self::BYSTANDER);
             $browser->request('GET', $url);
             self::assertStringContainsString($card, (string) $browser->getResponse()->getContent(), $url . ' is no canary');

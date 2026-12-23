@@ -83,6 +83,7 @@ final class PrivateProfileCanaryTest extends WebTestCase
 
     private const string OWNER = PlayerFixture::PLAYER_PRIVATE;
     private const string OWNER_NAME = 'Jane Smith';
+    private const string HER_CARD = '/en/puzzler-card/' . self::OWNER;
     private const string FRIEND = PlayerFixture::PLAYER_WITH_FAVORITES;
 
     /** Signed-in viewers the owner never allowed: a paying member and an admin */
@@ -829,11 +830,12 @@ final class PrivateProfileCanaryTest extends WebTestCase
             'recent activity' => '/en/recent-activity',
             'result detail' => '/en/result/' . PuzzleSolvingTimeFixture::TIME_12,
             'official results' => '/en/events/results-cup/results/group-b',
+            'pair page' => '/en/teams/' . self::asText(self::getContainer()->get(Connection::class)->fetchOne('SELECT puzzling_team_id FROM puzzle_solving_time WHERE id = :id', ['id' => PuzzleSolvingTimeFixture::TIME_12])),
         ];
 
         foreach ($pages as $page => $url) {
             $browser->getCookieJar()->clear();
-            $this->assertOnlyTheFriendSees($browser, $url, 'data-player-card="/en/puzzler-card/' . self::OWNER . '"');
+            $this->assertOnlyTheFriendSees($browser, $url, 'data-player-card="' . self::HER_CARD . '"');
 
             foreach ($browser->getCrawler()->filter('a[data-player-card]') as $link) {
                 self::assertInstanceOf(\DOMElement::class, $link);
@@ -969,6 +971,8 @@ final class PrivateProfileCanaryTest extends WebTestCase
             self::assertStringContainsString('pair-cover.jpg', $content, $surface);
             self::assertStringContainsString('pair-second.jpg', $content, $surface);
         }
+        $this->get($browser, '/en/puzzle/' . PuzzleFixture::PUZZLE_1000_01 . '/photos');
+        self::assertGreaterThan(0, $browser->getCrawler()->filter('.rp-grid-caption a[data-player-card]')->count(), 'The name under a photo opens the player card.');
         self::assertStringContainsString('pair-cover.jpg', $this->get($browser, '/en/player-profile/' . self::OWNER . '/photos'), 'Her own grid, for the friend');
     }
 
@@ -3426,6 +3430,7 @@ final class PrivateProfileCanaryTest extends WebTestCase
 
         TestingLogin::asPlayer($browser, self::FRIEND);
         self::assertStringContainsString(self::OWNER_NAME, $this->get($browser, '/en/result/' . $friendsTime), 'Her friend\'s "Applauded by" does not name her - it is no canary.');
+        self::assertStringContainsString('data-player-card="' . self::HER_CARD . '"', $this->get($browser, '/en/result/' . $friendsTime . '/applause'), 'Who applauded: her name opens her card for her friend.');
 
         TestingLogin::asPlayer($browser, $member);
         $page = $this->get($browser, '/en/result/' . $friendsTime);
@@ -3434,13 +3439,15 @@ final class PrivateProfileCanaryTest extends WebTestCase
         $stream = (string) $browser->getResponse()->getContent();
         self::assertStringContainsString('rx-by-link', $stream, 'The react answer carries no line - it is no canary.');
         $counts = $this->get($browser, '/en/result-reactions/counts?by=1&ids=' . $friendsTime);
+        $list = $this->get($browser, '/en/result/' . $friendsTime . '/applause');
+        self::assertStringContainsString('data-player-card="/en/puzzler-card/' . self::STRANGERS['admin'] . '"', $list, 'Who applauded opens nobody\'s card - it is no canary.');
 
         self::ensureKernelShutdown();
         $guest = self::createClient();
         $guestPage = $this->get($guest, '/en/result/' . $friendsTime);
         self::assertStringContainsString('rx-by-link', $guestPage);
 
-        foreach (['the stranger\'s detail' => $page, 'the react answer' => $stream, 'the counts refresh' => $counts, 'the guest\'s detail' => $guestPage] as $where => $content) {
+        foreach (['the stranger\'s detail' => $page, 'the react answer' => $stream, 'the counts refresh' => $counts, 'who applauded' => $list, 'the guest\'s detail' => $guestPage] as $where => $content) {
             self::assertStringNotContainsString(self::OWNER_NAME, $content, "{$where} names her.");
             self::assertStringNotContainsString(self::OWNER, $content, "{$where} carries her id.");
             self::assertStringNotContainsStringIgnoringCase('player2', $content, "{$where} carries her code.");
@@ -3520,6 +3527,7 @@ final class PrivateProfileCanaryTest extends WebTestCase
 
         TestingLogin::asPlayer($browser, self::FRIEND);
         self::assertStringContainsString(self::OWNER_NAME, $this->get($browser, '/en/result/' . $friendsTime), 'Her friend does not see her name - it is no canary.');
+        self::assertCount(2, $browser->getCrawler()->filter('.rc-item [data-player-card="' . self::HER_CARD . '"]'), 'Her picture and her name open her card.');
         $browser->request('POST', '/en/result/' . $friendsTime . '/comments', ['_token' => 'csrf-token', 'text' => 'A reply to her', 'parent' => $hers], server: $stream);
         self::assertResponseIsSuccessful();
 
@@ -3569,6 +3577,7 @@ final class PrivateProfileCanaryTest extends WebTestCase
 
             TestingLogin::asPlayer($browser, self::FRIEND);
             self::assertStringContainsString(self::OWNER_NAME, $this->get($browser, '/en/puzzle/' . $puzzle), 'Her friend does not see her name - it is no canary.');
+            self::assertCount(1, $browser->getCrawler()->filter('a.qa-name[data-player-card="' . self::HER_CARD . '"]')->first(), 'Her name opens her card.');
 
             TestingLogin::asPlayer($browser, $member);
             $bell = $this->get($browser, '/en/notifications');

@@ -132,7 +132,7 @@ readonly final class OnlineAccess
 
         // What comes next for them, entered there or not yet - until it begins their page may stay with the round that ended
         $toCome = $next !== null ? $next->onlineRound : self::onlineRoundOf($onlineRounds, $awaited);
-        $stay = $toCome !== null && $held === null && RoundClock::fromRound($toCome->round, $now)->isWaiting()
+        $stay = $toCome !== null && $held === null && RoundClock::ofOnlineRound($toCome, $now)->isWaiting()
             ? $this->roundToStayOn($participantId, $onlineRounds, $toCome, $next?->memberRound, $now)
             : null;
         $over = $entered === null && $next === null && $held === null && $awaited === null ? $this->mostRecentOfTheirs($participantId, $onlineRounds, $now) : null;
@@ -147,7 +147,7 @@ readonly final class OnlineAccess
             : null;
 
         if ($neverConfirmed !== null && $over !== null) {
-            $overClock = RoundClock::fromRound($over->onlineRound->round, $now);
+            $overClock = RoundClock::ofOnlineRound($over->onlineRound, $now);
             $over = $neverConfirmed->endsAtMs > self::endMs($overClock) ? null : $over;
         }
 
@@ -198,7 +198,7 @@ readonly final class OnlineAccess
             round: $round,
             onlineRound: $onlineRound,
             entry: $entry,
-            clock: $round === null ? null : RoundClock::fromRound($round, $now),
+            clock: $onlineRound === null ? null : RoundClock::ofOnlineRound($onlineRound, $now),
             asOfMs: RoundClock::milliseconds($now),
             team: $team,
             awaitsCaptain: $awaitsCaptain,
@@ -220,8 +220,8 @@ readonly final class OnlineAccess
             solvedInAdvance: $solvedInAdvance,
             notConfirmed: $theirs === null && $neverConfirmed !== null && $neverConfirmed->roundId === $round?->id->toString(),
             nextRound: $stay === null ? null : $toCome->round,
-            staysUntilMs: $stay === null ? null : self::staysUntilMs(RoundClock::fromRound($stay->onlineRound->round, $now), $toCome, $participantId),
-            earlierRoundEnded: array_any($onlineRounds, static fn (OnlineRound $one): bool => $one !== $onlineRound && RoundClock::fromRound($one->round, $now)->hasEnded()),
+            staysUntilMs: $stay === null ? null : self::staysUntilMs(RoundClock::ofOnlineRound($stay->onlineRound, $now), $toCome, $participantId),
+            earlierRoundEnded: array_any($onlineRounds, static fn (OnlineRound $one): bool => $one !== $onlineRound && RoundClock::ofOnlineRound($one, $now)->hasEnded()),
         );
     }
 
@@ -245,7 +245,7 @@ readonly final class OnlineAccess
         $ended = [];
 
         foreach ($onlineRounds as $onlineRound) {
-            $clock = RoundClock::fromRound($onlineRound->round, $now);
+            $clock = RoundClock::ofOnlineRound($onlineRound, $now);
             $endMs = $clock->hasEnded() ? self::endMs($clock) : null;
 
             if ($endMs !== null && self::staysUntilMs($clock, $next, $participantId) > $nowMs) {
@@ -385,7 +385,7 @@ readonly final class OnlineAccess
         $ended = [];
 
         foreach ($onlineRounds as $onlineRound) {
-            $clock = RoundClock::fromRound($onlineRound->round, $now);
+            $clock = RoundClock::ofOnlineRound($onlineRound, $now);
             $endMs = $clock->hasEnded() ? self::endMs($clock) : null;
 
             // The round picked is never held on (no round after it - the page shows it anyway)
@@ -410,7 +410,7 @@ readonly final class OnlineAccess
 
     private function openEndIn(string $participantId, OnlineRound $ended, DateTimeImmutable $now): null|OnlineRoundOfParticipant
     {
-        $clock = RoundClock::fromRound($ended->round, $now);
+        $clock = RoundClock::ofOnlineRound($ended, $now);
         $memberRound = $this->competitionParticipantRoundRepository->findOfParticipantInRound($participantId, $ended->round->id->toString());
 
         if ($memberRound === null || $clock->startedAtMs === null) {
@@ -442,10 +442,15 @@ readonly final class OnlineAccess
     }
 
     /**
-     * When the round ended: the organiser's stop or the time limit, whichever came first
+     * When the round ended: the organiser's stop or the time limit, whichever came first - in a round with extra time the
+     * end of that (docs/features/online-competitions/extra-time.md), so a page holds on and stays from there
      */
     private static function endMs(RoundClock $clock): null|int
     {
+        if ($clock->extraEndsAtMs !== null) {
+            return $clock->extraEndsAtMs;
+        }
+
         $ends = array_filter([$clock->stoppedAtMs, $clock->endsAtMs], static fn (null|int $ms): bool => $ms !== null);
 
         return $ends === [] ? null : min($ends);
@@ -464,7 +469,7 @@ readonly final class OnlineAccess
         $live = [];
 
         foreach ($onlineRounds as $onlineRound) {
-            $clock = RoundClock::fromRound($onlineRound->round, $now);
+            $clock = RoundClock::ofOnlineRound($onlineRound, $now);
 
             if ($clock->isLive()) {
                 $live[] = [$clock->startedAtMs ?? PHP_INT_MAX, $onlineRound];
@@ -505,7 +510,7 @@ readonly final class OnlineAccess
     private function nextOfTheirs(string $participantId, array $onlineRounds, DateTimeImmutable $now): null|OnlineRoundOfParticipant
     {
         foreach ($onlineRounds as $onlineRound) {
-            if (RoundClock::fromRound($onlineRound->round, $now)->isWaiting() === false) {
+            if (RoundClock::ofOnlineRound($onlineRound, $now)->isWaiting() === false) {
                 continue;
             }
 
@@ -529,7 +534,7 @@ readonly final class OnlineAccess
     {
         return $this->firstEntered($participantId, array_values(array_filter(
             array_reverse($onlineRounds),
-            static fn (OnlineRound $onlineRound): bool => RoundClock::fromRound($onlineRound->round, $now)->hasEnded(),
+            static fn (OnlineRound $onlineRound): bool => RoundClock::ofOnlineRound($onlineRound, $now)->hasEnded(),
         )));
     }
 
@@ -542,7 +547,7 @@ readonly final class OnlineAccess
 
         foreach ($onlineRounds as $onlineRound) {
             // The rounds come by start: the first one not run yet is the next one ...
-            if (RoundClock::fromRound($onlineRound->round, $now)->isWaiting()) {
+            if (RoundClock::ofOnlineRound($onlineRound, $now)->isWaiting()) {
                 return $onlineRound;
             }
 

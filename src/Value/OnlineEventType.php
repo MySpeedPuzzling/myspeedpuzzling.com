@@ -31,6 +31,11 @@ enum OnlineEventType: string
     case NetworkOffline = 'network.offline';
     case NetworkOnline = 'network.online';
     case TimeUpPieces = 'timeup.pieces';
+    // Extra time (docs/features/online-competitions/extra-time.md): "I have not finished" at time-up - the moment the
+    // puzzler stopped (the pieces follow with `timeup.pieces`); within OnlineExtraTime::STOP_GRACE_MS after the limit it
+    // counts as stopping at the limit. Its undo ("Back, I'm still going", `{eventId}` = the stop) takes it back
+    case TimeUpStopped = 'timeup.stopped';
+    case TimeUpStoppedUndone = 'timeup.stopped.undone';
     case MediaUploaded = 'media.uploaded';
     // Phase 2 (stream P2F): after "I'm ready" the phone's finish detector started or stopped watching the round
     case DetectorChanged = 'detector.changed';

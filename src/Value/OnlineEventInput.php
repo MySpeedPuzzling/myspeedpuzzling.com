@@ -254,6 +254,8 @@ final readonly class OnlineEventInput
             OnlineEventType::FinishCandidate => self::isOptionalUuid($data['photoMediaId'] ?? null)
                 && self::isOptionalUuid($data['burstMediaId'] ?? null)
                 && self::isCandidate($data),
+            // The stop it takes back (extra-time.md)
+            OnlineEventType::TimeUpStoppedUndone => CanonicalUuid::isValid($data['eventId'] ?? null),
             OnlineEventType::DetectorChanged => self::isDetectorChange($data),
             OnlineEventType::PageReloaded => self::isReload($data),
             // Two devices (venue.md §4): what the device is for - optional, an older page sends neither

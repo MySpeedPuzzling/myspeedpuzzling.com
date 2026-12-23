@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Services\OnlineRounds;
 
+use DateTimeImmutable;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
@@ -25,6 +26,7 @@ use SpeedPuzzling\Web\Value\OnlineReviewAssessment;
 use SpeedPuzzling\Web\Value\OnlineReviewStatus;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\RoundClock;
+use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Value\RoundEntryResult;
 
 /**
@@ -67,7 +69,17 @@ readonly final class OnlineReview
         private OnlineCvSettings $onlineCvSettings,
         private GetOnlineFinishPhotoChecks $getOnlineFinishPhotoChecks,
         private GetOnlineMomentVerdicts $getOnlineMomentVerdicts,
+        private OnlineRoundRepository $onlineRoundRepository,
     ) {
+    }
+
+    /**
+     * The round's clock with its extra time (docs/features/online-competitions/extra-time.md): a Finished tap in the extra
+     * time counts, one after it is `after_end` - the review, the automatic confirmation and the accuracy report alike
+     */
+    private function clockOf(CompetitionRound $round, DateTimeImmutable $now): RoundClock
+    {
+        return RoundClock::fromRound($round, $now, $this->onlineRoundRepository->ofRound($round->id->toString())?->extraMinutes);
     }
 
     /**
@@ -77,7 +89,7 @@ readonly final class OnlineReview
     {
         $asOf = $this->clock->now();
         $asOfMs = RoundClock::milliseconds($asOf);
-        $clock = RoundClock::fromRound($round, $asOf);
+        $clock = RoundClock::ofOnlineRound($onlineRound, $asOf);
         $piecesTotal = $round->singlePuzzlePiecesCount();
         $entries = array_map(
             static fn (array $assessed): OnlineReviewEntry => self::forReviewer($assessed['entry'], $onlineRound->detectionMode),
@@ -114,7 +126,7 @@ readonly final class OnlineReview
     {
         $asOf = $this->clock->now();
         $asOfMs = RoundClock::milliseconds($asOf);
-        $clock = RoundClock::fromRound($round, $asOf);
+        $clock = RoundClock::ofOnlineRound($onlineRound, $asOf);
         $roundId = $round->id->toString();
         $row = $this->getOnlineReviewData->entries($roundId, $participantId, self::teams($round))[0] ?? null;
 
@@ -262,7 +274,7 @@ readonly final class OnlineReview
 
         $events = $row['online_entry_id'] === null ? [] : $this->getOnlineReviewData->events($roundId, $row['online_entry_id']);
         $gaps = $row['online_entry_id'] === null ? [] : $this->getOnlineMomentVerdicts->gapsOfEntry($row['online_entry_id']);
-        [$entry] = self::entry($round, $row, $events, RoundClock::fromRound($round, $now), RoundClock::milliseconds($now), $round->singlePuzzlePiecesCount(), $detection, $gaps);
+        [$entry] = self::entry($round, $row, $events, $this->clockOf($round, $now), RoundClock::milliseconds($now), $round->singlePuzzlePiecesCount(), $detection, $gaps);
 
         return self::forReviewer($entry, $detection);
     }
@@ -285,7 +297,7 @@ readonly final class OnlineReview
 
         $events = $row['online_entry_id'] === null ? [] : $this->getOnlineReviewData->events($roundId, $row['online_entry_id']);
         $gaps = $row['online_entry_id'] === null ? [] : $this->getOnlineMomentVerdicts->gapsOfEntry($row['online_entry_id']);
-        [$entry, $assessment] = self::entry($round, $row, $events, RoundClock::fromRound($round, $now), RoundClock::milliseconds($now), $round->singlePuzzlePiecesCount(), $detection, $gaps);
+        [$entry, $assessment] = self::entry($round, $row, $events, $this->clockOf($round, $now), RoundClock::milliseconds($now), $round->singlePuzzlePiecesCount(), $detection, $gaps);
 
         return ['entry' => $entry, 'assessment' => $assessment];
     }
@@ -307,7 +319,7 @@ readonly final class OnlineReview
     ): array {
         $now = $this->clock->now();
         $nowMs ??= RoundClock::milliseconds($now);
-        $clock ??= RoundClock::fromRound($round, $now);
+        $clock ??= $this->clockOf($round, $now);
         $piecesTotal ??= $round->singlePuzzlePiecesCount();
         $roundId = $round->id->toString();
         $rows = $this->getOnlineReviewData->entries($roundId, teams: self::teams($round));

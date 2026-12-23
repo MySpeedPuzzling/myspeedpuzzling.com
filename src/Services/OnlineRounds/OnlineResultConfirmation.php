@@ -22,6 +22,7 @@ use SpeedPuzzling\Web\Results\ConfirmedOnlineResult;
 use SpeedPuzzling\Web\Results\RecordedRoundResults;
 use SpeedPuzzling\Web\Value\OnlineConfirmedSource;
 use SpeedPuzzling\Web\Value\OnlineDetectionMode;
+use SpeedPuzzling\Web\Value\OnlineExtraTime;
 use SpeedPuzzling\Web\Value\OnlineReviewAssessment;
 use SpeedPuzzling\Web\Value\OnlineReviewStatus;
 use SpeedPuzzling\Web\Value\RoundCategory;
@@ -112,7 +113,8 @@ readonly final class OnlineResultConfirmation
             throw OnlineResultRefused::because(OnlineResultRefused::INVALID_CONFIRMATION);
         }
 
-        $clock = RoundClock::fromRound($onlineRound->round, $now);
+        // With its extra time (docs/features/online-competitions/extra-time.md): a finish in it counts, marked
+        $clock = RoundClock::ofOnlineRound($onlineRound, $now);
         $startedAtMs = $clock->startedAtMs;
 
         // Nobody finished or ran out of time in a round that has not started
@@ -123,15 +125,20 @@ readonly final class OnlineResultConfirmation
         if ($momentMs === null) {
             assert($pieces !== null);
 
-            return [RoundEntryResult::unfinished($pieces), null, OnlineConfirmedSource::Reviewer];
+            // Kept going past the limit and did not finish: after everybody who stopped at it (extra-time.md)
+            $keptGoing = $clock->extraEndsAtMs !== null
+                && OnlineExtraTime::keptGoing($clock, $this->getOnlineEntryRecordedMoments->stopMomentMs($onlineEntry->id->toString(), $startedAtMs));
+
+            return [RoundEntryResult::unfinished($pieces)->withExtraTime($keptGoing), null, OnlineConfirmedSource::Reviewer];
         }
 
         if ($momentMs < $startedAtMs) {
             throw OnlineResultRefused::because(OnlineResultRefused::MOMENT_BEFORE_START);
         }
 
-        // A finish after the end does not count (README §5.10) - the end is the stop or the time limit, whichever came first
-        if ($clock->endsAtMs !== null && $momentMs > $clock->endsAtMs) {
+        // A finish after the end does not count (README §5.10) - the end is the stop or the time limit, whichever came first,
+        // or the end of the extra time
+        if ($clock->finalEndsAtMs() !== null && $momentMs > $clock->finalEndsAtMs()) {
             throw OnlineResultRefused::because(OnlineResultRefused::MOMENT_AFTER_END);
         }
 
@@ -139,7 +146,11 @@ readonly final class OnlineResultConfirmation
             throw OnlineResultRefused::because(OnlineResultRefused::MOMENT_NOT_RECORDED);
         }
 
-        return [RoundEntryResult::finished(intdiv($momentMs - $startedAtMs, 1000)), $momentMs, $source];
+        return [
+            RoundEntryResult::finished(intdiv($momentMs - $startedAtMs, 1000))->withExtraTime(OnlineExtraTime::finishedInExtraTime($clock, $momentMs)),
+            $momentMs,
+            $source,
+        ];
     }
 
     /**
@@ -285,22 +296,35 @@ readonly final class OnlineResultConfirmation
         bool $automatic,
     ): RecordedRoundResults {
         $round = $onlineRound->round;
+        $changes = [
+            RoundResultChange::forEntry(
+                clientChangeId: Uuid::uuid7()->toString(),
+                entry: $officialEntry->entryRef(),
+                field: RoundResultField::Result,
+                // What the caller saw - never the value read here, which would make a result entered meanwhile look
+                // like the one they decided on
+                from: $seenResult,
+                to: $result,
+            ),
+        ];
+
+        // The extra time mark next to it (extra-time.md) - in a round with extra time, or to clear one a result had: a
+        // round without it writes exactly the one change it always wrote. One group with the result (both or neither)
+        if ($result->isRanked() && ($onlineRound->extraMinutes !== null || $officialEntry->resultInExtraTime !== $result->inExtraTime)) {
+            $changes[] = RoundResultChange::forEntry(
+                clientChangeId: Uuid::uuid7()->toString(),
+                entry: $officialEntry->entryRef(),
+                field: RoundResultField::ExtraTime,
+                from: $officialEntry->resultInExtraTime,
+                to: $result->inExtraTime,
+            );
+        }
 
         $recorded = ($this->recordRoundResultsHandler)(new RecordRoundResults(
             competitionId: $round->competition->id->toString(),
             roundId: $round->id->toString(),
             actingPlayerId: $actor->id->toString(),
-            changes: [
-                RoundResultChange::forEntry(
-                    clientChangeId: Uuid::uuid7()->toString(),
-                    entry: $officialEntry->entryRef(),
-                    field: RoundResultField::Result,
-                    // What the caller saw - never the value read here, which would make a result entered meanwhile look
-                    // like the one they decided on
-                    from: $seenResult,
-                    to: $result,
-                ),
-            ],
+            changes: $changes,
             // The review writes results only
             resultsOnly: true,
             // The automatic confirmation: the puzzler's own tap entered it - the actor only authorises the write

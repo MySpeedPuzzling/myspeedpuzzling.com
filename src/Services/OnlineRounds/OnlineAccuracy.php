@@ -86,7 +86,8 @@ readonly final class OnlineAccuracy
     public function forRound(CompetitionRound $round, OnlineRound $onlineRound): array
     {
         $now = $this->clock->now();
-        $clock = RoundClock::fromRound($round, $now);
+        // With its extra time - the review's clock (extra-time.md)
+        $clock = RoundClock::ofOnlineRound($onlineRound, $now);
         [$startedAtMs] = OnlineReviewAssessment::window($clock);
         $detection = $onlineRound->detectionMode;
         $rows = [];

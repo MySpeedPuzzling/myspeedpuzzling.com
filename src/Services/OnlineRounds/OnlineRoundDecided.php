@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use DateTimeZone;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
+use SpeedPuzzling\Web\Entity\OnlineRound;
 use SpeedPuzzling\Web\MessageHandler\PublishOnlineRoundWhenDoneHandler;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Value\RoundClock;
@@ -46,7 +47,7 @@ final readonly class OnlineRoundDecided
         $undecided = [];
 
         foreach ($this->onlineRoundRepository->ofRounds($roundIds) as $onlineRound) {
-            if ($this->isDecided($onlineRound->round, $now) === false) {
+            if ($this->isDecided($onlineRound, $now) === false) {
                 $undecided[] = $onlineRound->round->id->toString();
             }
         }
@@ -54,9 +55,11 @@ final readonly class OnlineRoundDecided
         return $undecided;
     }
 
-    private function isDecided(CompetitionRound $round, DateTimeImmutable $now): bool
+    private function isDecided(OnlineRound $onlineRound, DateTimeImmutable $now): bool
     {
-        $clock = RoundClock::fromRound($round, $now);
+        $round = $onlineRound->round;
+        // With extra time: decided only once that is over too (extra-time.md)
+        $clock = RoundClock::ofOnlineRound($onlineRound, $now);
 
         // Never started: nobody was timed, the results were typed in - nothing more comes once its day is over
         if ($clock->isWaiting()) {
@@ -66,8 +69,10 @@ final readonly class OnlineRoundDecided
             return $now->setTimezone($timezone)->format('Y-m-d') > $lastDay;
         }
 
-        return $clock->hasEnded()
-            && $clock->endsAtMs !== null
-            && PublishOnlineRoundWhenDoneHandler::nothingWaits($this->onlineBoard->fresh($round->id->toString()), RoundClock::milliseconds($now) - $clock->endsAtMs);
+        $endMs = $clock->finalEndsAtMs();
+
+        return $clock->isOverForEverybody()
+            && $endMs !== null
+            && PublishOnlineRoundWhenDoneHandler::nothingWaits($this->onlineBoard->fresh($round->id->toString()), RoundClock::milliseconds($now) - $endMs);
     }
 }

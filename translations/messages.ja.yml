@@ -11546,11 +11546,6 @@ my_activity:
         two_weeks: "次の2週間"
         month: "翌月"
     numbers_label: "数字で見る"
-    stat:
-        puzzles: "{1}パズル|]1,Inf[パズル|{0}パズル"
-        pieces: "{1}ピース|]1,Inf[ピース|{0}ピース"
-        time: "パズル時間"
-        streak: "日連続"
     empty: "この期間の記録はありません。"
     empty_in_progress: "まだ記録はありません – 時間はまだあります。"
     add_time: "タイムを追加"

@@ -182,7 +182,7 @@ final class PlayerStatisticsTest extends WebTestCase
 
     private function solvesTile(string $html): int
     {
-        self::assertSame(1, preg_match('~Puzzles solved</span>\s*<span class="pstats-tile__value">([\d,]+)</span>~', $html, $match));
+        self::assertSame(1, preg_match('~data-testid="statistics-solves">([\d,]+)</dd>~', $html, $match));
 
         return (int) str_replace(',', '', $match[1]);
     }

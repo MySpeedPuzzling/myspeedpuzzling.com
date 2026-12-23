@@ -271,7 +271,9 @@ its facts. Wishlist and collection change at once, with Undo; what Undo could no
   toggle on the puzzle page, never a row of pills.
 - **Fields.** Label above. Mark what is optional, not what is required. A hint only where people really go wrong; the error
   says what to do. Rare fields fold behind "More details".
-- **Numbers** come with a comparison (last month, the median). **Charts** keep the look they have
+- **Numbers** before a list are one white card with thin lines, yours first on pale coral (`_numbers.html.twig`,
+  `docs/design-system/numbers.md`). They come with a comparison (last year, the median): more is green, less is red, always
+  with an arrow and words, only on amounts and never on a time. **Charts** keep the look they have
   (`PuzzleTimesChart`): you in red with the word "You", first tries blue, repeats light coral, the median a dashed line.
 - **Tables:** a small grey head, dividers, no stripes.
 - **Empty, loading, error, locked:** say what will be here and offer the one step. A placeholder has the final height. One lock per section.

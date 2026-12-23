@@ -1,36 +1,89 @@
 {#
     A team member lends a puzzle of an organization's collection (OrganizationCollectionLendController,
-    organization-collections.md O7). The form leaves the modal for the whole page: the collection page is drawn again with
-    the club's loan on it. Variables: form, puzzle, collection_id, organization_name, list_url
+    organization-collections.md O7, O20, O24). The form stays in the window: a stream closes it and draws the card's last row
+    again, a #code nobody has is said right here with everything typed kept (422). "Who borrows it?" is multiscan's person
+    picker: people the club has lent to before, then favourites, players while typing; anything else typed is a #code or
+    the name of somebody without an account. Out already: the window says who has it - lending passes it on, borrowing it
+    myself is not offered (it never takes a puzzle from somebody).
+    Variables: form, puzzle, collection_id, organization_name, borrowers (list<LendBorrowCounterparty>), favorite_players,
+    holder (null|ClubLoanHolder), player_id, picked (null|string - what a refused form carried)
 #}
+{% macro person(value, label, code, avatar, picked) %}
+    <option value="{{ value }}"{{ picked is not null and picked|lower == value|lower ? ' selected' }} data-data="{{ {code: code, avatar: avatar ? avatar|thumbnail('puzzle_small') : null}|json_encode }}">{{ label }}</option>
+{% endmacro %}
 <turbo-frame id="modal-frame">
     <div class="modal-header">
-        <h5 class="modal-title">{{ 'organization_collection.lend.title'|trans({'%organization%': organization_name}) }}</h5>
+        <h5 class="modal-title">{{ holder is null ? 'organization_collection.lend.title'|trans({'%organization%': organization_name}) : 'organization_collection.lend.pass_on'|trans }}</h5>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'forms.close'|trans }}"></button>
     </div>
 
     <div class="modal-body">
         <p class="fw-semibold mb-1">{{ puzzle.puzzleName }}</p>
         <p class="small text-muted mb-3">{{ 'organization_collection.lend.lead'|trans({'%organization%': organization_name}) }}</p>
+        {% if holder is not null %}
+            <p class="alert alert-warning text-body d-flex gap-2 small py-2 px-3 mb-3" data-testid="organization-collection-out">
+                <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i>
+                <span>{{ holder.is(player_id) ? 'organization_collection.lend.out_you'|trans : 'organization_collection.lend.out'|trans({'%name%': holder.name}) }}</span>
+            </p>
+        {% endif %}
 
         {{ form_start(form, {
             action: path('organization_collection_lend', {collectionId: collection_id, puzzleId: puzzle.puzzleId}),
-            attr: {'data-turbo-frame': '_top'}
+            attr: {'data-controller': 'organization-lend'}
         }) }}
-        <div class="mb-3">
-            {{ form_label(form.borrowerCode) }}
-            {{ form_widget(form.borrowerCode) }}
-            <small class="form-text text-muted">{{ 'lend_borrow.form.borrower_code_help'|trans }}</small>
-            {{ form_errors(form.borrowerCode) }}
+        {{ form_errors(form) }}
+        {# What the window shows, always as it is now - after a refusal too, never what was sent #}
+        <input type="hidden" name="{{ constant('SpeedPuzzling\\Web\\Controller\\OrganizationCollection\\OrganizationCollectionLendController::DRAWN_WITH') }}" value="{{ holder.state|default('') }}">
+        <div class="mb-3 org-loan-borrower" data-testid="organization-collection-borrower">
+            {% set borrower = form.borrowerCode.vars %}
+            {# Whoever has it now is not who gets it next #}
+            {% set recent = borrowers|filter(person => holder is null or not holder.isValue(person.value)) %}
+            {% set recent_values = recent|map(person => person.value|lower) %}
+            {% set favorites = favorite_players|filter(person => ('#' ~ person.playerCode)|lower not in recent_values and (holder is null or not holder.isValue('#' ~ person.playerCode))) %}
+            {% set offered = recent_values|merge(favorites|map(person => ('#' ~ person.playerCode)|lower)) %}
+            <label class="form-label required" for="{{ borrower.id }}">{{ 'organization_collection.lend.who'|trans }}</label>
+            <select id="{{ borrower.id }}" name="{{ borrower.full_name }}" class="form-select{{ borrower.errors is not empty ? ' is-invalid' }}" required
+                    data-organization-lend-target="borrower" data-action="change->organization-lend#update"
+                    data-controller="multiscan-picker"
+                    data-multiscan-picker-mode-value="person"
+                    data-multiscan-picker-search-url-value="{{ path('player_search_autocomplete', {format: 'co-puzzler'}) }}"
+                    data-multiscan-picker-create-label-value="{{ 'organization_collection.lend.as_typed'|trans }}"
+                    data-multiscan-picker-no-results-label-value="{{ 'multiscan.field.person_no_results'|trans }}">
+                <option value="">{{ 'multiscan.field.person_placeholder'|trans }}</option>
+                {% if picked is not null and picked != '' and picked|lower not in offered %}
+                    <option value="{{ picked }}" selected>{{ picked }}</option>
+                {% endif %}
+                {% if recent is not empty %}
+                    <optgroup label="{{ 'organization_collection.lend.lent_before'|trans }}">
+                        {% for person in recent %}{{ _self.person(person.value, person.label, person.code, person.avatar, picked) }}{% endfor %}
+                    </optgroup>
+                {% endif %}
+                {% if favorites is not empty %}
+                    <optgroup label="{{ 'multiscan.field.people_favorites'|trans }}">
+                        {% for favorite in favorites %}{{ _self.person('#' ~ favorite.playerCode|upper, player_display_name(favorite.playerName, favorite.playerCode), favorite.playerCode|upper, favorite.playerAvatar, picked) }}{% endfor %}
+                    </optgroup>
+                {% endif %}
+            </select>
+            {% if borrower.errors is not empty %}
+                {# Focused by Turbo when the refused form comes back, so it is read out and in view #}
+                <div class="text-danger small mt-1" role="alert" tabindex="-1" autofocus data-testid="organization-collection-borrower-error">{% for error in borrower.errors %}{{ error.message }}{{ loop.last ? '' : ' ' }}{% endfor %}</div>
+            {% endif %}
+            {% do form.borrowerCode.setRendered %}
+            <small class="form-text text-muted">{{ 'organization_collection.lend.who_help'|trans }}</small>
         </div>
         <div class="mb-4">
             {{ form_row(form.notes) }}
         </div>
         <div class="d-grid gap-2 d-sm-flex">
             <button type="submit" class="btn btn-primary flex-grow-1" data-testid="organization-collection-lend-submit">
-                <i class="bi bi-box-arrow-right me-1" aria-hidden="true"></i> {{ 'lend_borrow.lend.button'|trans }}
+                <i class="bi bi-box-arrow-right me-1" aria-hidden="true"></i> {{ (holder is null ? 'organization_collection.lend.button' : 'organization_collection.lend.pass_on_submit')|trans }}
             </button>
-            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{{ 'forms.cancel'|trans }}</button>
+            {# After "Lend", which is what Enter presses; it needs nobody picked - and goes once somebody is #}
+            {% if holder is null %}
+            <button type="submit" name="{{ constant('SpeedPuzzling\\Web\\Controller\\OrganizationCollection\\OrganizationCollectionLendController::MYSELF') }}" value="1" class="btn btn-outline-primary" formnovalidate data-organization-lend-target="myself" data-testid="organization-collection-borrow-myself">
+                {{ 'organization_collection.lend.myself'|trans }}
+            </button>
+            {% endif %}
         </div>
         {{ form_end(form) }}
     </div>

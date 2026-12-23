@@ -145,11 +145,9 @@ final class CollectionDetailController extends AbstractController
 
         // An organization's collection shows the club's loans to its team, and nothing of the holder's lists to anybody (O7, O13)
         $isTeam = $organizationId !== null && $this->collectionAccess->isTeam($organizationId);
-        $puzzleStatuses = match (true) {
-            $organizationId === null => $this->getUserPuzzleStatuses->byPlayerId($player->playerId),
-            $isTeam => $this->getOrganizationCollectionLoans->teamStatuses($organizationId),
-            default => GetOrganizationCollectionLoans::noStatuses(),
-        };
+        $puzzleStatuses = $organizationId === null
+            ? $this->getUserPuzzleStatuses->byPlayerId($player->playerId)
+            : GetOrganizationCollectionLoans::noStatuses();
 
         // A Wishlist collection: offers, who could lend and the own asks like on the built-in wishlist - for the owner
         // alone, nobody else learns them (docs/features/collections/types-and-look.md "The Wishlist type")
@@ -207,6 +205,8 @@ final class CollectionDetailController extends AbstractController
             'organization' => $organization,
             'is_team' => $isTeam,
             'is_holder' => $isOrganizations && $loggedPlayerProfile?->playerId === $player->playerId,
+            // Who has what since when, and the note: for whoever records the return, never for a member or a guest (O24)
+            'club_loans' => $organizationId !== null && $isTeam ? $this->getOrganizationCollectionLoans->open($organizationId) : [],
             // Anybody signed in outside the team asks the club to lend (O14)
             'asks_club' => $isOrganizations && $loggedPlayerProfile !== null && $isTeam === false,
             // What the club has lent out now: shown as lent out, not askable (O14)

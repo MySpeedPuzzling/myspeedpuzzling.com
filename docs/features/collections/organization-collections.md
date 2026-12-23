@@ -45,7 +45,7 @@ this"), and nobody else of the club can add, lend or record a return.
 | O5 | What the team does: add (the adding page: search or scan, one tap) and remove one (the adding-together messages at level Manage), edit the collection (name, description, look, visibility, chosen people), **Lend** and record a **return**. As built these are one puzzle at a time from its card; selecting several (Move to… / Remove / Lend to…) is the next step (`docs/TODO.md`). Deleting an attached collection is refused: detach first. Comments stay the holder's (the card shows them, only the holder edits). | Jan's list. Deleting 300 puzzles of a club is one tap too many for any team member. |
 | O6 | "Added by <team member>" shows to the team (and to the chosen people while the collection is shared, as in adding together), never to anybody else. An item added by the holder has no "Added by" (null = the holder). | Decision 5. |
 | O7 | A club loan is a `lent_puzzle` row with **`owner_player_id` NULL and `organization_id` set** (unique per organization + puzzle), its transfers carry the organization too. The holder's own lists, counts and exports (`owner_player_id = holder`) never see it. | Decision 4: the holder's "Lent out" stays theirs; a hand-over of the holder changes nothing of the loans. |
-| O8 | **Attaching moves the holder's open loans** of the collection's puzzles to the club, unless the holder also has that puzzle among their own puzzles (main collection or another own collection) - then it stays the holder's loan (we can not tell which box went out). **Detaching moves the club's open loans** of puzzles that are in this collection and in no other collection of the organization back to the holder; refused (with a message) while such a puzzle is also lent out by the holder personally. The attach page says how many loans move. | Today's 14 loans are the club's puzzles; a loan is keyed on the puzzle, not on the item. |
+| O8 | **Attaching moves the holder's open loans** of the collection's puzzles to the club, unless the holder also has that puzzle among their own puzzles (main collection or another own collection) - then it stays the holder's loan (we can not tell which box went out). **Detaching moves the club's open loans** of puzzles that are in this collection and in no other collection of the organization back to the holder; refused (with a message) while such a puzzle is also lent out by the holder personally. A puzzle the holder borrowed from the club (O20) ends as returned - nobody lends to themselves (`endingOnDetach()`). The attach page says how many loans move. | Today's 14 loans are the club's puzzles; a loan is keyed on the puzzle, not on the item. |
 | O9 | Sell/swap listings are **left alone** by attaching (they are the holder's, a listing is not tied to a collection). The attach page tells the holder how many of the collection's puzzles are on their sell/swap list. A sale removes a puzzle only from own collections (`OwnedCollectionItem`), so it never takes a puzzle off the club's collection. | Nothing is deleted behind anybody's back. |
 | O10 | An attached collection is **never a default collection**: attaching forgets it as the holder's default; `Player::changeDefaultCollection()` refuses it. | `CollectionPreselection` stays safe. |
 | O11 | **Free** (decision 3): nothing on an attached collection asks for a membership - the team's adding, removing, selecting, lending, the chosen people's levels (`CollectionAccess::sqlLevel()` counts them without the holder's membership), editing the look and the people. Creating a custom collection still needs one; a club whose members have none can not start a collection yet (open question below). | Decision 3. |
@@ -57,6 +57,10 @@ this"), and nobody else of the club can add, lend or record a return.
 | O17 | An organization with collections or club loans can not be deleted (it is not empty, P4 of the organizations README): detach and record the returns first. | Nothing goes missing by accident. |
 | O18 | Loans of the club send **no notifications** in this step (lent to you, returned…): the hand-over happens in person; the borrower sees the loan in Borrowed as "from <organization>". | Every lending notification names a player as the owner; a club variant is a step of its own. |
 | O19 | API v1: attached collections are left out of every other player's lists; the holder's own reads follow the same visibility rule (O12). An `organization` field (`{id, name, slug}`) for the holder is left for a later step - no client asks for it yet. | Consistent with O13, nothing new to keep stable. |
+| O20 | **A team member may borrow a club puzzle themselves** (2026-12-22): "Borrow it myself" beside "Lend", until somebody is picked. Only a club's loan: `LendBorrowParticipantParser::parseAnybody()`; every personal lend, borrow and pass keeps `parse()`, which refuses oneself. It never takes a puzzle from whoever has it: out already = refused with who has it (`lent_out_already`, also a typed own #code, checked in the handler), the window does not offer it. "Pass on" of a puzzle that is out hands it to the next one, and the window says so first (`whoHas()`, the same name as the "Lent to …" badge). | The lender is the club, so whoever records the loan can be the borrower. |
+| O21 | **No player's words on a club's collection** (2026-12-22): never "My puzzles - I have them at home". Its page, form and the holder's library row say "Collection of <organization>" / the organization's name in place of the type; "Only me" reads "Only the team", "Only people I choose" reads "The team and people we choose". | The type is fixed and says nothing there (O1); "me" would be the holder. |
+| O22 | "Our puzzles" stands **right under the organization's description**, before its events (2026-12-22); outside the team a collection without puzzles is left out, and with none the section is not there. | The shelf is what members come for; an empty one offers nothing. |
+| O24 | **A club evening on a phone** (2026-12-22, UX review): one hand holds the puzzles. A card's last row holds what to do with it (Lend / Returned / "Pass on" / Ask to borrow, 44 px on phones) and, for whoever lends, "Lent to <name> · 3 Dec" and the loan's note - **never for a member or a guest**. A loan or a return changes only that row: the page keeps its place, search and filters, and says "<puzzle> is lent to <name>." "Who borrows it?" offers the people the club has lent to before (`GetOrganizationBorrowers`: blocked ones left out, private ones by code), then favourites; a typed name stands below the real players. A #code nobody has is said in the open window. "All / Free now / Lent out" is for everybody signed in. Handing over and taking out ask first. | A reload to the top after every loan lost the place and named nobody. |
 
 ## Open questions (for Jan)
 
@@ -66,7 +70,7 @@ this"), and nobody else of the club can add, lend or record a return.
 - Moving between a club collection and the holder's own collections, and between club collections of different holders,
   is not offered (O5) - remove and add instead.
 
-## As built (2026-12-18)
+## As built (2026-12-18, words, lending and page place 2026-12-22)
 
 **Data.** `collection.organization_id`, `lent_puzzle.organization_id` (unique with `puzzle_id`), `lent_puzzle_transfer.organization_id`
 (SET NULL), `borrow_request.organization_id` + `borrow_request_item.organization_id` (CASCADE with the organization),
@@ -112,15 +116,30 @@ A puzzle the club has lent out shows "Lent out right now" instead of "Ask to bor
 
 **Pages.** Collection page (`collection_detail`): the organization instead of the player header (`_belongs_to`), no
 holder named outside the team, holder's tools off (`own_collection_page` is false for an attached one), the team row
-`_team_actions` (Edit, Organization), card actions `_card_actions` (team: Lend / Returned; signed-in outsider: Ask to
-borrow), puzzle statuses of the club (`GetOrganizationCollectionLoans::teamStatuses()`). Not visible = the same
+`_team_actions` (Edit, Manage; a guest: "Sign in to ask for a puzzle."), a card's last row `_card_loan` (team: who has it
+since when, the note, Lend / Returned / Pass on; signed-in outsider: Ask to borrow), the club's loans
+`GetOrganizationCollectionLoans::open()` - read only for whoever lends, `club_lent` (ids alone) for whoever asks. Not visible = the same
 "collection not found" redirect as any other (no private page naming the holder). `organization_collection`
 (`/en/collection/{id}/organization`): attach (what it does, loans moving, listings), manage (who keeps it - team only,
 hand over, take out). `organization_collection_lend`, `organization_collection_return`, `organization_collection_ask`
-(modals, `data-turbo-frame="_top"` so the page reloads). Edit form: "Belongs to an organization…" link. Organization
-page: section "Our puzzles" (`organization/_collections.html.twig`) - the collections ride on the `bySlug()` statement
+(modals). **A loan and a return answer with `_loan_changed_stream`** when Turbo asks (the lend form: `Turbo-Frame:
+modal-frame`; the return form sits on the card): only `#organization-loan-<puzzle>` is replaced, so nothing else of the
+card is computed again; `organization_loan_controller.js` sets the card's `data-lent`, runs the filters, gives the focus
+back once the window has gone and writes the message into `#organization-collection-status` (`role="status"`). Without
+JavaScript both redirect with a flash. A refused form is the window again with 422, everything typed kept. **A window open
+while the loan changed** (lent, returned, passed on by somebody else) is refused with `lent_out_already` and drawn again as things
+are: it carries `drawn_with`, the loan's latest hand-over (`ClubLoanHolder::$state` - an id that names nobody), which
+`LendOrganizationPuzzles::$seen` hands to the handler; one changed puzzle refuses the whole save. **One writer at a time**
+(`ClubLoanLock`): lending, passing on, returning, attaching and detaching lock per organization + puzzle and read the loan again
+under it; the order of locks is always the collection (`IdLock`), then the loans, sorted. Players' own loans take no lock. **Who borrows
+it?** in the lend modal is multiscan's person
+picker (`multiscan_picker_controller.js`, mode `person`): people the club has lent to before and the team member's favourites at once, players while typing
+(`player_search_autocomplete`), anything else typed is a #code or the name of somebody without an account; "Borrow it
+myself" is a second submit button (`borrow_myself`), for which the controller puts the team member in the picker's place. Edit form: "Belongs to an organization…" link. Organization
+page: section "Our puzzles" (`organization/_collections.html.twig`, in `.ev-org-intro` with About) - the collections ride on the `bySlug()` statement
 as JSON (`OrganizationCollectionLink`), filtered by `canView()` in PHP: **no statement more** for a guest or a page
-without collections.
+without collections. A full box shown as one card (`collections/_box_card.html.twig`) counts the club's loans for whoever lends, and the
+count follows a loan.
 
 **API v1.** Attached collections are left out of every other player's lists (`GetPlayerCollections*` exclude them for
 non-holders); the holder's own reads pass the organization to `CollectionAccess`. No `organization` field in the
@@ -129,5 +148,6 @@ answer yet (left for a later step, O19).
 **Tests.** `OrganizationCollectionHandlersTest` (attach, team adds/removes free, lend + return by another team member,
 loans moving both ways, hand-over, holder leaving, delete refusals, asking + answering), `OrganizationCollectionCanaryTest`
 (guest / stranger / team on the organization page, collection page, holder's library, API v1; draft organization;
-team-only collection), guard tests `OwnedCollectionItemTest`, `CollectionItemReadersAreClassifiedTest`,
+team-only collection; a chosen person's "Shared with you", which names the organization and never the holder),
+`OrganizationCollectionLendTest` (picker, typed code and name, borrowing it oneself, the streams against the page's own row, a refused code), `CollectionFilterScriptTest` (focus, count and words after a loan), `LendBorrowParticipantParserTest`, guard tests `OwnedCollectionItemTest`, `CollectionItemReadersAreClassifiedTest`,
 `PuzzlesOnAListAreNotOwnedTest`.

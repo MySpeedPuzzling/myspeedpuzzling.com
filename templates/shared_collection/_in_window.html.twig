@@ -12,7 +12,7 @@
                     {{ include('collections/_look_tile.html.twig', {look: collection.look, size: 'sm'}, with_context: false) }}
                     <span class="ec-row-text">
                         <span class="d-block text-truncate" id="shared-puzzle-name-{{ collection.collectionId }}-{{ puzzle_id|lower }}">{{ collection.collectionName }}</span>
-                        <span class="d-block text-truncate fs-sm text-muted">{{ player_display_name(collection.ownerName, collection.ownerCode) }}</span>
+                        <span class="d-block text-truncate fs-sm text-muted">{{ collection.organizationName ?? player_display_name(collection.ownerName, collection.ownerCode) }}</span>
                     </span>
                     {{ include('shared_collection/_action.html.twig', {collection_id: collection.collectionId, puzzle_id: puzzle_id|lower, on_list: collection.hasPuzzle, mine: collection.addedByViewer}, with_context: false) }}
                 </li>

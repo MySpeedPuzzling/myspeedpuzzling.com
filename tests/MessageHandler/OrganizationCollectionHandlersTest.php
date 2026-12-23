@@ -8,6 +8,7 @@ use SpeedPuzzling\Web\Exceptions\BorrowRequestNotFound;
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Exceptions\CollectionNotFound;
+use SpeedPuzzling\Web\Exceptions\LentPuzzleNotFound;
 use SpeedPuzzling\Web\Exceptions\OrganizationCollectionNotPossible;
 use SpeedPuzzling\Web\Exceptions\OrganizationNotEmpty;
 use SpeedPuzzling\Web\Message\AddPuzzleToSharedCollection;
@@ -22,6 +23,7 @@ use SpeedPuzzling\Web\Message\DeletePlayer;
 use SpeedPuzzling\Web\Message\DetachCollectionFromOrganization;
 use SpeedPuzzling\Web\Message\HandOverOrganizationCollection;
 use SpeedPuzzling\Web\Message\LendOrganizationPuzzles;
+use SpeedPuzzling\Web\Message\PassLentPuzzle;
 use SpeedPuzzling\Web\Message\RemoveOrganizationMaintainer;
 use SpeedPuzzling\Web\Message\RemovePuzzleFromSharedCollection;
 use SpeedPuzzling\Web\Message\ReturnLentPuzzle;
@@ -32,6 +34,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Value\OwnedCollectionItem;
+use Symfony\Bridge\Doctrine\Middleware\Debug\DebugDataHolder;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Messenger\MessageBusInterface;
 
@@ -366,6 +369,98 @@ final class OrganizationCollectionHandlersTest extends KernelTestCase
         ));
 
         self::assertSame(0, $this->database->fetchOne('SELECT COUNT(*) FROM borrow_request WHERE organization_id = :org', ['org' => self::ORGANIZATION]));
+    }
+
+    /**
+     * The holder borrowed a puzzle from the club (O20): once the collection is theirs again they would lend it to themselves
+     */
+    public function testDetachingEndsTheLoanTheHolderHasThemselves(): void
+    {
+        $this->attach();
+        $this->messageBus->dispatch(new LendOrganizationPuzzles(self::HOLDER, self::ORGANIZATION, [PuzzleFixture::PUZZLE_1000_04], self::HOLDER));
+
+        $this->messageBus->dispatch(new DetachCollectionFromOrganization(self::MAINTAINER, self::COLLECTION));
+
+        self::assertNull($this->database->fetchOne('SELECT organization_id FROM collection WHERE id = :id', ['id' => self::COLLECTION]));
+        self::assertSame(0, $this->database->fetchOne('SELECT COUNT(*) FROM lent_puzzle WHERE puzzle_id = :puzzle AND (organization_id = :org OR owner_player_id = :holder)', ['puzzle' => PuzzleFixture::PUZZLE_1000_04, 'org' => self::ORGANIZATION, 'holder' => self::HOLDER]));
+        self::assertSame(
+            ['transfer_type' => 'return', 'from_player_id' => self::HOLDER, 'to_player_id' => null, 'organization_id' => self::ORGANIZATION],
+            $this->database->fetchAssociative(
+                'SELECT transfer_type, from_player_id, to_player_id, organization_id FROM lent_puzzle_transfer WHERE puzzle_id = :puzzle ORDER BY id DESC LIMIT 1',
+                ['puzzle' => PuzzleFixture::PUZZLE_1000_04],
+            ),
+        );
+    }
+
+    /**
+     * Two people at the shelf at once: whoever waited for the lock reads the loan again, also one this request had loaded.
+     * What the other one did is written past the entity manager here, like another request's commit.
+     */
+    public function testWhoeverWaitedForTheLockReadsTheLoanAgain(): void
+    {
+        $this->attach();
+        $this->messageBus->dispatch(new LendOrganizationPuzzles(self::MAINTAINER, self::ORGANIZATION, [PuzzleFixture::PUZZLE_1000_04], self::OUTSIDER));
+        $loanId = $this->clubLoanId();
+        $transfers = fn (): mixed => $this->database->fetchOne("SELECT string_agg(transfer_type, ',' ORDER BY id) FROM lent_puzzle_transfer WHERE organization_id = :org AND puzzle_id = :puzzle", ['org' => self::ORGANIZATION, 'puzzle' => PuzzleFixture::PUZZLE_1000_04]);
+
+        // Passed on by somebody else meanwhile: it goes on from whoever has it now
+        $this->database->executeStatement('UPDATE lent_puzzle SET current_holder_player_id = NULL, current_holder_name = :name WHERE id = :id', ['name' => 'Wanda Withoutaccount', 'id' => $loanId]);
+        $this->messageBus->dispatch(new LendOrganizationPuzzles(self::MAINTAINER, self::ORGANIZATION, [PuzzleFixture::PUZZLE_1000_04], null, 'Late Lender'));
+        self::assertSame('Wanda Withoutaccount', $this->database->fetchOne("SELECT from_player_name FROM lent_puzzle_transfer WHERE organization_id = :org AND transfer_type = 'pass'", ['org' => self::ORGANIZATION]));
+
+        // Returned by somebody else meanwhile: no second return, and nobody passes on what is at home
+        $this->database->executeStatement('DELETE FROM lent_puzzle WHERE id = :id', ['id' => $loanId]);
+        $before = $transfers();
+
+        try {
+            $this->messageBus->dispatch(new ReturnLentPuzzle($loanId, self::HOLDER));
+            self::fail('A loan that is over was returned again.');
+        } catch (LentPuzzleNotFound) {
+        }
+
+        try {
+            $this->messageBus->dispatch(new PassLentPuzzle($loanId, self::OUTSIDER, null, 'Late Lender'));
+            self::fail('A loan that is over was passed on.');
+        } catch (LentPuzzleNotFound) {
+        }
+
+        self::assertSame($before, $transfers());
+
+        // Lent again it is a loan of its own
+        $this->messageBus->dispatch(new LendOrganizationPuzzles(self::MAINTAINER, self::ORGANIZATION, [PuzzleFixture::PUZZLE_1000_04], self::OUTSIDER));
+        self::assertNotSame($loanId, $this->clubLoanId());
+    }
+
+    /**
+     * The lock itself: taken before the loan is read, by everybody the same one.
+     */
+    public function testLendingAndReturningTakeTheSameLockBeforeTheyReadTheLoan(): void
+    {
+        $this->attach();
+        /** @var DebugDataHolder $debugDataHolder */
+        $debugDataHolder = self::getContainer()->get('doctrine.debug_data_holder');
+        $lock = Uuid::uuid5(self::ORGANIZATION, PuzzleFixture::PUZZLE_1000_04)->toString();
+        $afterTheLock = function (object $message) use ($debugDataHolder, $lock): string {
+            $debugDataHolder->reset();
+            $this->messageBus->dispatch($message);
+            /** @var list<array{sql: string, params: array<mixed>}> $executed */
+            $executed = $debugDataHolder->getData()['default'] ?? [];
+            $at = array_find_key($executed, static fn (array $query): bool => str_contains($query['sql'], 'pg_advisory_xact_lock') && in_array($lock, $query['params'], true));
+            self::assertNotNull($at, $message::class);
+
+            return implode("\n", array_column(array_slice($executed, $at + 1), 'sql'));
+        };
+
+        self::assertMatchesRegularExpression('/SELECT .* FROM lent_puzzle /s', $afterTheLock(new LendOrganizationPuzzles(self::MAINTAINER, self::ORGANIZATION, [PuzzleFixture::PUZZLE_1000_04], self::OUTSIDER)));
+        self::assertMatchesRegularExpression('/SELECT .* FROM lent_puzzle /s', $afterTheLock(new ReturnLentPuzzle($this->clubLoanId(), self::HOLDER)));
+    }
+
+    private function clubLoanId(): string
+    {
+        $id = $this->database->fetchOne('SELECT id FROM lent_puzzle WHERE organization_id = :org AND puzzle_id = :puzzle', ['org' => self::ORGANIZATION, 'puzzle' => PuzzleFixture::PUZZLE_1000_04]);
+        self::assertIsString($id);
+
+        return $id;
     }
 
     private function attach(): void

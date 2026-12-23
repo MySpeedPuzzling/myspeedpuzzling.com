@@ -417,7 +417,7 @@ and one-time events that are not drafts.
 ## Collections of an organization
 
 A club's puzzles: a team member's My puzzles collection attached to the organization, managed by the whole team, shown
-in "Our puzzles" on the organization page (never naming who keeps it), lent and asked for in the organization's name.
+in "Our puzzles" right under the description of the organization page (never naming who keeps it), lent and asked for in the organization's name.
 An organization with collections or club loans is not empty (P4). Design and as built:
 `../collections/organization-collections.md`.
 
@@ -681,7 +681,7 @@ summary for a reviewer.
 
 - The header is the organization page's own markup with the detail pages' classes (not the shared
   `_detail_header.html.twig`); its crumbs are "Events › Organizations".
-- From 992 px "What we run" is a side column beside About, Coming up and Past; phones get one column.
+- From 992 px "What we run" is a side column beside About with "Our puzzles", Coming up and Past; phones get one column.
 - "Coming up" ends with a "Date not set" group (editions with neither a date nor a round), like the series page.
 - "Organized by" and the organization crumb show to the team while the organization is not public (draft, pending or
   rejected) with one "Not public" tag - not separate Draft / Waiting for approval marks.

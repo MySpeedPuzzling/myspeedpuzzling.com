@@ -18,7 +18,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 /**
  * Settings (docs/features/settings.md): the short list everything else opens from - the profile card, Privacy, Features,
  * Notifications, Sign-in and security; then the rarely needed ones. Each row says how it is set now. What waits for the
- * player (results to check, an address that bounces) stands on top, only while it is true.
+ * player (results to check, an address that bounces or is not confirmed) stands on top, only while it is true.
  */
 #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
 final class SettingsController extends AbstractController
@@ -53,6 +53,7 @@ final class SettingsController extends AbstractController
         return $this->render('settings/index.html.twig', [
             'player' => $player,
             'account_email' => $user->email,
+            'account_email_verified' => $user->emailVerifiedAt !== null,
             'results_to_check' => $this->getPlayerReviewCounts->forPlayer($player->playerId)->waiting(),
             'features_off' => FeatureSwitchesFormData::fromPlayerProfile($player)
                 ->switchedOff($this->xpFeatureGate->isVisibleFor($player)),

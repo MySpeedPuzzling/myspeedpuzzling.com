@@ -24308,6 +24308,7 @@ settings:
         results: "Résultats à vérifier"
         mail_bounces: "Nos e-mails ne vous parviennent pas"
         mail_stopped: "Nous ne vous envoyons plus d'e-mails"
+        mail_unconfirmed: "Confirmez votre e-mail"
     hub:
         public_messages_on: "Profil public, messages activés"
         public_messages_off: "Profil public, messages désactivés"

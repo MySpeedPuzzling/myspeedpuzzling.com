@@ -24315,6 +24315,7 @@ settings:
         results: "Resultados por revisar"
         mail_bounces: "Nuestros correos no te llegan"
         mail_stopped: "Ya no te enviamos correos"
+        mail_unconfirmed: "Confirma tu correo"
     hub:
         public_messages_on: "Perfil público, mensajes activados"
         public_messages_off: "Perfil público, mensajes desactivados"

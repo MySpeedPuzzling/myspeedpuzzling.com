@@ -35,7 +35,7 @@
 
         {# What waits for the player, only while it is true: a page shows one notice at a time, here is every one of them #}
         {% set mail_problem = player.emailUndeliverable %}
-        {% if results_to_check > 0 or mail_problem is not null %}
+        {% if results_to_check > 0 or mail_problem is not null or not account_email_verified %}
             <section class="ns-section" data-testid="settings-waiting">
                 <div class="ns-group">
                     {% if results_to_check > 0 %}
@@ -43,6 +43,9 @@
                     {% endif %}
                     {% if mail_problem is not null %}
                         {{ rows.open(path('change_account_email'), ('settings.waiting.' ~ (mail_problem.blocksAllMail() ? 'mail_stopped' : 'mail_bounces'))|trans, {icon: 'mail', tone: 'waiting', help: player.email, testid: 'settings-mail-problem'}) }}
+                    {% elseif not account_email_verified %}
+                        {# A link to an address that bounces would not arrive either: never both #}
+                        {{ rows.open(path('settings_security'), 'settings.waiting.mail_unconfirmed'|trans, {icon: 'mail', tone: 'waiting', help: account_email, testid: 'settings-mail-unconfirmed'}) }}
                     {% endif %}
                 </div>
             </section>

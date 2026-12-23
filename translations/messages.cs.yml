@@ -24312,6 +24312,7 @@ settings:
         results: "Výsledky ke kontrole"
         mail_bounces: "Naše e-maily ti nechodí"
         mail_stopped: "E-maily už ti neposíláme"
+        mail_unconfirmed: "Potvrď svůj e-mail"
     hub:
         public_messages_on: "Veřejný profil, zprávy zapnuté"
         public_messages_off: "Veřejný profil, zprávy vypnuté"

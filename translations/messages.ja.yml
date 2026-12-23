@@ -24276,6 +24276,7 @@ settings:
         results: "確認が必要な記録"
         mail_bounces: "メールが届いていません"
         mail_stopped: "メールの送信を停止しています"
+        mail_unconfirmed: "メールアドレスを確認してください"
     hub:
         public_messages_on: "公開プロフィール、メッセージはオン"
         public_messages_off: "公開プロフィール、メッセージはオフ"

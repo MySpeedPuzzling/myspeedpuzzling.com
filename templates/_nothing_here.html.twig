@@ -4,11 +4,11 @@
     dashed frames: a page that is still loading has filled shapes. Plain values only, nothing here asks for the visitor or the
     database.
 
-    rows: 'puzzles'|'results'|'people'|'events'|'offers' - what the list is made of
+    rows: 'puzzles'|'results'|'people'|'events'|'offers'|'photos' - what the list is made of
     short: bool - one row only: after a search, so the button stays above the keyboard
     title: the sentence
     text: null|string - what to do, or what will be here
-    button: null|{url, label, icon} (icon: a name of our own set)
+    button: null|{url, label, icon?, test_id?} (icon: a name of our own set)
     quiet: null|{url, label, test_id?} - at most one more way, underlined
     test_id: null|string
 #}
@@ -23,7 +23,7 @@
         <p class="nothing-here-title">{{ title }}</p>
         {% if text|default(null) %}<p class="nothing-here-text">{{ text }}</p>{% endif %}
         {% if button|default(null) %}
-            <a class="btn btn-primary nothing-here-button" href="{{ button.url }}">{{ own_icon(button.icon) }}{{ button.label }}</a>
+            <a class="btn btn-primary nothing-here-button" href="{{ button.url }}"{% if button.test_id|default(null) %} data-testid="{{ button.test_id }}"{% endif %}>{% if button.icon|default(null) %}{{ own_icon(button.icon) }}{% endif %}{{ button.label }}</a>
         {% endif %}
         {% if quiet|default(null) %}
             <a class="nothing-here-quiet" href="{{ quiet.url }}"{% if quiet.test_id|default(null) %} data-testid="{{ quiet.test_id }}"{% endif %}>{{ quiet.label }}</a>

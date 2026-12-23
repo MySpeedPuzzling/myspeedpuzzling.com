@@ -3931,9 +3931,6 @@ badges:
       "title": "未完成パズルの公開設定を編集"
     "submit": "変更を保存"
     "title": "未完成パズルの公開設定を編集"
-  "empty":
-    "message": "コレクション内のすべてのパズルが完成しました！"
-    "title": "未完成のパズルはありません"
   "flash":
     "updated": "未完成パズルの公開設定が正常に更新されました。"
   "form":
@@ -4006,11 +4003,6 @@ badges:
       "title": "売買・交換リスト設定を編集"
     "submit": "変更を保存"
     "title": "売買・交換リスト設定を編集"
-  "empty":
-    "message": "売却または交換したいパズルを追加してください！"
-    "message_other": "%name%の売買・交換リストは空です。"
-    "title": "売買・交換リストは空です"
-    "title_other": "空の売買・交換リスト"
   "filter":
     "all_types": "すべてのタイプ"
     "max_price": "最高価格"
@@ -4037,7 +4029,6 @@ badges:
     "button": "履歴"
     "buyer": "購入者"
     "date": "日付"
-    "empty": "まだ売却または交換したアイテムはありません。"
     "menu": "履歴"
     "price": "価格"
     "puzzle": "パズル"
@@ -4144,12 +4135,6 @@ badges:
     "button": "借用元"
     "description": "このパズルを別のプレイヤーから借りたものとしてマークします。"
     "title": "借用としてマーク"
-  "borrowed":
-    "empty":
-      "message": "借用中のパズルはありません。"
-      "message_other": "%name%は借用中のパズルがありません。"
-      "title": "借用中のパズルなし"
-      "title_other": "借用中のパズルなし"
   "borrowed_count": "%count%個借用中"
   "borrowed_from": "%name%から"
   "description": "現在貸出中または借用中のパズル"
@@ -4187,7 +4172,6 @@ badges:
   "history":
     "title": "貸出・借用履歴"
     "button": "履歴"
-    "empty": "貸出・借用の履歴はまだありません。"
     "puzzle": "パズル"
     "puzzle_deleted": "削除されたパズル"
     "type": "種類"
@@ -4202,12 +4186,6 @@ badges:
     "button": "プレイヤーに貸す"
     "description": "このパズルを別のプレイヤーに貸し出します。相手はさらに他の人に渡したり、あなたに返却したりできます。"
     "title": "パズルを貸す"
-  "lent":
-    "empty":
-      "message": "まだパズルを貸し出していません。パズルメニューを使用して他のプレイヤーにパズルを貸し出してください。"
-      "message_other": "%name%はパズルを貸し出していません。"
-      "title": "貸出中のパズルなし"
-      "title_other": "貸出中のパズルなし"
   "lent_count": "%count%個貸出中"
   "lent_to": "%name%に貸出中"
   "login_required": "貸出リストを管理するにはログインが必要です。"
@@ -4547,11 +4525,8 @@ badges:
   "more_actions": "その他の操作"
   "new_message": "新しいメッセージ"
   "no_conversations": "まだ会話がありません。"
-  "no_conversations_yet": "まだ会話がありません。"
-  "no_ignored_conversations": "無視した会話はありません。"
   "no_messages_yet": "まだメッセージがありません。会話を始めましょう！"
   "load_older_messages": "以前のメッセージを読み込む"
-  "no_pending_requests": "保留中のメッセージリクエストはありません。"
   "no_requests": "保留中のリクエストはありません。"
   "pending_notice": "この会話リクエストは承認待ちです。"
   "pending_request_exists": "このユーザーとの保留中のメッセージリクエストが既にあります。"
@@ -8269,7 +8244,6 @@ blocklist:
     title: "ブロック中のプレイヤー"
     block_player: "このプレイヤーをブロック"
     intro: "ごくまれに、特定の人を見たくなくなることがあるかもしれません。ブロックしたプレイヤーは、ランキング、結果、アクティビティ、通知に表示されなくなり、あなたにメッセージを送ることもできません。相手に通知されることはなく、相手側の表示は何も変わりません。"
-    empty: "ブロック中のプレイヤーはいません。必要になったときは、相手のプロフィールを開き、名前の横のメニューからブロックできます。"
     other_direction: "特定の人に<strong>あなた</strong>を見られないようにしたい場合は、<a href=\"mailto:%email%\">%email%</a> までご連絡ください。内密に対応します。"
     modal_title: "このプレイヤーをブロックしますか?"
     modal_text: "MySpeedPuzzling のあらゆる場所(ランキング、結果、アクティビティ、通知)でこのプレイヤーが表示されなくなり、相手はあなたにメッセージを送れなくなります。相手に通知されることはなく、相手側の表示は何も変わりません。"
@@ -8318,13 +8292,9 @@ favorite_puzzlers:
     only_you: "このページを見られるのはあなただけです。"
     favorites:
         title: "あなたのお気に入り"
-        empty: "お気に入りのパズラーはまだいません。"
-        empty_hint: "パズラーのプロフィールを開いてお気に入りに追加すると、ここに表示されます。"
         find_puzzlers: "パズラーを探す"
     followers:
         title: "あなたをお気に入りに登録している人"
-        empty: "まだ誰もあなたをお気に入りに登録していません。"
-        empty_hint: "誰かが登録すると、ここに表示されます。"
         in_your_favorites: "お気に入り登録済み"
         private_more: "+ 非公開プロフィールのパズラー%count%人"
         private_only: "非公開プロフィールのパズラー%count%人"
@@ -10858,7 +10828,6 @@ collection_sharing:
     added: "リストに追加しました。"
     change_visibility: "公開設定を変更"
     choose_people: "人を選ぶ…"
-    empty: "まだ誰もいません。このコレクションを見せたい人を追加してください。"
     form_help: "「選んだ人だけ」：保存した後に相手を選びます。それ以外の人にはコレクションは表示されません。"
     intro: "このコレクションを見られるのは、あなたとこのリストの人だけです。追加しても相手に通知は届きません。相手はあなたのパズルライブラリで見つけられます。"
     limit_note: "コレクションを共有できるのは最大%limit%人までです。"
@@ -14502,8 +14471,6 @@ borrow_request:
         intro: "お気に入りのパズラーに、ウィッシュリストのパズルを貸してほしいとお願いしましょう。お願いされたら返事をしましょう。"
         tab_asked: "自分のお願い"
         tab_received: "届いたお願い"
-        empty_asked: "まだ誰にもお願いしていません。ウィッシュリストで、お気に入りの誰がパズルを持っているか確認できます。"
-        empty_received: "まだ誰からもお願いは届いていません。"
         go_to_wishlist: "ウィッシュリストへ"
         from: "%name%さんから"
         to: "%name%さんへ"
@@ -14624,8 +14591,6 @@ listing_request:
         link: "{0}リクエスト|]0,Inf[リクエスト（回答待ち%count%件）"
         tab_sent: "送信済み"
         tab_received: "受信"
-        empty_sent: "まだ誰にもリクエストしていません。マーケットプレイスや他の人の販売/交換リストでパズルにチェックを入れてください。"
-        empty_received: "あなたのパズルへのリクエストはまだありません。"
         go_to_marketplace: "マーケットプレイスへ"
         from: "%name%さんから"
         to: "%name%さんへ"
@@ -16561,9 +16526,6 @@ previously_owned:
         leaves_list: "出品は売買・交換リストから外れ、売却・交換済み履歴に移ります。"
         remove: "コレクションからも削除する"
         remove_help: "コメント、自分の項目、写真は「手放したパズル」（マイデータ）に保管されます。まだパズルを持っている場合はオフにしてください。"
-    empty:
-        text: "出品を売却・交換済みにすると、手放したパズルがコメント、自分の項目、写真とともにここに保管されます。"
-        title: "まだ手放したパズルはありません"
     history_link: "手放したパズル"
     how:
         given_away: "譲渡"
@@ -19463,10 +19425,6 @@ native_app:
         drop_photo: "写真を撮るか、スマホから選んでください"
         choose_photo: "写真を選ぶ"
     # The apps' notifications page with nothing in it
-    notifications:
-        empty_title: "通知はまだありません"
-        empty_text: "パズラーをお気に入りに追加すると、新しいタイムがここに表示されます。"
-        empty_action: "パズラーを探す"
     # The apps' conversation list: an unread dot instead of a message count (the top bar counts conversations)
     messages:
         unread: "未読"
@@ -21875,7 +21833,6 @@ gallery:
         sharing_note: "リンクで見られるのは、他の人に表示している写真だけです。下のグレーの記録はあなただけのものです。"
         items_title: "完成したパズル"
         add_photos: "写真を追加"
-        empty: "まだ写真がありません。写真のある完成記録を追加しましょう。"
         arrange_hint: "ドラッグ（または矢印）で並び順を変えられます。"
         order_failed: "新しい並び順を保存できませんでした。最後に保存した順に戻しました。"
         cover: "カバー"
@@ -21906,7 +21863,6 @@ gallery:
     select:
         title: "写真を選択"
         lead: "写真のある完成記録%count%件"
-        empty: "まず記録に写真を追加してください。"
         empty_cta: "自分の記録"
         selected: "件選択中"
         add: "ギャラリーに追加"
@@ -21987,7 +21943,6 @@ gallery_sharing:
     removed: "削除しました。このギャラリーはもう開けません。"
     limit_reached: "このギャラリーは上限の%limit%人と共有しています。追加するには誰かを削除してください。"
     limit_note: "ギャラリーは最大%limit%人と共有できます。"
-    empty: "まだ誰もいません。このギャラリーを見せたい人を追加してください。"
     wont_see: "%name%さんには表示されません。プロフィールが非公開で、%name%さんがリストに入っていないためです。"
     add_to_list: "リストに追加"
     allowed: "リストに追加しました。あなたのプロフィールとこのギャラリーが見られるようになりました。"
@@ -26520,6 +26475,38 @@ nothing_here:
     wishlist:
         title: "どのパズルが欲しいですか？"
         text: "パズルのハートをタップすると、ここに表示されます。誰かが出品したときもわかります。"
+    unsolved:
+        title: "これから組むパズルがここに並びます"
+        text: "コレクションに追加すると、ここで待っています。"
+    sell_swap:
+        title: "誰かに譲れるパズルはありますか？"
+        text: "コレクションから出品してみましょう。"
+        button: "マイコレクションへ"
+    lent: "貸したパズルがここに並びます"
+    borrowed: "借りたパズルがここに並びます"
+    lend_history: "貸し借りの記録がここに並びます"
+    sold_history: "販売や交換の記録がここに並びます"
+    previously_owned: "手放したパズルがここに並びます"
+    favorites:
+        title: "誰をフォローしたいですか？"
+        text: "パズラーをお気に入りに追加すると、ここに表示されます。"
+    followers: "あなたをお気に入りに追加したパズラーがここに表示されます"
+    conversations: "会話がここに並びます"
+    message_requests: "返事を待っている人はいません"
+    ignored: "無視している人はいません"
+    notifications: "通知がここに並びます"
+    blocked: "ブロックしている人はいません"
+    borrow_asked: "借りたいとお願いしたパズルがここに並びます"
+    borrow_received: "あなたのパズルを借りたい人がいると、ここに表示されます"
+    offer_asked: "出品者にお願いしたパズルがここに並びます"
+    offer_received: "出品中のパズルを希望する人がいると、ここに表示されます"
+    gallery: "写真がここに並びます"
+    finish_photos:
+        title: "完成したパズルの写真がここに並びます"
+        text: "まず記録に写真を追加してください。"
+    viewers:
+        title: "まだほかの誰にも見えません"
+        text: "見てほしい人を追加しましょう。"
     others:
         puzzles: "ここにはまだパズルがありません。"
     look_for_puzzles: "パズルを探す"

@@ -69,11 +69,49 @@ final class EmptyListsTest extends WebTestCase
         $id = $this->newcomer($browser)->id->toString();
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
 
-        foreach (['/en/solved-puzzles/', '/en/player-profile/', '/en/wish-list/', '/en/puzzle-collection/'] as $page) {
+        foreach (['/en/solved-puzzles/', '/en/player-profile/', '/en/wish-list/', '/en/puzzle-collection/', '/en/unsolved-puzzles/', '/en/sell-swap-list/'] as $page) {
             $list = $this->emptyList($browser, $page . $id);
 
             self::assertSame('No puzzles here yet.', $list->filter('.nothing-here-words')->text(), $page);
             self::assertCount(0, $list->filter('a, button'), $page);
+        }
+    }
+
+    public function testEveryOtherListOfAPlayersOwnReadsTheSameWay(): void
+    {
+        $browser = self::createClient();
+        $player = $this->newcomer($browser);
+        $id = $player->id->toString();
+        $collection = $this->collection($browser, $player, CollectionType::ToDo);
+        TestingLogin::asPlayer($browser, $id);
+
+        foreach (
+            [
+            '/en/unsolved-puzzles/' . $id => [['Puzzles waiting to be solved will be here'], ['/en/puzzle']],
+            '/en/sell-swap-list/' . $id => [['Which puzzle could go to somebody else?'], ['/en/puzzle-collection/' . $id]],
+            '/en/sold-swapped-history/' . $id => [['What you sell and swap will be here'], []],
+            '/en/lend-borrow-list/' . $id => [['Puzzles you lend will be here', 'Puzzles you borrow will be here'], []],
+            '/en/lend-borrow-history/' . $id => [['What you lend and borrow will be here'], []],
+            '/en/my-data/previously-owned' => [['Puzzles that leave your home will be here'], []],
+            '/en/player-favorites/' . $id => [['Who do you like to follow?', 'Puzzlers who add you to their favorites will be here'], ['/en/puzzlers']],
+            '/en/messages' => [['Your conversations will be here'], []],
+            '/en/messages?tab=requests' => [['Nobody is waiting for your answer'], []],
+            '/en/messages?tab=ignored' => [["You don't ignore anybody"], []],
+            '/en/notifications' => [['Your notifications will be here'], []],
+            '/en/blocked-users' => [["You haven't blocked anybody"], []],
+            '/en/borrow-requests' => [['Puzzles you ask to borrow will be here'], ['/en/wish-list/' . $id]],
+            '/en/borrow-requests?tab=received' => [["When somebody asks to borrow a puzzle of yours, it's here"], []],
+            '/en/sell-swap-requests' => [['Puzzles you ask sellers for will be here'], ['/en/marketplace']],
+            '/en/sell-swap-requests?tab=received' => [["When somebody asks for a puzzle you offer, it's here"], []],
+            '/en/my-photos/select' => [['Photos of your finished puzzles will be here'], ['/en/player-profile/' . $id]],
+            '/en/who-can-see-collection/' . $collection => [['Nobody else sees it yet'], []],
+            ] as $page => [$titles, $buttons]
+        ) {
+            $lists = $browser->request('GET', $page)->filter('.nothing-here');
+
+            self::assertResponseIsSuccessful($page);
+            self::assertSame($titles, $lists->filter('.nothing-here-title')->each(static fn (Crawler $title): string => $title->text()), $page);
+            self::assertSame($buttons, $lists->filter('a')->extract(['href']), $page);
         }
     }
 
@@ -92,6 +130,7 @@ final class EmptyListsTest extends WebTestCase
         $player->changePuzzleCollectionVisibility(CollectionVisibility::Public);
         $player->changeSolvedPuzzlesVisibility(CollectionVisibility::Public);
         $player->changeWishListVisibility(CollectionVisibility::Public);
+        $player->changeUnsolvedPuzzlesVisibility(CollectionVisibility::Public);
         $this->save($browser, $player);
 
         return $player;

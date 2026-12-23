@@ -4007,9 +4007,6 @@ recap_progress:
       "title": "Upravit viditelnost nesložených puzzlí"
     "submit": "Uložit změny"
     "title": "Upravit viditelnost nesložených puzzlí"
-  "empty":
-    "message": "Všechny puzzle ve vaší sbírce byly složeny!"
-    "title": "Žádné nesložené puzzle"
   "flash":
     "updated": "Viditelnost nesložených puzzlí byla úspěšně aktualizována."
   "form":
@@ -4049,18 +4046,6 @@ recap_progress:
   "borrowed_from": "Od %name%"
   "view_holder": "Zobrazit aktuálního držitele"
   "view_owner": "Zobrazit majitele"
-  "lent":
-    "empty":
-      "title": "Žádná půjčená puzzle"
-      "message": "Zatím jste nepůjčil/a žádná puzzle. Použijte nabídku puzzle k půjčení jiným hráčům."
-      "title_other": "Žádná půjčená puzzle"
-      "message_other": "%name% nepůjčil/a žádná puzzle."
-  "borrowed":
-    "empty":
-      "title": "Žádná vypůjčená puzzle"
-      "message": "Nemáte žádná vypůjčená puzzle."
-      "title_other": "Žádná vypůjčená puzzle"
-      "message_other": "%name% si nevypůjčil/a žádná puzzle."
   "not_in_collection": "Není ve vaší sbírce"
   "form":
     "borrower_code": "Kód hráče nebo jméno příjemce"
@@ -4119,7 +4104,6 @@ recap_progress:
   "history":
     "title": "Historie půjčování"
     "button": "Historie"
-    "empty": "Zatím žádná historie půjčování."
     "puzzle": "Puzzle"
     "puzzle_deleted": "Smazané puzzle"
     "type": "Typ"
@@ -4174,11 +4158,6 @@ recap_progress:
   "name": "Seznam k prodeji/výměně"
   "description_other": "Puzzle, která %name% prodává nebo vyměňuje"
   "items_count": "%count% puzzlí"
-  "empty":
-    "title": "Váš seznam k prodeji/výměně je prázdný"
-    "message": "Přidejte puzzle, která chcete prodat nebo vyměnit!"
-    "title_other": "Prázdný seznam k prodeji/výměně"
-    "message_other": "Seznam k prodeji/výměně hráče %name% je prázdný."
   "add":
     "title": "Přidat na seznam k prodeji/výměně"
     "button": "Přidat na seznam k prodeji/výměně"
@@ -4271,7 +4250,6 @@ recap_progress:
     "title": "Historie prodaných/vyměněných"
     "button": "Historie"
     "menu": "Historie"
-    "empty": "Zatím žádné prodané nebo vyměněné položky."
     "puzzle": "Puzzle"
     "date": "Datum"
     "price": "Cena"
@@ -4623,11 +4601,8 @@ recap_progress:
   "more_actions": "Další akce"
   "new_message": "Nová zpráva"
   "no_conversations": "Zatím nemáte žádné konverzace."
-  "no_conversations_yet": "Zatím žádné konverzace."
-  "no_ignored_conversations": "Žádné ignorované konverzace."
   "no_messages_yet": "Zatím žádné zprávy. Začněte konverzaci!"
   "load_older_messages": "Načíst starší zprávy"
-  "no_pending_requests": "Žádné čekající žádosti o zprávu."
   "no_requests": "Nemáte žádné čekající žádosti."
   "pending_notice": "Tato žádost o konverzaci čeká na schválení."
   "pending_request_exists": "S tímto uživatelem již máte čekající žádost o zprávu."
@@ -8345,7 +8320,6 @@ blocklist:
     title: "Blokovaní hráči"
     block_player: "Zablokovat tohoto hráče"
     intro: "Velmi vzácně se může stát, že někoho už nechcete vídat. Zablokovaný hráč zmizí z vašich žebříčků, výsledků, přehledů aktivity i oznámení a nemůže vám psát zprávy. Nikdy se to nedozví a na jeho straně se nic nezmění."
-    empty: "Nikoho jste nezablokovali. Kdyby to bylo potřeba, otevřete profil hráče a použijte nabídku vedle jeho jména."
     other_direction: "Potřebujete, aby někdo přestal vidět <strong>vás</strong>? Napište nám na <a href=\"mailto:%email%\">%email%</a> - vyřešíme to diskrétně."
     modal_title: "Zablokovat tohoto hráče?"
     modal_text: "Tohoto hráče přestanete vídat všude na MySpeedPuzzling - v žebříčcích, výsledcích, aktivitě i oznámeních - a nebude vám moci psát zprávy. Nikdy se to nedozví a na jeho straně se nic nezmění."
@@ -8394,13 +8368,9 @@ favorite_puzzlers:
     only_you: "Tuto stránku vidíte jen vy."
     favorites:
         title: "Vaši oblíbení"
-        empty: "Zatím nemáte žádné oblíbené puzzlery."
-        empty_hint: "Otevřete profil puzzlera a přidejte si ho do oblíbených - objeví se tady."
         find_puzzlers: "Najít puzzlery"
     followers:
         title: "Kdo vás má v oblíbených"
-        empty: "Zatím si vás nikdo nepřidal do oblíbených."
-        empty_hint: "Jakmile to někdo udělá, objeví se tady."
         in_your_favorites: "Ve vašich oblíbených"
         private_more: "+ %count% puzzler se soukromým profilem|+ %count% puzzleři se soukromým profilem|+ %count% puzzlerů se soukromým profilem"
         private_only: "%count% puzzler se soukromým profilem|%count% puzzleři se soukromým profilem|%count% puzzlerů se soukromým profilem"
@@ -10944,7 +10914,6 @@ collection_sharing:
     added: "Přidáno na seznam."
     change_visibility: "Změnit viditelnost"
     choose_people: "Vybrat lidi…"
-    empty: "Zatím nikdo. Přidej lidi, kteří mají tuhle sbírku vidět."
     form_help: "Jen lidé, které vyberu: vybereš je po uložení a nikdo jiný sbírku neuvidí."
     intro: "Tuhle sbírku vidíš jen ty a lidé na tomto seznamu. Přidaní lidé nedostanou žádné upozornění - sbírku najdou ve tvé puzzle knihovně."
     limit_note: "Sbírku můžeš sdílet nejvýš s %limit% lidmi."
@@ -14510,8 +14479,6 @@ borrow_request:
         intro: "Požádejte své oblíbené puzzlery o půjčení puzzlí z vašeho seznamu přání - a odpovězte, když požádají oni vás."
         tab_asked: "Moje žádosti"
         tab_received: "Žádosti na mě"
-        empty_asked: "Zatím nemáte žádné žádosti. Seznam přání ukazuje, kdo z oblíbených vaše puzzle má."
-        empty_received: "Zatím si od vás nikdo nechtěl nic půjčit."
         go_to_wishlist: "Na můj seznam přání"
         from: "Od: %name%"
         to: "Pro: %name%"
@@ -14632,8 +14599,6 @@ listing_request:
         link: "{0}Žádosti|]0,Inf[Žádosti (čeká %count%)"
         tab_sent: "Odeslané"
         tab_received: "Přijaté"
-        empty_sent: "Zatím jsi nikoho nepožádal(a). Zaškrtni puzzle na tržišti nebo na něčím seznamu na prodej/výměnu."
-        empty_received: "Zatím si o tvoje puzzle nikdo neřekl."
         go_to_marketplace: "Přejít na tržiště"
         from: "Od %name%"
         to: "Pro %name%"
@@ -16569,9 +16534,6 @@ previously_owned:
         leaves_list: "Nabídka odejde ze seznamu k prodeji/výměně a přesune se do historie prodaných/vyměněných."
         remove: "Odebrat ho i z mé sbírky"
         remove_help: "Jeho komentář, tvoje vlastní pole a fotky zůstanou v části Dříve vlastněné (Moje data). Vypni to, pokud puzzle pořád máš."
-    empty:
-        text: "Když označíš nabídku jako prodanou nebo vyměněnou, kus, který odchází, zůstane tady - i s komentářem, tvými vlastními poli a fotkami."
-        title: "Z tvého domova zatím nic neodešlo"
     history_link: "Dříve vlastněné"
     how:
         given_away: "Darováno"
@@ -19498,10 +19460,6 @@ native_app:
         drop_photo: "Pořiď fotku, nebo ji vyber z telefonu"
         choose_photo: "Vybrat fotku"
     # The apps' notifications page with nothing in it
-    notifications:
-        empty_title: "Zatím žádné notifikace"
-        empty_text: "Přidej si puzzlery do oblíbených a jejich nové časy uvidíš tady."
-        empty_action: "Najít puzzlery"
     # The apps' conversation list: an unread dot instead of a message count (the top bar counts conversations)
     messages:
         unread: "Nepřečteno"
@@ -21910,7 +21868,6 @@ gallery:
         sharing_note: "Odkaz ukazuje jen fotky, které ukazuješ ostatním. Zašedlá složení níž zůstávají jen tvoje."
         items_title: "Složení"
         add_photos: "Přidat fotky"
-        empty: "Zatím tu nejsou žádné fotky. Přidej svoje složení s fotkami."
         arrange_hint: "Pořadí změníš přetažením složení (nebo šipkami)."
         order_failed: "Nové pořadí se nepodařilo uložit. Složení jsou zpět v posledním uloženém pořadí."
         cover: "Obálka"
@@ -21941,7 +21898,6 @@ gallery:
     select:
         title: "Vybrat fotky"
         lead: "1 složení s fotkou|%count% složení s fotkou|%count% složení s fotkou"
-        empty: "Nejdřív přidej fotku k nějakému výsledku."
         empty_cta: "Moje výsledky"
         selected: "vybráno"
         add: "Přidat do galerie"
@@ -22022,7 +21978,6 @@ gallery_sharing:
     removed: "Odebráno. Galerii už neotevře."
     limit_reached: "Tahle galerie je sdílená s %limit% lidmi, víc to nejde. Někoho odeber, abys mohl(a) přidat dalšího."
     limit_note: "Galerii můžeš sdílet až s %limit% lidmi."
-    empty: "Zatím nikdo. Přidej lidi, kteří mají galerii vidět."
     wont_see: "%name% ji neuvidí: tvůj profil je soukromý a %name% není na tvém seznamu."
     add_to_list: "Přidat na můj seznam"
     allowed: "Přidáno na tvůj seznam. Teď vidí tvůj profil i tuhle galerii."
@@ -26556,6 +26511,38 @@ nothing_here:
     wishlist:
         title: "Které puzzle by ti udělalo radost?"
         text: "Klepni u puzzle na srdíčko a bude tady. Když ho někdo nabídne, uvidíš to taky."
+    unsolved:
+        title: "Tady budou puzzle, která na tebe čekají"
+        text: "Přidej nějaké do sbírky a bude čekat tady."
+    sell_swap:
+        title: "Které puzzle by mohlo jít dál?"
+        text: "Nabídni nějaké ze své sbírky."
+        button: "Do mojí sbírky"
+    lent: "Tady budou puzzle, která půjčíš"
+    borrowed: "Tady budou puzzle, která si půjčíš"
+    lend_history: "Tady bude, co půjčíš a co si půjčíš"
+    sold_history: "Tady bude, co prodáš a vyměníš"
+    previously_owned: "Tady budou puzzle, která odejdou z domova"
+    favorites:
+        title: "Koho chceš sledovat?"
+        text: "Přidej si puzzlera do oblíbených a bude tady."
+    followers: "Tady uvidíš, kdo si tě přidá do oblíbených"
+    conversations: "Tady budou tvoje konverzace"
+    message_requests: "Nikdo nečeká na tvou odpověď"
+    ignored: "Nikoho neignoruješ"
+    notifications: "Tady budou tvoje oznámení"
+    blocked: "Nikoho nemáš v blokovaných"
+    borrow_asked: "Tady budou puzzle, o jejichž půjčení požádáš"
+    borrow_received: "Když si někdo bude chtít půjčit tvoje puzzle, bude to tady"
+    offer_asked: "Tady budou puzzle, o která požádáš prodejce"
+    offer_received: "Když někdo požádá o puzzle z tvé nabídky, bude to tady"
+    gallery: "Tady budou tvoje fotky"
+    finish_photos:
+        title: "Tady budou fotky tvých složených puzzle"
+        text: "Nejdřív přidej fotku k výsledku."
+    viewers:
+        title: "Zatím to nikdo další nevidí"
+        text: "Přidej lidi, kteří to mají vidět."
     others:
         puzzles: "Zatím tu nejsou žádná puzzle."
     look_for_puzzles: "Prohlédnout puzzle"

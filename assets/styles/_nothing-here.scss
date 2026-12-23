@@ -4,6 +4,10 @@
 $nothing-here-frame: #c3ccd8;
 $nothing-here-bar: #e9edf2;
 
+.nothing-here {
+    container-type: inline-size;
+}
+
 .nothing-here-rows {
     display: grid;
     column-gap: 1.5rem;
@@ -152,8 +156,31 @@ $nothing-here-bar: #e9edf2;
     }
 }
 
-// The lists of puzzles and people stand in two columns on a computer, the offers are cards
-@include media-breakpoint-up(lg) {
+// Photos of a gallery: only the frames
+.nothing-here--photos .nothing-here-rows {
+    grid-template-columns: repeat(3, 1fr);
+    gap: .5rem;
+
+    > div {
+        display: block;
+        padding: 0;
+        border-bottom: 0;
+    }
+
+    span {
+        display: none;
+    }
+
+    i {
+        display: block;
+        width: 100%;
+        height: auto;
+        aspect-ratio: 4 / 3;
+    }
+}
+
+// In a wide place the lists of puzzles and people stand in two columns and the offers are cards
+@container (min-width: 900px) {
     .nothing-here--puzzles,
     .nothing-here--people {
         .nothing-here-rows {
@@ -186,28 +213,32 @@ $nothing-here-bar: #e9edf2;
             margin-bottom: .75rem;
         }
     }
+
+    .nothing-here--photos .nothing-here-rows {
+        grid-template-columns: repeat(6, 1fr);
+    }
 }
 
 // A lower screen: two rows, so the button is seen without scrolling, also under a player's header
 @media (max-height: 800px) {
-    .nothing-here-rows > div:nth-child(n + 3) {
+    .nothing-here:not(.nothing-here--photos) .nothing-here-rows > div:nth-child(n + 3) {
         display: none;
     }
 
-    @include media-breakpoint-up(lg) {
+    @container (min-width: 900px) {
         .nothing-here--puzzles,
         .nothing-here--people {
-            .nothing-here-rows > div:nth-child(-n + 4) {
-                display: flex;
-            }
-
-            .nothing-here-rows > div:nth-child(n + 5) {
-                display: none;
+            .nothing-here-rows > div:nth-child(3),
+            .nothing-here-rows > div:nth-child(4) {
+                display: flex !important;
             }
         }
 
-        .nothing-here--offers .nothing-here-rows > div:nth-child(-n + 4) {
-            display: block;
+        .nothing-here--offers .nothing-here-rows {
+            > div:nth-child(3),
+            > div:nth-child(4) {
+                display: block !important;
+            }
         }
     }
 }

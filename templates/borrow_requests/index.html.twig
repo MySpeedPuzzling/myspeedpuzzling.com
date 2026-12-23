@@ -20,13 +20,11 @@
         </ul>
 
         {% if requests is empty %}
-            <div class="text-center text-muted py-5">
-                <i class="bi bi-box-arrow-in-down fs-1"></i>
-                <p class="mt-2 mb-3">{{ (tab == 'received' ? 'borrow_request.list.empty_received' : 'borrow_request.list.empty_asked')|trans }}</p>
-                {% if tab == 'asked' %}
-                    <a class="btn btn-sm btn-outline-primary" href="{{ path('wish_list_detail', {playerId: logged_user.profile.playerId}) }}">{{ 'borrow_request.list.go_to_wishlist'|trans }}</a>
-                {% endif %}
-            </div>
+            {{ include('_nothing_here.html.twig', {
+                rows: 'puzzles',
+                title: ('nothing_here.borrow_' ~ (tab == 'received' ? 'received' : 'asked'))|trans,
+                button: tab == 'asked' ? {url: path('wish_list_detail', {playerId: logged_user.profile.playerId}), label: 'borrow_request.list.go_to_wishlist'|trans, icon: 'wish'} : null,
+            }, with_context = false) }}
         {% else %}
             <div class="d-flex flex-column gap-2">
                 {% for request_overview in requests %}

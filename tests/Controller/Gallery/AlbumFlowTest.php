@@ -56,7 +56,8 @@ final class AlbumFlowTest extends WebTestCase
 
         // An empty album: Add photos
         $manage = $browser->followRedirect();
-        self::assertCount(1, $manage->filter('[data-testid="my-gallery-empty"]'));
+        self::assertCount(1, $manage->filter('[data-testid="my-gallery-empty"] [data-testid="my-gallery-add-photos"]'));
+        self::assertCount(1, $manage->filter('[data-testid="my-gallery-add-photos"]'));
         self::assertStringContainsString('Only you see this gallery.', $manage->filter('[data-testid="my-gallery-sharing"]')->text());
 
         // The picker: every finish with a photo, the private one marked "Only you"

@@ -1925,7 +1925,8 @@ Measured on production 2026-10-26 (`log_min_duration_statement = 500`) and a loc
       five done (boxes exist, linking + moderators, scanning + adding, collections, the picture of the box)
 - [ ] Maybe: cut the puzzles' pictures out of one photo of the box - only after a read-only trial on real photos
 - [ ] "More from this box?" comes only after a saved time or tracking - adding a new puzzle straight to a collection has no such page
-- [ ] Walk the box strip in both app shells: a tap uses `data-turbo-action="replace"` - check a puzzle opened by a deep link (a replaced tab root goes blank on Android)
+- [x] Walk the box strip in both app shells (2026-12-23): a puzzle opened by a deep link on Android has the puzzle list under it, so a tap that replaces the page and then Back never shows an empty tab
+- [ ] A shared link to a box page (`/en/box/{id}`) opens in the browser, not in the apps: add the route to `NativeAppLinks::ROUTES` + the Android manifest filter with the next app version
 - [ ] Known and accepted: a box split between a merge and its revert - the puzzle returns to the original box, a moderator edits it
 - [ ] Decide Wasgij (the image is not the puzzle, solution picture = spoiler) - open questions in the doc
 - [x] Duplicate checks (merge review, `duplicate_puzzle_signal`, approval queue) must not offer merging puzzles of one box

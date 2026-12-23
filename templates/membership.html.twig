@@ -289,56 +289,48 @@
                 <h2>{{ 'membership.faq.title'|trans }}</h2>
             </header>
 
-            <div class="membership-faq">
+            <div class="fold-list fold-list--column membership-faq" data-controller="fold">
                 {% if not is_paying_member and logged_user.profile.freeTrialAvailable %}
-                    <details>
-                        <summary>{{ 'membership.faq.trial.question'|trans }}</summary>
-                        <div class="membership-faq-answer"><p>{{ 'membership.faq.trial.answer'|trans({'%days%': trial_days}) }}</p></div>
-                    </details>
+                    {% embed '_fold.html.twig' with {fold: {title: 'membership.faq.trial.question'|trans}} %}
+                        {% block body %}<p>{{ 'membership.faq.trial.answer'|trans({'%days%': trial_days}) }}</p>{% endblock %}
+                    {% endembed %}
                 {% endif %}
-                <details>
-                    <summary>{{ 'membership.faq.cancel.question'|trans }}</summary>
-                    <div class="membership-faq-answer"><p>{{ store_billed ? 'membership.store.faq_cancel'|trans({'%store%': membership.billingStore.brandName}) : 'membership.faq.cancel.answer'|trans }}</p></div>
-                </details>
-                <details>
-                    <summary>{{ 'membership.faq.data.question'|trans }}</summary>
-                    <div class="membership-faq-answer"><p>{{ 'membership.faq.data.answer'|trans }}</p></div>
-                </details>
-                <details>
-                    <summary>{{ 'membership.faq.switch.question'|trans }}</summary>
-                    <div class="membership-faq-answer"><p>{{ 'membership.faq.switch.answer'|trans }}</p></div>
-                </details>
+                {% embed '_fold.html.twig' with {fold: {title: 'membership.faq.cancel.question'|trans}} %}
+                    {% block body %}<p>{{ store_billed ? 'membership.store.faq_cancel'|trans({'%store%': membership.billingStore.brandName}) : 'membership.faq.cancel.answer'|trans }}</p>{% endblock %}
+                {% endembed %}
+                {% embed '_fold.html.twig' with {fold: {title: 'membership.faq.data.question'|trans}} %}
+                    {% block body %}<p>{{ 'membership.faq.data.answer'|trans }}</p>{% endblock %}
+                {% endembed %}
+                {% embed '_fold.html.twig' with {fold: {title: 'membership.faq.switch.question'|trans}} %}
+                    {% block body %}<p>{{ 'membership.faq.switch.answer'|trans }}</p>{% endblock %}
+                {% endembed %}
                 {% if not is_paying_member %}
-                    <details id="membership-referral">
-                        <summary>{{ 'membership.faq.referral.question'|trans }}</summary>
-                        <div class="membership-faq-answer">
+                    {% embed '_fold.html.twig' with {fold: {title: 'membership.faq.referral.question'|trans, id: 'membership-referral'}} %}
+                        {% block body %}
                             <twig:ReferralCodeInput />
-                        </div>
-                    </details>
+                        {% endblock %}
+                    {% endembed %}
                 {% endif %}
-                <details>
-                    <summary>{{ 'membership.faq.voucher.question'|trans }}</summary>
-                    <div class="membership-faq-answer">
+                {% embed '_fold.html.twig' with {fold: {title: 'membership.faq.voucher.question'|trans}} %}
+                    {% block body %}
                         <p>{{ 'membership.faq.voucher.answer'|trans }}</p>
                         <p><a href="{{ path('claim_voucher') }}"><i class="bi bi-ticket-perforated me-1" aria-hidden="true"></i>{{ 'membership.redeem_voucher'|trans }}</a></p>
-                    </div>
-                </details>
+                    {% endblock %}
+                {% endembed %}
                 {% if is_web() %}
-                    <details>
-                        <summary>{{ 'gift_voucher.faq.gift.question'|trans }}</summary>
-                        <div class="membership-faq-answer">
+                    {% embed '_fold.html.twig' with {fold: {title: 'gift_voucher.faq.gift.question'|trans}} %}
+                        {% block body %}
                             <p>{{ 'gift_voucher.faq.gift.answer'|trans }}</p>
                             <p><a href="{{ path('gift_membership') }}"><i class="ci-gift me-1"></i> {{ 'gift_voucher.buy_button'|trans }}</a></p>
-                        </div>
-                    </details>
+                        {% endblock %}
+                    {% endembed %}
                 {% endif %}
-                <details>
-                    <summary>{{ 'membership.faq.money.question'|trans }}</summary>
-                    <div class="membership-faq-answer">
+                {% embed '_fold.html.twig' with {fold: {title: 'membership.faq.money.question'|trans}} %}
+                    {% block body %}
                         <p>{{ 'membership.faq.money.who'|trans }}</p>
                         <p>{{ 'membership.faq.money.why'|trans }}</p>
-                    </div>
-                </details>
+                    {% endblock %}
+                {% endembed %}
             </div>
         </section>
 

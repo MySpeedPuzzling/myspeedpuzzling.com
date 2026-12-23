@@ -28,15 +28,9 @@ readonly final class AwaitedPuzzles
      */
     public function gotten(string $playerId, string $puzzleId): array
     {
-        $items = $this->collectionItemRepository->findOnListsOfType(
-            [$playerId],
-            [$puzzleId],
-            CollectionType::which(static fn (CollectionType $type): bool => $type->finishesWhenGotten()),
-        );
-
         $finished = [];
 
-        foreach ($items as $item) {
+        foreach ($this->itemsWaitingToBeGotten($playerId, $puzzleId) as $item) {
             if ($item->doneAt === null) {
                 $item->finish($this->clock->now());
                 $finished[] = $item->id->toString();
@@ -62,6 +56,51 @@ readonly final class AwaitedPuzzles
                 $item->openAgain($this->clock->now());
             }
         }
+    }
+
+    /**
+     * What gotten() would finish now - read before an add whose Undo has to know (UndoPuzzleAddedToCollection).
+     *
+     * @return list<string>
+     */
+    public function waitingFor(string $playerId, string $puzzleId): array
+    {
+        $waiting = [];
+
+        foreach ($this->itemsWaitingToBeGotten($playerId, $puzzleId) as $item) {
+            if ($item->doneAt === null) {
+                $waiting[] = $item->id->toString();
+            }
+        }
+
+        return $waiting;
+    }
+
+    /**
+     * The puzzle was added by one tap and taken back at once: the lists wait for it as if it had never come - since when they
+     * did, unlike tookBack(). Only what arriving finished, never what a result did since.
+     *
+     * @param list<string> $itemIds
+     */
+    public function neverGotten(array $itemIds, string $playerId, string $puzzleId): void
+    {
+        foreach ($this->itemsWaitingToBeGotten($playerId, $puzzleId) as $item) {
+            if ($item->doneAt !== null && $item->doneByResultId === null && in_array($item->id->toString(), $itemIds, true)) {
+                $item->resultNoLongerFinishes();
+            }
+        }
+    }
+
+    /**
+     * @return list<CollectionItem>
+     */
+    private function itemsWaitingToBeGotten(string $playerId, string $puzzleId): array
+    {
+        return $this->collectionItemRepository->findOnListsOfType(
+            [$playerId],
+            [$puzzleId],
+            CollectionType::which(static fn (CollectionType $type): bool => $type->finishesWhenGotten()),
+        );
     }
 
     private function itemOf(string $itemId, string $playerId): null|CollectionItem

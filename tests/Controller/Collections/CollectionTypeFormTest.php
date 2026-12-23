@@ -193,8 +193,8 @@ final class CollectionTypeFormTest extends WebTestCase
             $database->update('collection', ['type' => $type], ['id' => CollectionFixture::COLLECTION_STRIPE_TREFL]);
             $crawler = $browser->request('GET', '/en/puzzle/' . $puzzleId);
             self::assertResponseIsSuccessful();
-            $badges = implode(' | ', $crawler->filter('#puzzle-badges-' . $puzzleId . ' .badge')->each(static fn (Crawler $badge): string => trim($badge->text())));
-            self::assertSame($owned, str_contains($badges, 'In Collection'), $type . ': ' . $badges);
+            $badges = implode(' | ', $crawler->filter('.puzzle-pills-' . $puzzleId . ' .badge, .puzzle-status-toggle.is-on')->each(static fn (Crawler $badge): string => trim($badge->text())));
+            self::assertSame($owned, str_contains($badges, 'In collection'), $type . ': ' . $badges);
             self::assertSame($ordered, str_contains($badges, 'Ordered'), $type . ': ' . $badges);
             self::assertSame($named, str_contains($badges, 'My Trefl Collection'), $type . ': ' . $badges);
         }

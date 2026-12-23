@@ -81,6 +81,11 @@ readonly final class WishListItemRepository
         return $byPuzzle;
     }
 
+    public function findByPlayerIdAndPuzzleId(string $playerId, string $puzzleId): null|WishListItem
+    {
+        return $this->entityManager->getRepository(WishListItem::class)->findOneBy(['player' => $playerId, 'puzzle' => $puzzleId]);
+    }
+
     public function findByPlayerIdAndPuzzleIdWithRemoveFlag(string $playerId, string $puzzleId): null|WishListItem
     {
         return $this->entityManager->getRepository(WishListItem::class)

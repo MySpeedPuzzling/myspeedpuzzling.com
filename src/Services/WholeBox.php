@@ -36,8 +36,19 @@ readonly final class WholeBox
      */
     public function offeredWith(string $puzzleId): array
     {
+        return self::withOthers($this->getPuzzleBoxes->ofPuzzle($puzzleId), $puzzleId);
+    }
+
+    /**
+     * offeredWith() for a page that has read the puzzle's boxes already.
+     *
+     * @param array<PuzzleBoxView> $boxes
+     * @return list<PuzzleBoxView>
+     */
+    public static function withOthers(array $boxes, string $puzzleId): array
+    {
         return array_values(array_filter(
-            $this->getPuzzleBoxes->ofPuzzle($puzzleId),
+            $boxes,
             static fn (PuzzleBoxView $box): bool => $box->count() > 1 && $box->numberOf($puzzleId) !== null,
         ));
     }

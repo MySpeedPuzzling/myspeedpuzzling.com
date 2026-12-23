@@ -26786,3 +26786,20 @@ members_only:
     stopwatch_rank:
         title: "Your place while you puzzle"
         text: "Members see whose time comes next"
+
+# The puzzle page's four round switches (docs/features/puzzle-page.md)
+puzzle_toggles:
+    undo: "Undo"
+    solved: "Solved"
+    solved_times: "Solved %count%×"
+    not_solved: "Not solved"
+    wishlist: "Wishlist"
+    on_wishlist: "On wishlist"
+    collection: "Collection"
+    in_collection: "In collection"
+    sell_or_lend: "Sell or lend"
+    for_sale: "For sale"
+    kept: "There is more to it here: a note, photos or an offer. To take it out, use the menu."
+    failed: "That did not work. Please check your connection and try again."
+    owned_already: "It is in your collection already."
+    borrowed_already: "You have borrowed it."

@@ -22,7 +22,7 @@ export default class extends Controller {
 
     connect() {
         // Initialize and show the toast
-        const toast = Toast.getOrCreateInstance(this.element, {
+        const toast = this.toast = Toast.getOrCreateInstance(this.element, {
             delay: this.delayValue,
             autohide: true
         });
@@ -33,5 +33,10 @@ export default class extends Controller {
         this.element.addEventListener('hidden.bs.toast', () => {
             this.element.remove();
         });
+    }
+
+    /** Its Undo is done, or its link was followed */
+    hide() {
+        this.toast.hide();
     }
 }

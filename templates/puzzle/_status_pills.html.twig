@@ -1,0 +1,17 @@
+{#
+    What the puzzle page's four switches (components/PuzzleStatusToggles) do not say: Ordered, the player's own lists by name,
+    borrowed, lent. The lists of puzzles elsewhere on the site have every pill (puzzle/_badges.html.twig).
+    Required variables: puzzle_id, puzzle_statuses
+#}
+{% if puzzle_statuses.isOrdered(puzzle_id) %}
+    <span class="badge border border-info text-info rounded-pill"><i class="bi bi-truck"></i> {{ 'status.ordered'|trans }}</span>
+{% endif %}
+{% for list in puzzle_statuses.listsOf(puzzle_id) %}
+    <span class="badge border text-body rounded-pill collection-list-badge text-truncate"><i class="{{ list.look.icon.cssClass }}" style="color: {{ list.look.color.hex }}"></i> {{ list.name }}</span>
+{% endfor %}
+{% if puzzle_id in puzzle_statuses.borrowed %}
+    <span class="badge border border-dark text-dark rounded-pill"><i class="bi bi-box-arrow-in-left"></i> {{ 'status.borrowed'|trans }}</span>
+{% endif %}
+{% if puzzle_statuses.isLent(puzzle_id) %}
+    <span class="badge border border-dark text-dark rounded-pill"><i class="bi bi-box-arrow-right"></i> {{ 'status.lent'|trans }}</span>
+{% endif %}

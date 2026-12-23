@@ -10,9 +10,17 @@ import { Controller } from '@hotwired/stimulus';
  * `scroll-margin-top` still applies, so it lands below the site header and the compact bar.
  */
 export default class extends Controller {
+    // The id of a place that is always there, for a target that may not be (nothing of the player's own in this tab)
+    static values = { fallback: String };
+
     jump(event) {
-        const id = decodeURIComponent((this.element.getAttribute('href') ?? '').replace(/^#/, ''));
-        const target = id === '' ? null : document.getElementById(id);
+        let id = decodeURIComponent((this.element.getAttribute('href') ?? '').replace(/^#/, ''));
+        let target = id === '' ? null : document.getElementById(id);
+
+        if (target === null && this.fallbackValue !== '') {
+            id = this.fallbackValue;
+            target = document.getElementById(id);
+        }
 
         // No target (yet): the browser's own jump
         if (target === null) {

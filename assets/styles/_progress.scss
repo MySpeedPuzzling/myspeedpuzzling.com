@@ -1,0 +1,61 @@
+// How far something is: one bar, its number beside it (templates/_progress.html.twig, docs/design-system/progress.md).
+// Coral is about you, grey is not.
+
+.progress-line {
+    display: block;
+}
+
+.progress-line__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0 .75rem;
+    margin-bottom: .375rem;
+}
+
+// A long name breaks beside its number; the number takes a line of its own only where the name would get too narrow
+.progress-line__name {
+    flex: 1 1 8rem;
+    min-width: 0;
+    color: $gray-900;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+}
+
+.progress-line__number {
+    color: $gray-700;
+    font-size: .9375em;
+    font-variant-numeric: tabular-nums;
+}
+
+.progress-line__track {
+    display: block;
+    height: 10px;
+    overflow: hidden;
+    border-radius: 99px;
+    background: $progress-track;
+}
+
+.progress-line--small .progress-line__track {
+    height: 6px;
+}
+
+.progress-line__fill {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: $progress-fill;
+}
+
+.progress-line--you .progress-line__fill {
+    background: $primary;
+}
+
+.progress-line__note {
+    display: block;
+    margin-top: .375rem;
+    color: $text-soft;
+    font-size: .875rem;
+    line-height: 1.4;
+}

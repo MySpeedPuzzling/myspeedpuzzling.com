@@ -2480,7 +2480,6 @@ badges:
             earned: "Verdient"
             next: "Als Nächstes"
         filter_label: "Erfolge anzeigen"
-        progress_label: "Fortschritt bei %achievement% bis %tier%"
         rarity: "%percent% der Puzzler"
         tease_free: "Mitglieder sammeln Erfolge, verdienen Erfolgspunkte und zeigen sie auf ihrem Profil. Werde Mitglied, um herauszufinden, welche du schon verdient hast."
         tease_guest: "Mitglieder sammeln Erfolge, verdienen Erfolgspunkte und zeigen sie auf ihrem Profil."
@@ -11457,7 +11456,7 @@ my_activity:
         week: "Woche"
     length_label: "Länge des Zeitraums"
     level: "Level %level%"
-    level_progress: "Fortschritt zum nächsten Level"
+    level_xp: "%current% von %needed% XP"
     level_up: "Level %from% → %to%"
     split:
         solo: "Solo"

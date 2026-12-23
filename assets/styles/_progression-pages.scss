@@ -162,20 +162,6 @@ $progression-muted: #5b616d;
     }
 }
 
-.achievement-progress {
-    height: 6px;
-    margin: .375rem 0 .25rem;
-    border-radius: 3px;
-    background: #eef0f4;
-
-    > span {
-        display: block;
-        height: 100%;
-        border-radius: 3px;
-        background: $primary; // the site's primary - amber only marks Achievement Points (Jan 2026-10-11)
-    }
-}
-
 .achievements-about {
     padding: .875rem 1rem;
     border-radius: .75rem;

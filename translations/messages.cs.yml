@@ -2525,7 +2525,6 @@ badges:
             earned: "Zatím žádné úspěchy. Ten první je blíž, než si myslíš."
             all: "Zatím žádné úspěchy."
             rarest: "Zatím žádné úspěchy."
-        progress_label: "Postup úspěchu %achievement% ke stupni %tier%"
         rarity: "%percent% puzzlerů"
         ap_leaderboard_link: "Žebříček bodů za úspěchy"
     shelf:
@@ -11558,7 +11557,7 @@ my_activity:
     pick_puzzle: "Vyber mi další puzzle"
     level: "Úroveň %level%"
     level_up: "Úroveň %from% → %to%"
-    level_progress: "Postup na další úroveň"
+    level_xp: "%current% z %needed% XP"
     xp_history_link: "Odkud se vzalo každé XP"
     achievements_title: "{1}1 nový úspěch|[2,4]%count% nové úspěchy|[0,Inf[%count% nových úspěchů"
     achievements_teaser: "{1}V tomto období máš nový úspěch. Staň se členem a zjisti, který to je.|[2,4]V tomto období máš %count% nové úspěchy. Staň se členem a zjisti, které to jsou.|[0,Inf[V tomto období máš %count% nových úspěchů. Staň se členem a zjisti, které to jsou."

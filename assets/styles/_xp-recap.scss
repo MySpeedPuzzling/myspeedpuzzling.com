@@ -139,12 +139,13 @@
   white-space: nowrap;
 }
 
+// The one progress bar's look (_progress.scss), about you: this one runs from where the level was to where it is
 .recap-bar {
   display: block;
-  height: .5rem;
+  height: 10px;
   overflow: hidden;
-  border-radius: 999px;
-  background: var(--xp-level-track, rgba($xp-navy, .1));
+  border-radius: 99px;
+  background: $progress-track;
 }
 
 .recap-bar-fill {
@@ -155,9 +156,8 @@
   width: calc(var(--to) * 100%);
   min-width: 2px;
   height: 100%;
-  border-radius: 999px;
-  // The level's colour band (.xp-level-band-N on .recap-bar), like the ring next to it
-  background: linear-gradient(90deg, var(--xp-level-ring, $xp-sky), var(--xp-level-ring-to, $xp-indigo));
+  border-radius: 99px;
+  background: $primary;
 }
 
 .recap-level.is-celebrating {

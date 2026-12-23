@@ -1027,8 +1027,6 @@
   .recap-bar { order: 4; width: 100%; margin-top: auto; }
   .recap-xp-plus { order: 5; color: $dark; font-size: .875rem; }
 
-  .recap-bar { background: #e1e7ed; }
-
   .recap-bar-fill {
     --new: calc(var(--from) / max(var(--to), .0001) * 100%);
 
@@ -1151,14 +1149,9 @@
   }
 }
 
-.rp-scale--progress i {
-  bottom: 3px;
-  left: -.375rem;
-  height: 6px;
-  margin: 0;
-  border: 0;
-  border-radius: 3px;
-  box-shadow: none;
+// As tall as the steps beside it, so the words under both stand on one line
+.rp-stand__progress {
+  margin: 1.25rem 0 .375rem;
 }
 
 .rp-stairs {

@@ -27,21 +27,6 @@
 }
 
 // The box's own page (templates/puzzle_box.html.twig)
-.puzzle-box-progress {
-  height: .5rem;
-  margin-top: .5rem;
-  overflow: hidden;
-  border-radius: .25rem;
-  background: $gray-200;
-
-  > span {
-    display: block;
-    height: 100%;
-    border-radius: inherit;
-    background: shade-color($success, 15%);
-  }
-}
-
 .puzzle-box-cards {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));

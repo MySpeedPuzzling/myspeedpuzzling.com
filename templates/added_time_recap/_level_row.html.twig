@@ -32,8 +32,8 @@
                 {% endif %}
             </span>
             {% if not is_max %}
-                {# In the level's colour band, like the ring next to it (design-spec §9) #}
-                <span class="recap-bar xp-level-band-{{ xp_level_band(profile.level) }}" aria-hidden="true">
+                {# The look of _progress.html.twig, its own element: it runs from where the level was to where it is #}
+                <span class="recap-bar" aria-hidden="true">
                     <span class="recap-bar-fill" style="--from: {{ component.previousProgress }}; --to: {{ progress }};"></span>
                 </span>
             {% endif %}

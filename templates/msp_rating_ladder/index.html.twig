@@ -76,16 +76,10 @@
                     {label: 'puzzle_intelligence.elo.progress_first_attempts', have: rating_progress.first_attempts, needed: min_first_attempts, done: fa_done},
                     {label: 'puzzle_intelligence.elo.progress_total_solves', have: rating_progress.total_solves, needed: min_total_solves, done: ts_done},
                 ] %}
-                    <div class="msp-qualify-row">
-                        <span class="msp-qualify-label">
-                            <i class="bi bi-{{ need.done ? 'check-circle-fill text-success' : 'circle text-muted' }} me-1" aria-hidden="true"></i>
-                            {{ need.label|trans }}
-                        </span>
-                        <span class="msp-qualify-bar" aria-hidden="true"><span class="{{ need.done ? 'is-done' }}" style="width: {{ (min(need.have, need.needed) / need.needed * 100)|round }}%"></span></span>
-                        <span class="msp-qualify-value">{{ need.have }}/{{ need.needed }}</span>
-                    </div>
+                    {% set need_name %}<i class="bi bi-{{ need.done ? 'check-circle-fill text-success' : 'circle text-muted' }} me-1" aria-hidden="true"></i>{{ need.label|trans }}{% endset %}
+                    {{ include('_progress.html.twig', {name: need_name, number: need.have ~ ' / ' ~ need.needed, percent: need.have / need.needed * 100, you: true, class: loop.first and rating_progress.first_attempts_not_counted_yet > 0 ? 'mb-1' : 'mb-3'}, with_context = false) }}
                     {% if loop.first and rating_progress.first_attempts_not_counted_yet > 0 %}
-                        <small class="d-block text-muted mb-2" data-testid="rating-progress-not-counted-yet">
+                        <small class="d-block text-muted mb-3" data-testid="rating-progress-not-counted-yet">
                             {{ 'puzzle_intelligence.elo.progress_not_counted_yet'|trans({'%count%': rating_progress.first_attempts_not_counted_yet}) }}
                             &middot; {{ 'puzzle_intelligence.elo.progress_not_counted_yet_help'|trans }}
                         </small>

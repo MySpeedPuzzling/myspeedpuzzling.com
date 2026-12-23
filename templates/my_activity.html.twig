@@ -95,20 +95,21 @@
                 <a class="d-flex align-items-center gap-3 text-decoration-none text-reset my-activity-link" href="{{ path('xp_history') }}">
                     <span class="xp-level-chip">{{ 'xp.level_chip'|trans({'%level%': activity.levelAfter}) }}</span>
                     <span class="flex-grow-1">
-                        <span class="d-block fw-semibold">
-                            {% if activity.levelledUp() %}
-                                {{ 'my_activity.level_up'|trans({'%from%': activity.levelBefore, '%to%': activity.levelAfter}) }}
-                            {% else %}
-                                {{ 'my_activity.level'|trans({'%level%': activity.levelAfter}) }}
-                            {% endif %}
-                            <span class="text-success ms-1">+{{ activity.xpGained|plain_number }} XP</span>
-                        </span>
+                        {% set level_name %}
+                            {{- activity.levelledUp()
+                                ? 'my_activity.level_up'|trans({'%from%': activity.levelBefore, '%to%': activity.levelAfter})
+                                : 'my_activity.level'|trans({'%level%': activity.levelAfter}) }} <span class="text-success ms-1">+{{ activity.xpGained|plain_number }} XP</span>
+                        {%- endset %}
                         {% if activity.levelProgress is not null %}
-                            <span class="progress mt-1" style="height: 6px;" role="progressbar"
-                                  aria-label="{{ 'my_activity.level_progress'|trans }}"
-                                  aria-valuenow="{{ (activity.levelProgress * 100)|round }}" aria-valuemin="0" aria-valuemax="100">
-                                <span class="progress-bar" style="width: {{ (activity.levelProgress * 100)|round }}%"></span>
-                            </span>
+                            {{ include('_progress.html.twig', {
+                                name: level_name,
+                                number: 'my_activity.level_xp'|trans({'%current%': activity.xpIntoLevel()|plain_number, '%needed%': activity.xpOfLevel()|plain_number}),
+                                note: 'xp.progress_label'|trans({'%xp%': activity.xpToNextLevel|plain_number, '%level%': activity.levelAfter + 1}),
+                                percent: activity.levelProgress * 100,
+                                you: true,
+                            }, with_context = false) }}
+                        {% else %}
+                            <span class="d-block fw-semibold">{{ level_name }}</span>
                         {% endif %}
                         <span class="d-block fs-sm text-body-secondary mt-1">{{ 'my_activity.xp_history_link'|trans }}</span>
                     </span>
@@ -277,16 +278,17 @@
         <section id="next" class="mb-4">
             <h2 class="h5 mb-2">{{ 'my_activity.next_title'|trans }}</h2>
             {% for candidate in activity.nextAchievements %}
+                {% set candidate_numbers %}{{ include('_achievement_progress_numbers.html.twig', {progress: candidate.progress}, with_context = false) }}{% endset %}
                 <a class="d-flex align-items-center gap-3 py-2 border-bottom text-decoration-none text-reset my-activity-link" href="{{ path('achievement_detail', {type: candidate.type.value}) }}">
                     {{ badge_art(candidate.type, candidate.progress.nextTier, 40) }}
                     <span class="flex-grow-1">
-                        <span class="d-block fw-semibold">{{ candidate.type.translationKey()|trans }} · {{ candidate.progress.nextTier.translationKey()|trans }}</span>
-                        <span class="progress mt-1" style="height: 6px;" role="progressbar" aria-label="{{ candidate.type.translationKey()|trans }}"
-                              aria-valuenow="{{ candidate.progress.percent }}" aria-valuemin="0" aria-valuemax="100">
-                            <span class="progress-bar" style="width: {{ candidate.progress.percent }}%"></span>
-                        </span>
+                        {{ include('_progress.html.twig', {
+                            name: candidate.type.translationKey()|trans ~ ' · ' ~ candidate.progress.nextTier.translationKey()|trans,
+                            number: candidate_numbers,
+                            percent: candidate.progress.percent,
+                            you: true,
+                        }, with_context = false) }}
                     </span>
-                    <span class="fs-sm text-body-secondary text-nowrap">{{ candidate.progress.percent }} %</span>
                 </a>
             {% endfor %}
             <a class="btn btn-outline-primary mt-3" href="{{ path('puzzle_picker') }}">{{ 'my_activity.pick_puzzle'|trans }}</a>

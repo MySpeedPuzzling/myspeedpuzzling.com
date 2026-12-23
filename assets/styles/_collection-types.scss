@@ -27,21 +27,6 @@
         transform: rotate(180deg);
     }
 
-    .collection-done-bar {
-        height: 4px;
-        margin-top: .75rem;
-        border-radius: 2px;
-        background: var(--#{$prefix}gray-200);
-        overflow: hidden;
-
-        span {
-            display: block;
-            height: 100%;
-            border-radius: inherit;
-            background: var(--#{$prefix}success);
-        }
-    }
-
     .collection-done-row {
         display: flex;
         align-items: flex-start;

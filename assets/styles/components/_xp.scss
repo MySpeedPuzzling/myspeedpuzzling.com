@@ -71,32 +71,6 @@ $xp-level-bands: (
 }
 
 
-// Progress bar toward next level
-
-.xp-progressbar {
-  height: 10px;
-  border-radius: 999px;
-  background: rgba($xp-navy, .1);
-  overflow: hidden;
-}
-
-.xp-progressbar-fill {
-  --xp-progress: 0;
-  height: 100%;
-  width: calc(var(--xp-progress) * 100%);
-  min-width: 2px;
-  border-radius: 999px;
-  background: linear-gradient(90deg, $xp-sky, $xp-indigo);
-  animation: xp-fill .8s ease-out .55s backwards;
-}
-
-@keyframes xp-fill {
-  from {
-    width: 0;
-  }
-}
-
-
 // The XP amount next to a line (XP leaderboard)
 
 .xp-receipt-amount {
@@ -173,12 +147,6 @@ $xp-level-bands: (
 // Accessibility: celebrations stay, motion goes.
 
 @media (prefers-reduced-motion: reduce) {
-  .xp-progressbar-fill {
-    animation: none;
-    opacity: 1;
-    transform: none;
-  }
-
   .xp-confetti {
     display: none;
   }

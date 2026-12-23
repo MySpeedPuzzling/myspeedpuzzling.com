@@ -187,11 +187,8 @@
                                 </span>
                                 {% if is_next %}
                                     {% set progress = group.progressToNext %}
-                                    <span class="achievement-progress medal-tier-progress" role="progressbar"
-                                          aria-label="{{ 'badges.catalogue.progress_label'|trans({'%achievement%': achievement_name, '%tier%': entry.tier.translationKey()|trans}) }}"
-                                          aria-valuenow="{{ progress.percent }}" aria-valuemin="0" aria-valuemax="100">
-                                        <span style="width: {{ progress.percent }}%"></span>
-                                    </span>
+                                    {# Another player's progress is not about you: grey #}
+                                    {{ include('_progress.html.twig', {percent: progress.percent, you: subject is null or (logged_user.profile is not null and subject.playerId == logged_user.profile.playerId), class: 'medal-tier-progress'}, with_context = false) }}
                                     <span class="medal-tier-numbers">{{ include('_achievement_progress_numbers.html.twig', {progress: progress}) }}</span>
                                 {% endif %}
                             </span>

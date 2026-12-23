@@ -2491,7 +2491,6 @@ badges:
             earned: "Aún no tienes logros. El primero está más cerca de lo que crees."
             all: "Aún no hay logros."
             rarest: "Aún no hay logros."
-        progress_label: "Progreso de %achievement% hacia %tier%"
         rarity: "%percent% de los puzzleros"
         ap_leaderboard_link: "Clasificación de Puntos de Logro"
     shelf:
@@ -11559,7 +11558,7 @@ my_activity:
     pick_puzzle: "Elige mi próximo puzzle"
     level: "Nivel %level%"
     level_up: "Nivel %from% → %to%"
-    level_progress: "Progreso hacia el siguiente nivel"
+    level_xp: "%current% de %needed% XP"
     xp_history_link: "De dónde salió cada XP"
     achievements_title: "{1}1 logro nuevo|[0,Inf[%count% logros nuevos"
     achievements_teaser: "{1}Conseguiste un logro en este periodo. Hazte miembro para descubrir cuál.|[0,Inf[Conseguiste %count% logros en este periodo. Hazte miembro para descubrir cuáles."

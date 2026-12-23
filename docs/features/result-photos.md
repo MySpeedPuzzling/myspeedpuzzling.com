@@ -468,9 +468,10 @@ camera. No new table, no migration; nothing of the add form, `puzzle_solving_tim
     their own view of their profile has no row (no statement is spent on it), they find them on their results.
 - **Puzzle page: a link** (Jan 2026-12-07: the first build's row of miniatures at the top of the leaderboard column was
   "too disturbing" - the puzzle comes first, the photos are one tap away): rendered only when the count is above 0 (one
-  statement, `PuzzleDetailQueryBudgetTest` + 1). `bi-camera` + "N player photos" (`result_photos.link.puzzle`), 13 px
-  grey underlined text (a link that looks like one - never a button competing with the chips under it),
-  `result_photos/_puzzle_link.html.twig` drawn twice, one shown per width: under the box on desktop (`-aside`, lg+);
+  statement, `PuzzleDetailQueryBudgetTest` + 1). **Since 2026-12-23 it is the chip "N photos"** between Insights and
+  the tips (`docs/features/puzzle-page.md`; the old words are its title). Before that `bi-camera` + "N player photos"
+  (`result_photos.link.puzzle`), 13 px grey underlined text (a link that looks like one - never a button competing with the chips under it),
+  drawn twice, one shown per width: under the box on desktop (`-aside`, lg+);
   on phones and tablets the last line of the text, under difficulty, XP and offers (`-info`, Jan 2026-12-07), left-aligned with the text - the box is a 112 px
   thumbnail there and "372 player photos" wrapped centred under it (Jan 2026-12-07, "looks weird").
 - **Profile: the photo row** (unmasked, under the rankings - the skill / MSP Rating cards and the rating history -

@@ -2016,9 +2016,8 @@ xp:
         message: "Tu recorrido puzzlero sigue subiendo. ¡Bien hecho!"
         enter_ap_ladder: "Entrar a la escalera de AP"
     estimate:
-        line_first: "Resolverlo en solitario te da %xp% XP,"
-        line_repeat: "Resolverlo de nuevo en solitario te da %xp% XP (una repetición da el %percent% % de la primera vez),"
-        bonuses_link: "más bonus"
+        line_first: "Resolverlo en solitario te da %xp% XP"
+        line_repeat: "Resolverlo de nuevo en solitario te da %xp% XP (una repetición da el %percent% % de la primera vez)"
     leaderboard:
         favorites_only: "Solo favoritos"
         player: "Puzzlero"

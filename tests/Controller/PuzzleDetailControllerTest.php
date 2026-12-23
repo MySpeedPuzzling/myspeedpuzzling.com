@@ -989,6 +989,25 @@ final class PuzzleDetailControllerTest extends WebTestCase
         self::assertSame('1 nabídka od 12,50 £', self::normalizedSpaces($crawler->filter('a.puzzle-offers-badge')->text()));
     }
 
+    /**
+     * Turbo streams (wishlist, collection, for sale, lending) replace the whole content of #puzzle-badges-…: what else stands
+     * in it is gone after the first change
+     */
+    public function testOnlyTheMarksStandWhereTheStreamsPutThem(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+
+        $crawler = $browser->request('GET', '/en/puzzle/' . PuzzleFixture::PUZZLE_500_01);
+
+        $this->assertResponseIsSuccessful();
+        self::assertCount(1, $crawler->filter('.puzzle-head-facts > a.puzzle-offers-badge'));
+        $marks = $crawler->filter('#puzzle-badges-' . PuzzleFixture::PUZZLE_500_01);
+        self::assertCount(1, $marks);
+        self::assertGreaterThan(0, $marks->filter('.badge')->count(), 'control: the member has marks here');
+        self::assertCount(0, $marks->filter('.puzzle-offers-badge, a[href*="pending-proposals"]'));
+    }
+
     public function testOffersBadgeWithoutAPriceStaysAsItWas(): void
     {
         $browser = self::createClient();

@@ -2006,9 +2006,8 @@ xp:
         message: "Deine Puzzle-Reise klettert weiter nach oben. Wunderbar gemacht!"
         enter_ap_ladder: "Zur AP-Rangliste"
     estimate:
-        bonuses_link: "plus Boni"
-        line_first: "Ein Solo-Ergebnis bringt %xp% XP,"
-        line_repeat: "Ein weiteres Solo-Ergebnis bringt %xp% XP (eine Wiederholung bringt %percent% % des ersten Mals),"
+        line_first: "Ein Solo-Ergebnis bringt %xp% XP"
+        line_repeat: "Ein weiteres Solo-Ergebnis bringt %xp% XP (eine Wiederholung bringt %percent% % des ersten Mals)"
     leaderboard:
         favorites_only: "Nur Favoriten"
         player: "Puzzler"

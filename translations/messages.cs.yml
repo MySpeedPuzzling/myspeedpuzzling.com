@@ -2050,9 +2050,8 @@ xp:
         message: "Tvoje puzzle cesta stoupá výš a výš. Krásná práce!"
         enter_ap_ladder: "Vstoupit na žebříček AP"
     estimate:
-        line_first: "Sólo složení vynese %xp% XP,"
-        line_repeat: "Další sólo složení vynese %xp% XP (opakování vynáší %percent% % prvního složení),"
-        bonuses_link: "plus bonusy"
+        line_first: "Sólo složení vynese %xp% XP"
+        line_repeat: "Další sólo složení vynese %xp% XP (opakování vynáší %percent% % prvního složení)"
     leaderboard:
         favorites_only: "Pouze oblíbení"
         player: "Puzzler"

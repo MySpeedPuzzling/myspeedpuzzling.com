@@ -218,6 +218,8 @@ see" (Jan 2026-12-07). So:
 | **Phones and tablets < 992 px (web)** | ~~the section after the leaderboard~~ - **superseded 2026-12-11**: folded under a third toggle "Tips and questions 3" next to Puzzle Insights and Details ("Phone web: the third toggle" below) | the leaderboard keeps the top; the section is one tap away instead of a screen of rows below |
 | **iOS / Android app** | the same place; the entry line (below) **pushes** the Q&A page (`puzzle_qa_list`) instead of scrolling | iOS HIG hierarchical navigation (drill down, swipe back) and Material 3 (a new screen, system Back) - a jump far down a long WebView page feels like a web page in a wrapper |
 
+**Superseded 2026-12-23 by the chip** ("The chip" below): there is no entry line any more. As designed then:
+
 **The entry line - Q&A items appended to the photos link** ([D-entry-line](#decisions)). The existing "N player photos"
 link (phones: the line under name/brand; desktop: `rp-photos-link-aside` under the box) **stays exactly as it is**
 (Jan's 2026-12-07 form); with `FEED_QA` off for the viewer its markup is byte for byte today's. With the flag on, the
@@ -1272,6 +1274,15 @@ an open card's place. `QuestionForYou::$answeredByViewer` → `cards/question.ht
 card refresh) keeps the open branch only. Tests: `PuzzleQaTest::testTheRoutedSolverGetsTheCardOnHomeUntilAnswered` (the
 next load shows the done line), `testTheDoneLineOnAFreshHome` (12-hour edge, helped, deleted answer, the open cards kept,
 "Not now" and a block). **Device re-check after merge**: answer from the card on the pushed page, Back → the done line.
+
+## The chip
+
+Built 2026-12-23 with the puzzle page's new head (`docs/features/puzzle-page.md`): the entry line and the third toggle are
+one chip in `.puzzle-head-toggles`, `puzzle_qa/_chip_label.html.twig` in `.qa-chip-label-<puzzleId>` (put anew by
+`_changed.stream`): **"5 tips"** while there are tips alone, **"Tips and questions 8"** once somebody asked (a number of
+tips would hide the questions), **"Ask a question"** while there is nothing. Web: a button opening `#puzzleQa` below 992 px,
+hidden from 992 px where the section is always open. Apps: a link pushing `puzzle_qa_list`, for guests too. Everything
+else of the next section stands.
 
 ## Phone web: the third toggle
 

@@ -5,6 +5,7 @@
 // asserts every one is "ok".
 
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { createRequire, registerHooks } from 'node:module';
 import { pathToFileURL } from 'node:url';
 
@@ -546,7 +547,105 @@ async function filmingPage({ screen = 'running', refuse = false, userAgent = IPH
     return page;
 }
 
+/**
+ * The Finished button of a template (its real data-action), put on the page: `press` / `cancel` / `click` are what a
+ * browser sends for a tap (pointerdown, then click after the lift), a scroll begun on it (pointerdown, pointercancel,
+ * no click) and a keyboard (a click alone, detail 0)
+ */
+function finishedButton(page, template) {
+    const action = readFileSync(new URL(`../templates/compete/${template}`, import.meta.url), 'utf8').match(/class="compete-finish" data-action="([^"]+)"/)[1];
+    // Stimulus asks whether an event is a key's or a mouse's
+    globalThis.KeyboardEvent ??= w.KeyboardEvent;
+    globalThis.MouseEvent ??= w.MouseEvent;
+    const button = w.document.createElement('button');
+    button.dataset.action = action;
+    page.element.append(button);
+    const fire = (type, init = {}) => {
+        const event = new w.MouseEvent(type, { bubbles: true, cancelable: true, ...init });
+        // On performance.now()'s clock, as a browser stamps it
+        Object.defineProperty(event, 'timeStamp', { value: performance.now() });
+        button.dispatchEvent(event);
+    };
+
+    return {
+        action,
+        press: () => fire('pointerdown', { button: 0 }),
+        cancel: () => fire('pointercancel'),
+        click: (detail = 1) => fire('click', { detail }),
+    };
+}
+
 const scenarios = {
+    async 'Finished counts a completed tap, at its touch: a touch alone or a scroll begun on it records nothing; a keyboard counts now; the practice too'() {
+        const phone = aPhone({ team: null, welcomed: true });
+        const page = await openPage({ phone });
+        await pass(10_000);
+        assert.equal(page.screen(), 'running');
+        const finished = finishedButton(page, '_screens_round.html.twig');
+        assert.match(finished.action, /pointercancel->/, 'a scroll lets the touch go');
+        await settle();
+        const finishes = () => page.controller.progress.finishes.map(({ momentMs }) => momentMs);
+        const taps = () => page.sent.filter(({ type }) => type === 'finish.button').length;
+        const at = (perf) => Math.round(page.controller.clock.toServerMs(perf));
+
+        // The touch alone - an accidental one, or a finger resting on the button
+        finished.press();
+        await pass(3000);
+        // A scroll that starts on the button: the browser cancels the pointer, no click comes
+        finished.press();
+        await pass(120);
+        finished.cancel();
+        await pass(3000);
+        assert.equal(page.screen(), 'running', 'still solving');
+        assert.deepEqual(finishes(), []);
+
+        // A tap: the click after the lift is the finish, at the moment of the touch
+        const touchedAt = performance.now();
+        finished.press();
+        await pass(180);
+        finished.click();
+        // The second tap of a double tap is no second finish
+        finished.press();
+        finished.click();
+        assert.equal(page.screen(), 'finished');
+        assert.deepEqual(finishes(), [at(touchedAt)], 'the touch\'s moment, not the lift');
+        await pass(5000);
+        assert.equal(taps(), 1, 'one finish sent');
+
+        // Undone - then a keyboard (Enter / Space: a click without a pointer) finishes at once
+        page.controller.undoFinish();
+        assert.equal(page.screen(), 'running');
+        await pass(500);
+        const keyAt = performance.now();
+        finished.click(0);
+        assert.equal(page.screen(), 'finished');
+        assert.equal(finishes().at(-1), at(keyAt));
+        await page.close();
+
+        // The practice round: the same button, the same rule
+        const lobby = aPhone({ team: null, welcomed: true, waiting: true });
+        const practising = await openPage({ phone: lobby });
+        await pass(10_000);
+        practising.controller.startPractice();
+        await pass(12_000);
+        const done = finishedButton(practising, '_screen_practice.html.twig');
+        await settle();
+        assert.notEqual(practising.controller.practice, null, 'a practice runs - no test otherwise');
+        done.press();
+        await pass(3000);
+        done.press();
+        await pass(100);
+        done.cancel();
+        await pass(1000);
+        assert.equal(practising.controller.practice.finishMs, null, 'a touch or a scroll is no Done');
+        const practiceTouch = performance.now();
+        done.press();
+        await pass(150);
+        done.click();
+        assert.equal(practising.controller.practice.finishMs, practising.controller.clock.toServerMs(practiceTouch));
+        await practising.close();
+    },
+
     async 'ready by itself (ready-step.md): never tapped at GO, the running screen; without the step, the lobby; never the place of the phone that competes'() {
         const readies = (page) => page.sent.filter(({ type }) => type === 'device.ready').map(({ data }) => ({ auto: data.auto === true, takeover: data.takeover, cameraOk: data.camera?.ok }));
 

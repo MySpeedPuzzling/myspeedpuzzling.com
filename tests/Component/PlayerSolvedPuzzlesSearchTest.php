@@ -92,6 +92,23 @@ final class PlayerSolvedPuzzlesSearchTest extends WebTestCase
     }
 
     /**
+     * Filters that hide every result are not a player without one: the filters stay, never "Your solved puzzles will be here"
+     */
+    public function testASearchThatHidesEverythingKeepsTheFilters(): void
+    {
+        $component = $this->createLiveComponent('PlayerSolvedPuzzles', ['playerId' => PlayerFixture::PLAYER_REGULAR], self::createClient());
+        $component->setRouteLocale('en');
+        $component->set('searchQuery', 'no puzzle has this name');
+
+        $crawler = $component->render()->crawler();
+
+        self::assertCount(1, $crawler->filter('#filtersDropdown'));
+        self::assertCount(1, $crawler->filter('.puzzle-category-types'));
+        self::assertSame('No puzzles match the specified filters', trim($crawler->filter('.result-rows td')->text()));
+        self::assertCount(0, $crawler->filter('.nothing-here'));
+    }
+
+    /**
      * @return iterable<string, array{string, list<string>}>
      */
     public static function provideSearches(): iterable

@@ -32,6 +32,6 @@
         </div>
     </div>
     {% if copies_error %}
-        {{ include('form/_error.html.twig', {words: copies_error, id: 'your-copy-copies-error', class: 'text-end', attributes: {'data-testid': 'your-copy-copies-error'}}, with_context: false) }}
+        {{ include('form/_error.html.twig', {words: copies_error, id: 'your-copy-copies-error', attributes: {'data-testid': 'your-copy-copies-error'}}, with_context: false) }}
     {% endif %}
 </div>

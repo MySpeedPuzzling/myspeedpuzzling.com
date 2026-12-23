@@ -19,6 +19,7 @@
                 {{ include('gallery/_lock.html.twig', {lock: lock, albums: albums}) }}
             </div>
         {% else %}
+            {% form_theme form 'form/fields.html.twig' %}
             {{ form_start(form, {action: form_action, attr: {'data-turbo-frame': 'modal-frame', novalidate: 'novalidate'}}) }}
                 <div class="modal-header{{ fullscreen ? ' gap-2' }}">
                     {% if fullscreen %}
@@ -35,6 +36,7 @@
                     {% if results_count > 0 %}
                         <p class="fs-sm text-muted">{{ 'gallery.form.with_results'|trans({'%count%': results_count}) }}</p>
                     {% endif %}
+                    {{ include('form/_fill_in.html.twig', {form: form}, with_context: false) }}
                     {{ include('gallery/_form.html.twig') }}
                 </div>
                 {% if not fullscreen %}

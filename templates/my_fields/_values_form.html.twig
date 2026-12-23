@@ -25,6 +25,7 @@
             <div class="alert alert-danger fs-sm" role="alert">{{ 'my_fields.values.not_saved'|trans }}</div>
         {% endif %}
 
+        {% if my_fields.fields|length > 1 %}{{ include('form/_fill_in.html.twig', {show: 'all_optional'}, with_context: false) }}{% endif %}
         {{ include('my_fields/_inputs.html.twig', {my_fields: my_fields, id_prefix: 'my-field'}) }}
 
         {# On the page with the result under the window, Cancel only closes it #}

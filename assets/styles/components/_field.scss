@@ -101,6 +101,19 @@
 }
 
 
+// Year, month and day in one row: each as wide as its longest answer, the day goes under them where they do not fit
+.mark-solved-when {
+  flex-wrap: wrap;
+
+  .form-select {
+    flex: 1 1 auto;
+    width: auto;
+    padding-inline: 12px 32px;
+    background-position: right 12px center;
+  }
+}
+
+
 // The parts of templates/form/
 // --------------------------------------------------
 

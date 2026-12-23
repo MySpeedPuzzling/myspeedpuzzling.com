@@ -104,7 +104,7 @@
 
         {# In the modal the field arrives after the page's date pickers were made - it asks for its own #}
         <div class="field"{% if in_modal %} data-controller="datepicker"{% endif %}>
-            {{ include('form/_label.html.twig', {words: (exact or time.finishedAt is null ? 'forms.date_finished' : 'my_data.row.exact_day')|trans, for: 'my-data-row-day', mark: timed ? (day_needed ? 'needed' : 'optional') : 'none'}, with_context: false) }}
+            {{ include('form/_label.html.twig', {words: (exact or time.finishedAt is null ? 'forms.date_finished' : 'my_data.row.exact_day')|trans, for: 'my-data-row-day', mark: day_needed ? 'needed' : (timed and time.finishedAt is null ? 'optional' : 'none')}, with_context: false) }}
             <input type="text" name="day" id="my-data-row-day" value="{{ edit.day }}" autocomplete="off" placeholder="{{ 'my_data.row.day_placeholder'|trans }}"
                    class="form-control date-picker{{ outcome.errors.date is defined ? ' is-invalid' }}"
                    data-datepicker-options='{"altInput": true, "dateFormat": "d.m.Y", "maxDate": "today"}'

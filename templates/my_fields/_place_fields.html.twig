@@ -6,7 +6,7 @@
 #}
 <fieldset class="field">
     {{ include('form/_label.html.twig', {tag: 'legend', words: 'my_fields.form.places'|trans}, with_context: false) }}
-    {{ include('form/_help.html.twig', {words: 'my_fields.form.places_help'|trans}, with_context: false) }}
+    {{ include('form/_help.html.twig', {words: 'my_fields.form.places_help'|trans, class: 'mt-0'}, with_context: false) }}
     {{ form_row(form.forResults) }}
     {{ form_row(form.forCollectionItems) }}
 </fieldset>

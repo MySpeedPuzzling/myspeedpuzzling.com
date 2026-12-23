@@ -141,8 +141,8 @@
 }
 
 // A calendar kept inside its field's box (`static: true` - in modals, where one on <body> would lose focus to the
-// modal): the box is as wide as the field
-.flatpickr-wrapper {
+// modal): the box is as wide as the field. Twice the class: flatpickr's own stylesheet comes later
+.flatpickr-wrapper.flatpickr-wrapper {
   display: block;
 }
 

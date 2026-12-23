@@ -9,6 +9,7 @@
       - label: what the button does
       - button_class, form_class (optional), icon (a name of _icon_named.html.twig) or icon_html (the whole icon, e.g. an own_icon())
       - icon_only (bool, optional): the label goes into aria-label and title instead
+      - in_list (bool, optional): a line of a list behind ⋯ (action_list/)
       - new_badge (bool, optional): the "New" badge - after the label, or on the icon's top edge when icon_only
 #}
 {%- set icon_only = icon_only|default(false) -%}
@@ -20,7 +21,7 @@
     <input type="hidden" name="subject" value="{{ subject }}">
     <input type="hidden" name="return" value="{{ app.request.requestUri }}">
     <button type="submit" class="{{ button_class }}"{% if icon_only %} aria-label="{{ label }}" title="{{ label }}"{% endif %}>
-        {% if icon_html|default(null) is not null %}{{ icon_html }}{% else %}{{ include('_icon_named.html.twig', {name: icon, class: icon_only ? '' : 'me-1'}, with_context = false) }}{% endif %}{% if not icon_only %} {{ label }}{% endif %}
-        {%- if new_badge|default(false) %}{{ include('comparison_entry/_new_badge.html.twig', {on_icon: icon_only}) }}{% endif %}
+        {% if in_list|default(false) %}{{ include('action_list/_line.html.twig', {icon: icon, label: label}, with_context = false) }}{% else %}{% if icon_html|default(null) is not null %}{{ icon_html }}{% else %}{{ include('_icon_named.html.twig', {name: icon, class: icon_only ? '' : 'me-1'}, with_context = false) }}{% endif %}{% if not icon_only %} {{ label }}{% endif %}
+        {%- if new_badge|default(false) %}{{ include('comparison_entry/_new_badge.html.twig', {on_icon: icon_only}) }}{% endif %}{% endif %}
     </button>
 </form>

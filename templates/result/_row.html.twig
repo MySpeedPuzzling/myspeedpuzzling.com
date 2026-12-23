@@ -239,6 +239,8 @@
             {{ include('_time_actions_menu.html.twig', {
                 time_id: time_id,
                 puzzle_name: result.puzzleName,
+                note: [result.time is not null ? result.time|puzzlingTime, result.finishedAt is not null ? result_date(result.finishedAt, result.datePrecision, 'compact')]|filter(part => part)|join(' · '),
+                picture: result.puzzleImage,
                 can_delete: result.playerId is same as viewer_id,
                 edit_context: feed ? null : 'profile',
                 imported: result.importedFromEvent,

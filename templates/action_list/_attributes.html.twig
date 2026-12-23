@@ -1,0 +1,22 @@
+{#
+    The attributes of a list behind ⋯ (DESIGN.md "The List Rule"): the `<ul>` is a Bootstrap dropdown-menu with the class
+    `action-list` and prints this among its attributes. What stands on top of it on a phone is built from them when it opens
+    (action_list.js), so no name is on the page twice.
+
+        <ul class="dropdown-menu dropdown-menu-end action-list" {{ include('action_list/_attributes.html.twig', {title: …}, with_context = false) }}>
+
+    Inputs:
+      - title: what the list belongs to (a puzzle, a player - masked like everywhere: player_display_name() - never a verb)
+      - note (null|string, optional): the grey second line; a puzzle passes pieces and brand instead:
+      - pieces (int), brand (null|string)
+      - picture (null|string, optional): the path of a catalogue picture - never a photo of a player's own copy
+      - picture_from (null|string, optional): a CSS selector instead - the element on the page to copy (an avatar)
+#}
+{%- if pieces|default(null) is not null -%}
+    {%- set note = ('pieces_count'|trans({'%count%': pieces})|striptags|replace({'&nbsp;': ' '})) ~ (brand|default(null) is not null ? ' · ' ~ brand) -%}
+{%- endif -%}
+aria-label="{{ title }}" data-list-title="{{ title }}"
+{%- if note|default(null) %} data-list-note="{{ note }}"{% endif %}
+{%- if picture|default(null) %} data-list-picture="{{ picture|thumbnail('puzzle_small') }}"{% endif %}
+{%- if picture_from|default(null) %} data-list-picture-from="{{ picture_from }}"{% endif %} data-list-close="{{ 'forms.close'|trans }}" data-native-prevent-pull-to-refresh
+{#- -#}

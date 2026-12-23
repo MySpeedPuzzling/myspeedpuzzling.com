@@ -3,6 +3,7 @@
     (share_link_controller.js). Used by the own profile's Share button and every "Share profile" menu item.
 
     Required variables: player, class, label
+    Optional: in_list (bool): a line of a list behind ⋯ (action_list/)
 #}
 <button type="button" class="{{ class }}"
     {{ stimulus_controller('share-link', {
@@ -12,6 +13,12 @@
     }) }}
     {{ stimulus_action('share-link', 'share') }}
 >
-    <i class="bi bi-{{ is_android() ? 'share' : 'box-arrow-up' }} me-1" aria-hidden="true" {{ stimulus_target('share-link', 'icon') }}></i>
-    <span aria-live="polite" {{ stimulus_target('share-link', 'label') }}>{{ label }}</span>
+    {% if in_list|default(false) %}
+        {# A line of a list behind ⋯ (action_list/_line.html.twig), with the parts the script changes #}
+        <span class="action-list-icon"><i class="bi bi-{{ is_android() ? 'share' : 'box-arrow-up' }}" aria-hidden="true" {{ stimulus_target('share-link', 'icon') }}></i></span>
+        <span class="action-list-words" aria-live="polite" {{ stimulus_target('share-link', 'label') }}>{{ label }}</span>
+    {% else %}
+        <i class="bi bi-{{ is_android() ? 'share' : 'box-arrow-up' }} me-1" aria-hidden="true" {{ stimulus_target('share-link', 'icon') }}></i>
+        <span aria-live="polite" {{ stimulus_target('share-link', 'label') }}>{{ label }}</span>
+    {% endif %}
 </button>

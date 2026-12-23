@@ -12,25 +12,26 @@
         <i class="bi bi-three-dots" aria-hidden="true"></i>
     </button>
 
-    <ul class="dropdown-menu dropdown-menu-end">
+    {# The avatar on top of the list is a copy of the header's own #}
+    <ul class="dropdown-menu dropdown-menu-end action-list" {{ include('action_list/_attributes.html.twig', {title: header.isHidden ? 'secret_puzzler_name'|trans : player_display_name(player.playerName, player.code), note: '#' ~ player.code|upper, picture_from: '.player-head .lb-avatar'}, with_context = false) }}>
         {% if header.isOwnProfile %}
             <li>
-                {{ include('player/_share_profile_button.html.twig', {class: 'dropdown-item', label: 'player_header.share_profile'|trans}) }}
+                {{ include('player/_share_profile_button.html.twig', {class: 'dropdown-item', in_list: true, label: 'player_header.share_profile'|trans}) }}
             </li>
             <li>
                 <a class="dropdown-item" href="{{ path('profile_qr_code', {playerId: player.playerId}) }}" data-turbo="true" data-turbo-frame="modal-frame" rel="nofollow">
-                    <i class="bi bi-qr-code me-1" aria-hidden="true"></i> {{ 'qr_code.button'|trans }}
+                    {{ include('action_list/_line.html.twig', {icon: 'bi-qr-code', label: 'qr_code.button'|trans}, with_context = false) }}
                 </a>
             </li>
             <li>
                 <a class="dropdown-item" href="{{ path('edit_profile') }}">
-                    <i class="ci-edit me-1" aria-hidden="true"></i> {{ 'menu.edit_profile'|trans }}
+                    {{ include('action_list/_line.html.twig', {icon: 'ci-edit', label: 'menu.edit_profile'|trans}, with_context = false) }}
                 </a>
             </li>
             {% if player.isPrivateProfile %}
                 <li>
                     <a class="dropdown-item" href="{{ path('private_profile_viewers') }}">
-                        <i class="bi bi-incognito me-1" aria-hidden="true"></i> {{ 'private_profile_viewers.title'|trans }}
+                        {{ include('action_list/_line.html.twig', {icon: 'bi-incognito', label: 'private_profile_viewers.title'|trans}, with_context = false) }}
                     </a>
                 </li>
             {% endif %}
@@ -38,23 +39,23 @@
             {# The owner's data as a table and the spreadsheet import (docs/features/data-import/entry-points.md) - rendered in header and bar, so no ids #}
             <li>
                 <a class="dropdown-item" href="{{ path('my_data') }}">
-                    {{ own_icon('data', 'line', 'bi me-1') }} {{ 'my_data.title'|trans }}
+                    {{ include('action_list/_line.html.twig', {icon: 'data', label: 'my_data.title'|trans}, with_context = false) }}
                 </a>
             </li>
             <li>
                 <a class="dropdown-item" href="{{ path('data_imports') }}">
-                    {{ own_icon('import', 'line', 'bi me-1') }} {{ 'data_import.home.import_button'|trans }}
+                    {{ include('action_list/_line.html.twig', {icon: 'import', label: 'data_import.home.import_button'|trans}, with_context = false) }}
                 </a>
             </li>
             <li>
                 <a class="dropdown-item" href="{{ path('export_puzzler_data', {playerId: player.playerId}) }}">
-                    {{ own_icon('export', 'line', 'bi me-1') }} {{ 'menu.export_data'|trans }}
+                    {{ include('action_list/_line.html.twig', {icon: 'export', label: 'menu.export_data'|trans}, with_context = false) }}
                 </a>
             </li>
             {% if shows_referral_program() %}
             <li>
                 <a class="dropdown-item" href="{{ path('affiliate_dashboard') }}">
-                    {{ own_icon('gift', 'line', 'bi me-1') }} {{ 'menu.referral_program'|trans }}
+                    {{ include('action_list/_line.html.twig', {icon: 'gift', label: 'menu.referral_program'|trans}, with_context = false) }}
                 </a>
             </li>
             {% endif %}
@@ -62,18 +63,18 @@
             <li>
                 {% if header.isInViewersFavorites %}
                     <a class="dropdown-item" data-turbo-prefetch="false" rel="nofollow" href="{{ path('remove_player_from_favorite', {playerId: player.playerId, return: return_path}) }}">
-                        {{ own_icon('fav', 'on', 'bi me-1') }} {{ 'profile.remove_from_favorites'|trans }}
+                        {{ include('action_list/_line.html.twig', {icon: 'fav', label: 'profile.remove_from_favorites'|trans, icon_look: 'on'}, with_context = false) }}
                     </a>
                 {% else %}
                     <a class="dropdown-item" data-turbo-prefetch="false" rel="nofollow" href="{{ path('add_player_to_favorite', {playerId: player.playerId, return: return_path}) }}">
-                        {{ own_icon('fav', 'off', 'bi me-1') }} {{ 'profile.add_to_favorites'|trans }}
+                        {{ include('action_list/_line.html.twig', {icon: 'fav', label: 'profile.add_to_favorites'|trans}, with_context = false) }}
                     </a>
                 {% endif %}
             </li>
             {% if header.canMessage %}
                 <li>
                     <a class="dropdown-item" href="{{ path('start_conversation', {recipientId: player.playerId}) }}" data-turbo="true" data-turbo-frame="modal-frame" rel="nofollow">
-                        {{ own_icon('chat', 'line', 'bi me-1') }} {{ 'messaging.send_message'|trans }}
+                        {{ include('action_list/_line.html.twig', {icon: 'chat', label: 'messaging.send_message'|trans}, with_context = false) }}
                     </a>
                 </li>
             {% endif %}
@@ -85,6 +86,7 @@
                         action: 'add',
                         subject: header.comparisonRef,
                         button_class: 'dropdown-item',
+                        in_list: true,
                         icon: 'compare',
                         label: 'comparison_entry.add'|trans,
                     }) }}
@@ -92,7 +94,7 @@
             {% elseif header.compare == 'open' %}
                 <li>
                     <a class="dropdown-item" href="{{ path('comparison', {kind: 'solo'}) }}">
-                        {{ own_icon('compare', 'line', 'bi me-1') }} {{ 'comparison_entry.open'|trans }}
+                        {{ include('action_list/_line.html.twig', {icon: 'compare', label: 'comparison_entry.open'|trans}, with_context = false) }}
                     </a>
                 </li>
                 <li>
@@ -100,6 +102,7 @@
                         action: 'remove',
                         subject: header.comparisonRef,
                         button_class: 'dropdown-item',
+                        in_list: true,
                         icon: 'bi-x-lg',
                         label: 'comparison_entry.remove'|trans,
                     }) }}
@@ -107,29 +110,29 @@
             {% elseif header.compare == 'sign_in' %}
                 <li>
                     <a class="dropdown-item" rel="nofollow" href="{{ path('login', {return: return_path}) }}">
-                        {{ own_icon('compare', 'line', 'bi me-1') }} {{ 'comparison_entry.add'|trans }}
+                        {{ include('action_list/_line.html.twig', {icon: 'compare', label: 'comparison_entry.add'|trans}, with_context = false) }}
                     </a>
                 </li>
             {% endif %}
             <li>
-                {{ include('player/_share_profile_button.html.twig', {class: 'dropdown-item', label: 'player_header.share_profile'|trans}) }}
+                {{ include('player/_share_profile_button.html.twig', {class: 'dropdown-item', in_list: true, label: 'player_header.share_profile'|trans}) }}
             </li>
             <li>
                 <a class="dropdown-item" href="{{ path('profile_qr_code', {playerId: player.playerId}) }}" data-turbo="true" data-turbo-frame="modal-frame" rel="nofollow">
-                    <i class="bi bi-qr-code me-1" aria-hidden="true"></i> {{ 'qr_code.button'|trans }}
+                    {{ include('action_list/_line.html.twig', {icon: 'bi-qr-code', label: 'qr_code.button'|trans}, with_context = false) }}
                 </a>
             </li>
             {% if logged_user.profile is not null %}
                 <li><hr class="dropdown-divider"></li>
                 {# docs/features/content-reports.md - a link into the shared modal, so it needs no id (header + bar) #}
                 <li>
-                    <a class="dropdown-item small text-muted" href="{{ path('report_content', {type: 'player', subjectId: player.playerId, return: return_path}) }}" data-turbo-frame="modal-frame" rel="nofollow" data-testid="report-player">
-                        <i class="bi bi-flag me-1" aria-hidden="true"></i> {{ 'content_report.action.player'|trans }}
+                    <a class="dropdown-item" href="{{ path('report_content', {type: 'player', subjectId: player.playerId, return: return_path}) }}" data-turbo-frame="modal-frame" rel="nofollow" data-testid="report-player">
+                        {{ include('action_list/_line.html.twig', {icon: 'bi-flag', label: 'content_report.action.player'|trans}, with_context = false) }}
                     </a>
                 </li>
                 <li>
-                    <button type="button" class="dropdown-item small text-muted" data-bs-toggle="modal" data-bs-target="#blockPlayerModal">
-                        <i class="bi bi-slash-circle me-1" aria-hidden="true"></i> {{ 'blocklist.block_player'|trans }}
+                    <button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#blockPlayerModal">
+                        {{ include('action_list/_line.html.twig', {icon: 'bi-slash-circle', label: 'blocklist.block_player'|trans}, with_context = false) }}
                     </button>
                 </li>
             {% endif %}

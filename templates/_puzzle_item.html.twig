@@ -79,18 +79,20 @@
                     <i class="bi {{ is_android() ? 'bi-three-dots-vertical' : 'bi-three-dots' }}" aria-hidden="true"></i>
                 </button>
 
-                <ul class="dropdown-menu dropdown-menu-end">
+                <ul class="dropdown-menu dropdown-menu-end action-list" {{ include('action_list/_attributes.html.twig', {title: puzzle.puzzleName, pieces: puzzle.piecesCount, brand: puzzle.manufacturerName, picture: puzzle.puzzleImage}, with_context = false) }}>
                     <li>
                         <a class="dropdown-item" data-turbo-frame="_top" rel="nofollow" href="{{ path('puzzle_add', {puzzleId: puzzle.puzzleId}) }}">
-                            <i class="ci-add me-1"></i> {{ 'add_solving'|trans }}
+                            {{ include('action_list/_line.html.twig', {icon: 'ci-add', label: 'add_solving'|trans}, with_context = false) }}
                         </a>
                     </li>
                     <li>
                         <a class="dropdown-item" data-turbo-frame="_top" rel="nofollow" href="{{ path('stopwatch_puzzle', {puzzleId: puzzle.puzzleId}) }}">
-                            {{ own_icon('time', 'line', 'bi me-1') }} {{ 'start_solving'|trans }}
+                            {{ include('action_list/_line.html.twig', {icon: 'time', label: 'start_solving'|trans}, with_context = false) }}
                         </a>
                     </li>
-                    <li><hr class="dropdown-divider"></li>
+                    {% if logged_user.profile is not null %}
+                        <li><hr class="dropdown-divider"></li>
+                    {% endif %}
 
                     {{ include('puzzle/_dropdown_actions.html.twig', {
                         puzzle_id: puzzle.puzzleId,

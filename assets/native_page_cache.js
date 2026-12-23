@@ -122,6 +122,11 @@ export function prepareSnapshot(body, refreshes = false) {
             menu.removeAttribute('style');
         }
     });
+    // A list behind ⋯ that stands at the bottom of the screen or is just going down (action_list.js)
+    body.querySelectorAll('.action-list-shade, .action-list-head').forEach((element) => element.remove());
+    body.querySelectorAll('.action-list[popover]').forEach((list) => {
+        ['popover', 'data-closing', 'data-scrolls', 'tabindex'].forEach((name) => list.removeAttribute(name));
+    });
     body.querySelectorAll('[data-bs-toggle="dropdown"].show, [data-bs-toggle="dropdown"][aria-expanded="true"]').forEach((toggle) => {
         toggle.classList.remove('show');
         toggle.setAttribute('aria-expanded', 'false');

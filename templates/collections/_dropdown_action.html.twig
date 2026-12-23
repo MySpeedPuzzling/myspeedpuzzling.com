@@ -1,5 +1,5 @@
 {#
-    Collection dropdown action - shows Add, Move, or Remove based on puzzle status.
+    Collection dropdown action - Add and Move; the red removes are in puzzle/_dropdown_removals.html.twig.
 
     Required variables: puzzle_id, puzzle_statuses
     Optional variables: source_collection_id (for Move action on collection pages), context (for Turbo Stream response type)
@@ -10,14 +10,14 @@
 {% set collections_for_puzzle = puzzle_statuses.puzzleCollections[puzzle_id]|default({}) %}
 
 {% if collections_for_puzzle|length > 0 %}
-    {# Puzzle is in one or more collections - show add, move, and remove options #}
+    {# Puzzle is in one or more collections - show add and move #}
     <li>
         <a class="dropdown-item"
            href="{{ path('collection_add', {puzzleId: puzzle_id}) }}?context={{ context }}{% if currentCollectionId %}&collection_id={{ currentCollectionId }}{% endif %}"
            rel="nofollow"
            data-turbo="true"
            data-turbo-frame="modal-frame">
-            {{ own_icon('list', 'line', 'bi me-1') }} {{ 'collections.add_to_collection'|trans }}
+            {{ include('action_list/_line.html.twig', {icon: 'list', label: 'collections.add_to_collection'|trans}, with_context = false) }}
         </a>
     </li>
     {% if source_collection_id is not null %}
@@ -27,31 +27,10 @@
                rel="nofollow"
                data-turbo="true"
                data-turbo-frame="modal-frame">
-                <i class="bi bi-arrow-right-square me-1"></i> {{ 'collections.move_to_collection'|trans }}
+                {{ include('action_list/_line.html.twig', {icon: 'bi-arrow-right-square', label: 'collections.move_to_collection'|trans}, with_context = false) }}
             </a>
         </li>
     {% endif %}
-    {% for collection_id, collection_name in collections_for_puzzle %}
-        {% set collection_label = collection_name == '__system_collection__' ? 'collections.system_name'|trans : collection_name %}
-        <li>
-            {# Asks first: the item goes with its comment, copies, own field values and the photos of the copy #}
-            <form action="{{ path('collection_remove', {puzzleId: puzzle_id}) }}"
-                  method="post"
-                  class="d-inline w-100"
-                  data-turbo="true"
-                  data-turbo-confirm="{{ 'collections.remove_confirm'|trans({'%collection%': collection_label}) }}"
-                  data-native-confirm-style="destructive"
-                  data-native-confirm-button="{{ 'collections.remove_confirm_button'|trans }}">
-                <input type="hidden" name="collectionId" value="{{ collection_id }}">
-                <input type="hidden" name="currentCollectionId" value="{{ currentCollectionId }}">
-                <input type="hidden" name="context" value="{{ context }}">
-                <button type="submit" class="dropdown-item text-danger w-100 text-start">
-                    {{ own_icon('list', 'line', 'bi me-1') }}
-                    {{ 'collections.remove_from'|trans({'%collection%': collection_label}) }}
-                </button>
-            </form>
-        </li>
-    {% endfor %}
 {% else %}
     {# Puzzle is not in any collection - show add option #}
     <li>
@@ -60,7 +39,7 @@
            rel="nofollow"
            data-turbo="true"
            data-turbo-frame="modal-frame">
-            {{ own_icon('list', 'line', 'bi me-1') }} {{ 'collections.add_to_collection'|trans }}
+            {{ include('action_list/_line.html.twig', {icon: 'list', label: 'collections.add_to_collection'|trans}, with_context = false) }}
         </a>
     </li>
 {% endif %}

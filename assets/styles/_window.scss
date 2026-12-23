@@ -2,6 +2,32 @@
 // and sizes go through Bootstrap's own variables ($modal-* in _variables.scss and --bs-modal-* here), so a window that needs
 // another inside says so with one value. The question has its own <dialog> (_question.scss).
 
+// The ×: 44 px to hit, no taller than a line of the title; the cross itself ends where the text ends
+@mixin window-close {
+    --#{$prefix}btn-close-bg: #{escape-svg($window-close-icon)};
+    --#{$prefix}btn-close-opacity: 1;
+    $room: (44px - $window-close-size) * .5;
+
+    flex: none;
+    width: $window-close-size;
+    height: $window-close-size;
+    padding: $room;
+    margin: -9.5px (-$room) -9.5px auto;
+    background-size: $window-close-size;
+    border-radius: 50%;
+
+    &:focus-visible {
+        box-shadow: inset 0 0 0 2px $primary;
+    }
+}
+
+@mixin window-close-android {
+    $room: (48px - $window-close-size) * .5;
+
+    padding: $room;
+    margin: -11.5px -1rem -11.5px auto; // no further than the window's edge on a phone
+}
+
 .modal {
     --window-corner: #{$window-radius};
     // One written into a form sits in a .row, whose children get side padding
@@ -18,31 +44,13 @@
 .modal-header {
     align-items: flex-start;
 
-    // 44 px to hit, no taller than a line of the title; the cross itself ends where the text ends
     .btn-close {
-        --#{$prefix}btn-close-bg: #{escape-svg($window-close-icon)};
-        --#{$prefix}btn-close-opacity: 1;
-        $room: (44px - $window-close-size) * .5;
-
-        flex: none;
-        width: $window-close-size;
-        height: $window-close-size;
-        padding: $room;
-        margin: -9.5px (-$room) -9.5px auto;
-        background-size: $window-close-size;
-        border-radius: 50%;
-
-        &:focus-visible {
-            box-shadow: inset 0 0 0 2px $primary;
-        }
+        @include window-close;
     }
 }
 
 :where(html.platform-android) .modal-header .btn-close {
-    $room: (48px - $window-close-size) * .5;
-
-    padding: $room;
-    margin: -11.5px -1rem -11.5px auto; // no further than the window's edge on a phone
+    @include window-close-android;
 }
 
 // Android's full screen: × first, then the title, the main button at the end

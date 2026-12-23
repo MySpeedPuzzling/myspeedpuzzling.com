@@ -15,20 +15,36 @@
         <i class="bi bi-three-dots" aria-hidden="true"></i>
     </button>
 
-    <ul class="dropdown-menu dropdown-menu-end">
+    <ul class="dropdown-menu dropdown-menu-end action-list" {{ include('action_list/_attributes.html.twig', {title: puzzle.puzzleName, pieces: puzzle.piecesCount, brand: puzzle.manufacturerName, picture: puzzle.puzzleImage}, with_context = false) }}>
         <li>
             <a class="dropdown-item" data-turbo-frame="_top" rel="nofollow" href="{{ path('puzzle_add', {puzzleId: puzzle.puzzleId}) }}">
-                <i class="ci-add me-1"></i> {{ 'add_solving'|trans }}
+                {{ include('action_list/_line.html.twig', {icon: 'ci-add', label: 'add_solving'|trans}, with_context = false) }}
             </a>
         </li>
         <li>
             <a class="dropdown-item" data-turbo-frame="_top" rel="nofollow" href="{{ path('stopwatch_puzzle', {puzzleId: puzzle.puzzleId}) }}">
-                {{ own_icon('time', 'line', 'me-1') }} {{ 'stopwatch.title'|trans }}
+                {{ include('action_list/_line.html.twig', {icon: 'time', label: 'stopwatch.title'|trans}, with_context = false) }}
             </a>
         </li>
         {% if is_shareable %}
             <li data-testid="puzzle-share-menu-item">
-                {{ include('puzzle/_share_button.html.twig', {class: 'dropdown-item'}) }}
+                {{ include('puzzle/_share_button.html.twig', {class: 'dropdown-item', in_list: true}) }}
+            </li>
+        {% endif %}
+
+        {# Above the puzzle's own lines: those end with the red ones, always the last of a list #}
+        {% if is_granted('PUZZLE_MODERATION_ACCESS') %}
+            <li><hr class="dropdown-divider"></li>
+            <li><h6 class="dropdown-header">{{ 'puzzle_detail.moderation.heading'|trans }}</h6></li>
+            <li>
+                <a class="dropdown-item" data-turbo-frame="_top" rel="nofollow" href="{{ path('admin_edit_puzzle', {puzzleId: puzzle.puzzleId, return: app.request.requestUri, return_title: puzzle.puzzleName}) }}">
+                    {{ include('action_list/_line.html.twig', {icon: 'bi-pencil', label: 'puzzle_detail.moderation.edit'|trans}, with_context = false) }}
+                </a>
+            </li>
+            <li>
+                <a class="dropdown-item" data-turbo-frame="_top" rel="nofollow" href="{{ path('admin_puzzle_history', {puzzleId: puzzle.puzzleId, return: app.request.requestUri, return_title: puzzle.puzzleName}) }}">
+                    {{ include('action_list/_line.html.twig', {icon: 'period', label: 'puzzle_detail.moderation.history'|trans}, with_context = false) }}
+                </a>
             </li>
         {% endif %}
 
@@ -42,20 +58,5 @@
             offer_counts: { (puzzle.puzzleId): offers_count },
             puzzle_name: puzzle.puzzleName,
         }) }}
-
-        {% if is_granted('PUZZLE_MODERATION_ACCESS') %}
-            <li><hr class="dropdown-divider"></li>
-            <li><h6 class="dropdown-header">{{ 'puzzle_detail.moderation.heading'|trans }}</h6></li>
-            <li>
-                <a class="dropdown-item" data-turbo-frame="_top" rel="nofollow" href="{{ path('admin_edit_puzzle', {puzzleId: puzzle.puzzleId, return: app.request.requestUri, return_title: puzzle.puzzleName}) }}">
-                    <i class="bi bi-pencil me-1"></i> {{ 'puzzle_detail.moderation.edit'|trans }}
-                </a>
-            </li>
-            <li>
-                <a class="dropdown-item" data-turbo-frame="_top" rel="nofollow" href="{{ path('admin_puzzle_history', {puzzleId: puzzle.puzzleId, return: app.request.requestUri, return_title: puzzle.puzzleName}) }}">
-                    {{ own_icon('period', 'line', 'bi me-1') }} {{ 'puzzle_detail.moderation.history'|trans }}
-                </a>
-            </li>
-        {% endif %}
     </ul>
 </div>

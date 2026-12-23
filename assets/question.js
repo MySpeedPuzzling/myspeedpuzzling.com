@@ -263,7 +263,7 @@ function isVisible(element) {
     return typeof element.checkVisibility !== 'function' || element.checkVisibility();
 }
 
-function ignoreSecondClick() {
+export function ignoreSecondClick() {
     const since = Date.now();
     const ignore = (event) => {
         if (event.detail > 0 && Date.now() - since < DOUBLE_CLICK_MS) {

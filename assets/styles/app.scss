@@ -118,6 +118,9 @@
 // An offer's card on the marketplace (docs/features/marketplace/01-marketplace.md)
 @import 'offer-card';
 
+// A line that opens when you tap it: questions and answers (templates/_fold.html.twig)
+@import 'fold';
+
 // A page that says one thing: a private list, a link that no longer works (templates/_one_thing.html.twig)
 @import 'one-thing';
 
@@ -1550,20 +1553,6 @@ canvas {
 .navbar-toggler[aria-expanded="true"] .toggler-bar:nth-child(3) {
     transform: rotate(45deg) translateY(-8px);
     margin-right: 2px;
-}
-
-.accordion-faq {
-    border-radius: 0 !important;
-}
-
-.accordion-faq .accordion-item {
-    border: 0 !important;
-    border-radius: 0 !important;
-}
-
-// A question showing a button ("What does the [Add my time] button do?") - on a narrow phone its label wraps inside it
-.accordion-faq .accordion-button .btn {
-    white-space: normal;
 }
 
 // Buttons keep their label on one line ($btn-white-space: nowrap) - except a button as wide as its container already:

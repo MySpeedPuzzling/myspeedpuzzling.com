@@ -276,6 +276,12 @@ for you, one coral button that helps, at most one quiet underlined way out (`_on
 notice box, 460px wide on a computer. A tick is green, a warning brown; a fact worth keeping (how long a link works) is one small
 line. The words blame nobody and give nothing away. No way back: the apps have theirs.
 
+**The Fold Rule.** What opens on a tap is a line of at least 48px, 500, with an arrow at its end that turns up (`_fold.html.twig`).
+Several are one list with lines between them, edge to edge on a phone, never a card each. The whole line opens it, an open one
+stays open. No link or button in the title. On a computer a page of questions is
+one column of 720px in the middle (`.fold-page`), questions on a wide page are 720px under their title (`.fold-list--column`);
+beside a side column they fill their own.
+
 **The Glass Rule.** Locked for members: made-up shapes, blurred, the words and one button below. Never real data behind it, never
 numbers one could read. In small places a lock and "Members". A person's own true count in plain words may invite.
 Use `members_only/_glass.html.twig`, which takes no data (`MembersOnlyCanaryTest`).

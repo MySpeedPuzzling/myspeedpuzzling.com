@@ -1610,11 +1610,11 @@ faq:
         <p>You can time yourself with our stopwatch right on the website, or with your own timer and then enter the time by hand - even afterwards, for puzzles you solved in the past.</p>
         <p class="mb-0">The stopwatch and logging times are free, you only need to be signed in. No membership is needed - it only unlocks extras such as detailed statistics.</p>
 
-    question_button_start_solving: What does the <a class="btn btn-accent btn-sm mx-2"><i class="ci-time"></i> Stopwatch</a> button do?
+    question_button_start_solving: What does the “Stopwatch” button do?
     answer_button_start_solving: |
         <p class="mb-0">Opens the stopwatch for the selected puzzles. Start it when you begin solving your real puzzle at home, and save the time to your profile once you finish. The puzzle itself is not solved on the website.</p>
 
-    question_button_add_my_time: What does the <a class="btn btn-accent btn-sm mx-2"><i class="ci-add"></i> Add My Time</a> button do?
+    question_button_add_my_time: What does the “Add my time” button do?
     answer_button_add_my_time: |
         <p class="mb-0">Opens adding your time to selected puzzles - suitable if you use your own stopwatch and have just finished assembling. If you assembled in the past and want to record the time, you have the option to also specify the date you assembled.</p>
 

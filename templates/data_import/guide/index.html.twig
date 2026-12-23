@@ -192,12 +192,13 @@
         {# Questions people ask #}
         <section class="mb-5" id="questions" style="{{ anchor_style }}">
             <h2 class="h4 mb-3">{{ 'import_guide.questions.title'|trans }}</h2>
-            {% for number in questions %}
-                <details class="border-bottom py-1" open data-testid="guide-question">
-                    <summary class="fw-medium d-flex align-items-center" style="min-height: 44px; cursor: pointer;">{{ ('import_guide.questions.q' ~ number)|trans }}</summary>
-                    <p class="mb-2">{{ ('import_guide.questions.a' ~ number)|trans }}</p>
-                </details>
-            {% endfor %}
+            <div class="fold-list">
+                {% for number in questions %}
+                    {% embed '_fold.html.twig' with {fold: {title: ('import_guide.questions.q' ~ number)|trans, open: true, test_id: 'guide-question'}} %}
+                        {% block body %}<p>{{ ('import_guide.questions.a' ~ number)|trans }}</p>{% endblock %}
+                    {% endembed %}
+                {% endfor %}
+            </div>
         </section>
 
         {# What the steps did not say #}

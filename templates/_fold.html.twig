@@ -1,0 +1,23 @@
+{#
+    A fold: a line that opens when you tap it (DESIGN.md "The Fold Rule"). Embed it with one variable, its text in the block
+    `body`; several in a row stand in one `.fold-list`:
+
+        {% embed '_fold.html.twig' with {fold: {title: 'x.question'|trans}} %}{% block body %}...{% endblock %}{% endembed %}
+
+    Always a real <details> with the whole line as its <summary>: it works without a script, and search in the page finds it.
+    No link and no button in the title. An address that names it opens it: `data-controller="fold"` on the list.
+
+    fold.title: plain text
+    fold.id: null|string - its anchor, never renamed: it is linked from elsewhere
+    fold.open: bool, closed when left out
+    fold.heading: null|2|3 - the title is a heading of the page
+    fold.test_id: null|string
+#}
+{% set fold_tag = fold.heading|default(null) ? 'h' ~ fold.heading : 'span' %}
+<details class="fold"{% if fold.id|default(null) %} id="{{ fold.id }}"{% endif %}{% if fold.test_id|default(null) %} data-testid="{{ fold.test_id }}"{% endif %}{% if fold.open|default(false) %} open{% endif %}>
+    <summary class="fold-line">
+        <{{ fold_tag }} class="fold-title">{{ fold.title }}</{{ fold_tag }}>
+        <svg class="fold-arrow" viewBox="0 0 16 16" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 6 4.5 4.5L12.5 6"/></svg>
+    </summary>
+    <div class="fold-body">{% block body %}{% endblock %}</div>
+</details>

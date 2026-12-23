@@ -6,13 +6,6 @@
   max-width: 640px;
 }
 
-.my-activity-length {
-  min-height: 44px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
 .my-activity-stats {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));

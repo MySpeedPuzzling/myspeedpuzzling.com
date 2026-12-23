@@ -220,139 +220,6 @@ $community-card-radius: .75rem;
     gap: 1.75rem;
 }
 
-// Web: the page's tabs (.players-tabs, _countries.scss), on one line - scrolls in its own box if it ever doesn't fit
-.community-period-web {
-    align-self: flex-start;
-    flex-wrap: nowrap;
-    max-width: 100%;
-    overflow-x: auto;
-    scrollbar-width: none;
-
-    &::-webkit-scrollbar {
-        display: none;
-    }
-
-    .community-period-option {
-        position: relative;
-        flex: none;
-        font-size: .875rem;
-        padding: .4375rem .875rem;
-
-        // 44 px hit area
-        &::after {
-            content: '';
-            position: absolute;
-            inset: -6px 0;
-        }
-
-        &[aria-current="true"] {
-            background: $white;
-            color: $gray-800;
-            font-weight: 500;
-            box-shadow: 0 1px 2px rgba($black, .08);
-        }
-    }
-}
-
-a.community-period-option {
-    text-decoration: none;
-}
-
-// iOS: a segmented control (HIG), full width, the picked segment raised
-.community-period-ios {
-    display: flex;
-    padding: 2px;
-    border-radius: 9px;
-    background: rgba(118, 118, 128, .12);
-
-    .community-period-option {
-        position: relative;
-        flex: 1 1 0;
-        min-width: 0;
-        min-height: 32px;
-        padding: .3125rem .375rem;
-        border: 0;
-        border-radius: 7px;
-        background: none;
-        color: $gray-900;
-        font-size: .8125rem;
-        font-weight: $font-weight-medium;
-        line-height: 1.25;
-        text-align: center;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        -webkit-tap-highlight-color: transparent;
-        @include transition(background-color .2s ease, box-shadow .2s ease);
-
-        // 44 pt hit area
-        &::after {
-            content: '';
-            position: absolute;
-            inset: -6px 0;
-        }
-
-        &[aria-selected="true"],
-        &[aria-current="true"] {
-            background: $white;
-            box-shadow: 0 3px 8px rgba($black, .12), 0 3px 1px rgba($black, .04);
-            font-weight: $font-weight-semibold;
-        }
-    }
-}
-
-// Android: M3 single-select filter chips with a check, their own row - wrapping, so the selected chip is never
-// scrolled off-screen
-.community-period-android {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 16px 8px;
-    padding: 8px 0;
-
-    .community-period-option {
-        position: relative;
-        display: inline-flex;
-        flex: none;
-        align-items: center;
-        gap: 8px;
-        height: 32px;
-        padding: 0 16px;
-        border: 1px solid $gray-600;
-        border-radius: 8px;
-        background: none;
-        color: $gray-800;
-        font-size: .875rem;
-        font-weight: $font-weight-medium;
-        white-space: nowrap;
-        -webkit-tap-highlight-color: transparent;
-
-        &::after {
-            content: '';
-            position: absolute;
-            inset: -8px 0;
-        }
-
-        &[aria-selected="true"],
-        &[aria-current="true"] {
-            padding-left: 8px;
-            border-color: transparent;
-            background: mix($primary, $white, 18%);
-            color: mix($primary, $black, 35%);
-        }
-    }
-
-    .community-period-check {
-        display: none;
-        font-size: 18px;
-        line-height: 1;
-    }
-
-    [aria-selected="true"] .community-period-check,
-    [aria-current="true"] .community-period-check {
-        display: inline-block;
-    }
-}
-
 // ---- facts ---------------------------------------------------------------------------------------------------------
 
 .community-facts {
@@ -837,16 +704,9 @@ ol.community-most-active-list {
     gap: .75rem 1rem;
     margin-bottom: 1rem;
 
-    .community-period-ios {
-        flex: 1 1 100%;
-    }
-
-    .community-kind.community-period-ios {
-        flex: 0 0 auto;
-        min-width: 10rem;
-    }
-
-    .community-period-android {
-        flex: 1 1 100%;
+    .community-period {
+        @include media-breakpoint-down(md) {
+            flex: 1 1 100%;
+        }
     }
 }

@@ -342,8 +342,9 @@ Plan first, then what the build did where it differs. The look of the rows, the 
   Material 3 single-select filter chips in a scrolling row (four long labels don't fit 360 dp as segmented buttons);
   web - Bootstrap button group. No spinner on a switch (one cache read), no blips, row DOM ids = puzzle ids (stable for
   the apps' background refresh - `NativeSnapshotPolicy` class B entry for `puzzles` updated if needed).
-  **As built:** `puzzle/_popular_switch.html.twig` (`.popular-switch-ios|android|web`, `data-skip-morph`, `aria-current`
-  on the shown window; Android chips show a check on the selected one). `data-msp-quiet-render` now hides
+  **As built:** `puzzle/_popular_switch.html.twig` = the shared switch `_seg_switch.html.twig` since 2026-12-23 (one look on
+  the web and iOS, connected segments on Android - three labels fit 360 dp; `data-skip-morph`, `aria-current` on the
+  shown window). `data-msp-quiet-render` now hides
   `[data-loading]` on the web too (`_native-app.scss`). Ids pinned in `RefreshedPageRowIdsTest`.
 - SEO: default view stays server-rendered (crawlable links in the first HTML); robots and canonical unchanged.
 - Translations: new keys in all 6 locales (en first, then cs, de, es, fr, ja) - `.claude/rules/translations.md`.

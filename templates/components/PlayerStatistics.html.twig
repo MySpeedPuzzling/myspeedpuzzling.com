@@ -60,19 +60,22 @@
 <div {{ attributes.defaults({class: 'pstats'}) }} data-testid="player-statistics">
     {# --- Period: Month · Year · All time, ‹ the period › and the picker ------------------------------------------ #}
     <div class="pstats-period">
-        <div class="pstats-segmented" role="group" aria-label="{{ 'statistics.page.period'|trans }}">
-            {% for kind in ['month', 'year', 'all'] %}
-                <button type="button"
-                        class="pstats-segmented__option{{ period.kind == kind ? ' is-active' }}"
-                        aria-pressed="{{ period.kind == kind ? 'true' : 'false' }}"
-                        data-action="live#action"
-                        data-live-action-param="showPeriod"
-                        data-live-kind-param="{{ kind }}"
-                        data-testid="period-{{ kind }}">
-                    {{- ('statistics.page.period_' ~ kind)|trans -}}
-                </button>
-            {% endfor %}
-        </div>
+        {{ include('_seg_switch.html.twig', {
+            label: 'statistics.page.period'|trans,
+            fit: true,
+            chosen: {'aria-pressed': 'true'},
+            other: {'aria-pressed': 'false'},
+            options: ['month', 'year', 'all']|map(kind => {
+                label: ('statistics.page.period_' ~ kind)|trans,
+                selected: period.kind == kind,
+                attributes: {
+                    'data-action': 'live#action',
+                    'data-live-action-param': 'showPeriod',
+                    'data-live-kind-param': kind,
+                    'data-testid': 'period-' ~ kind,
+                },
+            }),
+        }, with_context = false) }}
 
         <div class="pstats-stepper">
             {% if period.kind in ['month', 'year'] %}

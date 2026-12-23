@@ -56,8 +56,8 @@ Loaded when you touch the puzzle list's starting view. Design of record: `docs/f
   (it renders `/en/puzzle` anonymous and signed in, every window, every "Show more" page).
 - **`period` LiveProp** (`null|string`, `url: true`): normalised in `normalizeState()` - unknown, `week`, or any term/filter
   = null (Live drops null from the URL); `changePeriod` action. `puzzles.html.twig` defers the component only for query
-  keys other than `period` - keep it so. The switch (`puzzle/_popular_switch.html.twig`, per platform: iOS segmented,
-  Android M3 filter chips, web button group) is links + `popular_period_controller.js` (marks the choice, runs the action
+  keys other than `period` - keep it so. The switch (`puzzle/_popular_switch.html.twig`, the shared
+  `_seg_switch.html.twig`) is links + `popular_period_controller.js` (marks the choice, runs the action
   under `data-msp-quiet-render` - no spinner, no blip). `data-msp-quiet-render` hides `[data-loading]` on the web too.
 - **Look: direction A · Chart** (Jan 2026-12-07, doc "Visual direction A"): chart rows `puzzle/_popular_row.html.twig`
   for week, month and All time on the starting view (`_search_result_items` `starting_view: true` + `rank_offset`, from

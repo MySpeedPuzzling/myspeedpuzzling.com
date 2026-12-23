@@ -1,0 +1,54 @@
+{#
+    One of a few: a small set of choices where exactly one is on (docs/design-system/README.md "One of a few"). The only
+    markup of this control - every place includes this file, its look is assets/styles/_seg-switch.scss. The web and the
+    iPhone app show one grey track with the chosen plate on it, the Android app separate segments.
+
+    Inputs:
+      - options: a list, each one
+          - label: the word (always there)
+          - selected: bool, exactly one is true
+          - href: a link; without it a <button type="button">; `tag: 'span'` for a chosen one that leads nowhere
+          - input: {name, value, id, …} - a radio button with its <label> instead (a form that works without JavaScript)
+          - count: a number behind the word
+          - icon: a name of our own icon set (`own_icon()`), above the word; then every option has one
+          - disabled: bool, an option with nothing in it
+          - attributes: anything else on the option (on the <input> of a radio): hooks of controllers, tests, Turbo
+      - label: the group's name for screen readers
+      - tag ('div'), role ('group'), class, attributes: of the group
+      - option_class: a hook every option carries (never a second look)
+      - chosen / other: what tells the chosen option from the others, as attributes. Left out: aria-current="true" on the
+        chosen one. Buttons that switch in place: {'aria-pressed': true} / {'aria-pressed': false}, tabs: aria-selected
+        and tabindex. The look follows any of these, the class `active` and a checked radio
+      - fit (bool): as wide as its words also on a phone, where a switch otherwise takes the whole line
+#}
+{%- set seg_has_icons = options|filter(option => (option.icon ?? null) is not null) is not empty -%}
+{%- set seg_tag = tag ?? 'div' -%}
+{%- set seg_chosen = chosen ?? ({'aria-current': 'true'}) -%}
+{%- set seg_other = other ?? {} -%}
+{%- set seg_group = {
+    class: ['seg-switch', seg_has_icons ? 'seg-switch--icons', (fit ?? false) ? 'seg-switch--fit', is_android() ? 'seg-switch--android', class ?? '']|filter(name => name),
+    role: seg_tag == 'nav' ? null : (role ?? 'group'),
+    'aria-label': label ?? null,
+} -%}
+<{{ seg_tag }} {{ html_attr(seg_group, attributes ?? {}) }}>
+    {%- for option in options -%}
+        {%- set seg_option = {class: ['seg-switch-option', option_class ?? '']|filter(name => name)} -%}
+        {%- set seg_state = option.selected ? seg_chosen : seg_other -%}
+        {%- set seg_disabled = option.disabled ?? false -%}
+        {%- set seg_content -%}
+            {%- if (option.icon ?? null) is not null %}{{ own_icon(option.icon, option.selected ? 'on' : 'line') }}{% endif -%}
+            <span class="seg-switch-word">{{ option.label }}{% if (option.count ?? null) is not null %} <small>{{ option.count|locale_number }}</small>{% endif %}</span>
+        {%- endset -%}
+
+        {%- if option.input is defined -%}
+            <input {{ html_attr({type: 'radio', class: ['btn-check']}, option.input, {checked: option.selected, disabled: seg_disabled}, option.attributes ?? {}) }}>
+            <label {{ html_attr(seg_option, {for: option.input.id}) }}>{{ seg_content }}</label>
+        {%- elseif option.href is defined -%}
+            <a {{ html_attr(seg_option, {href: option.href, 'aria-disabled': seg_disabled ? 'true' : null}, seg_state, option.attributes ?? {}) }}>{{ seg_content }}</a>
+        {%- elseif (option.tag ?? null) == 'span' -%}
+            <span {{ html_attr(seg_option, seg_state, option.attributes ?? {}) }}>{{ seg_content }}</span>
+        {%- else -%}
+            <button {{ html_attr({type: 'button'}, seg_option, {disabled: seg_disabled}, seg_state, option.attributes ?? {}) }}>{{ seg_content }}</button>
+        {%- endif -%}
+    {%- endfor -%}
+</{{ seg_tag }}>

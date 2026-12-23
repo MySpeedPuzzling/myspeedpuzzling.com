@@ -82,17 +82,23 @@
     </form>
 
     {% if criteria.sort.isDefault %}
-        {% set switch_platform = is_ios() ? 'ios' : (is_android() ? 'android' : 'web') %}
         <div class="community-full-list-controls">
             {{ include('players/_period_switch.html.twig', {period: criteria.period, last_month_start: last_month_start, links: this.periodUrls, replace: is_native_app()}) }}
-            <div class="community-period community-kind community-period-{{ switch_platform }}{{ switch_platform == 'web' ? ' players-tabs' }}" role="group" aria-label="{{ 'players.most_active.kind_label'|trans }}" data-testid="community-kind">
-                {%- for kind, url in this.kindUrls -%}
-                    <a href="{{ url }}" class="community-period-option{{ switch_platform == 'web' ? ' players-tab' }}" rel="nofollow"{% if is_native_app() %} data-turbo-action="replace"{% endif %}{% if criteria.kind.value == kind %} aria-current="true"{% endif %}>
-                        {%- if switch_platform == 'android' %}<i class="bi bi-check2 community-period-check" aria-hidden="true"></i>{% endif -%}
-                        {{- ('players.most_active.' ~ kind)|trans -}}
-                    </a>
-                {%- endfor -%}
-            </div>
+            {% set kind_options = [] %}
+            {% for kind, url in this.kindUrls %}
+                {% set kind_options = kind_options|merge([{
+                    label: ('players.most_active.' ~ kind)|trans,
+                    selected: criteria.kind.value == kind,
+                    href: url,
+                    attributes: {rel: 'nofollow', 'data-turbo-action': is_native_app() ? 'replace' : null},
+                }]) %}
+            {% endfor %}
+            {{ include('_seg_switch.html.twig', {
+                label: 'players.most_active.kind_label'|trans,
+                fit: true,
+                attributes: {'data-testid': 'community-kind'},
+                options: kind_options,
+            }, with_context = false) }}
         </div>
     {% endif %}
 

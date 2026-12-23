@@ -52,22 +52,25 @@
     >
         <div class="players-countries-head">
             <h2 class="players-section-title" id="players-countries-title">{{ 'players.countries.title'|trans }}</h2>
-            <div class="players-tabs" role="tablist" aria-label="{{ 'players.countries.order_label'|trans }}">
-                {% for order in orders|keys %}
-                    <button type="button"
-                            class="players-tab"
-                            role="tab"
-                            id="players-countries-tab-{{ order }}"
-                            aria-controls="players-countries-{{ order }}"
-                            aria-selected="{{ loop.first ? 'true' : 'false' }}"
-                            tabindex="{{ loop.first ? '0' : '-1' }}"
-                            data-players-tabs-target="tab"
-                            data-players-tabs-group-param="order"
-                            data-players-tabs-value-param="{{ order }}"
-                            data-action="players-tabs#select keydown->players-tabs#navigate"
-                    >{{ ('players.countries.order.' ~ order)|trans }}</button>
-                {% endfor %}
-            </div>
+            {{ include('_seg_switch.html.twig', {
+                label: 'players.countries.order_label'|trans,
+                role: 'tablist',
+                chosen: {'aria-selected': 'true', tabindex: '0'},
+                other: {'aria-selected': 'false', tabindex: '-1'},
+                options: orders|keys|map(order => {
+                    label: ('players.countries.order.' ~ order)|trans,
+                    selected: order == orders|keys|first,
+                    attributes: {
+                        role: 'tab',
+                        id: 'players-countries-tab-' ~ order,
+                        'aria-controls': 'players-countries-' ~ order,
+                        'data-players-tabs-target': 'tab',
+                        'data-players-tabs-group-param': 'order',
+                        'data-players-tabs-value-param': order,
+                        'data-action': 'players-tabs#select keydown->players-tabs#navigate',
+                    },
+                }),
+            }, with_context = false) }}
         </div>
 
         {% for order, tiles in orders %}

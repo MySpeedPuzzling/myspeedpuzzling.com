@@ -3,8 +3,7 @@
 {% set hide_comparison_launcher = true %}
 
 {# "Tips and questions" of one puzzle (docs/features/home-feed/phase-5-puzzle-qa.md "The Q&A page"): one list at a time,
-   a switch per platform look - the site's btn-check toggle on the web, a segmented control on iOS (HIG), Material 3
-   segmented buttons on Android; each pane its own URL (replace), so Back, the class B refresh and deep links stay
+   the shared switch (_seg_switch.html.twig); each pane its own URL (replace), so Back, the class B refresh and deep links stay
    right. noindex (the puzzle page is the indexable place). A guest (`guest`) reads the anonymous view: tips and answered
    questions, no names, no buttons, one sign-in line - the same page for every guest ("As built: the guest view"). #}
 {% block title %}{{ 'puzzle_qa.title'|trans }}{% endblock %}
@@ -22,15 +21,19 @@
             <h1 class="h4 mt-3 mb-2">{{ 'puzzle_qa.title'|trans }}</h1>
         {% endif %}
 
-        {%- set switch_class = is_ios() ? 'qa-switch-ios' : (is_android() ? 'qa-switch-android' : 'qa-switch-web') -%}
-        <nav class="qa-switch {{ switch_class }}" aria-label="{{ 'puzzle_qa.title'|trans }}">
-            {% for pane in ['tips', 'questions'] %}
-                {%- set count = pane == 'tips' ? section.tipsCount : section.questionsCount -%}
-                <a class="qa-switch-item{{ kind == pane ? ' is-active' }}" href="{{ path('puzzle_qa_list', {puzzleId: puzzle.puzzleId, kind: pane}) }}" data-turbo-action="replace"{% if kind == pane %} aria-current="page"{% endif %}>
-                    {{ ('puzzle_qa.' ~ pane)|trans }}<span class="qa-switch-count tabular-nums">{{ count }}</span>
-                </a>
-            {% endfor %}
-        </nav>
+        {{ include('_seg_switch.html.twig', {
+            tag: 'nav',
+            label: 'puzzle_qa.title'|trans,
+            class: 'mt-3',
+            chosen: {'aria-current': 'page'},
+            options: ['tips', 'questions']|map(pane => {
+                label: ('puzzle_qa.' ~ pane)|trans,
+                selected: kind == pane,
+                count: pane == 'tips' ? section.tipsCount : section.questionsCount,
+                href: path('puzzle_qa_list', {puzzleId: puzzle.puzzleId, kind: pane}),
+                attributes: {'data-turbo-action': 'replace'},
+            }),
+        }, with_context = false) }}
 
         <div class="qa-card mt-3{{ guest ? ' qa-anon' }}">
             <div class="qa-actions qa-actions-top">

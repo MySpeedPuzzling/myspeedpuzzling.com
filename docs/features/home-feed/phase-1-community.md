@@ -74,7 +74,9 @@ chips stay 32 dp visually): segments, chips, the scope button, See all, the Solo
   its global Search, as on every page (Jan 2026-12-02: the same actions on every page); the row's label "Search
   puzzlers" says what differs. No in-page live field in the apps.
 - **Period switch**: a segmented control, 4 segments, full width [HIG: 2-5 mutually exclusive views], styles of
-  `.popular-switch-ios` with a taller hit area.
+  `.popular-switch-ios` with a taller hit area. **Since 2026-12-23** every switch of the page (period, Solo/All, the
+  Countries order, the Cup measure) is the shared `_seg_switch.html.twig` on all platforms; only the Cup's months stay
+  `.players-tabs`. The older descriptions below are history.
 - **Fact strips**: one sideways-scrolling row, scroll-snap, the next card peeking [App Store / Health summary cards].
 - **Most active**: inset grouped list (rank, avatar, name, value; moment chips on the name's second line), 5 rows, then
   "See all" pushes the full list [HIG lists; push for drill-down].
@@ -284,7 +286,7 @@ included). Budget: **+1.5 s at most**, measured as the real command on a product
 | Component | `Players:Facts` | fact cards, all 4 periods rendered, `data-tab-period` per panel |
 | Component | `Players:MostActive` | the merged list, all 4 periods rendered; rows through `players/_person.html.twig` |
 | Component | `Players:People` | Most followed + New faces (what is left of `Spotlight`) |
-| Template | `players/_header.html.twig`, `players/_period_switch.html.twig` | header line + picker per platform, the switch (`.community-period-ios|android`, `.players-tabs` on the web) |
+| Template | `players/_header.html.twig`, `players/_period_switch.html.twig` | header line + picker per platform, the switch (`_seg_switch.html.twig`) |
 | Stimulus | reuse `players_tabs_controller.js` | group `period` on a wrapper around switch + Facts + MostActive (no request on a switch) |
 | SCSS | `assets/styles/players/_facts.scss`, `_most-active.scss`, `_header.scss` (rework) | |
 

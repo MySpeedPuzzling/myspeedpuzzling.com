@@ -77,7 +77,7 @@ final class PiecesDifficultyRankingControllerTest extends WebTestCase
         self::assertSame('25', $crawler->filter('#difficulty-ranking > li')->last()->filter('.difficulty-rank')->text());
 
         // Hardest / easiest toggle: this list is the current one, the other one a link
-        $toggle = $crawler->filter('main nav.btn-group');
+        $toggle = $crawler->filter('main nav.seg-switch');
         self::assertSame('Hardest', $toggle->filter('[aria-current="page"]')->text());
         self::assertSame('Easiest', $toggle->filter('a[href="/en/puzzle/750-pieces/easiest"]')->text());
 

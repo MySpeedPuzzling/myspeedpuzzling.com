@@ -1,6 +1,6 @@
 # Our own icon set
 
-75 icons drawn for MySpeedPuzzling, picked by Jan on 2026-12-23. **One icon has one meaning everywhere**, and the
+76 icons drawn for MySpeedPuzzling, picked by Jan on 2026-12-23. **One icon has one meaning everywhere**, and the
 word stays next to it except for the few everybody knows. As built: the drawings are in `src/Value/OwnIcons.php`, the Twig function
 in `OwnIconTwigExtension`, the colours in `assets/styles/_own-icons.scss`. The player card, the marketplace cards and the
 puzzle rows use the set already; the other pages move to it one meaning at a time, and `OwnIconMeaningsTest` keeps a finished
@@ -89,7 +89,7 @@ an icon that has one.
 | `relax` | Relax |
 | `time` | time, stopwatch: how long |
 | `period` | period, history: when |
-| `place` | place, fastest time, leaderboards |
+| `place` | place, fastest time, leaderboards - how far behind it is `crown` |
 | `one` | one person: solo, Me |
 | `pair` | pair |
 | `team` | team, community |
@@ -149,6 +149,7 @@ an icon that has one.
 | `best` | personal best |
 | `gem` | membership |
 | `lock` | members only - never "private" |
+| `crown` | behind the fastest: the gap to it, always with the time (the arrow up beside it is the gap to the time above) |
 | `wait` | waiting, needs verification |
 | `swap` | swap |
 | `search` | search |

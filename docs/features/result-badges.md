@@ -47,7 +47,7 @@ The outline stays the bright theme colour: it is decoration, the word carries th
 
 **Icons:** Unboxed is the crossed picture of our own set (`docs/design-system/icons.md`): solved without the picture on the box.
 A crossed eye means hidden; a box (`own_icon('box')`) means "your copy" (owned puzzle) and reads as "with the box" - never for Unboxed;
-The 1st try is the target of the same set. The gap to the fastest time in the leaderboard's time cell is the cup, a personal
+The 1st try is the target of the same set. The gap to the fastest time in the leaderboard's time cell is the crown, a personal
 best the lightning.
 
 ## Where

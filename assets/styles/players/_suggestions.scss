@@ -42,7 +42,7 @@
     gap: .625rem;
     min-width: 0;
     padding: .875rem;
-    @include players-surface;
+    @include white-card;
 
     &.players-suggestion-extra {
         display: none;

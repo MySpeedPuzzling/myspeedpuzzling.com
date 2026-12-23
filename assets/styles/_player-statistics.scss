@@ -478,9 +478,7 @@ button.pstats-chip {
 .pstats-card {
     margin-bottom: 1rem;
     padding: 1rem;
-    border-radius: $border-radius-lg;
-    background: $white;
-    box-shadow: $box-shadow-sm;
+    @include white-card;
 
     @include media-breakpoint-up(md) {
         padding: 1.25rem;
@@ -1100,9 +1098,7 @@ button.pstats-chip {
 .pstats-empty {
     margin-bottom: 1rem;
     padding: 1rem;
-    border-radius: $border-radius-lg;
-    background: $white;
-    box-shadow: $box-shadow-sm;
+    @include white-card;
 }
 
 .pstats-cross-link {

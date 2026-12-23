@@ -247,17 +247,14 @@ a.xp-avatar-ring:focus-visible {
     }
 }
 
-// A small lift for the progression cards - the showcase here, the shelf cells and reference cards
+// A small lift for the progression cards - the shelf cells and reference cards
 // (_achievements-shelf.scss reuses it as $shelf-shadow)
 $progression-card-shadow: 0 1px 2px rgba(43, 52, 69, .06), 0 4px 14px rgba(43, 52, 69, .06);
 
 // The achievements showcase (components/AchievementsShowcase.html.twig): best first, scrolling sideways on phones
 .achievements-showcase {
     padding: .5rem .875rem .75rem;
-    border: 1px solid #e3e9ef;
-    border-radius: .875rem;
-    background: $white;
-    box-shadow: $progression-card-shadow;
+    @include white-card;
 }
 
 // The owner's unrevealed achievements: one call-out - the empty puzzles of the reveal page (the same tray picture),

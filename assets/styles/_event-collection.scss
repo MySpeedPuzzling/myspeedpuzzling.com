@@ -1,8 +1,6 @@
 // Puzzles people bring to an event (docs/features/collections/event-collections.md): the section on the event's page, the
 // whole list, the page that adds to it, and its line in the Puzzle Picker
 
-$ec-shadow: 0 1px 2px rgba($gray-900, .06), 0 4px 14px rgba($gray-900, .08);
-
 .ec-section-head {
     display: flex;
     flex-wrap: wrap;
@@ -64,9 +62,7 @@ $ec-shadow: 0 1px 2px rgba($gray-900, .06), 0 4px 14px rgba($gray-900, .08);
     gap: .75rem;
     min-width: 0;
     padding: .75rem;
-    border-radius: .75rem;
-    background: $white;
-    box-shadow: $ec-shadow;
+    @include white-card;
 }
 
 .ec-card-image {
@@ -236,9 +232,7 @@ a.ec-card-name:hover {
 
 .ec-panel {
     padding: 1.25rem;
-    border-radius: .75rem;
-    background: $white;
-    box-shadow: $ec-shadow;
+    @include white-card;
 }
 
 .ec-panel-title {
@@ -313,9 +307,7 @@ a.ec-card-name:hover {
 .ec-rows {
     margin: 0;
     padding: 0;
-    border-radius: .75rem;
-    background: $white;
-    box-shadow: $ec-shadow;
+    @include white-card;
     list-style: none;
 }
 

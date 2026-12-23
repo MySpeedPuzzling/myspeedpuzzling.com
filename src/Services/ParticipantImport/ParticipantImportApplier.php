@@ -305,8 +305,9 @@ readonly final class ParticipantImportApplier
             $createdEntries[$operation['participantKey'] . '|' . $operation['roundId']] = $entry;
         }
 
-        // People choose their rounds: putting somebody into one by hand gives them the place
-        $this->roundRegistrations->entriesMade(...array_values($createdEntries));
+        // People choose their rounds: putting somebody into one by hand gives them the place, and moving them from one to
+        // another takes what they paid along
+        $this->roundRegistrations->entriesChanged(array_values($createdEntries), array_map(static fn (string $entryId): CompetitionParticipantRound => $entries[$entryId], $operations->deletedEntries));
 
         foreach ($operations->entryTeams as $operation) {
             $entry = $entries[$operation['entryId']];

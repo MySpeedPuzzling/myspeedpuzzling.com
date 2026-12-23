@@ -20,10 +20,10 @@ final class RoundEntryMakersTest extends TestCase
 
         foreach ((new Finder())->files()->in(__DIR__ . '/../src')->name('*.php')->notName('RoundRegistrations.php') as $file) {
             $code = $file->getContents();
-            $made = preg_match_all('/new CompetitionParticipantRound\(|\$entry->handOverTo\(/', $code);
+            $made = preg_match_all('/new CompetitionParticipantRound\(|->handOverTo\((?!\$newHolder)/', $code);
 
             if ($made > 0) {
-                $makers[$file->getFilename()] = [$made, substr_count($code, '->entriesMade(')];
+                $makers[$file->getFilename()] = [$made, preg_match_all('/->entries(?:Made|Changed)\(/', $code)];
             }
         }
 

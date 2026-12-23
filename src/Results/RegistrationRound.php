@@ -55,6 +55,12 @@ readonly final class RegistrationRound
         return $this->capacity === null || $this->taken + $this->waiting + $people <= $this->capacity;
     }
 
+    /** Somebody gives back a place in it, or their turn in the queue */
+    public function withoutOne(bool $isWaiting): self
+    {
+        return clone($this, $isWaiting ? ['waiting' => max(0, $this->waiting - 1)] : ['taken' => max(0, $this->taken - 1)]);
+    }
+
     /** Places nobody holds, null without a limit */
     public function free(): null|int
     {

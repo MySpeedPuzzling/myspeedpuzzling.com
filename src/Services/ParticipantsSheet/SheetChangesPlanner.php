@@ -40,12 +40,12 @@ readonly final class SheetChangesPlanner
     {
         // Read here, under the event's lock - never from an entity loaded before it (the controller's, the identity
         // map's): an organiser switching management on or off meanwhile decides whether a restore keeps the waitlist
-        $registrationManaged = $this->database->fetchOne(
-            'SELECT registration_managed FROM competition WHERE id = :competitionId',
+        $registration = $this->database->fetchAssociative(
+            'SELECT registration_managed, registration_managed AND registration_by_round AS by_round FROM competition WHERE id = :competitionId',
             ['competitionId' => $competitionId],
         );
 
-        if (!is_bool($registrationManaged)) {
+        if ($registration === false) {
             throw new CompetitionNotFound();
         }
 
@@ -90,7 +90,8 @@ readonly final class SheetChangesPlanner
 
         $run = new SheetPlanRun(
             site: $site,
-            registrationManaged: $registrationManaged,
+            registrationManaged: $registration['registration_managed'] === true,
+            registrationByRound: $registration['by_round'] === true,
             // Ids of other events: a new row with one of them is refused, never taken over (id_taken); a pair/team of
             // another event is refused, one that does not exist at all was deleted already (deleteTeam: unchanged)
             foreignParticipantIds: $this->existing('competition_participant', array_keys(array_diff_key($newParticipantIds, $participantIdsOfEvent))),

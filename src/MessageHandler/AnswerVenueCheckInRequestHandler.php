@@ -393,6 +393,8 @@ readonly final class AnswerVenueCheckInRequestHandler
 
     private function enterOpenSoloRounds(Competition $competition, CompetitionParticipant $participant, DateTimeImmutable $now): void
     {
+        $made = [];
+
         foreach ($this->onlineRoundRepository->ofCompetition($competition->id->toString()) as $onlineRound) {
             $round = $onlineRound->round;
 
@@ -403,9 +405,11 @@ readonly final class AnswerVenueCheckInRequestHandler
             if ($this->participantRoundRepository->findOfParticipantInRound($participant->id->toString(), $round->id->toString()) === null) {
                 $entry = new CompetitionParticipantRound(Uuid::uuid7(), $participant, $round);
                 $this->participantRoundRepository->save($entry);
-                $this->roundRegistrations->entriesMade($entry);
+                $made[] = $entry;
             }
         }
+
+        $this->roundRegistrations->entriesMade(...$made);
     }
 
     /**

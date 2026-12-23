@@ -146,6 +146,7 @@ final class SheetPlanRun
     public function __construct(
         private readonly SiteSnapshot $site,
         private readonly bool $registrationManaged,
+        private readonly bool $registrationByRound,
         private readonly array $foreignParticipantIds,
         private readonly array $foreignTeamIds,
         array $requests = [],
@@ -781,7 +782,9 @@ final class SheetPlanRun
         }
 
         if ($to !== SheetChange::OUT && $person['waitlisted']) {
-            $this->warn(new SheetWarning(SheetWarning::WAITLISTED_MEMBER, participantId: $id, roundId: $roundId, parameters: [
+            // Where people choose their rounds, they are going with it (RoundRegistrations::entriesChanged())
+            $this->people[$id]['waitlisted'] = $this->registrationByRound === false;
+            $this->warn(new SheetWarning($this->registrationByRound ? SheetWarning::WAITING_GETS_PLACE : SheetWarning::WAITLISTED_MEMBER, participantId: $id, roundId: $roundId, parameters: [
                 'name' => $person['name'],
                 'round' => $round['name'],
             ]));

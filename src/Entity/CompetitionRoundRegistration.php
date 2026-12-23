@@ -79,7 +79,7 @@ class CompetitionRoundRegistration
         $this->checkedInAt = null;
     }
 
-    /** The wait is over: the caller makes the entry */
+    /** The wait is over for good: the caller makes the entry */
     public function givePlace(): void
     {
         if ($this->status === RegistrationStatus::Waitlisted) {
@@ -113,6 +113,36 @@ class CompetitionRoundRegistration
     public function undoCheckIn(): void
     {
         $this->checkedInAt = null;
+    }
+
+    /** The payment is for another round of the person now, or for the event (RoundRegistrations) - nothing is left of it here */
+    public function movePaymentAway(): void
+    {
+        $this->status = null;
+        $this->paidAt = null;
+    }
+
+    /**
+     * The same person goes on with another row (RoundRegistrations::moveOwnChoices()): what they had on the old one comes
+     * to this one - the earlier turn in the queue, a payment never lost
+     */
+    public function takeOver(self $old, bool $hasPlace): void
+    {
+        if ($this->status !== RegistrationStatus::Paid) {
+            $this->status = match (true) {
+                $old->status === RegistrationStatus::Paid => RegistrationStatus::Paid,
+                $hasPlace => RegistrationStatus::Reserved,
+                default => RegistrationStatus::Waitlisted,
+            };
+            $this->paidAt = $old->status === RegistrationStatus::Paid ? $old->paidAt : $this->paidAt;
+        }
+
+        $this->registeredAt = min($this->registeredAt ?? $old->registeredAt, $old->registeredAt);
+        $this->division ??= $old->division;
+        $this->checkedInAt ??= $old->checkedInAt;
+        $old->status = null;
+        $old->paidAt = null;
+        $old->checkedInAt = null;
     }
 
     public function wasAskedForByThePerson(): bool

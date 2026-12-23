@@ -17,6 +17,8 @@ readonly final class SheetWarning
     public const string TEAM_NAME_SHARED = 'team_name_shared';
     public const string TEAM_SIZE_OFF = 'team_size_off';
     public const string WAITLISTED_MEMBER = 'waitlisted_member';
+    // People choose their rounds: being put into one gives the place
+    public const string WAITING_GETS_PLACE = 'waiting_gets_place';
 
     /**
      * @param array<string, null|string|int> $parameters

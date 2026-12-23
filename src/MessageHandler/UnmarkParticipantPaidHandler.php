@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Message\UnmarkParticipantPaid;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
 use SpeedPuzzling\Web\Value\RegistrationStatus;
 use SpeedPuzzling\Web\Value\RoundRegistrationRefusal;
+use SpeedPuzzling\Web\Services\RoundRegistrations;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 #[AsMessageHandler]
@@ -18,6 +19,7 @@ readonly final class UnmarkParticipantPaidHandler
 {
     public function __construct(
         private CompetitionParticipantRepository $participantRepository,
+        private RoundRegistrations $roundRegistrations,
     ) {
     }
 
@@ -44,6 +46,7 @@ readonly final class UnmarkParticipantPaidHandler
             return;
         }
 
+        $this->roundRegistrations->takeBackPaymentOf($participant);
         $participant->unmarkPaid();
     }
 }

@@ -110,6 +110,12 @@ readonly final class LeaveCompetitionHandler
             return false;
         }
 
+        if ($participant->competition->takesRegistrationsByRound()) {
+            // Rounds they chose on it would be second ones of theirs once they register. A paid one stays with the name for
+            // the organiser to sort out - nobody asked about the payment here
+            $this->roundRegistrations->releaseOwnChoices($participant, $this->clock->now(), keepPaid: true);
+        }
+
         $this->participantLinks->unlink($participant, ParticipantLinkAction::NotMe, $player, $this->clock->now());
 
         // Nothing else links the player to the event any more = not going there either (as Leave)

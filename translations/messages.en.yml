@@ -5517,7 +5517,8 @@ puzzle_tracker_app:
 feature_requests:
     title: "Feature Requests"
     meta_description: "Suggest and vote on features you'd like to see in MySpeedPuzzling. Your voice shapes the future of the platform."
-    hint_banner: "Welcome to our community-driven feature board! We believe the best ideas come from you. As a member, you can suggest features and vote on your favorites. We regularly review this list and prioritize what matters most to the community. Your feedback is what drives MySpeedPuzzling forward."
+    hint_title: "Your ideas shape MySpeedPuzzling"
+    hint_text: "Members can suggest a feature and vote for their favorites. We read the list regularly and start with what matters most to you."
     create_button: "Suggest a Feature"
     create_title: "Suggest a Feature"
     create_help: "Tell us what you'd love to see and why it matters to you. Focus on the need or problem rather than a specific technical solution — Jan loves figuring out the technical 'how'! Even a brief description helps, but the more context you share, the better we can understand your idea."
@@ -9598,6 +9599,7 @@ review_results:
         row: "The other copy, saved by another person, was deleted on %date%. It stays on your profile once."
         kept: "Show the result"
     banner:
+        title: "Have a quick look at your results"
         duplicates: "%count% result may show up twice.|%count% results may show up twice."
         auto_removed: "We removed %count% extra copy of a result.|We removed %count% extra copies of results."
         review: "Review"

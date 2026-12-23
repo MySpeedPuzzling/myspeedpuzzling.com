@@ -138,6 +138,23 @@ facts.undoes.push(shown());
 document.querySelector('.floating-message form').removeAttribute('aria-busy');
 await stays();
 
+// It stands in an open dialog and is back on the page the moment that closes, not at the next look (jsdom knows no :modal)
+const dialog = document.createElement('dialog');
+const matches = dialog.matches.bind(dialog);
+dialog.matches = (selector) => (selector === ':modal' ? dialog.open : matches(selector));
+document.body.append(dialog);
+const place = () => { const message = document.querySelector('.floating-message'); return `${message.closest('dialog') ? 'dialog' : 'page'}, ${message.style.animation === 'none' ? 'still' : 'fades in'}`; };
+dialog.setAttribute('open', '');
+await tell('Saved');
+facts.dialog = [place()];
+dialog.removeAttribute('open');
+dialog.dispatchEvent(new window.Event('close'));
+facts.dialog.push(place());
+await settle();
+facts.dialog.push(shown());
+facts.afterDialog = await stays();
+dialog.dispatchEvent(new window.Event('close'));
+
 await tell('Saved');
 window.dispatchEvent(new window.Event('pagehide'));
 await settle();

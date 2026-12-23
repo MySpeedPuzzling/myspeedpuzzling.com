@@ -4942,7 +4942,8 @@ puzzle_tracker_app:
 feature_requests:
     title: "Suggestions"
     meta_description: "Proposez et votez pour les fonctionnalités que vous aimeriez voir dans MySpeedPuzzling. Votre voix façonne l'avenir de la plateforme."
-    hint_banner: "Bienvenue sur notre tableau communautaire ! Nous croyons que les meilleures idées viennent de vous. En tant que membre, vous pouvez proposer des fonctionnalités et voter pour vos favorites. Nous consultons régulièrement cette liste et priorisons ce qui compte le plus pour la communauté. Vos retours sont le moteur de MySpeedPuzzling."
+    hint_title: "Vos idées façonnent MySpeedPuzzling"
+    hint_text: "Les membres peuvent proposer une fonctionnalité et voter pour leurs favorites. Nous lisons la liste régulièrement et commençons par ce qui compte le plus pour vous."
     create_button: "Proposer une fonctionnalité"
     create_title: "Proposer une fonctionnalité"
     create_help: "Dites-nous ce que vous aimeriez voir et pourquoi c'est important pour vous. Concentrez-vous sur le besoin ou le problème plutôt que sur une solution technique — Jan adore trouver le 'comment' technique ! Même une brève description aide, mais plus vous partagez de contexte, mieux nous comprendrons votre idée."
@@ -9155,6 +9156,7 @@ review_results:
         row: "L’autre copie, enregistrée par une autre personne, a été supprimée le %date%. Il reste une seule fois sur votre profil."
         kept: "Voir le résultat"
     banner:
+        title: "Jetez un œil à vos résultats"
         duplicates: "%count% résultat est peut-être en double.|%count% résultats sont peut-être en double."
         auto_removed: "Nous avons retiré %count% copie en trop d’un résultat.|Nous avons retiré %count% copies en trop de résultats."
         review: "Vérifier"

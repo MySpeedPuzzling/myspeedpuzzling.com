@@ -5237,7 +5237,8 @@ puzzle_intelligence:
 feature_requests:
     title: "Návrhy funkcí"
     meta_description: "Navrhujte a hlasujte o funkcích, které byste chtěli vidět v MySpeedPuzzling. Váš hlas formuje budoucnost platformy."
-    hint_banner: "Vítejte na naší komunitní nástěnce! Věříme, že nejlepší nápady přicházejí od vás. Jako člen můžete navrhovat funkce a hlasovat pro své oblíbené. Pravidelně kontrolujeme tento seznam a upřednostňujeme to, na čem komunitě nejvíce záleží. Vaše zpětná vazba je to, co MySpeedPuzzling posouvá kupředu."
+    hint_title: "Tvoje nápady tvoří MySpeedPuzzling"
+    hint_text: "Členové můžou navrhnout funkci a hlasovat pro své oblíbené. Seznam pravidelně čteme a začínáme tím, na čem vám záleží nejvíc."
     create_button: "Navrhnout funkci"
     create_title: "Navrhnout funkci"
     create_help: "Řekněte nám, co byste chtěli vidět a proč je to pro vás důležité. Zaměřte se na potřebu nebo problém, ne na konkrétní technické řešení — Jan rád vymýšlí technické 'jak'! I stručný popis pomůže, ale čím více kontextu sdílíte, tím lépe vašemu nápadu porozumíme."
@@ -9163,6 +9164,7 @@ review_results:
         row: "Druhá kopie, kterou uložil někdo jiný, byla %date% smazána. Na tvém profilu zůstává jednou."
         kept: "Zobrazit výsledek"
     banner:
+        title: "Mrkni na své výsledky"
         duplicates: "%count% výsledek se možná objevuje dvakrát.|%count% výsledky se možná objevují dvakrát.|%count% výsledků se možná objevuje dvakrát."
         auto_removed: "Odstranili jsme %count% kopii výsledku navíc.|Odstranili jsme %count% kopie výsledků navíc.|Odstranili jsme %count% kopií výsledků navíc."
         review: "Zkontrolovat"

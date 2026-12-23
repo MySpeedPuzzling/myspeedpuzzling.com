@@ -21,6 +21,10 @@ colors:
   info-ink: "#0f65bd"
   warning: "#fea569"
   warning-ink: "#aa4d0e"
+  info-tint: "#e8f2ff"
+  warning-tint: "#fff1e6"
+  success-ink: "#16875a"
+  success-tint: "#e7f7f0"
   danger: "#f34770"
 typography:
   title:
@@ -166,8 +170,13 @@ most one quiet thing on its right ("Show all"). No capitals for style. `template
 **The Three Distances Rule.** `inside` a group, `between` neighbours, `section` between sections. `hair` and `row` are for the
 inside of a row, `chapter` for long pages. Between groups use only these.
 
-**The One Notice Rule.** At most one banner, hint or promotion above the content. The next one waits its turn. Flash
-messages do not count.
+**The One Notice Rule.** At most one banner, hint or promotion above the content, right under the title. Floating messages do not
+count. The most important first, the next one when it is done: what doesn't work, what waits for you, tips and offers. The answer
+to what you just did goes before them for that one view; "Confirm your e-mail" gives way to a page's own trouble.
+
+- One look, `_notice.html.twig`: the white card, dark words, only the icon on its round plate has a colour. In a card or a form
+  it is `ground` without a shadow. At most one white button and one underlined link; on a computer they stand on the right.
+- Only a tip or an offer can be closed (×). The others go away when it is done.
 
 **The Edge to Edge Rule.** On a phone (below 576 px) every list runs from one side of the screen to the other: puzzles, results,
 times, offers. The rows and the lines between them reach both edges, the content stands 10 px from them, a small disc on a

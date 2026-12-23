@@ -4885,7 +4885,8 @@ puzzle_tracker_app:
 feature_requests:
     title: "Feature-Vorschläge"
     meta_description: "Schlage Funktionen vor und stimme ab, die du in MySpeedPuzzling sehen möchtest. Deine Stimme formt die Zukunft der Plattform."
-    hint_banner: "Willkommen auf unserem Community-Board! Wir glauben, dass die besten Ideen von euch kommen. Als Mitglied kannst du Funktionen vorschlagen und für deine Favoriten abstimmen. Wir überprüfen regelmäßig diese Liste und priorisieren, was der Community am wichtigsten ist. Euer Feedback treibt MySpeedPuzzling voran."
+    hint_title: "Deine Ideen gestalten MySpeedPuzzling mit"
+    hint_text: "Mitglieder können Funktionen vorschlagen und für ihre Favoriten abstimmen. Wir lesen die Liste regelmäßig und beginnen mit dem, was euch am wichtigsten ist."
     create_button: "Feature vorschlagen"
     create_title: "Feature vorschlagen"
     create_help: "Erzähle uns, was du gerne sehen würdest und warum es dir wichtig ist. Konzentriere dich auf das Bedürfnis oder Problem, nicht auf eine technische Lösung — Jan liebt es, das technische 'Wie' herauszufinden! Auch eine kurze Beschreibung hilft, aber je mehr Kontext du teilst, desto besser verstehen wir deine Idee."
@@ -8915,7 +8916,7 @@ edit_time_puzzle:
 first_try:
     a_puzzler: "ein Puzzler"
     form_error: "Noch nicht gespeichert: Für dieses Puzzle gibt es bereits einen ersten Versuch. Alle Ihre Angaben und Fotos sind noch da – siehe Hinweis unten."
-    banner: "Sie haben %count% Puzzle mit mehr als einem ersten Versuch.|Sie haben %count% Puzzles mit mehr als einem ersten Versuch."
+    banner: "Du hast %count% Puzzle mit mehr als einem ersten Versuch.|Du hast %count% Puzzles mit mehr als einem ersten Versuch."
     action:
         move: "Dieses Ergebnis zu meinem ersten Versuch machen"
         untick: "Ersten Versuch von diesem Ergebnis entfernen"
@@ -9097,6 +9098,7 @@ review_results:
         row: "Die andere Kopie, die jemand anderes eingetragen hatte, wurde am %date% gelöscht. In Ihrem Profil steht es jetzt einmal."
         kept: "Ergebnis ansehen"
     banner:
+        title: "Schau kurz auf deine Ergebnisse"
         duplicates: "%count% Ergebnis ist vielleicht doppelt vorhanden.|%count% Ergebnisse sind vielleicht doppelt vorhanden."
         auto_removed: "Wir haben %count% überzählige Kopie eines Ergebnisses entfernt.|Wir haben %count% überzählige Kopien von Ergebnissen entfernt."
         review: "Prüfen"
@@ -9415,7 +9417,7 @@ suspicious_time:
         answered_title: "Von der Moderation geprüft"
         trusted: "Die Moderation hat es geprüft: Ihre Zeit zählt wieder."
         suggested_time: "Vorgeschlagene Zeit aus dem Hinweis der Überprüfung: %time% – prüfen Sie sie und speichern Sie."
-    banner: "%count% Ihrer Ergebnisse muss überprüft werden.|%count% Ihrer Ergebnisse müssen überprüft werden."
+    banner: "%count% deiner Ergebnisse muss überprüft werden.|%count% deiner Ergebnisse müssen überprüft werden."
     flash:
         replied: "Danke – die Moderation sieht es sich an."
         already_replied: "Sie haben uns bereits mitgeteilt, dass diese Zeit stimmt – die Moderation sieht es sich an."

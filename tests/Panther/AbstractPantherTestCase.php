@@ -77,6 +77,35 @@ abstract class AbstractPantherTestCase extends PantherTestCase
     }
 
     /**
+     * Clicks an item of an open card menu with the item in the middle of the window: a long menu opens over the card and
+     * reaches under the sticky header or the player's tabs, where a person would scroll first.
+     */
+    protected static function clickMenuItem(Client $client, string $itemSelector): void
+    {
+        $client->executeScript(
+            'document.querySelector(arguments[0]).scrollIntoView({block: "center", inline: "nearest"});',
+            [$itemSelector],
+        );
+
+        $client->getCrawler()
+            ->filter($itemSelector)
+            ->first()
+            ->click();
+    }
+
+    /**
+     * Says yes to the site's own question ("Remove it from …?", assets/question.js) that a removal asks first.
+     */
+    protected static function acceptQuestion(Client $client): void
+    {
+        $client->waitForVisibility('#question [data-question-yes]');
+        // A click in its first moment is taken for the second half of a double click (isJustOpened())
+        usleep(600000);
+        $client->getCrawler()->filter('#question [data-question-yes]')->click();
+        $client->waitForInvisibility('#question');
+    }
+
+    /**
      * Opens the Tom Select picker inside $scope the way a person does: a tap on the field's empty end. WebDriver's own
      * click lands in the very middle of the field - and a collection picker opens with the member's default chosen
      * ("Puzzle Collection [Default] ×", docs/features/collections/default-collection.md), whose × remove button sits

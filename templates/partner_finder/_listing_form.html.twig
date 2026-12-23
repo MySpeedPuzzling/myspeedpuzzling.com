@@ -44,7 +44,6 @@
                 data-partner-co-members-texts-value="{{ {
                     placeholder: 'partner_finder.form.co_members_placeholder'|trans,
                     noResults: 'partner_finder.form.co_members_no_results'|trans,
-                    favorite: 'partner_finder.form.co_members_favorite'|trans,
                     full: 'partner_finder.form.co_members_full'|trans,
                 }|json_encode }}">
                 <label class="pf-form-inline">
@@ -63,6 +62,7 @@
                 {# Who else is in the group (optional, registered players): favorites and co-puzzlers first, anybody by name
                    or code - shown on the listing, and each one added is told (PartnerGroupMember) #}
                 <div class="pf-co-members" data-partner-co-members-target="field" hidden>
+                    <template data-partner-co-members-target="favoriteIcon"><span class="ms-1" role="img" title="{{ 'partner_finder.form.co_members_favorite'|trans }}" aria-label="{{ 'partner_finder.form.co_members_favorite'|trans }}">{{ own_icon('fav', 'on', 'bi') }}</span></template>
                     <label class="pf-form-sublabel" for="pf-co-members-picker">{{ 'partner_finder.form.co_members'|trans }} <span class="pf-form-optional">{{ 'partner_finder.form.optional'|trans }}</span></label>
                     <input type="text" id="pf-co-members-picker" autocomplete="off" data-partner-co-members-target="picker">
                     {{ form_widget(form.coMembers, {attr: {'data-partner-co-members-target': 'value'}}) }}

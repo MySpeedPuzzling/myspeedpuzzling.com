@@ -23,7 +23,7 @@
         <span class="fp-text">
             <span class="fp-name{{ hidden ? ' fp-name-hidden' }}">
                 {%- if in_favorites -%}
-                    <i class="ci-star-filled text-warning me-1" aria-hidden="true"></i>
+                    {{ own_icon('fav', 'on', 'bi me-1') }}
                     <span class="visually-hidden">{{ 'favorite_puzzlers.followers.in_your_favorites'|trans }}:</span>
                 {%- endif -%}
                 {{- name -}}

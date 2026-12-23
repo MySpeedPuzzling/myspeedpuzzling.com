@@ -35,7 +35,7 @@ const fold = (value) => String(value ?? '').normalize('NFD').replace(/[̀-ͯ]/g,
  * are never offered (the endpoints leave them out).
  */
 export default class extends Controller {
-    static targets = ['search', 'suggestions', 'tierIcon'];
+    static targets = ['search', 'suggestions', 'tierIcon', 'favoriteIcon'];
 
     static values = {
         kind: String,
@@ -375,9 +375,7 @@ export default class extends Controller {
 
     optionHtml(item, { added, plus, star }) {
         const tier = item.team ? '' : this.tierIconHtml(item.tier);
-        const favorite = star && item.favorite
-            ? `<i class="ci-star-filled text-warning cmp-option__star" aria-hidden="true"></i><span class="visually-hidden">${escapeHtml(this.textsValue.favorite)}:</span>`
-            : '';
+        const favorite = star && item.favorite && this.hasFavoriteIconTarget ? this.favoriteIconTarget.innerHTML : '';
         const sub = item.sub ? `<span class="cmp-option__sub">${escapeHtml(item.sub)}</span>` : '';
         const tag = item.mine ? `<span class="cmp-tag">${escapeHtml(this.textsValue.youreInIt)}</span>` : '';
         let trailing = '';

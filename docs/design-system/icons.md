@@ -50,11 +50,14 @@ An icon printed as `off` or `on` goes back to soft coral, one printed as `line` 
 A controller that builds its own rows clones an icon the page printed - there is no second copy of the drawings in JavaScript:
 
 ```twig
-<template data-my-list-target="icon">{{ own_icon('fav', 'on', 'me-1') }}</template>
+<template data-my-list-target="favoriteIcon">{{ own_icon('fav', 'on', 'bi me-1') }}</template>
 ```
 ```js
-row.prepend(this.iconTarget.content.cloneNode(true));
+if (this.hasFavoriteIconTarget) row.prepend(this.favoriteIconTarget.content.cloneNode(true));
 ```
+
+The words for a screen reader stand in the same `<template>`. Without the template (a page from the cache of an older version) the
+row has no icon and still works. `OwnIconScriptTemplatesTest` keeps scripts and pages together.
 
 ## The dictionary
 

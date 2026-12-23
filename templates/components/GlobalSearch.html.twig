@@ -47,7 +47,7 @@
                     <span class="pb-1 pe-3 d-inline-block">
                         <a href="{{ path('player_profile', {playerId: player.playerId}) }}">
                             {% if logged_user.profile is not null and player.playerId in logged_user.profile.favoritePlayers %}
-                                <i class="ci-star-filled text-warning"></i>
+                                {{ own_icon('fav', 'on', 'bi') }}
                             {% endif %}
 
                             {{ highlight(player.playerName, this.query) }}

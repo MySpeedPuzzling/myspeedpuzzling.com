@@ -31,6 +31,11 @@ $black:                 #000 !default;
 
 // Brand colors
 $primary:               #fe696a !default;
+// Our own icons (_own-icons.scss): the red of an icon that is on - the coral is too light for thin white lines - and the
+// soft coral filling of one that is off
+$icon-on:               #ee5253 !default;
+$icon-soft:             $primary !default;
+$icon-soft-opacity:     .28 !default;
 $accent:                #4e54c8 !default;
 $secondary:             $gray-200 !default;
 $info:		              #69b3fe !default;

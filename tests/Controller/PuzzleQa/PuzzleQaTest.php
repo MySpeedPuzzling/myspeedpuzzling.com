@@ -127,6 +127,34 @@ final class PuzzleQaTest extends WebTestCase
         self::assertSame(0, self::asInt($this->db()->fetchOne('SELECT COUNT(*) FROM puzzle_qa_helpful')), 'a toggle');
     }
 
+    /**
+     * The Q&A page has no section to morph, only the tip's row: "Helpful" and an edited text must show there at once
+     */
+    public function testAChangedTipShowsAtOnceOnTheQaPage(): void
+    {
+        $tip = $this->seed('tip', PlayerFixture::PLAYER_REGULAR, 'Start with the border.');
+        $row = ".qa-page #qa-entry-{$tip}";
+        $changed = ['HTTP_ORIGIN' => 'http://localhost', 'HTTP_ACCEPT' => 'text/vnd.turbo-stream.html, text/html'];
+
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        self::assertCount(1, $this->browser->request('GET', '/en/puzzle/' . self::PUZZLE . '/tips-and-questions?kind=tips')->filter($row));
+        self::assertCount(0, $this->browser->request('GET', '/en/puzzle/' . self::PUZZLE)->filter($row), 'the puzzle page has the tip in its section');
+
+        foreach (['1' => 'true', '0' => 'false'] as $on => $pressed) {
+            $stream = $this->browser->request('POST', '/en/puzzle-qa/' . $tip . '/helpful', ['_token' => 'csrf-token', 'on' => (string) $on], server: $changed);
+            self::assertResponseIsSuccessful();
+            self::assertSame($pressed, $stream->filter("turbo-stream[targets=\"{$row}\"] #qa-helpful-{$tip}")->attr('aria-pressed'));
+        }
+
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+
+        foreach (['/en/puzzle-qa/' . $tip . '/edit' => 'Start with the sky.', '/en/puzzle/' . self::PUZZLE . '/tip' => 'Start with the sea.'] as $form => $text) {
+            $stream = $this->browser->request('POST', $form, ['_token' => 'csrf-token', 'text' => $text, 'language' => 'en'], server: [...$changed, 'HTTP_TURBO_FRAME' => 'modal-frame']);
+            self::assertResponseIsSuccessful();
+            self::assertSame($text, $stream->filter("turbo-stream[targets=\"{$row}\"] .qa-text")->text());
+        }
+    }
+
     public function testATipNeedsASolveAndAPlayerHasOne(): void
     {
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_FAVORITES);

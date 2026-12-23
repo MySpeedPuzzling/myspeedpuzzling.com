@@ -18,7 +18,7 @@
         </div>
         <div class="card-body">
             {% if is_in_wishlist %}
-                <p class="mb-3">{{ 'wish_list.already_in_wishlist'|trans({'%puzzle%': puzzle.puzzleName}) }}</p>
+                <p class="mb-3">{{ 'wish_list.already_in_list'|trans }}</p>
                 <form action="{{ path('remove_puzzle_from_wish_list', {puzzleId: puzzle.puzzleId}) }}"
                       method="post">
                     <button type="submit" class="btn btn-danger">

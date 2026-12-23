@@ -19,7 +19,7 @@ use Twig\Environment;
 /**
  * The answer every Q&A POST gives (docs/features/home-feed/phase-5-puzzle-qa.md "Asking and tipping", "The question"):
  * - with the Turbo Stream Accept header: streams into the same document - the puzzle page's section and its entry-line
- *   items, the question's body (morphed, focus stays), the feed card's done state, a toast; from the site modal also the
+ *   items, the question's body (morphed, focus stays), a changed tip's row on the Q&A page, the feed card's done state, a toast; from the site modal also the
  *   modal closed. A target the page does not have is simply not there;
  * - in the apps (a native modal form): 303 to /refresh_historical_location - the modal closes, the page below refreshes;
  * - otherwise a 303 to the return URL, the question or the puzzle page's section (a full-page POST never answers 200).
@@ -40,8 +40,9 @@ readonly final class PuzzleQaResponder
      * @param array{done_question?: string, done_name?: null|string} $card the feed card a posted answer changes in place
      * @param bool $fromForm the ask / tip / edit form: a page of its own (the apps' native modal, a page without JS) has
      *                       none of the targets - only the site modal answers with the stream
+     * @param null|string $tipId the tip that was changed: the Q&A page has no section, only its row
      */
-    public function changed(Request $request, string $puzzleId, null|string $questionId, null|string $toast, array $card = [], bool $fromForm = false): Response
+    public function changed(Request $request, string $puzzleId, null|string $questionId, null|string $toast, array $card = [], bool $fromForm = false, null|string $tipId = null): Response
     {
         $inModal = $request->headers->get('Turbo-Frame') === 'modal-frame';
 
@@ -54,6 +55,7 @@ readonly final class PuzzleQaResponder
                 'section' => $this->getPuzzleQa->sectionOf($puzzleId, $viewerId, PuzzleQaLanguage::ofLocale($request->getLocale())),
                 'solved' => $viewerId !== null && $this->context->hasSolved($viewerId, $puzzleId),
                 'question_page' => $questionId !== null && $viewerId !== null ? $this->getPuzzleQa->question($questionId, $viewerId) : null,
+                'tip' => $tipId !== null && $viewerId !== null ? $this->getPuzzleQa->tip($tipId, $viewerId) : null,
                 'close_modal' => $inModal,
                 'toast' => $toast,
                 'card' => $card,

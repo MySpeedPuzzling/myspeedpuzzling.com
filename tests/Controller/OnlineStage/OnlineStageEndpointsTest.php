@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Message\AskToSpeak;
 use SpeedPuzzling\Web\Services\AnnouncementModals\ResolveAnnouncementModal;
 use SpeedPuzzling\Web\Services\Lounge\LoungeVenue;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineBoard;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeopleDirectory;
 use SpeedPuzzling\Web\Services\Stage\StagePresence;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
@@ -499,6 +500,9 @@ final class OnlineStageEndpointsTest extends WebTestCase
             "UPDATE competition_round SET starts_at = '2026-10-14 13:00:00', stopwatch_status = NULL, stopwatch_started_at = NULL, stopwatch_stopped_at = NULL WHERE id = :id",
             ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO],
         );
+        // Cached for some seconds outside the database: the round's board and the event's people as the test before left them
+        self::getContainer()->get(OnlineBoard::class)->forget(OnlineRoundsFixture::ROUND_ONLINE_SOLO);
+        self::getContainer()->get(OnlinePeopleDirectory::class)->forget(self::COMPETITION);
     }
 
     /**

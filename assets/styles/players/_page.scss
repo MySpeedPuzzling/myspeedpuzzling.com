@@ -2,8 +2,8 @@
 
 $players-surface-radius: 1rem;
 
-// A white card on the white page always carries the site's card shadow (Bootstrap's .shadow-sm, on most of the site's
-// cards) - with a hairline border, so its edge holds on a dim screen too
+// A tile to choose from (a country): its hairline turns coral for the chosen one. The page's cards are the site's
+// white card (`white-card`, _mixins.scss)
 @mixin players-surface {
     border: 1px solid $border-color;
     border-radius: $players-surface-radius;
@@ -17,7 +17,7 @@ $players-surface-radius: 1rem;
 // full width - a card there only narrows it
 @mixin players-content-card($padding: .25rem 1.25rem) {
     @include media-breakpoint-up(md) {
-        @include players-surface;
+        @include white-card;
         padding: $padding;
     }
 }

@@ -585,8 +585,7 @@
     margin: 0 auto;
 
     .players-card {
-        border-radius: .875rem;
-        box-shadow: 0 2px 12px rgba($gray-900, .1), 0 0 0 1px rgba($gray-900, .06);
+        @include white-card;
     }
 }
 

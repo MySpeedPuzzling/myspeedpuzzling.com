@@ -127,7 +127,7 @@ data extras, advent days not collapsed.** Clean, compact, minimal (on a phone at
 - **Trending pictures in a square grey box**, the picture centred in it, as in the rows of recent activity
   (`lazy_puzzle_image`'s own wrapper and its #e9ecef placeholder, no longer `shaped`); tiles a bit wider: web 124,
   iOS 128, Android 132 (the helper's `lazy-img-100` cap is lifted for this box).
-- **Event cards and, on a desktop web page, the Popular list sit on cards with the homepage's soft shadow**; the events
+- **Event cards and, on a desktop web page, the Popular list are the site's white card (`white-card`)**; the events
   scroller leaves room for the shadow. iOS and Android event cards are white with the same lift (no grey fill, no
   outline).
 - **The row's ⋯ is a small outlined button** (until 2026-12-23, "Facts with icons"; coral, like the puzzle cards' actions menu; Android: a round M3 outlined

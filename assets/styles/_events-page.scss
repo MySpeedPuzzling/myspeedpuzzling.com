@@ -339,14 +339,16 @@
     @include media-breakpoint-up(lg) {
         display: block;
         position: sticky;
-        top: calc(#{$ev-sticky-top} + .75rem);
+        top: calc(#{$ev-sticky-top} + .25rem);
         // Countries + mini calendar can be taller than a laptop screen: the column scrolls on its own instead of
         // keeping the mini calendar out of reach below the fold
-        max-height: calc(100vh - #{$ev-sticky-top} - 1.5rem);
+        max-height: calc(100vh - #{$ev-sticky-top} - 1rem);
         overflow-y: auto;
         overscroll-behavior: contain;
         scrollbar-width: thin;
-        margin-top: 1.25rem;
+        // A scroll area clips what overflows it: room for the cards' shadow, taken back by the margins
+        margin: .75rem -.875rem 0;
+        padding: .5rem .875rem 0;
     }
 }
 
@@ -371,16 +373,10 @@
     gap: .875rem;
     align-items: center;
     padding: .75rem;
-    border: 1px solid $ev-line;
-    border-radius: 10px;
-    background: $white;
+    @include white-card;
 
-    &:hover {
-        border-color: $gray-500;
-
-        .ev-organizer-name {
-            color: $ev-coral-ink;
-        }
+    &:hover .ev-organizer-name {
+        color: $ev-coral-ink;
     }
 }
 
@@ -752,8 +748,7 @@
 .ev-rail-card {
     margin-bottom: .875rem;
     padding: .875rem 1rem;
-    border: 1px solid $ev-line;
-    border-radius: 12px;
+    @include white-card;
 }
 
 .ev-rail-title {

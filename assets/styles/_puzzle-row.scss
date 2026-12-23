@@ -370,10 +370,7 @@ $puzzle-row-disc-shadow: 0 1px 2px rgba($gray-900, .2), 0 3px 8px rgba($gray-900
         > * > .puzzle-row {
             height: 100%;
             padding: .75rem;
-            border: $card-border-width solid $card-border-color;
-            border-radius: $border-radius-lg;
-            background: $card-bg;
-            box-shadow: $box-shadow;
+            @include white-card;
         }
 
         // The library's picture stands at the top beside the name: in the taller card everything stays up there with it

@@ -7,7 +7,7 @@
 // 2.8:1 on white, so a selected chip or tag keeps neutral dark text ($gray-900) with the coral icon and indicator; links
 // are coral, the site's link colour, at the semi-bold size the site already uses for them.
 $hf-tint: rgba($primary, .12);
-$hf-card-radius: .875rem;
+$hf-card-radius: $card-border-radius;
 
 // --- Layout: phones and the apps one column; the web from 992 px a left list, from 1200 px a right rail -------------
 
@@ -73,7 +73,9 @@ $hf-card-radius: .875rem;
     // Up and down only: the left list's row once took 202 px of the 200 px column and showed a sideways scrollbar under
     // its last link with "always show scroll bars" (Jan, 2026-12-09)
     overflow: hidden auto;
-    padding-top: 1rem;
+    // The clip leaves room for the cards' shadow, taken back by the margins
+    margin: 0 -.875rem -.75rem;
+    padding: 1rem .875rem .75rem;
 
     // The focus ring inside the box, so the clip never cuts it
     a:focus-visible {
@@ -102,10 +104,7 @@ $hf-card-radius: .875rem;
 .hf-rail-card {
     margin-bottom: .5rem;
     padding: .75rem;
-    border: $card-border-width solid $card-border-color;
-    border-radius: $hf-card-radius;
-    background: $white;
-    box-shadow: $box-shadow-sm;
+    @include white-card;
 }
 
 .hf-rail-title {
@@ -614,11 +613,7 @@ $hf-chips-fade: 28px;
 .hf-card {
     position: relative;
     padding: .75rem;
-    // The site's white card: Bootstrap's card border + .shadow-sm (the Community and player cards)
-    border: $card-border-width solid $card-border-color;
-    border-radius: $hf-card-radius;
-    background: $white;
-    box-shadow: $box-shadow-sm;
+    @include white-card;
     // Break a word only when it cannot fit on a line alone ("Ravensbur-ger" never)
     overflow-wrap: break-word;
 
@@ -1918,7 +1913,7 @@ $hf-chips-fade: 28px;
 }
 
 .hf-card.is-followed {
-    box-shadow: inset 3px 0 0 rgba($primary, .55), $box-shadow-sm;
+    box-shadow: inset 3px 0 0 rgba($primary, .55), $shadow-card;
 }
 
 @media (max-width: 459.98px) {

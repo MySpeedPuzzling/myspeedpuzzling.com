@@ -287,8 +287,7 @@
 
 .library-tile {
     min-height: 3.375rem;
-    border-radius: .75rem;
-    box-shadow: $box-shadow-sm;
+    @include white-card;
 
     .library-menu-toggle {
         width: 2rem;
@@ -503,8 +502,7 @@
     grid-template-columns: minmax(0, 1fr);
 
     @include media-breakpoint-down(lg) {
-        border-radius: .75rem;
-        box-shadow: $box-shadow-sm;
+        @include white-card;
     }
 
     @include media-breakpoint-up(lg) {
@@ -529,21 +527,20 @@
         }
 
         &:first-child {
-            border-radius: .75rem .75rem 0 0;
+            border-radius: $card-border-radius $card-border-radius 0 0;
         }
 
         &:last-child {
-            border-radius: 0 0 .75rem .75rem;
+            border-radius: 0 0 $card-border-radius $card-border-radius;
         }
 
         &:only-child {
-            border-radius: .75rem;
+            border-radius: $card-border-radius;
         }
     }
 
     @include media-breakpoint-up(lg) {
-        border-radius: .75rem;
-        box-shadow: $box-shadow-sm;
+        @include white-card;
     }
 }
 
@@ -610,7 +607,7 @@
 
 .library-row-dragged {
     z-index: 1050;
-    border-radius: .75rem;
+    border-radius: $card-border-radius;
     cursor: grabbing;
     opacity: 1 !important;
     box-shadow: $box-shadow !important;

@@ -68,7 +68,7 @@ final class HomeFeedMomentTest extends WebTestCase
         $picture = $card->filter('img.hf-moment-picture');
         $light = $card->filter('img.hf-moment-light');
 
-        foreach (['src', 'srcset', 'sizes', 'loading'] as $attribute) {
+        foreach (['src', 'srcset', 'sizes', 'loading', 'fetchpriority'] as $attribute) {
             self::assertSame($picture->attr($attribute), $light->attr($attribute), $attribute);
         }
 

@@ -178,7 +178,9 @@ Every change goes into `puzzle_moderation_decision` with the whole box in `detai
 - **Shown** on the box's page (opens big, also the preview when shared), on the collection card of 7 and more, as the small
   picture in the dialogs. A small box in a collection keeps its puzzles' pictures.
 - **"We know 3 of the 4 puzzles in this box"** on the box's page, signed-in players with "Add a missing puzzle" (the add form
-  prefilled by `box_with`). An unapproved puzzle is known.
+  prefilled by `box_with`). An unapproved puzzle is known; the same label twice is one puzzle, as `PuzzleBoxPlace::countInside()`
+  counts. A merge of two puzzles of a complete box lowers its number, the revert raises it.
+- **A split takes the picture away** (it showed both boxes); taking a puzzle out in the editor keeps it, the moderator sees it there.
 - **While one puzzle of the box is hidden** (`hide_until` / `hide_image_until`) the box has no picture and nothing is said to be
   missing, for anybody; no picture is accepted either.
 - Not built: cutting the puzzles' pictures out of one photo of the box.

@@ -17,6 +17,7 @@
     </ul>
     <label class="form-label small mb-1" for="box-picture-photo">Or a new photo</label>
     <input type="file" class="form-control" id="box-picture-photo" name="picture_photo" accept="image/*">
+    {% if app.request.files.get('picture_photo') is not null %}<p class="small text-danger mt-1 mb-0" data-role="photo-again">Choose the photo again: it was not kept.</p>{% endif %}
 </fieldset>
 
 {% macro option(value, image, label, checked) %}

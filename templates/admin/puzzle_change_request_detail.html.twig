@@ -131,7 +131,7 @@
                     </div>
                 {% endfor %}
 
-                {% for box in boxes_for_photo|default([]) %}
+                {% for box in locked ? [] : boxes_for_photo|default([]) %}
                     <form method="post" action="{{ path('admin_use_proposed_photo_for_box', {id: request.id}) }}" class="alert alert-info small d-flex flex-wrap align-items-center gap-2" data-role="photo-for-box">
                         <input type="hidden" name="_token" value="{{ csrf_token('puzzle-box-picture') }}">
                         <input type="hidden" name="box" value="{{ box.boxId }}">

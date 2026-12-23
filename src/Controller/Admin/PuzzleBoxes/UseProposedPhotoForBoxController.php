@@ -42,7 +42,7 @@ final class UseProposedPhotoForBoxController extends AbstractController
 
         $this->addFlash(
             $problem === null ? 'success' : 'warning',
-            $problem ?? 'The box has this photo now. The puzzle keeps its picture: untick the proposed image below, or reject the request.',
+            $problem ?? 'The box has this photo now. The puzzle keeps its picture: choose "Keep current" at the image below, or reject the request.',
         );
 
         return $this->redirectToRoute('admin_puzzle_change_request_detail', ['id' => $id], Response::HTTP_SEE_OTHER);

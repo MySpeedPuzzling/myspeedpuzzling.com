@@ -33,6 +33,7 @@ Design of record, Jan's six decisions and "As built": `docs/features/multi-box/R
   `ConfirmSeparatePuzzleBoxes`) - they lock and log. Rules in `PuzzleBoxContents`.
 - **Anything that shows a box shows only puzzles that are not secret and are approved, and counts only those** - a total that
   includes a hidden one tells that it exists. A puzzle with a hidden picture shows no box and is in no box shown. `GetPuzzleBoxes` is the pattern.
+  One exception: an unapproved puzzle is not shown, but counts as known in "We know 3 of the 4" (else people add it again).
 - `whole_as_one` ("all of them as one picture") is never counted among the puzzles inside.
 - Two labels in one box = two puzzles, never a duplicate. A merge of two puzzles of one box keeps the given-up place in the
   audit for the revert.

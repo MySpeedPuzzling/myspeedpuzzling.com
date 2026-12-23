@@ -18,9 +18,9 @@
     <div class="puzzle-box-page">
         {{ include('_return_back_button.html.twig', {fallbackUrl: path('puzzles'), fallbackTitle: 'puzzle_detail.breadcrumb.database'|trans}) }}
 
-        <div class="puzzle-box-head{{ box.image is not null ? ' has-photo' }}">
+        <div class="puzzle-box-page-head{{ box.image is not null ? ' has-photo' }}">
             {% if box.image is not null %}
-                <div class="gallery puzzle-box-head-photo">
+                <div class="gallery puzzle-box-page-head-photo">
                     <a class="gallery-item puzzle-box-photo" href="{{ box.image|thumbnail('puzzle_large') }}" data-testid="box-photo">
                         <img src="{{ box.image|thumbnail('puzzle_medium') }}" alt="{{ 'puzzle_box.page.picture'|trans({'%name%': box.name}) }}">
                     </a>

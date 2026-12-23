@@ -35,12 +35,13 @@ readonly final class PuzzleBoxEditor
 
     /**
      * The picture ticked from the start: a photo that says "4 x 500" is of this box, any other may be of a single puzzle's.
+     * Only for a box that is not there yet - "No picture" of one that is stays as it was answered.
      */
     public function suggestedPicture(): null|string
     {
         $suggested = array_search(true, $this->boxPhotos, true);
 
-        return $this->image === null && is_string($suggested) ? $suggested : null;
+        return $this->boxId === null && is_string($suggested) ? $suggested : null;
     }
 
     /**

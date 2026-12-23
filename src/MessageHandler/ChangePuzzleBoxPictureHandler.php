@@ -5,6 +5,10 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\MessageHandler;
 
 use Psr\Clock\ClockInterface;
+use SpeedPuzzling\Web\Entity\Player;
+use SpeedPuzzling\Web\Exceptions\ModerationItemWithTheTeam;
+use SpeedPuzzling\Web\Services\ModerationEscalationGuard;
+use SpeedPuzzling\Web\Value\EscalationSubject;
 use SpeedPuzzling\Web\Entity\PuzzleBoxItem;
 use SpeedPuzzling\Web\Exceptions\InvalidPuzzleBox;
 use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
@@ -33,6 +37,7 @@ readonly final class ChangePuzzleBoxPictureHandler
         private PlayerRepository $playerRepository,
         private PuzzleBoxPictures $pictures,
         private PuzzleBoxDecisionLog $decisionLog,
+        private ModerationEscalationGuard $moderationEscalationGuard,
         private ClockInterface $clock,
     ) {
     }
@@ -43,23 +48,28 @@ readonly final class ChangePuzzleBoxPictureHandler
      * @throws PuzzleChangeRequestNotFound
      * @throws InvalidPuzzleBox
      * @throws PuzzleIsStillSecret
+     * @throws ModerationItemWithTheTeam
      */
     public function __invoke(ChangePuzzleBoxPicture $message): void
     {
         $box = $this->puzzleBoxRepository->get($message->boxId);
         $moderator = $this->playerRepository->get($message->moderatorId);
         $items = $this->puzzleBoxRepository->itemsOf($box);
-        $this->assertNothingIsHidden($items);
 
         $source = match (true) {
             $message->photo !== null => null,
             $message->pictureOfPuzzleId !== null => $this->pictureIn($items, $message->pictureOfPuzzleId),
-            $message->proposedInChangeRequestId !== null => $this->proposedPicture($items, $message->proposedInChangeRequestId),
+            $message->proposedInChangeRequestId !== null => $this->proposedPicture($items, $message->proposedInChangeRequestId, $moderator),
             default => null,
         };
 
         if ($message->photo === null && $source === null && $box->image === null) {
             return;
+        }
+
+        // Taking the picture away is always fine
+        if ($message->photo !== null || $source !== null) {
+            $this->assertNothingIsHidden($items);
         }
 
         $before = PuzzleBoxDecisionLog::snapshot($box, $items);
@@ -117,9 +127,11 @@ readonly final class ChangePuzzleBoxPictureHandler
      *
      * @throws PuzzleChangeRequestNotFound
      * @throws InvalidPuzzleBox
+     * @throws ModerationItemWithTheTeam
      */
-    private function proposedPicture(array $items, string $changeRequestId): string
+    private function proposedPicture(array $items, string $changeRequestId, Player $moderator): string
     {
+        $this->moderationEscalationGuard->assertDecidable(EscalationSubject::ChangeRequest, $changeRequestId, $moderator);
         $changeRequest = $this->puzzleChangeRequestRepository->get($changeRequestId);
         $puzzleId = $changeRequest->puzzle->id->toString();
 

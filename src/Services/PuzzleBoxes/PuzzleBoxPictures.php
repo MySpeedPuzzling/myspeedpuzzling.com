@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Services\PuzzleBoxes;
 
 use League\Flysystem\Filesystem;
+use SpeedPuzzling\Web\Exceptions\InvalidPuzzleBox;
 use SpeedPuzzling\Web\Services\ImageOptimizer;
 use SpeedPuzzling\Web\Services\PuzzleImageNamer;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
@@ -22,10 +23,20 @@ readonly final class PuzzleBoxPictures
     ) {
     }
 
+    /**
+     * @throws InvalidPuzzleBox
+     */
     public function storeUploaded(UploadedFile $photo): string
     {
         $path = $this->puzzleImageNamer->secretFilename($photo->guessExtension() ?? 'jpg');
-        $this->imageOptimizer->optimize($photo->getPathname());
+
+        try {
+            $this->imageOptimizer->optimize($photo->getPathname());
+        } catch (\ImagickException) {
+            // A damaged file that passed for a picture
+            throw new InvalidPuzzleBox('That photo cannot be read - use another one.');
+        }
+
         $stream = fopen($photo->getPathname(), 'rb');
         $this->filesystem->writeStream($path, $stream);
 

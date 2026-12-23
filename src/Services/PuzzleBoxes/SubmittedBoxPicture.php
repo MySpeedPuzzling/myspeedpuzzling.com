@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Services\PuzzleBoxes;
 use League\Flysystem\FilesystemException;
 use Psr\Log\LoggerInterface;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Exceptions\PuzzleBoxNotFound;
 use SpeedPuzzling\Web\Exceptions\PuzzleIsStillSecret;
 use SpeedPuzzling\Web\Message\ChangePuzzleBoxPicture;
 use SpeedPuzzling\Web\Value\PuzzleBoxPhoto;
@@ -66,7 +67,12 @@ readonly final class SubmittedBoxPicture
             $this->messageBus->dispatch($message);
         } catch (HttpExceptionInterface $refusal) {
             // Routine: decided, undone or hidden meanwhile
-            return 'The box has no new picture: ' . ($refusal instanceof PuzzleIsStillSecret ? 'one of its puzzles is still hidden.' : $refusal->getMessage());
+            return 'The box has no new picture: ' . match (true) {
+                $refusal instanceof PuzzleIsStillSecret => 'one of its puzzles is still hidden.',
+                $refusal instanceof PuzzleBoxNotFound => 'the box is not there any more.',
+                $refusal->getMessage() !== '' => $refusal->getMessage(),
+                default => 'look at the box again.',
+            };
         } catch (HandlerFailedException $exception) {
             if ($exception->getWrappedExceptions(FilesystemException::class, recursive: true) === []) {
                 throw $exception;

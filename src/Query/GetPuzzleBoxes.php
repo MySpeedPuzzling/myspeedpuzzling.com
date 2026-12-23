@@ -180,7 +180,9 @@ SELECT
 FROM puzzle_box
 CROSS JOIN LATERAL (
     SELECT
-        count(*) FILTER (WHERE place.whole_as_one = false) AS known,
+        -- PuzzleBoxPlace::countInside() in SQL: "Day 4" twice is one day the catalogue has twice
+        count(DISTINCT COALESCE(CAST(CAST(substring(place.label FROM '[0-9]+') AS numeric) AS text), place.label, CAST(place.puzzle_id AS text)))
+            FILTER (WHERE place.whole_as_one = false) AS known,
         COALESCE(bool_or(GREATEST(held.hide_until, held.hide_image_until) > :now::timestamp), false) AS hides_one
     FROM puzzle_box_item place
     INNER JOIN puzzle held ON held.id = place.puzzle_id

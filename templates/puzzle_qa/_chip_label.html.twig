@@ -1,0 +1,12 @@
+{#- The words of the puzzle page's Q&A chip (puzzle_detail.html.twig; docs/features/home-feed/phase-5-puzzle-qa.md
+    "The chip"): "5 tips" while there are tips alone, "Tips and questions 8" once somebody asked - a number of tips
+    would hide the questions - and "Ask a question" while there is nothing. The counts are what this viewer is shown (a
+    guest reads fewer); nothing for a guest when there is nothing. _changed.stream puts it anew after a Q&A write.
+    `section`: PuzzleQaSection -#}
+{%- if section.isEmpty() -%}
+    {{- 'puzzle_qa.ask'|trans -}}
+{%- elseif section.questionsCount == 0 -%}
+    {{- 'puzzle_qa.entry.tips'|trans({'%count%': section.tipsCount}) -}}
+{%- else -%}
+    {{- 'puzzle_qa.title'|trans }} <span class="puzzle-toggle-count">{{ section.tipsCount + section.questionsCount }}</span>
+{%- endif -%}

@@ -416,7 +416,7 @@ final class ProgressionPagesTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/puzzle/' . $puzzleId);
         self::assertResponseIsSuccessful();
 
-        return $crawler->filter('#xp-puzzle-estimate')->text();
+        return $crawler->filter('#xp-puzzle-estimate')->attr('title') ?? '';
     }
 
     /**

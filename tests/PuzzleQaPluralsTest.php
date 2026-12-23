@@ -73,7 +73,7 @@ final class PuzzleQaPluralsTest extends KernelTestCase
     {
         $templates = dirname(__DIR__) . '/templates';
         $guards = [
-            'puzzle_qa/_entry_items.html.twig' => ['section.questionsCount > 0', 'section.tipsCount > 0'],
+            'puzzle_qa/_chip_label.html.twig' => ['if section.isEmpty()', 'elseif section.questionsCount == 0'],
             'puzzle_qa/_question_row.html.twig' => ['entry.answerCount > 0 ?'],
             'puzzle_qa/_question_body.html.twig' => ['page.answers is empty ?'],
             'puzzle_qa/_helpful.html.twig' => ['entry.helpfulCount > 0'],

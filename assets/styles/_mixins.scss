@@ -11,6 +11,45 @@
 }
 
 
+// Edge to edge
+//
+// From one side of the screen to the other, whatever side padding the page, a card or a tab around it has (the same on both
+// sides). By the viewport, so a desktop browser's classic scrollbar counts in: `main` clips what sticks out (app.scss)
+
+@mixin edge-to-edge {
+  margin-right: calc(50% - 50vw);
+  margin-left: calc(50% - 50vw);
+}
+
+
+// Every list on a phone runs from edge to edge (DESIGN.md "The Edge to Edge Rule"): puzzles, results, times, offers. Below
+// 576 px, like the tables of times (app.scss) - not `sm`, which is 500 px here. The rows and their lines fill the screen and
+// bring their own small side room; a disc may hang out into it. `$rows`: the selector of the rows or cards inside the list,
+// its gaps from Bootstrap's `.row` go. Not in a window or a sheet: they are narrower than the screen.
+//
+//   .offer-list { @include list-edge-to-edge('> * > .offer'); }
+
+$list-edge-room: 10px;
+
+@mixin list-edge-to-edge($rows) {
+  @media (max-width: 575.98px) {
+    @include edge-to-edge;
+    --#{$prefix}gutter-x: 0;
+    --list-edge-room: #{$list-edge-room};
+
+    #{$rows} {
+      padding-right: max(var(--list-edge-room), env(safe-area-inset-right));
+      padding-left: max(var(--list-edge-room), env(safe-area-inset-left));
+    }
+  }
+
+  // A narrowed window on a computer: half of the scrollbar lies over each side
+  @media (max-width: 575.98px) and (hover: hover) and (pointer: fine) {
+    --list-edge-room: #{$list-edge-room + 8px};
+  }
+}
+
+
 // Social buttons hover
 
 @mixin social-btn-hover($color) {

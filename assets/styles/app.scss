@@ -457,8 +457,7 @@ main {
 @media (max-width: 575.98px) {
     .custom-table-wrapper,
     .table-bleed {
-        margin-left: calc(50% - 50vw);
-        margin-right: calc(50% - 50vw);
+        @include edge-to-edge;
         border-radius: 0;
     }
 
@@ -1294,229 +1293,7 @@ canvas {
     touch-action: pan-y !important;
 }
 
-// Puzzle detail (templates/puzzle_detail.html.twig). Phones and tablets: the box · name, pieces · brand, difficulty and
-// badges, then Add time · Stopwatch · ⋯, then the Insights / Details toggles, then the rankings. Desktop (992 px+): the
-// puzzle in a left column (large box, facts, buttons), the rankings right.
-.puzzle-head {
-    display: grid;
-    grid-template-columns: 112px minmax(0, 1fr);
-    column-gap: .875rem;
-    align-items: start;
-
-    @media (min-width: 768px) {
-        grid-template-columns: 160px minmax(0, 1fr);
-        column-gap: 1rem;
-    }
-}
-
-// The whole box in its own proportions, never cropped: as large as fits a 112 px square (160 px on tablets)
-.puzzle-head-image {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-
-    img {
-        display: block;
-        width: auto;
-        height: auto;
-        max-width: 112px;
-        max-height: 112px;
-        border-radius: 8px;
-
-        @media (min-width: 768px) {
-            max-width: 160px;
-            max-height: 160px;
-        }
-    }
-}
-
-.puzzle-head-info {
-    min-width: 0;
-    overflow-wrap: break-word;
-}
-
-// "Name" on its own line(s), then "500 pieces · Brand" flowing as one line - the H1 is inline so the brand after it
-// continues its last line
-.puzzle-head-titles {
-    font-size: .875rem;
-    line-height: 1.35;
-    color: $lb-secondary;
-}
-
-.puzzle-head-title {
-    display: inline;
-    margin: 0;
-    font-size: inherit;
-    font-weight: 400;
-    line-height: inherit;
-    color: inherit;
-}
-
-.puzzle-head-name {
-    display: block;
-    margin-bottom: .2rem;
-    font-size: 1.25rem;
-    font-weight: 500;
-    line-height: 1.25;
-    color: #111;
-
-    // Small phones: a long name would take 8+ lines next to the box
-    @media (max-width: 379.98px) {
-        font-size: 1.125rem;
-    }
-
-    @media (min-width: 992px) {
-        font-size: 1.5rem;
-    }
-}
-
-// The name in the viewer's language right under the main title, before "500 pieces · Brand"
-.puzzle-name-local.puzzle-head-local-name {
-    margin: -.1rem 0 .3rem;
-    font-size: .9375rem;
-    line-height: 1.3;
-    color: $lb-secondary;
-
-    @media (min-width: 992px) {
-        font-size: 1.0625rem;
-    }
-}
-
-.puzzle-head-pieces a:hover {
-    text-decoration: underline !important;
-}
-
-.puzzle-head-chips {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: .375rem .5rem;
-    margin-top: .5rem;
-
-    .badge {
-        margin: 0 !important;
-    }
-}
-
-.puzzle-head-difficulty {
-    display: inline-flex;
-    align-items: center;
-    gap: .25rem;
-    color: #373f50;
-
-    .diff-icon {
-        width: 20px;
-        height: 20px;
-    }
-
-    small {
-        font-size: .8125rem;
-    }
-}
-
-// Add time · Stopwatch · ⋯ - big enough for a thumb. A long label (fr "Commencer l'assemblage") takes a second line
-// inside its button instead of running out of it, and a button never gets narrower than its longest word; both
-// buttons stay the same height
-.puzzle-head-actions {
-    display: flex;
-    gap: .5rem;
-    margin-top: .875rem;
-
-    > .btn {
-        flex: 1 1 0;
-        min-height: 44px;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        padding-inline: .5rem;
-        line-height: 1.2;
-        text-align: center;
-        white-space: normal;
-    }
-
-    // ⋯ stays a 44 px square, centred next to two-line buttons
-    > .more-menu {
-        align-self: center;
-    }
-
-    // A 320 px phone: the icons make room for the longest words
-    @media (max-width: 359.98px) {
-        > .btn > i {
-            display: none;
-        }
-    }
-}
-
-// Insights · Details: two quiet toggles on one line instead of a full-width button and a row of its own
-.puzzle-head-toggles {
-    display: flex;
-    flex-wrap: wrap;
-    column-gap: 1.25rem;
-    margin-top: .25rem;
-}
-
-.puzzle-toggle {
-    display: inline-flex;
-    align-items: center;
-    gap: .375rem;
-    min-height: 40px;
-    padding: 0;
-    border: 0;
-    background: none;
-    font: inherit;
-    font-size: .875rem;
-    color: #4b566b;
-
-    &:hover {
-        color: #111;
-    }
-
-    .puzzle-toggle-chevron {
-        font-size: .75em;
-        transition: transform .15s;
-    }
-
-    &:not(.collapsed) .puzzle-toggle-chevron {
-        transform: rotate(180deg);
-    }
-}
-
-// Share at the end of the line (right edge; alone on its own line when the toggles fill the first one)
-.puzzle-toggle-share {
-    margin-inline-start: auto;
-
-    > .bi {
-        margin-right: 0 !important;
-    }
-}
-
-.puzzle-details-body {
-    padding-bottom: .25rem;
-    overflow-wrap: anywhere;
-}
-
-@media (min-width: 992px) {
-    .puzzle-layout {
-        display: grid;
-        grid-template-columns: 340px minmax(0, 1fr);
-        column-gap: 2.5rem;
-        align-items: start;
-    }
-
-    .puzzle-head {
-        grid-template-columns: minmax(0, 1fr);
-        row-gap: 1rem;
-    }
-
-    .puzzle-head-image {
-        align-items: flex-start;
-
-        img {
-            max-width: 100%;
-            max-height: 340px;
-        }
-    }
-}
+@import 'puzzle-page-head';
 
 // The bottom of the puzzle page: "More … puzzles" and "About this puzzle" - same title, same rhythm, the row rules
 // of the rankings (14 px text, 12 px labels, #111 + $lb-secondary, no bold)
@@ -2041,6 +1818,10 @@ html.native-app .global-search-shown .global-search-overlay {
 .search-highlight {
     background: rgba(254, 64, 66, .1);
     border-radius: 2px;
+}
+
+.puzzle-category-form {
+    display: contents;
 }
 
 .puzzle-category-types {

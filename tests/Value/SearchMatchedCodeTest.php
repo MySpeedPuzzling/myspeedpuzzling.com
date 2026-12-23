@@ -62,4 +62,25 @@ final class SearchMatchedCodeTest extends TestCase
         self::assertSame('RB-500-001', $matched->code);
         self::assertFalse($matched->isEan);
     }
+
+    /**
+     * @return iterable<string, array{string, string, null|string, null|string}>
+     */
+    public static function codesLikeTheBrand(): iterable
+    {
+        yield 'the brand in capitals' => ['RAVENSBURGER', 'ravensburger', 'Ravensburger', null];
+        yield 'a part of it' => ['RAVENSBURGER', 'ravensb', 'Ravensburger', null];
+        yield 'with other words' => ['RAVENSBURGER', 'ravensburger 500', 'Ravensburger', null];
+        yield 'written without the space' => ['COBBLEHILL', 'cobblehill', 'Cobble Hill', null];
+        yield 'the real code beside it' => ['RAVENSBURGER, 37533', 'ravensburger 37533', 'Ravensburger', '37533'];
+        yield 'a code that only begins with the brand' => ['RAVENSBURGER 2026', 'ravensburger', 'Ravensburger', 'RAVENSBURGER 2026'];
+        yield 'another brand' => ['RAVENSBURGER', 'ravensburger', 'Trefl', 'RAVENSBURGER'];
+        yield 'no brand' => ['RAVENSBURGER', 'ravensburger', null, 'RAVENSBURGER'];
+    }
+
+    #[DataProvider('codesLikeTheBrand')]
+    public function testACodeThatIsOnlyTheBrandsNameIsNoCode(string $codes, string $search, null|string $brand, null|string $code): void
+    {
+        self::assertSame($code, SearchMatchedCode::find(null, $codes, $search, $brand)?->code);
+    }
 }

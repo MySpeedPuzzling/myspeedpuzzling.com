@@ -146,10 +146,32 @@ final class MarketplaceAtEventsTest extends WebTestCase
         $label = $crawler->filter('#marketplace-listing-' . SellSwapListItemFixture::SELLSWAP_01 . ' [data-testid="listing-bringing-to"]');
         self::assertCount(1, $label);
         self::assertStringStartsWith('Bringing to Puzzle Swap Fair · ', $label->text());
+        // Over the card's whole width, not in the column beside the picture
+        self::assertCount(1, $crawler->filter('#marketplace-listing-' . SellSwapListItemFixture::SELLSWAP_01 . ' > .offer-card > [data-testid="listing-bringing-to"]'));
         self::assertCount(0, $crawler->filter('[data-testid="listing-seller-goes-to"]'));
         self::assertCount(0, $crawler->filter('[data-testid="listing-ask-to-bring"]'));
         // A history row (SELLSWAP_07 marked for an event that is over) labels nothing
         self::assertCount(0, $crawler->filter('#marketplace-listing-' . SellSwapListItemFixture::SELLSWAP_07 . ' [data-testid="listing-bringing-to"]'));
+    }
+
+    public function testALongEventNameLeavesTheDaysReadable(): void
+    {
+        $browser = self::createClient();
+        $name = 'Winter Puzzle Festival & <b>Swap</b> Weekend of the Whole Region';
+        $this->database($browser)->update(
+            'competition',
+            ['name' => $name, 'shortcut' => null, 'date_from' => '2027-02-06 09:00:00', 'date_to' => '2027-02-07 17:00:00'],
+            ['id' => self::FAIR],
+        );
+
+        $label = $browser->request('GET', '/en/marketplace')
+            ->filter('#marketplace-listing-' . SellSwapListItemFixture::SELLSWAP_01 . ' [data-testid="listing-bringing-to"]');
+
+        // The stylesheet cuts the name only; the whole text is there to read and in the title
+        self::assertSame('Bringing to ' . $name . ' · Feb 6–7, 2027', $label->text());
+        self::assertSame('Bringing to ' . $name . ' · Feb 6–7, 2027', $label->attr('title'));
+        self::assertSame($name, $label->filter('.offer-event-name')->text());
+        self::assertSame('Feb 6–7, 2027', $label->filter('.offer-event-date')->text());
     }
 
     public function testABuyerGoingThereIsOfferedToAskTheSellers(): void

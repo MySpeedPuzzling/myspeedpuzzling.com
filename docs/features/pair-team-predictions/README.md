@@ -262,8 +262,8 @@ Built against these names so both can be developed in parallel (`src/Results`, `
   the apps' sheet → 303 `/refresh_historical_location`, a web frame → a morph refresh stream, else 303 to `return`).
   Read with the profile's row (`PlayerProfile::$estimatesLineUp`, JSON column) - +0 statements.
 - **Puzzle page card** (`EstimateCardBuilder`, `templates/insights/estimate/_card.html.twig` in
-  `<turbo-frame id="estimate-card">`): Solo · Pair · Team tabs (a form into the frame, `puzzle_estimate_card`,
-  `no-store`), the line-up chip opens the chooser, "N together · measured" (N = the line-up's own count, as in the
+  `<turbo-frame id="estimate-card">`): Solo · Pair · Team (the page's one switch above the card, a form into the frame,
+  `puzzle_estimate_card`, `no-store` - `../insights/estimates.md` "One switch"), the line-up chip opens the chooser, "N together · measured" (N = the line-up's own count, as in the
   chooser) or the D5 rough state (the
   rough note, never "measured"), "Alone 53–58 min" under a line-up's range, an empty tab says how to
   get one. **A rough estimate shows only the wider (80 %) range in a dashed box ("Our rough guess") and the rough
@@ -279,7 +279,7 @@ Built against these names so both can be developed in parallel (`src/Results`, `
      profile's results, My activity, the calendar, the Times boards, the page after a result - a new list of results uses it
      too; only for a member with line-ups, the plain address for everybody else);
   2. the tab last chosen on the card, on any puzzle (`player.estimate_card_tab`, message `ChangeEstimateCardTab`; the
-     tabs are a POST form in the card's frame, `ChangeEstimateCardTabController`, stateless CSRF);
+     switch above the card is a POST form into its frame, `ChangeEstimateCardTabController`, stateless CSRF);
   3. the kind of the stored "Estimates for" line-up (one that is no longer a choice - blocked, archived - counts as unset);
   4. D3, the habit of the last 30 days - only while nothing was chosen.
 

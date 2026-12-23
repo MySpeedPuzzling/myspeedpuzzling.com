@@ -51,11 +51,17 @@ body:has(.collection-selecting) .live-event-pill {
     outline-offset: -2px;
 }
 
-// A plain row has no edge of its own for the outline (below lg, _puzzle-row.scss): the row is tinted into the page's margin
+// A plain row has no edge of its own for the outline (below lg, _puzzle-row.scss): the row is tinted into the page's
+// margin - on a phone it fills the screen as it is (list-edge-to-edge)
 @include media-breakpoint-down(lg) {
     .collection-item-selected > .puzzle-row {
         outline: 0;
         background: rgba($primary, .08);
+    }
+}
+
+@media (min-width: 576px) and (max-width: 991.98px) {
+    .collection-item-selected > .puzzle-row {
         box-shadow: -.625rem 0 0 rgba($primary, .08), .625rem 0 0 rgba($primary, .08);
     }
 }

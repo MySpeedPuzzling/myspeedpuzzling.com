@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\TagFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
+use SpeedPuzzling\Web\Value\PuzzleSearchKeys;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
@@ -66,6 +67,41 @@ final class PuzzleListCardTest extends WebTestCase
         self::assertCount(0, $code->filter('.bi-upc-scan'));
     }
 
+    public function testTheBrandIsMarkedAndNeverPrintedTwice(): void
+    {
+        $browser = self::createClient();
+        $this->giveBrandCodes(PuzzleFixture::PUZZLE_500_01, 'RAVENSBURGER, 37533');
+
+        // The brand alone, and typed with other words: "RAVENSBURGER" as a brand code says nothing new
+        foreach (['ravensburger', 'ravensburger 500', 'puzzle 1 ravensburger'] as $search) {
+            $line = $this->card($browser, $search, PuzzleFixture::PUZZLE_500_01)->filter('.manufacturer-name');
+            self::assertCount(0, $line->filter('[data-matched-code]'), $search);
+            self::assertSame(['Ravensburger'], $this->marks($line), $search);
+        }
+
+        // A real code typed with the brand or after the name stays on the row
+        $line = $this->card($browser, 'ravensburger 37533', PuzzleFixture::PUZZLE_500_01)->filter('.manufacturer-name');
+        self::assertSame('37533', $line->filter('[data-matched-code]')->text());
+        self::assertSame(['Ravensburger', '37533'], $this->marks($line));
+
+        $line = $this->card($browser, 'puzzle 1 37533', PuzzleFixture::PUZZLE_500_01)->filter('.manufacturer-name');
+        self::assertSame(['37533'], $this->marks($line));
+
+        // And so does a code that says more than the brand
+        $this->giveBrandCodes(PuzzleFixture::PUZZLE_500_01, 'RAVENSBURGER 2026');
+
+        $line = $this->card($browser, 'ravensburger', PuzzleFixture::PUZZLE_500_01)->filter('.manufacturer-name');
+        self::assertSame('RAVENSBURGER 2026', $line->filter('[data-matched-code]')->text());
+    }
+
+    public function testAnotherNameTypedWithTheBrandIsSaidBesideTheMarkedBrand(): void
+    {
+        $card = $this->card(self::createClient(), 'trefl zahrada', PuzzleFixture::PUZZLE_1000_02);
+
+        self::assertSame(['zahrada'], $this->marks($card->filter('.puzzle-name-matched')));
+        self::assertSame(['Trefl'], $this->marks($card->filter('.manufacturer-name')));
+    }
+
     public function testASearchByEanShowsTheEan(): void
     {
         $browser = self::createClient();
@@ -92,6 +128,23 @@ final class PuzzleListCardTest extends WebTestCase
             self::assertCount($viewer === PlayerFixture::PLAYER_WITH_STRIPE ? 1 : 0, $card->filter('svg.diff-icon'), $viewer ?? 'guest');
             self::assertCount(0, $card->filter('svg.diff-icon[data-bs-target="#membersExclusiveModal"]'), $viewer ?? 'guest');
         }
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function marks(Crawler $part): array
+    {
+        return $part->filter('.search-highlight')->each(static fn (Crawler $mark): string => $mark->text());
+    }
+
+    private function giveBrandCodes(string $puzzleId, string $codes): void
+    {
+        self::getContainer()->get(Connection::class)->update(
+            'puzzle',
+            ['identification_number' => $codes, 'search_codes' => PuzzleSearchKeys::codes(null, $codes)],
+            ['id' => $puzzleId],
+        );
     }
 
     private function card(KernelBrowser $browser, string $search, string $puzzleId): Crawler

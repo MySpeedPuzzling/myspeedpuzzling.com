@@ -2283,7 +2283,6 @@ xp:
     estimate:
         line_first: "ソロで完成させると%xp% XP"
         line_repeat: "もう一度ソロで完成させると%xp% XP（リピートは初回の%percent%%）"
-        bonuses_link: "＋ボーナス"
     leaderboard:
         favorites_only: "お気に入りのみ"
         player: "パズラー"
@@ -13367,11 +13366,6 @@ insights:
             likely_easiest_2: "コレクション内の%pieces%ピースでおそらく2番目に易しいパズル"
             likely_easiest_3: "コレクション内の%pieces%ピースでおそらく3番目に易しいパズル"
     line_up:
-        switch_label: "予想の対象"
-        tab:
-            solo: "ソロ"
-            pair: "ペア"
-            team: "チーム"
         with: "%names%と"
         change: "一緒に組む人を変更"
         state:
@@ -26585,3 +26579,21 @@ members_only:
     stopwatch_rank:
         title: "パズル中のあなたの順位"
         text: "メンバーは次が誰のタイムかわかります"
+
+# The puzzle page's four round switches (docs/features/puzzle-page.md)
+puzzle_toggles:
+    kinds_label: "ソロ・ペア・チーム"
+    undo: "元に戻す"
+    solved: "完成"
+    solved_times: "完成 %count%回"
+    not_solved: "未完成"
+    wishlist: "ウィッシュリスト"
+    on_wishlist: "ウィッシュリスト入り"
+    collection: "コレクション"
+    in_collection: "コレクション内"
+    sell_or_lend: "売る・貸す"
+    for_sale: "販売中"
+    kept: "メモ、写真、または出品があります。外すときはメニューから操作してください。"
+    failed: "うまくいきませんでした。接続を確認して、もう一度お試しください。"
+    owned_already: "すでにコレクションにあります。"
+    borrowed_already: "借りているパズルです。"

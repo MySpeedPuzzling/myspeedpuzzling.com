@@ -156,6 +156,12 @@ inside of a row, `chapter` for long pages. Between groups use only these.
 **The One Notice Rule.** At most one banner, hint or promotion above the content. The next one waits its turn. Flash
 messages do not count.
 
+**The Edge to Edge Rule.** On a phone (below 576 px) every list runs from one side of the screen to the other: puzzles, results,
+times, offers. The rows and the lines between them reach both edges, the content stands 10 px from them, a small disc on a
+picture may hang out into that room. Forms, single cards, notices, headings and the buttons above a list keep the page's gap, and
+so does a list in a window or a sheet. In code: the mixin `list-edge-to-edge` (`assets/styles/_mixins.scss`), never margins of a
+list's own.
+
 **The Free View Rule.** At most one floating thing, and it never covers data: the list ends above it.
 
 - Order on a phone: title, answer, main action, choices, list, the rest. Help stands last or folds.

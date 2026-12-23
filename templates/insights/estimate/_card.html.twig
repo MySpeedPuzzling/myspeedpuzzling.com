@@ -1,11 +1,11 @@
 {#
     The puzzle page's personal estimate card (docs/features/insights/estimates.md): our prediction as the range on its zones
-    (_zones.html.twig), the player's own best when they have one, what the prediction rests on, the tier chip and a context
-    line from the player's collection. No single time anywhere (prediction-feel.md, decision 15). Free players get the lock, opted-out members a note; nothing for a guest.
+    (_zones.html.twig), the player's own best when they have one, what the prediction rests on and a context line from the
+    player's collection. The difficulty stands in the page's line of facts, not here again. No single time anywhere (prediction-feel.md, decision 15). Free players get the lock, opted-out members a note; nothing for a guest.
 
-    A member who sees times gets the Solo · Pair · Team switch on top (docs/features/pair-team-predictions/README.md):
-    the Pair / Team tab shows a line-up's estimate (_card_line_up.html.twig). The card is its own Turbo frame - the
-    switch and the web chooser re-render only it (PuzzleEstimateCardController), never the page.
+    The page's one Solo · Pair · Team switch stands above it (components/PuzzleTimes.html.twig, estimates.md "One switch"):
+    on Pair / Team the card shows a line-up's estimate (_card_line_up.html.twig, docs/features/pair-team-predictions/README.md).
+    The card is its own Turbo frame - the switch and the web chooser re-render only it (PuzzleEstimateCardController).
     Inputs: card (null|EstimateCard)
 #}
 {%- if card is not null -%}
@@ -16,25 +16,8 @@
     {%- set estimate = estimates.of(puzzle_id) -%}
     {%- set solo_tab = card.tab.value == 'solo' -%}
     <turbo-frame id="estimate-card" class="est-card-frame" data-testid="estimate-card-frame">
-    <section class="est-card{{ solo_tab and estimate is not null and estimate.isEstimated ? ' est-card--estimated' }}{{ not solo_tab and card.lineUpEstimate is not null and card.lineUpEstimate.rough ? ' est-card--estimated' }}{{ card.showsTabs ? ' est-card--tabs' }}{{ estimates.locked ? ' est-card--locked' }}" data-testid="estimate-card" data-tab="{{ card.tab.value }}" data-nosnippet aria-labelledby="estimate-card-title">
+    <section class="est-card{{ solo_tab and estimate is not null and estimate.isEstimated ? ' est-card--estimated' }}{{ not solo_tab and card.lineUpEstimate is not null and card.lineUpEstimate.rough ? ' est-card--estimated' }}{{ estimates.locked ? ' est-card--locked' }}" data-testid="estimate-card" data-tab="{{ card.tab.value }}" data-nosnippet aria-labelledby="estimate-card-title">
         <h2 class="visually-hidden" id="estimate-card-title">{{ 'insights.estimate.sheet.title'|trans }}</h2>
-        {%- if card.showsTabs -%}
-            <nav aria-label="{{ 'insights.line_up.switch_label'|trans }}" data-testid="estimate-card-tabs">
-                {#- A POST: the tab is remembered for every puzzle page (ChangeEstimateCardTabController) -#}
-                <form class="copuzzler-switch est-tabs" method="post" action="{{ path('change_estimate_card_tab', {puzzleId: puzzle_id}) }}">
-                <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\Estimates\\ChangeEstimateCardTabController::CSRF_TOKEN_ID')) }}">
-                {%- for kind, heads in {solo: 1, pair: 2, team: 3} -%}
-                    {%- set active = card.tab.value == kind -%}
-                    <button type="submit" name="tab" value="{{ kind }}" class="copuzzler-switch__option est-tabs__option"{% if active %} aria-current="true"{% endif %} data-testid="estimate-card-tab-{{ kind }}">
-                        <span class="copuzzler-switch__icons" aria-hidden="true">
-                            {%- for i in 1..heads %}<i class="ci-user"></i>{% endfor -%}
-                        </span>
-                        <span class="copuzzler-switch__label">{{ ('insights.line_up.tab.' ~ kind)|trans }}</span>
-                    </button>
-                {%- endfor -%}
-                </form>
-            </nav>
-        {%- endif -%}
         {%- if estimates.locked -%}
             {{- include('members_only/_glass.html.twig', {feature: 'prediction', size: 'low', testid: 'estimate-card-locked'}, with_context = false) -}}
         {%- elseif estimates.optedOut -%}
@@ -46,7 +29,7 @@
             {{- include('insights/line_up/_card_line_up.html.twig', {card: card}, with_context = false) -}}
         {%- elseif estimate is null -%}
             <p class="est-card__note mb-0" data-testid="estimate-card-none">
-                <i class="bi bi-hourglass-split me-1" aria-hidden="true"></i>{{ 'insights.estimate.none'|trans }}
+                {{ own_icon('time', 'line', 'me-1') }}{{ 'insights.estimate.none'|trans }}
             </p>
         {%- else -%}
             {%- set window = estimate.window -%}
@@ -57,7 +40,7 @@
             {%- set own_best_box -%}
                 {%- if own_best is not null -%}
                     <div class="est-card__own-best" data-testid="estimate-card-own-best" data-outlook="{{ own_best.value }}">
-                        <i class="bi bi-trophy-fill" aria-hidden="true"></i>
+                        {{ own_icon('best') }}
                         <span><b>{{ estimate.bestSeconds|shortTime }}</b> {{ 'insights.estimate.own_best.here'|trans }}<strong>{{ own_best.translationKey((now()|date('z') + estimate.bestSeconds) % constant('SpeedPuzzling\\Web\\Value\\OwnBestOutlook::TEXTS') + 1)|trans }}</strong></span>
                     </div>
                 {%- endif -%}
@@ -73,15 +56,8 @@
             {{- not own_best_leads ? own_best_box -}}
             <div class="est-card__lines">
                 <div class="est-card__note" data-testid="estimate-card-basis">{{ ('insights.estimate.basis_short.' ~ estimate.basis.value)|trans({'%count%': estimate.basisCount, '%pieces%': pieces_count}) }}</div>
-                {%- if estimate.tier is not null or collection_context|default(null) is not null -%}
-                    <div class="est-card__meta">
-                        {%- if estimate.tier is not null -%}
-                            {{- include('insights/estimate/_chip.html.twig', {estimate: estimate}, with_context = false) -}}
-                        {%- endif -%}
-                        {%- if collection_context|default(null) is not null -%}
-                            <span class="est-card__context" data-testid="estimate-card-context">{{ ('insights.estimate.context.' ~ (estimate.tierEstimated ? 'likely_' : '') ~ (collection_context.hardest ? 'hardest_' : 'easiest_') ~ collection_context.rank)|trans({'%pieces%': pieces_count}) }}</span>
-                        {%- endif -%}
-                    </div>
+                {%- if collection_context|default(null) is not null -%}
+                    <div class="est-card__context" data-testid="estimate-card-context">{{ ('insights.estimate.context.' ~ (estimate.tierEstimated ? 'likely_' : '') ~ (collection_context.hardest ? 'hardest_' : 'easiest_') ~ collection_context.rank)|trans({'%pieces%': pieces_count}) }}</div>
                 {%- endif -%}
             </div>
         {%- endif -%}

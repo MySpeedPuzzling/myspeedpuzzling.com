@@ -1,0 +1,38 @@
+---
+paths:
+  - "templates/puzzle_detail.html.twig"
+  - "src/Controller/PuzzleDetailController.php"
+  - "assets/styles/_puzzle-page-head.scss"
+  - "docs/features/puzzle-page.md"
+  - "src/Component/PuzzleStatusToggles.php"
+  - "templates/components/PuzzleStatusToggles.html.twig"
+  - "src/Controller/Collections/*AtOnceController.php"
+  - "src/Value/BareCollectionItem.php"
+  - "assets/controllers/puzzle_toggles_controller.js"
+  - "assets/controllers/puzzle_kind_switch_controller.js"
+  - "templates/components/PuzzleTimes.html.twig"
+---
+
+# The puzzle page's top
+
+Design of record: `docs/features/puzzle-page.md` - read it first, update both.
+
+- **One centred column on every width**: box in its own light → Share → name → one line of facts → marks → buttons in one row
+  → chips (`_puzzle-page-head.scss`); from 992 px it is the 340 px column left of the rankings.
+- **Turbo streams replace the whole content of `.puzzle-pills-<id>`** and the switches `.puzzle-toggles-<id>`
+  (`puzzle/_status_toggles_stream`, in the four `_stream` templates): nothing else may stand in them (the offers and "Pending
+  Proposal" stood in such a place once and were gone after the first wishlist click). `_badges` + `#puzzle-badges-<id>` are the lists'.
+- **The four switches** (`PuzzleStatusToggles`, `puzzle_toggles_controller.js`; signed-in, never on a secret puzzle): wishlist and
+  collection at one tap with Undo. **Never at one tap what an Undo could not bring back** - `BareCollectionItem` (SQL + PHP: no
+  comment, copies, own values, photos, added by the player; one open item, no offer, no loan): a new thing an item can hold goes in
+  there. What an add does on its own (wish removed, awaited lists finished) is read before it and undone by
+  `UndoPuzzleAddedToCollection` - a new side effect of an add needs its way back. The solve count is read once (page → XP + switch).
+- **One Solo · Pair · Team switch** for the prediction and the times, in `PuzzleTimes` (`insights/estimates.md` "One switch"):
+  the card is handed over at mount, stands in `#puzzle-estimate` (`data-live-ignore`) and is never built by a re-render; the
+  switch changes it as a form into its frame. Never a second switch on the card.
+- The light behind the box is a CSS background, never a second `<img>` (catalogue.md "A puzzle page's Google preview").
+- The difficulty word is for members only; XP without it for everybody else. A free player's lock is the prediction card's.
+- A chip opens a panel or leads to a page; a gallery never stands on the page itself. No statement for the head alone
+  (`PuzzleDetailQueryBudgetTest`), a guest's page is the same for every guest.
+- The rest of the page: leaderboard and chart `results.md` / `docs/features/puzzle-leaderboard-chart.md`, prediction
+  `insights.md`, tips and questions `home-feed.md`, boxes `multi-box.md`.

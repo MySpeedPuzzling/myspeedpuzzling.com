@@ -1290,36 +1290,6 @@ button[data-submit-prevention-target] {
     background: #fff;
 }
 
-.puzzle-list-dropdown {
-    right: 8px;
-    top: 8px;
-}
-
-.puzzle-list-item {
-    line-height: 120%;
-
-    .puzzle-name {
-        padding-right: 50px;
-
-        @media (min-width: 768px) {
-            width: 50%;
-            padding-right: 0;
-        }
-    }
-
-    .puzzle-times-info {
-        @media (min-width: 768px) {
-            width: 160px;
-        }
-    }
-
-    .manufacturer-name {
-        @media (min-width: 768px) {
-            padding-right: 50px;
-        }
-    }
-}
-
 canvas {
     touch-action: pan-y !important;
 }

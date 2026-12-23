@@ -1,0 +1,122 @@
+/* stimulusFetch: 'lazy' */
+import { Controller } from '@hotwired/stimulus';
+import { chooseTranslation } from '../translation_choice.js';
+
+/**
+ * "Choose your rounds" (templates/choose_registration_rounds.html.twig): the place chips, what the button will do in words
+ * ("1 place · 2 waitlists · You give up: Evening 2"), the question about what is paid - asked only while it is being given
+ * back - and a quiet note on two ticked rounds with the same start. Without JavaScript every round, the question and an
+ * enabled button are there and the server decides.
+ */
+export default class extends Controller {
+    static targets = ['row', 'box', 'chips', 'month', 'monthCount', 'summary', 'submit', 'paid', 'division'];
+    static values = { texts: Object, paidAhead: Boolean };
+
+    connect() {
+        this.hint = this.summaryTarget.textContent;
+
+        if (this.hasChipsTarget) {
+            this.chipsTarget.hidden = false;
+        }
+
+        this.update();
+    }
+
+    update() {
+        const boxes = this.boxTargets.filter(box => !box.disabled);
+        // `name`: theirs on a name of the organiser's list they let go of - registering takes it along or gives it back
+        const added = boxes.filter(box => box.checked && box.dataset.had !== 'true');
+        const waitlists = added.filter(box => box.dataset.full === 'true').length;
+        const back = boxes.filter(box => !box.checked && box.dataset.had !== 'false');
+        const words = [
+            added.length > waitlists ? this.count('places', added.length - waitlists) : null,
+            waitlists > 0 ? this.count('waitlists', waitlists) : null,
+            back.length > 0 ? this.withRounds('giveUp', back) : null,
+        ].filter(Boolean);
+
+        this.summaryTarget.textContent = words.length > 0 ? words.join(' · ') : this.hint;
+        this.submitTarget.disabled = words.length === 0;
+
+        if (this.hasDivisionTarget) {
+            this.divisionTarget.required = this.divisionTarget.dataset.required === 'true' && added.length > 0;
+        }
+
+        this.askAboutPaid(back);
+        this.noteSameTimes();
+    }
+
+    // A paid round being given back; or everything, by somebody whose payment waits for a round
+    askAboutPaid(back) {
+        if (!this.hasPaidTarget) {
+            return;
+        }
+
+        const paid = back.filter(box => box.dataset.paid === 'true');
+        const endsPaid = this.paidAheadValue && back.length > 0 && !this.boxTargets.some(box => box.checked);
+        const asks = paid.length > 0 || endsPaid;
+        const box = this.paidTarget.querySelector('input');
+
+        this.paidTarget.hidden = !asks;
+        box.required = asks;
+
+        if (asks) {
+            const question = endsPaid ? this.textsValue.paidAhead : this.withRounds('paidRounds', paid);
+            const label = this.paidTarget.querySelector('label');
+
+            // A yes is to the rounds it was said about
+            if (label.textContent !== question) {
+                label.textContent = question;
+                box.checked = false;
+            }
+        }
+    }
+
+    noteSameTimes() {
+        const ticked = this.boxTargets.filter(box => box.checked && box.dataset.start);
+
+        for (const row of this.rowTargets) {
+            const box = row.querySelector('input[type="checkbox"]');
+            const others = ticked.includes(box) ? ticked.filter(other => other !== box && other.dataset.start === box.dataset.start) : [];
+            const note = row.querySelector('[data-round-note]');
+
+            note.hidden = others.length === 0;
+            note.textContent = others.length > 0 ? this.withRounds('sameTime', others) : '';
+        }
+    }
+
+    place(event) {
+        const place = event.currentTarget.dataset.place;
+
+        for (const chip of this.chipsTarget.querySelectorAll('button')) {
+            const on = chip.dataset.place === place;
+            chip.classList.toggle('is-on', on);
+            chip.setAttribute('aria-pressed', on ? 'true' : 'false');
+        }
+
+        // What is sent is never hidden: a ticked round of another place, and one of theirs also while it is being given up
+        for (const row of this.rowTargets) {
+            const box = row.querySelector('input[type="checkbox"]');
+            row.hidden = place !== '' && row.dataset.place !== place && !box.checked && box.dataset.had === 'false';
+        }
+
+        this.monthTargets.forEach((month, index) => {
+            const shown = this.rowTargets.filter(row => month.contains(row) && !row.hidden).length;
+            month.hidden = shown === 0;
+            this.monthCountTargets[index].textContent = this.count('rounds', shown);
+
+            if (place !== '') {
+                month.open = true;
+            }
+        });
+    }
+
+    count(text, count) {
+        const { message, locale } = this.textsValue[text];
+
+        return chooseTranslation(message, count, locale);
+    }
+
+    withRounds(text, boxes) {
+        return this.textsValue[text].replace('%rounds%', () => boxes.map(box => box.dataset.name).join(', '));
+    }
+}

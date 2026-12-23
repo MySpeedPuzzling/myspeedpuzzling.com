@@ -6,12 +6,16 @@ namespace SpeedPuzzling\Web\Tests\Component;
 
 use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Message\ChangeCompetitionRegistrationSettings;
+use SpeedPuzzling\Web\Message\ChooseRegistrationRounds;
 use SpeedPuzzling\Web\Message\JoinCompetition;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionParticipantFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionRoundFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Tests\TestingLogin;
+use SpeedPuzzling\Web\Value\RoundChoiceSettings;
+use SpeedPuzzling\Web\Value\RoundPlaces;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
@@ -109,6 +113,46 @@ final class CompetitionRegistrationLiveActionsTest extends WebTestCase
         self::assertSame('Lost Under the Couch', $rows->filter('[data-check-in-team]')->text());
     }
 
+    /**
+     * People choose their rounds: somebody at the door of the wrong round, and somebody waiting for this one
+     */
+    public function testCheckInOfARoundSaysWhereAPersonIsAndGivesAWaitingOneAPlace(): void
+    {
+        $round = CompetitionRoundFixture::ROUND_CZECH_FINAL;
+        $this->messageBus()->dispatch(new ChangeCompetitionRegistrationSettings(
+            self::NATIONALS,
+            true,
+            null,
+            null,
+            null,
+            'Europe/Prague',
+            null,
+            null,
+            new RoundChoiceSettings(true, places: [new RoundPlaces($round, 1, false)]),
+        ));
+        $this->messageBus()->dispatch(new ChooseRegistrationRounds(self::NATIONALS, PlayerFixture::PLAYER_REGULAR, [$round]));
+        $this->messageBus()->dispatch(new ChooseRegistrationRounds(self::NATIONALS, PlayerFixture::PLAYER_WITH_FAVORITES, [$round]));
+        $database = self::getContainer()->get(Connection::class);
+        $database->insert('competition_participant', ['id' => Uuid::uuid7()->toString(), 'competition_id' => self::NATIONALS, 'name' => 'Edie Marsh', 'source' => 'manual']);
+        $waiting = $this->participantIdOf(PlayerFixture::PLAYER_WITH_FAVORITES);
+        $name = $database->fetchOne('SELECT name FROM competition_participant WHERE id = ?', [$waiting]);
+        self::assertIsString($name);
+
+        $component = $this->checkInComponent(PlayerFixture::PLAYER_ADMIN, $round);
+        self::assertCount(0, $component->render()->crawler()->filter('[data-check-in-not-in-round]'), 'Only who is looked for');
+
+        $component->set('searchQuery', 'edie');
+        self::assertSame('Edie Marsh is in no round.', $component->render()->crawler()->filter('[data-check-in-not-in-round="elsewhere"]')->text());
+
+        $component->set('searchQuery', $name);
+        $waits = $component->render()->crawler()->filter('[data-check-in-not-in-round="waits"]');
+        self::assertStringContainsString($name . ' waits for this round (#1).', $waits->text());
+        // Above the limit: asked first, as on the round's page
+        self::assertStringStartsWith('The round is full (1 of 1).', $waits->filter('form')->attr('data-mng-confirm-text') ?? '');
+        $component->call('givePlace', ['participantId' => $waiting]);
+        self::assertSame(['check-in-' . $waiting], $component->render()->crawler()->filter('.checkin-row')->extract(['id']));
+    }
+
     public function testCheckInIsForTheEventsMaintainersOnly(): void
     {
         $this->manage(capacity: 5);
@@ -120,12 +164,12 @@ final class CompetitionRegistrationLiveActionsTest extends WebTestCase
         $component->call('checkIn', ['participantId' => $this->participantIdOf(PlayerFixture::PLAYER_WITH_FAVORITES)]);
     }
 
-    private function checkInComponent(string $playerId): TestLiveComponent
+    private function checkInComponent(string $playerId, null|string $roundId = null): TestLiveComponent
     {
         $client = $this->client;
         TestingLogin::asPlayer($client, $playerId);
 
-        $component = $this->createLiveComponent('CompetitionCheckIn', ['competitionId' => self::NATIONALS], $client);
+        $component = $this->createLiveComponent('CompetitionCheckIn', ['competitionId' => self::NATIONALS, 'roundId' => $roundId], $client);
         $component->setRouteLocale('en');
 
         return $component;

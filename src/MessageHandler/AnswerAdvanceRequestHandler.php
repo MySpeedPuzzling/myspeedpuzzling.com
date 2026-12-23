@@ -24,6 +24,7 @@ use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Services\CompetitionSelfJoin;
 use SpeedPuzzling\Web\Services\OnlineVenue\VenueNameMatcher;
 use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceSolving;
+use SpeedPuzzling\Web\Services\RoundRegistrations;
 use SpeedPuzzling\Web\Value\OnlineAdvanceRequestStatus;
 use SpeedPuzzling\Web\Value\OnlineToken;
 use SpeedPuzzling\Web\Value\ParticipantLinkMethod;
@@ -49,6 +50,7 @@ readonly final class AnswerAdvanceRequestHandler
         private AdvanceSolving $advanceSolving,
         private MessageBusInterface $messageBus,
         private ClockInterface $clock,
+        private RoundRegistrations $roundRegistrations,
     ) {
     }
 
@@ -162,7 +164,9 @@ readonly final class AnswerAdvanceRequestHandler
             throw new OnlineAdvanceRefused(OnlineAdvanceRefused::NOT_IN_ROUND);
         }
 
-        $this->participantRoundRepository->save(new CompetitionParticipantRound(Uuid::uuid7(), $participant, $request->round));
+        $entry = new CompetitionParticipantRound(Uuid::uuid7(), $participant, $request->round);
+        $this->participantRoundRepository->save($entry);
+        $this->roundRegistrations->entriesMade($entry);
         $this->signal($request);
     }
 

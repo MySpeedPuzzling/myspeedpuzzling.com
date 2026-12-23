@@ -302,6 +302,7 @@ final readonly class NativePathConfiguration
         'add_organization',
         'edit_organization',
         'manage_competition_registration',
+        'choose_registration_rounds',
         'participants_sheet',
         'competition_referees',
         'generate_table_layout',

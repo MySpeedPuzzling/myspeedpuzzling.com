@@ -2634,6 +2634,12 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
       for a managed event - clients cannot tell registration happens on MSP. Additive field, e.g. `registrationManaged`
       plus the event page URL (no BC break); left unchanged in the port on purpose.
 
+## Registration per round (`docs/features/competitions-management/registration.md` "Per round")
+
+- [ ] The participants export has no payment and no check-in per round, only the person's "paid" as a whole.
+- [ ] The organiser cannot end one person's wait for one round - only give the place, or remove the person from the event.
+- [ ] The online join link after somebody cancelled a round that holds an online record of theirs: decide what it should do.
+
 ## Event page content sections (`docs/features/competitions-management/public-page.md`)
 
 - [ ] Prune unreferenced `competition-pages/<owner>/` and `competition-displays/<competitionId>/` objects: uploads of a

@@ -10,7 +10,9 @@ use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use SpeedPuzzling\Web\Query\GetCompetitionParticipantsForManagement;
 use SpeedPuzzling\Web\Query\GetCompetitionRoundsForManagement;
+use SpeedPuzzling\Web\Query\GetRoundRegistrations;
 use SpeedPuzzling\Web\Repository\CompetitionRepository;
+use SpeedPuzzling\Web\Results\PersonsRounds;
 use SpeedPuzzling\Web\Value\RegistrationStatus;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\RoundTimezone;
@@ -52,6 +54,7 @@ readonly final class CompetitionParticipantExporter
         private GetCompetitionRoundsForManagement $getRounds,
         private Connection $database,
         private CompetitionRepository $competitionRepository,
+        private GetRoundRegistrations $getRoundRegistrations,
     ) {
     }
 
@@ -100,6 +103,9 @@ readonly final class CompetitionParticipantExporter
             ? RoundTimezone::resolve($competition->registrationTimezone, $competition->locationCountryCode, $competition->series?->locationCountryCode)
             : null;
 
+        // People choose their rounds: paid = every place of theirs is
+        $peoplesRounds = $competition->takesRegistrationsByRound() ? $this->getRoundRegistrations->ofCompetition($competitionId) : null;
+
         if ($registrationTimezone !== null) {
             $headers = [...$headers, ...self::REGISTRATION_HEADERS];
         }
@@ -146,8 +152,17 @@ readonly final class CompetitionParticipantExporter
 
             if ($registrationTimezone !== null) {
                 // Rows without a status hold a spot - reserved, as in the participants sheet
-                $values[] = ($participant->registrationStatus ?? RegistrationStatus::Reserved)->value;
-                $values[] = $participant->paidAt !== null ? RoundTimezone::toLocal($participant->paidAt, $registrationTimezone)->format('Y-m-d H:i') : null;
+                $status = $participant->registrationStatus ?? RegistrationStatus::Reserved;
+                $paidAt = $participant->paidAt;
+
+                if ($peoplesRounds !== null) {
+                    $theirs = $peoplesRounds[$participant->participantId] ?? new PersonsRounds();
+                    $status = $theirs->statusAtTheEvent($status);
+                    $paidAt = $status === RegistrationStatus::Paid ? $theirs->lastPaidAt() : $paidAt;
+                }
+
+                $values[] = $status->value;
+                $values[] = $paidAt !== null ? RoundTimezone::toLocal($paidAt, $registrationTimezone)->format('Y-m-d H:i') : null;
                 $values[] = $participant->checkedInAt !== null ? RoundTimezone::toLocal($participant->checkedInAt, $registrationTimezone)->format('Y-m-d H:i') : null;
             }
 

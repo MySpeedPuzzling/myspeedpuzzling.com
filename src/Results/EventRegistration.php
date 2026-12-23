@@ -34,12 +34,33 @@ readonly final class EventRegistration
         public bool $playerSelfJoined = false,
         // The organiser's list still has names nobody picked - picking yours works even when registration is closed
         public bool $hasListedNames = false,
+        // People choose their rounds (registration.md "Per round") - null on every other event
+        public null|RoundChoice $choice = null,
     ) {
     }
 
+    /**
+     * Full for the viewer, were they to register now. Where people choose their rounds a spot that got free belongs to
+     * whoever waits (CompetitionRegistrationCounts::hasRoomPastTheWaitlist()).
+     */
     public function isFull(): bool
     {
-        return $this->capacity !== null && $this->spotsTaken >= $this->capacity;
+        $waitingBefore = $this->choice !== null ? $this->waitlistedCount - ($this->isWaitlisted() ? 1 : 0) : 0;
+
+        return $this->capacity !== null && $this->spotsTaken + $waitingBefore >= $this->capacity;
+    }
+
+    /**
+     * "Not on the list?" - the card of somebody with nothing at the event yet: the name of the organiser's list the viewer
+     * is connected to is not them
+     */
+    public function ofSomebodyNew(): self
+    {
+        return clone($this, [
+            'playerStatus' => null,
+            'playerWaitlistPosition' => null,
+            'choice' => $this->choice !== null ? new RoundChoice($this->choice->rounds, letGoOf: $this->choice->ownChoices()) : null,
+        ]);
     }
 
     public function isOpen(): bool
@@ -59,7 +80,13 @@ readonly final class EventRegistration
 
     public function isPaid(): bool
     {
-        return $this->playerStatus === RegistrationStatus::Paid;
+        return $this->playerStatus === RegistrationStatus::Paid || $this->choice?->hasPaid() === true;
+    }
+
+    /** They paid and no place of theirs needs it: it counts for the next round they get (RoundPayments) */
+    public function isPaidAhead(): bool
+    {
+        return ($this->choice->paidAhead ?? []) !== [];
     }
 
     /**

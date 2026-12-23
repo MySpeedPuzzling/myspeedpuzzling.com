@@ -28,6 +28,7 @@ import {
     offeredFor,
     parseRoundFilter,
     reasonFor,
+    registrationOf,
     registrationSummaryHtml,
     replaceKeepingFocus,
     suggestionLabels,
@@ -295,7 +296,7 @@ export class PeopleListView {
         const rounds = this.model.rounds();
         const roundsHtml = rounds.length === 0 ? '' : [
             `<option value="">${escapeHtml(this.say('round_filter_any'))}</option>`,
-            ...rounds.map((round) => `<option value="in:${escapeHtml(round.id)}"${this.roundFilter === `in:${round.id}` ? ' selected' : ''}>${escapeHtml(this.say('round_filter_in', { round: round.name }))}</option><option value="out:${escapeHtml(round.id)}"${this.roundFilter === `out:${round.id}` ? ' selected' : ''}>${escapeHtml(this.say('round_filter_out', { round: round.name }))}</option>`),
+            ...rounds.map((round) => `<option value="in:${escapeHtml(round.id)}"${this.roundFilter === `in:${round.id}` ? ' selected' : ''}>${escapeHtml(this.say('round_filter_in', { round: round.name }))}</option><option value="out:${escapeHtml(round.id)}"${this.roundFilter === `out:${round.id}` ? ' selected' : ''}>${escapeHtml(this.say('round_filter_out', { round: round.name }))}</option>${this.competition.registrationByRound === true ? `<option value="wait:${escapeHtml(round.id)}"${this.roundFilter === `wait:${round.id}` ? ' selected' : ''}>${escapeHtml(this.say('round_filter_wait', { round: round.name }))}</option>` : ''}`),
         ].join('');
 
         if (this.roundSelect.dataset.html !== roundsHtml && document.activeElement !== this.roundSelect) {
@@ -307,7 +308,7 @@ export class PeopleListView {
         this.registrationElement.hidden = !this.managed;
 
         if (this.managed) {
-            const summary = registrationSummaryHtml(this.model, this.competition, (key, params) => this.say(key, params), (key, count, params) => this.sayCount(key, count, params));
+            const summary = registrationSummaryHtml(this.model, this.competition, (key, params) => this.say(key, params), (key, count, params) => this.sayCount(key, count, params), this.roundFilter);
             replaceKeepingFocus(this.registrationElement, summary);
         } else if (this.registrationElement.dataset.html) {
             this.registrationElement.innerHTML = '';
@@ -399,7 +400,8 @@ export class PeopleListView {
             }
         }
 
-        if (registrationStatus(person) === 'waitlisted') {
+        // Of the selected round where people choose their rounds
+        if (registrationStatus(registrationOf(person, this.roundFilter)) === 'waitlisted') {
             problems.push(this.t('people_badge_waitlisted'));
         }
 

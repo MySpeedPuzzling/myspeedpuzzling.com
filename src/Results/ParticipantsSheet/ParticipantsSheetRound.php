@@ -50,11 +50,13 @@ readonly final class ParticipantsSheetRound implements \JsonSerializable
         public bool $isLeagueNight = false,
         // A league night's planned puzzles (entry ref => round puzzle id) - the JSON's `plannedPuzzles`, absent while none
         public array $plannedPuzzles = [],
+        // How many people it takes where people choose their rounds - the JSON's `registrationCapacity`, absent while null
+        public null|int $registrationCapacity = null,
     ) {
     }
 
     /**
-     * @return array{id: string, name: string, category: string, teamSize: null|int, startsAt: string, timezone: string, started: bool, color: string, textColor: string, tableNumbersOff: bool, piecesCount: null|int, resultsPublished: bool, urls: array{liveEntry: string, resultsDesk: string, seating: null|string, edit: string}, puzzleFormat?: RoundPuzzleFormatView, divisions?: list<RoundDivision>, tableLabels?: list<string>, leagueNight?: true, plannedPuzzles?: array<string, string>}
+     * @return array{id: string, name: string, category: string, teamSize: null|int, startsAt: string, timezone: string, started: bool, color: string, textColor: string, tableNumbersOff: bool, piecesCount: null|int, resultsPublished: bool, urls: array{liveEntry: string, resultsDesk: string, seating: null|string, edit: string}, puzzleFormat?: RoundPuzzleFormatView, divisions?: list<RoundDivision>, tableLabels?: list<string>, leagueNight?: true, plannedPuzzles?: array<string, string>, registrationCapacity?: int}
      */
     public function jsonSerialize(): array
     {
@@ -77,6 +79,7 @@ readonly final class ParticipantsSheetRound implements \JsonSerializable
             ...($this->tableLabels !== null ? ['tableLabels' => $this->tableLabels->labels] : []),
             ...($this->isLeagueNight ? ['leagueNight' => true] : []),
             ...($this->plannedPuzzles !== [] ? ['plannedPuzzles' => $this->plannedPuzzles] : []),
+            ...($this->registrationCapacity !== null ? ['registrationCapacity' => $this->registrationCapacity] : []),
         ];
     }
 }

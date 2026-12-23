@@ -2,15 +2,18 @@
 
 {# Registration on MySpeedPuzzling (ManageCompetitionRegistrationController): the switch first; places, dates and payment
    appear with it (`mng-switch-line`, all of them stay in the form). Variables: competition, form, counts, is_publicly_visible,
-   is_draft. #}
+   is_draft, without_round (people going who are in no round, asked only while people do not choose their rounds). #}
 
 {% set competition_id = competition.id %}
 {% set active = 'more' %}
 {% set crumbs = [{label: 'event_manage.tabs.more'|trans, url: path('manage_competition_more', {competitionId: competition.id})}] %}
 {% set page_title = 'competition_registration.settings.title'|trans %}
 {% set refused = form.vars.submitted and not form.vars.valid %}
+{# Waits of every round - of the event's rounds only while people choose them #}
+{% set waits = competition.registrationByRound ? rounds|reduce((sum, round) => sum + round.waiting, 0) : 0 %}
 {% set landing = refused ? form_landing(form, {
     'registration-places': ['capacity'],
+    'registration-rounds': ['registrationByRound'],
     'registration-dates': ['opensAt', 'closesAt', 'timezone'],
     'registration-payment': ['entryFeeText', 'paymentInstructions'],
 }) : null %}
@@ -42,6 +45,8 @@
                 {% if counts.spotsTaken > 0 %}
                     <p class="mng-together mng-together--inset mng-switched-on" data-registration-going-count="{{ counts.spotsTaken }}">{{ 'competition_registration.settings.going_count_warning'|trans({'%count%': counts.spotsTaken}) }}</p>
                 {% endif %}
+            {% elseif waits > 0 %}
+                <p class="mng-together mng-together--inset mng-switched-off" data-registration-round-waits="{{ waits }}">{{ 'round_registration.settings.registration_off_warning'|trans({'%count%': waits}) }}</p>
             {% elseif counts.waitlisted > 0 %}
                 <p class="mng-together mng-together--inset mng-switched-off" data-registration-waitlist-count="{{ counts.waitlisted }}">{{ 'competition_registration.settings.waitlist_switch_off_warning'|trans({'%count%': counts.waitlisted}) }}</p>
             {% endif %}
@@ -51,6 +56,9 @@
             {% if competition.registrationManaged %}
                 <div class="mng-card-links">
                     <a href="{{ path('participants_sheet', {competitionId: competition.id}|merge(here)) }}" class="btn btn-outline-secondary"><i class="bi bi-people me-1" aria-hidden="true"></i>{{ 'participants_sheet.title'|trans }}</a>
+                    {% if competition.registrationByRound %}
+                        <a href="{{ path('registrations_by_round', {competitionId: competition.id}) }}" class="btn btn-outline-secondary"><i class="bi bi-list-check me-1" aria-hidden="true"></i>{{ 'round_registration.manage.title'|trans }}</a>
+                    {% endif %}
                     <a href="{{ path('competition_check_in', {competitionId: competition.id}) }}" class="btn btn-outline-secondary"><i class="bi bi-person-check me-1" aria-hidden="true"></i>{{ 'competition_registration.check_in.title'|trans }}</a>
                 </div>
             {% endif %}
@@ -61,6 +69,13 @@
                 {{ include('organizer/_section_head.html.twig', {title: 'event_manage.registration_form.places'|trans}, with_context: false) }}
                 <div class="mng-card mng-form-card" id="registration-places">{{ form_row(form.capacity) }}</div>
             </section>
+
+            {# Switched on, it can always be switched off - also with every round deleted #}
+            {% if rounds is not empty or competition.registrationByRound %}
+                {{ include('event_manage/_registration_rounds.html.twig', {form: form, competition: competition, rounds: rounds, round_places: round_places, places_error: places_error, partly_paid: partly_paid, waits: waits, without_round: without_round, counts: counts, refused: refused}, with_context: false) }}
+            {% else %}
+                {% do form.registrationByRound.setRendered %}
+            {% endif %}
 
             <section class="mng-form-section">
                 {{ include('organizer/_section_head.html.twig', {title: 'event_manage.registration_form.dates'|trans}, with_context: false) }}

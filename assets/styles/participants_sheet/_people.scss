@@ -329,6 +329,11 @@ $people-panel-width: 24rem;
     }
 }
 
+.sheet-marker-queue {
+    color: $sheet-warning-text;
+    font-weight: $font-weight-semibold;
+}
+
 // Next to a checkbox there is room for the icon only (its word stays for screen readers and in the title)
 .sheet-col-solo .sheet-marker-info .sheet-marker-text {
     @include visually-hidden;

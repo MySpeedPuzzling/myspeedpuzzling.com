@@ -1,0 +1,458 @@
+// "People choose their rounds" (docs/features/competitions-management/registration.md "Per round"): the choice page and the
+// places per round on the registration settings. Imported after _organizer.scss (the day leaf and the pills are its).
+
+.rr-page {
+    max-width: 44rem;
+}
+
+.rr-chips {
+    display: flex;
+    gap: .5rem;
+    margin: 0 -1rem 1rem;
+    padding: .25rem 1rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+
+    &[hidden] {
+        display: none;
+    }
+}
+
+.rr-chip {
+    flex: none;
+    min-height: 2.75rem;
+    padding: .375rem 1rem;
+    border: 1px solid #dee2e6;
+    border-radius: 2rem;
+    background: #fff;
+    color: #4b566b;
+    font-size: .9375rem;
+
+    &.is-on {
+        border-color: $primary;
+        background: $primary;
+        color: #fff;
+    }
+}
+
+@mixin rr-fold-mark {
+    list-style: none;
+
+    &::-webkit-details-marker {
+        display: none;
+    }
+
+    &::after {
+        content: '';
+        flex: none;
+        width: .5rem;
+        height: .5rem;
+        border: solid #7d879c;
+        border-width: 0 2px 2px 0;
+        transform: rotate(45deg) translate(-2px, -2px);
+        transition: transform .15s ease;
+    }
+}
+
+.rr-month {
+    margin-bottom: 1rem;
+    border-radius: .75rem;
+    background: #fff;
+    box-shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 4px 16px rgba(16, 24, 40, .08);
+
+    > summary {
+        display: flex;
+        align-items: center;
+        gap: .75rem;
+        min-height: 3rem;
+        padding: .5rem 1rem;
+        cursor: pointer;
+        @include rr-fold-mark;
+    }
+
+    &[open] > summary::after {
+        transform: rotate(-135deg);
+    }
+}
+
+.rr-month-name {
+    font-weight: 600;
+    color: #1f2937;
+
+    &::first-letter {
+        text-transform: uppercase;
+    }
+}
+
+.rr-month-count {
+    margin-left: auto;
+    font-size: .875rem;
+    color: #5f6b80;
+}
+
+.rr-row {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    min-height: 4rem;
+    margin: 0;
+    padding: .5rem 1rem;
+    border-top: 1px solid #eceef2;
+    cursor: pointer;
+
+    &[hidden] {
+        display: none;
+    }
+
+    &:last-child {
+        border-radius: 0 0 .75rem .75rem;
+    }
+
+    &:has(.rr-tick:checked) {
+        background: rgba($primary, .05);
+    }
+
+    &:has(.rr-tick:focus-visible) {
+        outline: 2px solid $primary;
+        outline-offset: -2px;
+    }
+
+    &.is-locked {
+        cursor: default;
+    }
+
+    // On a phone the state goes under the name - beside it a long name breaks inside a word
+    @include media-breakpoint-down(sm) {
+        display: grid;
+        grid-template-columns: auto auto minmax(0, 1fr);
+        row-gap: .25rem;
+
+        > .rr-tick,
+        > .mng-day {
+            grid-row: 1 / span 2;
+        }
+
+        > .rr-main {
+            grid-column: 3;
+        }
+
+        > .rr-state,
+        > .rr-giving {
+            grid-column: 3;
+            align-items: flex-start;
+            max-width: none;
+            text-align: left;
+        }
+
+        // Nothing to say of the round: its name in the middle of the day beside it
+        &:not(:has(.rr-state > *)) > .rr-main {
+            grid-row: 1 / span 2;
+        }
+    }
+}
+
+// Theirs, and unticked: said until Save, in place of what they have
+.rr-giving {
+    display: none;
+    flex: none;
+    font-size: .875rem;
+    font-weight: 600;
+    color: #b02a37;
+}
+
+.rr-row.is-mine:has(.rr-tick:not(:checked)) {
+    .rr-giving {
+        display: block;
+    }
+
+    .rr-state {
+        display: none;
+    }
+
+    .rr-name {
+        text-decoration: line-through;
+        color: #5f6b80;
+    }
+}
+
+.rr-note {
+    font-size: .875rem;
+    color: #7a4b00;
+
+    &[hidden] {
+        display: none;
+    }
+}
+
+.rr-tick {
+    flex: none;
+    width: 1.375rem;
+    height: 1.375rem;
+    margin: 0;
+}
+
+.rr-main {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.rr-name {
+    font-weight: 600;
+    line-height: 1.3;
+    color: #1f2937;
+    overflow-wrap: break-word;
+}
+
+.rr-facts,
+.rr-left {
+    font-size: .875rem;
+    color: #5f6b80;
+}
+
+.rr-state {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: .125rem;
+    max-width: 45%;
+    text-align: right;
+}
+
+.rr-division {
+    margin-top: 1.25rem;
+    max-width: 24rem;
+}
+
+// In sight while the list is long; the apps' tab bar and the home indicator stay free
+.rr-bar {
+    position: sticky;
+    bottom: calc(env(safe-area-inset-bottom, 0px) + .5rem);
+    z-index: 5;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem 1rem;
+    margin-top: 1.25rem;
+    padding: .75rem 1rem;
+    border-radius: .75rem;
+    background: #fff;
+    box-shadow: 0 2px 6px rgba(16, 24, 40, .1), 0 8px 28px rgba(16, 24, 40, .16);
+
+    .btn {
+        flex: none;
+    }
+}
+
+.rr-bar-question {
+    flex: 1 0 100%;
+    margin: 0;
+    padding-bottom: .75rem;
+    border-bottom: 1px solid #eceef2;
+    line-height: 1.4;
+
+    &[hidden] {
+        display: none;
+    }
+}
+
+.rr-bar-text {
+    flex: 1 1 0;
+    min-width: 0;
+    line-height: 1.3;
+
+    small {
+        display: block;
+        color: #5f6b80;
+    }
+}
+
+// ---- settings: places per round --------------------------------------------------------------------------------------
+
+.rr-setting {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: .25rem .75rem;
+    align-items: center;
+    padding: .625rem 0;
+    border-top: 1px solid #eceef2;
+
+    &:first-child {
+        border-top: 0;
+    }
+
+    .form-check {
+        margin: 0;
+        padding: 0;
+    }
+
+    // The whole width on a phone: beside the number a long name breaks inside a word
+    > .rr-main {
+        grid-column: 2 / -1;
+    }
+}
+
+.rr-setting-offered {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    min-height: 2.75rem;
+    grid-row: 2;
+    grid-column: 1 / 3;
+
+    .form-check-input {
+        float: none;
+        flex: none;
+        margin: 0;
+    }
+
+    // The whole height of the row is the target
+    .form-check-label {
+        display: flex;
+        align-items: center;
+        min-height: 2.75rem;
+    }
+}
+
+.rr-setting-places {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: .25rem .5rem;
+    grid-row: 2;
+    grid-column: 3;
+    font-size: .875rem;
+    color: #5f6b80;
+
+    .form-control {
+        width: 6.5rem;
+        min-height: 2.75rem;
+    }
+}
+
+.rr-setting-month {
+    border-top: 1px solid #eceef2;
+
+    > summary {
+        display: flex;
+        align-items: center;
+        min-height: 2.75rem;
+        font-weight: 600;
+        cursor: pointer;
+        gap: .75rem;
+        padding-right: .25rem;
+
+        @include rr-fold-mark;
+
+        .rr-month-count {
+            font-weight: 400;
+        }
+    }
+
+    &[open] > summary::after {
+        transform: rotate(-135deg);
+    }
+}
+
+@media (min-width: 768px) {
+    .rr-setting {
+        grid-template-columns: auto minmax(0, 1fr) auto auto;
+    }
+
+    .rr-setting-offered {
+        grid-column: 3;
+        grid-row: 1;
+    }
+
+    .rr-setting-places {
+        grid-row: 1;
+        grid-column: 4;
+    }
+
+    .rr-setting > .rr-main {
+        grid-column: 2;
+    }
+}
+
+.rr-setting:has(.rr-setting-offered input:not(:checked)) .rr-setting-places {
+    visibility: hidden;
+}
+
+.rr-same {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: .5rem;
+
+    &[hidden] {
+        display: none;
+    }
+
+    // The number, its button right beside it - whatever the label's length
+    > div {
+        width: 7rem;
+    }
+
+    .form-control,
+    .btn {
+        min-height: 2.75rem;
+    }
+
+    .form-label {
+        white-space: nowrap;
+    }
+}
+
+// A switch inside a form that has the page's own switch (.mng-switched) - on its own, so neither hides the other's part
+.rr-choice:not(.is-open):has(.rr-choice-input:not(:checked)) .rr-choice-on,
+.rr-choice:has(.rr-choice-input:checked) .rr-choice-off {
+    display: none;
+}
+
+.rr-progress {
+    max-width: 16rem;
+    height: 6px;
+    margin-top: .375rem;
+}
+
+.rr-card-list > li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .25rem .5rem;
+    padding: .375rem 0;
+    border-top: 1px solid #eceef2;
+
+    &:first-child {
+        border-top: 0;
+    }
+
+    // Beside the name while there is room for both, else under it
+    .rr-main {
+        flex: 1 1 9rem;
+    }
+
+    .mng-pill {
+        flex: none;
+    }
+}
+
+.rr-earlier {
+    > summary {
+        display: inline-flex;
+        align-items: center;
+        gap: .5rem;
+        min-height: 2.75rem;
+        color: #4b566b;
+        cursor: pointer;
+        @include rr-fold-mark;
+    }
+
+    &[open] > summary::after {
+        transform: rotate(-135deg);
+    }
+}

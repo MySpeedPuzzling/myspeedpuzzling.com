@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller;
 
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Exceptions\RoundRegistrationRefused;
 use SpeedPuzzling\Web\Message\LeaveCompetition;
 use SpeedPuzzling\Web\Query\GetCompetitionEvents;
 use SpeedPuzzling\Web\Repository\CompetitionRepository;
@@ -87,10 +88,18 @@ final class LeaveCompetitionController extends AbstractController
         }
 
         if ($profile !== null) {
-            $this->messageBus->dispatch(new LeaveCompetition(
-                competitionId: $competitionId,
-                playerId: $profile->playerId,
-            ));
+            try {
+                $this->messageBus->dispatch(new LeaveCompetition(
+                    competitionId: $competitionId,
+                    playerId: $profile->playerId,
+                    releasedPayments: array_values(array_filter($request->request->all('paid'), is_string(...))),
+                ));
+            } catch (RoundRegistrationRefused) {
+                // Paid since the card was opened - it says so now
+                $this->addFlash('warning', $this->translator->trans('competition_registration.flash.form_expired'));
+
+                return $this->redirect($competitionUrl, Response::HTTP_SEE_OTHER);
+            }
 
             // The organiser's open participants sheets learn about it (participant-linking.md §5.8)
             $this->sheetLiveUpdates->changedAfterResponse($competitionId);

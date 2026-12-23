@@ -1,0 +1,9 @@
+{% trans_default_domain 'emails' %}
+{# The rounds of a registration by rounds (docs/features/competitions-management/registration.md "Per round"): names typed
+   by the organiser, escaped; a waitlist place is said beside its round #}
+<ul>
+    {% for round in rounds %}
+        <li><strong>{{ round.name }}</strong><br>{{ round.dayKnown ? round.startsAt|format_datetime('medium', round.startTimeKnown ? 'short' : 'none', timezone: round.timezone) : week_of(round.startsAt, round.timezone, 'MMMd') }}
+            {%- if round.waitlistPosition %}<br>{{ 'competition_registration.waitlisted.position'|trans({'%position%': round.waitlistPosition}) }}{% endif %}</li>
+    {% endfor %}
+</ul>

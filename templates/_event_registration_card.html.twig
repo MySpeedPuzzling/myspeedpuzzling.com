@@ -15,7 +15,8 @@
         {% if registration.capacity %}
             <div class="d-flex flex-wrap justify-content-between gap-1 small text-muted mb-1">
                 <span>{{ 'competition_registration.card.spots_taken'|trans({'%taken%': registration.spotsTaken, '%capacity%': registration.capacity}) }}</span>
-                {% if registration.waitlistedCount > 0 %}
+                {# Where people choose their rounds everybody waits for a round, and is told their place there #}
+                {% if registration.waitlistedCount > 0 and not registration.choice %}
                     <span>{{ 'competition_registration.card.waiting'|trans({'%count%': registration.waitlistedCount}) }}</span>
                 {% endif %}
             </div>
@@ -30,7 +31,9 @@
             <p class="small mb-2"><strong>{{ 'competition_registration.card.entry_fee'|trans }}</strong> {{ registration.entryFeeText }}</p>
         {% endif %}
 
-        {% if registration.isRegistered %}
+        {% if registration.choice %}
+            {{ include('_event_registration_rounds.html.twig', {competition_id: competition_id, attendance: attendance, registration: registration, choice: registration.choice}, with_context: false) }}
+        {% elseif registration.isRegistered %}
             {% if registration.isWaitlisted %}
                 <div class="alert alert-warning small py-2 mb-2" role="status">
                     <i class="bi bi-hourglass-split me-1"></i>{{ 'competition_registration.card.you_are_waitlisted'|trans({'%position%': registration.playerWaitlistPosition ?? 1}) }}

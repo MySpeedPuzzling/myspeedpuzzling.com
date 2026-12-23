@@ -1,0 +1,53 @@
+---
+paths:
+  - "src/**/*Registration*"
+  - "templates/**/*registration*round*"
+  - "templates/**/*_event_registration*"
+  - "templates/**/*competition_registration*"
+  - "templates/round_registrations.html.twig"
+  - "templates/registrations_by_round.html.twig"
+  - "assets/participants_sheet/registration_actions.js"
+  - "assets/controllers/round_choice_controller.js"
+  - "assets/controllers/round_places_controller.js"
+  - "assets/styles/_registration-rounds.scss"
+  - "docs/features/competitions-management/registration.md"
+---
+
+# Registration of an event
+
+Design and as-built: `docs/features/competitions-management/registration.md`. Opt-in per event; MySpeedPuzzling never
+processes payments. Every write runs under `CompetitionParticipantsLock` (`SerializedByLockMessagesTest`).
+
+## "People choose their rounds" (`competition.registration_by_round`, off by default)
+
+- **A place in a round is a `competition_participant_round` row, a wait for one never is**: it lives in
+  `competition_round_registration`. Everything that reads entries (results, referees, displays, standings, leagues, public
+  lists) therefore never sees somebody waiting. Never write an entry for a waiting person, never read the waits outside the
+  registration's own pages.
+- Who has a place, who waits and who owes what is read through `GetRegistrationRounds` (rounds, counts) and
+  `GetRoundRegistrations` (people, as `PersonsRounds`) - never from the table yourself. The entry decides about the place; the
+  row keeps independent facts (`registered_at`, `waiting_since`, `paid_at`, `checked_in_at`), none overwrites another. A wait
+  rests under a place got another way than by "Give a place".
+- All changes go through `RoundRegistrations`: `plan()` checks everything and changes nothing, `apply()` / `enter()` write.
+  Refusals are `RoundRegistrationRefused` with a `RoundRegistrationRefusal`.
+- Places count people, also in pairs and teams. A free place belongs to those waiting (`taken + waiting >= places` = full for
+  the next one); only the organiser gives it, also above the limit.
+- The event-level messages (promote, check in, undo) refuse such an event; paid at the event's level means every round held.
+- A submission is an add list and a give-back list, never "the whole list".
+- New code that puts people into rounds through it sends `SignalOnlineEventPeopleChanged` (`OnlineRoundEntrantsSignalTest`).
+- **Code that makes a round entry calls `RoundRegistrations::entriesMade()`, code that removes one `entriesRemoved()`**, once
+  with everything the change makes or removes (`RoundEntryMakersTest`); both at once: `entriesChanged()`.
+- **What always holds** (doc section of that name, `RoundRegistrationSequencesTest` plays random orders of the real messages -
+  add a new way in or out to its steps): one person never has two places or a place and a wait for one round, on however many
+  rows; a payment goes only by an explicit yes that names it or an organiser's action on exactly it; a wait never disappears without the person
+  or a named action; nobody new passes the people waiting; a refused step changes nothing.
+- **Payments** (doc section of that name): `paid_at` stays on the round it was noted for whatever happens to the place, and is
+  never moved nor said of the event (participant `paid`) while the choice is on. Which place a payment pays for is worked out
+  only in `RoundPayments`. A yes is to payment ids (`releasedPayments`), never a bare flag. "Has paid" while the choice may be on
+  or off: `GetOwnPaidRegistration`. The switch moves no payment (`takeOverFromEvent()` / `handBackToEvent()`); a deleted round's
+  payments stay with `round_id` NULL.
+- Somebody who goes on with another row takes their own choices along (`moveOwnChoices()`) or gives them back
+  (`releaseOwnChoices()`) in the same handler.
+- The page's rules live in `round_choice_controller.js` (`RoundChoiceScriptTest`): the place filter never hides a ticked round
+  or one being given back, the bar says what the button does and holds the question about a paid round. Words on these pages:
+  "places", never "spots".

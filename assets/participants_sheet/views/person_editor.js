@@ -42,7 +42,7 @@ import {
     setPlace,
 } from '../sheet_changes.js';
 import { parsePlace } from '../sheet_model.js';
-import { allowedActions, paidBefore, performRegistrationAction, registrationStatus, waitlistPositions } from '../registration_actions.js';
+import { allowedActions, byRound, inRound, paidAhead, paidBefore, performRegistrationAction, registrationStatus, waitlistPositions } from '../registration_actions.js';
 import { canMerge, candidateHtml, ensureSuggestions, onSuggested, suggestionAction, suggestionFor } from '../link_suggestions.js';
 import { formatDate, linkedViaText, notify, reasonFor, requestedBy, searchPlayers, suggestionLabels, teamLabelText } from './people_view.js';
 
@@ -706,6 +706,31 @@ export class PersonEditor {
             </div>`;
     }
 
+    /** People choose their rounds (registration.md "Per round"): what the person has in each, with its actions. */
+    registrationRoundsHtml(person) {
+        const lines = person.registration.rounds.map((registration) => {
+            const status = registration.status;
+            const label = status === 'waitlisted' ? this.say('status_waitlisted_position', { position: registration.waitlistPosition }) : this.say(`status_${status}`);
+            const round = this.model.round(registration.round)?.name ?? '';
+            const actions = allowedActions(inRound(person, registration.round), { checkIn: this.model.competition?.isOnline !== true })
+                .map((action) => `<button type="button" class="btn btn-sm btn-outline-secondary" data-registration="${escapeHtml(action)}" data-registration-round="${escapeHtml(registration.round)}" data-focus-key="reg-${escapeHtml(registration.round)}-${escapeHtml(action)}" title="${escapeHtml(this.say(`reg_${action}_help`))}">${escapeHtml(this.say(`reg_${action}`))}<span class="visually-hidden">: ${escapeHtml(round)}</span></button>`).join('');
+
+            return `<li class="mb-2"><p class="mb-1">${escapeHtml(round)} <span class="sheet-reg sheet-reg-${escapeHtml(status)}">${escapeHtml(label)}</span></p><div class="sheet-person-actions">${actions}</div></li>`;
+        }).join('');
+
+        // What they paid that no place needs, and the way to take only that back
+        const ahead = paidAhead(person) === 0 ? '' : `<p class="mb-1 small">${escapeHtml(this.sayCount('paid_ahead', paidAhead(person)))}</p><div class="sheet-person-actions mb-2"><button type="button" class="btn btn-sm btn-outline-secondary" data-registration="unmarkPaid" data-registration-ahead data-focus-key="reg-event-unmarkPaid" title="${escapeHtml(this.say('reg_unmarkPaid_help'))}">${escapeHtml(this.say('reg_unmarkPaid'))}</button></div>`;
+
+        const paidOnce = paidBefore(person);
+        const before = paidOnce ? `<p class="mb-1 small text-body-secondary">${escapeHtml(this.say('paid_before', { date: formatDate(paidOnce, this.context.locale, false) }))}</p>` : '';
+
+        return `<h3 class="form-label">${escapeHtml(this.say('col_registration'))}</h3>
+            ${before}
+            ${ahead}
+            ${lines === '' ? `<p class="mb-1 small text-body-secondary">${escapeHtml(this.say('registration_no_round'))}</p>` : `<ul class="list-unstyled mb-1">${lines}</ul>`}
+            ${this.markerHtml(`person:${person.id}:registration`)}`;
+    }
+
     registrationHtml(person) {
         const status = registrationStatus(person);
 
@@ -715,6 +740,11 @@ export class PersonEditor {
 
         const registration = person.registration;
         const removed = person.removedAt !== null;
+
+        if (byRound(person) && !removed) {
+            return this.registrationRoundsHtml(person);
+        }
+
         const position = status === 'waitlisted' ? waitlistPositions(this.model.people()).get(person.id) : null;
         const label = status === 'waitlisted' && position ? this.say('status_waitlisted_position', { position }) : this.say(`status_${status}`);
         const facts = [];
@@ -1144,7 +1174,7 @@ export class PersonEditor {
         const registration = target.closest('[data-registration]');
 
         if (registration) {
-            performRegistrationAction(this.context, person.id, registration.dataset.registration, { anchor: registration });
+            performRegistrationAction(this.context, person.id, registration.dataset.registration, { anchor: registration, round: registration.dataset.registrationRound ?? null, ahead: 'registrationAhead' in registration.dataset });
 
             return;
         }

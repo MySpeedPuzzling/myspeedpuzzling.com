@@ -1,0 +1,90 @@
+{% extends 'event_manage/_layout.html.twig' %}
+
+{# The people of one round (RegistrationsByRoundController): who waits, in order, then who has a place. Variables:
+   competition, round (RegistrationRound), people (list<RoundRegistrant>), to_give (RoundPlacesToGive), csrf_id. #}
+
+{% set competition_id = competition.id %}
+{% set active = 'participants' %}
+{% set crumbs = [
+    {label: 'event_manage.tabs.participants'|trans, url: path('participants_sheet', {competitionId: competition_id})},
+    {label: 'round_registration.manage.title'|trans, url: path('registrations_by_round', {competitionId: competition_id})},
+] %}
+{% set page_title = round.name %}
+
+{% macro action(competition, round, person, action, label, csrf_id, class, confirm = null, confirm_text = null) %}
+    <form method="post" action="{{ path('manage_round_registration', {competitionId: competition.id, roundId: round.id}) }}"{% if confirm %} data-mng-confirm="{{ confirm }}" data-mng-confirm-yes="{{ label }}"{% if confirm_text %} data-mng-confirm-text="{{ confirm_text }}"{% endif %}{% endif %}>
+        <input type="hidden" name="_token" value="{{ csrf_token(csrf_id) }}">
+        <input type="hidden" name="participant" value="{{ person.participantId }}">
+        <input type="hidden" name="action" value="{{ action }}">
+        <button type="submit" class="{{ class }}">{{ label }}<span class="visually-hidden">: {{ person.name }}</span></button>
+    </form>
+{% endmacro %}
+
+{% block event_content %}
+    {% import _self as rr %}
+    {% set waiting = people|filter(person => person.isWaiting) %}
+    {% set placed = people|filter(person => not person.isWaiting) %}
+    <div class="mng-section">
+        {% embed 'organizer/_section_head.html.twig' with {
+            title: round.name,
+            help: [round.dayKnown ? round.localStart|events_date('MMMEd') : week_of(round.startsAt, round.timezone, 'MMMd'), round.place, round.capacity is null ? 'round_registration.settings.taken'|trans({'%count%': round.taken}) : 'round_registration.places_taken'|trans({'%taken%': round.taken, '%capacity%': round.capacity})]|filter(fact => fact)|join(' · '),
+        } %}
+            {% block actions %}{% if not competition.isOnline %}<a href="{{ path('competition_check_in', {competitionId: competition.id, round: round.id}) }}" class="btn btn-outline-secondary"><i class="bi bi-person-check me-1" aria-hidden="true"></i>{{ 'competition_registration.check_in.title'|trans }}</a>{% endif %}{% endblock %}
+        {% endembed %}
+
+        {% if people is empty %}
+            {{ include('organizer/_empty.html.twig', {icon: 'bi-people', title: 'round_registration.manage.nobody'|trans}, with_context: false) }}
+        {% endif %}
+
+        {% if waiting is not empty %}
+            <div class="mng-card mng-card--list mb-3" data-round-waitlist>
+                <div class="mng-card-head"><div><h3 class="mng-card-title">{{ 'round_registration.manage.waiting'|trans({'%count%': waiting|length}) }}</h3><p class="mng-card-sub mb-0">{{ to_give.summary(waiting)|trans }}</p></div></div>
+                <ul class="mng-list">
+                    {% for person in waiting %}
+                        {# Asked only when somebody is passed or the round gets fuller than it is meant to be #}
+                        {% set question = to_give.question(person, waiting|first.name) %}
+                        <li class="mng-row" data-round-person="{{ person.participantId }}">
+                            <div class="mng-row-main">
+                                <div class="mng-row-title">{{ person.waitlistPosition }}. {{ person.name }}{% if person.country %} <small class="fi fi-{{ person.country.name }}"></small>{% endif %}</div>
+                                {% if person.division %}<ul class="mng-facts mng-facts--small"><li>{{ person.division }}</li></ul>{% endif %}
+                            </div>
+                            <div class="mng-row-work"><div></div><div class="mng-row-actions">
+                                {{ rr.action(competition, round, person, 'promote', 'round_registration.manage.give_place'|trans, csrf_id, 'btn ' ~ (loop.first and not question ? 'btn-primary' : 'btn-outline-secondary'),
+                                    question ? 'round_registration.manage.give_question'|trans({'%name%': person.name}) : null,
+                                    question ? question|trans : null) }}
+                            </div></div>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </div>
+        {% endif %}
+
+        {% if placed is not empty %}
+            <div class="mng-card mng-card--list" data-round-placed>
+                <div class="mng-card-head"><div><h3 class="mng-card-title">{{ 'round_registration.manage.placed'|trans({'%count%': placed|length}) }}</h3>{% if placed|filter(person => not person.isPaid) is not empty %}<p class="mng-card-sub mb-0">{{ 'round_registration.manage.mark_paid_email'|trans({'%button%': 'competition_registration.manage.mark_paid'|trans}) }}</p>{% endif %}</div></div>
+                <ul class="mng-list">
+                    {% for person in placed %}
+                        <li class="mng-row" data-round-person="{{ person.participantId }}">
+                            <div class="mng-row-main">
+                                <div class="mng-row-title">{{ person.name }}{% if person.country %} <small class="fi fi-{{ person.country.name }}"></small>{% endif %}</div>
+                                {% set facts = [person.teamName, person.division, person.checkedInAt ? 'competition_registration.check_in.here'|trans : null]|filter(fact => fact) %}
+                                {% if facts %}<ul class="mng-facts mng-facts--small">{% for fact in facts %}<li>{{ fact }}</li>{% endfor %}</ul>{% endif %}
+                            </div>
+                            <div class="mng-row-work">
+                                <div>{% if person.isPaid %}<span class="mng-pill mng-pill--ok">{{ 'round_registration.state.paid'|trans }}</span>{% endif %}</div>
+                                <div class="mng-row-actions">
+                                    {% if person.isPaid %}
+                                        {{ rr.action(competition, round, person, 'unmarkPaid', 'round_registration.manage.take_back'|trans, csrf_id, 'mng-quiet', 'round_registration.manage.take_back_confirm'|trans({'%name%': person.name})) }}
+                                    {% else %}
+                                        {{ rr.action(competition, round, person, 'markPaid', 'competition_registration.manage.mark_paid'|trans, csrf_id, 'btn btn-outline-secondary') }}
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </div>
+        {% endif %}
+        <p class="mng-section-help mt-3">{{ 'round_registration.manage.add_in_sheet'|trans }} <a href="{{ path('participants_sheet', {competitionId: competition.id, tab: 'people', return: path('registrations_by_round', {competitionId: competition.id, roundId: round.id}), return_title: round.name}) }}">{{ 'participants_sheet.title'|trans }}</a></p>
+    </div>
+{% endblock %}

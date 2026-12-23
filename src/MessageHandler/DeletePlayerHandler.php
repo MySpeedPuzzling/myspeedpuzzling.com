@@ -83,7 +83,9 @@ use SpeedPuzzling\Web\Services\EventResultsImport\EventResultSlotRelease;
 use SpeedPuzzling\Web\Repository\ResultClaimLogRepository;
 use SpeedPuzzling\Web\Repository\ResultMediaRepository;
 use SpeedPuzzling\Web\Repository\HiddenResultRepository;
+use SpeedPuzzling\Web\Services\RoundRegistrations;
 use SpeedPuzzling\Web\Services\SecretPuzzleHides;
+use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
 use SpeedPuzzling\Web\Repository\ResultPhotoRepository;
 use SpeedPuzzling\Web\Services\ParticipantLinking\ParticipantLinksOfDeletedAccount;
 use SpeedPuzzling\Web\Services\PuzzlingTeamMemberConversion;
@@ -121,6 +123,8 @@ final class DeletePlayerHandler
         private readonly EventResultSlotRelease $eventResultSlotRelease,
         private readonly ResultClaimLogRepository $resultClaimLogRepository,
         private readonly ParticipantLinksOfDeletedAccount $participantLinksOfDeletedAccount,
+        private readonly CompetitionParticipantRepository $participantRepository,
+        private readonly RoundRegistrations $roundRegistrations,
         private readonly GetParticipantOnlineMedia $getParticipantOnlineMedia,
         private readonly OnlineCheckInRequestRepository $onlineCheckInRequestRepository,
         private readonly OnlineMessageRepository $onlineMessageRepository,
@@ -263,6 +267,9 @@ final class DeletePlayerHandler
             }
         }
 
+        // Rounds they chose themselves on a name of an organiser's list go with them - while the rows still say who they are
+        $this->roundRegistrations->releaseOwnChoicesOf($this->participantRepository->choosingTheirRounds($player));
+        $this->entityManager->flush();
         $erasedParticipantIds = $this->participantLinksOfDeletedAccount->release($playerId);
         $this->anonymizeBulkSimpleFks($playerId);
         // The address lives on the account row, which goes below - read it while it is still there

@@ -20,6 +20,7 @@ use SpeedPuzzling\Web\Repository\OnlineVenueRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Services\OnlineVenue\VenueTeamWriter;
 use SpeedPuzzling\Web\Services\ParticipantLinking\ParticipantLinks;
+use SpeedPuzzling\Web\Services\RoundRegistrations;
 use SpeedPuzzling\Web\Value\OnlineToken;
 use SpeedPuzzling\Web\Value\ParticipantLinkAction;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
@@ -47,6 +48,7 @@ readonly final class TakeBackVenueCheckInHandler
         private OnlineVenueRepository $venueRepository,
         private PlayerRepository $playerRepository,
         private ParticipantLinks $participantLinks,
+        private RoundRegistrations $roundRegistrations,
         private VenueTeamWriter $teamWriter,
         private MessageBusInterface $messageBus,
         private ClockInterface $clock,
@@ -78,12 +80,14 @@ readonly final class TakeBackVenueCheckInHandler
         $records = $this->requestRepository->inOfParticipant($participant->id->toString());
 
         if (self::linkCameWithTheCheckIn($participant, $records, $checkedInAt)) {
+            $this->roundRegistrations->releaseOwnChoicesOf([$participant]);
             $this->participantLinks->unlink($participant, ParticipantLinkAction::Unlinked, $host, $now);
             // The account's name goes with the link: the event's open online pages read who is who again (after the commit)
             $this->messageBus->dispatch(new SignalOnlineEventPeopleChanged($participant->competition->id->toString()), [new DispatchAfterCurrentBusStamp()]);
         }
 
         $changed = $this->teamWriter->takeBack($records, $participant, $now);
+        $this->roundRegistrations->notLetInAfterAll($participant);
 
         foreach ($records as $record) {
             $record->takeBack($host, $now);

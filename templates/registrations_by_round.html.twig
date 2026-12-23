@@ -1,0 +1,54 @@
+{% extends 'event_manage/_layout.html.twig' %}
+
+{# Places taken and people waiting per round (RegistrationsByRoundController, docs/features/competitions-management/
+   registration.md "Per round"). Variables: competition, rounds (list<RegistrationRound>, by start), paid (round id =>
+   places paid for), place_to_give (ids of rounds with a place for somebody who waits). #}
+
+{% set competition_id = competition.id %}
+{% set active = 'participants' %}
+{% set crumbs = [{label: 'event_manage.tabs.participants'|trans, url: path('participants_sheet', {competitionId: competition_id})}] %}
+{% set page_title = 'round_registration.manage.title'|trans %}
+
+{% block event_content %}
+    {% set ahead = rounds|filter(round => round.isAhead) %}
+    {% set over = rounds|filter(round => not round.isAhead) %}
+    <div class="mng-section">
+        {% embed 'organizer/_section_head.html.twig' with {title: page_title, help: 'round_registration.manage.help'|trans} %}
+            {% block actions %}<a href="{{ path('manage_competition_registration', {competitionId: competition.id, return: path('registrations_by_round', {competitionId: competition.id}), return_title: page_title}) }}#registration-rounds" class="btn btn-outline-secondary"><i class="bi bi-gear me-1" aria-hidden="true"></i>{{ 'round_registration.manage.settings'|trans }}</a>{% endblock %}
+        {% endembed %}
+
+        {% if rounds is empty %}
+            {{ include('organizer/_empty.html.twig', {icon: 'bi-list-check', title: 'round_registration.settings.no_rounds'|trans}, with_context: false) }}
+        {% endif %}
+        {% for list in [ahead, over] %}
+            {% if list is not empty %}
+                {% if loop.index == 2 %}<details class="mng-card mng-fold-card"{{ ahead is empty ? ' open' }}><summary>{{ 'round_registration.manage.over'|trans({'%count%': over|length}) }}</summary>{% else %}<div class="mng-card mng-card--list">{% endif %}
+                <ul class="mng-list">
+                    {% for round in list %}
+                        <li class="mng-row mng-row--link" data-registration-round="{{ round.id }}">
+                            {{ include('organizer/_day.html.twig', {day: round.localStart, week: not round.dayKnown}, with_context: false) }}
+                            <div class="mng-row-main">
+                                <div class="mng-row-title"><a class="mng-row-link" href="{{ path('registrations_by_round', {competitionId: competition.id, roundId: round.id}) }}">{{ round.name }}</a></div>
+                                <ul class="mng-facts mng-facts--small">
+                                    {% if round.place %}<li>{{ round.place }}</li>{% endif %}
+                                    <li>{{ round.capacity is null ? 'round_registration.settings.taken'|trans({'%count%': round.taken}) : 'round_registration.places_taken'|trans({'%taken%': round.taken, '%capacity%': round.capacity}) }}</li>
+                                    {% if competition.entryFeeText and round.taken > 0 %}<li>{{ 'round_registration.manage.paid_count'|trans({'%count%': paid[round.id]|default(0)}) }}</li>{% endif %}
+                                </ul>
+                                {% if round.capacity %}
+                                    <div class="progress rr-progress" aria-hidden="true"><div class="progress-bar {{ round.taken >= round.capacity ? 'bg-danger' : 'bg-success' }}" style="width: {{ round.takenPercent }}%"></div></div>
+                                {% endif %}
+                            </div>
+                            <div class="mng-row-aside">
+                                {% if round.waiting > 0 %}<span class="mng-pill mng-pill--warn">{{ 'competition_registration.card.waiting'|trans({'%count%': round.waiting}) }}</span>{% endif %}
+                                {% if round.isAhead and round.id in place_to_give %}<span class="mng-pill mng-pill--info">{{ 'round_registration.manage.place_free'|trans }}</span>{% endif %}
+                                {% if round.leftOut %}<span class="mng-pill mng-pill--draft">{{ 'round_registration.manage.left_out'|trans }}</span>{% endif %}
+                                <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                            </div>
+                        </li>
+                    {% endfor %}
+                </ul>
+                {% if loop.index == 2 %}</details>{% else %}</div>{% endif %}
+            {% endif %}
+        {% endfor %}
+    </div>
+{% endblock %}

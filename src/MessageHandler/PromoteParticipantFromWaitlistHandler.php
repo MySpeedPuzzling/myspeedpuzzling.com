@@ -8,6 +8,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Exceptions\CompetitionParticipantNotFound;
 use SpeedPuzzling\Web\Exceptions\RegistrationNotManaged;
+use SpeedPuzzling\Web\Exceptions\RoundRegistrationRefused;
 use SpeedPuzzling\Web\Message\PromoteParticipantFromWaitlist;
 use SpeedPuzzling\Web\Message\SignalOnlineEventPeopleChanged;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
@@ -15,6 +16,7 @@ use SpeedPuzzling\Web\Services\CompetitionRegistrationMailer;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePersonalLinks;
 use SpeedPuzzling\Web\Value\RegistrationEmail;
 use SpeedPuzzling\Web\Value\RegistrationStatus;
+use SpeedPuzzling\Web\Value\RoundRegistrationRefusal;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
@@ -39,6 +41,7 @@ readonly final class PromoteParticipantFromWaitlistHandler
     /**
      * @throws CompetitionParticipantNotFound
      * @throws RegistrationNotManaged
+     * @throws RoundRegistrationRefused
      */
     public function __invoke(PromoteParticipantFromWaitlist $message): void
     {
@@ -46,6 +49,11 @@ readonly final class PromoteParticipantFromWaitlistHandler
 
         if ($participant->competition->registrationManaged === false) {
             throw new RegistrationNotManaged();
+        }
+
+        if ($participant->competition->registrationByRound) {
+            // Places, payments and check-ins are per round there (ManageRoundRegistration)
+            throw new RoundRegistrationRefused(RoundRegistrationRefusal::ByRound);
         }
 
         if ($participant->effectiveRegistrationStatus() !== RegistrationStatus::Waitlisted) {

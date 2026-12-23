@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use SpeedPuzzling\Web\Exceptions\InvalidLocalTime;
 use SpeedPuzzling\Web\Message\ChangeCompetitionRegistrationSettings;
 use SpeedPuzzling\Web\Results\CompetitionEvent;
+use SpeedPuzzling\Web\Value\RegistrationDivisionQuestion;
 use SpeedPuzzling\Web\Value\RoundTimezone;
 use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\Context\ExecutionContextInterface;
@@ -19,6 +20,10 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
 final class CompetitionRegistrationFormData
 {
     public bool $registrationManaged = false;
+
+    public bool $registrationByRound = false;
+
+    public RegistrationDivisionQuestion $divisionQuestion = RegistrationDivisionQuestion::Off;
 
     #[Assert\Range(notInRangeMessage: 'organizer_form.number_range', min: 1, max: ChangeCompetitionRegistrationSettings::CAPACITY_MAX)]
     public null|int $capacity = null;
@@ -41,7 +46,7 @@ final class CompetitionRegistrationFormData
     /**
      * @param string $defaultTimezone the zone of the event's rounds, else its country's - used until settings are saved
      */
-    public static function fromCompetition(CompetitionEvent $competition, string $defaultTimezone): self
+    public static function fromCompetition(CompetitionEvent $competition, string $defaultTimezone, bool $byRound = false): self
     {
         $timezone = $competition->registrationTimezone !== null && RoundTimezone::isValid($competition->registrationTimezone)
             ? $competition->registrationTimezone
@@ -49,6 +54,9 @@ final class CompetitionRegistrationFormData
 
         $data = new self();
         $data->registrationManaged = $competition->registrationManaged;
+        // As saved, also while management is off - switching it back on brings the choice back
+        $data->registrationByRound = $byRound;
+        $data->divisionQuestion = $competition->registrationDivisionQuestion;
         $data->capacity = $competition->capacity;
         $data->timezone = $timezone;
         $data->opensAt = self::wallClock($competition->registrationOpensAt, $timezone);

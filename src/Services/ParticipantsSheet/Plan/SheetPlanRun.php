@@ -68,7 +68,7 @@ use SpeedPuzzling\Web\Value\SheetChangeStatus;
  * @phpstan-type Team array{roundId: string, name: null|string, new: bool, deleted: bool, division: null|string}
  * @phpstan-type Round array{name: string, category: RoundCategory, teamSize: null|int}
  * @phpstan-type Request array{participantId: string, playerId: string, status: string, releasesOwnRegistration: bool}
- * @phpstan-type State array{people: array<string, Person>, entries: array<string, array<string, Entry>>, teams: array<string, Team>, members: array<string, array<string, true>>, rounds: array<string, Round>, nameKeys: array<string, string>, requests: array<string, Request>, notThem: array<string, true>}
+ * @phpstan-type State array{people: array<string, Person>, entries: array<string, array<string, Entry>>, teams: array<string, Team>, members: array<string, array<string, true>>, rounds: array<string, Round>, nameKeys: array<string, string>, requests: array<string, Request>, notThem: array<string, true>, givesUpPaid: array<string, true>}
  */
 final class SheetPlanRun
 {
@@ -111,8 +111,14 @@ final class SheetPlanRun
     /** @var array<string, true> participants whose link the organiser cleared as "Not this person" */
     private array $notThem = [];
 
+    /** @var array<string, true> rows an approved claim lets go of, whose player said yes to losing what they paid with them */
+    private array $givesUpPaid = [];
+
     /** @var array<string, null|string> participant id => registration status (unchanged by the sheet) */
     private array $registrationStatuses = [];
+
+    /** @var array<string, true> participants whose own paid registration goes only on their yes (GetOwnPaidRegistration) */
+    private array $ownPaidRegistrations = [];
 
     /** @var State the event before the change set */
     private readonly array $start;
@@ -143,6 +149,7 @@ final class SheetPlanRun
     public function __construct(
         private readonly SiteSnapshot $site,
         private readonly bool $registrationManaged,
+        private readonly bool $registrationByRound,
         private readonly array $foreignParticipantIds,
         private readonly array $foreignTeamIds,
         array $requests = [],
@@ -169,6 +176,10 @@ final class SheetPlanRun
             ];
             $this->nameKeys[$participant['id']] = ParticipantNameKey::of($participant['name']);
             $this->registrationStatuses[$participant['id']] = $participant['registrationStatus'];
+
+            if ($participant['holdsOwnPaidRegistration'] ?? false) {
+                $this->ownPaidRegistrations[$participant['id']] = true;
+            }
         }
 
         foreach ($site->teams as $team) {
@@ -595,8 +606,8 @@ final class SheetPlanRun
     /**
      * R1: the claimant's other active rows of the event let go of before the approved link - the rules of
      * CompetitionSelfJoin::releaseOtherParticipants(): their own self-joined row is removed unless it holds a result
-     * (then only unlinked), an organiser's row is only unlinked. Their own paid registration goes only on the yes they gave
-     * at the claim (`releases_own_registration`).
+     * (then only unlinked), an organiser's row is only unlinked. Their own paid registration - also of rounds they chose
+     * themselves on another name - goes only on the yes they gave at the claim (`releases_own_registration`).
      *
      * @param Request $request
      */
@@ -607,8 +618,7 @@ final class SheetPlanRun
                 continue;
             }
 
-            // Paid matters only while the event manages registration (a status left from before means nothing now)
-            if ($this->registrationManaged && $other['selfJoined'] && ($this->registrationStatuses[$otherId] ?? null) === RegistrationStatus::Paid->value && $request['releasesOwnRegistration'] === false) {
+            if (isset($this->ownPaidRegistrations[$otherId]) && $request['releasesOwnRegistration'] === false) {
                 return $this->refused($change, $index, 'claimant_registration_paid', ['name' => $other['name']]);
             }
         }
@@ -630,6 +640,10 @@ final class SheetPlanRun
             }
 
             $this->people[$otherId] = $other;
+
+            if ($request['releasesOwnRegistration']) {
+                $this->givesUpPaid[$otherId] = true;
+            }
         }
 
         return null;
@@ -775,7 +789,9 @@ final class SheetPlanRun
         }
 
         if ($to !== SheetChange::OUT && $person['waitlisted']) {
-            $this->warn(new SheetWarning(SheetWarning::WAITLISTED_MEMBER, participantId: $id, roundId: $roundId, parameters: [
+            // Where people choose their rounds, they are going with it (RoundRegistrations::entriesChanged())
+            $this->people[$id]['waitlisted'] = $this->registrationByRound === false;
+            $this->warn(new SheetWarning($this->registrationByRound ? SheetWarning::WAITING_GETS_PLACE : SheetWarning::WAITLISTED_MEMBER, participantId: $id, roundId: $roundId, parameters: [
                 'name' => $person['name'],
                 'round' => $round['name'],
             ]));
@@ -1517,6 +1533,7 @@ final class SheetPlanRun
             'nameKeys' => $this->nameKeys,
             'requests' => $this->requests,
             'notThem' => $this->notThem,
+            'givesUpPaid' => $this->givesUpPaid,
         ];
     }
 
@@ -1533,6 +1550,7 @@ final class SheetPlanRun
         $this->nameKeys = $state['nameKeys'];
         $this->requests = $state['requests'];
         $this->notThem = $state['notThem'];
+        $this->givesUpPaid = $state['givesUpPaid'];
     }
 
     /**
@@ -1603,6 +1621,10 @@ final class SheetPlanRun
 
             if ($person['email'] !== $before['email']) {
                 $operation['email'] = $person['email'];
+            }
+
+            if (isset($this->givesUpPaid[$id])) {
+                $operation['givesUpPaid'] = true;
             }
 
             $participants[] = $operation;

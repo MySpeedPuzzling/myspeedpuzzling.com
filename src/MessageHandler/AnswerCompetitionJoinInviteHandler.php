@@ -19,6 +19,7 @@ use SpeedPuzzling\Web\Repository\ParticipantLinkRequestRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Services\CompetitionSelfJoin;
 use SpeedPuzzling\Web\Services\ParticipantLinking\ParticipantLinks;
+use SpeedPuzzling\Web\Services\RoundRegistrations;
 use SpeedPuzzling\Web\Value\JoinInviteAnswer;
 use SpeedPuzzling\Web\Value\LinkRequestKind;
 use SpeedPuzzling\Web\Value\ParticipantLinkMethod;
@@ -51,6 +52,7 @@ readonly final class AnswerCompetitionJoinInviteHandler
         private ParticipantLinkRequestRepository $linkRequestRepository,
         private MessageBusInterface $messageBus,
         private ClockInterface $clock,
+        private RoundRegistrations $roundRegistrations,
     ) {
     }
 
@@ -125,6 +127,8 @@ readonly final class AnswerCompetitionJoinInviteHandler
         // A row entered in a round or holding a personal link is only unlinked, never removed
         $this->competitionSelfJoin->releaseOtherParticipants($competition->id->toString(), $player, keep: $member, keepRowsInUse: true);
         $this->participantLinks->link($member, $player, ParticipantLinkMethod::JoinInvite, $player, $now);
+        // In the round now, by this row: a wait for it on another row of theirs is over
+        $this->roundRegistrations->entriesMade($memberRound);
         // The partner's name may be another now, and rows they let go of may leave a round: the event's open online pages
         // read again (after the commit - nothing for an event without online timing)
         $this->messageBus->dispatch(new SignalOnlineEventPeopleChanged($competition->id->toString(), boardToo: true), [new DispatchAfterCurrentBusStamp()]);

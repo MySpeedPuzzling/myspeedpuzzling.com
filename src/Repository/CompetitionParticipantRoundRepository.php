@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Repository;
 
+use SpeedPuzzling\Web\Entity\CompetitionParticipant;
 use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\Competition;
 use SpeedPuzzling\Web\Entity\CompetitionParticipantRound;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Entity\CompetitionTeam;
+use SpeedPuzzling\Web\Entity\OnlineEntry;
 
 readonly final class CompetitionParticipantRoundRepository
 {
@@ -64,6 +66,34 @@ readonly final class CompetitionParticipantRoundRepository
             ->getResult();
 
         return $entries;
+    }
+
+    /**
+     * @param list<CompetitionParticipant> $participants
+     *
+     * @return array<string, list<CompetitionParticipantRound>> participant id => their entries
+     */
+    public function ofParticipants(array $participants): array
+    {
+        if ($participants === []) {
+            return [];
+        }
+
+        /** @var list<CompetitionParticipantRound> $entries */
+        $entries = $this->entityManager->createQueryBuilder()
+            ->select('entry')
+            ->from(CompetitionParticipantRound::class, 'entry')
+            ->where('entry.participant IN (:participantIds)')
+            ->setParameter('participantIds', array_map(static fn (CompetitionParticipant $participant): string => $participant->id->toString(), $participants))
+            ->getQuery()
+            ->getResult();
+        $people = [];
+
+        foreach ($entries as $entry) {
+            $people[$entry->participant->id->toString()][] = $entry;
+        }
+
+        return $people;
     }
 
     public function find(string $id): null|CompetitionParticipantRound
@@ -131,6 +161,27 @@ readonly final class CompetitionParticipantRoundRepository
     }
 
     /**
+     * Every entry of the event, with its participant - also those of removed (soft-deleted) people.
+     *
+     * @return list<CompetitionParticipantRound>
+     */
+    public function ofCompetition(Competition $competition): array
+    {
+        /** @var list<CompetitionParticipantRound> $entries */
+        $entries = $this->entityManager->createQueryBuilder()
+            ->select('entry', 'participant', 'round')
+            ->from(CompetitionParticipantRound::class, 'entry')
+            ->innerJoin('entry.participant', 'participant')
+            ->innerJoin('entry.round', 'round')
+            ->where('round.competition = :competition')
+            ->setParameter('competition', $competition->id->toString())
+            ->getQuery()
+            ->getResult();
+
+        return $entries;
+    }
+
+    /**
      * The event's entries that carry a division (shared-puzzles-and-divisions.md D1) - also those of removed
      * (soft-deleted) participants, with their participant.
      *
@@ -151,6 +202,12 @@ readonly final class CompetitionParticipantRoundRepository
             ->getResult();
 
         return $entries;
+    }
+
+    /** An online record of any kind hangs on the entry (also one recorded in advance) */
+    public function hasOnlineRecord(CompetitionParticipantRound $entry): bool
+    {
+        return $this->entityManager->getRepository(OnlineEntry::class)->count(['entry' => $entry]) > 0;
     }
 
     public function save(CompetitionParticipantRound $participantRound): void

@@ -26,6 +26,7 @@ use SpeedPuzzling\Web\Repository\RoundResultChangeReceiptRepository;
 use SpeedPuzzling\Web\Results\OnlineRemovedResult;
 use SpeedPuzzling\Web\Results\RecordedRoundResults;
 use SpeedPuzzling\Web\Results\RoundResultChangeOutcome;
+use SpeedPuzzling\Web\Services\RoundRegistrations;
 use SpeedPuzzling\Web\Value\NewRoundEntry;
 use SpeedPuzzling\Web\Value\ParticipantSource;
 use SpeedPuzzling\Web\Services\CompetitionToolkit\PickRoundRecords;
@@ -114,6 +115,7 @@ readonly final class RecordRoundResultsHandler
         private TimeProposalResolver $timeProposalResolver,
         private OnlineHostResultTakenBack $onlineHostResultTakenBack,
         private OnlineDeskResultToProfile $onlineDeskResultToProfile,
+        private RoundRegistrations $roundRegistrations,
     ) {
     }
 
@@ -794,6 +796,7 @@ readonly final class RecordRoundResultsHandler
 
             $participantRound = new CompetitionParticipantRound(Uuid::fromString($newEntry->clientEntryId), $participant, $round);
             $this->participantRoundRepository->save($participantRound);
+            $this->roundRegistrations->entriesMade($participantRound);
 
             return $participantRound;
         }
@@ -818,7 +821,9 @@ readonly final class RecordRoundResultsHandler
                 $participant = $this->newParticipant($member['name'], $member['country'], $round);
             }
 
-            $this->participantRoundRepository->save(new CompetitionParticipantRound(Uuid::uuid7(), $participant, $round, $team));
+            $memberRound = new CompetitionParticipantRound(Uuid::uuid7(), $participant, $round, $team);
+            $this->participantRoundRepository->save($memberRound);
+            $this->roundRegistrations->entriesMade($memberRound);
         }
 
         return $team;

@@ -28,6 +28,7 @@ use SpeedPuzzling\Web\Results\AdvancementAssignment;
 use SpeedPuzzling\Web\Results\AdvancementPlan;
 use SpeedPuzzling\Web\Results\RoundResultEntry;
 use SpeedPuzzling\Web\Services\AdvancementSeeding;
+use SpeedPuzzling\Web\Services\RoundRegistrations;
 use SpeedPuzzling\Web\Value\AdvanceDistribution;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\RoundEntryRef;
@@ -56,6 +57,7 @@ readonly final class AdvanceQualifiedHandler
         private ClockInterface $clock,
         private CompetitionRoundDivisionRepository $roundDivisionRepository,
         private MessageBusInterface $messageBus,
+        private RoundRegistrations $roundRegistrations,
     ) {
     }
 
@@ -372,6 +374,7 @@ readonly final class AdvanceQualifiedHandler
             );
             $participantRound->changeDivision($division);
             $this->participantRoundRepository->save($participantRound);
+            $this->roundRegistrations->entriesMade($participantRound);
 
             return $participantRound->entryRef()->toString();
         }
@@ -381,12 +384,14 @@ readonly final class AdvanceQualifiedHandler
         $this->teamRepository->save($team);
 
         foreach ($entry->participantIds() as $participantId) {
-            $this->participantRoundRepository->save(new CompetitionParticipantRound(
+            $memberRound = new CompetitionParticipantRound(
                 Uuid::uuid7(),
                 $participants[$participantId] ?? $this->participantRepository->get($participantId),
                 $target,
                 $team,
-            ));
+            );
+            $this->participantRoundRepository->save($memberRound);
+            $this->roundRegistrations->entriesMade($memberRound);
         }
 
         return $team->entryRef()->toString();

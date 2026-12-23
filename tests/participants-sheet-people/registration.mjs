@@ -6,11 +6,13 @@ import { setField } from '../../assets/participants_sheet/sheet_changes.js';
 import {
     allowedActions,
     bulkRegistrationPlan,
+    inRound,
     failureText,
     firstInLine,
     hasPendingFor,
     holdsSpot,
     matchesRegistrationFilter,
+    paidAhead,
     paidBefore,
     performRegistrationAction,
     registrationCounts,
@@ -53,6 +55,41 @@ function context(model, server, announced = [], extra = {}) {
 }
 
 export default function (test) {
+    test('people choose their rounds: a place, a payment and a check-in are of the selected round, all of them only pay', async () => {
+        const rounds = [
+            { round: 'r1', ...reg('paid', { paidAt: '2026-09-02T08:00:00+00:00', waitlistPosition: null }) },
+            { round: 'r2', ...reg('waitlisted', { registeredAt: '2026-09-02T08:00:00+00:00', waitlistPosition: 2 }) },
+        ];
+        const chooser = person('a', 'A', { registration: reg('paid', { rounds }) });
+        const waiting = person('b', 'B', { registration: reg('waitlisted', { rounds: [rounds[1]] }) });
+
+        assert.deepEqual(allowedActions(chooser), ['unmarkPaid']);
+        assert.deepEqual(allowedActions(waiting), []);
+        // Two payments no place needs: they can be taken back, nothing else
+        const ahead = person('d', 'D', { registration: reg('paid', { rounds: [rounds[1]], paidAhead: 2 }) });
+        assert.deepEqual(allowedActions(ahead), ['unmarkPaid']);
+        assert.deepEqual([paidAhead(ahead), paidAhead(chooser), paidAhead(waiting), paidAhead(person('e', 'E', { registration: reg('paid') }))], [2, 0, 0, 0]);
+        assert.deepEqual(allowedActions(inRound(chooser, 'r1')), ['unmarkPaid', 'checkIn']);
+        assert.deepEqual(allowedActions(inRound(chooser, 'r2')), ['promote', 'promoteAndMarkPaid']);
+        assert.deepEqual(allowedActions(inRound(chooser, 'r3')), []);
+        assert.equal(matchesRegistrationFilter(inRound(chooser, 'r2'), 'waitlist'), true);
+        assert.equal(firstInLine([chooser, waiting], null), null);
+        // An event without the choice is untouched by a selected round
+        const plain = person('c', 'C', { registration: reg('reserved') });
+        assert.equal(inRound(plain, 'r1'), plain);
+
+        const bodies = [];
+        const request = async (url, options) => {
+            bodies.push(options.body);
+
+            return { kind: 'ok', data: { ok: true, person: chooser } };
+        };
+        await sendRegistrationAction({ url: '/x', csrfToken: 't', request }, 'a', 'promote', 'r2');
+        await sendRegistrationAction({ url: '/x', csrfToken: 't', request }, 'a', 'markPaid');
+        await sendRegistrationAction({ url: '/x', csrfToken: 't', request }, 'd', 'unmarkPaid', null, true);
+        assert.deepEqual(bodies, [{ participant: 'a', action: 'promote', round: 'r2' }, { participant: 'a', action: 'markPaid' }, { participant: 'd', action: 'unmarkPaid', ahead: true }]);
+    });
+
     test('a row without a status holds a spot; an event without management has no registration', () => {
         assert.equal(registrationStatus(person('a', 'A', { registration: reg(null) })), 'reserved');
         assert.equal(registrationStatus(person('a', 'A', { registration: reg('paid') })), 'paid');

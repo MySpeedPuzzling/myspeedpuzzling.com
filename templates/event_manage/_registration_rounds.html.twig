@@ -1,0 +1,86 @@
+{#
+    "People choose their rounds" on the registration settings (docs/features/competitions-management/registration.md "Per
+    round"). Variables: form, competition, rounds (list<RegistrationRound>, all of the event), round_places (what was
+    typed, round id => {capacity, offered}), places_error (round id with a wrong number, or null), partly_paid (people who
+    paid for only some of their rounds), waits (waits of all rounds), without_round (people going who are in no round), counts
+    (CompetitionRegistrationCounts), refused.
+#}
+{% set ahead = rounds|filter(round => round.isAhead) %}
+<section class="mng-form-section">
+    {{ include('organizer/_section_head.html.twig', {title: 'round_registration.settings.title'|trans, help: 'round_registration.settings.help'|trans}, with_context: false) }}
+    <div class="mng-card mng-form-card rr-choice{{ refused ? ' is-open' }}" id="registration-rounds">
+        <label class="mng-switch-line">
+            {{ form_widget(form.registrationByRound, {label: false, attr: {class: 'rr-choice-input', role: 'switch', 'aria-describedby': 'registration-by-round-help'}}) }}
+            <span>
+                <span class="mng-option-title">{{ 'round_registration.settings.switch'|trans }}</span>
+                <span class="mng-option-text" id="registration-by-round-help">{{ 'round_registration.settings.switch_help'|trans }}</span>
+            </span>
+        </label>
+        {{ form_errors(form.registrationByRound) }}
+        {% do form.registrationByRound.setRendered %}
+
+        {# What the switch does to the people there are - said beside it, only once it is turned the other way #}
+        {% if competition.registrationByRound and (waits > 0 or partly_paid > 0) %}
+            <div class="mng-together mng-together--inset rr-choice-off">
+                {% if waits > 0 %}<p class="mb-0" data-round-waits="{{ waits }}">{{ 'round_registration.settings.switch_off_warning'|trans({'%count%': waits}) }}</p>{% endif %}
+                {% if partly_paid > 0 %}<p class="mb-0{{ waits > 0 ? ' mt-2' }}" data-partly-paid="{{ partly_paid }}">{{ 'round_registration.settings.partly_paid_warning'|trans({'%count%': partly_paid}) }}</p>{% endif %}
+            </div>
+        {% elseif not competition.registrationByRound and (without_round > 0 or counts.waitlisted > 0) %}
+            <div class="mng-together mng-together--inset rr-choice-on">
+                {% if without_round > 0 %}<p class="mb-0" data-without-round="{{ without_round }}">{{ 'round_registration.settings.switch_on_people'|trans({'%count%': without_round}) }}</p>{% endif %}
+                {% if counts.waitlisted > 0 %}<p class="mb-0{{ without_round > 0 ? ' mt-2' }}" data-event-waitlist="{{ counts.waitlisted }}">{{ 'round_registration.settings.switch_on_waitlist'|trans }}</p>{% endif %}
+            </div>
+        {% endif %}
+
+        <div class="rr-choice-on">
+            {% if form.divisionQuestion is defined %}
+                {{ form_row(form.divisionQuestion) }}
+            {% endif %}
+
+            {% if ahead is empty %}
+                <p class="form-text mb-0">{{ 'round_registration.settings.no_rounds'|trans }}</p>
+            {% else %}
+                <div data-controller="round-places">
+                    <p class="form-label mb-1">{{ 'round_registration.settings.places'|trans }}</p>
+                    <p class="form-text mt-0">{{ 'round_registration.settings.places_help'|trans }} {{ 'round_registration.settings.left_out_help'|trans }}</p>
+                    {% if ahead|length > 2 %}
+                        <div class="rr-same mb-2" hidden data-round-places-target="same">
+                            <div>
+                                <label class="form-label" for="rr-same-places">{{ 'round_registration.settings.same'|trans }}</label>
+                                <input type="number" min="1" inputmode="numeric" class="form-control" id="rr-same-places" data-round-places-target="number" data-action="input->round-places#ready keydown.enter->round-places#fill:prevent">
+                            </div>
+                            <button type="button" class="btn btn-outline-secondary" data-round-places-target="fill" data-action="round-places#fill">{{ 'round_registration.settings.same_button'|trans({'%count%': ahead|length}) }}</button>
+                        </div>
+                    {% endif %}
+                    {% set months = {} %}
+                    {% for round in ahead %}{% set months = months|merge({(round.month): months[round.month]|default([])|merge([round])}) %}{% endfor %}
+                    {% for month, of_month in months %}
+                    {# A long season shows its next two months; the numbers of a folded one are sent like the others #}
+                    <details class="rr-setting-month"{{ loop.index <= 2 or months|length <= 3 or places_error in of_month|map(round => round.id) ? ' open' }}>
+                        <summary>{{ of_month[0].localStart|events_date('MMMMy') }}<span class="rr-month-count">{{ 'round_registration.page.rounds'|trans({'%count%': of_month|length}) }}</span></summary>
+                        {% for round in of_month %}
+                        {% set typed = round_places[round.id]|default(null) %}
+                        <div class="rr-setting" id="round-places-{{ round.id }}">
+                            {{ include('organizer/_day.html.twig', {day: round.localStart, week: not round.dayKnown}, with_context: false) }}
+                            <span class="rr-main">
+                                <span class="rr-name">{{ round.name }}</span>
+                                <span class="rr-facts">{{ [round.place, 'round_registration.settings.taken'|trans({'%count%': round.taken}), round.waiting > 0 ? 'competition_registration.card.waiting'|trans({'%count%': round.waiting}) : null]|filter(fact => fact)|join(' · ') }}</span>
+                            </span>
+                            <span class="rr-setting-offered form-check">
+                                <input type="checkbox" class="form-check-input" name="round_offered[]" value="{{ round.id }}" id="round-offered-{{ round.id }}"{{ typed.offered ? ' checked' }}>
+                                <label class="form-check-label" for="round-offered-{{ round.id }}">{{ 'round_registration.settings.offered'|trans }}<span class="visually-hidden">: {{ round.name }}</span></label>
+                            </span>
+                            <span class="rr-setting-places">
+                                <input type="number" min="1" max="{{ constant('SpeedPuzzling\\Web\\Message\\ChangeCompetitionRegistrationSettings::CAPACITY_MAX') }}" inputmode="numeric" class="form-control{{ places_error == round.id ? ' is-invalid' }}" name="round_places[{{ round.id }}]" value="{{ typed.capacity }}" placeholder="{{ 'round_registration.settings.no_limit'|trans }}" aria-label="{{ 'round_registration.settings.places_of'|trans({'%round%': round.name}) }}" data-round-places-target="place">
+                                <span aria-hidden="true">{{ 'round_registration.settings.places_unit'|trans }}</span>
+                                {% if places_error == round.id %}<span class="invalid-feedback">{{ 'organizer_form.number_range'|trans({'{{ min }}': 1, '{{ max }}': constant('SpeedPuzzling\\Web\\Message\\ChangeCompetitionRegistrationSettings::CAPACITY_MAX')}, 'validators') }}</span>{% endif %}
+                            </span>
+                        </div>
+                        {% endfor %}
+                    </details>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</section>

@@ -1,0 +1,82 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Tests;
+
+use PHPUnit\Framework\TestCase;
+use Symfony\Component\Process\ExecutableFinder;
+use Symfony\Component\Process\Process;
+
+/**
+ * docs/features/competitions-management/registration.md "Per round" - the real controller of "Choose your rounds"
+ * (assets/controllers/round_choice_controller.js, real Stimulus) in jsdom (tests/round-choice-harness.mjs). What the
+ * server does with the ticks is RoundRegistrationControllerTest's.
+ */
+final class RoundChoiceScriptTest extends TestCase
+{
+    public function testTheBarSaysWhatIsAskedForAndWhatIsGivenUp(): void
+    {
+        ['bar' => $facts, 'sameTime' => $sameTime] = $this->scenarios(['bar', 'sameTime']);
+
+        self::assertSame(['bar' => 'Tick the rounds.', 'canSave' => false], $facts['start']);
+        self::assertSame(['bar' => '1 place · 2 waitlists', 'canSave' => true], $facts['added']);
+        self::assertSame('1 place · 2 waitlists · You give up: Evening 2', $facts['both']);
+
+        // Said, never in the way - and only of rounds whose time is known
+        self::assertSame(['Same time as Evening 2.', 'Same time as Evening 1.', '', ''], $sameTime['all']);
+        self::assertSame(['', true], [$sameTime['one'], $sameTime['canSave']]);
+    }
+
+    public function testAYesToGivingUpAPaidRoundIsToTheRoundsNamed(): void
+    {
+        ['paid' => $paid, 'paidAhead' => $ahead] = $this->scenarios(['paid', 'paidAhead']);
+
+        self::assertSame(['start' => null, 'one' => 'You paid for Evening 2.', 'answered' => true, 'two' => 'You paid for Evening 1, Evening 2.', 'answeredForTwo' => false, 'required' => true], $paid);
+        self::assertSame(['oneLeft' => null, 'nothingLeft' => 'You paid already.'], $ahead);
+    }
+
+    public function testRoundsOfANameLetGoOfComeAlongUnlessTheyAreUnticked(): void
+    {
+        ['letGoOf' => $facts] = $this->scenarios(['letGoOf']);
+
+        self::assertSame(['bar' => '1 place · 1 waitlist', 'question' => null], $facts['again']);
+        self::assertSame(['bar' => '1 waitlist · You give up: Evening 1', 'question' => 'You paid for Evening 1.'], $facts['without']);
+    }
+
+    public function testARoundBeingGivenUpStaysInSightUnderEveryPlace(): void
+    {
+        ['places' => $facts] = $this->scenarios(['places']);
+
+        self::assertSame(['shown' => ['Evening 2', 'Night'], 'months' => ['2 rounds']], $facts['harbour']);
+        self::assertSame(['shown' => ['Evening 1', 'Evening 2', 'Night', 'Final'], 'months' => ['3 rounds', '1 round']], $facts['everywhere']);
+    }
+
+    /**
+     * @param list<string> $names
+     * @return array<string, array<string, mixed>>
+     */
+    private function scenarios(array $names): array
+    {
+        $node = new ExecutableFinder()->find('node');
+
+        self::assertIsString($node, 'node is required to execute the script - it is part of the base image');
+
+        $process = new Process([$node, __DIR__ . '/round-choice-harness.mjs']);
+        $process->setInput((string) json_encode($names, JSON_THROW_ON_ERROR));
+        $process->setTimeout(60);
+        $process->mustRun();
+
+        /** @var list<array<string, mixed>> $answers */
+        $answers = json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR);
+
+        self::assertCount(count($names), $answers);
+
+        foreach ($answers as $index => $answer) {
+            $crashed = $answer['crashed'] ?? null;
+            self::assertNull($crashed, $names[$index] . ': ' . (is_string($crashed) ? $crashed : ''));
+        }
+
+        return array_combine($names, $answers);
+    }
+}

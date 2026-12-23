@@ -43,4 +43,25 @@ SQL;
             waitlisted: (int) $row['waitlisted'],
         );
     }
+
+    /**
+     * People going who are in no round - what "People choose their rounds" finds when it is switched on
+     */
+    public function goingWithoutRound(string $competitionId): int
+    {
+        $going = CompetitionParticipantGoing::sql('cp');
+
+        $count = $this->database->fetchOne(
+            <<<SQL
+SELECT COUNT(*)
+FROM competition_participant cp
+WHERE cp.competition_id = :competitionId
+    AND {$going}
+    AND NOT EXISTS (SELECT 1 FROM competition_participant_round cpr WHERE cpr.participant_id = cp.id)
+SQL,
+            ['competitionId' => $competitionId],
+        );
+
+        return is_numeric($count) ? (int) $count : 0;
+    }
 }

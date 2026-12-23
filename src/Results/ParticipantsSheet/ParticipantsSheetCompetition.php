@@ -23,11 +23,13 @@ readonly final class ParticipantsSheetCompetition implements \JsonSerializable
         // proposals make automatic mean approval (docs/features/competitions-management/participant-linking.md D3)
         public string $claimPolicy = 'open',
         public null|string $claimPolicyChosen = null,
+        // People choose their rounds (registration.md "Per round") - said only then
+        public bool $registrationByRound = false,
     ) {
     }
 
     /**
-     * @return array{id: string, name: string, isOnline: bool, registrationManaged: bool, capacity: null|int, eventUrl: string, editUrl: string, claimPolicy: string, claimPolicyChosen: null|string}
+     * @return array{id: string, name: string, isOnline: bool, registrationManaged: bool, capacity: null|int, eventUrl: string, editUrl: string, claimPolicy: string, claimPolicyChosen: null|string, registrationByRound?: true}
      */
     public function jsonSerialize(): array
     {
@@ -41,6 +43,7 @@ readonly final class ParticipantsSheetCompetition implements \JsonSerializable
             'editUrl' => $this->editUrl,
             'claimPolicy' => $this->claimPolicy,
             'claimPolicyChosen' => $this->claimPolicyChosen,
+            ...($this->registrationByRound ? ['registrationByRound' => true] : []),
         ];
     }
 }

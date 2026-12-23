@@ -321,6 +321,15 @@ class CompetitionParticipant
     }
 
     /**
+     * What they paid per round went with the registration they cancelled (RoundRegistrations::endPayments()): when they paid
+     * stays the organiser's record, as after a cancelled registration for the whole event (register())
+     */
+    public function rememberEarlierPayment(DateTimeImmutable $paidAt): void
+    {
+        $this->paidAt = $paidAt;
+    }
+
+    /**
      * The one "is going" rule (CompetitionParticipantGoing) on the entity: not removed from the event, not waiting on
      * its waitlist.
      */
@@ -332,6 +341,16 @@ class CompetitionParticipant
     public function promoteFromWaitlist(): void
     {
         $this->registrationStatus = RegistrationStatus::Reserved;
+    }
+
+    /**
+     * People choose their rounds (registration.md "Per round"): the last place given back while they still wait for
+     * another round - not going any more, on the waitlist
+     */
+    public function waitForAPlace(DateTimeImmutable $since): void
+    {
+        $this->registrationStatus = RegistrationStatus::Waitlisted;
+        $this->registeredAt = $since;
     }
 
     public function checkIn(DateTimeImmutable $checkedInAt): void

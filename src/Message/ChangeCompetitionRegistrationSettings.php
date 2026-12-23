@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Message;
 use DateTimeImmutable;
 use SpeedPuzzling\Web\Services\MessengerMiddleware\SerializedByLock;
 use SpeedPuzzling\Web\Value\CompetitionParticipantsLock;
+use SpeedPuzzling\Web\Value\RoundChoiceSettings;
 
 /**
  * The organiser's registration settings of one event or edition (docs/features/competitions-management/registration.md)
@@ -29,6 +30,8 @@ readonly final class ChangeCompetitionRegistrationSettings implements Serialized
         public string $timezone,
         public null|string $entryFeeText,
         public null|string $paymentInstructions,
+        // "People choose their rounds" (registration.md "Per round") - null = left as it is (the event wizard asks nothing)
+        public null|RoundChoiceSettings $roundChoice = null,
     ) {
     }
 

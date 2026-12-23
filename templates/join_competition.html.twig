@@ -43,22 +43,21 @@
                     </select>
                 </div>
 
-                {% if managed and registration.isRegistered and registration.playerSelfJoined %}
-                    {# "Change" away from the player's own registration lets go of it (review 2, A-F4) - said before, and a
-                       paid one only on an explicit yes #}
-                    {% if registration.isPaid %}
-                        <div class="alert alert-warning small py-2" role="alert" data-registration-release="paid">
-                            <p class="mb-2">{{ 'competition_registration.join.releases_paid'|trans }}</p>
-                            <div class="form-check mb-0">
-                                <input class="form-check-input" type="checkbox" name="release_paid" value="1" id="release-paid" required>
-                                <label class="form-check-label" for="release-paid">{{ 'competition_registration.join.releases_paid_confirm'|trans }}</label>
-                            </div>
+                {# "Change" away from what the player registered for themselves lets go of it (review 2, A-F4) - said before, and
+                   what they paid only on an explicit yes: also for rounds they chose on a name of the organiser's list #}
+                {% if managed and releases_paid %}
+                    {% set own = registration.playerSelfJoined %}
+                    <div class="alert alert-warning small py-2" role="alert" data-registration-release="paid">
+                        <p class="mb-2">{{ (own ? 'competition_registration.join.releases_paid' : 'competition_registration.join.releases_paid_rounds')|trans }}</p>
+                        <div class="form-check mb-0">
+                            <input class="form-check-input" type="checkbox" name="release_paid" value="1" id="release-paid" required>
+                            <label class="form-check-label" for="release-paid">{{ (own ? 'competition_registration.join.releases_paid_confirm' : 'competition_registration.join.releases_paid_rounds_confirm')|trans }}</label>
                         </div>
-                    {% else %}
-                        <div class="alert alert-info small py-2" role="status" data-registration-release="{{ registration.isWaitlisted ? 'waitlisted' : 'reserved' }}">
-                            {{ (registration.isWaitlisted ? 'competition_registration.join.releases_waitlist' : 'competition_registration.join.releases_own')|trans }}
-                        </div>
-                    {% endif %}
+                    </div>
+                {% elseif managed and registration.isRegistered and registration.playerSelfJoined %}
+                    <div class="alert alert-info small py-2" role="status" data-registration-release="{{ registration.isWaitlisted ? 'waitlisted' : 'reserved' }}">
+                        {{ (registration.isWaitlisted ? 'competition_registration.join.releases_waitlist' : 'competition_registration.join.releases_own')|trans }}
+                    </div>
                 {% endif %}
 
                 {% if claims_need_approval|default(false) %}
@@ -80,7 +79,11 @@
                         <hr class="my-4">
                         <p class="text-muted small mb-2">{{ 'competition.join.not_on_list'|trans }}</p>
                     {% endif %}
-                    {{ include('_competition_registration_confirm.html.twig') }}
+                    {% if competition.registrationByRound %}
+                        <a href="{{ path('choose_registration_rounds', {competitionId: competition.id}|merge(registration.isRegistered ? {not_on_list: 1} : {})) }}" class="btn btn-outline-primary w-100" data-choose-rounds>{{ 'round_registration.card.choose'|trans }}</a>
+                    {% else %}
+                        {{ include('_competition_registration_confirm.html.twig') }}
+                    {% endif %}
                 {% endif %}
             {% elseif not is_self_joined %}
                 <hr class="my-4">

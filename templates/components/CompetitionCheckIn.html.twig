@@ -21,16 +21,17 @@
     </div>
 
     {% set visible = this.visibleParticipants %}
-    {% if visible is empty %}
+    {% set elsewhere = this.notInRound %}
+    {% if visible is empty and elsewhere is empty %}
         <div class="mng-card mng-empty" id="check-in-empty">
             <span class="mng-empty-icon" aria-hidden="true"><i class="bi {{ this.totalCount > 0 and missing == 0 ? 'bi-check2-all' : 'bi-people' }}"></i></span>
             <h3 class="mng-empty-title">{{ (this.totalCount == 0 ? 'competition.participants.no_participants' : (searchQuery|trim is empty and missing == 0 ? 'competition_registration.check_in.all_here' : 'competition_registration.check_in.nobody_found'))|trans }}</h3>
         </div>
-    {% else %}
+    {% elseif visible is not empty %}
     <ul class="mng-card mng-card--list checkin-list">
         {% for participant in visible %}
-            {% set paid = participant.registrationStatus and participant.registrationStatus.value == 'paid' %}
-            {% set here = participant.checkedInAt is not null %}
+            {% set paid = this.isPaid(participant) %}
+            {% set here = this.isHere(participant) %}
             <li class="checkin-row{{ here ? ' is-here' }}" id="check-in-{{ participant.participantId }}">
                 <div class="checkin-who">
                     <p class="checkin-name">{{ participant.participantName }}
@@ -64,5 +65,25 @@
             </li>
         {% endfor %}
     </ul>
+    {% endif %}
+    {% if elsewhere is not empty %}
+        <ul class="mng-card mng-card--list checkin-list{{ visible is not empty ? ' mt-3' }}" id="check-in-elsewhere">
+            {% for person in elsewhere %}
+                <li class="checkin-row" id="check-in-not-here-{{ person.participantId }}" data-check-in-not-in-round="{{ person.waitlistPosition ? 'waits' : 'elsewhere' }}">
+                    {% if person.waitlistPosition %}
+                        <div class="checkin-who">
+                            <p class="mb-0">{{ 'round_registration.check_in.waits'|trans({'%name%': person.name, '%position%': person.waitlistPosition}) }}</p>
+                            <p class="checkin-sub">{{ 'round_registration.check_in.gets_email'|trans }}</p>
+                        </div>
+                        {# Asked first when the round is full or somebody is passed, as on the round's page (organizer_confirm_controller.js) #}
+                        <form class="flex-shrink-0" data-action="submit->live#action:prevent" data-live-action-param="givePlace" data-live-participant-id-param="{{ person.participantId }}"{% if person.question %} data-mng-confirm="{{ 'round_registration.manage.give_question'|trans({'%name%': person.name}) }}" data-mng-confirm-text="{{ person.question|trans }}" data-mng-confirm-yes="{{ 'round_registration.manage.give_place'|trans }}"{% endif %}>
+                            <button type="submit" class="btn btn-outline-secondary text-nowrap">{{ 'round_registration.manage.give_place'|trans }}<span class="visually-hidden">: {{ person.name }}</span></button>
+                        </form>
+                    {% else %}
+                        <div class="checkin-who"><p class="mb-0">{{ (person.roundNames is empty ? 'round_registration.check_in.nowhere' : 'round_registration.check_in.elsewhere')|trans({'%name%': person.name, '%rounds%': person.roundNames|join(', ')}) }}</p></div>
+                    {% endif %}
+                </li>
+            {% endfor %}
+        </ul>
     {% endif %}
 </div>

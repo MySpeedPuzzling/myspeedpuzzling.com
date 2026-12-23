@@ -36,6 +36,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 use Twig\Environment;
 use SpeedPuzzling\Web\Tests\UnofficialResults\UnofficialResultsScene;
 use SpeedPuzzling\Web\Tests\OnlineGiveaways\OnlineGiveawaysScene;
+use SpeedPuzzling\Web\Value\RegistrationEmailRound;
 
 /**
  * Text a person typed must never reach a page or an e-mail as markup. The risky spot is a translation printed with
@@ -1030,6 +1031,27 @@ final class HtmlEscapingCanaryTest extends WebTestCase
                 'settingsUrl' => 'https://example.com/settings-link',
                 'unsubscribeUrl' => 'https://example.com/unsubscribe-link',
             ]];
+        }
+
+        // People choose their rounds (competitions-management/registration.md "Per round"): the organiser's texts
+        foreach (['', '_promoted', '_paid'] as $kind) {
+            foreach (['competitionName', 'round', 'entryFeeText', 'paymentInstructions'] as $field) {
+                if ($kind === '_paid' && in_array($field, ['entryFeeText', 'paymentInstructions'], true)) {
+                    continue; // Nothing to pay any more
+                }
+
+                $payload = static fn (string $name, string $plain): string => $name === $field ? self::PAYLOAD : $plain;
+
+                yield "registration by rounds$kind - $field" => ["emails/competition_registration_rounds$kind.html.twig", [
+                    'competitionName' => $payload('competitionName', 'Cup'),
+                    'rounds' => [new RegistrationEmailRound($payload('round', 'Evening'), new \DateTimeImmutable('2027-01-15 18:00:00'), 'Europe/Prague', true, true, null)],
+                    'onlyWaiting' => false,
+                    'withPayment' => true,
+                    'eventUrl' => 'https://example.com/event',
+                    'entryFeeText' => $payload('entryFeeText', '10 EUR'),
+                    'paymentInstructions' => $payload('paymentInstructions', 'At the door'),
+                ]];
+            }
         }
 
         foreach (['two_factor_on', 'two_factor_off'] as $key) {

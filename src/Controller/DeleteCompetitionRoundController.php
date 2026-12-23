@@ -4,13 +4,17 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller;
 
-use SpeedPuzzling\Web\Message\DeleteCompetitionRound;
-use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
-use SpeedPuzzling\Web\Security\CompetitionEditVoter;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Exceptions\OfficialResultsChangedMeanwhile;
+use SpeedPuzzling\Web\Exceptions\RoundRegistrationsChangedMeanwhile;
 use SpeedPuzzling\Web\Exceptions\SecretPuzzlesWouldBeRevealed;
+use SpeedPuzzling\Web\Message\DeleteCompetitionRound;
+use SpeedPuzzling\Web\Query\GetRoundRemovalRegistrations;
+use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
+use SpeedPuzzling\Web\Results\RoundRemovalRegistrations;
 use SpeedPuzzling\Web\Results\RoundResultEntry;
+use SpeedPuzzling\Web\Security\CompetitionEditVoter;
+use SpeedPuzzling\Web\Services\CompetitionToolkit\CompetitionDisplayLiveUpdates;
 use SpeedPuzzling\Web\Services\OfficialResultsGuard;
 use SpeedPuzzling\Web\Services\SecretRevealPreview;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -20,7 +24,6 @@ use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Contracts\Translation\TranslatorInterface;
-use SpeedPuzzling\Web\Services\CompetitionToolkit\CompetitionDisplayLiveUpdates;
 
 /**
  * @phpstan-import-type RevealedPuzzle from SecretRevealPreview
@@ -35,6 +38,7 @@ final class DeleteCompetitionRoundController extends AbstractController
         private readonly SecretRevealPreview $secretRevealPreview,
         private readonly OfficialResultsGuard $officialResultsGuard,
         private readonly CompetitionDisplayLiveUpdates $displayLiveUpdates,
+        private readonly GetRoundRemovalRegistrations $getRoundRemovalRegistrations,
     ) {
     }
 
@@ -55,6 +59,16 @@ final class DeleteCompetitionRoundController extends AbstractController
         $round = $this->competitionRoundRepository->get($roundId);
         $competitionId = $round->competition->id->toString();
         $this->denyAccessUnlessGranted(CompetitionEditVoter::COMPETITION_EDIT, $competitionId);
+
+        // People who chose the round lose their place or their wait, and maybe a payment noted for it - only on an explicit
+        // yes for exactly these payments
+        $registrations = $round->competition->takesRegistrationsByRound()
+            ? $this->getRoundRemovalRegistrations->of($competitionId, $round->id->toString())
+            : null;
+
+        if ($registrations !== null && $request->request->get('confirm_registrations') !== $registrations->hash()) {
+            return $this->askAboutRegistrations($request, $round, $registrations);
+        }
 
         // The round's official results go with it - only on an explicit yes for exactly the entries shown
         $officialResults = $this->officialResultsGuard->entriesWithOfficialData($round->id->toString());
@@ -85,9 +99,18 @@ final class DeleteCompetitionRoundController extends AbstractController
                 // Re-checked after the handler's locks - another change in between asks again
                 confirmedRevealHash: SecretRevealPreview::hash($revealed),
                 confirmedOfficialResultsHash: $officialResultsHash,
+                confirmedRegistrationsHash: $registrations?->hash() ?? '',
             ));
         } catch (SecretPuzzlesWouldBeRevealed $changed) {
             return $this->askFirst($request, $this->competitionRoundRepository->get($roundId), $changed->puzzles, $officialResults !== [] ? $officialResultsHash : null);
+        } catch (RoundRegistrationsChangedMeanwhile) {
+            $round = $this->competitionRoundRepository->get($roundId);
+            $registrations = $this->getRoundRemovalRegistrations->of($competitionId, $roundId);
+
+            // Everybody left it meanwhile: nothing to ask, the organiser deletes it from the list again
+            return $registrations !== null
+                ? $this->askAboutRegistrations($request, $round, $registrations)
+                : $this->redirectToRoute('manage_competition_rounds', ['competitionId' => $competitionId], Response::HTTP_SEE_OTHER);
         } catch (OfficialResultsChangedMeanwhile) {
             $round = $this->competitionRoundRepository->get($roundId);
             $officialResults = $this->officialResultsGuard->entriesWithOfficialData($round->id->toString());
@@ -109,6 +132,29 @@ final class DeleteCompetitionRoundController extends AbstractController
         return $this->redirectToRoute('manage_competition_rounds', ['competitionId' => $competitionId]);
     }
 
+    private function askAboutRegistrations(Request $request, CompetitionRound $round, RoundRemovalRegistrations $registrations): Response
+    {
+        return $this->render('competition/confirm_delete_round_registrations.html.twig', [
+            'round' => $round,
+            'registrations' => $registrations,
+            'action' => $this->generateUrl('delete_competition_round', ['roundId' => $round->id->toString()]),
+            'token' => (string) $request->request->get('_token'),
+            'cancel_url' => $this->generateUrl('manage_competition_rounds', ['competitionId' => $round->competition->id->toString()]),
+        ], new Response(status: Response::HTTP_UNPROCESSABLE_ENTITY));
+    }
+
+    /**
+     * The yes to losing the registrations, carried along through the other questions
+     *
+     * @return array<string, string>
+     */
+    private static function yesToRegistrations(Request $request): array
+    {
+        $yes = $request->request->getString('confirm_registrations');
+
+        return $yes !== '' ? ['confirm_registrations' => $yes] : [];
+    }
+
     /**
      * @param list<RoundResultEntry> $officialResults
      */
@@ -120,6 +166,7 @@ final class DeleteCompetitionRoundController extends AbstractController
             'action' => $this->generateUrl('delete_competition_round', ['roundId' => $round->id->toString()]),
             'token' => (string) $request->request->get('_token'),
             'hash' => $hash,
+            'extra_fields' => self::yesToRegistrations($request),
             'cancel_url' => $this->generateUrl('manage_competition_rounds', ['competitionId' => $round->competition->id->toString()]),
         ], new Response(status: Response::HTTP_UNPROCESSABLE_ENTITY));
     }
@@ -140,10 +187,10 @@ final class DeleteCompetitionRoundController extends AbstractController
             'hash' => SecretRevealPreview::hash($revealed),
             'cancel_url' => $this->generateUrl('manage_competition_rounds', ['competitionId' => $round->competition->id->toString()]),
             'timezone' => $round->displayTimezone(),
-            'extra_fields' => $officialResultsHash !== null ? [
+            'extra_fields' => self::yesToRegistrations($request) + ($officialResultsHash !== null ? [
                 'confirm_official_results' => '1',
                 'confirm_official_results_hash' => $officialResultsHash,
-            ] : [],
+            ] : []),
         ], new Response(status: Response::HTTP_UNPROCESSABLE_ENTITY));
     }
 }

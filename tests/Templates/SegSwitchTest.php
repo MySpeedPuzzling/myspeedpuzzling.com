@@ -100,6 +100,24 @@ final class SegSwitchTest extends KernelTestCase
 
         self::assertCount(1, $switch->filter('.seg-switch--icons.seg-switch--android'));
         self::assertCount(2, $switch->filter('.seg-switch-option > .own-icon'));
+        // The stylesheet colours the chosen one: a tap that no server answers moves the colour too
+        self::assertCount(0, $switch->filter('.own-icon--on, .own-icon--soft'));
+    }
+
+    public function testTheSwitchOfAFormTakesTheWholeLineAndKeepsItsHooks(): void
+    {
+        $switch = $this->render([
+            'wide' => true,
+            'word_class' => 'my-word',
+            'options' => [
+                ['label' => 'Speed', 'selected' => true, 'icon' => 'time', 'icon_look' => 'off'],
+                ['label' => 'Relax', 'selected' => false, 'icon' => 'relax', 'icon_look' => 'off'],
+            ],
+        ]);
+
+        self::assertCount(1, $switch->filter('.seg-switch--wide.seg-switch--icons'));
+        self::assertCount(2, $switch->filter('.seg-switch-word.my-word'));
+        self::assertCount(2, $switch->filter('.own-icon--soft:not(.own-icon--on)'));
     }
 
     public function testGlyphsOfTheIconFontAndACountThePageUpdates(): void

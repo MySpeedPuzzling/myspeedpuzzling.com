@@ -14,7 +14,7 @@
 
 // Chosen or yours: solid red, the lines that lie on it white. The colour sits on the svg, so a page's own colour for
 // the <i> does not win over it
-.own-icon--on {
+@mixin own-icon-on {
     > svg {
         color: $icon-on;
     }
@@ -28,6 +28,10 @@
         color: $white;
         stroke: $white;
     }
+}
+
+.own-icon--on {
+    @include own-icon-on;
 }
 
 // The outline button is filled under the mouse and with the keyboard's focus: the red would be lost there

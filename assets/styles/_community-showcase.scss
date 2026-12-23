@@ -78,7 +78,7 @@
 // ---- Today in the community, the apps' look: a card lifted off the white page by a soft shadow ----
 .community-today--app {
     padding: .875rem .875rem .25rem;
-    @include white-card;
+    @include white-card-big;
 
     h2 {
         margin: 0;
@@ -414,7 +414,7 @@
     display: grid;
     grid-template-columns: 5fr 7fr;
     overflow: hidden;
-    @include white-card;
+    @include white-card-big;
 
     .community-today-intro {
         display: flex;

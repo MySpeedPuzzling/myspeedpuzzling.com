@@ -562,7 +562,8 @@ readonly final class RoundRegistrations
 
     /**
      * Somebody lets go of a name on the organiser's list, whose own rounds stay the organiser's: what the person asked for
-     * themselves in rounds still ahead is given back.
+     * themselves in rounds still ahead is given back. A place they cannot give back (in a pair or team, with a result) stays
+     * with the name, but is nobody's own choice any more and nobody waits under it.
      *
      * @param bool $withPayments they said yes to what they paid for these too - otherwise a paid place stays with the name,
      *     for the organiser to sort out
@@ -570,16 +571,19 @@ readonly final class RoundRegistrations
      */
     public function releaseOwnChoices(CompetitionParticipant $participant, bool $withPayments, array $exceptRoundIds = []): void
     {
+        $theirs = $this->getRoundRegistrations->ofParticipant($participant->competition->id->toString(), $participant->id->toString());
         $own = array_filter(
-            array_diff_key($this->ownChoicesOf($participant), array_flip($exceptRoundIds)),
+            array_diff_key($this->ownChoices($theirs, $this->getRegistrationRounds->ofCompetition($participant->competition->id->toString())), array_flip($exceptRoundIds)),
             static fn (RoundRegistrant $registrant): bool => $withPayments || $registrant->isPaid() === false,
         );
+        $registrations = $this->registrationsOf($participant);
 
-        if ($own === []) {
-            return;
+        foreach ($theirs->places() as $roundId => $registrant) {
+            if ($registrant->isFixed && $registrant->isPaid() === false) {
+                $registrations->find($roundId)?->leaveToTheOrganiser();
+            }
         }
 
-        $registrations = $this->registrationsOf($participant);
         // One the organiser noted for another round of the name stays with it
         $registrations->takePaymentsBack(array_values(array_filter(
             self::paymentsOf($own),
@@ -759,19 +763,6 @@ readonly final class RoundRegistrations
     private function ownChoices(PersonsRounds $theirs, array $rounds): array
     {
         return new RoundChoice($rounds, $theirs)->ownChoices();
-    }
-
-    /**
-     * @return array<string, RoundRegistrant>
-     */
-    private function ownChoicesOf(CompetitionParticipant $participant): array
-    {
-        $competitionId = $participant->competition->id->toString();
-
-        return $this->ownChoices(
-            $this->getRoundRegistrations->ofParticipant($competitionId, $participant->id->toString()),
-            $this->getRegistrationRounds->ofCompetition($competitionId),
-        );
     }
 
     /**

@@ -104,6 +104,13 @@ class CompetitionRoundRegistration
         $this->checkedInAt = null;
     }
 
+    /** Whoever chose it lets go of the name, and the place stays - in a pair or team, with a result: it is the organiser's now */
+    public function leaveToTheOrganiser(): void
+    {
+        $this->registeredAt = null;
+        $this->waitingSince = null;
+    }
+
     public function pay(DateTimeImmutable $at): void
     {
         $this->paidAt ??= $at;

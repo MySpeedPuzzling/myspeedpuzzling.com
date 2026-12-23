@@ -4,15 +4,14 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Component;
 
-use SpeedPuzzling\Web\Query\GetBadges;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
-use SpeedPuzzling\Web\Services\Xp\XpFeatureGate;
+use SpeedPuzzling\Web\Services\Xp\AchievementsToReveal;
 use Symfony\UX\TwigComponent\Attribute\AsTwigComponent;
 use Symfony\UX\TwigComponent\Attribute\PostMount;
 
 /**
- * Invite to the achievement reveal moment (badge_reveals) — on the membership page (where Stripe checkout lands) and
- * the free trial's welcome page, for members who still have unrevealed achievements waiting.
+ * Invite to the achievement reveal moment (badge_reveals) — on the membership page (where Stripe checkout lands),
+ * the free trial's welcome page and Home, for members who still have unrevealed achievements waiting.
  */
 #[AsTwigComponent]
 final class XpRevealInvite
@@ -22,8 +21,7 @@ final class XpRevealInvite
     public int $unrevealedCount = 0;
 
     public function __construct(
-        readonly private GetBadges $getBadges,
-        readonly private XpFeatureGate $xpFeatureGate,
+        readonly private AchievementsToReveal $achievementsToReveal,
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
     ) {
     }
@@ -37,14 +35,10 @@ final class XpRevealInvite
 
         $viewer = $this->retrieveLoggedUserProfile->getProfile();
 
-        if ($this->xpFeatureGate->isVisibleFor($viewer) === false) {
+        if ($viewer === null || $viewer->playerId !== $this->playerId) {
             return;
         }
 
-        if ($viewer === null || $viewer->playerId !== $this->playerId || $viewer->achievementsOptedOut) {
-            return;
-        }
-
-        $this->unrevealedCount = count($this->getBadges->unrevealedForPlayer($this->playerId));
+        $this->unrevealedCount = $this->achievementsToReveal->countFor($viewer);
     }
 }

@@ -25,10 +25,6 @@
         {% endif %}
     </h1>
 
-    {% if logged_user.profile is not null and logged_user.profile.activeMembership %}
-        <twig:XpRevealInvite playerId="{{ logged_user.profile.playerId }}" />
-    {% endif %}
-
     {# The page's sideways guard (Jan 2026-12-09, his iPhone "allows scrolling all the ways"): nothing on Home may pan the page
        sideways - each strip scrolls inside its own box. `overflow-x: clip` (no scroll container, so the sticky chips keep
        working) over the container's padding too, so the chips bar's full-bleed edges are not cut #}
@@ -65,23 +61,22 @@
         <div class="hf-main">
             {% if web %}<a class="visually-hidden-focusable hf-skip" href="#hf-after-feed">{{ 'home_feed.skip'|trans }}</a>{% endif %}
 
-            {# The entry points above the feed (review banner, Puzzled, getting started) - in the feed's column, so
-               they share its width and left edge on every breakpoint #}
-            {% if review_counts is not null and not review_counts.isEmpty %}
-                <div class="mt-3">{{ include('review_results/_banner.html.twig', {review_counts: review_counts}) }}</div>
+            {# One notice, and in its season one card under it, picked by WhatStandsAboveHomeFeed (the e-mail banners are
+               base.html.twig's) - in the feed's column, so they share its width and left edge on every breakpoint. Each has
+               an id of its own: the apps refresh the page by a morph #}
+            {% if home_notice == 'ResultsToCheck' or home_notice == 'CopiesRemoved' %}
+                <div class="mt-3" id="home-review-banner">{{ include('review_results/_banner.html.twig', {review_counts: review_counts}) }}</div>
+            {% elseif home_notice == 'AchievementsToReveal' %}
+                <div class="mt-3" id="home-achievements"><twig:XpRevealInvite playerId="{{ logged_user.profile.playerId }}" /></div>
+            {% elseif home_notice == 'GettingStarted' or home_notice == 'GettingStartedFolded' %}
+                <div class="mb-3" id="home-getting-started">{{ include('onboarding/_getting_started_card.html.twig', {progress: getting_started, folded: getting_started_folded}) }}</div>
             {% endif %}
 
-            {# One card at a time: a finished month is here for ten days, Puzzled comes back after it (docs/features/month-recap.md) #}
-            {% set recap_card = month_recap_card() %}
-            {% if recap_card is not null %}
-                <div class="mt-3" id="home-month-card">{{ include('month_recap/_card.html.twig', {card: recap_card, placement: 'hub'}) }}</div>
-            {% elseif logged_user.profile is not null and puzzled_entry_shown() %}
+            {% if season_card == 'Month' %}
+                <div class="mt-3" id="home-month-card">{{ include('month_recap/_card.html.twig', {card: month_recap_card(), placement: 'hub'}) }}</div>
+            {% elseif season_card == 'Puzzled' %}
                 {# In the flow above the chips slot: the phone-web bar is fixed only once the slot reaches the header #}
                 <div class="mt-3 hf-entry-contained" id="home-puzzled-entry">{{ include('puzzled/_entry_card.html.twig', {placement: 'hub'}) }}</div>
-            {% endif %}
-
-            {% if getting_started is not null %}
-                {{ include('onboarding/_getting_started_card.html.twig', {progress: getting_started, folded: getting_started_folded}) }}
             {% endif %}
 
             <div id="home-feed"

@@ -9,9 +9,8 @@ use Psr\Log\LoggerInterface;
 use SpeedPuzzling\Web\Controller\MonthRecap\MonthRecapController;
 use SpeedPuzzling\Web\Query\GetMonthRecapCardAnswers;
 use SpeedPuzzling\Web\Services\MonthRecap\MonthRecapAvailability;
-use SpeedPuzzling\Web\Services\MonthRecap\MonthRecapFacts;
+use SpeedPuzzling\Web\Services\MonthRecap\MonthRecapCard;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
-use Symfony\Component\HttpFoundation\RequestStack;
 use Twig\Extension\AbstractExtension;
 use Throwable;
 use Twig\TwigFunction;
@@ -32,7 +31,7 @@ final class MonthRecapTwigExtension extends AbstractExtension
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private MonthRecapAvailability $monthRecapAvailability,
         readonly private GetMonthRecapCardAnswers $getMonthRecapCardAnswers,
-        readonly private RequestStack $requestStack,
+        readonly private MonthRecapCard $monthRecapCard,
         readonly private LoggerInterface $logger,
     ) {
     }
@@ -54,15 +53,7 @@ final class MonthRecapTwigExtension extends AbstractExtension
      */
     public function card(): null|array
     {
-        return $this->orWithout(function (): null|array {
-            $player = $this->retrieveLoggedUserProfile->getProfile();
-            $month = $player !== null ? $this->monthRecapAvailability->cardMonth($player) : null;
-
-            return $month === null ? null : [
-                'month' => $month->format('Y-m'),
-                'name' => MonthRecapFacts::monthName($month, $this->requestStack->getCurrentRequest()?->getLocale() ?? 'en'),
-            ];
-        });
+        return $this->monthRecapCard->forViewer();
     }
 
     public function link(DateTimeImmutable $month): null|string

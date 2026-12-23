@@ -75,6 +75,7 @@ behaviour changes.
   `hub_feed_*` route keeps only its own rules - guests get the reads and the seen beacon, Customize sends them to sign
   in, personal actions 404 (`HomeFeedGateTest` reads the routes from the router - a new one fails until listed with
   its guest rule).
+- **Above the feed: one notice, in its season one card under it** (`WhatStandsAboveHomeFeed`): a new one joins there.
 - **The log** `feed_event` (append-only, `FeedEvent`): `kind` (`FeedEventKind`), `dedupe_key` unique (`finish:<time>`,
   `listing:<id>`, `round:<id>`), `occurred_at` (finish = `tracked_at`), actor (FK cascade), `participant_ids` jsonb
   (actor + registered pair/team members, GIN `custom_feed_event_participants` - filter with one

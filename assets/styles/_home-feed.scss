@@ -48,6 +48,11 @@ $hf-card-radius: $card-border-radius;
             display: block;
         }
 
+        // No card above the feed: its first line starts where a card would, level with the two rails
+        .hf-main > .hf-feed:first-of-type > .hf-pill-region + * {
+            margin-top: 1rem;
+        }
+
         // The vertical list replaces the chips row on desktop
         .hf-chips-bar {
             display: none;
@@ -568,11 +573,15 @@ $hf-chips-fade: 28px;
         color: $success;
         font-size: 1.25rem;
         line-height: 1;
+        // Beside the first line of the words
+        align-self: flex-start;
     }
 }
 
 .hf-nothing-new-text {
-    flex: 1 1 auto;
+    // From nothing: long words wrap beside the tick, never under it
+    flex: 1 1 0;
+    min-width: 0;
 }
 
 // "Last visit 12:41": beside the text on a wide feed, under it (lined up with the text) on a phone

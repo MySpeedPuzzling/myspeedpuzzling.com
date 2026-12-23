@@ -4,11 +4,9 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Twig;
 
-use SpeedPuzzling\Web\Query\IsHintDismissed;
 use SpeedPuzzling\Web\Services\Puzzled\PuzzledFeature;
 use SpeedPuzzling\Web\Services\Puzzled\PuzzledStoryAvailability;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
-use SpeedPuzzling\Web\Value\HintType;
 use Twig\Extension\AbstractExtension;
 use Twig\TwigFunction;
 
@@ -29,7 +27,6 @@ final class PuzzledTwigExtension extends AbstractExtension
         readonly private PuzzledStoryAvailability $puzzledStoryAvailability,
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private string $puzzledEmblemDirectory,
-        readonly private IsHintDismissed $isHintDismissed,
         readonly private PuzzledFeature $puzzledFeature,
     ) {
     }
@@ -55,13 +52,7 @@ final class PuzzledTwigExtension extends AbstractExtension
 
     public function isEntryShown(): bool
     {
-        $profile = $this->retrieveLoggedUserProfile->getProfile();
-
-        if ($profile === null || $this->puzzledStoryAvailability->isStoryFor($profile) === false) {
-            return false;
-        }
-
-        return ($this->isHintDismissed)($profile->playerId, HintType::Puzzled2026Entry) === false;
+        return $this->puzzledStoryAvailability->isEntryShownTo($this->retrieveLoggedUserProfile->getProfile());
     }
 
     public function hasYear(): bool

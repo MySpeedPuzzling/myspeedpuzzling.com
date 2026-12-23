@@ -100,7 +100,7 @@ If it is about *now* → Home; about *people or numbers* → Community; about *a
 | Statistics (`GlobalStatistics`: this month / last month / all time) | Community's fact strips, per country too | 1 |
 | Most active solo players (`MostActiveSoloPlayers`) | Community's Most active, merged with "This week" (On a roll) | 1 |
 | Most solved puzzles (`MostSolvedPuzzles`) | removed - the Puzzles tab's Popular chart covers it | 1 |
-| Getting started, results to review, achievements to reveal | stay at the top of Home, above the feed | - |
+| Getting started, results to review, achievements to reveal | stay at the top of Home, above the feed, one at a time (phase-2-feed.md "One notice, and in its season one card under it") | - |
 
 Between Phase 1 and Phase 2 Home is the activity feed alone (plus those cards) - accepted by Jan ("Home keeps the feed
 as it is until phase 2").

@@ -520,8 +520,8 @@
                     </div>
                 {% endfor %}
             {% endfor %}
-            {# The account's notices (the e-mail banners) - in the apps inside the region that native_page_refresh.js brings up to date when a page is shown again (native_account_notices) #}{% if is_native_app() %}<div id="msp-account-notices">{% endif %}
-            {{ include('_account_notices.html.twig') }}{% if is_native_app() %}</div>{% endif %}{% include 'push/_sync.html.twig' %}
+            {# The account's notices (the e-mail banners) - in the apps inside the region that native_page_refresh.js brings up to date when a page is shown again (native_account_notices) #}{% if is_native_app() and not page_notice_first|default(false) %}<div id="msp-account-notices">{% endif %}
+            {{ include('_account_notices.html.twig') }}{% if is_native_app() and not page_notice_first|default(false) %}</div>{% endif %}{% include 'push/_sync.html.twig' %}
             {# "Kateřina added to your comparison" + the way there (AddComparisonSubjectController) #}
             {% for added in app.request.hasPreviousSession ? app.flashes(comparison_added_flash) : [] %}
                 {{ include('comparison_entry/_added_flash.html.twig', {added: added}) }}

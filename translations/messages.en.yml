@@ -8512,7 +8512,7 @@ puzzle_picker:
         sign_in_to_solve: "Sign in to start solving"
         detail: "Puzzle detail"
         prediction: "Your prediction:"
-        prediction_locked: "Your time prediction – members only"
+        prediction_locked: "Your time prediction"
         prediction_unavailable: "No time prediction yet – not enough data for this piece count."
         prediction_beats_record: "could beat your record by %delta%"
         prediction_slower_than_best: "%delta% slower than your best"
@@ -13553,7 +13553,6 @@ insights:
             locked: "{0}Surprises are counted once you have results with predictions. Members see which.|{1}1 surprise in this period. Members see which.|]1,Inf[%count% surprises in this period. Members see which."
     tiles:
         not_enough: "Not enough results yet"
-        members: "Members"
         speed:
             label: "Speed vs. the median solver"
             faster: "{1}faster · 1 result|[0,Inf[faster · %count% results"
@@ -24377,7 +24376,6 @@ series_manage:
 settings:
     title: "Settings"
     more_about: "More about %setting%"
-    members: "Members"
     save_failed: "Couldn't save, it's back as it was. Please try again."
     saved_flash: "Saved."
     moved_flash: "This setting has a new place: here. Nothing was changed, please set it once more."

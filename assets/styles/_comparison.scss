@@ -1600,7 +1600,7 @@ $cmp-bleed: 1rem;
     font-size: .875rem;
     text-align: left;
 
-    span:not(.cmp-members-tag) {
+    span:not(.cmp-members-tag, .members-tag) {
         flex: 1 1 auto;
     }
 }

@@ -365,7 +365,7 @@ final class PuzzlePickerControllerTest extends WebTestCase
 
         // Exactly one lock per card, no difficulty, no prediction numbers
         self::assertCount(6, $crawler->filter('.puzzle-picker-card .puzzle-picker-prediction-locked [data-bs-target="#membersExclusiveModal"]'));
-        self::assertStringContainsString('Your time prediction – members only', $content);
+        self::assertStringContainsString('Your time prediction', $content);
         self::assertCount(0, $crawler->filter('.puzzle-picker-difficulty'));
         self::assertCount(0, $crawler->filter('.puzzle-picker-prediction'));
         self::assertCount(0, $crawler->filter('.puzzle-picker-prediction-unavailable'));

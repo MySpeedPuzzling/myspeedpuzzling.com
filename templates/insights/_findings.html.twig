@@ -85,10 +85,7 @@
     <div class="ins-tile">
         <p class="ins-tile__label">{{ 'insights.tiles.consistency.label'|trans }}</p>
         {% if not this.isMember %}
-            <p class="ins-tile__value"><i class="ci-locked" aria-hidden="true"></i></p>
-            <p class="ins-tile__sub">
-                <button type="button" class="btn btn-link btn-sm p-0" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal">{{ 'insights.tiles.members'|trans }}</button>
-            </p>
+            <p class="ins-tile__value">{{ include('members_only/_tag.html.twig', {button: true}, with_context = false) }}</p>
         {% elseif report.consistency.plusMinus is not null %}
             <p class="ins-tile__value">{{ 'insights.percent'|trans({'%value%': '±' ~ (report.consistency.plusMinus * 100)|round}) }}</p>
             <p class="ins-tile__sub">
@@ -105,10 +102,7 @@
     <div class="ins-tile" data-testid="insights-tile-rating">
         <p class="ins-tile__label">{{ 'insights.rating_tile.label'|trans }}</p>
         {% if not this.isMember %}
-            <p class="ins-tile__value"><i class="ci-locked" aria-hidden="true"></i></p>
-            <p class="ins-tile__sub">
-                <button type="button" class="btn btn-link btn-sm p-0" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal">{{ 'insights.tiles.members'|trans }}</button>
-            </p>
+            <p class="ins-tile__value">{{ include('members_only/_tag.html.twig', {button: true}, with_context = false) }}</p>
         {% elseif report.rating500 is not null and not this.profile.isPrivateProfile %}
             <p class="ins-tile__value">{{ (report.rating500 * 1000)|round }}</p>
             <p class="ins-tile__sub">

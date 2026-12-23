@@ -6,15 +6,19 @@ namespace SpeedPuzzling\Web\Tests\Controller;
 
 use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Component\PuzzleSearch;
+use SpeedPuzzling\Web\Results\PopularMove;
+use SpeedPuzzling\Web\Results\UserPuzzleStatuses;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\PopularPuzzlesSeeding;
 use SpeedPuzzling\Web\Tests\TestingLogin;
+use SpeedPuzzling\Web\Value\PopularWindow;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
 use Symfony\UX\LiveComponent\Test\TestLiveComponent;
+use Twig\Environment;
 
 /**
  * The puzzle database's starting view (docs/features/puzzle-overview/popular-puzzles.md "UI"): the strips on top, the
@@ -61,10 +65,10 @@ final class PuzzlesPopularViewTest extends WebTestCase
         self::assertSame('puzzle-list-item-' . $week['puzzles'][0], $rows->first()->attr('id'), 'Most puzzlers first; rows keyed by the puzzle id');
         self::assertSame('23 puzzlers', trim($crawler->filter('#puzzle-list-item-' . $week['puzzles'][0] . ' [data-popular-puzzlers]')->text()));
 
-        // Chart rows: the place, the movement against the week before (nobody then: every row is new), the actions
-        // behind a quiet ⋯
-        self::assertSame(array_map('strval', range(1, 10)), $rows->filter('.popular-row-place')->each(static fn (Crawler $node): string => trim($node->text())));
-        self::assertCount(10, $rows->filter('.popular-row-count .lb-move-new'));
+        // Chart rows: the place and the movement against the week before in one pill (nobody then: every row is new), the
+        // actions behind a quiet ⋯
+        self::assertSame(array_map(static fn (int $place): string => $place . ' New', range(1, 10)), $rows->filter('.popular-row-place')->each($this->pill(...)));
+        self::assertCount(10, $rows->filter('.lb-move'), 'Said once: nothing behind "N puzzlers"');
         self::assertStringContainsString('not among the popular puzzles the week before', $rows->first()->filter('.lb-move-new')->text());
         self::assertCount(10, $rows->filter('.popular-row-menu .dropdown-menu a[href*="/puzzle-add/"]'));
         self::assertCount(10, $rows->filter('.popular-row-menu .bi-three-dots'));
@@ -235,6 +239,34 @@ final class PuzzlesPopularViewTest extends WebTestCase
         self::assertStringNotContainsString('period=', (string) $crawler->filter('[data-puzzle-load-more-target="button"]')->attr('data-next-url'));
     }
 
+    public function testThePlaceAndItsChangeAreOnePill(): void
+    {
+        $week = PopularWindow::Week;
+        $pill = fn (int $place, null|PopularMove $move): Crawler => new Crawler(self::getContainer()->get(Environment::class)->render('puzzle/_row_picture.html.twig', [
+            'puzzle_id' => PuzzleFixture::PUZZLE_500_01,
+            'name' => 'Puzzle',
+            'brand' => null,
+            'image' => null,
+            'ratio' => null,
+            'statuses' => UserPuzzleStatuses::empty(),
+            'with_difficulty' => false,
+            'tier' => null,
+            'place' => $place,
+            'move' => $move,
+        ]))->filter('.puzzle-row-place');
+
+        self::assertSame("3 ▲\u{a0}2", $this->pill($pill(3, PopularMove::between(3, 5, $week))));
+        self::assertSame("12 ▼\u{a0}2", $this->pill($pill(12, PopularMove::between(12, 10, $week))));
+        self::assertSame('100 New', $this->pill($pill(100, PopularMove::between(100, null, $week))));
+
+        // The same place: the number alone, the sentence for screen readers only
+        $same = $pill(4, PopularMove::between(4, 4, $week));
+        self::assertSame('4', $this->pill($same));
+        self::assertSame('Same place as the week before', $same->filter('.visually-hidden')->text());
+        self::assertSame('puzzle-row-place popular-row-place', $same->attr('class'));
+        self::assertSame('4', trim($pill(4, null)->text()));
+    }
+
     /**
      * What the morph between the views leans on (the library pairs elements by id; it never removes a `data-live-ignore`
      * element, and replaces an element's content when its id changed): the strips sit in wrappers whose id says starting
@@ -270,7 +302,7 @@ final class PuzzlesPopularViewTest extends WebTestCase
         $rows = new Crawler($first['html'])->filter('[id^="puzzle-list-item-"]');
         self::assertCount(20, $rows->filter('[data-popular-puzzlers]'));
         self::assertSame('puzzle-list-item-' . $week['puzzles'][10], $rows->first()->attr('id'));
-        self::assertSame('11', trim($rows->first()->filter('.popular-row-place')->text()), 'The places go on from the offset.');
+        self::assertSame('11 New', $this->pill($rows->first()->filter('.popular-row-place')), 'The places go on from the offset.');
 
         $last = $this->items((string) $first['nextUrl']);
         self::assertFalse($last['hasMore']);
@@ -437,6 +469,16 @@ final class PuzzlesPopularViewTest extends WebTestCase
         self::assertInstanceOf(PuzzleSearch::class, $puzzleSearch);
 
         return $puzzleSearch;
+    }
+
+    /**
+     * What is seen in the pill on the picture: the place, then its change (the sentence behind it is for screen readers)
+     */
+    private function pill(Crawler $pill): string
+    {
+        $change = $pill->filter('.lb-move > [aria-hidden="true"]');
+
+        return trim((string) $pill->getNode(0)?->firstChild?->textContent) . ($change->count() === 0 ? '' : ' ' . $change->text());
     }
 
     private function markedPeriod(Crawler $crawler): null|string

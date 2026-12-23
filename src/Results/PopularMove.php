@@ -29,4 +29,12 @@ readonly final class PopularMove
 
         return new self($window, isNew: false, placesGained: $previousRank - $rank);
     }
+
+    /**
+     * The same place shows no change, only screen readers hear it
+     */
+    public function isVisible(): bool
+    {
+        return $this->isNew || $this->placesGained !== 0;
+    }
 }

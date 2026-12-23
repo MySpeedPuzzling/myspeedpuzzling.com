@@ -99,6 +99,24 @@ final class PuzzleBoxSuggestionHandlersTest extends KernelTestCase
         self::assertSame(1, $this->detect()->newCards);
     }
 
+    /**
+     * "Happy Days No6": no name and no photo says "4 x 500", but each of the four was sold alone too
+     */
+    public function testPuzzlesThatEachHaveAnotherBarcodeAreAskedAbout(): void
+    {
+        $this->sameCode('4005556174904', self::A, self::B, self::C);
+        $this->database->executeStatement("UPDATE puzzle SET ean = '4005556147366, 4005556174904' WHERE id = :id", ['id' => self::A]);
+        $this->database->executeStatement("UPDATE puzzle SET ean = '4005556174904, 4005556148172' WHERE id = :id", ['id' => self::B]);
+        $cards = fn (): array => $this->database->fetchFirstColumn("SELECT source FROM puzzle_box_suggestion_voice voice JOIN puzzle_box_suggestion card ON card.id = voice.suggestion_id WHERE card.puzzle_ids @> CAST(:ids AS jsonb)", ['ids' => json_encode([self::A, self::B, self::C], JSON_THROW_ON_ERROR)]);
+
+        $this->detect();
+        self::assertSame([], $cards(), 'one has only the shared one');
+
+        $this->database->executeStatement("UPDATE puzzle SET ean = '4005556174904, 4005556147373' WHERE id = :id", ['id' => self::C]);
+        $this->detect();
+        self::assertSame(['other_barcodes'], $cards());
+    }
+
     public function testPuzzlesLeftOutOfTheBoxAreACardOfTheirOwn(): void
     {
         $card = $this->suggest(PlayerFixture::PLAYER_REGULAR, self::A, self::B, self::C, self::D);

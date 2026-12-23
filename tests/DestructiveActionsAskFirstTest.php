@@ -79,6 +79,50 @@ final class DestructiveActionsAskFirstTest extends TestCase
     }
 
     /**
+     * The site's own question (assets/question.js) opens only where the page names its verb. Organiser places and admin
+     * pages have none yet: they keep the browser's box.
+     */
+    public function testEveryQuestionOfAPlayersPageNamesItsVerb(): void
+    {
+        $browsersBox = ['event_photos/_official_team_tiles.html.twig', 'unofficial_results/_desk_section.html.twig', 'competition/participant_import_preview.html.twig'];
+        $named = 0;
+        $problems = [];
+
+        foreach ($this->templates() as $path => $content) {
+            if (str_starts_with($path, 'admin/') || in_array($path, $browsersBox, true)) {
+                continue;
+            }
+
+            $content = (string) preg_replace('/\{#.*?#\}/s', '', $content);
+
+            if (preg_match('/return (window\.)?confirm\(/', $content) === 1) {
+                $problems[] = $path . ' asks with confirm() of its own - data-turbo-confirm, and askFirst() where Turbo is off';
+            }
+
+            preg_match_all('/<(?:form|button|a)\b(?:\{\{.*?\}\}|\{%.*?%\}|[^>])*>/s', $content, $tags);
+
+            foreach ($tags[0] as $tag) {
+                if (str_contains($tag, 'data-turbo-confirm=') === false) {
+                    continue;
+                }
+
+                $named++;
+
+                if (str_contains($tag, 'data-native-confirm-button=') === false) {
+                    $problems[] = $path . ' asks without data-native-confirm-button: ' . $tag;
+                }
+
+                if (str_contains($tag, 'data-turbo="false"') && str_contains($tag, 'askFirst(event)') === false) {
+                    $problems[] = $path . ' turns Turbo off without askFirst(event): ' . $tag;
+                }
+            }
+        }
+
+        self::assertSame([], $problems, implode("\n", $problems));
+        self::assertGreaterThan(30, $named);
+    }
+
+    /**
      * @return iterable<string, string>
      */
     private function templates(): iterable

@@ -121,6 +121,7 @@ html.native-app {
     a.d-block:not(.btn),
     a.card,
     [data-controller~="row-link"] > td,
+    .result-row,
     .puzzle-list-item {
         transition: background-color .15s ease-out;
     }
@@ -129,6 +130,7 @@ html.native-app {
     a.d-flex:not(.btn):active,
     a.d-block:not(.btn):active,
     a.card:active,
+    .result-row:active,
     .puzzle-list-item:has(a[href]:not(.btn):active) {
         background-color: rgba(43, 52, 69, .07);
         transition: none;

@@ -10,6 +10,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\UserAccount;
 use SpeedPuzzling\Web\Repository\UserAccountRepository;
+use SpeedPuzzling\Web\Tests\OneThingPageAssertions;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Mime\Email;
@@ -30,6 +31,8 @@ use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInt
  */
 final class RequestPasswordResetControllerTest extends WebTestCase
 {
+    use OneThingPageAssertions;
+
     public function testKnownAddressGetsAResetLinkCarryingAUsableToken(): void
     {
         $browser = self::createClient();
@@ -228,10 +231,10 @@ final class RequestPasswordResetControllerTest extends WebTestCase
         $browser = self::createClient();
 
         // A mail client wrapped the URL and cut the token in half
-        $browser->request('GET', '/password-reset/' . str_repeat('a', 30));
+        $page = $browser->request('GET', '/password-reset/' . str_repeat('a', 30));
 
         self::assertResponseIsSuccessful();
-        self::assertStringContainsString('does not work', (string) $browser->getResponse()->getContent());
+        self::assertSaysOneThing($page, 'password-link-dead', 'This reset link does not work', '/password-reset', '/login');
     }
 
     public function testTheTokenPageDoesNotLeakTheTokenThroughTheReferer(): void

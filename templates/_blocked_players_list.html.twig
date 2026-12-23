@@ -21,9 +21,9 @@
                     <div class="text-muted small text-truncate">{{ 'blocklist.blocked_on'|trans }} {{ user.blocked_at|format_datetime('medium', 'none') }}</div>
                 </div>
             </div>
-            <form action="{{ path('unblock_user', {blockId: user.block_id}) }}" method="post" class="flex-shrink-0">
+            <form action="{{ path('unblock_user', {blockId: user.block_id}) }}" method="post" class="flex-shrink-0" data-turbo-confirm="{{ 'blocklist.unblock_confirm'|trans }}" data-native-confirm-button="{{ 'blocklist.unblock'|trans }}">
                 <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\Messaging\\UnblockUserController::CSRF_TOKEN_ID')) }}">
-                <button type="submit" class="btn btn-sm btn-outline-secondary" onclick="return confirm('{{ 'blocklist.unblock_confirm'|trans|e('js') }}')">
+                <button type="submit" class="btn btn-sm btn-outline-secondary">
                     {{ 'blocklist.unblock'|trans }}
                 </button>
             </form>

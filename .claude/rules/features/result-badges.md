@@ -23,7 +23,7 @@ Design of record: `docs/features/result-badges.md` (Jan, 2026-12-09, variant D).
 
 - **A result's attributes are pills, its facts are text.** Attributes (`_result_pill.html.twig` + `_result-pills.scss`,
   one look on every surface) come **first, in this order**: 1st try, Unboxed, Relax/relay, Solved N×, team, photos,
-  needs verification. Facts (rank, personal best, record, milestones, prediction) follow as **icon + grey text**
+  needs verification (in a list's row on phones that one stands first, `docs/features/result-row.md`). Facts (rank, personal best, record, milestones, prediction) follow as **icon + grey text**
   (`.result-fact`, regular weight; `.result-fact-win` = a coral `$primary` icon on a record, personal best, top-3 rank)
   - never a pill. A new surface showing any of these uses the partial, never its own `badge bg-*`.
 - **1st try** = `$info` outline + 10 % tint + ink `#0f65bd`, `own_icon('first')`, the target, words `first_attempt` everywhere (the feed

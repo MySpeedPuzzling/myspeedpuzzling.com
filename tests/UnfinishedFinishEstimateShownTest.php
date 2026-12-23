@@ -44,8 +44,9 @@ final class UnfinishedFinishEstimateShownTest extends WebTestCase
 
         $html = $this->render('PlayerSolvedPuzzles', ['playerId' => self::PLAYER]);
 
-        self::assertSame(1, substr_count($html, self::ESTIMATE));
-        self::assertStringContainsString(self::RANGE, $html);
+        // Once in the table's look, once as the last thing of the row on phones (docs/features/result-row.md)
+        self::assertSame(2, substr_count($html, self::ESTIMATE));
+        self::assertSame(2, substr_count($html, self::RANGE));
     }
 
     public function testALaterTotalIsShownInsteadOfAnEstimate(): void

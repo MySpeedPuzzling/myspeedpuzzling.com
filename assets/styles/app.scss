@@ -80,6 +80,7 @@
 @import 'favorite-puzzlers';
 @import 'comparison-charts';
 @import 'dynamic-modal';
+@import 'question';
 @import 'footer';
 @import 'comparison-entry';
 // "Your event is live" - the comparison launcher's twin on the bottom left (docs/features/live-event-shortcut.md)
@@ -89,6 +90,7 @@
 @import 'puzzle-search';
 // A puzzle in a list: the picture with its discs, the name, the facts
 @import 'puzzle-row';
+@import 'result-row';
 // The puzzle database's starting view: "Popular" + the window switch, the row chip, the strips
 @import 'popular-puzzles';
 @import 'players';

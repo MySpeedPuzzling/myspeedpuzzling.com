@@ -7766,17 +7766,17 @@ auth:
     verify_email:
         success:
             headline: "E-mailová adresa je potvrzená"
-            message: "Děkujeme — vaše e-mailová adresa je potvrzená."
+            message: "Děkujeme, to je všechno, co jsme potřebovali."
         expired:
             headline: "Platnost tohoto odkazu vypršela"
-            message: "Potvrzovací odkazy platí 24 hodin. Přihlaste se a pošlete si nový z nastavení."
+            message: "Přihlaste se a pošlete si nový z nastavení."
+            note: "Potvrzovací odkazy platí 24 hodin."
         invalid:
             headline: "Tento odkaz nefunguje"
-            message: "Možná už byl použit, nebo se od jeho odeslání změnila adresa na účtu. Přihlaste se a pošlete si nový z nastavení."
+            message: "Možná už byl použit, nebo se změnila adresa na účtu. Přihlaste se a pošlete si nový z nastavení."
         failed:
             headline: "Něco se pokazilo"
             message: "Vaši e-mailovou adresu se nepodařilo potvrdit. Zkuste to prosím za chvíli znovu."
-        to_profile: "Přejít na můj profil"
         resend_sent: "Potvrzovací e-mail jsme odeslali. Zkontrolujte svou schránku — i složku se spamem."
         resend_too_many: "Právě jsme jeden poslali. Počkejte prosím pár minut, než si vyžádáte další."
         resend_failed: "Potvrzovací e-mail se nepodařilo odeslat. Zkuste to prosím za chvíli znovu."
@@ -7796,10 +7796,11 @@ auth:
         done: "Nové heslo je uložené a jste přihlášeni."
         expired:
             headline: "Platnost tohoto odkazu pro obnovu hesla vypršela"
-            message: "Odkazy pro obnovu hesla platí jednu hodinu. Vyžádejte si nový a hned ho použijte."
+            message: "Vyžádejte si nový a hned ho použijte."
+            note: "Odkazy pro obnovu hesla platí jednu hodinu."
         invalid:
             headline: "Tento odkaz pro obnovu hesla nefunguje"
-            message: "Možná už byl použit, nebo ho nahradil novější odkaz pro obnovu hesla. Níže si vyžádejte nový."
+            message: "Možná už byl použit, nebo ho nahradil novější odkaz."
         just_get_in: "Chcete se jen dostat dovnitř?"
         get_link_instead: "Pošlete si přihlašovací kód"
         submitting: "Ukládáme…"
@@ -8014,28 +8015,27 @@ account_deletion:
         switch_stay: "Nic nemazat, zůstat přihlášen jako %current%"
         switch_notice: "Smaže se jen účet %target%. Jako %current% zůstanete přihlášeni."
     dead_link:
-        nothing_deleted: "Nic nebylo smazáno — váš účet je přesně tak, jak byl."
         to_settings: "Požádat o nový odkaz"
     expired:
         headline: "Platnost odkazu ke smazání vypršela"
-        message: "Odkazy ke smazání platí jednu hodinu. Pokud chcete účet stále smazat, požádejte o nový odkaz a použijte ho hned."
+        message: "Nic nebylo smazáno: váš účet je přesně tak, jak byl."
+        note: "Odkazy ke smazání platí jednu hodinu."
     invalid:
         headline: "Tento odkaz ke smazání nefunguje"
-        message: "Možná už byl použit, nebo ho nahradil novější odkaz. Pokud chcete účet stále smazat, požádejte o nový."
+        message: "Možná už byl použit, nebo ho nahradil novější odkaz."
+        note: "Právě teď nebylo nic smazáno."
     failed:
         headline: "Účet se nepodařilo smazat"
-        message: "Něco se pokazilo na naší straně a nic nebylo smazáno. Zkuste to prosím za chvíli znovu — a pokud se to bude opakovat, ozvěte se nám."
+        message: "Něco se pokazilo na naší straně. Nic nebylo smazáno."
+        note: "Zkuste to prosím za chvíli znovu. Pokud se to bude opakovat, ozvěte se nám."
     deleted:
         title: "Účet smazán"
         headline: "Váš účet byl smazán"
         done: "A je to — váš účet i všechna data jsou nenávratně pryč."
-        farewell: "Mrzí nás, že odcházíte, a děkujeme za čas, který jste s MySpeedPuzzling strávili. Doufáme, že jste si ho užili."
-        come_back: "Kdybyste někdy zase dostali chuť sledovat své časy, budete tu vždycky vítáni — stačí si založit nový účet. Šťastné skládání!"
-        to_homepage: "Zpět na hlavní stránku"
+        come_back: "Děkujeme za čas, který jste s MySpeedPuzzling strávili. Kdykoli budete zase vítáni, stačí si založit nový účet."
         other_headline: "Účet byl smazán"
         other_done: "Účet %target% (%player%) i všechna jeho data jsou nenávratně pryč."
         other_still_signed_in: "Jste stále přihlášeni jako %current%."
-        other_to_profile: "Zpět na můj profil"
 
 wjpf:
     connect:
@@ -8444,6 +8444,7 @@ blocklist:
     modal_text: "Tohoto hráče přestanete vídat všude na MySpeedPuzzling - v žebříčcích, výsledcích, aktivitě i oznámeních - a nebude vám moci psát zprávy. Nikdy se to nedozví a na jeho straně se nic nezmění."
     modal_undo: "Kdykoliv to můžete vrátit v Nastavení → Soukromí, v části Blokovaní hráči."
     cancel: "Zrušit"
+    block: "Zablokovat"
     unblock: "Odblokovat"
     unblock_confirm: "Odblokovat tohoto hráče? Začnete ho znovu vídat."
     blocked_on: "Zablokováno"
@@ -11755,6 +11756,9 @@ leaderboards:
         hidden_of_total: "⋯ další %number% z %total%|⋯ další %number% z %total%|⋯ dalších %number% z %total%"
     announce: "Zobrazena místa %from%–%to% z %total%"
     nothing_more: "Další řádky už nejsou"
+
+question:
+    failed: "Nepovedlo se to. Zkontroluj připojení a zkus to znovu."
 
 modal:
     load_failed: "Nepodařilo se to načíst. Zkontroluj připojení a zkus to znovu."
@@ -26627,6 +26631,7 @@ puzzle_toggles:
 one_thing:
     to_site: "Přejít na MySpeedPuzzling"
     to_home: "Přejít domů"
+    to_my_profile: "Přejít na můj profil"
 
 # The page behind "unsubscribe" of one kind of our e-mails (templates/_emails_stop.html.twig)
 emails_stop:

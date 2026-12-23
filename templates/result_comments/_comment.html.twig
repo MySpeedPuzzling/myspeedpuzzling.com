@@ -89,7 +89,7 @@
                             {% if not is_own %}
                                 <li><a class="dropdown-item" href="{{ path('report_content', {type: 'result_comment', subjectId: comment.id}) }}" data-turbo-frame="modal-frame" rel="nofollow"><i class="bi bi-flag me-2" aria-hidden="true"></i>{{ 'content_report.action.result_comment'|trans }}</a></li>
                                 <li>
-                                    <form method="post" action="{{ path('block_by_content', {type: 'result_comment', subjectId: comment.id}) }}" data-turbo-frame="_top" data-turbo-confirm="{{ 'blocklist.block_confirm'|trans }}">
+                                    <form method="post" action="{{ path('block_by_content', {type: 'result_comment', subjectId: comment.id}) }}" data-turbo-frame="_top" data-turbo-confirm="{{ 'blocklist.block_confirm'|trans }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'blocklist.block'|trans }}">
                                         <input type="hidden" name="_token" value="{{ csrf_token('block_by_content') }}">
                                         <input type="hidden" name="return" value="{{ path('puzzle_result_detail', {timeId: time_id}) }}">
                                         <button type="submit" class="dropdown-item"><i class="bi bi-slash-circle me-2" aria-hidden="true"></i>{{ 'blocklist.block_player'|trans }}</button>

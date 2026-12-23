@@ -7700,17 +7700,17 @@ auth:
     verify_email:
         success:
             headline: "E-Mail-Adresse bestätigt"
-            message: "Vielen Dank – Ihre E-Mail-Adresse ist bestätigt."
+            message: "Vielen Dank, mehr brauchen wir nicht."
         expired:
             headline: "Dieser Link ist abgelaufen"
-            message: "Bestätigungslinks sind 24 Stunden gültig. Melden Sie sich an und schicken Sie sich in Ihren Einstellungen einen neuen."
+            message: "Melden Sie sich an und schicken Sie sich in Ihren Einstellungen einen neuen."
+            note: "Bestätigungslinks sind 24 Stunden gültig."
         invalid:
             headline: "Dieser Link funktioniert nicht"
-            message: "Er wurde möglicherweise bereits verwendet, oder die Adresse des Kontos hat sich seit dem Versand geändert. Melden Sie sich an und schicken Sie sich in Ihren Einstellungen einen neuen."
+            message: "Er wurde vielleicht schon verwendet, oder die Adresse des Kontos hat sich geändert. Melden Sie sich an und schicken Sie sich in Ihren Einstellungen einen neuen."
         failed:
             headline: "Etwas ist schiefgelaufen"
             message: "Wir konnten Ihre E-Mail-Adresse nicht bestätigen. Bitte versuchen Sie es gleich noch einmal."
-        to_profile: "Zu meinem Profil"
         resend_sent: "Bestätigungs-E-Mail gesendet. Schauen Sie in Ihr Postfach – und in den Spam-Ordner."
         resend_too_many: "Wir haben gerade eine geschickt. Bitte warten Sie ein paar Minuten, bevor Sie eine weitere anfordern."
         resend_failed: "Wir konnten die Bestätigungs-E-Mail nicht senden. Bitte versuchen Sie es gleich noch einmal."
@@ -7730,10 +7730,11 @@ auth:
         done: "Ihr neues Passwort ist gespeichert und Sie sind angemeldet."
         expired:
             headline: "Dieser Link zum Zurücksetzen ist abgelaufen"
-            message: "Links zum Zurücksetzen sind eine Stunde gültig. Fordern Sie einen neuen an und verwenden Sie ihn gleich."
+            message: "Fordern Sie einen neuen an und verwenden Sie ihn gleich."
+            note: "Links zum Zurücksetzen sind eine Stunde gültig."
         invalid:
             headline: "Dieser Link zum Zurücksetzen funktioniert nicht"
-            message: "Er wurde möglicherweise bereits verwendet, oder ein neuerer Link zum Zurücksetzen hat ihn ersetzt. Fordern Sie unten einen neuen an."
+            message: "Er wurde vielleicht schon verwendet, oder ein neuerer Link hat ihn ersetzt."
         just_get_in: "Sie möchten einfach nur hinein?"
         get_link_instead: "Stattdessen einen Anmeldecode anfordern"
         submitting: "Wird gespeichert…"
@@ -7948,28 +7949,27 @@ account_deletion:
         switch_stay: "Nichts löschen, als %current% angemeldet bleiben"
         switch_notice: "Gelöscht wird nur das Konto %target%. Sie bleiben als %current% angemeldet."
     dead_link:
-        nothing_deleted: "Es wurde nichts gelöscht – Ihr Konto ist genau so, wie es war."
         to_settings: "Neuen Link anfordern"
     expired:
         headline: "Dieser Löschlink ist abgelaufen"
-        message: "Löschlinks sind eine Stunde gültig. Wenn Sie Ihr Konto weiterhin löschen möchten, fordern Sie einen neuen Link an und verwenden Sie ihn sofort."
+        message: "Es wurde nichts gelöscht: Ihr Konto ist genau so, wie es war."
+        note: "Löschlinks sind eine Stunde gültig."
     invalid:
         headline: "Dieser Löschlink funktioniert nicht"
-        message: "Er wurde vielleicht schon verwendet, oder ein neuerer Link hat ihn ersetzt. Wenn Sie Ihr Konto weiterhin löschen möchten, fordern Sie einen neuen Link an."
+        message: "Er wurde vielleicht schon verwendet, oder ein neuerer Link hat ihn ersetzt."
+        note: "Gerade eben wurde nichts gelöscht."
     failed:
         headline: "Wir konnten Ihr Konto nicht löschen"
-        message: "Auf unserer Seite ist etwas schiefgelaufen, und es wurde nichts gelöscht. Bitte versuchen Sie es gleich noch einmal – und wenn es weiterhin nicht klappt, kontaktieren Sie uns."
+        message: "Auf unserer Seite ist etwas schiefgelaufen. Es wurde nichts gelöscht."
+        note: "Bitte versuchen Sie es gleich noch einmal. Wenn es weiterhin nicht klappt, kontaktieren Sie uns."
     deleted:
         title: "Konto gelöscht"
         headline: "Ihr Konto wurde gelöscht"
         done: "Das war's – Ihr Konto und alle Ihre Daten sind endgültig weg."
-        farewell: "Schade, dass Sie gehen, und danke für die Zeit, die Sie mit MySpeedPuzzling verbracht haben. Wir hoffen, sie hat Ihnen gefallen."
-        come_back: "Sollten Sie eines Tages wieder Lust haben, Ihre Zeiten zu erfassen, sind Sie jederzeit willkommen – legen Sie einfach ein neues Konto an. Viel Spaß beim Puzzeln!"
-        to_homepage: "Zurück zur Startseite"
+        come_back: "Danke für die Zeit, die Sie mit MySpeedPuzzling verbracht haben. Sie sind jederzeit wieder willkommen: Legen Sie einfach ein neues Konto an."
         other_headline: "Das Konto wurde gelöscht"
         other_done: "Das Konto %target% (%player%) und alle seine Daten sind endgültig gelöscht."
         other_still_signed_in: "Sie sind weiterhin als %current% angemeldet."
-        other_to_profile: "Zurück zu meinem Profil"
 
 wjpf:
     connect:
@@ -8378,6 +8378,7 @@ blocklist:
     modal_text: "Sie sehen diesen Spieler dann nirgendwo mehr auf MySpeedPuzzling - Ranglisten, Ergebnisse, Aktivitäten, Benachrichtigungen - und er kann Ihnen keine Nachrichten schreiben. Er erfährt es nie, und auf seiner Seite ändert sich nichts."
     modal_undo: "Sie können das jederzeit unter Einstellungen → Privatsphäre im Abschnitt Blockierte Spieler rückgängig machen."
     cancel: "Abbrechen"
+    block: "Blockieren"
     unblock: "Blockierung aufheben"
     unblock_confirm: "Blockierung dieses Spielers aufheben? Sie sehen ihn dann wieder."
     blocked_on: "Blockiert am"
@@ -11756,6 +11757,9 @@ leaderboards:
         hidden_of_total: "⋯ %number% weitere von %total%"
     announce: "Plätze %from%–%to% von %total% angezeigt"
     nothing_more: "Keine weiteren Zeilen"
+
+question:
+    failed: "Das hat nicht geklappt. Bitte Verbindung prüfen und erneut versuchen."
 
 modal:
     load_failed: "Das konnte nicht geladen werden. Bitte Verbindung prüfen und erneut versuchen."
@@ -26627,6 +26631,7 @@ puzzle_toggles:
 one_thing:
     to_site: "Zu MySpeedPuzzling"
     to_home: "Zur Startseite"
+    to_my_profile: "Zu meinem Profil"
 
 # The page behind "unsubscribe" of one kind of our e-mails (templates/_emails_stop.html.twig)
 emails_stop:

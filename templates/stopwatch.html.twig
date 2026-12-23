@@ -24,6 +24,7 @@
         data-stopwatch-label-solved-times-value="{{ (solo_times|length == 1 ? 'stopwatch.solved_time' : 'stopwatch.solved_times')|trans({'%count%': solo_times|length}) }}"
         data-stopwatch-label-current-ranking-value="{{ 'stopwatch.current_ranking'|trans({'%rank%': '%rank%', '%total%': '%total%'}) }}"
         data-stopwatch-label-delete-confirm-value="{{ 'stopwatch.delete_confirm'|trans }}"
+        data-stopwatch-label-delete-value="{{ 'delete'|trans }}"
         data-stopwatch-lap-count-value="{{ active_stopwatch is not null ? active_stopwatch.lapCount : 0 }}"
         data-stopwatch-label-running-value="{{ 'stopwatch.status.running'|trans }}"
         data-stopwatch-label-sync-offline-value="{{ (is_native_app() ? 'stopwatch.sync.offline' : 'stopwatch.sync.offline_device')|trans }}"

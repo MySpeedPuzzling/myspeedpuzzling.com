@@ -252,13 +252,15 @@
 }
 
 .guide-tile {
+    @include white-card;
+
     display: flex;
     align-items: center;
     gap: .75rem;
     min-height: 60px;
     padding: .625rem .875rem;
-    border: 1px solid $border-color;
-    border-radius: $border-radius;
+    // The line shows on hover
+    border: 1px solid transparent;
     color: $body-color;
     text-decoration: none;
 

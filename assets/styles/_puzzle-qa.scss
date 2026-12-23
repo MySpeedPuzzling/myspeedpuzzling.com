@@ -84,10 +84,9 @@ $qa-avatar: 28px;
     border-bottom: 8px solid $gray-200;
 
     @media (min-width: 460px) {
+        @include white-card;
+
         margin: 0;
-        border: 1px solid $border-color;
-        border-radius: $border-radius-lg;
-        box-shadow: $box-shadow-sm;
     }
 }
 

@@ -21,7 +21,7 @@
         {key: 'streaks'},
         {key: 'streak_widget', new: true, visible: streak_widget_is_out()},
     ]},
-    {key: 'compete', icon: 'bi-trophy', items: [
+    {key: 'compete', icon: 'place', items: [
         {key: 'achievements', url: path('player_achievements', {playerId: player_id}), shortcut: true, visible: xp_on},
         {key: 'ladder_filters', url: path('ladder_solo_500_pieces')},
         {key: 'compare', url: path('comparison'), shortcut: true},
@@ -51,7 +51,7 @@
         {% for group in groups %}
             {% for item in group.items|filter(item => (item.shortcut ?? false) and (item.visible ?? true)) %}
                 <a href="{{ item.url }}"{% if item.rel is defined %} rel="{{ item.rel }}"{% endif %} class="membership-shortcut membership-group--{{ group.key }}">
-                    <span class="membership-icon" aria-hidden="true"><i class="bi {{ group.icon }}"></i></span>
+                    <span class="membership-icon" aria-hidden="true">{{ include('_icon_named.html.twig', {name: group.icon}, with_context = false) }}</span>
                     <span class="membership-shortcut-title">{{ ('membership.benefits.items.' ~ item.key ~ '.title')|trans }}</span>
                     <span class="membership-shortcut-text">{{ ('membership.benefits.items.' ~ item.key ~ '.short')|trans }}</span>
                 </a>
@@ -64,7 +64,7 @@
             {% set items = []|merge(group.items|filter(item => item.visible ?? true)) %}
             <details class="membership-group membership-group--{{ group.key }}"{% if loop.first %} open{% endif %}>
                 <summary>
-                    <span class="membership-icon" aria-hidden="true"><i class="bi {{ group.icon }}"></i></span>
+                    <span class="membership-icon" aria-hidden="true">{{ include('_icon_named.html.twig', {name: group.icon}, with_context = false) }}</span>
                     <span>
                         <span class="membership-group-title">{{ ('membership.benefits.groups.' ~ group.key)|trans }}</span>
                         <span class="membership-group-count">{{ 'membership.benefits.count'|trans({'%count%': items|length}) }}</span>

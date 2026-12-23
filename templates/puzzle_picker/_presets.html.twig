@@ -16,7 +16,7 @@
                data-preset="{{ preset.value }}"
                {% if is_active %}aria-current="true"{% endif %}
                href="{{ path('puzzle_picker', preset.queryParams|merge(picker_link_seed|default({}))) }}">
-                <i class="bi {{ preset.icon }} me-1"></i>{{ label }}
+                {{ include('_icon_named.html.twig', {name: preset.icon, class: 'me-1'}, with_context = false) }}{{ label }}
             </a>
         {% elseif criteria.insightsAllowed %}
             <span class="btn btn-sm rounded-pill btn-outline-secondary disabled puzzle-picker-preset" data-preset="{{ preset.value }}" title="{{ 'puzzle_intelligence.prediction.time_predictions_opted_out'|trans }}">

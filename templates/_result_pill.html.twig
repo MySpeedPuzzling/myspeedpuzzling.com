@@ -16,9 +16,9 @@
 {%- set modifier = 'neutral' -%}
 {%- set hidden_words = null -%}
 {%- if kind == 'first_try' -%}
-    {%- set modifier = 'first-try' -%}{%- set icon = 'bi-bullseye' -%}{%- set words = 'first_attempt'|trans -%}
+    {%- set modifier = 'first-try' -%}{%- set icon = 'first' -%}{%- set words = 'first_attempt'|trans -%}
 {%- elseif kind == 'unboxed' -%}
-    {%- set modifier = 'unboxed' -%}{%- set icon = null -%}{%- set words = 'unboxed'|trans -%}
+    {%- set modifier = 'unboxed' -%}{%- set icon = 'unboxed' -%}{%- set words = 'unboxed'|trans -%}
 {%- elseif kind == 'relax' -%}
     {%- set icon = 'bi-cup-hot' -%}{%- set words = 'badge.relax'|trans -%}
 {%- elseif kind == 'relay' -%}
@@ -42,7 +42,7 @@
     {%- if title is defined and title is not null %} title="{{ title }}"{% elseif hidden_words is not null %} title="{{ hidden_words }}"{% endif -%}
     {%- if testid is defined and testid is not null %} data-testid="{{ testid }}"{% endif -%}
 >
-    {%- if kind == 'unboxed' %}{{ own_icon('unboxed', 'line', 'bi') }}{% else %}<i class="bi {{ icon }}" aria-hidden="true"></i>{% endif -%}
+    {{- include('_icon_named.html.twig', {name: icon}, with_context = false) -}}
     {%- if hidden_words is not null -%}
         <span class="visually-hidden">{{ hidden_words }}</span><span aria-hidden="true">{{ words }}</span>
     {%- else -%}

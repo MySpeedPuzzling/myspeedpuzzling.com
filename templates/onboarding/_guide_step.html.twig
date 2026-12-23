@@ -5,7 +5,7 @@
         <span class="guide-step-marker {% if done %}is-done{% endif %}" aria-hidden="true">
             {% if done %}<i class="bi bi-check-lg"></i>{% else %}{{ number }}{% endif %}
         </span>
-        <span><i class="{{ icon }} text-primary me-2" aria-hidden="true"></i>{{ ('onboarding.guide.' ~ key ~ '.title')|trans }}</span>
+        <span>{{ include('_icon_named.html.twig', {name: icon, class: 'text-primary me-2'}, with_context = false) }}{{ ('onboarding.guide.' ~ key ~ '.title')|trans }}</span>
     </h2>
 
     <p class="mb-2">{{ ('onboarding.guide.' ~ key ~ '.text')|trans|raw }}</p>

@@ -65,7 +65,7 @@
                  {{ stimulus_controller('collapsible-hint', {url: path('dismiss_hint'), type: 'msp_rating_qualification', signedIn: true}) }}
                  data-action="toggle->collapsible-hint#toggled">
             <summary class="msp-qualify-summary">
-                <i class="bi bi-trophy text-primary flex-shrink-0" aria-hidden="true"></i>
+                {{ own_icon('place', 'line', 'bi text-primary flex-shrink-0') }}
                 <span class="msp-qualify-title">{{ 'puzzle_intelligence.elo.qualification_title'|trans }}</span>
                 <span class="msp-qualify-counts">
                     {{ min(rating_progress.first_attempts, min_first_attempts) }}/{{ min_first_attempts }} {{ 'puzzle_intelligence.elo.progress_first_attempts'|trans|lower }}

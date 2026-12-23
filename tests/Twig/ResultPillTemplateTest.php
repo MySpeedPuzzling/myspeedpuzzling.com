@@ -14,7 +14,7 @@ use Twig\Environment;
  */
 final class ResultPillTemplateTest extends KernelTestCase
 {
-    public function testEveryKindHasOneIconAndUnboxedIsTheCrossedPicture(): void
+    public function testEveryKindHasOneIconAndTheFirstTryIsTheTarget(): void
     {
         self::bootKernel();
         $twig = self::getContainer()->get(Environment::class);
@@ -25,6 +25,7 @@ final class ResultPillTemplateTest extends KernelTestCase
             self::assertCount(1, $pill->filter('.result-pill > i.bi[aria-hidden]'), $kind);
             self::assertNotSame('', trim($pill->filter('.result-pill')->text()), $kind);
             self::assertCount($kind === 'unboxed' ? 1 : 0, OwnIconFinder::find($pill, 'unboxed'), $kind);
+            self::assertCount($kind === 'first_try' ? 1 : 0, OwnIconFinder::find($pill, 'first'), $kind);
         }
     }
 }

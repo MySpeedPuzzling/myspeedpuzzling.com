@@ -127,7 +127,7 @@
                         {% if this.mspRatingRank is not null %}
                             <li>
                                 <a class="player-chip player-chip-competition" href="{{ path('msp_rating_ladder', chip_return) }}" rel="nofollow" title="{{ 'player_progress.msp_chip_title'|trans({'%rank%': this.mspRatingRank, '%pieces%': tier_pieces}) }}">
-                                    <i class="bi bi-trophy" aria-hidden="true"></i>
+                                    {{ own_icon('place', 'line', 'bi') }}
                                     {{ 'player_progress.msp_chip'|trans({'%rank%': this.mspRatingRank}) }}
                                     {%- if this.mspRatingPlacesGained is not null and this.mspRatingPlacesGained != 0 and this.mspRatingMoveSince is not null %}
                                         {%- set move_since = this.mspRatingMoveSince|events_date('MMMd') %}

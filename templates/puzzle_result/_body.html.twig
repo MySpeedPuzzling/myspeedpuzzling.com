@@ -80,7 +80,7 @@
                             </span>
                             <span class="pr-delta"{% if attempt.gapToBest is not null %} title="{{ 'puzzle_result.gap_to_best'|trans }}"{% endif %}>
                                 {%- if attempt.gapToBest is not null -%}
-                                    <i class="bi bi-star"></i><span class="text-danger tabular-nums">{{ attempt.gapToBest|gapTime }}</span>
+                                    {{ own_icon('best', 'line', 'bi') }}<span class="text-danger tabular-nums">{{ attempt.gapToBest|gapTime }}</span>
                                 {%- endif -%}
                             </span>
                     </div>
@@ -101,7 +101,7 @@
                     <span class="text-nowrap">
                         {% if attempt.time is not null %}
                             {% if attempt.isBest %}
-                                <i class="bi bi-star-fill text-warning me-1" title="{{ 'puzzle_result.personal_best'|trans }}"></i>
+                                <span class="me-1" role="img" title="{{ 'puzzle_result.personal_best'|trans }}" aria-label="{{ 'puzzle_result.personal_best'|trans }}">{{ own_icon('best', 'line', 'bi text-primary') }}</span>
                             {% endif %}
                             <span class="pr-attempt-time">{{ attempt.time|puzzlingTime }}</span>
                         {% elseif attempt.isUnfinished %}

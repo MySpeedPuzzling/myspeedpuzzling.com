@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Services\PuzzleIntelligence\RecapTextPicker;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleIntelligenceFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
+use SpeedPuzzling\Web\Tests\OwnIconFinder;
 use SpeedPuzzling\Web\Tests\Query\SeedsPredictedSolves;
 use SpeedPuzzling\Web\Tests\Services\PuzzleIntelligence\StoresAnOwnRecordPrediction;
 use SpeedPuzzling\Web\Tests\TestClock;
@@ -481,7 +482,8 @@ final class AddedTimeRecapControllerTest extends WebTestCase
         $waiting = $waitingPage->filter('[data-testid="recap-history"]');
         self::assertStringNotContainsString('faster', $waiting->text());
         self::assertCount(2, $waiting->filter('[data-testid="recap-try"]'), 'both are still listed');
-        self::assertCount(0, $waiting->filter('s, .is-current .bi-star-fill'), 'and not compared');
+        self::assertCount(0, $waiting->filter('s'), 'and not compared');
+        self::assertCount(0, OwnIconFinder::find($waiting->filter('.is-current'), 'best'), 'nor called the best');
     }
 
     public function testManyTriesAreAsShortAsFour(): void

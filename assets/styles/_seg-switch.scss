@@ -109,7 +109,11 @@ $seg-switch-chosen: '.seg-switch-option:is(.active, [aria-pressed="true"], [aria
     color: $gray-900;
     box-shadow: $shadow-chosen;
 
-    // One of our own icons is printed "on"; a glyph follows the tap
+    // The icon follows the choice by itself, also after a tap that no server answers
+    .own-icon {
+        @include own-icon-on;
+    }
+
     .bi {
         color: $icon-on;
     }
@@ -119,6 +123,12 @@ $seg-switch-chosen: '.seg-switch-option:is(.active, [aria-pressed="true"], [aria
     display: grid;
     grid-auto-columns: 1fr;
     grid-auto-flow: column;
+}
+
+// The whole line on a computer too, in a form whose fields do the same: equal parts
+.seg-switch--wide {
+    width: 100%;
+    @include seg-switch-equal-parts;
 }
 
 // An icon above every word: equal parts, a taller plate with softer corners

@@ -1,0 +1,24 @@
+{#
+    Speed Puzzling / Relax / Puzzle to Collection above the add form, the first two above the edit form (page and modal).
+    Radio buttons outside the form: puzzle-add-form writes the choice into the form's own field, unfinished-result listens
+    to the name `form-mode`.
+
+    Inputs: modes (the values, in order), mode (the chosen one), id_suffix ('' or '-modal')
+#}
+{% set mode_looks = {
+    speed_puzzling: {id: 'mode-speed', icon: 'time', label: 'puzzle_add.mode.speed_puzzling'},
+    relax: {id: 'mode-relax', icon: 'relax', label: 'puzzle_add.mode.relax'},
+    collection: {id: 'mode-collection', icon: 'list', label: 'puzzle_add.mode.to_collection'},
+} %}
+{{ include('_seg_switch.html.twig', {
+    label: 'Form mode selection',
+    wide: true,
+    options: modes|map(value => {
+        label: mode_looks[value].label|trans,
+        selected: mode == value,
+        icon: mode_looks[value].icon,
+        icon_look: 'off',
+        input: {name: 'form-mode', id: mode_looks[value].id ~ (id_suffix ?? ''), value: value, autocomplete: 'off'},
+        attributes: {'data-action': 'change->puzzle-add-form#switchMode'},
+    }),
+}, with_context = false) }}

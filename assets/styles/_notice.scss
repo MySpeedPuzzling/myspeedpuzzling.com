@@ -128,26 +128,6 @@
     }
 }
 
-.notice-button {
-    --#{$prefix}btn-color: #{$gray-900};
-    --#{$prefix}btn-bg: #{$white};
-    --#{$prefix}btn-border-color: #{$edge};
-    --#{$prefix}btn-hover-color: #{$gray-900};
-    --#{$prefix}btn-hover-bg: #{$gray-200};
-    --#{$prefix}btn-hover-border-color: #{$edge};
-    --#{$prefix}btn-active-color: #{$gray-900};
-    --#{$prefix}btn-active-bg: #{$gray-200};
-    --#{$prefix}btn-active-border-color: #{$edge};
-
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-    padding: 0 1.125rem;
-    border-radius: 99px;
-    font-size: .9375rem;
-    font-weight: $font-weight-medium;
-}
-
 .notice-link {
     display: inline-flex;
     align-items: center;
@@ -180,8 +160,7 @@
     }
 }
 
-.notice.is-android-app {
-    .notice-button,
+.platform-android .notice {
     .notice-link,
     .notice-close {
         min-width: 48px;

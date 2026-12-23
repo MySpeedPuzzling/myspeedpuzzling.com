@@ -19,7 +19,7 @@
 {% set link = link|default(null) %}
 {% set body %}{% block body %}{% endblock %}{% endset %}
 {% set actions %}{% block actions %}{% endblock %}{% endset %}
-<div class="notice {{ look }}{{ inside|default(false) ? ' is-inside' }}{{ is_android() ? ' is-android-app' }}"{% if testid|default %} data-testid="{{ testid }}"{% endif %}{% if closable %} {{ stimulus_controller('dismiss-hint', {url: path('dismiss_hint'), type: hint}) }}{% endif %}>
+<div class="notice {{ look }}{{ inside|default(false) ? ' is-inside' }}"{% if testid|default %} data-testid="{{ testid }}"{% endif %}{% if closable %} {{ stimulus_controller('dismiss-hint', {url: path('dismiss_hint'), type: hint}) }}{% endif %}>
     <span class="notice-icon" aria-hidden="true">
         {%- if icon|default -%}
             {{ own_icon(icon, 'line') }}
@@ -38,7 +38,7 @@
         {% if button or link or actions|trim %}
             <div class="notice-actions{{ not button and not actions|trim ? ' is-link-only' }}">
                 {{ actions }}
-                {% if button %}<a class="btn notice-button" href="{{ button.url }}">{{ button.label }}</a>{% endif %}
+                {% if button %}<a class="btn btn-outline-secondary" href="{{ button.url }}">{{ button.label }}</a>{% endif %}
                 {% if link %}<a class="notice-link" href="{{ link.url }}">{{ link.label }}</a>{% endif %}
             </div>
         {% endif %}

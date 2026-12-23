@@ -36,11 +36,7 @@ final class NoticeTest extends WebTestCase
         '_solving_time_form.html.twig',
         '_unfinished_result_fields.html.twig',
         'account/_store_subscription_deletion_notice.html.twig',
-        'account_deleted.html.twig',
-        'account_deleted_other_account.html.twig',
         'account_deletion_confirm.html.twig',
-        'account_deletion_dead_link.html.twig',
-        'account_deletion_other_account.html.twig',
         'added_tracking_recap.html.twig',
         'admin/_escalation.html.twig',
         'admin/_moderation_presence.html.twig',
@@ -75,7 +71,6 @@ final class NoticeTest extends WebTestCase
         'affiliate_dashboard.html.twig',
         'base.html.twig',
         'borrow_requests/ask_sheet_modal.html.twig',
-        'borrow_requests/emails_unsubscribe.html.twig',
         'choose_registration_rounds.html.twig',
         'claim_voucher.html.twig',
         'collection_sharing/page.html.twig',
@@ -124,7 +119,6 @@ final class NoticeTest extends WebTestCase
         'data_import/add.html.twig',
         'data_import/add_times.html.twig',
         'data_import/detail.html.twig',
-        'data_import/emails_unsubscribe.html.twig',
         'data_import/group_answer.html.twig',
         'data_import/layouts.html.twig',
         'data_import/new.html.twig',
@@ -134,7 +128,6 @@ final class NoticeTest extends WebTestCase
         'data_import/row.html.twig',
         'data_import/sheet.html.twig',
         'data_import/sheet_rows.html.twig',
-        'digest_emails/unsubscribe.html.twig',
         'duplicate_check/_notice.html.twig',
         'edit-time.html.twig',
         'event_collection/selected_modal.html.twig',
@@ -144,7 +137,6 @@ final class NoticeTest extends WebTestCase
         'fair-use-policy.html.twig',
         'feature_request/create.html.twig',
         'feature_request/detail.html.twig',
-        'feature_request_emails/unsubscribe.html.twig',
         'first_try/_notice.html.twig',
         'for-developers.html.twig',
         'gallery/_form.html.twig',
@@ -156,7 +148,6 @@ final class NoticeTest extends WebTestCase
         'lend-borrow/borrow.html.twig',
         'lend-borrow/lend.html.twig',
         'listing_requests/ask_sheet_modal.html.twig',
-        'listing_requests/emails_unsubscribe.html.twig',
         'live_results/live_results.html.twig',
         'login.html.twig',
         'manage_page_sections.html.twig',
@@ -174,11 +165,7 @@ final class NoticeTest extends WebTestCase
         'my_fields/set_on_selected_modal.html.twig',
         'native/welcome.html.twig',
         'newsletter/_signup_step_form.html.twig',
-        'newsletter/check-inbox.html.twig',
-        'newsletter/confirmed.html.twig',
         'newsletter/email-preferences.html.twig',
-        'newsletter/invalid-token.html.twig',
-        'newsletter/unsubscribed.html.twig',
         'oauth2/claim-credentials.html.twig',
         'official_results/_advance_dialog.html.twig',
         'online_advance/ask.html.twig',
@@ -200,11 +187,9 @@ final class NoticeTest extends WebTestCase
         'pairs_and_teams/guest_claims.html.twig',
         'pairs_and_teams/guest_link.html.twig',
         'pairs_and_teams/index.html.twig',
-        'participant_claim/invitations_refuse.html.twig',
         'participant_claim/page.html.twig',
         'participants_sheet/_setup_checklist.html.twig',
         'participants_sheet/page.html.twig',
-        'partner_finder/emails_unsubscribe.html.twig',
         'player_achievements_hidden.html.twig',
         'player_profile.html.twig',
         'private_profile/viewers.html.twig',
@@ -220,7 +205,6 @@ final class NoticeTest extends WebTestCase
         'rating/player_ratings.html.twig',
         'rating/player_ratings_modal.html.twig',
         'request_password_reset.html.twig',
-        'result_emails/unsubscribe.html.twig',
         'results_import/confirm.html.twig',
         'results_import/event.html.twig',
         'results_import/page.html.twig',
@@ -243,7 +227,6 @@ final class NoticeTest extends WebTestCase
         'suspicious_time/_form_notice.html.twig',
         'two_factor/manage.html.twig',
         'unsolved_puzzles/detail.html.twig',
-        'verify_email.html.twig',
         'wishlist/_availability_banner.html.twig',
         'wishlist/detail.html.twig',
     ];
@@ -286,9 +269,9 @@ final class NoticeTest extends WebTestCase
 
         self::assertSame('the-notice', $notice->attr('data-testid'));
         self::assertStringContainsString('is-inside', (string) $notice->attr('class'));
-        self::assertSame('/a?b=1&c=2', $notice->filter('.notice-actions > .notice-button')->attr('href'));
-        self::assertSame('Do <it>', $notice->filter('.notice-button')->text());
-        self::assertSame('/later', $notice->filter('.notice-button + .notice-link')->attr('href'));
+        self::assertSame('/a?b=1&c=2', $notice->filter('.notice-actions > .btn')->attr('href'));
+        self::assertSame('Do <it>', $notice->filter('.btn')->text());
+        self::assertSame('/later', $notice->filter('.btn + .notice-link')->attr('href'));
         self::assertCount(0, $notice->filter('.is-link-only'));
 
         self::assertCount(1, $this->notice(['text' => 'x', 'link' => ['url' => '/', 'label' => 'y']])->filter('.is-link-only'));

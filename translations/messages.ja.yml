@@ -297,6 +297,8 @@
   "less_than": "%count%未満"
   "more_than": "%count%以上"
   "text_search_placeholder": "パズル名またはコード..."
+  "clear_search": "検索をクリア"
+  "nothing_found": "パズルが見つかりません"
   "only_available": "貸出可能のみ"
   "only_with_time": "タイム入力済みのみ"
   "no_puzzle_matches_filters": "指定されたフィルターに一致するパズルがありません"
@@ -1301,9 +1303,9 @@ competition_referees:
   "answer_edit_or_delete_time": "<p><a href=\"%link%\">マイプロフィール</a>セクションで、入力された各タイムの横に編集リンクがあります（リンクは鉛筆アイコンのようになっています <span class=\"btn btn-sm btn-outline-dark px-2 py-1 border-0\"><i class=\"ci-edit\"></i></span>）。</p>\n<p>編集ページの一番下に、インターネット全体からその記録を永久に削除する<a class=\"btn btn-sm btn-outline-danger mx-2\">マジックボタン</a>があります。</p>\n<p class=\"mb-0 mt-3\">ペアやチームのタイムは、入力した本人だけでなく、グループ内の登録済みパズラー全員が編集できます。削除できるのは、タイムを入力したパズラーのみです。</p>\n"
   "question_physical_puzzles": "サイト上でオンラインでパズルを組むのですか？"
   "answer_physical_puzzles": "<p>いいえ、MySpeedPuzzlingはオンラインのパズルゲームではありません。ご自宅など好きな場所でお手持ちの本物のパズルを組み、かかった時間をこのサイトに記録します。</p>\n<p>時間はサイトのストップウォッチで計ることも、ご自身のタイマーで計って後から手動で入力することもできます。過去に組んだパズルのタイムも入力できます。</p>\n<p class=\"mb-0\">ストップウォッチとタイムの記録は無料で、ログインするだけで使えます。メンバーシップは不要です。メンバーシップは詳細な統計などの追加機能を利用するためのものです。</p>\n"
-  "question_button_start_solving": "<a class=\"btn btn-accent btn-sm mx-2\"><i class=\"ci-time\"></i> ストップウォッチ</a>ボタンは何をしますか？"
+  "question_button_start_solving": "「ストップウォッチ」ボタンは何をしますか？"
   "answer_button_start_solving": "<p class=\"mb-0\">選択したパズルのストップウォッチを開きます。ご自宅で本物のパズルを組み始めるときにスタートし、完成したらタイムをプロフィールに保存してください。パズル自体をサイト上で組むわけではありません。</p>\n"
-  "question_button_add_my_time": "<a class=\"btn btn-accent btn-sm mx-2\"><i class=\"ci-add\"></i> マイタイム追加</a>ボタンは何をしますか？"
+  "question_button_add_my_time": "「自分のタイムを追加」ボタンは何をしますか？"
   "answer_button_add_my_time": "<p class=\"mb-0\">選択したパズルにタイムを追加する画面を開きます - 独自のストップウォッチを使用し、組み立てを終えたばかりの場合に適しています。過去に組み立てて、タイムを記録したい場合は、組み立てた日付も指定するオプションがあります。</p>\n"
   "question_import_spreadsheet": "タイムやコレクションをスプレッドシートで管理しています。インポートできますか？"
   "answer_import_spreadsheet": "<p>はい、無料でインポートできます。Excel / CSV ファイルや Google スプレッドシートをインポートすると、MySpeedPuzzling が読み取り、あなたが内容を確認してからプロフィールに追加します。二重に追加されることはなく、あとで元に戻すこともできます。<a href=\"%import_guide_link%\">インポートのしくみ</a></p>"
@@ -4876,7 +4878,8 @@ puzzle_tracker_app:
 feature_requests:
     title: "機能リクエスト"
     meta_description: "MySpeedPuzzlingで見たい機能を提案・投票しましょう。あなたの声がプラットフォームの未来を形作ります。"
-    hint_banner: "コミュニティ掲示板へようこそ！最高のアイデアはあなたから生まれると信じています。メンバーとして機能を提案し、お気に入りに投票できます。このリストを定期的に確認し、コミュニティにとって最も重要なものを優先しています。あなたのフィードバックがMySpeedPuzzlingを前進させます。"
+    hint_title: "あなたのアイデアがMySpeedPuzzlingをつくります"
+    hint_text: "メンバーは機能を提案し、お気に入りに投票できます。リストは定期的に確認し、皆さんにとって大切なものから取り組みます。"
     create_button: "機能を提案"
     create_title: "機能を提案"
     create_help: "見たいものとそれがなぜ重要かを教えてください。技術的な解決策ではなく、ニーズや問題に焦点を当ててください — Janは技術的な「方法」を考えるのが大好きです！簡単な説明でも役立ちますが、より多くの背景を共有していただければ、あなたのアイデアをより良く理解できます。"
@@ -9185,6 +9188,7 @@ review_results:
         row: "別の人が保存したもう一方のコピーは%date%に削除されました。プロフィールには1件だけ残っています。"
         kept: "記録を見る"
     banner:
+        title: "記録をご確認ください"
         duplicates: "重複しているかもしれない記録が%count%件あります。"
         auto_removed: "重複していた記録の余分なコピーを%count%件削除しました。"
         review: "確認する"
@@ -26617,3 +26621,14 @@ one_thing:
 emails_stop:
     confirm: "このメールを停止する"
     back_on: "設定 → 通知から、いつでも再びオンにできます。"
+
+# The columns of a list of results on a computer (docs/features/result-row.md)
+result_row:
+    column:
+        picture: "画像"
+        puzzle: "パズル"
+        details: "詳細"
+        place: "順位"
+        date: "日付"
+        time: "タイム"
+        actions: "操作"

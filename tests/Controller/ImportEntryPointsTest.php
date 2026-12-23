@@ -57,8 +57,8 @@ final class ImportEntryPointsTest extends WebTestCase
         self::assertResponseIsSuccessful();
         $item = $crawler->filter('#import-spreadsheet');
         self::assertCount(1, $item);
-        self::assertStringContainsString('spreadsheet', $item->filter('.accordion-button')->text());
-        self::assertCount(1, $item->filter('.accordion-body a[href="' . self::GUIDE . '"]'));
+        self::assertStringContainsString('spreadsheet', $item->filter('summary')->text());
+        self::assertCount(1, $item->filter('.fold-body a[href="' . self::GUIDE . '"]'));
     }
 
     public function testExportPageOffersToBringDataIn(): void

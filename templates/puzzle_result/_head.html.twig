@@ -44,7 +44,7 @@
                 <div class="pr-chips">
                     {% if standing.gapToLeader is not null %}
                         <span class="pr-chip" title="{{ 'puzzle_times.leaderboard.gap_to_fastest'|trans }}">
-                            {{ own_icon('place', 'line', 'bi') }}{{ standing.gapToLeader|gapTime }}
+                            {{ own_icon('crown', 'line', 'bi') }}{{ standing.gapToLeader|gapTime }}
                         </span>
                     {% endif %}
                     {% if standing.gapToNextFaster is not null %}

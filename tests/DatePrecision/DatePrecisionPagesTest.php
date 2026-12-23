@@ -58,10 +58,12 @@ final class DatePrecisionPagesTest extends WebTestCase
         self::assertResponseIsSuccessful();
         $dates = $crawler->filter('time.ps-date')->each(static fn ($node): array => [trim($node->text()), $node->attr('datetime')]);
         sort($dates);
-        self::assertSame([['15.03.2021', '2021-03-15'], ['2019', '2019'], ['Mar 2021', '2021-03']], $dates);
+        self::assertSame([['2019', '2019'], ['Mar 15, 2021', '2021-03-15'], ['Mar 2021', '2021-03']], $dates);
         $page = (string) $this->browser->getResponse()->getContent();
         self::assertStringNotContainsString('01.03.2021', $page);
         self::assertStringNotContainsString('01.01.2019', $page);
+        self::assertStringNotContainsString('Mar 1, 2021', $page);
+        self::assertStringNotContainsString('Jan 1, 2019', $page);
 
         // The result detail
         foreach ([3600 => 'Mar 2021', 3700 => '2019', 3800 => '15.03.2021'] as $seconds => $shown) {

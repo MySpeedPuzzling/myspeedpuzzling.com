@@ -593,41 +593,8 @@ $membership-coral-ink: #d63c42; // text-safe coral (4.58:1 on white), like the e
   p { margin: 0; }
 }
 
-// FAQ
-.membership-faq {
-  border-top: 1px solid $gray-300;
-
-  details { border-bottom: 1px solid $gray-300; }
-
-  summary {
-    display: flex;
-    justify-content: space-between;
-    gap: .75rem;
-    padding: 1rem .25rem;
-    list-style: none;
-    cursor: pointer;
-    font-weight: $font-weight-medium;
-    color: $headings-color;
-
-    &::-webkit-details-marker { display: none; }
-
-    &::after {
-      content: "\F64D"; // bi-plus-lg
-      font-family: bootstrap-icons;
-      color: $membership-coral-ink;
-    }
-  }
-
-  details[open] > summary::after { content: "\F63B"; } // bi-dash-lg
-}
-
-.membership-faq-answer {
-  padding: 0 .25rem 1rem;
-  max-width: 42em;
-
-  p:last-child { margin-bottom: 0; }
-  .card { margin: 0 !important; }
-}
+// Questions (_fold.html.twig)
+.membership-faq .card { margin: 0 !important; }
 
 // phones: the next step stays a thumb away
 .membership-sticky {

@@ -18,7 +18,6 @@ $ev-sky-soft: #eaf3ff;
 $ev-amber-ink: #8a5a00;
 $ev-amber-soft: #fff6e0;
 $ev-go: #0f7445;
-$ev-go-soft: #e6f8ef;
 $ev-band-muted: #5d6679;
 $ev-star: #a86a00;
 $ev-sticky-top: calc(var(--header-height, 101px) + var(--ev-toolbar-height, 0px));
@@ -383,51 +382,18 @@ $ev-sticky-top: calc(var(--header-height, 101px) + var(--ev-toolbar-height, 0px)
     }
 }
 
+// The tags of a row are labels (_labels.scss)
 .ev-tags {
     display: flex;
     flex-wrap: wrap;
     gap: .375rem;
     margin-top: .375rem;
-}
 
-.ev-tag {
-    padding: 1px 7px;
-    border-radius: 6px;
-    background: $ev-sunken;
-    color: $ev-ink-2;
-    font-size: .75rem;
-    font-weight: 500;
-    line-height: 1.6;
-    white-space: nowrap;
-}
-
-.ev-tag-going {
-    background: $ev-coral-soft;
-    color: $ev-coral-ink;
-}
-
-.ev-tag-registration,
-.ev-tag-registration_opens {
-    background: $white;
-    box-shadow: inset 0 0 0 1px $ev-line;
-}
-
-.ev-tag-registration_open {
-    background: $ev-go-soft;
-    color: $ev-go;
-}
-
-.ev-tag-registration_closed,
-.ev-tag-runs_until,
-.ev-tag-going_count {
-    font-weight: 400;
-}
-
-.ev-tag-full_waitlist,
-.ev-tag-results,
-.ev-tag-waiting_for_approval {
-    background: $ev-amber-soft;
-    color: $ev-amber-ink;
+    // Only as high as its label, without the line of text around it
+    > li {
+        display: flex;
+        min-width: 0;
+    }
 }
 
 // The date leaf: weekday band, day, month
@@ -540,8 +506,9 @@ $ev-sticky-top: calc(var(--header-height, 101px) + var(--ev-toolbar-height, 0px)
     min-width: 0;
     color: $ev-ink;
 
-    .ev-tag {
+    .label-pill {
         flex: none;
+        white-space: nowrap;
     }
 }
 
@@ -560,7 +527,7 @@ $ev-sticky-top: calc(var(--header-height, 101px) + var(--ev-toolbar-height, 0px)
     z-index: 1;
     text-decoration: none;
 
-    &:hover {
+    &:hover .label-pill > span {
         text-decoration: underline;
     }
 }

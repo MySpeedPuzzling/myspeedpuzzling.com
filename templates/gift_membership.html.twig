@@ -83,27 +83,22 @@
             <header class="membership-section-head">
                 <h2>{{ 'membership.faq.title'|trans }}</h2>
             </header>
-            <div class="membership-faq">
-                <details>
-                    <summary>{{ 'gift_voucher.faq.redeem.question'|trans }}</summary>
-                    <div class="membership-faq-answer"><p>{{ 'gift_voucher.faq.redeem.answer'|trans }}</p></div>
-                </details>
-                <details>
-                    <summary>{{ 'gift_voucher.faq.member.question'|trans }}</summary>
-                    <div class="membership-faq-answer"><p>{{ 'gift_voucher.faq.member.answer'|trans }}</p></div>
-                </details>
-                <details>
-                    <summary>{{ 'gift_voucher.faq.validity.question'|trans }}</summary>
-                    <div class="membership-faq-answer"><p>{{ 'gift_voucher.faq.validity.answer'|trans({'%years%': validity_years}) }}</p></div>
-                </details>
-                <details>
-                    <summary>{{ 'gift_voucher.faq.delivery.question'|trans }}</summary>
-                    <div class="membership-faq-answer"><p>{{ 'gift_voucher.faq.delivery.answer'|trans }}</p></div>
-                </details>
-                <details>
-                    <summary>{{ 'gift_voucher.faq.refund.question'|trans }}</summary>
-                    <div class="membership-faq-answer"><p>{{ 'gift_voucher.faq.refund.answer'|trans }}</p></div>
-                </details>
+            <div class="fold-list fold-list--column membership-faq">
+                {% embed '_fold.html.twig' with {fold: {title: 'gift_voucher.faq.redeem.question'|trans}} %}
+                    {% block body %}<p>{{ 'gift_voucher.faq.redeem.answer'|trans }}</p>{% endblock %}
+                {% endembed %}
+                {% embed '_fold.html.twig' with {fold: {title: 'gift_voucher.faq.member.question'|trans}} %}
+                    {% block body %}<p>{{ 'gift_voucher.faq.member.answer'|trans }}</p>{% endblock %}
+                {% endembed %}
+                {% embed '_fold.html.twig' with {fold: {title: 'gift_voucher.faq.validity.question'|trans}} %}
+                    {% block body %}<p>{{ 'gift_voucher.faq.validity.answer'|trans({'%years%': validity_years}) }}</p>{% endblock %}
+                {% endembed %}
+                {% embed '_fold.html.twig' with {fold: {title: 'gift_voucher.faq.delivery.question'|trans}} %}
+                    {% block body %}<p>{{ 'gift_voucher.faq.delivery.answer'|trans }}</p>{% endblock %}
+                {% endembed %}
+                {% embed '_fold.html.twig' with {fold: {title: 'gift_voucher.faq.refund.question'|trans}} %}
+                    {% block body %}<p>{{ 'gift_voucher.faq.refund.answer'|trans }}</p>{% endblock %}
+                {% endembed %}
             </div>
         </section>
     </div>

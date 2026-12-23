@@ -316,6 +316,8 @@ live_refresh:
   "less_than": "Méně než %count%"
   "more_than": "Více než %count%"
   "text_search_placeholder": "Název puzzlí nebo kód..."
+  "clear_search": "Smazat hledání"
+  "nothing_found": "Žádné puzzle nenalezeno"
   "only_available": "Pouze k zapůjčení"
   "only_with_time": "Pouze se zadaným časem"
   "no_puzzle_matches_filters": "Žádné puzzle neodpovídají zadaným filtrům"
@@ -1183,9 +1185,9 @@ competition_referees:
   "answer_edit_or_delete_time": "<p>V sekci <a href=\"%link%\">Můj profil</a> u každého zadaného času najdete odkaz na editaci (odkaz má podobu ikonky tužky <span class=\"btn btn-sm btn-outline-dark px-2 py-1 border-0\"><i class=\"ci-edit\"></i></span>).</p>\n<p>Na stránce s editací je úplně dole <a class=\"btn btn-sm btn-outline-danger mx-2\">kouzelné tlačítko</a> jenž záznam jednou a provždy smaže z celého internetu.</p>\n<p class=\"mb-0 mt-3\">Časy dvojic a týmů může upravit každý registrovaný puzzler ze skupiny, nejen ten, kdo čas zadal. Smazání zůstává na puzzlerovi, který čas zadal.</p>\n"
   "question_physical_puzzles": "Skládá se na webu online?"
   "answer_physical_puzzles": "<p>Ne, MySpeedPuzzling není online hra. Skládáte svoje vlastní, skutečné puzzle doma (nebo kdekoliv jinde) a u nás si jen zaznamenáváte, jak dlouho vám to trvalo.</p>\n<p>Čas si můžete změřit našimi stopkami přímo na webu, nebo vlastními stopkami a čas pak zadat ručně - i zpětně za puzzle, které jste skládali v minulosti.</p>\n<p class=\"mb-0\">Stopky i zadávání časů jsou zdarma, stačí se přihlásit. Členství není potřeba, odemyká jen doplňkové funkce, jako jsou podrobné statistiky.</p>\n"
-  "question_button_start_solving": "Co dělá tlačítko <a class=\"btn btn-accent btn-sm mx-2\"><i class=\"ci-time\"></i> Stopky</a>?"
+  "question_button_start_solving": "Co dělá tlačítko „Stopky“?"
   "answer_button_start_solving": "<p class=\"mb-0\">Otevře stopky pro vybrané puzzle. Spusťte je ve chvíli, kdy začnete skládat své skutečné puzzle doma, a po doskládání čas uložte do profilu. Samotné skládání neprobíhá na webu.</p>\n"
-  "question_button_add_my_time": "Co dělá tlačítko <a class=\"btn btn-accent btn-sm mx-2\"><i class=\"ci-add\"></i> Přidat můj čas</a>?"
+  "question_button_add_my_time": "Co dělá tlačítko „Přidat můj čas“?"
   "answer_button_add_my_time": "<p class=\"mb-0\">Otevře přidání vašeho času k vybraným puzzlím - vhodné pokud používáte vlastní stopky a právě jste doskládali. Pokud jste doskládali v minulosti a chcete zaznamenat čas, máte možnost uvést i datum, kdy jste skládali.</p>\n"
   "question_import_spreadsheet": "Vedu si časy nebo sbírku v tabulce. Můžu si je sem přenést?"
   "answer_import_spreadsheet": "<p>Ano, a zdarma. Importujte soubor Excel nebo CSV nebo Google tabulku: MySpeedPuzzling ji přečte, vy zkontrolujete, jak jí porozuměl, a pak vše přidáte na svůj profil. Nic se nikdy nepřidá dvakrát a dá se to vrátit zpět. <a href=\"%import_guide_link%\">Jak import funguje</a></p>"
@@ -5238,7 +5240,8 @@ puzzle_intelligence:
 feature_requests:
     title: "Návrhy funkcí"
     meta_description: "Navrhujte a hlasujte o funkcích, které byste chtěli vidět v MySpeedPuzzling. Váš hlas formuje budoucnost platformy."
-    hint_banner: "Vítejte na naší komunitní nástěnce! Věříme, že nejlepší nápady přicházejí od vás. Jako člen můžete navrhovat funkce a hlasovat pro své oblíbené. Pravidelně kontrolujeme tento seznam a upřednostňujeme to, na čem komunitě nejvíce záleží. Vaše zpětná vazba je to, co MySpeedPuzzling posouvá kupředu."
+    hint_title: "Tvoje nápady tvoří MySpeedPuzzling"
+    hint_text: "Členové můžou navrhnout funkci a hlasovat pro své oblíbené. Seznam pravidelně čteme a začínáme tím, na čem vám záleží nejvíc."
     create_button: "Navrhnout funkci"
     create_title: "Navrhnout funkci"
     create_help: "Řekněte nám, co byste chtěli vidět a proč je to pro vás důležité. Zaměřte se na potřebu nebo problém, ne na konkrétní technické řešení — Jan rád vymýšlí technické 'jak'! I stručný popis pomůže, ale čím více kontextu sdílíte, tím lépe vašemu nápadu porozumíme."
@@ -9260,6 +9263,7 @@ review_results:
         row: "Druhá kopie, kterou uložil někdo jiný, byla %date% smazána. Na tvém profilu zůstává jednou."
         kept: "Zobrazit výsledek"
     banner:
+        title: "Mrkni na své výsledky"
         duplicates: "%count% výsledek se možná objevuje dvakrát.|%count% výsledky se možná objevují dvakrát.|%count% výsledků se možná objevuje dvakrát."
         auto_removed: "Odstranili jsme %count% kopii výsledku navíc.|Odstranili jsme %count% kopie výsledků navíc.|Odstranili jsme %count% kopií výsledků navíc."
         review: "Zkontrolovat"
@@ -26653,3 +26657,14 @@ one_thing:
 emails_stop:
     confirm: "Už je neposílat"
     back_on: "Kdykoli je můžeš znovu zapnout v Nastavení → Notifikace."
+
+# The columns of a list of results on a computer (docs/features/result-row.md)
+result_row:
+    column:
+        picture: "Obrázek"
+        puzzle: "Puzzle"
+        details: "Podrobnosti"
+        place: "Umístění"
+        date: "Datum"
+        time: "Čas"
+        actions: "Akce"

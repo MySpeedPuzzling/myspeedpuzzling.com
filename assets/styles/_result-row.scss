@@ -1,11 +1,14 @@
-// One result in a list, "Like the puzzle list" (templates/result/_row.html.twig, docs/features/result-row.md). The list is
-// a table (.ps-table in _leaderboard.scss) and keeps that look from 576 px; on phones its rows are laid out like the rows
-// of the puzzle lists (_puzzle-row.scss): the cells give up their boxes and their content joins one grid
+// One result in a list (templates/result/_row.html.twig, docs/features/result-row.md): on a computer a white card with a
+// real table in it, every fact in its column; below 992 px its rows are laid out like the rows of the puzzle lists
+// (_puzzle-row.scss): the cells give up their boxes and their content joins one grid
 
-$result-row-phone: 575.98px;
+$result-row-phone: 991.98px;
+$result-row-wide: 992px;
+// From here there is room for PPM, the first column to go
+$result-row-ppm: 1200px;
 
 .result-row-phone {
-    @media (min-width: ($result-row-phone + .02px)) {
+    @media (min-width: $result-row-wide) {
         display: none !important;
     }
 }
@@ -16,43 +19,183 @@ $result-row-phone: 575.98px;
     }
 }
 
-// The table's look: the menu lies on the picture's corner, the event on a line of its own under everything
+.result-rows {
+    @include white-card;
+}
+
+.result-table {
+    width: 100%;
+    border-spacing: 0;
+    border-collapse: separate;
+    color: $body-color;
+    font-size: .875rem;
+}
+
 .result-row {
-    .ps-actions > .dropdown-toggle > .bi {
+    a.ps-puzzle-name,
+    a.ps-time-value {
+        color: $gray-900;
+        font-weight: $font-weight-medium;
+        text-decoration: none;
+
+        &:hover {
+            text-decoration: underline;
+        }
+    }
+
+    a.ps-time-value {
+        line-height: 1.2;
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+
+        // A relay's "3 puzzles · total 02:32:05" takes two lines before it takes the name's room
+        > .small {
+            max-width: 7rem;
+            margin-left: auto;
+            font-size: .75rem;
+            font-weight: $font-weight-normal;
+            white-space: normal;
+        }
+    }
+
+    // The pieces placed stand where the time would, in its look
+    .unfinished-result-badge {
+        padding: 0;
+        border: 0 !important;
+        background: none !important;
+        color: inherit !important;
+        font: inherit;
+
+        .bi {
+            display: none;
+        }
+    }
+
+    .unfinished-result-unit {
+        color: $text-soft;
+        font-size: .875rem;
+        font-weight: $font-weight-normal;
+    }
+
+    .unfinished-result-badge ~ br {
         display: none;
     }
 
-    @media (min-width: ($result-row-phone + .02px)) {
-        td.ps-image {
+    .ps-puzzle-meta {
+        color: $text-soft;
+    }
+
+    // --- The picture: its own shape, at most 64 px, the difficulty on its corner
+    .diff-corner-host {
+        width: 64px;
+        text-align: center;
+    }
+
+    .puzzle-row-image {
+        width: auto !important;
+        height: auto !important;
+        max-width: none;
+        max-height: none;
+        border-radius: 8px;
+        box-shadow: 0 3px 6px rgba($gray-900, .22);
+        overflow: hidden;
+        vertical-align: middle;
+        zoom: .8;
+
+        img {
+            max-width: 80px;
+            max-height: 80px !important;
+        }
+    }
+
+    .diff-corner {
+        right: -6px;
+        bottom: -6px;
+    }
+
+    // Pills first, then what the result achieved, applause and comments, the event
+    .result-row-photos {
+        order: 1;
+
+        > a {
+            // A target of 32 px around the small pill, never over the line above or below
             position: relative;
+            display: inline-flex;
+            text-decoration: none;
+
+            &::after {
+                content: '';
+                position: absolute;
+                inset: -.4rem -.25rem;
+            }
+        }
+    }
+
+    .result-row-rank,
+    .pr-chip-prediction,
+    .result-row-best {
+        order: 2;
+    }
+
+    .result-row-rank {
+        display: inline-flex;
+    }
+
+    // --- Own results: a quiet ⋯ in a 44 px target (48 in the Android app)
+    .ps-actions > .dropdown-toggle {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 44px;
+        height: 44px;
+        padding: 0;
+        border: 0;
+        border-radius: 50%;
+        background: transparent;
+        box-shadow: none;
+        color: $gray-600;
+        // Not the coral icon of a second button (components/_buttons.scss)
+        --btn-icon: #{$gray-600};
+        font-size: 1rem;
+
+        &:hover,
+        &[aria-expanded="true"] {
+            color: $gray-900;
         }
 
-        .ps-actions {
-            top: calc(.5rem - 5px);
-            left: 5px;
+        &:focus-visible {
+            box-shadow: inset 0 0 0 .2rem rgba($primary, .25);
+        }
+
+        &.is-android {
+            width: 48px;
+            height: 48px;
+        }
+
+        &::after {
+            display: none;
         }
     }
 }
 
 @media (max-width: $result-row-phone) {
-    .custom-table-wrapper.result-rows {
-        overflow: visible;
-        box-shadow: none;
-
-        .ps-table,
-        .ps-table > tbody {
-            display: block;
-        }
+    .result-table,
+    .result-table > tbody {
+        display: block;
     }
 
-    // Above the table's own `.custom-table-wrapper .table a.…`
-    .custom-table-wrapper.result-rows .result-row {
+    .result-table > thead {
+        display: none;
+    }
+
+    .result-row {
         position: relative;
         display: grid;
         grid-template-columns: 64px minmax(0, 1fr) auto;
         column-gap: .875rem;
         align-items: start;
-        padding-block: .75rem;
+        padding: .75rem 1rem;
         border-bottom: 1px solid $gray-300;
 
         &:last-child {
@@ -63,90 +206,33 @@ $result-row-phone: 575.98px;
             display: contents;
         }
 
-        // --- The picture: its own shape in a column of 64 px, the difficulty on its corner
         .diff-corner-host {
             grid-row: 1 / span 4;
             grid-column: 1;
             align-self: center;
-            width: 64px;
-            text-align: center;
-        }
-
-        .puzzle-row-image {
-            width: auto !important;
-            height: auto !important;
-            max-width: none;
-            max-height: none;
-            border-radius: 8px;
-            box-shadow: 0 3px 6px rgba($gray-900, .22);
-            overflow: hidden;
-            vertical-align: middle;
-            zoom: .8;
-
-            img {
-                max-width: 80px;
-                max-height: 80px !important;
-            }
-        }
-
-        .diff-corner {
-            right: -6px;
-            bottom: -6px;
-        }
-
-        .ps-photo {
-            display: none;
         }
 
         // --- Name and time
-        .ps-puzzle-name {
+        a.ps-puzzle-name {
             grid-row: 1;
             grid-column: 2;
             display: -webkit-box;
             -webkit-line-clamp: 2;
             -webkit-box-orient: vertical;
             overflow: hidden;
-            color: $gray-900;
             font-size: 1rem;
-            font-weight: $font-weight-medium;
+            line-height: 1.25;
             overflow-wrap: anywhere;
         }
 
         .ps-time-value {
             grid-row: 1;
             grid-column: 3;
-            color: $gray-900;
             font-size: 1.0625rem;
-            font-weight: $font-weight-medium;
-            line-height: 1.2;
-            text-align: right;
-            white-space: nowrap;
-
-            // A relay's "3 puzzles · total 02:32:05" takes two lines before it takes the name's room
-            > .small {
-                max-width: 7rem;
-                margin-left: auto;
-                font-size: .75rem;
-                font-weight: $font-weight-normal;
-                white-space: normal;
-            }
         }
 
-        // The pieces placed stand where the time would, in its look; when it was finished later is in the result itself
-        .unfinished-result-badge {
-            padding: 0;
-            border: 0 !important;
-            background: none !important;
-            color: inherit !important;
-            font: inherit;
-
-            .bi {
-                display: none;
-            }
-        }
-
-        .unfinished-result-later,
-        .unfinished-result-badge ~ br {
+        // When it was finished later is in the result itself
+        .unfinished-result-later {
             display: none;
         }
 
@@ -155,7 +241,6 @@ $result-row-phone: 575.98px;
             grid-column: 2 / -1;
             display: flex;
             margin-top: .1rem;
-            color: $text-soft;
             font-size: .8125rem;
             line-height: 1.5;
             white-space: nowrap;
@@ -214,7 +299,8 @@ $result-row-phone: 575.98px;
             font-size: .8125rem;
         }
 
-        // --- Pills and facts: what waits for a check first, then the pills, the place, the event, applause, PPM
+        // --- Pills and facts: what waits for a check first, then the pills, the place, the event, PPM; applause and
+        // comments end the row, always together
         .ps-tags {
             grid-column: 2 / -1;
             gap: .25rem .375rem;
@@ -231,28 +317,6 @@ $result-row-phone: 575.98px;
             order: -1;
         }
 
-        .result-row-photos {
-            order: 1;
-
-            > a {
-                // A target of 32 px around the small pill, never over the line above or below
-                position: relative;
-                display: inline-flex;
-                text-decoration: none;
-
-                &::after {
-                    content: '';
-                    position: absolute;
-                    inset: -.4rem -.25rem;
-                }
-            }
-        }
-
-        .result-fact,
-        .pr-chip-prediction {
-            order: 2;
-        }
-
         .result-fact {
             margin-inline: 0 .125rem;
             font-size: .8125rem;
@@ -260,7 +324,7 @@ $result-row-phone: 575.98px;
 
         // The share of the field is in the result itself
         .rank-share,
-        .pr-rank-fact:has(~ .pr-chip-prediction) {
+        .result-row-rank:has(~ .pr-chip-prediction) {
             display: none;
         }
 
@@ -272,13 +336,13 @@ $result-row-phone: 575.98px;
         }
 
         .social-compact {
-            order: 4;
+            order: 5;
             margin-left: .125rem;
         }
 
         // One line high, what does not fit wraps below it and is not shown
         .result-row-spare {
-            order: 5;
+            order: 4;
             flex: 1 1 0;
             display: flex;
             flex-wrap: wrap;
@@ -297,49 +361,14 @@ $result-row-phone: 575.98px;
             }
         }
 
-        // --- Own results: a quiet ⋯ at the end of the row, in a 44 px target (48 in the Android app)
+        // Applause and comments follow it: as wide as its text, so it goes to the next line with them
+        .ps-tags:has(.social-compact) .result-row-spare {
+            flex: 0 1 auto;
+        }
+
+        // The ⋯ of own results at the end of the row
         .ps-actions {
             inset: auto 0 1px auto;
-
-            > .dropdown-toggle {
-                display: flex;
-                align-items: center;
-                justify-content: center;
-                width: 44px;
-                height: 44px;
-                padding: 0;
-                border: 0;
-                border-radius: 50%;
-                background: transparent;
-                box-shadow: none;
-                color: $gray-600;
-                // Not the coral icon of a second button (components/_buttons.scss)
-                --btn-icon: #{$gray-600};
-                font-size: 1rem;
-
-                &:hover,
-                &[aria-expanded="true"] {
-                    color: $gray-900;
-                }
-
-                &:focus-visible {
-                    box-shadow: inset 0 0 0 .2rem rgba($primary, .25);
-                }
-
-                &.is-android {
-                    width: 48px;
-                    height: 48px;
-                }
-
-                &::after,
-                .ci-menu {
-                    display: none;
-                }
-
-                .bi {
-                    display: block;
-                }
-            }
         }
 
         &.result-row-own {
@@ -349,13 +378,214 @@ $result-row-phone: 575.98px;
             }
         }
     }
+}
 
-    // Nothing solved yet
-    .result-rows .ps-table > tbody > tr:not(.result-row) > td {
-        display: block;
+@media (min-width: $result-row-wide) {
+    .result-table {
+        table-layout: fixed;
+
+        th,
+        td {
+            padding: .75rem 0 .75rem 20px;
+            text-align: right;
+            vertical-align: middle;
+        }
+
+        th {
+            padding-block: .625rem;
+            color: $text-soft;
+            font-size: .875rem;
+            font-weight: $font-weight-normal;
+        }
+
+        // The puzzle's column takes what the others leave
+        .result-col-picture {
+            width: 84px;
+        }
+
+        .result-col-labels {
+            width: 196px;
+        }
+
+        .result-col-place {
+            width: 124px;
+        }
+
+        .result-col-ppm {
+            width: 76px;
+        }
+
+        .result-col-day {
+            width: 114px;
+        }
+
+        .result-col-time {
+            width: 156px;
+        }
+
+        .result-col-menu {
+            width: 60px;
+        }
+
+        .result-col-puzzle,
+        .result-col-labels {
+            text-align: left;
+        }
+
+        @media (max-width: ($result-row-ppm - .02px)) {
+            .result-col-ppm,
+            .result-row-ppm {
+                display: none;
+            }
+        }
+
+        @media (min-width: $result-row-ppm) {
+            .result-col-labels {
+                width: 250px;
+            }
+
+            .result-col-place,
+            .result-col-day {
+                width: 132px;
+            }
+
+            .result-col-time {
+                width: 192px;
+            }
+        }
     }
+
+    .result-row {
+        > td {
+            border-top: 1px solid $border-color;
+        }
+
+        &:hover > td {
+            background: $gray-100;
+        }
+
+        &:last-child > td {
+            &:first-child {
+                border-bottom-left-radius: $card-border-radius;
+            }
+
+            &:last-child {
+                border-bottom-right-radius: $card-border-radius;
+            }
+        }
+
+        .result-row-puzzle,
+        .result-row-labels {
+            text-align: left;
+        }
+
+        // The whole name is in its title
+        .ps-puzzle-name {
+            display: -webkit-box;
+            -webkit-line-clamp: 3;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            font-size: 1rem;
+            line-height: 1.3;
+            overflow-wrap: anywhere;
+        }
+
+        .ps-puzzle-meta {
+            font-size: .875rem;
+            line-height: 1.45;
+        }
+
+        .ps-tags {
+            gap: .3rem .5rem;
+            margin-top: 0;
+            font-size: .8125rem;
+        }
+
+        .result-row-best {
+            color: $gray-900;
+            font-size: .875rem;
+            font-weight: $font-weight-medium;
+        }
+
+        .social-compact {
+            order: 4;
+            margin-left: 0;
+        }
+
+        .lb-event {
+            order: 5;
+            flex: 0 0 100%;
+            contain: none;
+        }
+
+        .result-row-place,
+        .result-row-ppm,
+        .result-row-day {
+            color: $gray-700;
+            font-size: .875rem;
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+
+            .ps-date {
+                color: inherit;
+                font-size: inherit;
+            }
+
+            b {
+                color: $gray-900;
+                font-weight: $font-weight-medium;
+            }
+
+            small {
+                display: block;
+                color: $text-soft;
+                font-size: .75rem;
+            }
+        }
+
+        .ps-time-value {
+            display: block;
+            font-size: 1.125rem;
+        }
+
+        // It may take two lines before it runs out of its column
+        .result-row-time .unfinished-result-estimate {
+            white-space: normal !important;
+        }
+
+        .result-row-time small,
+        .unfinished-result-later {
+            display: block;
+            color: $text-soft;
+            font-size: .8125rem;
+            font-weight: $font-weight-normal;
+        }
+
+        .result-row-menu {
+            padding-left: 0;
+            padding-right: .5rem;
+        }
+
+        .ps-actions {
+            position: relative !important;
+            inset: auto;
+            display: inline-block;
+        }
+    }
+}
+
+// Nothing to list: what the list says instead of its rows
+.result-rows-empty {
+    padding: 2rem 1rem;
+    text-align: center;
 }
 
 .result-rows {
     @include list-edge-to-edge('.result-row');
+
+    @media (max-width: 575.98px) {
+        border-block: 1px solid $gray-300;
+        border-radius: 0;
+        box-shadow: none;
+    }
 }

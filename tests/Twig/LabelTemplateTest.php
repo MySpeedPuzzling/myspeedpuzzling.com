@@ -4,7 +4,11 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Twig;
 
+use SpeedPuzzling\Web\Results\EventsPage\RowTag;
+use SpeedPuzzling\Web\Results\EventsPage\RowTagType;
+use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Value\BorrowRequestItemStatus;
+use SpeedPuzzling\Web\Value\EventType;
 use SpeedPuzzling\Web\Value\ListingRequestItemStatus;
 use SpeedPuzzling\Web\Value\ListingType;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -50,6 +54,34 @@ final class LabelTemplateTest extends KernelTestCase
         self::assertSame('Sold to <b>Jana</b>', $label->text());
         self::assertCount(0, $label->filter('b, i'));
         self::assertSame(['label-pill mt-1', 'state', '"quoted"'], [$label->attr('class'), $label->attr('data-testid'), $label->attr('title')]);
+    }
+
+    /**
+     * The tags of the events list (event_parts/_row_tags.html.twig): one look, and only "Going" is about you
+     */
+    public function testEveryTagOfAnEventIsALabelAndOnlyGoingIsCoral(): void
+    {
+        $tags = array_map(static fn (RowTagType $type): RowTag => new RowTag(
+            $type,
+            date: in_array($type, [RowTagType::RegistrationOpens, RowTagType::RunsUntil], true) ? TestClock::now() : null,
+            count: in_array($type, [RowTagType::GoingCount, RowTagType::PartnerListings], true) ? 6 : null,
+            text: $type === RowTagType::Eligibility ? '18+' : null,
+            eventType: $type === RowTagType::EventType ? EventType::Marathon : null,
+        ), RowTagType::cases());
+        $rows = new Crawler($this->twig->render('event_parts/_row_tags.html.twig', ['tags' => $tags]))->filter('.ev-tags > li');
+        $looks = [];
+
+        foreach (RowTagType::cases() as $position => $type) {
+            $row = $rows->eq($position);
+            self::assertSame('ev-tag-' . $type->value, $row->attr('class'));
+            self::assertDoesNotMatchRegularExpression('~\w\.\w|%~', $row->text(), $type->value . ' prints its key or a placeholder');
+            $looks[(string) $row->filter('.label-pill')->attr('class')][] = $type;
+        }
+
+        self::assertCount(count($tags), $rows);
+        self::assertSame([RowTagType::Going], $looks['label-pill label-pill--you']);
+        self::assertSame(['label-pill', 'label-pill label-pill--you'], array_keys($looks));
+        self::assertSame('Who can enter: 18+', $rows->filter('.ev-tag-eligibility')->text());
     }
 
     public function testEveryListingTypeAndEveryStateOfARequestHasItsWords(): void

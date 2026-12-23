@@ -295,6 +295,8 @@
   "less_than": "Weniger als %count%"
   "more_than": "Mehr als %count%"
   "text_search_placeholder": "Puzzle-Name oder Code..."
+  "clear_search": "Suche löschen"
+  "nothing_found": "Kein Puzzle gefunden"
   "only_available": "Nur verfügbar zum Ausleihen"
   "only_with_time": "Nur mit eingegebener Zeit"
   "no_puzzle_matches_filters": "Keine Puzzles entsprechen den angegebenen Filtern"
@@ -1139,9 +1141,9 @@ competition_referees:
   "answer_edit_or_delete_time": "<p>Im Abschnitt <a href=\"%link%\">Mein Profil</a> finden Sie neben jeder eingegebenen Zeit einen Link zum Bearbeiten (der Link sieht aus wie ein Stiftsymbol <span class=\"btn btn-sm btn-outline-dark px-2 py-1 border-0\"><i class=\"ci-edit\"></i></span>).</p>\n<p>Auf der Bearbeitungsseite gibt es ganz unten einen <a class=\"btn btn-sm btn-outline-danger mx-2\">magischen Button</a>, der den Datensatz ein für alle Mal aus dem gesamten Internet löscht.</p>\n<p class=\"mb-0 mt-3\">Paar- und Teamzeiten können von jedem registrierten Puzzler der Gruppe bearbeitet werden, nicht nur von dem, der sie eingetragen hat. Das Löschen bleibt dem Puzzler vorbehalten, der die Zeit eingetragen hat.</p>\n"
   "question_physical_puzzles": "Puzzelt man online auf der Website?"
   "answer_physical_puzzles": "<p>Nein, MySpeedPuzzling ist kein Online-Puzzlespiel. Sie legen Ihre eigenen, echten Puzzles zu Hause (oder wo auch immer) und halten bei uns nur fest, wie lange Sie dafür gebraucht haben.</p>\n<p>Die Zeit können Sie mit unserer Stoppuhr direkt auf der Website messen oder mit Ihrer eigenen Uhr stoppen und danach von Hand eintragen - auch nachträglich für Puzzles, die Sie früher gelegt haben.</p>\n<p class=\"mb-0\">Stoppuhr und das Eintragen von Zeiten sind kostenlos, Sie müssen nur angemeldet sein. Eine Mitgliedschaft ist nicht nötig, sie schaltet nur Extras wie detaillierte Statistiken frei.</p>\n"
-  "question_button_start_solving": "Was macht der <a class=\"btn btn-accent btn-sm mx-2\"><i class=\"ci-time\"></i> Stoppuhr</a> Button?"
+  "question_button_start_solving": "Was macht der Button „Stoppuhr“?"
   "answer_button_start_solving": "<p class=\"mb-0\">Öffnet die Stoppuhr für die ausgewählten Puzzles. Starten Sie sie, sobald Sie Ihr echtes Puzzle zu Hause zu legen beginnen, und speichern Sie die Zeit nach dem Fertigstellen in Ihrem Profil. Gepuzzelt wird nicht auf der Website.</p>\n"
-  "question_button_add_my_time": "Was macht der <a class=\"btn btn-accent btn-sm mx-2\"><i class=\"ci-add\"></i> Meine Zeit hinzufügen</a> Button?"
+  "question_button_add_my_time": "Was macht der Button „Meine Zeit hinzufügen“?"
   "answer_button_add_my_time": "<p class=\"mb-0\">Öffnet das Hinzufügen Ihrer Zeit zu ausgewählten Puzzles - geeignet, wenn Sie Ihre eigene Stoppuhr verwenden und gerade mit dem Zusammensetzen fertig geworden sind. Wenn Sie in der Vergangenheit zusammengesetzt haben und die Zeit aufzeichnen möchten, haben Sie die Möglichkeit, auch das Datum des Zusammensetzens anzugeben.</p>\n"
   "question_import_spreadsheet": "Ich führe meine Zeiten oder meine Sammlung in einer Tabelle. Kann ich sie mitbringen?"
   "answer_import_spreadsheet": "<p>Ja, und es ist kostenlos. Importiere eine Excel- oder CSV-Datei oder eine Google-Tabelle: MySpeedPuzzling liest sie, du prüfst, was verstanden wurde, und fügst es dann deinem Profil hinzu. Nichts wird je doppelt hinzugefügt, und du kannst es rückgängig machen. <a href=\"%import_guide_link%\">So funktioniert der Import</a></p>"
@@ -4886,7 +4888,8 @@ puzzle_tracker_app:
 feature_requests:
     title: "Feature-Vorschläge"
     meta_description: "Schlage Funktionen vor und stimme ab, die du in MySpeedPuzzling sehen möchtest. Deine Stimme formt die Zukunft der Plattform."
-    hint_banner: "Willkommen auf unserem Community-Board! Wir glauben, dass die besten Ideen von euch kommen. Als Mitglied kannst du Funktionen vorschlagen und für deine Favoriten abstimmen. Wir überprüfen regelmäßig diese Liste und priorisieren, was der Community am wichtigsten ist. Euer Feedback treibt MySpeedPuzzling voran."
+    hint_title: "Deine Ideen gestalten MySpeedPuzzling mit"
+    hint_text: "Mitglieder können Funktionen vorschlagen und für ihre Favoriten abstimmen. Wir lesen die Liste regelmäßig und beginnen mit dem, was euch am wichtigsten ist."
     create_button: "Feature vorschlagen"
     create_title: "Feature vorschlagen"
     create_help: "Erzähle uns, was du gerne sehen würdest und warum es dir wichtig ist. Konzentriere dich auf das Bedürfnis oder Problem, nicht auf eine technische Lösung — Jan liebt es, das technische 'Wie' herauszufinden! Auch eine kurze Beschreibung hilft, aber je mehr Kontext du teilst, desto besser verstehen wir deine Idee."
@@ -9012,7 +9015,7 @@ edit_time_puzzle:
 first_try:
     a_puzzler: "ein Puzzler"
     form_error: "Noch nicht gespeichert: Für dieses Puzzle gibt es bereits einen ersten Versuch. Alle Ihre Angaben und Fotos sind noch da – siehe Hinweis unten."
-    banner: "Sie haben %count% Puzzle mit mehr als einem ersten Versuch.|Sie haben %count% Puzzles mit mehr als einem ersten Versuch."
+    banner: "Du hast %count% Puzzle mit mehr als einem ersten Versuch.|Du hast %count% Puzzles mit mehr als einem ersten Versuch."
     action:
         move: "Dieses Ergebnis zu meinem ersten Versuch machen"
         untick: "Ersten Versuch von diesem Ergebnis entfernen"
@@ -9194,6 +9197,7 @@ review_results:
         row: "Die andere Kopie, die jemand anderes eingetragen hatte, wurde am %date% gelöscht. In Ihrem Profil steht es jetzt einmal."
         kept: "Ergebnis ansehen"
     banner:
+        title: "Schau kurz auf deine Ergebnisse"
         duplicates: "%count% Ergebnis ist vielleicht doppelt vorhanden.|%count% Ergebnisse sind vielleicht doppelt vorhanden."
         auto_removed: "Wir haben %count% überzählige Kopie eines Ergebnisses entfernt.|Wir haben %count% überzählige Kopien von Ergebnissen entfernt."
         review: "Prüfen"
@@ -9512,7 +9516,7 @@ suspicious_time:
         answered_title: "Von der Moderation geprüft"
         trusted: "Die Moderation hat es geprüft: Ihre Zeit zählt wieder."
         suggested_time: "Vorgeschlagene Zeit aus dem Hinweis der Überprüfung: %time% – prüfen Sie sie und speichern Sie."
-    banner: "%count% Ihrer Ergebnisse muss überprüft werden.|%count% Ihrer Ergebnisse müssen überprüft werden."
+    banner: "%count% deiner Ergebnisse muss überprüft werden.|%count% deiner Ergebnisse müssen überprüft werden."
     flash:
         replied: "Danke – die Moderation sieht es sich an."
         already_replied: "Sie haben uns bereits mitgeteilt, dass diese Zeit stimmt – die Moderation sieht es sich an."
@@ -26653,3 +26657,14 @@ one_thing:
 emails_stop:
     confirm: "Diese E-Mails abbestellen"
     back_on: "Du kannst sie jederzeit unter Einstellungen → Benachrichtigungen wieder einschalten."
+
+# The columns of a list of results on a computer (docs/features/result-row.md)
+result_row:
+    column:
+        picture: "Bild"
+        puzzle: "Puzzle"
+        details: "Details"
+        place: "Platz"
+        date: "Datum"
+        time: "Zeit"
+        actions: "Aktionen"

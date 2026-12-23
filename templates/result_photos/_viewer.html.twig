@@ -7,15 +7,14 @@
       - photos: list of stored paths, the cover first
       - time_id: the result
       - alt: the pictures' alt text
-      - variant: 'row' (a result row from 576 px: the cover with "+N"), 'pill' (the same row on phones: the camera with
-        the number of photos, result/_row.html.twig) or 'strip' (the result detail: every photo)
+      - variant: 'pill' (a result in a list, result/_row.html.twig: the camera with the number of photos) or 'strip' (the result detail: every photo)
       - open_result: whether the menu offers "Open the result" (not on the result itself)
       - can_report: whether the menu offers "Report photo" (signed in, somebody else's result)
       - can_add (default false): whether the menu offers "Add to gallery" (the viewer may edit
         the result - docs/features/galleries.md §6.4)
 #}
 {%- set viewer_platform = is_ios() ? 'ios' : (is_android() ? 'android' : 'web') -%}
-<div class="{{ {row: 'ps-photo', pill: 'result-row-phone result-row-photos', strip: 'pr-photos'}[variant] }}"
+<div class="{{ variant == 'strip' ? 'pr-photos' : 'result-row-photos' }}"
      data-controller="photo-viewer"
      data-photo-viewer-platform-value="{{ viewer_platform }}"
      data-photo-viewer-result-url-value="{{ open_result ? path('puzzle_result_detail', {timeId: time_id}) : '' }}"
@@ -37,11 +36,8 @@
                 {{- include('_result_pill.html.twig', {kind: 'photos', count: photos|length}, with_context = false) -}}
             </a>
         {%- else -%}
-            <a class="gallery-item gallery-item-inline-block rounded-2{{ variant == 'strip' ? ' pr-photo' }}" href="{{ photo|thumbnail('puzzle_large') }}" data-photo-viewer-target="item" data-action="photo-viewer#open" data-thumb="{{ photo|thumbnail('puzzle_small') }}" data-alt="{{ alt }}">
+            <a class="gallery-item gallery-item-inline-block rounded-2 pr-photo" href="{{ photo|thumbnail('puzzle_large') }}" data-photo-viewer-target="item" data-action="photo-viewer#open" data-thumb="{{ photo|thumbnail('puzzle_small') }}" data-alt="{{ alt }}">
                 <img alt="{{ alt }}" class="rounded-2" loading="lazy" src="{{ photo|thumbnail('puzzle_small') }}">
-                {%- if variant == 'row' and photos|length > 1 -%}
-                    <span class="ps-photo-more" aria-label="{{ 'result_photos.more'|trans({'%count%': photos|length - 1}) }}">+{{ photos|length - 1 }}</span>
-                {%- endif -%}
             </a>
         {%- endif -%}
     {%- endfor -%}

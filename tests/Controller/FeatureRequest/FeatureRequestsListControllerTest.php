@@ -49,6 +49,6 @@ final class FeatureRequestsListControllerTest extends WebTestCase
         $browser->request('GET', '/en/feature-requests');
 
         $this->assertResponseIsSuccessful();
-        $this->assertSelectorExists('.alert-info');
+        $this->assertSelectorExists('.notice.is-tip');
     }
 }

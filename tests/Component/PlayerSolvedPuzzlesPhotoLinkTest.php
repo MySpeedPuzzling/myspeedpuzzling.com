@@ -31,7 +31,7 @@ final class PlayerSolvedPuzzlesPhotoLinkTest extends WebTestCase
         $component->setRouteLocale('en');
 
         $crawler = $component->render()->crawler();
-        $links = $crawler->filter('a.gallery-item')->each(static fn (Crawler $link): null|string => $link->attr('href'));
+        $links = $crawler->filter('.result-row-photos a')->each(static fn (Crawler $link): null|string => $link->attr('href'));
 
         // The photo opens the 1200 px preset with the metadata stripped, never the uploaded original,
         // which can still carry EXIF including the GPS position of the player's home

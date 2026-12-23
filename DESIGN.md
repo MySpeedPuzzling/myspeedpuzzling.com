@@ -21,6 +21,10 @@ colors:
   info-ink: "#0f65bd"
   warning: "#fea569"
   warning-ink: "#aa4d0e"
+  info-tint: "#e8f2ff"
+  warning-tint: "#fff1e6"
+  success-ink: "#16875a"
+  success-tint: "#e7f7f0"
   danger: "#f34770"
 typography:
   title:
@@ -166,8 +170,13 @@ most one quiet thing on its right ("Show all"). No capitals for style. `template
 **The Three Distances Rule.** `inside` a group, `between` neighbours, `section` between sections. `hair` and `row` are for the
 inside of a row, `chapter` for long pages. Between groups use only these.
 
-**The One Notice Rule.** At most one banner, hint or promotion above the content. The next one waits its turn. Flash
-messages do not count.
+**The One Notice Rule.** At most one banner, hint or promotion above the content, right under the title. Floating messages do not
+count. The most important first, the next one when it is done: what doesn't work, what waits for you, tips and offers. The answer
+to what you just did goes before them for that one view; "Confirm your e-mail" gives way to a page's own trouble.
+
+- One look, `_notice.html.twig`: the white card, dark words, only the icon on its round plate has a colour. In a card or a form
+  it is `ground` without a shadow. At most one white button and one underlined link; on a computer they stand on the right.
+- Only a tip or an offer can be closed (×). The others go away when it is done.
 
 **The Edge to Edge Rule.** On a phone (below 576 px) every list runs from one side of the screen to the other: puzzles, results,
 times, offers. The rows and the lines between them reach both edges, the content stands 10 px from them, a small disc on a
@@ -266,6 +275,12 @@ short choices open, long ones as a line. A computer shows the same row. Kept on 
 for you, one coral button that helps, at most one quiet underlined way out (`_one_thing.html.twig`). In the middle, no card, no
 notice box, 460px wide on a computer. A tick is green, a warning brown; a fact worth keeping (how long a link works) is one small
 line. The words blame nobody and give nothing away. No way back: the apps have theirs.
+
+**The Fold Rule.** What opens on a tap is a line of at least 48px, 500, with an arrow at its end that turns up (`_fold.html.twig`).
+Several are one list with lines between them, edge to edge on a phone, never a card each. The whole line opens it, an open one
+stays open. No link or button in the title. On a computer a page of questions is
+one column of 720px in the middle (`.fold-page`), questions on a wide page are 720px under their title (`.fold-list--column`);
+beside a side column they fill their own.
 
 **The Glass Rule.** Locked for members: made-up shapes, blurred, the words and one button below. Never real data behind it, never
 numbers one could read. In small places a lock and "Members". A person's own true count in plain words may invite.

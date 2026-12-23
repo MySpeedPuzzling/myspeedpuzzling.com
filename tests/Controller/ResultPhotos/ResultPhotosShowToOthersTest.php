@@ -275,18 +275,16 @@ final class ResultPhotosShowToOthersTest extends WebTestCase
         // A guest too: the photos are shown to everybody who sees the result
         $guest = $this->profileResults($browser);
         self::assertStringContainsString('visible-second.jpg', $guest);
-        // Once behind the small cover, once behind the camera of the row on phones (docs/features/result-row.md)
-        $viewers = (new Crawler($guest))->filter('[data-controller="photo-viewer"]');
-        self::assertCount(2, $viewers);
-        self::assertSame(['', ''], $viewers->extract(['data-photo-viewer-report-url-value']), 'A guest cannot report');
-        self::assertCount(3, $viewers->eq(0)->filter('[data-photo-viewer-target="item"]'));
-        self::assertCount(3, $viewers->eq(1)->filter('[data-photo-viewer-target="item"]'));
-        self::assertStringContainsString('+2', $viewers->filter('.ps-photo')->text());
+        $viewer = (new Crawler($guest))->filter('[data-controller="photo-viewer"]');
+        self::assertCount(1, $viewer);
+        self::assertSame('', $viewer->attr('data-photo-viewer-report-url-value'), 'A guest cannot report');
+        self::assertCount(3, $viewer->filter('[data-photo-viewer-target="item"]'));
+        self::assertSame('3', $viewer->filter('.result-pill [aria-hidden="true"]:not(.bi)')->text(), 'The camera says how many');
 
         TestingLogin::asPlayer($browser, self::VISITOR);
-        $viewers = (new Crawler($this->profileResults($browser)))->filter('[data-controller="photo-viewer"]');
-        self::assertSame(array_fill(0, 2, '/en/report/result/' . self::TIME), $viewers->extract(['data-photo-viewer-report-url-value']));
-        self::assertSame(array_fill(0, 2, '/en/result/' . self::TIME), $viewers->extract(['data-photo-viewer-result-url-value']));
+        $viewer = (new Crawler($this->profileResults($browser)))->filter('[data-controller="photo-viewer"]');
+        self::assertSame('/en/report/result/' . self::TIME, $viewer->attr('data-photo-viewer-report-url-value'));
+        self::assertSame('/en/result/' . self::TIME, $viewer->attr('data-photo-viewer-result-url-value'));
 
         $crawler = $browser->request('GET', '/en/result/' . self::TIME);
         $this->assertResponseIsSuccessful();
@@ -297,8 +295,8 @@ final class ResultPhotosShowToOthersTest extends WebTestCase
 
         // The owner: every photo, nothing to report
         TestingLogin::asPlayer($browser, self::OWNER);
-        $viewers = (new Crawler($this->profileResults($browser)))->filter('[data-controller="photo-viewer"]');
-        self::assertSame(['', ''], $viewers->extract(['data-photo-viewer-report-url-value']));
+        $viewer = (new Crawler($this->profileResults($browser)))->filter('[data-controller="photo-viewer"]');
+        self::assertSame('', $viewer->attr('data-photo-viewer-report-url-value'));
     }
 
     public function testAHiddenPuzzleAndAnImportedResultShowNoPhotos(): void

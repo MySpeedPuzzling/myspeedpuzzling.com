@@ -1,0 +1,29 @@
+{#
+    The search of a list, outside of its filters (Jan 2026-12-23): in front of the Filters button, on phones a row of its own
+    above it. Clear stands inside the field while something is typed. The text is never counted as a filter.
+
+    Inputs:
+      - id (string): of the field
+      - model (string): the Live property it writes, without the debounce
+      - value (null|string), placeholder (string)
+#}
+<div class="search-field" data-controller="search-field">
+    <i class="bi bi-search search-field-icon" aria-hidden="true"></i>
+    <input
+        type="search"
+        id="{{ id }}"
+        class="form-control search-field-input"
+        placeholder="{{ placeholder }}"
+        aria-label="{{ placeholder }}"
+        value="{{ value }}"
+        autocomplete="off"
+        autocapitalize="off"
+        spellcheck="false"
+        enterkeyhint="search"
+        data-model="debounce(300)|{{ model }}"
+        data-search-field-target="input"
+    >
+    <button type="button" class="search-field-clear" data-action="search-field#clear" aria-label="{{ 'filters.clear_search'|trans }}">
+        <i class="bi bi-x-lg" aria-hidden="true"></i>
+    </button>
+</div>

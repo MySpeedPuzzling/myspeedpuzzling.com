@@ -23,6 +23,7 @@ use SpeedPuzzling\Web\Value\ExportFormat;
 use SpeedPuzzling\Web\Value\RoundResultStatus;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
 
 /**
@@ -55,7 +56,7 @@ final class UnfinishedResultsPpmTest extends WebTestCase
         $html = $this->render('PlayerSolvedPuzzles', ['playerId' => self::PLAYER]);
 
         self::assertSame(1, substr_count($html, self::PPM));
-        self::assertMatchesRegularExpression('/PPM <span class="tabular-nums">3\.94<\/span>/', $html);
+        self::assertSame('3.94', new Crawler($html)->filter('[' . self::PPM . ']')->text());
         // The later total is still the one shown as "finished in", never as a PPM
         self::assertStringContainsString('finished in 02:03:08', $html);
     }
@@ -67,8 +68,9 @@ final class UnfinishedResultsPpmTest extends WebTestCase
 
         $html = $this->render('PlayerSolvedPuzzles', ['playerId' => PlayerFixture::PLAYER_REGULAR, 'category' => 'duo']);
 
-        self::assertStringContainsString('3.94', $html);
-        self::assertMatchesRegularExpression('/2× <span class="tabular-nums">1\.97<\/span>/', $html);
+        $ppm = new Crawler($html)->filter('[' . self::PPM . ']');
+        self::assertStringContainsString('3.94', $ppm->text());
+        self::assertSame('2× 1.97', $ppm->filter('small')->text());
     }
 
     public function testWithoutAKnownLimitNoPpmIsShown(): void
@@ -78,7 +80,7 @@ final class UnfinishedResultsPpmTest extends WebTestCase
 
         $html = $this->render('PlayerSolvedPuzzles', ['playerId' => self::PLAYER]);
 
-        self::assertStringContainsString('473 / 500 pcs', $html);
+        self::assertStringContainsString('473 / 500 pcs', strip_tags($html));
         self::assertStringNotContainsString(self::PPM, $html);
     }
 

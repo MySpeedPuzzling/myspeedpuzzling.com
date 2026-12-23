@@ -26,6 +26,7 @@ The icon and, where the meaning has only one name, the words come from the parti
 | `sell`, `swap`, `both`, `free` (a listing's type) | `price`, `swap`, `swap`, none | `marketplace.listing_type.*` |
 | `condition` | `condition` | given |
 | `waiting` (nobody answered yet, not final yet) | `wait` | given |
+| `draft` (only its team sees it yet) | `edit` | `events_page.tag.draft` |
 | `done` (agreed, final, sold) | tick | given |
 | `closed` (declined, withdrawn, expired, gone) | cross | given |
 | `reserved` | `saved` | `marketplace.reserved_label` |
@@ -34,6 +35,7 @@ The icon and, where the meaning has only one name, the words come from the parti
 | `owned` (you have a copy) | `box` | given |
 | `ships` (ships to you) | `ship` | given |
 | `private` (only you, not shared, hidden until ...) | `hidden` - never the lock, that is "members only" | given |
+| `partner` (looking for a partner) | `pplus` | given |
 | `new` | none | `new_badge` |
 | none | none, or `icon` with a Bootstrap glyph | given |
 
@@ -46,6 +48,16 @@ the only colour a label takes from outside. It is their choice, not a meaning.
 `puzzle/_badges.html.twig` and `puzzle/_status_pills.html.twig` are the statuses of a puzzle for the player who looks. Each
 pill of the first carries `data-status`; inside a `.puzzle-row` the solved and the wishlist pill are hidden, the picture has
 the tick or the heart there (`_puzzle-row.scss`). Styles and tests find a status by it, never by a colour.
+
+## An event
+
+`event_parts/_row_tags.html.twig` (agenda, series, organization) and `_archive_line.html.twig` (past events). "Going" is about
+you: coral with a tick. "Draft", "Waiting for approval" and "looking for a partner" have the kinds above, "Registration
+open" a tick; everything else (Results, Registration, Full, Recurring, who can enter, Solo / Pairs / Teams) is a
+plain fact. The `ev-tag-<type>` class around a label is only a name for tests and scripts, it has no look. "Results" on a
+series or organization page is a link around the label. `assets/events_index.js` builds an archive line from the same
+partial and only shows or hides its "Results". On a card of "Your events" (`events/_your_event_mark.html.twig`) "Following" is
+grey, only "Going" is coral.
 
 ## On which ground
 

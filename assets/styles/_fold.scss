@@ -1,0 +1,111 @@
+// A fold: a line that opens when you tap it (_fold.html.twig, DESIGN.md "The Fold Rule"). A list of them is one list like
+// every other: lines between them, from edge to edge on a phone
+
+$fold-side: 1rem; // on a phone as far in as the page's own text above
+$fold-column: 720px;
+
+.fold-list {
+  border-top: 1px solid $gray-300;
+
+  @include list-edge-to-edge('> .fold');
+
+  @media (max-width: 575.98px) {
+    --list-edge-room: #{$fold-side};
+  }
+}
+
+.fold {
+  border-bottom: 1px solid $gray-300;
+  scroll-margin-top: calc(var(--header-height, 101px) + 1rem);
+}
+
+.fold-line {
+  display: flex;
+  gap: .75rem;
+  align-items: flex-start;
+  min-height: 48px;
+  padding: .75rem 0;
+  color: $gray-900;
+  font-weight: $font-weight-medium;
+  line-height: 1.5;
+  list-style: none;
+  cursor: pointer;
+
+  &::-webkit-details-marker {
+    display: none;
+  }
+
+  &:focus-visible {
+    border-radius: $border-radius-sm;
+    outline: 2px solid $primary;
+    outline-offset: 2px;
+  }
+}
+
+.fold-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  color: inherit;
+  font-size: 1rem;
+  font-weight: inherit;
+  line-height: inherit;
+  overflow-wrap: break-word;
+}
+
+.fold-arrow {
+  flex: none;
+  box-sizing: content-box;
+  padding: 3px;
+  color: $gray-700;
+  transition: transform .2s ease;
+
+  .fold[open] > .fold-line > & {
+    transform: rotate(180deg);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+// The answer ends where the title does, before the arrow
+.fold-body {
+  padding: 0 2.25rem 1rem 0;
+  color: $gray-700;
+  overflow-wrap: break-word;
+
+  > :last-child {
+    margin-bottom: 0;
+  }
+}
+
+// On a computer a line of the whole page is too long to read: a page of questions is one column in the middle, title and all,
+// questions among other sections of a wide page stay under their title
+.fold-page,
+.fold-list--column {
+  max-width: $fold-column;
+}
+
+.fold-page {
+  margin-right: auto;
+  margin-left: auto;
+}
+
+@include media-breakpoint-up(md) {
+  .fold {
+    padding: 0 .25rem;
+
+    &:last-child {
+      border-bottom: 0;
+    }
+  }
+
+  .fold-line {
+    padding: 1rem 0;
+  }
+
+  .fold-title {
+    font-size: 1.0625rem;
+  }
+}

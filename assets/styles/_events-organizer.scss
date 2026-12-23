@@ -2,34 +2,11 @@
 // Every class is prefixed `ev-`. Colours from the prototype, mapped to the theme's grays; text colours keep 4.5:1.
 
 $evo-ink: $gray-900;
-$evo-ink-2: $gray-700;
 $evo-muted: #646d80;
 $evo-line: $gray-300;
 $evo-sunken: $gray-200;
 $evo-coral-ink: #c9393f;
-$evo-coral-soft: #fff0f0;
 $evo-shadow: 0 1px 2px rgba($gray-900, .06), 0 8px 24px rgba($gray-900, .12);
-
-// --- "Going" / "Following" on Your events cards -------------------------------------------------------------------
-
-.ev-mark {
-    display: inline-flex;
-    align-items: center;
-    gap: 3px;
-    padding: 1px 7px;
-    border-radius: 6px;
-    font-size: .75rem;
-    font-weight: 500;
-    line-height: 1.6;
-    white-space: nowrap;
-    background: $evo-sunken;
-    color: $evo-ink-2;
-}
-
-.ev-mark-going {
-    background: $evo-coral-soft;
-    color: $evo-coral-ink;
-}
 
 // --- Actions: the ⋯ menu --------------------------------------------------------------------------------------------
 

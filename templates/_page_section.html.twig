@@ -9,14 +9,11 @@
     {% if section.type.value == 'rich_text' %}
         <div class="page-section-rich-text">{{ section.content.html|default('')|raw }}</div>
     {% elseif section.type.value == 'faq' %}
-        <div class="border rounded">
+        <div class="fold-list">
             {% for item in section.content.items|default([]) %}
-                <details class="px-3 py-2{{ not loop.last ? ' border-bottom' }}">
-                    <summary class="fw-semibold">{{ item.question }}</summary>
-                    {% if item.answer %}
-                        <p class="mt-2 mb-1">{{ item.answer|nl2br }}</p>
-                    {% endif %}
-                </details>
+                {% embed '_fold.html.twig' with {fold: {title: item.question}} %}
+                    {% block body %}{% if item.answer %}<p>{{ item.answer|nl2br }}</p>{% endif %}{% endblock %}
+                {% endembed %}
             {% endfor %}
         </div>
     {% elseif section.type.value == 'gallery' %}

@@ -232,16 +232,3 @@ $pf-card-face: 28px;
     background: $white;
     color: $ev-coral-ink;
 }
-
-// ---- The agenda's tag ----------------------------------------------------------------------------------------------
-
-// "6 looking for a partner": coral like "✓ Going", outlined so the two never read as one
-.ev-tag-partner_listings {
-    background: $white;
-    box-shadow: inset 0 0 0 1px mix($ev-coral-ink, $white, 35%);
-    color: $ev-coral-ink;
-
-    .bi {
-        margin-right: .125rem;
-    }
-}

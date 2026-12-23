@@ -1,5 +1,5 @@
-{# "Going" / "Following" on a Your events card (owner: workstream C). Variables: mark ('going'|'following') #}
-<span class="ev-mark ev-mark-{{ mark }}">
-    {%- if mark == 'going' %}<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M2.2 6.3l2.4 2.4 5.2-5.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>{% endif -%}
-    {{ ('events_organizer.mark.' ~ mark)|trans }}
-</span>
+{# "Going" / "Following" on a Your events card (owner: workstream C): what you said yes to is coral, what you only watch a
+   grey fact. Variables: mark ('going'|'following') #}
+{{ include('_label.html.twig', mark == 'going'
+    ? {kind: 'you', icon: 'bi-check-lg', label: 'events_organizer.mark.going'|trans, class: 'ev-mark-going'}
+    : {label: ('events_organizer.mark.' ~ mark)|trans, class: 'ev-mark-' ~ mark}, with_context = false) }}

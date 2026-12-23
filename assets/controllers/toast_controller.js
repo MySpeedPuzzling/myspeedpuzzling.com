@@ -24,7 +24,8 @@ const BAR_MAX_SHARE = .4;
  *   animation, so it also leaves with reduced motion.
  * - It stands above whatever bar lies at the bottom (comparison launcher, live event pill, selection and save bars, the
  *   keyboard) and never moves back down under a finger.
- * - An open <dialog> makes everything outside it untouchable, so the message moves into it for that time.
+ * - An open <dialog> makes everything outside it untouchable, so the message moves into it for that time - and out again as
+ *   soon as it closes, or it would be gone with the dialog until the next look.
  */
 export default class extends Controller {
     static targets = ['container', 'message'];
@@ -37,6 +38,7 @@ export default class extends Controller {
         this.onLeave = () => this.clear();
         // On the window: a mouse pressed on the message can be let go beside it
         this.onSwipeEnd = (event) => this.swipeEnd(event);
+        this.onDialogClosed = () => this.current !== null && this.place();
     }
 
     connect() {
@@ -44,11 +46,14 @@ export default class extends Controller {
         // (left_page_release.js) and showed each message once per page
         document.addEventListener('toast:show', this.onShow);
         window.addEventListener('pagehide', this.onLeave);
+        // `close` does not bubble: caught on its way down
+        document.addEventListener('close', this.onDialogClosed, true);
     }
 
     disconnect() {
         document.removeEventListener('toast:show', this.onShow);
         window.removeEventListener('pagehide', this.onLeave);
+        document.removeEventListener('close', this.onDialogClosed, true);
         this.stopSwipe();
         this.clear();
     }
@@ -113,9 +118,11 @@ export default class extends Controller {
         this.until = this.shownAt + this.stays;
         this.touched = false;
         this.lifted = 0;
+        this.arrived = false;
         before?.remove();
         this.place();
         this.lift();
+        this.arrived = true;
         window.clearInterval(this.timer);
         this.timer = window.setInterval(() => this.look(), LOOKS_AGAIN_MS);
     }
@@ -185,6 +192,11 @@ export default class extends Controller {
         }
 
         if (this.current.parentElement !== host) {
+            if (this.arrived) {
+                // Moved, not new: it would fade in once more
+                this.current.style.animation = 'none';
+            }
+
             host.append(this.current);
         }
     }

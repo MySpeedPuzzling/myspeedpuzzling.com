@@ -40,14 +40,15 @@
         ],
         "teams": [],
         "rows": [
-            "Share Edit Delete Puzzle 2 500 pieces500 pcs · Ravensburger 1st try #1 of 5 00:22:30 05.10.2026 PPM 22.22 | actions | /en/puzzle/018d0003-0000-0000-0000-000000000002,/en/puzzle/018d0003-0000-0000-0000-000000000002",
-            "Share Edit Delete Puzzle 3 500 pieces500 pcs · Ravensburger 1st try #4 of 5 00:46:40 30.08.2026 PPM 10.71 | actions | /en/puzzle/018d0003-0000-0000-0000-000000000003,/en/puzzle/018d0003-0000-0000-0000-000000000003",
-            "Share Edit Delete Intel Test Puzzle A 500 pieces500 pcs · Ravensburger 1st try #5 of 5 00:49:10 02.09.2026 PPM 10.17 | actions | /en/puzzle/018d0008-0000-0000-0000-000000000001,/en/puzzle/018d0008-0000-0000-0000-000000000001",
-            "Share Edit Delete Puzzle 1 500 pieces500 pcs · Ravensburger 1st try #5 of 5 00:50:00 07.10.2026 PPM 10 | actions | /en/puzzle/018d0003-0000-0000-0000-000000000001,/en/puzzle/018d0003-0000-0000-0000-000000000001",
-            "Share Edit Delete Intel Test Puzzle B 500 pieces500 pcs · Ravensburger 1st try #5 of 5 00:51:40 05.09.2026 PPM 9.68 | actions | /en/puzzle/018d0008-0000-0000-0000-000000000002,/en/puzzle/018d0008-0000-0000-0000-000000000002",
-            "Share Edit Delete Puzzle 6 1000 pieces1000 pcs · Ravensburger 1st try Solved 2× #4 of 4 01:25:00 24.09.2026 PPM 11.76 | actions | /en/puzzle/018d0003-0000-0000-0000-000000000006,/en/puzzle/018d0003-0000-0000-0000-000000000006",
-            "Share Edit Delete Puzzle 12 1500 pieces1500 pcs · Ravensburger 1st try #4 of 4 02:15:00 18.09.2026 PPM 11.11 | actions | /en/puzzle/018d0003-0000-0000-0000-000000000012,/en/puzzle/018d0003-0000-0000-0000-000000000012"
+            "Puzzle 2 500 pieces500 pcs · Ravensburger 1st try #1 of 5 22.22 Oct 5 00:22:30 Share Edit Delete | actions | /en/puzzle/018d0003-0000-0000-0000-000000000002,/en/puzzle/018d0003-0000-0000-0000-000000000002",
+            "Puzzle 3 500 pieces500 pcs · Ravensburger 1st try #4 of 5 10.71 Aug 30 00:46:40 Share Edit Delete | actions | /en/puzzle/018d0003-0000-0000-0000-000000000003,/en/puzzle/018d0003-0000-0000-0000-000000000003",
+            "Intel Test Puzzle A 500 pieces500 pcs · Ravensburger 1st try #5 of 5 10.17 Sep 2 00:49:10 Share Edit Delete | actions | /en/puzzle/018d0008-0000-0000-0000-000000000001,/en/puzzle/018d0008-0000-0000-0000-000000000001",
+            "Puzzle 1 500 pieces500 pcs · Ravensburger 1st try #5 of 5 10 Oct 7 00:50:00 Share Edit Delete | actions | /en/puzzle/018d0003-0000-0000-0000-000000000001,/en/puzzle/018d0003-0000-0000-0000-000000000001",
+            "Intel Test Puzzle B 500 pieces500 pcs · Ravensburger 1st try #5 of 5 9.68 Sep 5 00:51:40 Share Edit Delete | actions | /en/puzzle/018d0008-0000-0000-0000-000000000002,/en/puzzle/018d0008-0000-0000-0000-000000000002",
+            "Puzzle 6 1000 pieces1000 pcs · Ravensburger 1st try Solved 2× #4 of 4 11.76 Sep 24 01:25:00 Share Edit Delete | actions | /en/puzzle/018d0003-0000-0000-0000-000000000006,/en/puzzle/018d0003-0000-0000-0000-000000000006",
+            "Puzzle 12 1500 pieces1500 pcs · Ravensburger 1st try #4 of 4 11.11 Sep 18 02:15:00 Share Edit Delete | actions | /en/puzzle/018d0003-0000-0000-0000-000000000012,/en/puzzle/018d0003-0000-0000-0000-000000000012"
         ],
+        "empty": [],
         "shown": []
     },
     "results_duo": {
@@ -61,7 +62,8 @@
             "Ravensburger (7)"
         ],
         "teams": [],
-        "rows": [
+        "rows": [],
+        "empty": [
             "No puzzles solved? Give it a go and see how you do! We believe, you can do it!"
         ],
         "shown": []
@@ -77,7 +79,8 @@
             "Ravensburger (7)"
         ],
         "teams": [],
-        "rows": [
+        "rows": [],
+        "empty": [
             "No puzzles solved? Give it a go and see how you do! We believe, you can do it!"
         ],
         "shown": []

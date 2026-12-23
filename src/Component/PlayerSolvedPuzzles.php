@@ -25,6 +25,7 @@ use SpeedPuzzling\Web\Value\PuzzleSearchCriteria;
 use SpeedPuzzling\Web\Value\PuzzleSearchKeys;
 use SpeedPuzzling\Web\Value\Puzzler;
 use SpeedPuzzling\Web\Value\SearchText;
+use SpeedPuzzling\Web\Services\PersonalBests;
 use SpeedPuzzling\Web\Services\PuzzlesSorter;
 use SpeedPuzzling\Web\Services\ResolveDifficultyTiers;
 use SpeedPuzzling\Web\Results\OwnFieldFilter\OwnFieldFilterSetup;
@@ -266,6 +267,8 @@ final class PlayerSolvedPuzzles
     /** @var array<SolvedPuzzle> */
     private array $allTeamPuzzles = [];
 
+    private PersonalBests $personalBests;
+
     public function __construct(
         readonly private PuzzlesSorter $puzzlesSorter,
         readonly private GetPlayerSolvedPuzzles $getPlayerSolvedPuzzles,
@@ -277,6 +280,7 @@ final class PlayerSolvedPuzzles
         readonly private OwnFieldMatches $ownFieldMatches,
         readonly private GetCollectionPuzzleIds $getCollectionPuzzleIds,
     ) {
+        $this->personalBests = new PersonalBests();
     }
 
     /**
@@ -364,7 +368,6 @@ final class PlayerSolvedPuzzles
         $this->piecesCountRange = null;
         $this->piecesMin = null;
         $this->piecesMax = null;
-        $this->searchQuery = null;
         $this->onlyRelax = false;
         $this->onlyFirstTries = false;
         $this->onlyUnboxed = false;
@@ -419,6 +422,7 @@ final class PlayerSolvedPuzzles
         // Fetch all puzzles (unfiltered)
         $this->allSoloPuzzles = $this->getPlayerSolvedPuzzles->soloByPlayerId($playerId);
         ['duo' => $this->allDuoPuzzles, 'team' => $this->allTeamPuzzles] = $this->getPlayerSolvedPuzzles->groupByPlayerId($playerId);
+        $this->personalBests = new PersonalBests([...$this->allSoloPuzzles, ...$this->allDuoPuzzles, ...$this->allTeamPuzzles]);
 
         $this->puzzleArtists = $this->getArtists->ofPuzzles(array_map(
             static fn(SolvedPuzzle $puzzle): string => $puzzle->puzzleId,
@@ -761,6 +765,14 @@ final class PlayerSolvedPuzzles
         $ratio = PuzzlesSorter::predictionRatio(PuzzlesSorter::latestAttempt($group));
 
         return $ratio === null ? null : (int) round(($ratio - 1) * 100);
+    }
+
+    /**
+     * Among all their attempts, not only those the filters keep
+     */
+    public function isPersonalBest(SolvedPuzzle $result): bool
+    {
+        return $this->personalBests->includes($result);
     }
 
     /**
@@ -1200,10 +1212,6 @@ final class PlayerSolvedPuzzles
         }
 
         if ($this->team !== null && $this->team !== '') {
-            $count++;
-        }
-
-        if ($this->searchQuery !== null && $this->searchQuery !== '') {
             $count++;
         }
 

@@ -45,6 +45,7 @@ final class SystemCollectionTest extends AbstractPantherTestCase
             ->filter($puzzleCardSelector . ' .dropdown-menu form[action*="/collections/"] button')
             ->first()
             ->click();
+        self::acceptQuestion($client);
 
         // Wait for Turbo Stream to process and update the count
         $expectedCount = (string) ($initialCount - 1);
@@ -157,6 +158,7 @@ final class SystemCollectionTest extends AbstractPantherTestCase
             ->filter($puzzleCardSelector . ' .dropdown-menu form[action*="/collections/"] button')
             ->eq(1)
             ->click();
+        self::acceptQuestion($client);
 
         // Wait for Turbo Stream to process
         usleep(1500000);
@@ -408,6 +410,7 @@ final class SystemCollectionTest extends AbstractPantherTestCase
                 }
             }
         ");
+        self::acceptQuestion($client);
 
         // Wait for Turbo Stream
         usleep(1500000);

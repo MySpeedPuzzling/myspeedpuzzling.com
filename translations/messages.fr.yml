@@ -314,6 +314,8 @@
   "less_than": "Moins de %count%"
   "more_than": "Plus de %count%"
   "text_search_placeholder": "Nom ou code du puzzle..."
+  "clear_search": "Effacer la recherche"
+  "nothing_found": "Aucun puzzle trouvé"
   "only_available": "Seulement disponibles à l'emprunt"
   "only_with_time": "Seulement avec temps saisi"
   "no_puzzle_matches_filters": "Aucun puzzle ne correspond aux filtres spécifiés"
@@ -1172,9 +1174,9 @@ competition_referees:
   "answer_edit_or_delete_time": "<p>Dans la section <a href=\"%link%\">Mon profil</a>, à côté de chaque temps saisi, vous trouverez un lien pour modifier (le lien ressemble à une icône crayon <span class=\"btn btn-sm btn-outline-dark px-2 py-1 border-0\"><i class=\"ci-edit\"></i></span>).</p>\n<p>Sur la page de modification, tout en bas, il y a un <a class=\"btn btn-sm btn-outline-danger mx-2\">bouton magique</a> qui supprime une fois pour toutes l'enregistrement de tout l'internet.</p>\n<p class=\"mb-0 mt-3\">Les temps en duo et en équipe peuvent être modifiés par chaque puzzleur inscrit du groupe, et pas seulement par celui qui les a saisis. La suppression reste réservée au puzzleur qui a saisi le temps.</p>\n"
   "question_physical_puzzles": "Est-ce qu'on assemble le puzzle en ligne sur le site ?"
   "answer_physical_puzzles": "<p>Non, MySpeedPuzzling n'est pas un jeu en ligne. Vous assemblez vos propres puzzles, bien réels, chez vous (ou ailleurs) et vous enregistrez simplement chez nous le temps que cela vous a pris.</p>\n<p>Vous pouvez mesurer le temps avec notre chronomètre directement sur le site, ou avec votre propre chronomètre puis saisir le temps à la main - même après coup, pour des puzzles assemblés dans le passé.</p>\n<p class=\"mb-0\">Le chronomètre et l'enregistrement des temps sont gratuits, il suffit d'être connecté. Aucune adhésion n'est nécessaire : elle ne débloque que des fonctions supplémentaires, comme les statistiques détaillées.</p>\n"
-  "question_button_start_solving": "Que fait le bouton <a class=\"btn btn-accent btn-sm mx-2\"><i class=\"ci-time\"></i> Chronomètre</a> ?"
+  "question_button_start_solving": "Que fait le bouton « Chronomètre » ?"
   "answer_button_start_solving": "<p class=\"mb-0\">Ouvre le chronomètre pour les puzzles sélectionnés. Lancez-le lorsque vous commencez à assembler votre vrai puzzle chez vous, puis enregistrez le temps dans votre profil une fois terminé. L'assemblage ne se fait pas sur le site.</p>\n"
-  "question_button_add_my_time": "Que fait le bouton <a class=\"btn btn-accent btn-sm mx-2\"><i class=\"ci-add\"></i> Ajouter mon temps</a> ?"
+  "question_button_add_my_time": "Que fait le bouton « Ajouter mon temps » ?"
   "answer_button_add_my_time": "<p class=\"mb-0\">Ouvre l'ajout de votre temps aux puzzles sélectionnés - adapté si vous utilisez votre propre chronomètre et venez de terminer l'assemblage. Si vous avez assemblé dans le passé et voulez enregistrer le temps, vous avez la possibilité de spécifier également la date d'assemblage.</p>\n"
   "question_import_spreadsheet": "Je tiens mes temps ou ma collection dans un tableur. Puis-je l'apporter ?"
   "answer_import_spreadsheet": "<p>Oui, et c'est gratuit. Importez un fichier Excel ou CSV ou une feuille Google Sheets : MySpeedPuzzling le lit, vous vérifiez ce qu'il a compris, puis vous l'ajoutez à votre profil. Rien n'est jamais ajouté deux fois, et vous pouvez annuler. <a href=\"%import_guide_link%\">Comment fonctionne l'import</a></p>"
@@ -4943,7 +4945,8 @@ puzzle_tracker_app:
 feature_requests:
     title: "Suggestions"
     meta_description: "Proposez et votez pour les fonctionnalités que vous aimeriez voir dans MySpeedPuzzling. Votre voix façonne l'avenir de la plateforme."
-    hint_banner: "Bienvenue sur notre tableau communautaire ! Nous croyons que les meilleures idées viennent de vous. En tant que membre, vous pouvez proposer des fonctionnalités et voter pour vos favorites. Nous consultons régulièrement cette liste et priorisons ce qui compte le plus pour la communauté. Vos retours sont le moteur de MySpeedPuzzling."
+    hint_title: "Vos idées façonnent MySpeedPuzzling"
+    hint_text: "Les membres peuvent proposer une fonctionnalité et voter pour leurs favorites. Nous lisons la liste régulièrement et commençons par ce qui compte le plus pour vous."
     create_button: "Proposer une fonctionnalité"
     create_title: "Proposer une fonctionnalité"
     create_help: "Dites-nous ce que vous aimeriez voir et pourquoi c'est important pour vous. Concentrez-vous sur le besoin ou le problème plutôt que sur une solution technique — Jan adore trouver le 'comment' technique ! Même une brève description aide, mais plus vous partagez de contexte, mieux nous comprendrons votre idée."
@@ -9252,6 +9255,7 @@ review_results:
         row: "L’autre copie, enregistrée par une autre personne, a été supprimée le %date%. Il reste une seule fois sur votre profil."
         kept: "Voir le résultat"
     banner:
+        title: "Jetez un œil à vos résultats"
         duplicates: "%count% résultat est peut-être en double.|%count% résultats sont peut-être en double."
         auto_removed: "Nous avons retiré %count% copie en trop d’un résultat.|Nous avons retiré %count% copies en trop de résultats."
         review: "Vérifier"
@@ -26649,3 +26653,14 @@ one_thing:
 emails_stop:
     confirm: "Ne plus recevoir ces e-mails"
     back_on: "Vous pouvez les réactiver à tout moment dans Réglages → Notifications."
+
+# The columns of a list of results on a computer (docs/features/result-row.md)
+result_row:
+    column:
+        picture: "Image"
+        puzzle: "Puzzle"
+        details: "Détails"
+        place: "Place"
+        date: "Date"
+        time: "Temps"
+        actions: "Actions"

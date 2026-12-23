@@ -64,6 +64,13 @@ Jan does not type design commands: pick the step by the size of the change and j
 - A script: `await ask(question, { yes, danger: true, opener })`.
 - The question sits in the browser's top layer, above every Bootstrap window, and keeps Escape for itself.
 
+## Notices (DESIGN.md "The One Notice Rule")
+
+- **A box that stays on a page** is `templates/_notice.html.twig` (`problem`, `waiting`, `info`, `done`, `tip`), never `class="alert"`:
+  `NoticeTest` holds the list of pages that still have one, and it only gets shorter. Always `with_context = false` / `only`.
+- In a card or a form `inside: true`. Rich words and forms go into the blocks `body` / `actions` of an embed. A tip gets × from
+  its `hint` (a `HintType`), only for somebody signed in.
+
 ## Private addresses
 A page whose address carries a secret (a personal competition link, a claim link, a password reset, a gallery) tells the
 address to nobody. Two independent halves:
@@ -99,6 +106,9 @@ address to nobody. Two independent halves:
 - **A page that only says one thing** (private list, dead link, used voucher, error page; DESIGN.md "The One Thing Page Rule") is
   `_one_thing.html.twig`, never an alert or a card; a private list uses `collections/_private_list.html.twig`, which never says
   the list's own name. Its test calls `OneThingPageAssertions`.
+- **A fold** (question and answer, a part that opens; DESIGN.md "The Fold Rule") is `_fold.html.twig` in a `.fold-list`, never
+  Bootstrap's accordion or an own `<details>` with an own arrow. Its `id` is linked from elsewhere: never rename it;
+  `data-controller="fold"` on the list opens the one the address names. Pages not moved yet keep theirs until they are touched.
 - **Bootstrap's CSS custom properties are `--cz-*`, never `--bs-*`** (the theme compiles Bootstrap 5.2 with `$prefix: cz-`): `var(--#{$prefix}border-color)` in SCSS, `--cz-…` in a template or a page entry without the variables. Bootstrap 5.2 has no secondary-color, secondary/tertiary-bg, `*-subtle`, `*-emphasis` or form-(in)valid-color property - use `$text-muted`, `--cz-gray-*`, `$form-feedback-invalid-color`, `tint-color()`/`shade-color()`. `CssCustomPropertyPrefixTest` fails on any `--bs-` read or write
 - **Never a second Back in the apps (`web-back`)**: every app screen has the native ‹ (a sheet its ✕), so a page's own link back to its parent ("‹ Back to sign in", the "Back to" chip, "← Messages", a bottom "Back to profile settings") carries the class `web-back` - the one rule in `_native-app.scss` hides it under `html.native-app`, the web is unchanged. Put it on the link; on the wrapper when that holds only the link (no gap stays); on the arrow alone when the link's words still say something (an event's name above a competitor). Prefer `_return_back_button.html.twig` / `_page_crumbs.html.twig`, which have it. A layout without `html.native-app` (the live entry page) uses `{% if is_web() %}`. **Keep** Back where the native one does something else: steps of a flow or wizard, a step inside a modal, leaving a filter or preview, "what next" buttons, print sheets. `NativeBackLinkTest` finds every link with a left arrow or an English text "Back" / "Back to …" and fails until it has the class or a reason in its list (polish.md R4-5)
 - **`:hover` only where something hovers**: the build's PostCSS step `assets/build/postcss-hover-only.js` wraps every `:hover` rule in `@media (hover: hover)` (a tap left hover stuck on touch - polish.md "Hover on touch"); write hover as usual, pressed feedback on touch is `:active`; a rule that must keep hover on touch says `--hover-on-touch: 1;`. Inline `<style>` is not processed

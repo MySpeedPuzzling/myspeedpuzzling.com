@@ -1,10 +1,12 @@
 <div {{ attributes }}>
     {# Filters and Sorting Section #}
-    <div class="d-flex justify-content-end align-items-center mb-3 flex-wrap gap-2">
-        {# Loading spinner - shown during component updates #}
-        <div class="text-primary" style="display: none;" data-loading="show">
-            <span class="spinner-border spinner-border-sm" role="status"></span>
-        </div>
+    <div class="list-tools mb-3">
+        {{ include('filters/_search.html.twig', {
+            id: 'solved-puzzles-search',
+            model: 'searchQuery',
+            value: this.searchQuery,
+            placeholder: 'filters.text_search_placeholder'|trans,
+        }, with_context = false) }}
 
         {# Filter dropdown - available to everyone #}
         {% set isMember = logged_user.profile is not null and logged_user.profile.activeMembership %}
@@ -148,17 +150,6 @@
                         {% endif %}
                     </div>
                     <small class="text-muted d-block mt-1">{{ 'filters.placing.solo_only'|trans }}</small>
-                </div>
-
-                {# Text search #}
-                <div class="mb-3">
-                    <input
-                        type="text"
-                        data-model="debounce(300)|searchQuery"
-                        class="form-control form-control-sm"
-                        value="{{ this.searchQuery }}"
-                        placeholder="{{ 'filters.text_search_placeholder'|trans }}"
-                    >
                 </div>
 
                 {# MEMBERS EXCLUSIVE FILTERS #}
@@ -343,8 +334,11 @@
             </div>
         </div>
 
+        {# Loading spinner - shown during component updates, takes no room: nothing jumps while somebody types #}
+        <div class="list-tools-busy text-primary"><span style="display: none;" data-loading="show"><span class="spinner-border spinner-border-sm" role="status"></span></span></div>
+
         {# Sorting dropdown #}
-        <div class="dropdown">
+        <div class="dropdown list-tools-sort">
             <button
                 class="btn btn-outline-primary btn-sm dropdown-toggle"
                 type="button"

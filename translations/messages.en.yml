@@ -324,6 +324,8 @@ filters:
     less_than: "Less than %count%"
     more_than: "More than %count%"
     text_search_placeholder: "Puzzle name or code..."
+    clear_search: "Clear the search"
+    nothing_found: "No puzzle found"
     only_available: "Only available for loan"
     only_with_time: "Only with entered time"
     no_puzzle_matches_filters: "No puzzles match the specified filters"
@@ -1610,11 +1612,11 @@ faq:
         <p>You can time yourself with our stopwatch right on the website, or with your own timer and then enter the time by hand - even afterwards, for puzzles you solved in the past.</p>
         <p class="mb-0">The stopwatch and logging times are free, you only need to be signed in. No membership is needed - it only unlocks extras such as detailed statistics.</p>
 
-    question_button_start_solving: What does the <a class="btn btn-accent btn-sm mx-2"><i class="ci-time"></i> Stopwatch</a> button do?
+    question_button_start_solving: What does the “Stopwatch” button do?
     answer_button_start_solving: |
         <p class="mb-0">Opens the stopwatch for the selected puzzles. Start it when you begin solving your real puzzle at home, and save the time to your profile once you finish. The puzzle itself is not solved on the website.</p>
 
-    question_button_add_my_time: What does the <a class="btn btn-accent btn-sm mx-2"><i class="ci-add"></i> Add My Time</a> button do?
+    question_button_add_my_time: What does the “Add my time” button do?
     answer_button_add_my_time: |
         <p class="mb-0">Opens adding your time to selected puzzles - suitable if you use your own stopwatch and have just finished assembling. If you assembled in the past and want to record the time, you have the option to also specify the date you assembled.</p>
 
@@ -5518,7 +5520,8 @@ puzzle_tracker_app:
 feature_requests:
     title: "Feature Requests"
     meta_description: "Suggest and vote on features you'd like to see in MySpeedPuzzling. Your voice shapes the future of the platform."
-    hint_banner: "Welcome to our community-driven feature board! We believe the best ideas come from you. As a member, you can suggest features and vote on your favorites. We regularly review this list and prioritize what matters most to the community. Your feedback is what drives MySpeedPuzzling forward."
+    hint_title: "Your ideas shape MySpeedPuzzling"
+    hint_text: "Members can suggest a feature and vote for their favorites. We read the list regularly and start with what matters most to you."
     create_button: "Suggest a Feature"
     create_title: "Suggest a Feature"
     create_help: "Tell us what you'd love to see and why it matters to you. Focus on the need or problem rather than a specific technical solution — Jan loves figuring out the technical 'how'! Even a brief description helps, but the more context you share, the better we can understand your idea."
@@ -9695,6 +9698,7 @@ review_results:
         row: "The other copy, saved by another person, was deleted on %date%. It stays on your profile once."
         kept: "Show the result"
     banner:
+        title: "Have a quick look at your results"
         duplicates: "%count% result may show up twice.|%count% results may show up twice."
         auto_removed: "We removed %count% extra copy of a result.|We removed %count% extra copies of results."
         review: "Review"
@@ -26918,3 +26922,14 @@ one_thing:
 emails_stop:
     confirm: "Stop these e-mails"
     back_on: "You can switch them on again any time in Settings → Notifications."
+
+# The columns of a list of results on a computer (docs/features/result-row.md)
+result_row:
+    column:
+        picture: "Picture"
+        puzzle: "Puzzle"
+        details: "Details"
+        place: "Place"
+        date: "Date"
+        time: "Time"
+        actions: "Actions"

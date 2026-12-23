@@ -850,8 +850,8 @@ final class LeagueWizardTest extends WebTestCase
     }
 
     /**
-     * "Where does it belong?" of an organiser with many pages: a page of its own first, a few as cards, the rest in a
-     * list - all one question, and two pages of one name are two answers.
+     * "Where does it belong?" of an organiser with many pages: the organizations first, then a page of its own, a few as
+     * cards, the rest in a list - all one question, and two pages of one name are two answers.
      */
     public function testManyPagesStayOneQuestionAndTwoOfOneNameAreTwoAnswers(): void
     {
@@ -867,7 +867,7 @@ SQL, ['player' => self::ORGANISER]);
         $crawler = $this->browser->request('GET', '/en/league-wizard');
         self::assertResponseIsSuccessful();
         $homes = $crawler->filter('[data-league-wizard-home] input[name$="[home]"]')->each(static fn (Crawler $home): string => (string) $home->attr('value'));
-        self::assertSame('new', $homes[0]);
+        self::assertSame(['organization:' . OrganizationFixture::ORGANIZATION_HARBOR_CLUB_DRAFT, 'organization:' . OrganizationFixture::ORGANIZATION_RIVERBEND, 'new'], array_slice($homes, 0, 3));
         self::assertSame($homes, array_unique($homes));
 
         foreach ($twins as $twin) {
@@ -890,6 +890,44 @@ SQL, ['player' => self::ORGANISER]);
         $this->post('/en/league-wizard', $this->fill($form, ['name' => 'Twin Mill League', 'home' => $twins[1]]));
         self::assertResponseStatusCodeSame(303);
         self::assertSame($twins[1], $this->database->fetchOne("SELECT 'series:' || series_id::text FROM league WHERE name = 'Twin Mill League'"));
+    }
+
+    /**
+     * Who manages the league follows from where it belongs: the only organization of a player is chosen, a page of its
+     * own stays a choice and says who manages it then - as the save makes it.
+     */
+    public function testTheOnlyOrganizationIsChosenAndTheQuestionSaysWhoManagesTheLeague(): void
+    {
+        $chosen = static fn (Crawler $page): null|string => $page->filter('[data-league-wizard-home] input[checked]')->attr('value');
+        $managed = static fn (Crawler $page): string => $page->filter('[data-league-wizard-home] .mng-option:has(input[value="new"]) [data-league-wizard-managed]')->text();
+        $riverbend = 'organization:' . OrganizationFixture::ORGANIZATION_RIVERBEND;
+
+        $this->database->executeStatement('UPDATE organization SET added_by_player_id = NULL WHERE id = :id', ['id' => OrganizationFixture::ORGANIZATION_HARBOR_CLUB_DRAFT]);
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+        $crawler = $this->browser->request('GET', '/en/league-wizard');
+        self::assertSame($riverbend, $chosen($crawler));
+        self::assertStringContainsString('Its organisers can manage the league too.', $crawler->filter('[data-league-wizard-home] .wz-q-help')->text());
+        self::assertCount(1, $crawler->filter('[data-league-wizard-managed]'));
+        self::assertSame('Only you manage it at first.', $managed($crawler));
+
+        // A page of its own: a series outside the organization, exactly as the line says
+        $this->post('/en/league-wizard', $this->fill($this->values($crawler, 'form[data-league-wizard-basics]'), ['name' => 'Lone Heron League', 'category' => RoundCategory::Solo->value, 'home' => 'new']));
+        self::assertResponseStatusCodeSame(303);
+        self::assertSame(1, $this->number("SELECT COUNT(*) FROM league l JOIN competition_series cs ON cs.id = l.series_id WHERE l.name = 'Lone Heron League' AND cs.organization_id IS NULL"));
+
+        // Opened from the organization, a new page is made under it
+        $url = '/en/league-wizard?organization=' . OrganizationFixture::ORGANIZATION_RIVERBEND;
+        $crawler = $this->browser->request('GET', $url);
+        self::assertStringEndsWith('can manage it too.', $managed($crawler));
+        $this->post($url, $this->fill($this->values($crawler, 'form[data-league-wizard-basics]'), ['name' => 'Grey Heron League', 'category' => RoundCategory::Solo->value, 'home' => 'new']));
+        self::assertResponseStatusCodeSame(303);
+        self::assertSame(1, $this->number("SELECT COUNT(*) FROM league l JOIN competition_series cs ON cs.id = l.series_id WHERE l.name = 'Grey Heron League' AND cs.organization_id = '" . OrganizationFixture::ORGANIZATION_RIVERBEND . "'"));
+
+        // Two organizations: none is the obvious one - and nobody without one is asked anything new
+        $this->database->executeStatement('UPDATE organization SET added_by_player_id = :player WHERE id = :id', ['player' => self::ORGANISER, 'id' => OrganizationFixture::ORGANIZATION_HARBOR_CLUB_DRAFT]);
+        self::assertSame('new', $chosen($this->browser->request('GET', '/en/league-wizard')));
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+        self::assertSame('new', $chosen($this->browser->request('GET', '/en/league-wizard')));
     }
 
     public function testContinueSettingUpFromTheEntry(): void

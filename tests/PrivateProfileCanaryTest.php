@@ -1943,6 +1943,30 @@ final class PrivateProfileCanaryTest extends WebTestCase
     }
 
     /**
+     * "Managed by" of a league's organiser pages (GetLeagueHomeTeams): a co-organiser is named to whom she allowed and to
+     * herself - anybody could add a private player by her code just to read her name.
+     */
+    public function testWhoManagesALeagueNamesHerForTheFriendAndHerselfOnly(): void
+    {
+        $browser = self::createClient();
+        $connection = self::getContainer()->get(Connection::class);
+
+        foreach ([self::OWNER, self::FRIEND] as $playerId) {
+            $connection->insert('competition_series_maintainer', ['competition_series_id' => LeagueFixture::SERIES_BROOKFIELD, 'player_id' => $playerId]);
+        }
+
+        foreach ([self::FRIEND => true, self::OWNER => true, PlayerFixture::PLAYER_WITH_STRIPE => false] as $viewer => $named) {
+            TestingLogin::asPlayer($browser, $viewer);
+
+            foreach (['', '/settings'] as $path) {
+                $text = $browser->request('GET', '/en/manage-league/' . LeagueFixture::LEAGUE_PAIRS . $path)->filter($path === '' ? '[data-league-managed-by-line]' : '#managed-by')->text();
+                self::assertSame($named, str_contains($text, self::OWNER_NAME), $viewer . $path);
+                self::assertStringContainsString($named ? self::OWNER_NAME : '#PLAYER2', $text);
+            }
+        }
+    }
+
+    /**
      * The public league page and its table fragment (leagues PUB): her team's people - the organiser's name for guests
      * and strangers, her profile for the allowed friend only. The friend asking first must not leave his view in the
      * guests' cached render. LeagueFixture: her participant in Tea & Tiles is "Ivy Brook".

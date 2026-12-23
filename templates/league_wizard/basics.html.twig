@@ -56,8 +56,12 @@
                 </div>
                 <div class="wz-q-body" role="radiogroup" aria-labelledby="league-wizard-home" data-controller="wizard-fold" data-action="change->wizard-fold#picked">
                     <div class="wz-choices wz-choices--names">
-                        {{ _self.home_card(views['new'], 'league_wizard.basics.home_new'|trans, 'league_wizard.basics.home_new_help'|trans) }}
-                        {% for home in homes|filter(home => home.value in first_homes) %}
+                        {#- The player's organizations first. Who then manages the league is said once, in the help above - only a new page has nobody else -#}
+                        {% for home in homes|filter(home => home.value in first_homes and home.kind != 'series') %}
+                            {{ _self.home_card(views[home.value], home.name, _self.home(home)) }}
+                        {% endfor %}
+                        {{ _self.home_card(views['new'], 'league_wizard.basics.home_new'|trans, 'league_wizard.basics.home_new_help'|trans, under ? 'league_wizard.basics.home_new_managed_under'|trans({'%name%': under.name}) : 'league_wizard.basics.home_new_managed'|trans) }}
+                        {% for home in homes|filter(home => home.value in first_homes and home.kind == 'series') %}
                             {{ _self.home_card(views[home.value], home.name, _self.home(home)) }}
                         {% endfor %}
                     </div>
@@ -103,7 +107,7 @@
                     {{ form_errors(form.home) }}
 
                     {#- The country of a new page (its nights' time zone) -#}
-                    <div class="wz-part mng-field-country" data-organizer-form-target="part" data-show-field="home" data-show-values="new">
+                    <div class="wz-part mng-field-country" data-organizer-form-target="part" data-show-field="home" data-show-values="new"{{ not views['new'].vars.checked ? ' hidden' }}>
                         {{ form_row(form.country, {row_attr: {class: 'mb-0'}}) }}
                     </div>
                 </div>
@@ -123,7 +127,7 @@
             {%- set series_homes = homes|filter(home => home.kind == 'series') -%}
             {%- set organization_homes = homes|filter(home => home.kind != 'series') -%}
             {%- set chosen_home = form.home is defined ? form.home.vars.value|default('') : '' -%}
-            <section class="mng-card wz-q"{% if form.home is defined %} data-organizer-form-target="part" data-show-field="home" data-show-values="{{ (['new']|merge(series_homes|map(home => home.value)))|join(' ') }}"{% endif %} data-league-wizard-logo>
+            <section class="mng-card wz-q"{% if form.home is defined %} data-organizer-form-target="part" data-show-field="home" data-show-values="{{ (['new']|merge(series_homes|map(home => home.value)))|join(' ') }}"{{ chosen_home starts with 'organization:' ? ' hidden' }}{% endif %} data-league-wizard-logo>
                 <div class="wz-q-head">
                     <h2 class="wz-q-title">{{ 'league_wizard.basics.logo_optional'|trans }}</h2>
                     {% if form.home is defined %}
@@ -190,7 +194,7 @@
     {{ form_end(form) }}
 {% endblock %}
 
-{% macro home_card(choice, title, text) %}
+{% macro home_card(choice, title, text, managed = null) %}
     {%- set view = choice.vars -%}
     <div class="mng-option">
         <label class="mng-option-label" for="{{ view.id }}">
@@ -198,6 +202,7 @@
             <span>
                 <span class="mng-option-title">{{ title }}</span>
                 <span class="mng-option-text">{{ text }}</span>
+                {% if managed %}<span class="mng-option-text" data-league-wizard-managed>{{ managed }}</span>{% endif %}
             </span>
         </label>
     </div>

@@ -22,6 +22,7 @@ use SpeedPuzzling\Web\Message\ChangeSeriesLogo;
 use SpeedPuzzling\Web\Message\EditLeague;
 use SpeedPuzzling\Web\Message\MoveLeagueHome;
 use SpeedPuzzling\Web\Query\GetLeagueHomeChoices;
+use SpeedPuzzling\Web\Query\GetLeagueHomeTeams;
 use SpeedPuzzling\Web\Repository\LeagueDivisionRepository;
 use SpeedPuzzling\Web\Repository\LeagueEntrantRepository;
 use SpeedPuzzling\Web\Repository\LeagueGroupRepository;
@@ -90,6 +91,7 @@ final class ManageLeagueSettingsController extends AbstractController
         private readonly LeagueWords $leagueWords,
         private readonly FormPhotoStash $formPhotoStash,
         private readonly EventLogoInheritance $eventLogoInheritance,
+        private readonly GetLeagueHomeTeams $getLeagueHomeTeams,
     ) {
     }
 
@@ -234,6 +236,7 @@ final class ManageLeagueSettingsController extends AbstractController
         $response = $this->render('league_manage/settings.html.twig', [
             'league' => $league,
             'form' => $form,
+            'home_teams' => $this->getLeagueHomeTeams->ofLeague($leagueId, $playerId),
             'kept_photos' => $this->formPhotoStash->keep($form, $restoredPhotos, $playerId),
             'current_logo' => $currentLogo,
             'inherited_logo' => $inheritedLogo,

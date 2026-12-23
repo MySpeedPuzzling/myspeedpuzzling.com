@@ -19840,6 +19840,13 @@ league_manage:
         logo_of: "%name% のロゴ"
         logo_remove_help: "保存すると %name% のロゴが外れます。新しいファイルを選んだ場合はそちらが使われます。"
         logo_none: "ロゴなし"
+    managers:
+        title: "このリーグの管理者"
+        help: "%home% の主催者が管理できます。"
+        line: "{0}管理者：%names%|[1,Inf[管理者：%names%、ほか%count%人"
+        team_of: "%home% の主催者"
+        change_team: "主催者を変更"
+        nobody: "まだいません"
     rules:
         side_tables:
             label: "表での陣営の扱い"
@@ -19968,6 +19975,12 @@ league_manage:
             renamed: "名前が%name%になりました。"
         short_name: "短い表示"
         short_name_help: "12文字まで。このディビジョンで行われた週の横に表に表示されます。"
+        at_events:
+            title: "イベントのディビジョン"
+            help: "任意の設定で、上のリーグのディビジョンとは別のものです。イベント独自のディビジョンで順位を付けたい場合だけ使います。"
+            help_from_event: "リーグは各プレイヤーのディビジョンをここから取得するため、どのイベントにもディビジョンが必要です。"
+            none: "なし（リーグには不要）"
+            none_yet: "まだありません（リーグに必要）"
         moving:
             title: "ディビジョン間の移動"
             help: "プレイヤーがシーズン中ひとつのディビジョンにとどまるか、毎晩エントリーしたディビジョンでプレイするか。"
@@ -21222,7 +21235,7 @@ league_wizard:
             team: "チーム"
         category_locked: "夜の日程を作成した後は変更できません。"
         home: "どこに属しますか？"
-        home_help: "クラブや団体のページにリーグが表示されます。まだない場合は、このリーグ専用のページを作成します。"
+        home_help: "クラブや団体のページにリーグが表示されます。そのページの主催者もリーグを管理できます。まだない場合は、このリーグ専用のページを作成します。"
         home_new: "専用のページ（新規）"
         home_not_managed: "そこにはリーグを追加できません。別の場所か専用のページを選んでください。"
         home_is: "%name% に属しています"
@@ -21234,6 +21247,8 @@ league_wizard:
             duo: "二人で一緒に組み立てます。"
             team: "三人以上で、毎回同じチームです。"
         home_new_help: "このリーグ専用のページを作ります。"
+        home_new_managed: "最初はあなただけが管理します。"
+        home_new_managed_under: "%name% の主催者も管理できます。"
         home_kind_series: "定期開催イベント"
         home_kind_organization: "団体"
         home_rest: "そのほかのページ（%count%）"
@@ -23864,6 +23879,8 @@ event_manage:
         day: "当日"
         referees: "%count%人"
         referees_none: "まだいません。スマートフォンからタイムを入力できます。"
+        divisions: "%count%個のディビジョン"
+        divisions_none: "なし（全員が1つの順位表）"
         names:
             full: "フルネーム"
             after_event: "イベント後は短縮表示"

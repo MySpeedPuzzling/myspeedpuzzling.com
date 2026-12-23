@@ -564,6 +564,14 @@ $mng-focus: 0 0 0 3px rgba(#c9393f, .28);
     }
 }
 
+// A button too long to stand beside names on a phone: a line of its own under them
+.mng-row-aside--below {
+    @include media-breakpoint-down(md) {
+        flex: 1 0 100%;
+        margin: -.25rem 0 -.25rem -.625rem;
+    }
+}
+
 // A row's state and its buttons. Below 992 px a line of their own: the state left, the buttons right. From 992 px two
 // columns at the same place in every row, the main button last - a second action is quiet text before it.
 .mng-row-work {
@@ -2235,6 +2243,31 @@ html:has(.has-bar) {
     > li {
         padding: .25rem 0;
     }
+}
+
+// People in a line, on a phone one under another
+.mng-people-line {
+    > span {
+        display: inline-block;
+    }
+
+    @include media-breakpoint-down(md) {
+        > span {
+            display: block;
+        }
+
+        .mng-people-comma {
+            display: none;
+        }
+    }
+}
+
+// Why a night has no button yet, where the button would be
+.mng-night-note {
+    max-width: 19rem;
+    color: $mng-muted;
+    font-size: .875rem;
+    line-height: 1.35;
 }
 
 .mng-people-code {

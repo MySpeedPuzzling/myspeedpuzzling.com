@@ -106,6 +106,7 @@ SQL, [
             fitsEvent: $row['fits_event'],
             kind: LeagueKind::from($row['kind']),
             seasonWord: LeagueSeasonWord::tryFrom($row['season_word'] ?? '') ?? LeagueSeasonWord::Week,
+            managedOnly: $isAdmin === false && in_array($row['home_id'], $row['home_kind'] === 'series' ? $seriesIds : $organizationIds, true) === false,
         ), $rows);
     }
 }

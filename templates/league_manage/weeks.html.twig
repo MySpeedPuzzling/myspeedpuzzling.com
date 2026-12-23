@@ -50,7 +50,12 @@
     {% set weeks_url = path('league_weeks', {leagueId: league_id}) %}
     {% set events_of_nights = nights|map(n => n.competitionId)|reduce((known, id) => known|merge({(id): true}), {}) %}
 
+    {# A manager of the league who edits none of the events adds no nights (docs/features/leagues/managers.md) #}
+    {% set can_add_nights = on_home_team or candidates is not empty or events is not empty %}
+    {% set nights_need_event = 'league_manage.managers.nights_need_event'|league_trans({'%home%': league.homeName}) %}
+
     {{ include('organizer/_section_head.html.twig', {title: 'league_manage.weeks.title'|league_trans, help: 'league_manage.weeks.intro'|league_trans}, with_context: false) }}
+    {% if not can_add_nights and weeks is not empty %}<p class="mng-section-help mb-3" data-league-nights-need-event>{{ nights_need_event }}</p>{% endif %}
 
     {% if error %}
         {% embed 'organizer/_notice.html.twig' with {tone: 'error', title: unsaved ? 'organizer.not_saved'|trans : error, text: unsaved ? error : '', attr: 'data-league-weeks-error'} %}
@@ -82,12 +87,10 @@
         <input type="hidden" name="_token" value="{{ csrf_token('league-weeks-' ~ league_id) }}">
         <input type="hidden" name="version" value="{{ version }}">
 
-        {# A manager of the league who edits none of the events adds no nights (docs/features/leagues/managers.md) #}
-        {% set can_add_nights = on_home_team or candidates is not empty or events is not empty %}
         {% set i = weeks|length %}
         {% set new_week %}
         <details class="mng-add" data-organizer-edit-form-panel data-organizer-edit-form-name="{{ 'league_manage.weeks.new_week'|league_trans }}" data-league-week="new">
-            <summary class="btn {{ weeks is empty ? 'btn-primary' : 'btn-outline-secondary' }}"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{{ 'league_manage.weeks.add_week'|league_trans }}</summary>
+            <summary class="btn {{ weeks is empty and can_add_nights ? 'btn-primary' : 'btn-outline-secondary' }}"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{{ 'league_manage.weeks.add_week'|league_trans }}</summary>
             <div class="mng-card mt-2 mb-0">
                 <h3 class="mng-card-title mb-3">{{ 'league_manage.weeks.new_week'|league_trans }}</h3>
                 <input type="hidden" name="weeks[{{ i }}][id]" value="">
@@ -112,7 +115,7 @@
                 {% endif %}
         {% endset %}
         {% if weeks is empty %}
-            {% embed 'organizer/_empty.html.twig' with {icon: 'bi-calendar-week', title: 'league_manage.weeks.empty_title'|league_trans, text: 'league_manage.weeks.empty'|league_trans} %}
+            {% embed 'organizer/_empty.html.twig' with {icon: 'bi-calendar-week', title: 'league_manage.weeks.empty_title'|league_trans, text: can_add_nights ? 'league_manage.weeks.empty'|league_trans : nights_need_event, attr: can_add_nights ? '' : 'data-league-nights-need-event'} %}
                 {% block actions %}{{ new_week }}{{ several }}{% endblock %}
             {% endembed %}
         {% endif %}
@@ -160,7 +163,7 @@
                                         data-mng-confirm-danger>{{ 'league_manage.weeks.remove_week'|league_trans }}</button>{% endif %}
                                     </div>
                                 </div>
-                                {% if kept_by_nights %}<p class="form-text mb-0" data-league-kept-by-nights>{{ 'league_manage.managers.nights_stay.remove'|trans({'%home%': league.homeName}) }}</p>{% endif %}
+                                {% if kept_by_nights %}<p class="form-text mb-0" data-league-kept-by-nights>{{ 'league_manage.managers.nights_stay.week'|league_trans({'%home%': league.homeName}) }}</p>{% endif %}
                             </div>
                         </details>
                     </div>
@@ -282,7 +285,6 @@
                 {{ new_week }}
                 {{ several }}
             </div>
-            {% if not can_add_nights %}<p class="mng-section-help mt-3" data-league-nights-need-event>{{ 'league_manage.managers.nights_need_event'|trans }}</p>{% endif %}
         {% endif %}
 
         <datalist id="league-week-places">

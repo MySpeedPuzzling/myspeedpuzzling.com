@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Results\RoundToWorkOn;
 use SpeedPuzzling\Web\Value\EventTime;
 use SpeedPuzzling\Web\Value\League\LeagueNightState;
 use SpeedPuzzling\Web\Value\RoundDay;
+use SpeedPuzzling\Web\Value\RoundCategory;
 
 /**
  * A night (round) of a league as its manage pages show it. The counts and the state are told only for a night the viewer
@@ -55,6 +56,14 @@ readonly final class LeagueNight implements RoundToWorkOn
         // The event's days ("Y-m-d", null when it has none): a night moved outside them is said before saving
         public null|string $eventFrom = null,
         public null|string $eventTo = null,
+        // Who its entries are: people, pairs or teams
+        public RoundCategory $category = RoundCategory::Solo,
+        // Its results were public once: who was told then is not told again
+        public bool $publishedBefore = false,
+        // Everybody can open its event - else its results stay hidden once published
+        public bool $eventPublic = true,
+        // Timed online and its hosts have not decided every result: a league's manager cannot publish it yet (OnlineRoundDecided)
+        public bool $waitsForHosts = false,
     ) {
     }
 

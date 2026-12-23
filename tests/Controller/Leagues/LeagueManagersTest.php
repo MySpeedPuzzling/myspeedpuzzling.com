@@ -61,25 +61,32 @@ final class LeagueManagersTest extends WebTestCase
         $page = $this->browser->request('GET', self::MANAGE . '/settings');
         self::assertCount(0, $page->filter('[data-league-manager]'));
 
-        // Nobody chosen, somebody new, then the same again with somebody of the team
-        foreach (['' => 'Choose somebody to add first.', self::MANAGER => 'Added as a manager.', self::MANAGER . ',' . self::OWNER => 'Already a manager - nothing changed.'] as $players => $told) {
+        self::assertNull($page->filter('[data-league-managers-add]')->attr('open'));
+
+        // Nobody chosen: said at the field, the form open. Then somebody new, then the same again with an organiser of the home - said in the section
+        foreach (['' => 'Choose somebody to add first.', self::MANAGER => 'Added as a manager. We do not send them a message - tell them to open Events → Your leagues and rankings.', self::MANAGER . ',' . self::OWNER => 'Already a manager - nothing changed.'] as $players => $told) {
             $form = $page->filter('[data-league-managers-add] form')->form();
             $form['add_league_managers_form[players]'] = (string) $players;
             $this->browser->submit($form);
             self::assertResponseRedirects(self::MANAGE . '/settings', 303);
             $page = $this->browser->followRedirect();
-            self::assertStringContainsString($told, $page->text());
+            self::assertStringContainsString($told, $page->filter('#managed-by')->text());
+            self::assertSame($players === '' ? '' : null, $page->filter('[data-league-managers-add]')->attr('open'));
+            self::assertSame($players === '' ? 'add-manager' : 'managed-by', $page->filter('[data-organizer-landing-target-value]')->attr('data-organizer-landing-target-value'));
         }
 
-        self::assertStringContainsString('Already in the team and can manage the league anyway - not added.', $page->text());
+        self::assertStringContainsString('Already one of its organisers and can manage the league anyway - not added.', $page->filter('#managed-by')->text());
         self::assertSame([PlayerFixture::PLAYER_REGULAR], $this->database->fetchFirstColumn('SELECT player_id FROM league_manager WHERE league_id = :id', ['id' => self::LEAGUE]));
         self::assertStringContainsString(PlayerFixture::PLAYER_REGULAR_NAME, $page->filter('[data-league-manager]')->text());
-        self::assertStringContainsString(PlayerFixture::PLAYER_REGULAR_NAME, $this->browser->request('GET', self::MANAGE)->filter('[data-league-managed-by-line]')->text());
+        $line = $this->browser->request('GET', self::MANAGE)->filter('[data-league-managed-by-line]')->text();
+        self::assertStringContainsString(PlayerFixture::PLAYER_REGULAR_NAME, $line);
+        self::assertStringContainsString('Add or remove people', $line);
 
         $page = $this->browser->request('GET', self::MANAGE . '/settings');
         $this->browser->submit($page->filter('[data-league-manager] form')->form());
         self::assertResponseRedirects(self::MANAGE . '/settings', 303);
         self::assertSame(0, $this->managers());
+        self::assertStringContainsString('Manager removed.', $this->browser->followRedirect()->filter('[data-league-managers-told]')->text());
     }
 
     public function testOnlyTheHomesTeamDecidesWhoManages(): void
@@ -117,7 +124,8 @@ final class LeagueManagersTest extends WebTestCase
         TestingLogin::asPlayer($this->browser, self::MANAGER);
 
         $page = $this->browser->request('GET', '/en/my-leagues');
-        self::assertCount(1, $page->filter('[data-league-list-item="' . self::LEAGUE . '"]'));
+        self::assertStringContainsString('You manage this league', $page->filter('.mng-row:has([data-league-list-item="' . self::LEAGUE . '"]) [data-league-list-managed]')->text());
+        self::assertStringContainsString('btn-outline-secondary', (string) $page->filter('[data-league-new-link]')->attr('class'));
         $links = [];
         $actions = [];
 
@@ -170,6 +178,7 @@ final class LeagueManagersTest extends WebTestCase
         self::assertCount(0, $page->filter('[name="league_settings_form[home]"], [name="league_settings_form[logo]"], [data-league-managers-add], [data-league-manager] form, [data-league-delete], [data-league-managed-by-change]'));
         self::assertCount(1, $page->filter('[data-league-manager]'));
         self::assertStringContainsString('You manage this league', $page->filter('[data-league-managers]')->text());
+        self::assertSame(2, substr_count($page->filter('[data-league-manage]')->text(), 'Set by the organisers of ' . LeagueFixture::SERIES_BROOKFIELD_NAME . '.'));
 
         $form = $page->filter('[data-league-settings-save]')->form();
         $form['league_settings_form[name]'] = 'Brookfield Pairs, renamed';
@@ -216,16 +225,25 @@ final class LeagueManagersTest extends WebTestCase
 
         $button = $night->filter('[data-league-night-publish="publish"]');
         self::assertSame('league-night-results', $button->attr('form'));
+        // Which night, by its full name - its division and time included -, how many results, and who then sees what
+        self::assertMatchesRegularExpression('/^Publish .+, Competitive, \w{3}, .+\d{2}:\d{2}\?$/', (string) $button->attr('data-mng-confirm'));
+        self::assertMatchesRegularExpression('/^\d+ of \d+ pairs ha(s|ve) a result\. The results, with the names of the pairs and their members, become public\. Players with a finished result get one message\.$/', (string) $button->attr('data-mng-confirm-text'));
         $token = $page->filter('#league-night-results input[name="_token"]')->attr('value');
         $this->browser->request('POST', (string) $button->attr('formaction'), ['_token' => $token, 'publish' => '1', 'return' => self::MANAGE . '/weeks']);
         self::assertResponseRedirects(self::MANAGE . '/weeks', 303);
         self::assertTrue($this->isPublished($roundId));
 
-        $page = $this->browser->request('GET', self::MANAGE . '/weeks');
+        // The page opens at the night and names it; nobody is told twice
+        $page = $this->browser->followRedirect();
+        self::assertSame('night-' . $roundId, $page->filter('[data-organizer-landing-target-value]')->attr('data-organizer-landing-target-value'));
+        self::assertCount(1, $page->filter('#night-' . $roundId));
+        self::assertMatchesRegularExpression('/Published: .+, Competitive, \w{3}, [^:]+\./', $page->filter('.alert-success')->text());
         $button = $page->filter('[data-league-week-round="' . $roundId . '"] [data-league-night-publish="unpublish"]')->first();
         $this->browser->request('POST', (string) $button->attr('formaction'), ['_token' => $token, 'publish' => '0']);
         self::assertResponseStatusCodeSame(303);
         self::assertFalse($this->isPublished($roundId));
+        $again = $this->browser->request('GET', self::MANAGE)->filter('#night-' . $roundId . ' [data-league-night-publish="publish"]')->attr('data-mng-confirm-text');
+        self::assertStringContainsString('Players who got a message before get no other one.', (string) $again);
 
         // A round of the same organiser that is not in the league
         $this->browser->request('POST', self::MANAGE . '/nights/' . OfficialResultsFixture::ROUND_PAIRS . '/results', ['_token' => $token, 'publish' => '1']);
@@ -308,7 +326,7 @@ final class LeagueManagersTest extends WebTestCase
         TestingLogin::asPlayer($this->browser, self::MANAGER);
         $page = $this->browser->request('GET', self::MANAGE . '/weeks');
         self::assertCount(0, $page->filter('[data-league-week-add], [data-league-add-nights-link]'));
-        self::assertCount(1, $page->filter('[data-league-nights-need-event]'));
+        self::assertStringContainsString('Their nights are added by the organisers of ' . LeagueFixture::SERIES_BROOKFIELD_NAME, $page->filter('[data-league-nights-need-event]')->text());
         self::assertStringNotContainsString('A secret draft night', (string) $this->browser->getResponse()->getContent());
 
         foreach ([OfficialResultsFixture::ROUND_PAIRS, $outside] as $roundId) {
@@ -323,7 +341,7 @@ final class LeagueManagersTest extends WebTestCase
             self::assertResponseStatusCodeSame(403);
         }
 
-        // The home's team is offered it, as always
+        // The home's organisers are offered it, as always
         TestingLogin::asPlayer($this->browser, self::OWNER);
         $page = $this->browser->request('GET', self::MANAGE . '/weeks');
         self::assertCount(0, $page->filter('[data-league-nights-need-event]'));
@@ -435,6 +453,10 @@ final class LeagueManagersTest extends WebTestCase
         $this->addTheManager();
         TestingLogin::asPlayer($this->browser, self::MANAGER);
         $page = $this->browser->request('GET', self::MANAGE . '/weeks');
+        // Said where the button would be - another night of the page still has its token
+        $night = $page->filter('[data-league-week-round="' . $roundId . '"]');
+        self::assertCount(0, $night->filter('[data-league-night-publish]'));
+        self::assertStringContainsString('Timed online - you can publish once its hosts have decided every result.', $night->text());
         $token = $page->filter('#league-night-results input[name="_token"]')->attr('value');
         $publish = function () use ($roundId, &$token): string {
             $this->browser->request('POST', self::MANAGE . '/nights/' . $roundId . '/results', ['_token' => $token, 'publish' => '1']);
@@ -466,6 +488,7 @@ final class LeagueManagersTest extends WebTestCase
         self::assertFalse($this->isPublished($roundId));
 
         $this->database->executeStatement($end, $times(30, 10));
+        self::assertCount(1, $this->browser->request('GET', self::MANAGE . '/weeks')->filter('[data-league-week-round="' . $roundId . '"] [data-league-night-publish="publish"]'));
         self::assertStringNotContainsString('not everything is decided yet', $publish());
         self::assertTrue($this->isPublished($roundId));
     }
@@ -498,6 +521,7 @@ final class LeagueManagersTest extends WebTestCase
                 if ($path === '/weeks') {
                     $night = $page->filter('[data-league-week-round="' . OfficialResultsFixture::ROUND_PAIRS . '"]')->text();
                     self::assertStringContainsString($told ? 'Hush Hush Masters' : 'An event that is not public', $night);
+                    self::assertSame(!$told, str_contains($night, "Results are entered by this event's organisers."));
                 }
             }
         }
@@ -547,7 +571,7 @@ final class LeagueManagersTest extends WebTestCase
         $refused = function (string $path, array $values) use ($nights): void {
             $this->browser->request('POST', self::MANAGE . $path, $values);
             self::assertResponseStatusCodeSame(422);
-            self::assertStringContainsString('Only the team of ' . LeagueFixture::SERIES_BROOKFIELD_NAME . ' can do that.', (string) $this->browser->getResponse()->getContent());
+            self::assertStringContainsString('Only the organisers of ' . LeagueFixture::SERIES_BROOKFIELD_NAME . ' can do that.', (string) $this->browser->getResponse()->getContent());
             self::assertSame($nights, $this->nights());
         };
 

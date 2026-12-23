@@ -25,14 +25,14 @@ readonly final class GetLeagueNightFacts
     /**
      * @param list<string> $alsoRoundIds nights to describe that are not in the league (a refused save shows them)
      *
-     * @return array<string, array{round_id: string, round_name: string, competition_id: string, competition_name: string, public: bool, starts_at: DateTimeImmutable, timezone: string, time_known: bool, day_known: bool, published: bool, place: string, entries: int, with_result: int, event_from: null|string, event_to: null|string}> by round id
+     * @return array<string, array{round_id: string, round_name: string, competition_id: string, competition_name: string, public: bool, starts_at: DateTimeImmutable, timezone: string, time_known: bool, day_known: bool, published: bool, place: string, entries: int, with_result: int, event_from: null|string, event_to: null|string, category: string, published_before: bool, online: bool}> by round id
      */
     public function ofLeague(string $leagueId, array $alsoRoundIds = []): array
     {
         $going = CompetitionParticipantGoing::sql('cp');
         $public = IsCompetitionPubliclyVisible::SQL_CONDITION;
 
-        /** @var list<array{round_id: string, round_name: string, competition_id: string, competition_name: string, public: bool, starts_at: string, timezone: null|string, competition_country: null|string, series_country: null|string, time_known: bool, day_known: bool, published: bool, place: null|string, entries: int, with_result: int, event_from: null|string, event_to: null|string}> $rows */
+        /** @var list<array{round_id: string, round_name: string, competition_id: string, competition_name: string, public: bool, starts_at: string, timezone: null|string, competition_country: null|string, series_country: null|string, time_known: bool, day_known: bool, published: bool, place: null|string, entries: int, with_result: int, event_from: null|string, event_to: null|string, category: string, published_before: bool, online: bool}> $rows */
         $rows = $this->database->fetchAllAssociative(<<<SQL
 SELECT
     cr.id::text AS round_id,
@@ -49,6 +49,9 @@ SELECT
     cr.start_time_known AS time_known,
     cr.day_known,
     cr.results_published_at IS NOT NULL AS published,
+    cr.results_first_published_at IS NOT NULL AS published_before,
+    cr.category,
+    EXISTS (SELECT 1 FROM online_round timed WHERE timed.round_id = cr.id) AS online,
     (
         SELECT MIN(placed.place)
         FROM league_week_round placed
@@ -107,6 +110,9 @@ SQL, [
                 'with_result' => $row['with_result'],
                 'event_from' => $row['event_from'],
                 'event_to' => $row['event_to'],
+                'category' => $row['category'],
+                'published_before' => $row['published_before'],
+                'online' => $row['online'],
             ];
         }
 

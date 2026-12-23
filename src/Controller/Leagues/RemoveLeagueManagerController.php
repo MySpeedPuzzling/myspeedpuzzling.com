@@ -56,7 +56,7 @@ final class RemoveLeagueManagerController extends AbstractController
         assert($actingPlayerId !== null);
 
         $this->messageBus->dispatch(new RemoveLeagueManager($leagueId, $playerId, $actingPlayerId));
-        $this->addFlash('success', $this->translator->trans('league_manage.managers.removed'));
+        $this->addFlash(AddLeagueManagersController::NOTICE_FLASH, ['tone' => 'success', 'title' => $this->translator->trans('league_manage.managers.removed')]);
         $this->addFlash(ManageLeagueWeeksController::LANDING_FLASH, AddLeagueManagersController::SECTION);
 
         return $this->redirectToRoute('league_settings', ['leagueId' => $leagueId], Response::HTTP_SEE_OTHER);

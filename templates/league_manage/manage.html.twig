@@ -97,17 +97,18 @@
     {% endfor %}
     {% set to_do_shown = to_do|slice(0, 4) %}
     {% if now.next and not now.next.today %}{% set to_do_shown = to_do_shown|merge([now.next]) %}{% endif %}
+    {% set nights_need_event = 'league_manage.managers.nights_need_event'|league_trans({'%home%': league.home.name}) %}
     {% if league.weeks is empty %}
-        {% embed 'organizer/_empty.html.twig' with {icon: 'bi-calendar-week', title: 'league_manage.weeks.empty_title'|league_trans, text: 'league_manage.overview.no_weeks'|league_trans, attr: 'data-league-no-weeks'} %}
+        {% embed 'organizer/_empty.html.twig' with {icon: 'bi-calendar-week', title: 'league_manage.weeks.empty_title'|league_trans, text: on_home_team ? 'league_manage.overview.no_weeks'|league_trans : nights_need_event, attr: 'data-league-no-weeks'} %}
             {% block actions %}
-                <a href="{{ weeks_url }}" class="btn btn-primary">{{ 'league_manage.overview.set_up_weeks'|league_trans }}</a>
+                <a href="{{ weeks_url }}" class="btn {{ on_home_team ? 'btn-primary' : 'btn-outline-secondary' }}">{{ 'league_manage.overview.set_up_weeks'|league_trans }}</a>
                 {% if not league.published and on_home_team %}<a href="{{ path('league_wizard_continue', {leagueId: league_id}) }}" class="btn btn-outline-secondary">{{ 'league_wizard.entry.continue_title'|trans }}</a>{% endif %}
             {% endblock %}
         {% endembed %}
     {% elseif nights_in_no_week > 0 %}
         {# The weeks stand there empty: the nights are waiting in their events #}
-        {% embed 'organizer/_notice.html.twig' with {tone: 'attention', title: 'league_manage.overview.in_no_week'|league_trans({'%count%': nights_in_no_week}), text: 'league_manage.overview.no_weeks'|league_trans, attr: 'data-league-nights-in-no-week'} %}
-            {% block actions %}<a href="{{ put_back_event ? path('league_add_rounds', {leagueId: league_id, competition: put_back_event}) : weeks_url }}" class="btn btn-primary">{{ 'league_manage.put_nights_back'|league_trans }}</a>{% endblock %}
+        {% embed 'organizer/_notice.html.twig' with {tone: 'attention', title: 'league_manage.overview.in_no_week'|league_trans({'%count%': nights_in_no_week}), text: on_home_team or put_back_event ? 'league_manage.overview.no_weeks'|league_trans : nights_need_event, attr: 'data-league-nights-in-no-week'} %}
+            {% block actions %}{% if on_home_team or put_back_event %}<a href="{{ put_back_event ? path('league_add_rounds', {leagueId: league_id, competition: put_back_event}) : weeks_url }}" class="btn btn-primary">{{ 'league_manage.put_nights_back'|league_trans }}</a>{% endif %}{% endblock %}
         {% endembed %}
     {% elseif to_do_shown is not empty %}
         <section class="mng-section" data-league-to-do>
@@ -121,7 +122,7 @@
                             {{ include('league_manage/_night.html.twig', {
                                 fact: night,
                                 title: title,
-                                full_name: title ~ ', ' ~ include('league_manage/_night_when.html.twig', {night: night}, with_context: false),
+                                full_name: include('league_manage/_night_name.html.twig', {night: night, title: title, division_names: info.divisions}, with_context: false),
                                 division_names: info.divisions,
                                 side_names: info.weeks|merge(info.sides),
                                 make_up: info.make_up,
@@ -254,11 +255,11 @@
                                     {% for night in week_nights %}
                                         {% set info = night_info[night.roundId] %}
                                         {% set title = night.place ?: (night.ownName ?: night.competitionName) %}
-                                        <li class="mng-row" data-league-night="{{ night.roundId }}">
+                                        <li class="mng-row" id="night-{{ night.roundId }}" data-league-night="{{ night.roundId }}">
                                             {{ include('league_manage/_night.html.twig', {
                                                 fact: night,
                                                 title: title,
-                                                full_name: title ~ ', ' ~ include('league_manage/_night_when.html.twig', {night: night}, with_context: false),
+                                                full_name: include('league_manage/_night_name.html.twig', {night: night, title: title, division_names: info.divisions}, with_context: false),
                                                 division_names: info.divisions,
                                                 side_names: info.sides,
                                                 make_up: info.make_up,
@@ -292,6 +293,6 @@
 
     {# ---- Who can do all this: the names, the rest and the way to change them on the settings ---- #}
     {% if managed_by is not empty %}
-        <p class="mng-section-help" data-league-managed-by-line>{{ 'league_manage.managers.line'|trans({'%names%': managed_by|slice(0, 5)|map(person => player_display_name(person.name, person.code))|join(', '), '%count%': managed_by|length - (managed_by|slice(0, 5)|length)}) }} · <a href="{{ path('league_settings', {leagueId: league_id}) }}#managed-by">{{ 'league_manage.managers.title'|trans }}</a></p>
+        <p class="mng-section-help" data-league-managed-by-line>{{ 'league_manage.managers.line'|trans({'%names%': managed_by|slice(0, 5)|map(person => player_display_name(person.name, person.code))|join(', '), '%count%': managed_by|length - (managed_by|slice(0, 5)|length)}) }} · <a href="{{ path('league_settings', {leagueId: league_id}) }}#managed-by">{{ (on_home_team ? 'league_manage.managers.line_change' : 'league_manage.managers.line_see')|trans }}</a></p>
     {% endif %}
 {% endblock %}

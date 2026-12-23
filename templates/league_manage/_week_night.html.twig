@@ -12,8 +12,8 @@
 {% set night_places = fact ? (places[fact.competitionId].places ?? {}) : {} %}
 {# The place it is played at now; its own name stands in the facts when it says more #}
 {% set title = fact ? (night.place ?: (fact.ownName ?: fact.competitionName)) : 'league_manage.weeks.night_gone'|trans %}
-{% set full_name = title ~ (fact ? ', ' ~ include('league_manage/_night_when.html.twig', {night: fact}, with_context: false)) %}
 {% set division_names = divisions|filter(d => d.id.toString|lower in night.divisionIds)|map(d => d.name) %}
+{% set full_name = fact ? include('league_manage/_night_name.html.twig', {night: fact, title: title, division_names: division_names}, with_context: false) : title %}
 {% set side_names = sides|filter(s => night.sideId is not null and s.id.toString|lower == night.sideId|lower)|map(s => s.name) %}
 {# Nothing to do there now: to come, or published #}
 {% set works = fact and fact.mayEnterResults and night.saved %}

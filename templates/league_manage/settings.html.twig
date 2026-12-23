@@ -83,7 +83,7 @@
                         {% endembed %}
                     {% else %}
                         {# Where it belongs and its logo are its home's team's (docs/features/leagues/managers.md) #}
-                        {% embed 'organizer/_edit_row.html.twig' with {id: 'setting-home', title: 'league_manage.form.home'|trans, value: league.series is not null ? league.series.name : league.organization.name, locked: true} %}{% endembed %}
+                        {% embed 'organizer/_edit_row.html.twig' with {id: 'setting-home', title: 'league_manage.form.home'|trans, value: league.homeName, text: 'league_manage.managers.set_by'|trans({'%home%': league.homeName}), locked: true} %}{% endembed %}
                     {% endif %}
                     {#- The league's logo = its series' (docs/features/leagues/README.md "Logo"); every night's event without its own
                         shows it. A league in an organization has no series: its organization's shows, changed there. The row
@@ -106,7 +106,7 @@
                         {% endembed %}
                     {% else %}
                         {%- set logo_organization_id = league.organization is not null ? league.organization.id.toString : null -%}
-                        {% embed 'organizer/_edit_row.html.twig' with {id: 'setting-logo', title: 'league_wizard.basics.logo'|trans, value: logo_value, value_logo: logo_thumbnail, text: league.organization is not null ? 'league_wizard.basics.logo_organization'|trans : '', note_url: logo_organization_id is not null and is_granted('ORGANIZATION_EDIT', logo_organization_id) ? path('edit_organization', {organizationId: logo_organization_id}) : null, note_link: 'league_wizard.basics.logo_organization_change'|trans, locked: true, attr: 'data-league-settings-logo'} %}{% endembed %}
+                        {% embed 'organizer/_edit_row.html.twig' with {id: 'setting-logo', title: 'league_wizard.basics.logo'|trans, value: logo_value, value_logo: logo_thumbnail, text: managers_form is null ? 'league_manage.managers.set_by'|trans({'%home%': league.homeName}) : league.organization is not null ? 'league_wizard.basics.logo_organization'|trans : '', note_url: logo_organization_id is not null and is_granted('ORGANIZATION_EDIT', logo_organization_id) ? path('edit_organization', {organizationId: logo_organization_id}) : null, note_link: 'league_wizard.basics.logo_organization_change'|trans, locked: true, attr: 'data-league-settings-logo'} %}{% endembed %}
                     {% endif %}
                 </ul>
             </div>
@@ -124,17 +124,30 @@
     {{ form_end(form) }}
 
     <section class="mng-section" id="managed-by" data-league-managers>
-        {{ include('organizer/_section_head.html.twig', {title: 'league_manage.managers.title'|trans, help: (managers_form is not null ? 'league_manage.managers.help' : 'league_manage.managers.help_manager')|trans}, with_context: false) }}
+        {{ include('organizer/_section_head.html.twig', {title: 'league_manage.managers.title'|trans, help: (managers_form is not null ? 'league_manage.managers.help' : 'league_manage.managers.help_manager')|trans({'%home%': league.homeName})}, with_context: false) }}
+        {# What adding or removing somebody did: here, where the page opens after it - a message at its top is not seen #}
+        {% for told in app.flashes(constant('SpeedPuzzling\\Web\\Controller\\Leagues\\AddLeagueManagersController::NOTICE_FLASH')) %}
+            {{ include('organizer/_notice.html.twig', {tone: told.tone, title: told.title, attr: 'role="status" data-league-managers-told="' ~ told.tone ~ '"'}, with_context: false) }}
+        {% endfor %}
         <div class="mng-card mng-card--list">
             {{ include('league_manage/_managed_by.html.twig', {teams: home_teams, league_id: league_id, league_name: league_name, editable: managers_form is not null}, with_context: false) }}
             {% if managers_form is not null %}
-                <div class="mng-card-foot mng-card-foot--form" data-league-managers-add>
-                    {{ form_start(managers_form) }}
-                        <div data-controller="player-search-autocomplete" data-player-search-autocomplete-url-value="{{ path('player_search_autocomplete') }}">
-                            {{ form_row(managers_form.players) }}
+                {% set nobody = app.flashes(constant('SpeedPuzzling\\Web\\Controller\\Leagues\\AddLeagueManagersController::NOBODY_FLASH'))|first %}
+                <div class="mng-card-foot">
+                    <details class="mng-add" id="{{ constant('SpeedPuzzling\\Web\\Controller\\Leagues\\AddLeagueManagersController::FORM') }}"{{ nobody ? ' open' }} data-league-managers-add>
+                        <summary class="mng-quiet"><i class="bi bi-plus-lg" aria-hidden="true"></i>{{ 'league_manage.managers.add_one'|trans }}</summary>
+                        <div class="mng-edit-panel">
+                            <p class="mb-1">{{ 'league_manage.managers.they_can'|league_trans }}</p>
+                            <p class="mb-3">{{ 'league_manage.managers.they_cannot'|trans }}</p>
+                            {{ form_start(managers_form) }}
+                                <div data-controller="player-search-autocomplete" data-player-search-autocomplete-url-value="{{ path('player_search_autocomplete') }}">
+                                    {{ form_row(managers_form.players, {row_attr: {class: 'mb-0'}}) }}
+                                    {% if nobody %}<p class="mng-field-error" role="alert" data-league-managers-nobody>{{ nobody }}</p>{% endif %}
+                                </div>
+                                <div class="mng-edit-actions"><button type="submit" class="btn btn-primary">{{ 'league_manage.managers.add'|trans }}</button></div>
+                            {{ form_end(managers_form) }}
                         </div>
-                        <button type="submit" class="btn btn-outline-primary">{{ 'league_manage.managers.add'|trans }}</button>
-                    {{ form_end(managers_form) }}
+                    </details>
                 </div>
             {% endif %}
         </div>

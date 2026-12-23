@@ -110,7 +110,7 @@
                                                         {%- if list == 'sides' or not used %} data-mng-confirm="{{ 'league_manage.divisions.remove_question'|trans({'%name%': name}) }}" data-mng-confirm-text="{{ count.teams > 0 ? 'league_manage.divisions.side_teams_stay'|trans({'%count%': count.teams}) }}" data-mng-confirm-danger{% endif %}>{{ 'organizer.remove'|trans }}</button>{% endif %}
                                                 </div>
                                             </div>
-                                            {% if kept_by_nights[row.id] is defined %}<p class="form-text mb-0" data-league-kept-by-nights>{{ 'league_manage.managers.nights_stay.remove'|trans({'%home%': league.homeName}) }}</p>{% endif %}
+                                            {% if kept_by_nights[row.id] is defined %}<p class="form-text mb-0" data-league-kept-by-nights>{{ 'league_manage.managers.nights_stay.division'|trans({'%home%': league.homeName}) }}</p>{% endif %}
                                         </div>
                                     </details>
                                 </li>

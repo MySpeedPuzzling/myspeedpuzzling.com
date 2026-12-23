@@ -1,0 +1,8 @@
+{#- A league's night by its full name, for a question or a message about it and read aloud with its buttons: "Maplewood
+    Taproom, Competitive, Wed, 7 Oct, 14:00". Variables: night (LeagueNight), title (what the row calls it; default as the
+    rows do), division_names, with_time (default true) -#}
+{%- set parts = [title|default(night.place ?: (night.ownName ?: night.competitionName))] -%}
+{%- if division_names|default([]) is not empty -%}{%- set parts = parts|merge([division_names|join(' + ')]) -%}{%- endif -%}
+{%- set parts = parts|merge([include('league_manage/_night_when.html.twig', {night: night}, with_context: false)|trim]) -%}
+{%- if (with_time is not defined or with_time) and night.time -%}{%- set parts = parts|merge([event_time_parts(night.time).time]) -%}{%- endif -%}
+{{- parts|join(', ') -}}

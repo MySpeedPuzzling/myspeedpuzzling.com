@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller\Leagues;
 
 use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
-use SpeedPuzzling\Web\Entity\CompetitionRound;
+use SpeedPuzzling\Web\Entity\League;
 use SpeedPuzzling\Web\Entity\LeagueWeekRound;
 use SpeedPuzzling\Web\Message\PublishRoundResults;
 use SpeedPuzzling\Web\Message\UnpublishRoundResults;
@@ -13,7 +13,9 @@ use SpeedPuzzling\Web\Repository\LeagueRepository;
 use SpeedPuzzling\Web\Repository\LeagueWeekRoundRepository;
 use SpeedPuzzling\Web\Security\CompetitionEditVoter;
 use SpeedPuzzling\Web\Security\LeagueEditVoter;
+use SpeedPuzzling\Web\Services\Leagues\LeagueNights;
 use SpeedPuzzling\Web\Services\Leagues\LeagueRoundRights;
+use SpeedPuzzling\Web\Services\Leagues\LeagueWeekRows;
 use SpeedPuzzling\Web\Services\OfficialResultsLiveUpdates;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineRoundDecided;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
@@ -45,6 +47,7 @@ final class PublishLeagueNightResultsController extends AbstractController
         private readonly LeagueRoundRights $leagueRoundRights,
         private readonly RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         private readonly OnlineRoundDecided $onlineRoundDecided,
+        private readonly LeagueNights $leagueNights,
         private readonly OfficialResultsLiveUpdates $liveUpdates,
         private readonly TranslatorInterface $translator,
     ) {
@@ -73,7 +76,8 @@ final class PublishLeagueNightResultsController extends AbstractController
         }
 
         $playerId = $this->retrieveLoggedUserProfile->getProfile()?->playerId;
-        $round = $this->nightOf($leagueId, $roundId);
+        $league = $this->leagueRepository->get($leagueId);
+        $round = array_find($this->leagueWeekRoundRepository->ofLeague($league), static fn (LeagueWeekRound $night): bool => $night->round->id->toString() === strtolower($roundId))?->round;
 
         if ($playerId === null || $round === null || $this->leagueRoundRights->mayWorkWithResults($playerId, $leagueId, $round->id->toString(), $round->competition->id->toString()) === false) {
             throw $this->createAccessDeniedException();
@@ -99,13 +103,15 @@ final class PublishLeagueNightResultsController extends AbstractController
                 $this->liveUpdates->puzzlesRevealed($roundId);
             }
 
-            $this->addFlash('success', $this->translator->trans('results_desk.publish.done'));
+            $this->addFlash('success', $this->translator->trans('league_manage.night.published_done', ['%night%' => $this->nameOf($league, $playerId, $roundId)]));
         } else {
             $this->messageBus->dispatch(new UnpublishRoundResults($competitionId, $roundId));
             $this->liveUpdates->roundChanged($roundId);
-            $this->addFlash('success', $this->translator->trans('results_desk.unpublish.done'));
+            $this->addFlash('success', $this->translator->trans('league_manage.night.unpublished_done', ['%night%' => $this->nameOf($league, $playerId, $roundId)]));
         }
 
+        // The page opens at the night, wherever it stands there now
+        $this->addFlash(ManageLeagueWeeksController::LANDING_FLASH, LeagueWeekRows::anchor($roundId));
         $returnUrl = ReturnUrl::tryFrom($request->request->getString('return'));
 
         return $returnUrl !== null
@@ -113,11 +119,28 @@ final class PublishLeagueNightResultsController extends AbstractController
             : $this->redirectToRoute('league_weeks', ['leagueId' => $leagueId], Response::HTTP_SEE_OTHER);
     }
 
-    private function nightOf(string $leagueId, string $roundId): null|CompetitionRound
+    /**
+     * "Maplewood Taproom, Competitive, Wed, 7 Oct" - as the row the page opens at says it
+     */
+    private function nameOf(League $league, string $playerId, string $roundId): string
     {
-        return array_find(
-            $this->leagueWeekRoundRepository->ofLeague($this->leagueRepository->get($leagueId)),
-            static fn (LeagueWeekRound $night): bool => $night->round->id->toString() === strtolower($roundId),
-        )?->round;
+        $divisions = [];
+        $shown = [];
+
+        foreach ($this->leagueWeekRoundRepository->ofLeague($league) as $night) {
+            if ($night->round->id->toString() === $roundId) {
+                $shown = [...$shown, $night->week->name ?? '', $night->place ?? ''];
+
+                if ($night->leagueDivision !== null) {
+                    $divisions[] = $night->leagueDivision->name;
+                }
+            }
+        }
+
+        return trim($this->renderView('league_manage/_night_name.html.twig', [
+            'night' => $this->leagueNights->of($league->id->toString(), $playerId, [$roundId => [...$divisions, ...$shown]])[$roundId],
+            'division_names' => array_values(array_unique($divisions)),
+            'with_time' => false,
+        ]));
     }
 }

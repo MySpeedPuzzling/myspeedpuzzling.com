@@ -29,6 +29,11 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 final class AddLeagueManagersController extends AbstractController
 {
     public const string SECTION = 'managed-by';
+    // What adding or removing did, said in the section itself: {tone, title}
+    public const string NOTICE_FLASH = 'league_managers_notice';
+    // Nobody was chosen: said at the field, its form open
+    public const string NOBODY_FLASH = 'league_managers_nobody';
+    public const string FORM = 'add-manager';
 
     public function __construct(
         private readonly MessageBusInterface $messageBus,
@@ -62,7 +67,9 @@ final class AddLeagueManagersController extends AbstractController
         $form = $this->createForm(AddLeagueManagersFormType::class, $data);
         $form->handleRequest($request);
 
-        if ($form->isSubmitted() && $form->isValid()) {
+        $chosen = $form->isSubmitted() && $form->isValid();
+
+        if ($chosen) {
             $outcomes = [];
 
             foreach ($data->players as $managerId) {
@@ -72,16 +79,22 @@ final class AddLeagueManagersController extends AbstractController
             }
 
             foreach (array_count_values($outcomes) as $outcome => $count) {
-                $this->addFlash(
-                    $outcome === LeagueManagerAddition::Added->value ? 'success' : 'warning',
-                    $this->translator->trans('league_manage.managers.outcome.' . $outcome, ['%count%' => $count, '%limit%' => AddLeagueManagerHandler::MAX_MANAGERS]),
-                );
+                $this->addFlash(self::NOTICE_FLASH, [
+                    'tone' => $outcome === LeagueManagerAddition::Added->value ? 'success' : 'attention',
+                    'title' => $this->translator->trans('league_manage.managers.outcome.' . $outcome, [
+                        '%count%' => $count,
+                        '%limit%' => AddLeagueManagerHandler::MAX_MANAGERS,
+                        // Where they find it, by the names it has there
+                        '%events%' => $this->translator->trans('menu.events'),
+                        '%list%' => $this->translator->trans('league_manage.list.title'),
+                    ]),
+                ]);
             }
         } else {
-            $this->addFlash('warning', $this->translator->trans('league_manage.managers.nothing_added'));
+            $this->addFlash(self::NOBODY_FLASH, $this->translator->trans('league_manage.managers.nothing_added'));
         }
 
-        $this->addFlash(ManageLeagueWeeksController::LANDING_FLASH, self::SECTION);
+        $this->addFlash(ManageLeagueWeeksController::LANDING_FLASH, $chosen ? self::SECTION : self::FORM);
 
         return $this->redirectToRoute('league_settings', ['leagueId' => $leagueId], Response::HTTP_SEE_OTHER);
     }

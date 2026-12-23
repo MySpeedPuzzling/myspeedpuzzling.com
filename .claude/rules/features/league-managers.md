@@ -22,9 +22,9 @@ paths:
 # League managers
 
 Design, rights table and route list: `docs/features/leagues/managers.md`. A manager (`LeagueManager`) looks after ONE league
-without being on its home's team, and enters and publishes the results of its nights. Nothing else of the event.
+without being one of its home's organisers, and enters and publishes the results of its nights. Nothing else of the event.
 
-- **`LEAGUE_EDIT` = the home's team, `LEAGUE_MANAGE` = that or a manager.** A new league route starts with `LEAGUE_EDIT`;
+- **`LEAGUE_EDIT` = the home's organisers, `LEAGUE_MANAGE` = that or a manager.** A new league route starts with `LEAGUE_EDIT`;
   `LEAGUE_MANAGE` only when a manager is meant to get in, and never for who manages it, its home, its deletion or anything
   that writes an event's people or rounds (upload, wizard).
 - **A new league or results route is put into a list of `LeagueManagerRightsMatrixTest`** - it fails until it is.
@@ -41,3 +41,5 @@ without being on its home's team, and enters and publishes the results of its ni
 - In a template of `league_manage/`: a link to the home, the wizard, the upload or an event stands behind
   `on_home_team` or `COMPETITION_EDIT` (`testNoPageOfTheLeagueLeadsAManagerIntoARefusal` follows every link).
 - The list of managers and teams is for organiser pages only.
+- **Words:** the people of the home are its "organisers", never its "team" (a league's team plays). Where a manager misses
+  something, the page says who does it. A way that is refused is not offered: `LeagueNight::$waitsForHosts`.

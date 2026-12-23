@@ -9,9 +9,12 @@ use DateTimeZone;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Query\GetLeagueNightFacts;
 use SpeedPuzzling\Web\Query\RoundPuzzlesVisibleNow;
+use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Results\LeagueManage\LeagueNight;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineRoundDecided;
 use SpeedPuzzling\Web\Value\EventTime;
 use SpeedPuzzling\Web\Value\League\LeagueNightState;
+use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\RoundDay;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -30,6 +33,8 @@ readonly final class LeagueNights
         private LeagueRoundRights $leagueRoundRights,
         private ClockInterface $clock,
         private TranslatorInterface $translator,
+        private CompetitionRoundRepository $competitionRoundRepository,
+        private OnlineRoundDecided $onlineRoundDecided,
     ) {
     }
 
@@ -82,6 +87,12 @@ readonly final class LeagueNights
                 dayKnown: $dayKnown,
                 eventFrom: $fact['event_from'],
                 eventTo: $fact['event_to'],
+                category: RoundCategory::from($fact['category']),
+                publishedBefore: $fact['published_before'],
+                eventPublic: $fact['public'],
+                // Asked only where the viewer would get "Publish results": a league's manager, with results in
+                waitsForHosts: $fact['online'] && $works && $editable === false && $fact['published'] === false && $fact['with_result'] > 0
+                    && $this->onlineRoundDecided->check($this->competitionRoundRepository->get((string) $roundId)) === false,
             );
         }
 

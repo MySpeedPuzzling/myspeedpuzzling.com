@@ -6029,6 +6029,7 @@ guest_registration:
         status:
             registered: "Máš registraci."
             waits: "Jsi na čekací listině. Když ti organizátor dá místo, napíšeme ti e-mail."
+            waits_event: "Jsi na čekací listině (#%position%). Když ti organizátor dá místo, napíšeme ti e-mail."
             both: "Máš registraci. U kol s označením „Čekací listina“ ti napíšeme e-mail, když dostaneš místo."
         compete: "Otevřít moji soutěžní stránku"
         change_person: "Změnit jméno nebo zemi"

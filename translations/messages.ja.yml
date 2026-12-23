@@ -5953,6 +5953,7 @@ guest_registration:
         status:
             registered: "登録済みです。"
             waits: "キャンセル待ちです。主催者が枠を用意したらメールでお知らせします。"
+            waits_event: "キャンセル待ちです（%position%番目）。主催者が枠を用意したらメールでお知らせします。"
             both: "登録済みです。「キャンセル待ち」のラウンドは、枠が取れたらメールでお知らせします。"
         compete: "競技ページを開く"
         change_person: "名前や国を変更"

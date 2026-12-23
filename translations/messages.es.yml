@@ -5964,6 +5964,7 @@ guest_registration:
         status:
             registered: "Tienes tu inscripción."
             waits: "Estás en la lista de espera. Si la organización te da una plaza, te escribiremos un correo."
+            waits_event: "Estás en la lista de espera (#%position%). Si la organización te da una plaza, te escribiremos un correo."
             both: "Tienes tu inscripción. En las rondas marcadas «Lista de espera» te escribiremos un correo si consigues plaza."
         compete: "Abrir mi página de competición"
         change_person: "Cambiar mi nombre o país"

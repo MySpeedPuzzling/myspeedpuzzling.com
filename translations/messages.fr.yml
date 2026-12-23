@@ -6020,6 +6020,7 @@ guest_registration:
         status:
             registered: "Votre inscription est faite."
             waits: "Vous êtes sur la liste d'attente. Si l'organisateur vous donne une place, nous vous enverrons un e-mail."
+            waits_event: "Vous êtes sur la liste d'attente (#%position%). Si l'organisateur vous donne une place, nous vous enverrons un e-mail."
             both: "Votre inscription est faite. Pour les manches marquées « Liste d'attente », nous vous enverrons un e-mail si vous obtenez une place."
         compete: "Ouvrir ma page de compétition"
         change_person: "Changer mon nom ou mon pays"

@@ -5963,6 +5963,7 @@ guest_registration:
         status:
             registered: "Du bist angemeldet."
             waits: "Du bist auf der Warteliste. Wenn die Organisation dir einen Platz gibt, schreiben wir dir eine E-Mail."
+            waits_event: "Du bist auf der Warteliste (#%position%). Wenn die Organisation dir einen Platz gibt, schreiben wir dir eine E-Mail."
             both: "Du bist angemeldet. Für die Runden mit „Warteliste“ schreiben wir dir eine E-Mail, wenn du einen Platz bekommst."
         compete: "Meine Wettkampfseite öffnen"
         change_person: "Namen oder Land ändern"

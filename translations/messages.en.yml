@@ -6515,6 +6515,7 @@ guest_registration:
         status:
             registered: "You're registered."
             waits: "You're on the waitlist. If the organiser gives you a place, we will e-mail you."
+            waits_event: "You're on the waitlist (#%position%). If the organiser gives you a place, we will e-mail you."
             both: "You're registered. For the rounds marked Waitlist we will e-mail you if you get a place."
         compete: "Open my competition page"
         change_person: "Change my name or country"

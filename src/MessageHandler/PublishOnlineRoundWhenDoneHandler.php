@@ -95,10 +95,16 @@ readonly final class PublishOnlineRoundWhenDoneHandler
      */
     public static function mayPublish(null|array $board, int $sinceEndMs): bool
     {
-        if ($sinceEndMs >= self::GIVE_UP_MS) {
-            return true;
-        }
+        return $sinceEndMs >= self::GIVE_UP_MS || self::nothingWaits($board, $sinceEndMs);
+    }
 
+    /**
+     * The rule without its last chance: the time-up questions had their time and nothing waits for a host
+     *
+     * @param null|OnlineBoardAnswer $board
+     */
+    public static function nothingWaits(null|array $board, int $sinceEndMs): bool
+    {
         if ($board === null || $sinceEndMs < self::TIME_UP_QUESTIONS_MS) {
             return false;
         }

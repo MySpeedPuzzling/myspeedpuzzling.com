@@ -13,8 +13,9 @@ use SpeedPuzzling\Web\Services\PrivateProfileAccess;
 /**
  * Who manages a league because of its home (docs/features/leagues/README.md "Permissions") - the inverse of what
  * GetCompetitionPermissions grants there: the series' creator and team, and the creator and team of its organization;
- * or the organization's. Admins are never listed. Organiser pages only (LEAGUE_EDIT) - a team is not public. Somebody with a
- * private profile is named to whom they allowed and to themselves only (PrivateProfileAccess), else shown by their code. One statement.
+ * or the organization's. After them the league's own managers (LeagueManager), when it has any. Admins are never listed.
+ * Organiser pages only (LEAGUE_MANAGE) - a team is not public. Somebody with a private profile is named to whom they allowed
+ * and to themselves only (PrivateProfileAccess), else shown by their code. One statement.
  */
 readonly final class GetLeagueHomeTeams
 {
@@ -25,7 +26,8 @@ readonly final class GetLeagueHomeTeams
     }
 
     /**
-     * @return list<LeagueHomeTeam> the league's own home first, then the organization its series belongs to
+     * @return list<LeagueHomeTeam> the league's own home first, then the organization its series belongs to, then the
+     *     league's own managers - no such team when it has none
      */
     public function ofLeague(string $leagueId, null|string $viewerPlayerId): array
     {
@@ -60,6 +62,11 @@ WITH home AS (
         UNION
         SELECT om.player_id FROM organization_maintainer om WHERE om.organization_id = o.id
     ) people ON true
+    UNION ALL
+    SELECT 'league', l.id, l.name, lm.player_id, false
+    FROM league_manager lm
+    INNER JOIN league l ON l.id = lm.league_id
+    WHERE lm.league_id = :leagueId
 )
 SELECT team.kind, team.id::text AS id, team.name, p.id::text AS player_id, CASE WHEN {$isPrivate} AND p.id::text <> :viewerId THEN NULL ELSE p.name END AS player_name, p.code AS player_code, COALESCE(team.creator, false) AS creator
 FROM team

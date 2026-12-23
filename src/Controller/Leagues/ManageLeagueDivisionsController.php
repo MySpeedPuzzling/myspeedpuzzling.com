@@ -18,8 +18,10 @@ use SpeedPuzzling\Web\Repository\LeagueRepository;
 use SpeedPuzzling\Web\Repository\LeagueWeekRoundRepository;
 use SpeedPuzzling\Web\Security\LeagueEditVoter;
 use SpeedPuzzling\Web\Services\Leagues\LeagueLiveUpdates;
+use SpeedPuzzling\Web\Services\Leagues\LeagueRoundRights;
 use SpeedPuzzling\Web\Services\Leagues\LeagueTeamRefusals;
 use SpeedPuzzling\Web\Services\Leagues\LeagueWords;
+use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\League\LeagueNamedItem;
 use SpeedPuzzling\Web\Exceptions\LeagueLinkRefused;
 use SpeedPuzzling\Web\Message\SetLeagueDivisionSettings;
@@ -67,6 +69,8 @@ final class ManageLeagueDivisionsController extends AbstractController
         private readonly LeagueEventDivisionMapping $leagueEventDivisionMapping,
         private readonly LeagueWords $leagueWords,
         private readonly GetLeagueEventDivisionCounts $getLeagueEventDivisionCounts,
+        private readonly LeagueRoundRights $leagueRoundRights,
+        private readonly RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
     ) {
     }
 
@@ -86,7 +90,7 @@ final class ManageLeagueDivisionsController extends AbstractController
     public function __invoke(Request $request, string $leagueId): Response
     {
         $leagueId = strtolower($leagueId);
-        $this->denyAccessUnlessGranted(LeagueEditVoter::LEAGUE_EDIT, $leagueId);
+        $this->denyAccessUnlessGranted(LeagueEditVoter::LEAGUE_MANAGE, $leagueId);
 
         $league = $this->leagueRepository->get($leagueId);
         $saved = $this->saved($league);
@@ -141,6 +145,7 @@ final class ManageLeagueDivisionsController extends AbstractController
             'lists' => $lists,
             'saved' => $saved,
             'counts' => $this->counts($league),
+            'kept_by_nights' => $this->keptByNights($league),
             'errors' => $errors,
             'in_use' => $inUse,
             'short_names' => $shortNames,
@@ -184,7 +189,7 @@ final class ManageLeagueDivisionsController extends AbstractController
 
         try {
             if ($list === 'divisions') {
-                $envelope = $this->messageBus->dispatch(new SetLeagueDivisions($league->id->toString(), $items, $request->request->getBoolean('confirm_clearing')));
+                $envelope = $this->messageBus->dispatch(new SetLeagueDivisions($league->id->toString(), $items, $this->retrieveLoggedUserProfile->getProfile()?->playerId, $request->request->getBoolean('confirm_clearing')));
                 /** @var list<string> $unlinked */
                 $unlinked = $envelope->last(HandledStamp::class)?->getResult() ?? [];
             } else {
@@ -216,13 +221,13 @@ final class ManageLeagueDivisionsController extends AbstractController
             if ($unlinked !== []) {
                 $this->addFlash('warning', $this->translator->trans('league_manage.divisions.unlinked', [
                     '%count%' => count($unlinked),
-                    '%names%' => $this->leagueTeamRefusals->names($unlinked),
+                    '%names%' => $this->leagueTeamRefusals->names($unlinked, $league->id->toString()),
                 ]));
             }
 
             return $this->redirectToRoute('league_divisions_groups', ['leagueId' => $league->id->toString()], Response::HTTP_SEE_OTHER);
         } catch (LeagueInputRefused $refused) {
-            $errors[$list] = $this->translator->trans('league_manage.errors.' . $refused->reason . ($refused->reason === LeagueInputRefused::DUPLICATE ? '_' . $list : ''), ['%max%' => $list === 'divisions' ? League::MAX_DIVISIONS : League::MAX_GROUPS]);
+            $errors[$list] = $this->translator->trans('league_manage.errors.' . $refused->reason . ($refused->reason === LeagueInputRefused::DUPLICATE ? '_' . $list : ''), ['%max%' => $list === 'divisions' ? League::MAX_DIVISIONS : League::MAX_GROUPS, '%home%' => $league->homeName()]);
         } catch (LeagueDivisionsInUse $refused) {
             $inUse = $refused;
         }
@@ -289,6 +294,27 @@ final class ManageLeagueDivisionsController extends AbstractController
         }
 
         return $counts;
+    }
+
+    /**
+     * What a league's manager may not do here, as nights would leave the league that they could not put back: add its first
+     * division (`first`), or remove a division (by its id) - SetLeagueDivisions refuses the same.
+     *
+     * @return array<string, true>
+     */
+    private function keptByNights(League $league): array
+    {
+        $playerId = $this->retrieveLoggedUserProfile->getProfile()?->playerId;
+        $divisionsOfNight = [];
+
+        foreach ($this->leagueWeekRoundRepository->ofLeague($league) as $weekRound) {
+            if ($this->leagueRoundRights->isOnlyManagerFor($playerId, $league, $weekRound->round->competition->id->toString())) {
+                $divisionsOfNight[$weekRound->round->id->toString()][$weekRound->leagueDivision?->id->toString() ?? 'first'] = true;
+            }
+        }
+
+        // A night another division plays too stays in the league without this one
+        return array_merge(...array_values(array_filter($divisionsOfNight, static fn (array $divisions): bool => count($divisions) === 1)));
     }
 
     /**
@@ -363,7 +389,7 @@ final class ManageLeagueDivisionsController extends AbstractController
         } catch (LeagueLinkRefused $refused) {
             return $this->translator->trans('league_manage.divisions.moving.teams_in_several', [
                 '%count%' => count($refused->participantIds),
-                '%names%' => $this->leagueTeamRefusals->names($refused->participantIds),
+                '%names%' => $this->leagueTeamRefusals->names($refused->participantIds, $league->id->toString()),
             ]);
         }
 

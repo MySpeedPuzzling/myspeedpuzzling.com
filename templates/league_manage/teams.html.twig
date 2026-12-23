@@ -53,7 +53,8 @@
                 </form>
             </div>
         </details>
-        <a href="{{ path('league_roster_import', {leagueId: league_id}) }}" class="btn btn-outline-secondary" data-league-roster-link><i class="bi bi-upload me-1" aria-hidden="true"></i>{{ 'league_link.teams.upload'|trans }}</a>
+        {# The upload writes people into the events: the home's team only #}
+        {% if on_home_team %}<a href="{{ path('league_roster_import', {leagueId: league_id}) }}" class="btn btn-outline-secondary" data-league-roster-link><i class="bi bi-upload me-1" aria-hidden="true"></i>{{ 'league_link.teams.upload'|trans }}</a>{% endif %}
     {% endset %}
     {% if live_teams is empty %}
         {% embed 'organizer/_empty.html.twig' with {icon: 'bi-people', title: 'league_link.teams.none'|trans, text: 'league_link.teams.empty'|trans, attr: 'data-league-teams-empty'} %}
@@ -79,12 +80,12 @@
 
     {# J18: captain-only pairs - the partner is added on the participants sheet or by a later upload. Once, for all of them #}
     {% if page.onePerson is not empty %}
-        {% set sheets = page.onePerson|reduce((known, one) => known|merge({(one.competitionId): (known[one.competitionId] ?? 0) + 1}), {}) %}
+        {% set sheets = page.onePerson|reduce((known, one) => known|merge({(one.competitionId): (known[one.competitionId] ?? 0) + 1}), {})|filter((pairs, id) => is_granted('COMPETITION_EDIT', id)) %}
         {% embed 'organizer/_notice.html.twig' with {tone: 'attention', title: 'league_link.teams.one_person'|trans({'%count%': page.onePerson|length}), text: 'league_link.teams.one_person_help'|trans, attr: 'data-league-one-person-summary'} %}
             {% block actions %}
                 {% if sheets|length == 1 %}
                     <a href="{{ path('participants_sheet', {competitionId: sheets|keys|first}) }}" class="btn btn-outline-secondary">{{ 'league_link.teams.add_partners'|trans }}</a>
-                {% else %}
+                {% elseif sheets is not empty %}
                     <details class="mng-menu mng-menu--button" data-controller="organizer-menu">
                         <summary class="btn btn-outline-secondary">{{ 'league_link.teams.add_partners'|trans }}<i class="bi bi-chevron-down ms-2" aria-hidden="true"></i></summary>
                         <ul class="mng-menu-list">
@@ -263,7 +264,7 @@
                                     {% if page.onePerson[team.id] is defined %}
                                         <p data-league-one-person>
                                             {{ 'league_link.team.one_person'|trans({'%count%': page.onePerson[team.id].nights}) }}
-                                            <a href="{{ path('participants_sheet', {competitionId: page.onePerson[team.id].competitionId}) }}">{{ 'league_link.team.open_sheet'|trans }}</a>
+                                            {% if is_granted('COMPETITION_EDIT', page.onePerson[team.id].competitionId) %}<a href="{{ path('participants_sheet', {competitionId: page.onePerson[team.id].competitionId}) }}">{{ 'league_link.team.open_sheet'|trans }}</a>{% endif %}
                                         </p>
                                     {% endif %}
                                     {% set stored = page.storedLinks[team.id] ?? [] %}

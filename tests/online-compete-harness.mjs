@@ -87,6 +87,9 @@ import {
     UNDO_WINDOW_MS,
     WAKE_SCREENS,
     TapHold,
+    FinishTap,
+    FINISH_TAP_MS,
+    tapMoment,
     WAKE_TAP_HOLD_MS,
     wakeTapNeeded,
     wakeTapText,
@@ -1067,6 +1070,47 @@ const scenarios = {
         for (const serverNow of [START - 10_000, START - 999, START, START + 999, START + 1_499, START + 1_500, START + 59 * MINUTE + 59_999]) {
             assert.ok(at(serverNow) > serverNow, String(serverNow - START));
         }
+    },
+
+    async 'Finished counts a completed tap at the moment of its touch - never a touch alone, a scroll or a touch that slid away'() {
+        const press = (timeStamp, more = {}) => ({ type: 'pointerdown', button: 0, timeStamp, ...more });
+        const click = (timeStamp, detail = 1) => ({ type: 'click', detail, timeStamp });
+        const tap = new FinishTap();
+
+        // A touch alone records nothing: only the click asks for a moment
+        tap.press(press(1_000), 1_000);
+        // ... and the click that completes it counts from the touch, not the lift
+        assert.equal(tap.click(click(1_180), 1_180), 1_000);
+        // A second click of the same tap (a double tap) has no press left: it is its own moment - the page takes it as no second finish
+        assert.equal(tap.click(click(1_300), 1_300), 1_300);
+
+        // A scroll begun on the button: the browser cancels the pointer and sends no click; a later click is not that touch
+        tap.press(press(5_000), 5_000);
+        tap.cancel();
+        assert.equal(tap.click(click(5_400), 5_400), 5_400);
+
+        // A keyboard's Enter / Space, a screen reader: a click without a pointer (detail 0) - now, even right after a press
+        tap.press(press(8_000), 8_000);
+        assert.equal(tap.click(click(8_200, 0), 8_200), 8_200);
+        assert.equal(tap.click({ type: 'click', detail: 0 }, 8_300), 8_300, 'no timestamp: now');
+
+        // A long press (or a press that slid off without a cancel) does not lend its moment to a click much later
+        tap.press(press(10_000), 10_000);
+        assert.equal(tap.click(click(10_000 + FINISH_TAP_MS - 1), 10_000 + FINISH_TAP_MS - 1), 10_000);
+        tap.press(press(20_000), 20_000);
+        assert.equal(tap.click(click(20_000 + FINISH_TAP_MS), 20_000 + FINISH_TAP_MS), 20_000 + FINISH_TAP_MS);
+
+        // Another button than the primary one presses nothing
+        tap.press(press(30_000, { button: 2 }), 30_000);
+        assert.equal(tap.click(click(30_100), 30_100), 30_100);
+
+        // The undo guard still holds a moment after the lift of the slowest tap that counts from its touch
+        assert.ok(FINISH_TAP_MS < UNDO_GUARD_MS);
+        // The moment itself: the event's own stamp, unless it is not on performance.now()'s clock or stale
+        assert.equal(tapMoment({ timeStamp: 900 }, 1_000), 900);
+        assert.equal(tapMoment({ timeStamp: Date.UTC(2026, 0, 1) }, 1_000), 1_000, 'an epoch value');
+        assert.equal(tapMoment({ timeStamp: 1 }, 5_000), 5_000, 'stale');
+        assert.equal(tapMoment(undefined, 7), 7);
     },
 
     async '"tap here once" keeps its place until the tap that answered it is over: the page never moves under the finger'() {

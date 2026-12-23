@@ -2540,8 +2540,32 @@ drafts. **Built last:** the rolling names on the stage, pictures, choosing on th
 - **Tests**: `tests/OnlineGiveaways/` (handlers through the bus, the pool rule, pages + API + export), harness
   `online-winner-panel-harness.mjs`, the CSS scenario in `online-round-screens-harness.mjs`, cases in the Blocklist /
   PrivateProfile / Draft / HtmlEscaping canaries (`OnlineGiveawaysScene`).
-- **Not built yet** (docs/TODO.md): rolling names on the stage, prize pictures, choosing on the results page,
+- **Not built yet** (docs/TODO.md): rolling names on the stage, prize pictures,
   unofficial senders not on the list, a live refresh of the hosts' page.
+
+### As built: choosing on the results page (2026-12-23, branch `giveaway-choose-on-results-page`)
+
+- **Who**: only a signed-in player, and only for a win of a row **proven to be theirs**
+  (`CompetitionParticipant::isProvenToBeThePlayers()` - the bar for handing them the personal link; a name only picked
+  from the list proves nothing). `OnlineGiveawayWins::ofPlayerInEvent()` = their wins of the event, keyed by giveaway,
+  each with the row that won. A guest is not recognised here: the venue's cookies (`msp_venue*`) are scoped to the venue
+  paths on purpose (they hold the personal-link token), so the results page never sees the check-in device - guests keep
+  "Is it you? Choose your prize on your personal link."
+- **Page**: `online_giveaways/_public.html.twig` with `choose_return` (only the round results page passes it, its own
+  address): inside the giveaway's card "You won! Choose your prize" and one coral `btn-primary` per prize with a piece
+  left (gone ones disabled), or "N winners drawn before you choose first"; the Apple sentence on the iOS app. Everybody
+  else - visitors, other players - sees exactly the list as before; the winner's own row keeps "choosing a prize" until
+  the choice. Texts are the winner card's (`compete.winner.*`), no new keys. The viewer's wins are read only for a
+  signed-in viewer (`online_giveaway_viewer_wins()`), so an anonymous page runs no statement more and starts no session;
+  a signed-in page is `private` already (the session).
+- **POST** `online_giveaway_choose_on_results` (`/en/online-competitions/{competitionId}/giveaways/my-prize`; fields
+  `winner`, `prize`, `return`, session CSRF `online_giveaway_choose`): the participant comes from the viewer's proven
+  row, never from the form - somebody else's winner id is refused like an unknown one - then `ChooseGiveawayPrize` as the
+  personal link does (same handler: turns, one choice, the last piece under the lock, `out`). Always 303 back to
+  `return` (`ReturnUrl`, else `/events`) with a flash ("Your prize: …" / "That did not work…" / `gone`); the phones are
+  told (`OnlineGiveawaySignal`). Plain Turbo Drive form - web and both apps.
+- **Tests**: `OnlineGiveawayChooseOnResultsPageTest` (the winner chooses once; a visitor, a picked-name player and
+  another winner with a valid form cannot; no session for visitors; a foreign return address is not followed).
 
 ## 7. Part J - a solve recorded in advance
 

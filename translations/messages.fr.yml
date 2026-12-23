@@ -1327,6 +1327,9 @@ competition_referees:
     "pieces_each": "%count% pièces chacun"
     "progress": "%solved% sur %count% terminés"
     "add": "Ajouter la boîte à la collection"
+    "missing": "Nous connaissons %known% des %total% puzzles de cette boîte."
+    "add_missing": "Ajouter un puzzle manquant"
+    "picture": "Photo de la boîte %name%"
   "add_form":
     "in_box": "Il est dans la boîte %box%"
     "with_puzzle": "Il est dans la même boîte que %puzzle%"
@@ -19761,6 +19764,7 @@ league_manage:
         empty: "Vous n'avez encore aucune ligue ni aucun classement."
         weeks: "1 semaine|%count% semaines"
         admin_all: "En tant qu'admin, vous voyez ici toutes les ligues et tous les classements."
+        managed: "Vous gérez cette ligue"
     new:
         title: "Nouvelle ligue ou nouveau classement"
         intro: "Donnez un nom et indiquez à quoi cela appartient. La façon dont les résultats s'additionnent se règle ensuite."
@@ -19804,6 +19808,7 @@ league_manage:
     errors:
         empty: "Saisissez un nom."
         too_long: "C'est trop long."
+        nights_not_yours: "Cela retirerait des soirées de la ligue. Seuls les organisateurs de %home% peuvent le faire."
         duplicate: "Deux éléments portent le même nom."
         duplicate_divisions: "Deux divisions portent le même nom."
         duplicate_sides: "Deux camps portent le même nom."
@@ -19868,7 +19873,7 @@ league_manage:
         view_public: "Voir la page publique"
         publish_question: "Publier « %name% » ?"
         unpublish_question: "Masquer « %name% » ?"
-        unpublish_explainer: "Seuls vous et votre équipe verrez la ligue. Rien n'est supprimé, et vous pouvez la publier à nouveau à tout moment."
+        unpublish_explainer: "Seules les personnes qui gèrent cette ligue la verront. Rien n'est supprimé, et vous pouvez la publier à nouveau à tout moment."
     settings:
         title: "Paramètres"
         basics: "La ligue"
@@ -19889,11 +19894,43 @@ league_manage:
         logo_none: "Pas de logo"
     managers:
         title: "Qui gère cette ligue"
-        help: "Les organisateurs de %home% peuvent la gérer."
+        help: "Les organisateurs de %home%, et les personnes que vous ajoutez pour cette ligue uniquement."
         line: "{0}Gérée par %names%|[1,Inf[Gérée par %names% et %count% de plus"
         team_of: "Organisateurs de %home%"
         change_team: "Modifier les organisateurs"
+        line_change: "Ajouter ou retirer des personnes"
+        line_see: "Voir qui fait quoi"
         nobody: "Personne pour l'instant"
+        help_manager: "Vous gérez cette ligue : ses règles, ses équipes et les résultats de ses soirées. Les événements, le rattachement de la ligue et la liste de ses gestionnaires relèvent des organisateurs de %home%."
+        set_by: "Défini par les organisateurs de %home%."
+        this_league: "Gère uniquement cette ligue"
+        add_label: "Ajouter des gestionnaires de cette ligue"
+        add_one: "Ajouter un gestionnaire"
+        add_help: "Nom ou #code. Un compte MySpeedPuzzling est nécessaire."
+        they_can: "Ils peuvent : modifier les règles, les semaines, les divisions et les équipes, saisir et publier les résultats de ses soirées, et publier ou masquer la ligue."
+        they_cannot: "Ils ne peuvent pas : modifier vos événements, ajouter des soirées, supprimer la ligue ni ajouter des gestionnaires."
+        add: "Ajouter"
+        nothing_added: "Choisissez d'abord une personne à ajouter."
+        outcome:
+            added: "Gestionnaire ajouté. Nous n'envoyons pas de message : dites-lui d'ouvrir %events% → %list%.|%count% gestionnaires ajoutés. Nous n'envoyons pas de message : dites-leur d'ouvrir %events% → %list%."
+            already_manager: "Gère déjà la ligue - rien n'a changé.|%count% joueurs gèrent déjà la ligue - rien n'a changé."
+            home_team: "Fait déjà partie des organisateurs et peut de toute façon gérer la ligue - non ajouté.|%count% joueurs font déjà partie des organisateurs et peuvent de toute façon gérer la ligue - non ajoutés."
+            unknown_player: "Ce joueur n'existe plus.|%count% joueurs n'existent plus."
+            limit_reached: "Une ligue peut avoir au maximum %limit% gestionnaires."
+        remove: "Retirer"
+        remove_question: "Retirer %name% des gestionnaires de « %league% » ?"
+        remove_text: "Cette personne ne pourra plus ouvrir les pages de la ligue ni saisir les résultats de ses soirées. Ce qu'elle a fait est conservé."
+        removed: "Gestionnaire retiré. Ce qui a été fait est conservé."
+        nights_need_event: "Vous pouvez ajouter des semaines. Leurs soirées sont ajoutées par les organisateurs de %home% : demandez-leur s'il en manque une."
+        nights_stay:
+            first: "La première division retire les soirées de la ligue : seuls les organisateurs de %home% peuvent donc l'ajouter."
+            night: "Seuls les organisateurs de %home% peuvent retirer cette soirée de la ligue."
+            week: "Seuls les organisateurs de %home% peuvent retirer cette semaine, car ses soirées quitteraient la ligue."
+            division: "Seuls les organisateurs de %home% peuvent retirer cette division, car ses soirées quitteraient la ligue."
+        online_night_waits: "Cette soirée est chronométrée en ligne et tout n'est pas encore décidé. Vous pourrez la publier une fois terminée, quand tous les résultats seront décidés. Les organisateurs de l'événement peuvent déjà la publier."
+        stay_on_move: "Les gestionnaires propres à la ligue restent. Ils pourront saisir et publier les résultats de ses soirées lors des événements du nouveau rattachement."
+        remove_night_help: "Ses résultats ne comptent plus dans le tableau. La soirée et ses résultats restent sur l'événement. Seuls ceux qui gèrent l'événement peuvent l'ajouter de nouveau."
+        remove_line_help: "Les résultats de cette ligne ne comptent plus dans le tableau. La soirée reste dans la ligue avec son autre ligne."
     rules:
         side_tables:
             label: "Les camps dans les tableaux"
@@ -20372,6 +20409,7 @@ league_manage:
         more: "Plus d'actions"
         rename: "Nom et description"
     night:
+        event_not_public: "Un événement non public"
         entered: "%done% sur %total% saisis"
         state:
             upcoming: "À venir"
@@ -20380,6 +20418,20 @@ league_manage:
             entered: "Pas encore publié"
         publish_in_desk: "Vérifier et publier"
         published_missing: "Publié, 1 temps manquant|Publié, %count% temps manquants"
+        publish_count:
+            solo: "1 joueur sur %total% a un résultat.|%count% joueurs sur %total% ont un résultat."
+            duo: "1 duo sur %total% a un résultat.|%count% duos sur %total% ont un résultat."
+            team: "1 équipe sur %total% a un résultat.|%count% équipes sur %total% ont un résultat."
+        publish_missing: "Les autres apparaissent dans le classement dès que leur temps est saisi."
+        publish_draft: "L'événement est un brouillon - ses pages de résultats restent masquées. Les joueurs sont prévenus des résultats publiés dès que les organisateurs de l'événement le publient."
+        publish_no_puzzle:
+            solo: "%count% personne n’a pas de puzzle choisi.|%count% personnes n’ont pas de puzzle choisi."
+            duo: "%count% duo n’a pas de puzzle choisi.|%count% duos n’ont pas de puzzle choisi."
+            team: "%count% équipe n’a pas de puzzle choisi.|%count% équipes n’ont pas de puzzle choisi."
+        published_done: "Publié : %night%."
+        unpublished_done: "N'est plus public : %night%."
+        online_waits: "Chronométrée en ligne : les organisateurs de l'événement la publient. Vous le pourrez une fois terminée et décidée."
+        results_elsewhere: "Les résultats sont saisis par les organisateurs de cet événement."
     now:
         next: "Prochaine : %night%"
         today: "Aujourd’hui : %night%"
@@ -20486,7 +20538,7 @@ league_public:
     updated: "Mis à jour à %time%"
     links: "[0,1]Ligue :|]1,Inf[Ligues :"
     preview:
-        banner: "Aperçu - cette ligue n'est pas encore publiée. Seuls vous et les autres organisateurs pouvez la voir."
+        banner: "Aperçu : cette ligue n'est pas encore publiée. Seules les personnes qui la gèrent peuvent la voir."
         publish: "Publier"
         back_to_manage: "Retour à la gestion de la ligue"
     sides:
@@ -20640,7 +20692,7 @@ league_link:
         other_event: "%count% vient de l'événement d'un autre organisateur : lui seul peut le confirmer.|%count% viennent de l'événement d'un autre organisateur : lui seul peut les confirmer."
     unlinked:
         title: "Pas encore dans la ligue"
-        help: "Résultats de vos soirées qu'aucune équipe ne prend encore. Vous seul les voyez."
+        help: "Résultats de vos soirées qu'aucune équipe ne prend encore. Seules les personnes qui gèrent cette ligue les voient."
         suggestions: "Peut-être :"
         add_as_teams: "Ajouter les résultats cochés comme nouvelles équipes"
         add_all: "{1}L'ajouter comme nouvelle équipe|[0,Inf[Ajouter les %count% comme nouvelles équipes"
@@ -20692,7 +20744,7 @@ league_link:
         not_an_earlier_week: "Un rattrapage ne compte que pour une semaine antérieure à celle de sa soirée."
     needs_look:
         title: "À vérifier"
-        help: "Des résultats qui ne comptent pas encore comme ils le devraient. Vous seul les voyez."
+        help: "Des résultats qui ne comptent pas encore comme ils le devraient. Seules les personnes qui gèrent cette ligue les voient."
         make_up: "%names% ont joué la soirée de rattrapage %round% pour %team% - elle compte maintenant pour %week%, à côté d'un autre résultat ou pas du tout. Quelle semaine précédente rattrape-t-elle ?"
     by_hand:
         title: "Placés à la main"
@@ -21282,7 +21334,7 @@ league_wizard:
             team: "Équipes"
         category_locked: "Non modifiable une fois les soirées créées."
         home: "À qui appartient-elle ?"
-        home_help: "La page de votre club ou organisation affiche la ligue. Ses organisateurs peuvent aussi gérer la ligue. Pas encore de page ? Nous en créons une juste pour cette ligue."
+        home_help: "La page de votre club ou organisation affiche la ligue. Ses organisateurs peuvent aussi gérer la ligue. Vous pourrez ajouter des personnes pour cette ligue uniquement plus tard, dans les réglages. Pas encore de page ? Nous en créons une juste pour cette ligue."
         home_new: "Une page à elle (nouvelle)"
         home_not_managed: "Vous ne pouvez pas ajouter de ligue ici : choisissez un autre endroit ou une page à elle."
         home_is: "Appartient à %name%"
@@ -25486,6 +25538,11 @@ league_round:
                 second_night: "{1}1 équipe est inscrite à deux soirées d'une même journée. Le plan lui donne un puzzle par journée, pour la première soirée - sans puzzle : %nights%. Retirez-la de la soirée qu'elle ne joue pas.|[0,Inf[%count% équipes sont inscrites à deux soirées d'une même journée. Le plan donne à une équipe un puzzle par journée, pour la première soirée - sans puzzle : %nights%. Retirez chaque équipe de la soirée qu'elle ne joue pas."
                 second_night_one: "%team% est inscrit à deux soirées d'une même journée. Le plan donne à une équipe un puzzle par journée, pour la première soirée - sans puzzle : %nights%. Retirez l'équipe de la soirée qu'elle ne joue pas."
         put_nights_back: "Remettre les soirées"
+        managers:
+            they_can: "Ils peuvent : modifier les règles, les journées, les divisions et les équipes, saisir et publier les résultats de ses soirées, et publier ou masquer la ligue."
+            nights_need_event: "Vous pouvez ajouter des journées. Leurs soirées sont ajoutées par les organisateurs de %home% : demandez-leur s'il en manque une."
+            nights_stay:
+                week: "Seuls les organisateurs de %home% peuvent retirer cette journée, car ses soirées quitteraient la ligue."
     league_public:
         parts:
             dates: "Une journée de la saison"

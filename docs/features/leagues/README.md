@@ -282,7 +282,7 @@ A round new to the league must be of its category and - with an acting player - 
 (`COMPETITION_EDIT`); an event outside the home is fine (labelled `round_outside_home`). A round the league holds
 already keeps its place.
 
-**Permissions:** `LeagueEditVoter::LEAGUE_EDIT` (subject = league id): admins, `COMPETITION_SERIES_EDIT` on a series
+**Permissions** (a league's own managers, `LEAGUE_MANAGE`: [managers.md](managers.md)): `LeagueEditVoter::LEAGUE_EDIT` (subject = league id): admins, `COMPETITION_SERIES_EDIT` on a series
 home, `ORGANIZATION_EDIT` on an organization home. Deleting the league is narrower: `LeagueEditVoter::LEAGUE_DELETE` =
 admins and the home's owner only - the same people who may delete the home itself (`COMPETITION_SERIES_DELETE` /
 `ORGANIZATION_DELETE`); the home's co-editors manage the league but see "Only the owner of … can delete this league"
@@ -317,7 +317,7 @@ list (rights must be seen to be taken away).
   `LeagueSideRule::valueFormat(modeFormat, params)`, `LeagueAward::valueFormat(params)`.
 - `LeagueReader::organiserView(string $leagueId, null|string $viewerPlayerId): LeagueView` and `publicView(string
   $leagueId, null|string $viewerPlayerId, bool $asGuest = false): LeagueView`. In the organiser view, rounds of events
-  the viewer may not `COMPETITION_EDIT` read as public (published results only); `LeagueViewRound::$readAsOrganiser`
+  the viewer may neither `COMPETITION_EDIT` nor enter results of as the league's manager read as public (published results only); `LeagueViewRound::$readAsOrganiser`
   says which (null viewer = internal API, and admins: every round). `LeagueView`: id, name, slug, category, description, rules,
   published, `home` (`LeagueHome`: series/organization, id, name, slug, organization name), `weeks`
   (`LeagueViewWeek` → `LeagueViewRound`: event, round, start, published, make-up, division, `outsideHome`), divisions,

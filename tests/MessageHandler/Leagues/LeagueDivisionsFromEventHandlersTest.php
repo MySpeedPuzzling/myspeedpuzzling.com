@@ -202,7 +202,7 @@ final class LeagueDivisionsFromEventHandlersTest extends LeagueHandlerTestCase
             // Left out = kept
             new LeagueNamedItem(LeagueFixture::LEAGUE_DIVISION_RELAXED, 'Relaxed'),
             new LeagueNamedItem(null, 'Juniors'),
-        ]));
+        ], actingPlayerId: null));
         $this->clear();
 
         self::assertSame('Comp', $this->connection->fetchOne('SELECT short_name FROM league_division WHERE id = :id', ['id' => LeagueFixture::LEAGUE_DIVISION_COMPETITIVE]));
@@ -228,7 +228,7 @@ final class LeagueDivisionsFromEventHandlersTest extends LeagueHandlerTestCase
             new LeagueNamedItem(LeagueFixture::LEAGUE_DIVISION_RELAXED, 'Relaxed'),
             new LeagueNamedItem($juniorsDivision['id'], 'Juniors'),
             new LeagueNamedItem(null, 'Seniors'),
-        ]));
+        ], actingPlayerId: null));
         $this->clear();
         $seniorsDivision = $this->connection->fetchAssociative("SELECT id, short_name FROM league_division WHERE league_id = :league AND name = 'Seniors'", ['league' => LeagueFixture::LEAGUE_PAIRS]);
         self::assertIsArray($seniorsDivision);
@@ -243,13 +243,13 @@ final class LeagueDivisionsFromEventHandlersTest extends LeagueHandlerTestCase
             new LeagueNamedItem(LeagueFixture::LEAGUE_DIVISION_COMPETITIVE, 'Competitive'),
             new LeagueNamedItem(LeagueFixture::LEAGUE_DIVISION_RELAXED, 'Relaxed'),
         ];
-        $this->messageBus->dispatch(new SetLeagueDivisions(LeagueFixture::LEAGUE_PAIRS, [...$divisions, new LeagueNamedItem(null, 'Juniors')]));
+        $this->messageBus->dispatch(new SetLeagueDivisions(LeagueFixture::LEAGUE_PAIRS, [...$divisions, new LeagueNamedItem(null, 'Juniors')], actingPlayerId: null));
         $this->clear();
         $old = $this->mapping()[$juniors] ?? null;
         self::assertIsString($old);
 
         // One save: the old Juniors left out (removed), a new Juniors added
-        $this->messageBus->dispatch(new SetLeagueDivisions(LeagueFixture::LEAGUE_PAIRS, [...$divisions, new LeagueNamedItem(null, 'Juniors')]));
+        $this->messageBus->dispatch(new SetLeagueDivisions(LeagueFixture::LEAGUE_PAIRS, [...$divisions, new LeagueNamedItem(null, 'Juniors')], actingPlayerId: null));
         $this->clear();
 
         $new = $this->connection->fetchOne("SELECT id FROM league_division WHERE league_id = :league AND name = 'Juniors'", ['league' => LeagueFixture::LEAGUE_PAIRS]);

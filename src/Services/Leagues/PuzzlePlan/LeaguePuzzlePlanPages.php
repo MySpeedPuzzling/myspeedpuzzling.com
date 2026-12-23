@@ -44,7 +44,7 @@ readonly final class LeaguePuzzlePlanPages
      */
     public function plan(string $leagueId): LeaguePuzzlePlan
     {
-        if ($this->authorizationChecker->isGranted(LeagueEditVoter::LEAGUE_EDIT, strtolower($leagueId)) === false) {
+        if ($this->authorizationChecker->isGranted(LeagueEditVoter::LEAGUE_MANAGE, strtolower($leagueId)) === false) {
             throw new AccessDeniedException();
         }
 

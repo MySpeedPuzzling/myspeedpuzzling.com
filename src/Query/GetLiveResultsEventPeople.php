@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Query;
 
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Services\PrivateProfileAccess;
 
@@ -17,6 +18,9 @@ use SpeedPuzzling\Web\Services\PrivateProfileAccess;
  *
  * A referee (live-results.md "Referees") gets no #code of a player private to them (`withPrivateCodes: false`,
  * PrivateProfileAccess) - organisers get every code, as on their participant list.
+ *
+ * A league's manager (docs/features/leagues/managers.md) gets only who is entered in the event's nights of their league
+ * (`$onlyOfRoundIds`) - the rest of the event's list is its organisers' and referees'.
  */
 readonly final class GetLiveResultsEventPeople
 {
@@ -27,10 +31,15 @@ readonly final class GetLiveResultsEventPeople
     }
 
     /**
+     * @param null|list<string> $onlyOfRoundIds only people entered in one of these rounds; null = everybody going
+     *
      * @return list<array{participantId: string, name: string, country: null|string, playerCode: null|string}>
      */
-    public function notInRound(string $competitionId, string $roundId, bool $withPrivateCodes = true): array
+    public function notInRound(string $competitionId, string $roundId, bool $withPrivateCodes = true, null|array $onlyOfRoundIds = null): array
     {
+        $ofRounds = $onlyOfRoundIds === null
+            ? ''
+            : 'AND EXISTS (SELECT 1 FROM competition_participant_round entered WHERE entered.participant_id = cp.id AND entered.round_id::text IN (:onlyOfRoundIds))';
         $going = CompetitionParticipantGoing::sql('cp');
         $code = $withPrivateCodes
             ? 'player.code'
@@ -42,6 +51,7 @@ FROM competition_participant cp
 LEFT JOIN player ON player.id = cp.player_id
 WHERE cp.competition_id = :competitionId
     AND {$going}
+    {$ofRounds}
     AND NOT EXISTS (
         SELECT 1
         FROM competition_participant_round cpr
@@ -52,7 +62,8 @@ WHERE cp.competition_id = :competitionId
     )
 ORDER BY LOWER(cp.name), cp.id
 SQL,
-            ['competitionId' => $competitionId, 'roundId' => $roundId],
+            ['competitionId' => $competitionId, 'roundId' => $roundId, ...($onlyOfRoundIds === null ? [] : ['onlyOfRoundIds' => $onlyOfRoundIds === [] ? [''] : $onlyOfRoundIds])],
+            $onlyOfRoundIds === null ? [] : ['onlyOfRoundIds' => ArrayParameterType::STRING],
         );
 
         return array_map(static function (array $row): array {

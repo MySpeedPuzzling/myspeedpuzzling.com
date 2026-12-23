@@ -52,7 +52,7 @@
 
                         {% if this.isInComparison(suggestion.playerId) %}
                             <a class="btn btn-sm btn-outline-secondary" href="{{ path('comparison', {kind: 'solo'}) }}">
-                                <i class="bi bi-arrow-left-right me-1" aria-hidden="true"></i>{{ 'players.suggestions.in_comparison'|trans }}
+                                {{ own_icon('compare', 'line', 'bi me-1') }}{{ 'players.suggestions.in_comparison'|trans }}
                             </a>
                         {% else %}
                             {{ include('comparison_entry/_subject_form.html.twig', {
@@ -60,7 +60,7 @@
                                 subject: this.comparisonRef(suggestion.playerId),
                                 form_class: 'players-suggestion-compare',
                                 button_class: 'btn btn-sm btn-outline-secondary',
-                                icon: 'bi-arrow-left-right',
+                                icon: 'compare',
                                 label: 'players.suggestions.compare'|trans,
                             }) }}
                         {% endif %}

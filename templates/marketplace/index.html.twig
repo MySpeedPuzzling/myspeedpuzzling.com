@@ -17,7 +17,7 @@
         </a>
         {% if logged_user.profile is not null %}
             <a href="{{ path('listing_requests') }}" class="btn btn-outline-secondary btn-sm ms-2 py-0 px-2 fs-xs" data-testid="marketplace-requests-link">
-                <i class="bi bi-chat-dots me-1"></i>{{ 'listing_request.list.title'|trans }}
+                {{ own_icon('chat', 'line', 'bi me-1') }}{{ 'listing_request.list.title'|trans }}
             </a>
         {% endif %}
     </div>

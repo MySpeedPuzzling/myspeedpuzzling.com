@@ -22543,6 +22543,13 @@ home_feed:
         your_time: "Toi : %time%"
         relax: "Relax, sans temps"
         finished_short: "terminé %day%"
+    moment:
+        record: "Le temps le plus rapide sur ce puzzle"
+        personal_best: "Record personnel"
+        rank: "#%rank% sur %of%"
+        old_record: "%delta% plus vite que l'ancien record"
+        faster_than_before: "%delta% plus vite qu'avant sur %pieces% pièces"
+        your_time: "Toi %time%"
     card:
         milestone: "%n% puzzles terminés"
         open_result: "Ouvrir le résultat : %puzzle%"

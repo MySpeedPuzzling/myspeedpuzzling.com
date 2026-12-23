@@ -1006,6 +1006,40 @@ final class BlocklistCanaryTest extends WebTestCase
         self::assertResponseStatusCodeSame(404);
     }
 
+    /**
+     * Lists that leave a blocked player out and open the player card for everybody else: who earned an achievement, the
+     * offers of the marketplace, the favourites of "My activity", the supporters on a profile
+     */
+    public function testABlockedPlayersCardIsOnNoFurtherList(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        $database->insert('badge', ['id' => Uuid::uuid7()->toString(), 'type' => 'pieces_solved', 'earned_at' => TestClock::sqlParameter(), 'tier' => 1, 'player_id' => self::BLOCKED]);
+        $database->executeStatement("UPDATE player SET referral_program_joined_at = " . TestClock::SQL_NOW . " WHERE id = :id", ['id' => PlayerFixture::PLAYER_REGULAR]);
+        $database->insert('referral', ['id' => Uuid::uuid7()->toString(), 'source' => 'link', 'created_at' => TestClock::sqlParameter(), 'updated_at' => TestClock::sqlParameter(), 'affiliate_player_id' => PlayerFixture::PLAYER_REGULAR, 'subscriber_id' => self::BLOCKED]);
+
+        foreach ([self::BLOCKER, self::BYSTANDER] as $follower) {
+            $database->executeStatement('UPDATE player SET favorite_players = :favorites WHERE id = :id', ['favorites' => json_encode([self::BLOCKED]), 'id' => $follower]);
+        }
+
+        $urls = ['/en/achievements/pieces_solved', '/en/marketplace', '/en/my/activity/2026-10', '/en/player-profile/' . PlayerFixture::PLAYER_REGULAR];
+        $card = 'data-player-card="/en/puzzler-card/' . self::BLOCKED . '"';
+
+        TestingLogin::asPlayer($browser, self::BYSTANDER);
+        foreach ($urls as $url) {
+            $browser->request('GET', $url);
+            self::assertStringContainsString($card, (string) $browser->getResponse()->getContent(), 'No canary: ' . $url);
+        }
+
+        $this->block();
+        TestingLogin::asPlayer($browser, self::BLOCKER);
+        foreach ($urls as $url) {
+            $browser->request('GET', $url);
+            self::assertResponseIsSuccessful($url);
+            self::assertStringNotContainsString($card, (string) $browser->getResponse()->getContent(), $url);
+        }
+    }
+
     private function block(): void
     {
         self::getContainer()->get(Connection::class)->executeStatement(
@@ -1271,6 +1305,7 @@ final class BlocklistCanaryTest extends WebTestCase
         self::assertResponseIsSuccessful();
         $content = (string) $browser->getResponse()->getContent();
         self::assertStringContainsString(self::BLOCKED_NAME, $content, 'No canary: the bystander does not see the maintainer.');
+        self::assertStringContainsString('data-player-card="/en/puzzler-card/' . self::BLOCKED . '"', $content, 'No canary: the name opens no card.');
 
         TestingLogin::asPlayer($browser, self::BLOCKER);
         $browser->request('GET', $url);
@@ -1569,6 +1604,7 @@ final class BlocklistCanaryTest extends WebTestCase
         $browser->request('GET', $url);
         self::assertStringContainsString($path, (string) $browser->getResponse()->getContent(), 'No canary: the bystander sees no upload.');
         self::assertStringContainsString(self::BLOCKED_NAME, (string) $browser->getResponse()->getContent());
+        self::assertStringContainsString('data-player-card="/en/puzzler-card/' . self::BLOCKED . '"', (string) $browser->getResponse()->getContent());
 
         // The viewer blocked him
         $this->block();
@@ -1793,6 +1829,7 @@ final class BlocklistCanaryTest extends WebTestCase
         $browser->request('GET', $url);
         self::assertResponseIsSuccessful();
         self::assertStringContainsString(self::BLOCKED_NAME, (string) $browser->getResponse()->getContent(), 'No canary: the follower is not shown before the block.');
+        self::assertStringContainsString('data-player-card="/en/puzzler-card/' . self::BLOCKED . '"', (string) $browser->getResponse()->getContent(), 'No canary: the name opens no card.');
 
         $database->executeStatement(
             "INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (:id, :blocker, :blocked, " . TestClock::SQL_NOW . ", 'self')",
@@ -2571,7 +2608,7 @@ final class BlocklistCanaryTest extends WebTestCase
             $html = $theirs();
             self::assertStringContainsString('You cannot see whose profile this is.', $html, $url);
 
-            foreach (['Michael Johnson', PlayerFixture::PLAYER_WITH_FAVORITES, 'PLAYER3'] as $sign) {
+            foreach (['Michael Johnson', PlayerFixture::PLAYER_WITH_FAVORITES, 'PLAYER3', 'data-player-card'] as $sign) {
                 self::assertStringNotContainsString($sign, $html, $url);
             }
 
@@ -3068,6 +3105,7 @@ final class BlocklistCanaryTest extends WebTestCase
         $content = (string) $browser->getResponse()->getContent();
         self::assertStringContainsString(self::BLOCKED_NAME, $content, 'The page does not show the listing to anyone - it is no canary.');
         self::assertStringContainsString($blockersListing, $content);
+        self::assertStringContainsString('data-player-card="/en/puzzler-card/' . self::BLOCKED . '"', $content, 'No canary: the name opens no card.');
 
         TestingLogin::asPlayer($browser, self::BLOCKER);
         $browser->request('GET', $url);
@@ -3693,6 +3731,7 @@ final class BlocklistCanaryTest extends WebTestCase
             $content = $read($url, $part);
             self::assertStringContainsString(PuzzleFixture::PUZZLE_9000, $content, 'No canary: ' . $url);
             self::assertStringContainsString(self::BLOCKED_NAME, $content, 'No canary: ' . $url);
+            self::assertStringContainsString('data-player-card="/en/puzzler-card/' . self::BLOCKED . '"', $content, 'No canary, no card: ' . $url);
         }
 
         TestingLogin::asPlayer($browser, self::BLOCKER);
@@ -3894,11 +3933,13 @@ final class BlocklistCanaryTest extends WebTestCase
         $database = self::getContainer()->get(Connection::class);
         $participant = OnlineGiveawaysScene::person($database, 'Gwen Giveaway', self::BLOCKED);
         OnlineGiveawaysScene::seed($database, participantId: $participant);
+        $database->executeStatement("UPDATE competition_participant SET connected_via = 'organiser' WHERE id = :id", ['id' => $participant]);
 
         TestingLogin::asPlayer($browser, self::BYSTANDER);
         foreach ([OnlineGiveawaysScene::EVENT_PAGE, OnlineGiveawaysScene::RESULTS_PAGE] as $page) {
             $browser->request('GET', $page);
             self::assertStringContainsString('Gwen Giveaway', (string) $browser->getResponse()->getContent(), "{$page}: the winner is not listed - it is no canary.");
+            self::assertStringContainsString('data-player-card="/en/puzzler-card/' . self::BLOCKED . '"', $browser->getCrawler()->filter('[data-online-giveaways]')->outerHtml(), "{$page}: the winner's name opens no card.");
         }
 
         $database->executeStatement(

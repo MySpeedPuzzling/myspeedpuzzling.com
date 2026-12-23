@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Results\SoldSwappedItemOverview;
+use SpeedPuzzling\Web\Services\PrivateProfileAccess;
 use SpeedPuzzling\Web\Value\ListingType;
 
 readonly final class GetSoldSwappedHistory
@@ -15,6 +16,7 @@ readonly final class GetSoldSwappedHistory
     public function __construct(
         private Connection $database,
         private ClockInterface $clock,
+        private PrivateProfileAccess $privateProfileAccess,
     ) {
     }
 
@@ -23,6 +25,7 @@ readonly final class GetSoldSwappedHistory
      */
     public function byPlayerId(string $playerId): array
     {
+        $buyerIsPrivate = $this->privateProfileAccess->sqlIsPrivate('bp');
         $query = <<<SQL
 SELECT
     ssi.id as sold_swapped_item_id,
@@ -39,7 +42,8 @@ SELECT
     m.name as manufacturer_name,
     bp.id as buyer_player_id,
     bp.name as buyer_player_name,
-    bp.code as buyer_player_code
+    bp.code as buyer_player_code,
+    COALESCE({$buyerIsPrivate}, false) as buyer_player_is_private
 FROM sold_swapped_item ssi
 JOIN puzzle p ON ssi.puzzle_id = p.id
 LEFT JOIN manufacturer m ON p.manufacturer_id = m.id
@@ -69,6 +73,7 @@ SQL;
              *     buyer_player_id: string|null,
              *     buyer_player_name: string|null,
              *     buyer_player_code: string|null,
+             *     buyer_player_is_private: bool,
              * } $row
              */
 
@@ -86,6 +91,7 @@ SQL;
                 buyerPlayerId: $row['buyer_player_id'],
                 buyerPlayerName: $row['buyer_player_name'],
                 buyerPlayerCode: $row['buyer_player_code'],
+                buyerPlayerIsPrivate: $row['buyer_player_is_private'],
                 buyerName: $row['buyer_name'],
                 soldAt: new DateTimeImmutable($row['sold_at']),
             );

@@ -40,6 +40,8 @@ final class NotificationRowsTest extends WebTestCase
 
         self::assertStringStartsWith('New:', trim($row->text()));
         self::assertSame('/en/player-profile/' . PlayerFixture::PLAYER_REGULAR, $row->filter('.ntf-names a')->attr('href'));
+        // On the page the name and the picture open the player card; in the bell's dropdown a tap goes to the profile
+        self::assertSame(array_fill(0, 2, '/en/puzzler-card/' . PlayerFixture::PLAYER_REGULAR), $row->filter('a[data-player-card]')->extract(['data-player-card']));
         $opens = $row->filter('a[data-row-link-target="link"]');
         self::assertSame($this->puzzleNameOf(self::TIME), trim($opens->text()));
         self::assertSame('/en/result/' . self::TIME, $opens->attr('href'));

@@ -15,7 +15,7 @@
             <div class="card card-body shadow-sm mb-3">
                 <p class="mb-2">
                     {{ ('partner_finder.notification.text_' ~ partner_request.kind.value)|trans({
-                        '%player%': '<strong>' ~ (sender.isPrivate ? sender_name|e : '<a class="text-decoration-underline" href="' ~ path('player_profile', {playerId: sender.id.toString}) ~ '">' ~ sender_name|e ~ '</a>') ~ '</strong>',
+                        '%player%': '<strong>' ~ (sender.isPrivate ? sender_name|e : '<a class="text-decoration-underline" href="' ~ path('player_profile', {playerId: sender.id.toString}) ~ '"' ~ player_card(sender.id.toString, hidden: sender.isPrivate) ~ '>' ~ sender_name|e ~ '</a>') ~ '</strong>',
                         '%event%': event_name|e,
                     })|raw }}
                 </p>

@@ -94,7 +94,7 @@
                                 {% set person_name = person.playerId is null ? 'secret_puzzler_name'|trans : player_display_name(person.playerName, person.playerCode) %}
                                 <li class="mng-row">
                                     {{ include('_player_avatar.html.twig', {player_id: person.playerId, name: person_name, avatar: person.playerAvatar, country_code: person.playerCountry ? person.playerCountry.name : null, hidden: person.playerId is null}, with_context: false) }}
-                                    <div class="mng-row-main">{% if person.playerId is null %}{{ person_name }}{% else %}<a href="{{ path('player_profile', {playerId: person.playerId}) }}">{{ person_name }}</a>{% endif %}</div>
+                                    <div class="mng-row-main">{% if person.playerId is null %}{{ person_name }}{% else %}<a href="{{ path('player_profile', {playerId: person.playerId}) }}"{{ player_card(person.playerId, hidden: person.playerId is null) }}>{{ person_name }}</a>{% endif %}</div>
                                     <form method="post" action="{{ path('event_collection_person_remove', {personId: person.personId}) }}">
                                         <input type="hidden" name="_token" value="{{ csrf_token('event_collection') }}">
                                         <input type="hidden" name="return" value="{{ app.request.requestUri }}">

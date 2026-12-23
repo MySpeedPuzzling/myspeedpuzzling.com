@@ -24,6 +24,8 @@ readonly final class OnlineLinkRow
         public null|string $token,
         public null|DateTimeImmutable $tokenCreatedAt,
         public null|ParticipantsSheetPlayer $player,
+        // Shown to the viewer, and the link is proven (ParticipantLinkProven) - a name only picked from the list opens no card
+        public bool $opensPlayerCard,
         // The display names of the person's pairs/teams in rounds with online timing (join-link.md §3.3) - empty when solo
         /** @var list<string> */
         public array $teams = [],

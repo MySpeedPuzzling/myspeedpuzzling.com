@@ -13,6 +13,7 @@ readonly final class PublicOnlineGiveawayWinner
     public function __construct(
         public string $name,
         public null|string $playerId,
+        public bool $opensPlayerCard,
         public null|string $prize,
     ) {
     }

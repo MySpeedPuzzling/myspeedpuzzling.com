@@ -34,6 +34,8 @@ readonly final class MarketplaceListingItem
         public null|string $sellerCode,
         public null|string $sellerAvatar,
         public null|string $sellerCountry,
+        // Their profile and player card are closed to the viewer - the listing itself names them
+        public bool $sellerIsPrivate,
         public null|string $sellerCurrency,
         public null|string $sellerCustomCurrency,
         public null|string $sellerShippingCost,

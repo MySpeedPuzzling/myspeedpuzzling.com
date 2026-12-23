@@ -55,6 +55,7 @@ readonly final class GetOnlineLinks
         $going = CompetitionParticipantGoing::sql('mp');
         $joinLinkPartner = OnlineJoinLinkPartner::sql('cp');
 
+        $proven = ParticipantLinkProven::sql('cp');
         $rows = $this->database->fetchAllAssociative(
             <<<SQL
 SELECT
@@ -71,6 +72,7 @@ SELECT
     p.country AS player_country,
     p.avatar AS player_avatar,
     {$this->privateProfileAccess->sqlIsPrivate('p')} AS player_is_private,
+    {$proven} AS link_proven,
     (
         SELECT json_agg(team_names.name ORDER BY team_names.starts_at, team_names.round_id)
         FROM (
@@ -104,9 +106,17 @@ SQL,
         $links = [];
 
         foreach ($rows as $row) {
-            /** @var array{id: string, name: string, country: null|string, online_token: null|string, online_token_created_at: null|string, waitlisted: bool, join_link_partner: bool, player_id: null|string, player_name: null|string, player_code: null|string, player_country: null|string, player_avatar: null|string, player_is_private: null|bool, teams: null|string} $row */
+            /** @var array{id: string, name: string, country: null|string, online_token: null|string, online_token_created_at: null|string, waitlisted: bool, join_link_partner: bool, player_id: null|string, player_name: null|string, player_code: null|string, player_country: null|string, player_avatar: null|string, player_is_private: null|bool, link_proven: bool, teams: null|string} $row */
             $playerId = $row['player_id'] !== null ? strtolower($row['player_id']) : null;
 
+            $player = $playerId !== null ? $this->player(
+                playerId: $playerId,
+                name: $row['player_name'],
+                code: (string) $row['player_code'],
+                country: $row['player_country'],
+                avatar: $row['player_avatar'],
+                privateToViewer: $row['player_is_private'] === true && $playerId !== $viewerPlayerId,
+            ) : null;
             $links[] = new OnlineLinkRow(
                 participantId: strtolower($row['id']),
                 name: $row['name'],
@@ -114,14 +124,8 @@ SQL,
                 waitlisted: $row['waitlisted'],
                 token: $row['online_token'],
                 tokenCreatedAt: $row['online_token_created_at'] !== null ? new DateTimeImmutable($row['online_token_created_at']) : null,
-                player: $playerId !== null ? $this->player(
-                    playerId: $playerId,
-                    name: $row['player_name'],
-                    code: (string) $row['player_code'],
-                    country: $row['player_country'],
-                    avatar: $row['player_avatar'],
-                    privateToViewer: $row['player_is_private'] === true && $playerId !== $viewerPlayerId,
-                ) : null,
+                player: $player,
+                opensPlayerCard: $player?->visible === true && $row['link_proven'],
                 teams: self::teams($row['teams']),
                 joinLinkPartner: $row['join_link_partner'],
             );

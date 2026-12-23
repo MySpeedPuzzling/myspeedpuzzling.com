@@ -120,7 +120,7 @@
 
     {# The seller; the rating under the name is a link of its own #}
     <div class="offer-seller{{ item.sellerRatingCount > 0 ? ' offer-seller--rated' }}">
-        <a href="{{ path('sell_swap_list_detail', {playerId: item.sellerId, return: marketplaceReturnUrl|default(path('marketplace')), return_title: 'marketplace.title'|trans}) }}" class="offer-seller-link" title="{{ player_display_name(item.sellerName, item.sellerCode) }}" data-testid="listing-seller">
+        <a href="{{ path('sell_swap_list_detail', {playerId: item.sellerId, return: marketplaceReturnUrl|default(path('marketplace')), return_title: 'marketplace.title'|trans}) }}" class="offer-seller-link" title="{{ player_display_name(item.sellerName, item.sellerCode) }}" data-testid="listing-seller"{{ player_card(item.sellerId, hidden: item.sellerIsPrivate) }}>
             {{ include('_player_avatar.html.twig', {
                 player_id: item.sellerId,
                 name: player_display_name(item.sellerName, item.sellerCode),

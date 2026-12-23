@@ -47,6 +47,7 @@ final class PuzzleBoxStripTest extends WebTestCase
         self::assertResponseIsSuccessful();
 
         self::assertSame('Happy Days No6', $strip->filter('.puzzle-box-name')->text());
+        self::assertStringStartsWith('/en/box/', (string) $strip->filter('.puzzle-box-head')->attr('href'));
         self::assertSame('2 of 4', $strip->filter('.puzzle-box-count')->text());
         self::assertSame('Happy Days No6: 4 puzzles in this box', $strip->attr('aria-label'));
         $tiles = $strip->filter('.puzzle-box-tile');
@@ -135,12 +136,41 @@ final class PuzzleBoxStripTest extends WebTestCase
         self::assertCount(2, $this->browser->getCrawler()->filter('.puzzle-box'));
     }
 
+    public function testTheBoxHasItsOwnPage(): void
+    {
+        $this->database()->executeStatement('UPDATE puzzle SET hide_until = NULL, hide_image_until = NULL, approved = true');
+        $boxId = $this->box([self::A, self::B, new PuzzleBoxPlace(self::D, wholeAsOne: true)], 'Happy <b>Days</b>');
+        $url = '/en/box/' . $boxId;
+        $page = $this->browser->request('GET', $url);
+        self::assertResponseIsSuccessful();
+        self::assertSame('Happy <b>Days</b>', $page->filter('h1')->text());
+        self::assertCount(2, $page->filter('.puzzle-box-card'));
+        self::assertCount(1, $page->filter('.puzzle-box-whole'));
+        self::assertCount(0, $page->filter('.puzzle-box-progress'), 'a guest solved nothing');
+        self::assertStringContainsString('return=' . $url, (string) $page->filter('.puzzle-box-card')->attr('href'));
+
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+        $page = $this->browser->request('GET', $url);
+        self::assertStringContainsString(' of 2 solved', $page->filter('.puzzle-box-page')->text());
+        self::assertGreaterThan(0, $page->filter('.puzzle-box-card .puzzle-box-solved')->count());
+
+        // A secret puzzle is not told, and a box with one puzzle left is no page
+        $this->database()->executeStatement("UPDATE puzzle SET hide_until = '2199-01-01' WHERE id = :id", ['id' => self::B]);
+        $page = $this->browser->request('GET', $url);
+        self::assertStringNotContainsString(self::B, $page->filter('.puzzle-box-page')->html());
+        $this->database()->executeStatement('UPDATE puzzle SET approved = false WHERE id = :id', ['id' => self::D]);
+        $this->browser->request('GET', $url);
+        self::assertResponseStatusCodeSame(404);
+        $this->browser->request('GET', '/en/box/' . self::A);
+        self::assertResponseStatusCodeSame(404);
+    }
+
     /**
      * @param list<string|PuzzleBoxPlace> $puzzles
      */
-    private function box(array $puzzles, string $name = 'Happy Days'): void
+    private function box(array $puzzles, string $name = 'Happy Days'): string
     {
-        PuzzleBoxSeeding::box(self::getContainer()->get(MessageBusInterface::class), $puzzles, $name);
+        return PuzzleBoxSeeding::box(self::getContainer()->get(MessageBusInterface::class), $puzzles, $name);
     }
 
     private function page(string $puzzleId): Crawler

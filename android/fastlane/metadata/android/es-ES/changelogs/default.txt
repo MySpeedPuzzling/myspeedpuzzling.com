@@ -1,1 +1,1 @@
-La campana muestra ahora un puntito cuando alguien a quien sigues añade un tiempo, para que no te lo pierdas. ¡Gracias por hacer puzzles con nosotros!
+¿Te trajo aquí otro puzzler? Ahora puedes introducir su código en la app para que se le reconozca. Y si eres tú quien invita a sus amigos, tu enlace también está en la app, listo para compartir. ¡Gracias por hacer puzzles con nosotros!

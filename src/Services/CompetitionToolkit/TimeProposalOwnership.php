@@ -98,12 +98,14 @@ final readonly class TimeProposalOwnership
 
     /**
      * R3 (participant-linking.md §0a): only a link that is nobody's proof is refused late - a claim from a name
-     * (`claim`) or a link from before the method was recorded (NULL). A claim link, an approved claim, the organiser's
-     * link or import, the online personal link and the player's own new row made during the event may propose
-     * ("connect even during it").
+     * (`claim`), the same at the online venue's "Is this you?" (`venue_match` - their profile name picked a place), or a
+     * link from before the method was recorded (NULL). A claim link, an approved claim, the organiser's link or import,
+     * the online personal link and the player's own new row made during the event may propose ("connect even during it").
      */
     private static function lateLinkIsAClaim(CompetitionParticipant $participant): bool
     {
-        return $participant->connectedVia === null || $participant->connectedVia === ParticipantLinkMethod::Claim;
+        return $participant->connectedVia === null
+            || $participant->connectedVia === ParticipantLinkMethod::Claim
+            || $participant->connectedVia === ParticipantLinkMethod::VenueMatch;
     }
 }

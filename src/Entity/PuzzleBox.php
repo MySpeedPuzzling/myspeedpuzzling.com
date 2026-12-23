@@ -13,6 +13,7 @@ use JetBrains\PhpStorm\Immutable;
 use Ramsey\Uuid\Doctrine\UuidType;
 use Ramsey\Uuid\UuidInterface;
 use SpeedPuzzling\Web\Value\EanList;
+use SpeedPuzzling\Web\Value\SearchText;
 
 /**
  * One box in a shop that holds several puzzles - "Happy Days No6" with 4 x 500 pieces, or an advent calendar
@@ -26,6 +27,11 @@ class PuzzleBox
 {
     public const int NAME_MAX_LENGTH = 255;
     public const int MAX_PUZZLES = 100;
+
+    // SearchText::fold() of the name, what a typed search is compared with (PuzzleTextSearch)
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(type: Types::TEXT)]
+    public string $nameKey;
 
     public function __construct(
         #[Id]
@@ -52,11 +58,13 @@ class PuzzleBox
         #[Column(type: UuidType::NAME)]
         public UuidInterface $confirmedById,
     ) {
+        $this->nameKey = SearchText::fold($name);
     }
 
     public function change(string $name, EanList $eans, int $puzzlesCount): void
     {
         $this->name = $name;
+        $this->nameKey = SearchText::fold($name);
         $this->ean = $eans->toStored();
         $this->puzzlesCount = $puzzlesCount;
     }

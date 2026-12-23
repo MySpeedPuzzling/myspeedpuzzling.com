@@ -22,6 +22,7 @@ use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestDouble\BusyOnceLockStore;
 use SpeedPuzzling\Web\Tests\TestDouble\TurnstileHttpMock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
+use SpeedPuzzling\Web\Tests\UnofficialResults\UnofficialResultsScene;
 use SpeedPuzzling\Web\Value\OnlineToken;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -70,6 +71,70 @@ final class OnlineVenueControllerTest extends WebTestCase
         // Any case of the address leads to its one spelling
         $this->browser->request('GET', '/en/play/RiverBend');
         self::assertResponseStatusCodeSame(301);
+    }
+
+    /**
+     * venue.md "As built: A1": a door, not a website page. Every puzzler page of the venue stands without the site's
+     * header and footer, with one quiet way out (the logo) and the language on the web; in the apps neither (the native
+     * bar is the frame). The check-in shows one big button: "Send your time" (and the rest nobody needs to come in)
+     * wait under the one quiet "Other options", while the page after the round keeps it in view.
+     */
+    public function testTheVenuePagesAreADoorWithOneWayOutAndOtherOptionsHoldWhatFewNeed(): void
+    {
+        $frameOnly = function (string $state, bool $web = true): void {
+            $crawler = $this->browser->getCrawler();
+            self::assertCount(1, $crawler->filter('[data-venue-state="' . $state . '"]'), $state);
+            self::assertCount(0, $crawler->filter('header.sticky-top, footer.site-footer, .footer-main'), $state . ': no site header or footer');
+            self::assertCount(1, $crawler->filter('[data-venue-frame]'), $state);
+            self::assertCount($web ? 1 : 0, $crawler->filter('[data-venue-frame] a[data-venue-frame-home][href="/"]'), $state . ': the way out');
+            self::assertCount($web ? 1 : 0, $crawler->filter('[data-venue-frame-language]'), $state . ': the language');
+        };
+
+        // Welcome back - their page, nothing more
+        $this->keepCookie(OnlineVenueCookie::NAME, OnlineRoundsFixture::TOKEN_ANONYMOUS);
+        $this->browser->request('GET', self::PAGE);
+        $frameOnly('welcome_back');
+        $this->browser->getCookieJar()->clear();
+
+        // The check-in: one big button, its one quiet "Other options"
+        UnofficialResultsScene::ended($this->database, OnlineVenueScene::SOLO);
+        $tonight = $this->addOnlineEvent('Riverbend Night Two', 60);
+        $crawler = $this->browser->request('GET', self::PAGE);
+        $frameOnly('form');
+        self::assertCount(1, $crawler->filter('form[data-venue-form] [data-venue-submit]'));
+        self::assertCount(1, $crawler->filter('[data-venue-more]'), 'One "Other options"');
+        self::assertSame('Other options', trim($crawler->filter('[data-venue-more] > summary')->text()));
+        self::assertNull($crawler->filter('[data-venue-more]')->attr('open'));
+        self::assertCount(1, $crawler->filter('[data-unofficial-send-link]'), 'Said once');
+        self::assertSame(self::PAGE . '/send-your-time', $crawler->filter('[data-venue-more] [data-unofficial-send-link] a')->attr('href'));
+        self::assertCount(1, $crawler->filter('[data-venue-more] [data-venue-instead]'));
+        self::assertSame($tonight, $crawler->filter('input[name="event"]')->attr('value'));
+
+        // In the app: no bar of ours, never a second Back
+        $this->browser->request('GET', self::PAGE, server: ['HTTP_USER_AGENT' => 'MySpeedPuzzling iOS/1.1.0; Hotwire Native iOS; Turbo Native iOS; bridge-components: [button auth-state top-bar nav-badges]']);
+        $frameOnly('form', web: false);
+
+        // Waiting for a host
+        $this->browser->request('POST', self::PAGE, $this->fields(['name' => 'Olivia Online', 'event' => $tonight]));
+        $wait = $this->responseCookie(OnlineVenueCookie::WAIT_NAME, self::PAGE);
+        self::assertNotNull($wait);
+        $this->keepCookie(OnlineVenueCookie::WAIT_NAME, (string) $wait->getValue());
+        $this->browser->request('GET', self::PAGE);
+        $frameOnly('waiting');
+        $this->browser->getCookieJar()->clear();
+
+        $this->browser->request('GET', self::PAGE . '/send-your-time');
+        $frameOnly('send-time');
+
+        // Nothing now - a page without a check-in keeps "Send your time" in view
+        $this->database->executeStatement('UPDATE competition_round SET starts_at = ' . TestClock::SQL_NOW . " + INTERVAL '2 days' WHERE competition_id = :id", ['id' => $tonight]);
+        $crawler = $this->browser->request('GET', self::PAGE);
+        $frameOnly('nothing_now');
+        self::assertCount(1, $crawler->filter('[data-unofficial-send-link]'));
+        self::assertCount(0, $crawler->filter('[data-venue-more] [data-unofficial-send-link]'));
+
+        $this->browser->request('GET', '/en/play/no-such-venue');
+        $frameOnly('not_found');
     }
 
     public function testAWrongPasscodeAndAClosedVenueAnswerTheSameAndTheRightOneLetsTheGuestIn(): void
@@ -258,11 +323,43 @@ final class OnlineVenueControllerTest extends WebTestCase
         self::assertNull($this->responseCookie(OnlineVenueCookie::NAME, self::PAGE));
     }
 
-    public function testSeveralEventsAreAChoiceAndNoneShowsTheNextDate(): void
+    /**
+     * venue.md "As built: A1": with several open, "Which one are you here for?" comes first - big buttons, the start
+     * nearest to now on top (one that began 30 minutes ago before one in an hour), nothing preselected, no form yet.
+     * A button is a plain link to ?event=; its form names that one event only. A form whose event is gone asks again.
+     */
+    public function testSeveralEventsAskWhichOneFirstNearestStartOnTopNothingPreselected(): void
     {
         $second = $this->addOnlineEvent('Riverbend Night Two', 120);
+        $soon = $this->addOnlineEvent('Riverbend Sprint', 20);
+        $begun = $this->addOnlineEvent('Riverbend Early Bird', -30);
         $crawler = $this->browser->request('GET', self::PAGE);
-        self::assertCount(2, $crawler->filter('[data-venue-events] input[name="event"]'));
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $crawler->filter('[data-venue-state="choose"]'));
+        self::assertSame('Which one are you here for?', $crawler->filter('[data-venue-choose] h2')->text());
+        self::assertSame([$soon, $begun, OnlineVenueScene::COMPETITION, $second], $crawler->filter('[data-venue-event-choice]')->extract(['data-venue-event-choice']));
+        self::assertSame(self::PAGE . '?event=' . $soon, $crawler->filter('[data-venue-event-choice]')->first()->attr('href'));
+        // Nothing chosen for them: no form, no field, no radio, no sign-in before the choice
+        self::assertCount(0, $crawler->filter('form[data-venue-form], input[name="event"], input[name="passcode"], [data-venue-sign-in-first]'));
+        self::assertStringContainsString('Riverbend Sprint', $crawler->filter('[data-venue-event-choice]')->first()->text());
+        self::assertNotNull($crawler->filter('[data-venue-event-choice] time[data-venue-own-time]')->first()->attr('datetime'), 'The start in the puzzler\'s own zone (venue_own_time_controller.js)');
+
+        // A button: the form of that one event, its sign-in coming back to it
+        $crawler = $this->browser->request('GET', self::PAGE . '?event=' . $second);
+        self::assertCount(1, $crawler->filter('[data-venue-state="form"]'));
+        self::assertSame('Riverbend Night Two', $crawler->filter('[data-venue-event]')->text());
+        self::assertSame($second, $crawler->filter('input[name="event"]')->attr('value'));
+        self::assertSame('hidden', $crawler->filter('input[name="event"]')->attr('type'));
+        parse_str((string) parse_url((string) $crawler->filter('[data-venue-sign-in]')->attr('href'), PHP_URL_QUERY), $signIn);
+        self::assertSame(self::PAGE . '?event=' . $second, $signIn['return'] ?? null);
+        // Another one is under "Other options"
+        self::assertSame(self::PAGE . '?choose=1', $crawler->filter('[data-venue-more] [data-venue-other-events] a')->attr('href'));
+
+        // A form of an event no longer open: the choice again, with the words, never a guess
+        $this->browser->request('POST', self::PAGE, $this->fields(['name' => 'Arthur Anonymous', 'event' => Uuid::uuid7()->toString()]));
+        self::assertResponseStatusCodeSame(422);
+        self::assertCount(1, $this->browser->getCrawler()->filter('[data-venue-state="choose"] [data-venue-error="event"]'));
+        self::assertSame(0, $this->checkIns());
 
         // The second one chosen
         $this->browser->request('POST', self::PAGE, $this->fields(['name' => 'Arthur Anonymous', 'event' => $second]));
@@ -270,8 +367,8 @@ final class OnlineVenueControllerTest extends WebTestCase
         // Arthur is not on the second event's list and its join link is off: a host
         self::assertSame(self::PAGE, $this->browser->getResponse()->headers->get('Location'));
 
-        // Both out of the window: the next date
-        $this->database->executeStatement('UPDATE competition_round SET starts_at = ' . TestClock::SQL_NOW . " + INTERVAL '2 days' WHERE competition_id IN (:a, :b)", ['a' => OnlineVenueScene::COMPETITION, 'b' => $second]);
+        // All out of the window: the next date
+        $this->database->executeStatement('UPDATE competition_round SET starts_at = ' . TestClock::SQL_NOW . " + INTERVAL '2 days' WHERE competition_id IN (:a, :b, :c, :d)", ['a' => OnlineVenueScene::COMPETITION, 'b' => $second, 'c' => $soon, 'd' => $begun]);
         $this->browser->getCookieJar()->clear();
         $crawler = $this->browser->request('GET', self::PAGE);
         self::assertCount(1, $crawler->filter('[data-venue-state="nothing_now"]'));
@@ -285,13 +382,29 @@ final class OnlineVenueControllerTest extends WebTestCase
         OnlineVenueScene::start($this->database, OnlineVenueScene::SOLO, '2 hours');
         $this->database->executeStatement('UPDATE competition_round SET minutes_limit = 90 WHERE id = :id', ['id' => OnlineVenueScene::SOLO]);
 
-        $choices = $this->browser->request('GET', self::PAGE)->filter('[data-venue-events] input[name="event"]');
-        self::assertSame([$tonight, OnlineVenueScene::COMPETITION], $choices->extract(['value']));
-        self::assertNotNull($choices->eq(0)->attr('checked'));
-        self::assertNull($choices->eq(1)->attr('checked'));
+        // The only one still on: straight to its form - the finished one is under "Other options" (another competition)
+        $crawler = $this->browser->request('GET', self::PAGE);
+        self::assertCount(1, $crawler->filter('[data-venue-state="form"]'));
+        self::assertSame($tonight, $crawler->filter('input[name="event"]')->attr('value'));
+        $other = (string) $crawler->filter('[data-venue-more] [data-venue-other-events] a')->attr('href');
+        // The start beside its name
+        self::assertStringContainsString('2026', $crawler->filter('[data-venue-event-start]')->text());
 
-        // The start beside each name tells two events of one day apart
-        self::assertStringContainsString('2026', $this->browser->getCrawler()->filter('[data-venue-event-start]')->eq(0)->text());
+        // "Another competition" lands on the choice - never this same form again (the only one on would be picked)
+        $landed = $this->browser->request('GET', $other);
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $landed->filter('[data-venue-state="choose"]'));
+        self::assertSame([$tonight, OnlineVenueScene::COMPETITION], $landed->filter('[data-venue-event-choice]')->extract(['data-venue-event-choice']));
+        self::assertSame(self::PAGE . '?event=' . OnlineVenueScene::COMPETITION, $landed->filter('[data-venue-event-choice]')->last()->attr('href'));
+
+        // The choice lists the finished one last, said so
+        $this->addOnlineEvent('Riverbend Night Three', 150);
+        $choices = $this->browser->request('GET', self::PAGE)->filter('[data-venue-event-choice]');
+        self::assertSame(OnlineVenueScene::COMPETITION, $choices->last()->attr('data-venue-event-choice'));
+        self::assertSame($tonight, $choices->first()->attr('data-venue-event-choice'));
+        self::assertStringContainsString('finished', $choices->last()->text());
+        // ... and out of the window again
+        $this->database->executeStatement('UPDATE competition_round SET starts_at = ' . TestClock::SQL_NOW . " + INTERVAL '2 days' WHERE competition_id IN (SELECT id FROM competition WHERE name = 'Riverbend Night Three')");
 
         // Both over: no form any more, the way to the results - the last one first
         $this->database->executeStatement("UPDATE competition_round SET stopwatch_status = 'stopped', stopwatch_started_at = " . TestClock::SQL_NOW . ', stopwatch_stopped_at = ' . TestClock::SQL_NOW . ' WHERE competition_id = :id', ['id' => $tonight]);
@@ -510,14 +623,14 @@ final class OnlineVenueControllerTest extends WebTestCase
         self::assertSame(self::PAGE . '?event=' . $tonight, $link);
         $crawler = $this->browser->request('GET', (string) $link);
         self::assertCount(1, $crawler->filter('input[name="passcode"]'));
-        self::assertSame($tonight, $crawler->filter('[data-venue-events] input[checked]')->attr('value'));
+        self::assertSame($tonight, $crawler->filter('input[name="event"]')->attr('value'));
 
-        // Theirs is over: the form of the other one at once, their earlier page a small link
+        // Theirs is over: the form of the other one at once, their earlier page a small link under "Other options"
         OnlineVenueScene::start($this->database, OnlineVenueScene::SOLO, '3 hours');
         $crawler = $this->browser->request('GET', self::PAGE);
         self::assertCount(1, $crawler->filter('[data-venue-state="form"]'));
-        self::assertSame($tonight, $crawler->filter('[data-venue-events] input[checked]')->attr('value'));
-        self::assertSame('/en/compete/' . OnlineRoundsFixture::TOKEN_ANONYMOUS, $crawler->filter('[data-venue-earlier] a')->attr('href'));
+        self::assertSame($tonight, $crawler->filter('input[name="event"]')->attr('value'));
+        self::assertSame('/en/compete/' . OnlineRoundsFixture::TOKEN_ANONYMOUS, $crawler->filter('[data-venue-more] [data-venue-earlier] a')->attr('href'));
 
         // No longer in the venue's window at all: the same
         $this->database->executeStatement('UPDATE competition_round SET starts_at = ' . TestClock::SQL_NOW . " - INTERVAL '3 days', stopwatch_started_at = " . TestClock::SQL_NOW . " - INTERVAL '3 days' WHERE id = :id", ['id' => OnlineVenueScene::SOLO]);

@@ -45,6 +45,7 @@ final class ModerationPresenceController extends AbstractController
     #[Route(path: '/admin/puzzle-change-requests/{subjectId}/presence', name: 'admin_presence_change_request', methods: ['POST'], defaults: ['subject' => 'change_request'])]
     #[Route(path: '/admin/puzzle-merge-requests/{subjectId}/presence', name: 'admin_presence_merge_request', methods: ['POST'], defaults: ['subject' => 'merge_request'])]
     #[Route(path: '/admin/puzzle-approvals/{subjectId}/presence', name: 'admin_presence_puzzle_approval', methods: ['POST'], defaults: ['subject' => 'puzzle_approval'])]
+    #[Route(path: '/admin/puzzle-boxes/{subjectId}/presence', name: 'admin_presence_puzzle_box', methods: ['POST'], defaults: ['subject' => 'puzzle_box'])]
     #[IsGranted(PuzzleModerationVoter::PUZZLE_MODERATION_ACCESS)]
     public function __invoke(Request $request, string $subject, string $subjectId): Response
     {

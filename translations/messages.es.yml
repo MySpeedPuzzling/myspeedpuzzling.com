@@ -992,6 +992,40 @@
   "count": "{1}%count% puzzle|[0,Inf[%count% puzzles"
   "whole_as_one": "Todos como una sola imagen"
   "solved": "Resuelto"
+  "page":
+    "native_title": "Caja"
+    "meta_title": "%name%: puzzles de la caja"
+    "meta_description": "%name%: %count% puzzles en una sola caja. Mira cada imagen y los mejores tiempos."
+    "pieces_each": "%count% piezas cada uno"
+    "progress": "%solved% de %count% resueltos"
+  "add_form":
+    "in_box": "Viene en la caja %box%"
+    "with_puzzle": "Viene en la misma caja que %puzzle%"
+    "with_others": "Viene en una caja con otros puzzles"
+  "next":
+    "title": "¿Hay más en esta caja?"
+    "text": "La marca, las piezas y el código de barras ya están puestos. Solo faltan el nombre, la foto y tu tiempo."
+    "button": "Añadir el siguiente puzzle"
+  "same_box":
+    "tab": "Misma caja"
+    "question": "¿Qué más hay en la caja?"
+    "missing": "¿Hay otro puzzle en esta caja?"
+    "same_barcode": "Estos tienen el mismo código de barras. Toca los que venían en tu caja."
+    "find": "Busca los otros puzzles por nombre o escanea su código de barras."
+    "search": "Otro puzzle o código de barras"
+    "submit": "Enviar"
+    "sent": "¡Gracias! Un moderador vinculará los puzzles."
+    "pick_one": "Toca al menos otro puzzle de la caja."
+    "not_available": "Uno de estos puzzles no está disponible. Elige de nuevo."
+    "known_box": "Estos puzzles ya están vinculados como la caja %name%."
+    "known_separate": "Un moderador ya ha revisado estos puzles."
+    "nothing_found": "No se encontró ningún puzzle"
+    "comes_with_others": "Viene en una caja con otros puzzles"
+  "same_picture":
+    "question": "¿Es la misma imagen?"
+    "known_box": "Los dos están en la caja %name%, como puzzles distintos."
+    "yes": "Sí, el mismo puzzle dos veces"
+    "no": "No, son puzzles distintos"
 
 "puzzle_detail":
   "details": "Detalles"
@@ -2511,6 +2545,7 @@ badges:
   "shared_code":
     "not_this": "¿No es este?"
     "several": "%count% puzzles tienen este código de barras. ¿Cuál tienes?"
+    "which_of_box": "¿Qué puzzle de la caja es?"
     "none": "Ninguno de estos, buscar por nombre"
     "show_all": "Mostrar los %count%"
     "also_on": "Este código de barras ya está en otro puzzle. ¿Es el tuyo?"
@@ -3187,6 +3222,7 @@ badges:
         <li>La seguridad de nuestros usuarios es nuestra prioridad – los servidores y bases de datos están protegidos contra acceso no autorizado, filtraciones de datos y otras amenazas cibernéticas.</li>
         <li>Toda la comunicación con el sitio web está cifrada (HTTPS) y solo las personas que gestionan la plataforma tienen acceso a la base de datos.</li>
         <li>Mantenemos todas las medidas de seguridad estándar y trabajamos continuamente para mejorar nuestra seguridad.</li>
+        <li>La <strong>verificación en dos pasos</strong> es opcional: si la activas, guardamos la clave compartida con tu app de autenticación (cifrada), tus códigos de respaldo (solo como hash), cuándo la activaste y la franja de tiempo del último código usado. Se eliminan cuando la desactivas o eliminas tu cuenta. La app la eliges tú; no le enviamos nada.</li>
     </ul>
     <h2>8. Inicio de sesión con Google, Microsoft, Apple y Facebook (Meta)</h2>
     <p>En lugar de usar una contraseña, puedes iniciar sesión con tu cuenta de Google, Microsoft, Apple o Facebook. Si usas Instagram, puedes iniciar sesión a través de la cuenta de Facebook vinculada a ella en el Centro de cuentas de Meta. Estos métodos de inicio de sesión son totalmente opcionales: siempre puedes entrar con tu correo electrónico y contraseña, o con un enlace de inicio de sesión que te enviamos por correo.</p>
@@ -3229,7 +3265,7 @@ badges:
         <li>Apple (Apple Distribution International Limited): <a href="https://www.apple.com/es/legal/privacy/" target="_blank" rel="noopener">apple.com/legal/privacy</a></li>
     </ul>
     <h2>9. Registro de seguridad de inicios de sesión</h2>
-    <p>Para proteger tu cuenta, registramos los eventos relacionados con la seguridad: inicios de sesión correctos y fallidos, cierres de sesión, solicitudes de enlaces de inicio de sesión o de restablecimiento de contraseña, cambios de contraseña y de dirección de correo, el registro, la vinculación y desvinculación de Google, Microsoft, Apple o Facebook, y las solicitudes de eliminación de la cuenta.</p>
+    <p>Para proteger tu cuenta, registramos los eventos relacionados con la seguridad: inicios de sesión correctos y fallidos, cierres de sesión, solicitudes de enlaces de inicio de sesión o de restablecimiento de contraseña, cambios de contraseña y de dirección de correo, el registro, la vinculación y desvinculación de Google, Microsoft, Apple o Facebook, y las solicitudes de eliminación de la cuenta. El registro también recoge cuándo se activa o desactiva la verificación en dos pasos y si un código introducido era correcto, nunca el código en sí.</p>
     <ul>
         <li>Cada registro contiene el tipo de evento, cuándo ocurrió, el método de inicio de sesión utilizado, la dirección de correo afectada, la dirección IP y la identificación de tu navegador y dispositivo (el llamado user agent).</li>
         <li>Lo usamos para detectar e investigar accesos no autorizados a las cuentas y para mostrarte tu propio historial: puedes consultarlo en cualquier momento en la página <strong>Actividad reciente de la cuenta</strong>, en los ajustes.</li>
@@ -3276,6 +3312,7 @@ badges:
     <p>Usamos cookies y almacenamiento similar en tu navegador con estos fines:</p>
     <ul>
         <li><strong>Cookies necesarias:</strong> mantienen tu sesión iniciada (hasta 30 días desde tu última visita), protegen los formularios contra abusos y nos ayudan a distinguir a los visitantes reales de los bots. El sitio web no puede funcionar sin ellas.</li>
+        <li><strong>Cookie de la verificación en dos pasos</strong> (<code>msp_2fa_…</code>): si usas la verificación en dos pasos, tu navegador recuerda durante 30 días que introdujiste el código en este dispositivo (se elimina a los 31 días); también recuerda que iniciaste sesión con Google, Microsoft, Apple o Facebook, para no pedirte un código (400 días como máximo).</li>
         <li><strong>Cookie de recomendación:</strong> si abres un enlace con el código de recomendación de un jugador, recordamos ese código durante 30 días para que el jugador reciba el mérito si te haces miembro. Si has iniciado sesión, lo guardamos también en tu cuenta durante el mismo tiempo.</li>
         <li><strong>Cookie de competición online:</strong> si te unes sin cuenta a una competición online mediante su enlace, tu navegador recuerda tu enlace personal durante 60 días, para que la página pueda volver a mostrártelo.</li>
         <li><strong>Cookies de entrada a eventos online:</strong> si entras sin cuenta en la página propia de un evento online, tu navegador recuerda tu enlace personal durante 60 días (<code>msp_venue</code>), para que la página te reconozca cuando vuelvas. Mientras esperas a que un organizador te deje entrar, recuerda tu solicitud durante 1 día (<code>msp_venue_wait</code>). Si después de una ronda envías tu tiempo a los organizadores, lo recuerda durante 60 días (<code>msp_unofficial</code>), para que puedas ver su respuesta y cambiar el tiempo. Solo usan estas cookies las páginas de entrada de esa organización; «¿No eres tú?» borra allí las dos primeras.</li>
@@ -7746,10 +7783,10 @@ account_activity:
         account_deletion_requested: "Eliminación de cuenta solicitada"
         sign_in_code_used: "Inicio de sesión con un código enviado por correo"
         sign_in_code_failed: "Código de acceso incorrecto"
-        admin_two_factor_enabled: "Verificación en dos pasos de administrador activada"
-        admin_two_factor_passed: "Código de dos pasos de administrador aceptado"
-        admin_two_factor_failed: "Código de dos pasos de administrador incorrecto"
-        admin_two_factor_reset: "Verificación en dos pasos de administrador restablecida"
+        admin_two_factor_enabled: "Verificación en dos pasos activada"
+        admin_two_factor_passed: "Código de dos pasos aceptado"
+        admin_two_factor_failed: "Código de dos pasos incorrecto"
+        admin_two_factor_reset: "Verificación en dos pasos desactivada"
 
 account_deletion:
     store_notice:
@@ -8647,9 +8684,14 @@ multiscan:
         none_of_these: "Ninguno de estos: buscar el puzzle correcto"
         remove: "Quitar"
         ambiguous: "%count% puzzles comparten el código %ean% - ¿cuál es?"
+        which_one: "¿Cuál tienes?"
+        all_in_my_box: "Están todos en mi caja"
         unknown: "Puzzle desconocido"
         resolve: "Resolver"
         pick_source: "Está en varias colecciones: ¿de cuál sale?"
+    box:
+        all: "{0}%count% puzzles|{1}%count% puzzle|]1,Inf[Los %count% puzzles"
+        some: "%ticked% de %count% puzzles"
     action:
         label: "Qué hacer con los puzzles escaneados"
         add_to_library: "Añadir a la biblioteca"
@@ -24511,8 +24553,21 @@ online_venue:
         not_let_in: "El organizador no pudo dejarte entrar así. Habla con él, o inicia sesión y vuelve a intentarlo."
         account_now: "Este evento ahora necesita una cuenta de MySpeedPuzzling. Inicia sesión para registrar tu llegada."
         request_ended: "Tu solicitud terminó antes de que un organizador respondiera. Vuelve a pedirlo abajo."
+    choose:
+        title: "¿A qué competición vienes?"
+    more:
+        summary: "Otras opciones"
+        other_event: "Otra competición"
+    partner_step:
+        next: "Siguiente"
+        later: "Se lo diré al organizador más tarde"
+    match:
+        title: "¿Eres tú?"
+        help: "El anfitrión tiene este nombre en la lista."
+        help_several: "El anfitrión tiene estos nombres en la lista."
+        yes: "Sí, soy %name%"
+        new: "Ninguno, es mi primera vez"
     form:
-        event: "¿Qué competición?"
         finished: "terminada"
         earlier: "Tu página de competición: %event%"
         passcode: "Contraseña"
@@ -24527,9 +24582,8 @@ online_venue:
         teams:
             question_pair: "¿Quién es tu pareja?"
             question_team: "¿Quién está en tu equipo?"
-            later: "Aún no lo sé"
-            help_pair: "Tu pareja también puede entrar desde su propio dispositivo. Una pareja formada por el organizador se queda como está. Si otra persona te ha nombrado, decide el organizador."
-            help_team: "Los demás también pueden entrar desde sus propios dispositivos. Un equipo formado por el organizador se queda como está. Si otra persona te ha nombrado, decide el organizador."
+            help_pair: "Tu pareja también puede entrar desde su propio móvil."
+            help_team: "Los demás también pueden entrar desde sus propios móviles."
             same_pair: "La misma pareja que en %round%"
             same_team: "El mismo equipo que en %round%"
         submit: "Entrar"
@@ -24542,7 +24596,7 @@ online_venue:
         expired: "La página estuvo abierta demasiado tiempo. Inténtalo de nuevo."
         name_missing: "Escribe tu nombre."
         name_too_long: "Ese nombre es demasiado largo."
-        partner_missing: "Escribe el nombre de tu pareja o marca «Aún no lo sé»."
+        partner_missing: "Escribe el nombre de tu pareja o toca «Se lo diré al organizador más tarde»."
         partner_is_you: "Ese es tu propio nombre. Escribe el de tu pareja."
         partner_twice: "Has escrito este nombre dos veces."
         partner_name_too_long: "Ese nombre es demasiado largo."
@@ -24560,6 +24614,7 @@ online_venue:
         account_required: "Esta competición es para cuentas de MySpeedPuzzling. Inicia sesión para registrar tu llegada."
         sign_in_button: "Iniciar sesión con MySpeedPuzzling"
         or_guest: "O entra como invitado"
+        guest_button: "Entrar como invitado"
         by_qr: "Llegaste por el código QR del organizador, así que no necesitas contraseña."
         welcome_back: "Bienvenido de nuevo, %name%"
         not_you: "¿No eres %name%?"
@@ -24581,7 +24636,7 @@ online_venue:
                 help: "Solo personas de tu lista, con una cuenta de MySpeedPuzzling. Todos escriben la contraseña."
             balanced:
                 title: "Equilibrada"
-                help: "Tu lista y otras personas cuando las dejes entrar. Solo quien no reconocemos escribe la contraseña: los jugadores de tu lista con sesión iniciada, el código QR de la sala y los dispositivos recordados durante %days% días se la saltan."
+                help: "Tu lista y otras personas cuando las dejes entrar; los jugadores con sesión iniciada eligen su nombre o se unen al momento. Solo quien no reconocemos escribe la contraseña: los jugadores de tu lista con sesión iniciada, el código QR de la sala y los dispositivos recordados durante %days% días se la saltan."
             convenient:
                 title: "La más cómoda"
                 help: "Cualquiera con la dirección, según las reglas del enlace para unirse. Nadie escribe contraseña. Invitados bienvenidos."
@@ -24595,6 +24650,11 @@ online_venue:
             list_and_asked: "Mi lista y las personas que deje entrar"
             anyone: "Cualquiera con la dirección"
             help: "Alguien nuevo entra al instante solo por el enlace para unirse de la competición y una ronda individual abierta para unirse. Si no, te espera."
+        signed_in:
+            label: "Personas con sesión iniciada que no están en mi lista"
+            pick: "Eligen su nombre o se unen al momento"
+            wait: "Me esperan"
+            help: "Eligen un nombre libre de tu lista que coincida con el de su perfil, o se unen como nuevos. Una competición con inscripción (de pago, por ejemplo) siempre te espera, igual que una cuyo enlace para unirse no admite a nadie ahora."
         passcode:
             label: "Quién escribe la contraseña"
             everyone: "Todos"
@@ -24801,6 +24861,7 @@ online_venue:
             passcode: "contraseña"
             open: "puerta abierta"
             personal_link: "enlace personal"
+            picked_name: "eligió su nombre"
     links_card:
         title: "Sala en línea"
         line: "La gente entra en %address%."
@@ -26120,3 +26181,45 @@ online_advance:
             other_account: "Esta persona tiene cuenta y quien lo pide no ha iniciado sesión con ella. Pídele que inicie sesión primero."
             not_in_round: "No está en esta ronda. Las parejas y los equipos se forman en la hoja de participantes."
             name_taken: "Ya hay alguien con este nombre en el evento. Elígelo o pide un nombre más largo."
+
+two_factor:
+    title: "Verificación en dos pasos"
+    row_help: "Un código de tu teléfono en cada dispositivo nuevo"
+    social: "Al entrar con Google, Microsoft, Apple o Facebook no lo pedimos."
+    on: "Activada"
+    off: "Desactivada"
+    turned_off: "La verificación en dos pasos está desactivada."
+    error:
+        empty: "Escribe el código."
+        wrong: "Este código no funciona. Escribe el más reciente que muestre tu app."
+        too_many: "Demasiados intentos. Espera una hora y vuelve a probar."
+    challenge:
+        title: "Escribe tu código"
+        lead: "Tienes activada la verificación en dos pasos. Abre tu app de autenticación y escribe el código de 6 dígitos. En este dispositivo no volveremos a pedirlo durante 30 días."
+        submit: "Continuar"
+        backup_code: "Código de respaldo"
+        use_backup: "Usar un código de respaldo"
+        use_app: "Usar el código de la app"
+        no_phone: "¿Sin teléfono ni códigos de respaldo? Escríbenos desde la dirección de correo de tu cuenta."
+        contact: "Escríbenos"
+        log_out: "Cerrar sesión"
+    set_up:
+        lead: "Al iniciar sesión en un dispositivo nuevo, escribes también un código de una app de tu teléfono. Nadie entra solo con tu contraseña."
+        lead_admin: "Tu cuenta puede abrir las páginas de administración, así que necesita un segundo paso: un código de una app de tu teléfono."
+        scan: "Escanea esto con una app de autenticación (Google Authenticator, 1Password, Contraseñas de Apple…):"
+        key: "¿Estás en este teléfono? Copia la clave en la app:"
+        copy: "Copiar clave"
+        copied: "Copiada"
+        password: "Tu contraseña actual"
+        code: "Código de 6 dígitos de la app"
+        submit: "Activar"
+    manage:
+        save_codes: "Guarda ahora estos códigos de respaldo"
+        codes_help: "Cada uno sirve una vez si pierdes el teléfono. No se volverán a mostrar."
+        saved: "Ya los guardé, continuar"
+        on_since: "Activada desde el %date%."
+        codes_left: "Códigos de respaldo restantes: %count%."
+        code: "Escribe un código para cambiar algo"
+        new_codes: "Crear códigos de respaldo nuevos"
+        turn_off: "Desactivar"
+        another_app: "Configurar otra app de autenticación"

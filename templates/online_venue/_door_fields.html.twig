@@ -1,6 +1,6 @@
 {#
     The door's switches (venue.md §3 "As built: the door"), for the venue's door card and an event's own door: a preset
-    first - Most secure, Balanced, Most convenient, from the strictest -, the five switches under "More options". Changing a
+    first - Most secure, Balanced, Most convenient, from the strictest -, the six switches under "More options". Changing a
     switch makes it Custom, picking a preset sets them (venue_door_controller.js); without a script the server reads the
     preset, and the switches only for Custom (VenueDoorPolicy::fromForm()). Variables: door (VenueDoorPolicy shown),
     presets (list<VenueDoorPreset>), remember_days, id_prefix, venue_choice (optional: an event's "Same as the venue"
@@ -43,6 +43,16 @@
                     </div>
                 {% endfor %}
                 <p class="small text-muted mt-1 mb-0">{{ 'online_venue.door_settings.who.help'|trans }}</p>
+            </fieldset>
+            <fieldset class="mb-3">
+                <legend class="form-label fs-base">{{ 'online_venue.door_settings.signed_in.label'|trans }}</legend>
+                {% for signed_in in ['pick', 'wait'] %}
+                    <div class="form-check">
+                        <input class="form-check-input" type="radio" name="door[signed_in]" id="{{ id_prefix }}-signed-in-{{ signed_in }}" value="{{ signed_in }}" data-action="venue-door#changed" data-venue-door-field="signed_in"{% if door.signedIn.value == signed_in %} checked{% endif %}>
+                        <label class="form-check-label" for="{{ id_prefix }}-signed-in-{{ signed_in }}">{{ ('online_venue.door_settings.signed_in.' ~ signed_in)|trans }}</label>
+                    </div>
+                {% endfor %}
+                <p class="small text-muted mt-1 mb-0">{{ 'online_venue.door_settings.signed_in.help'|trans }}</p>
             </fieldset>
             <fieldset class="mb-3">
                 <legend class="form-label fs-base">{{ 'online_venue.door_settings.passcode.label'|trans }}</legend>

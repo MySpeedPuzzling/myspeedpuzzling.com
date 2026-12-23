@@ -4,8 +4,20 @@ paths:
   - "src/Services/PuzzleBoxes/**"
   - "templates/puzzle/_box_strip.html.twig"
   - "assets/styles/_puzzle-box.scss"
+  - "assets/controllers/same_box_controller.js"
+  - "src/Controller/PuzzleReport/SameBox*"
+  - "templates/puzzle-report/*same_box*"
+  - "templates/admin/puzzle_box*"
   - "tests/**/*PuzzleBox*"
   - "docs/features/multi-box/**"
+  - "templates/puzzle_box*"
+  - "templates/puzzle_box/**"
+  - "templates/multiscan/_box_entry.html.twig"
+  - "src/**/*ScannedBox*"
+  - "src/**/*ScannedBarcodeMeaning*"
+  - "src/**/*SameBox*"
+  - "src/Results/MultiscanEntry.php"
+  - "tests/**/MultiscanBoxTest.php"
 ---
 
 # Multi-box: one box, several puzzles
@@ -23,3 +35,20 @@ Design of record, Jan's six decisions and "As built": `docs/features/multi-box/R
   audit for the revert.
 - Players read "box", never "multi-box". A small box shows pictures, 7 and more numbers.
 - Tests make boxes with `PuzzleBoxSeeding`, never in the shared fixtures (their puzzles carry budgets and canaries).
+- **Suggestions** go through `SuggestPuzzleBox` (one card per connected group, `PuzzleBoxSuggestions`), answers through
+  `ConfirmPuzzleBoxSuggestion`, `AnswerPuzzleBoxesSeparate`, `AnswerPuzzlesAreTheSame`. An answered group never comes back
+  for players and the nightly job; a moderator may ask again (`asModerator`).
+- **An answer is only about what was on the page**: the forms send `shown[]`, a puzzle or box that came meanwhile =
+  `PuzzleBoxChangedMeanwhile`. A merge request is closed only when the answer covers all of its puzzles
+  (`MergeRequestAnsweredByBox`). A box is never filled with two puzzles of a card that is with the team.
+- Ids from a request (`puzzles[]`) are filtered with `hiddenFromPlayerAmong(…, alsoWhileImageHidden: true)` - it returns
+  ids as **keys**.
+- **A new check for duplicates asks `GetPuzzleBoxAnswers`** (`sqlToldApart()`) and
+  `PuzzleBoxDrafter::numberedApart()` first - puzzles told apart are never offered for merging.
+- Tiles to tick are `puzzle-report/_same_box_tile.html.twig` + `same_box_controller.js`, for players and moderators alike.
+- **What a scanned barcode means is asked in one place**, `GetScannedBarcodeMeaning` (table in the README "part 3"): one box = all
+  of it; separate, mixed or undecided = ask, never pick silently. "All as one picture" never comes in with a box.
+- **Multiscan**: a box = one row per puzzle with one `boxId`; an unticked one stays as `left_out`. Whoever removes, replaces or counts
+  rows goes through `entryKeys()` / `finishedEntries()` / `makeRoomFor()`, so a box is never left half; whoever adds a puzzle asks `untickedRowOf()` first.
+- **Add form**: everything about a box is saved after the result, through `AddFormSameBox`, and fails quietly; switch
+  `BOXES_IN_ADD_FORM`. The handlers and `PuzzleAddFormType` know nothing of boxes.

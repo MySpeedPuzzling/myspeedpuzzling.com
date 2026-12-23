@@ -1,32 +1,37 @@
-{% extends 'base.html.twig' %}
+{% extends 'online_venue/_layout.html.twig' %}
 
 {#
-    The venue's check-in form (OnlineVenueController, docs/features/online-competitions/venue.md §3): one phone-first
-    screen. The event (a choice only when several are open), the passcode, then a name (guest) - signed in, the passcode is all -,
-    "I'm playing instead of …" folded away, Turnstile for guests. Never a name of the list. A wrong passcode and a closed
-    venue get the same words (errors.passcode). Variables: venue, events (list<VenueEvent>, finished ones last),
-    chosen_event (null = nothing preselected), earlier (the guest's participant at an earlier event, null), profile,
-    viewer_name, values, errors (field => translation key), notice (a no, a taken-back check-in or a request that ended unanswered, null),
-    replaced (VenueReplacement: a signed-in player whose every round at the event replaced_at went to somebody else, null), turnstile_site_key,
-    page_url, login_url, csrf_token_id, form_key (the form's own secret - a second tap on the button is blocked by
-    online_venue_form_controller.js and known by the server), teams and co_puzzlers (_teams_question.html.twig).
-    The door (venue.md §3 "As built: the door"): doors (competitionId => VenueDoorOfEvent), chosen_door (the chosen
-    event's, null), passcode_events (the ids whose door asks this visitor for the passcode - the field shows for those
-    only, the server decides again), guests_welcome (false = sign-in only). A guest gets "Sign in with MySpeedPuzzling"
-    first; a recognised player one big "Puzzle as <name>"; a remembered device "Welcome back, <name>" and "Not you?".
+    The venue's check-in (OnlineVenueController, docs/features/online-competitions/venue.md §3 and "As built: A1, the
+    venue door"): a door, not a website page - the venue's own frame, one big button a screen, one quiet "Other options".
+    1. **Which one are you here for?** (chosen_event null): several events open and nothing says which - big buttons,
+       nearest start first (choices), each a plain link to ?event=<id> (+ &form=1 for a host who takes part). Nothing is
+       preselected.
+    2. **Check in** for the chosen event: its name and start, the passcode, then a name (guest) - signed in, the passcode
+       is all -, Turnstile for guests. Never a name of the list. A wrong passcode and a closed venue get the same words
+       (errors.passcode).
+    3. **Who is your partner?** - only for an event with pair or team rounds still to come: the same form, a step of its
+       own after the check-in step (online_venue_form_controller.js shows one at a time; without the script both stand
+       one under the other and the step's buttons send it). "I'll tell the organiser later" sends it with every round "later".
+       One POST, one CheckInToVenue: the partners are part of the check-in's decision (venue-parts.md §9).
+    "Other options" holds what most people never need: another competition, "I'm playing instead of …", "Send your
+    time", their page of an earlier event, "Not <name>?" of a remembered device.
+    Variables: venue, events (list<VenueEvent>, finished ones last), choices (the same, nearest start first), choice_query
+    ('' or '&form=1'), chosen_event (null = they choose), earlier (the guest's participant at an earlier event, null),
+    profile, viewer_name, values, errors (field => translation key), notice (a no, a taken-back check-in or a request
+    that ended unanswered, null), replaced (VenueReplacement: a signed-in player whose every round at the event
+    replaced_at went to somebody else, null), turnstile_site_key, page_url, login_url, csrf_token_id, form_key (the
+    form's own secret - a second tap is blocked by online_venue_form_controller.js and known by the server), teams and
+    co_puzzlers (_teams_question.html.twig). The door (venue.md §3 "As built: the door"): doors (competitionId =>
+    VenueDoorOfEvent), chosen_door (the chosen event's, null), passcode_events (the ids whose door asks this visitor for
+    the passcode - the server decides again), guests_welcome (false = sign-in only). A guest gets "Sign in with
+    MySpeedPuzzling" first; a recognised player one big "Puzzle as <name>"; a remembered device "Welcome back, <name>".
 #}
-
-{% set hide_comparison_launcher = true %}
 
 {% block title %}{{ 'online_venue.title'|trans }}{% endblock %}
 
-{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
-
-{% block page_stylesheets %}{{ encore_entry_link_tags('online_join') }}{% endblock %}
-
 {% block content %}
-    <div class="online-join" data-venue-state="form">
-        {{ include('online_venue/_head.html.twig', {send_link_below: true}) }}
+    <div class="online-join" data-venue-state="{{ chosen_event is null ? 'choose' : 'form' }}" data-controller="venue-own-time{% if guest_form_folded %} venue-guest-door{% endif %}">
+        {{ include('online_venue/_head.html.twig') }}
 
         {% if notice %}
             <div class="alert alert-light border" role="status" data-venue-notice>{{ notice|trans }}</div>
@@ -39,136 +44,223 @@
             </div>
         {% endif %}
 
-        {# The door (venue.md §3 "As built: the door"): MySpeedPuzzling first - the account is the best key; guests second, if at all #}
-        {% if profile is null %}
-            <section class="online-join-card mb-3" data-venue-sign-in-first>
-                <p class="mb-3">{{ (guests_welcome ? 'online_venue.door.sign_in_first' : 'online_venue.door.account_required')|trans }}</p>
-                <a href="{{ login_url }}" class="btn btn-primary online-join-submit" data-venue-sign-in>{{ 'online_venue.door.sign_in_button'|trans }}</a>
-            </section>
-            {% if guests_welcome %}
-                <p class="text-center small text-muted mb-3" data-venue-or-guest>{{ 'online_venue.door.or_guest'|trans }}</p>
-            {% endif %}
-        {% endif %}
-
-        {% set passcode_shown = chosen_event is null ? passcode_events is not empty : chosen_event.competitionId in passcode_events %}
-        {% set puzzle_as = profile is not null and chosen_door is not null and not chosen_door.asksPasscode %}
-
-        {% if profile is not null or guests_welcome %}
-        <form method="post" action="{{ page_url }}" class="online-join-card" data-turbo="false" novalidate
-              data-controller="online-venue-form{% if turnstile_site_key %} turnstile{% endif %}"
-              data-action="submit->online-venue-form#lock"
-              {% if turnstile_site_key %}
-              data-turnstile-site-key-value="{{ turnstile_site_key }}"
-              data-turnstile-action-value="online_venue"
-              data-turnstile-language-value="{{ app.request.locale }}"
-              {% endif %}
-              data-venue-form>
-            <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
-            <input type="hidden" name="act" value="check_in">
-            {# Who sends this very form twice gets one answer (VenueCheckInRepeat) #}
-            <input type="hidden" name="{{ constant('SpeedPuzzling\\Web\\Services\\OnlineVenue\\VenueCheckInRepeat::FORM_FIELD') }}" value="{{ form_key }}" autocomplete="off">
-
-            {% if errors.form is defined %}
-                <div class="alert alert-danger" role="alert" data-venue-error="form">{{ errors.form|trans }}</div>
-            {% endif %}
-            {# The door said no while it asks this visitor no passcode (a closed venue, a recognised visitor): the words stand above, never inside a hidden field #}
-            {% if errors.passcode is defined and not passcode_shown %}
-                <div class="alert alert-danger" role="alert" data-venue-error="passcode">{{ errors.passcode|trans }}</div>
-            {% endif %}
-
-            {% if events|length > 1 %}
-                <fieldset class="mb-3" data-venue-events>
-                    <legend class="form-label fs-base">{{ 'online_venue.form.event'|trans }}</legend>
-                    {% for event in events %}
-                        <div class="form-check">
-                            <input class="form-check-input" type="radio" name="event" id="venue-event-{{ loop.index }}" value="{{ event.competitionId }}" data-action="online-venue-form#chooseEvent"{% if chosen_event is not null and event.competitionId == chosen_event.competitionId %} checked{% endif %}>
-                            <label class="form-check-label" for="venue-event-{{ loop.index }}">
-                                {{ event.name }}
-                                <span class="small text-muted d-block" data-venue-event-start>{{ event.isFinished ? 'online_venue.form.finished'|trans : organizer_moment(event.firstStartsAt, event.timezone, event.timezoneAssumed, event.startTimeKnown) }}</span>
-                            </label>
-                        </div>
-                    {% endfor %}
-                    {% if errors.event is defined %}<div class="invalid-feedback d-block" data-venue-error="event">{{ errors.event|trans }}</div>{% endif %}
-                </fieldset>
-            {% else %}
-                <input type="hidden" name="event" value="{{ chosen_event.competitionId }}">
-                <h2 class="h5 mb-1" data-venue-event>{{ chosen_event.name }}</h2>
-                <p class="small text-muted mb-3" data-venue-event-start>{{ organizer_moment(chosen_event.firstStartsAt, chosen_event.timezone, chosen_event.timezoneAssumed, chosen_event.startTimeKnown) }}</p>
+        {% if chosen_event is null %}
+            {# 1. Which one: nothing preselected, the nearest start on top #}
+            <section class="online-join-card" data-venue-choose>
+                <h2 class="h5 mb-3">{{ 'online_venue.choose.title'|trans }}</h2>
                 {% if errors.event is defined %}<div class="alert alert-warning py-2" role="alert" data-venue-error="event">{{ errors.event|trans }}</div>{% endif %}
-            {% endif %}
-
-            {# Only where the chosen event's door asks this person (online_venue_form_controller.js follows the choice) #}
-            <div class="mb-3" data-online-venue-form-target="passcode" data-passcode-events="{{ passcode_events|join(' ') }}" data-venue-passcode{% if not passcode_shown %} hidden{% endif %}>
-                <label class="form-label" for="venue-passcode">{{ 'online_venue.form.passcode'|trans }}</label>
-                <input type="text" class="form-control{% if errors.passcode is defined %} is-invalid{% endif %}" id="venue-passcode" name="passcode" value="" maxlength="40" autocomplete="off" autocapitalize="none" spellcheck="false"{% if passcode_shown %} required{% else %} disabled{% endif %}{% if errors.passcode is defined %} aria-describedby="venue-passcode-error"{% endif %}>
-                {% if errors.passcode is defined and passcode_shown %}<div class="invalid-feedback" id="venue-passcode-error" data-venue-error="passcode">{{ errors.passcode|trans }}</div>{% endif %}
-                <p class="online-join-why">{{ (profile is not null and replaced is null ? 'online_venue.form.passcode_help_player' : 'online_venue.form.passcode_help')|trans }}</p>
-            </div>
-
-            {% if profile is null and chosen_door is not null and chosen_door.proof == 'qr' %}
-                <p class="online-join-why" data-venue-door-proof="qr"><i class="bi bi-qr-code me-1" aria-hidden="true"></i>{{ 'online_venue.door.by_qr'|trans }}</p>
-            {% endif %}
-
-            {% if puzzle_as %}
-                {# Recognised: the one big button says who they are #}
-            {% elseif profile is not null %}
-                <div class="mb-3">
-                    <span class="form-label d-block">{{ 'online_venue.form.you_label'|trans }}</span>
-                    <span class="online-join-you" data-venue-you>
-                        <span class="online-join-you-badge" aria-hidden="true"><i class="bi bi-person-fill"></i></span>
-                        {{ viewer_name }}
-                    </span>
+                <div class="online-venue-event-choices" data-venue-events>
+                    {% for event in choices %}
+                        <a href="{{ page_url }}?event={{ event.competitionId }}{{ choice_query }}" class="btn {{ event.isFinished ? 'btn-outline-secondary' : 'btn-outline-primary' }} online-venue-event-choice" data-venue-event-choice="{{ event.competitionId }}">
+                            <span class="online-venue-event-choice-name">{{ event.name }}</span>
+                            <span class="online-venue-event-choice-start" data-venue-event-start>{% if event.isFinished %}{{ 'online_venue.form.finished'|trans }}{% else %}{{ include('online_venue/_event_moment.html.twig', {event: event}, with_context: false) }}{% endif %}</span>
+                        </a>
+                    {% endfor %}
                 </div>
-            {% else %}
-                {% if chosen_door is not null and chosen_door.rememberedName is not null %}
-                    <p class="fw-semibold mb-2" data-venue-remembered>{{ 'online_venue.door.welcome_back'|trans({'%name%': chosen_door.rememberedName}) }}</p>
+            </section>
+
+            {% set more %}
+                {{- include('online_venue/_send_time_link.html.twig', {send_link_in_list: true}) -}}
+                {%- if earlier is not null -%}
+                    <p class="mb-0" data-venue-earlier><a href="{{ path('compete_page', {token: earlier.onlineToken}) }}">{{ 'online_venue.form.earlier'|trans({'%event%': earlier.competition.name}) }}</a></p>
+                {%- endif -%}
+            {% endset %}
+            {% if more|trim is not empty %}
+                <details class="online-venue-more" data-venue-more>
+                    <summary>{{ 'online_venue.more.summary'|trans }}<i class="bi bi-chevron-down" aria-hidden="true"></i></summary>
+                    <div class="online-venue-more-items">{{ more }}</div>
+                </details>
+            {% endif %}
+        {% else %}
+            {% set guests_here = chosen_door is null or chosen_door.takesGuests() %}
+
+            {# The door (venue.md §3 "As built: the door"): MySpeedPuzzling first - the account is the best key; guests second, if at all #}
+            {% if profile is null %}
+                {# Part of the check-in step: the partner step hides it (online_venue_form_controller.js) #}
+                <section class="online-join-card mb-3" data-venue-sign-in-first data-venue-check-in-only>
+                    {% if guest_form_folded %}
+                        {# The form waits below: which event this is stands here #}
+                        <h2 class="h5 mb-1" data-venue-event>{{ chosen_event.name }}</h2>
+                        <p class="small text-muted mb-3" data-venue-event-start>{{ include('online_venue/_event_moment.html.twig', {event: chosen_event}, with_context: false) }}</p>
+                    {% endif %}
+                    <p class="mb-3">{{ (guests_here ? 'online_venue.door.sign_in_first' : 'online_venue.door.account_required')|trans }}</p>
+                    {# One solid button: signing in while the guest's form is folded (or no guest may come), the form's own
+                       button once it is open - then signing in is the outline one (venue_guest_door_controller.js too) #}
+                    <a href="{{ login_url }}" class="btn {{ guest_form_folded or not guests_here ? 'btn-primary' : 'btn-outline-primary' }} online-join-submit" data-venue-sign-in{% if guest_form_folded %} data-venue-guest-door-target="signIn"{% endif %}>{{ 'online_venue.door.sign_in_button'|trans }}</a>
+                    {% if guest_form_folded %}
+                        {# One solid button (Jan, 2026-12-22): the guest's way is an outline one, opening the form here - without the script the same form by its link #}
+                        <a href="{{ page_url }}?event={{ chosen_event.competitionId }}&amp;form=1" class="btn btn-outline-primary online-join-submit mt-2" data-venue-guest-door-target="open" data-action="venue-guest-door#open" data-venue-guest-open>{{ 'online_venue.door.guest_button'|trans }}</a>
+                    {% endif %}
+                </section>
+                {% if guests_here and not guest_form_folded %}
+                    <p class="text-center small text-muted mb-3" data-venue-or-guest data-venue-check-in-only>{{ 'online_venue.door.or_guest'|trans }}</p>
                 {% endif %}
-                <div class="mb-3">
-                    <label class="form-label" for="venue-name">{{ 'online_venue.form.name'|trans }}</label>
-                    <input type="text" class="form-control{% if errors.name is defined %} is-invalid{% endif %}" id="venue-name" name="name" value="{{ values.name }}" maxlength="255" autocomplete="name" required{% if errors.name is defined %} aria-describedby="venue-name-error"{% endif %}>
-                    {% if errors.name is defined %}<div class="invalid-feedback" id="venue-name-error">{{ errors.name|trans }}</div>{% endif %}
-                    <p class="online-join-why">{{ 'online_venue.form.name_help'|trans }}</p>
-                </div>
             {% endif %}
 
-            {% for event in events|filter(event => event.teamRounds is not empty) %}
-                {{ include('online_venue/_teams_question.html.twig', {event: event, shown: chosen_event is not null and event.competitionId == chosen_event.competitionId, teams: teams, errors: errors, co_puzzlers: co_puzzlers}, with_context: false) }}
-            {% endfor %}
+            {% set passcode_shown = chosen_event.competitionId in passcode_events %}
+            {% set puzzle_as = profile is not null and chosen_door is not null and not chosen_door.asksPasscode %}
+            {% set partner_step = chosen_event.teamRounds is not empty %}
+            {% set partner_error = errors|keys|filter(key => key starts with 'team_') is not empty %}
 
-            <details class="mb-3"{% if values.instead_of != '' %} open{% endif %} data-venue-instead>
-                <summary class="small">{{ 'online_venue.form.instead_summary'|trans }}</summary>
-                <label class="form-label mt-2" for="venue-instead-of">{{ 'online_venue.form.instead_label'|trans }}</label>
-                <input type="text" class="form-control" id="venue-instead-of" name="instead_of" value="{{ values.instead_of }}" maxlength="255" autocomplete="off">
-                <p class="online-join-why">{{ 'online_venue.form.instead_help'|trans }}</p>
+            {% if profile is not null or guests_here %}
+            {# Folded: shown by "Check in as a guest", the robot check only from then on (venue_guest_door_controller.js) #}
+            <div{% if guest_form_folded %} hidden data-venue-guest-door-target="form"{% endif %} data-venue-guest-form>
+            <form method="post" action="{{ page_url }}" class="online-join-card" data-turbo="false" novalidate id="venue-check-in"
+                  data-controller="online-venue-form{% if turnstile_site_key and not guest_form_folded %} turnstile{% endif %}"
+                  {% if turnstile_site_key and guest_form_folded %}data-venue-turnstile-later{% endif %}
+                  data-action="submit->online-venue-form#lock turnstile:expired->online-venue-form#checkLost turnstile:interactive->online-venue-form#checkLost turnstile:passed->online-venue-form#checkPassed"
+                  {% if turnstile_site_key %}
+                  data-turnstile-site-key-value="{{ turnstile_site_key }}"
+                  data-turnstile-action-value="online_venue"
+                  data-turnstile-language-value="{{ app.request.locale }}"
+                  {% endif %}
+                  data-venue-form>
+                <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
+                <input type="hidden" name="act" value="check_in">
+                {# Who sends this very form twice gets one answer (VenueCheckInRepeat) #}
+                <input type="hidden" name="{{ constant('SpeedPuzzling\\Web\\Services\\OnlineVenue\\VenueCheckInRepeat::FORM_FIELD') }}" value="{{ form_key }}" autocomplete="off">
+                <input type="hidden" name="event" value="{{ chosen_event.competitionId }}">
+
+                {# 2. Check in (answered already while "Is this you?" asks: it travels along, out of sight) #}
+                <div data-online-venue-form-target="checkIn" data-venue-step="check-in"{% if match_choices is not empty %} hidden{% endif %}>
+                    {% if errors.form is defined %}
+                        <div class="alert alert-danger" role="alert" data-venue-error="form">{{ errors.form|trans }}</div>
+                    {% endif %}
+                    {# The door said no while it asks this visitor no passcode (a closed venue, a recognised visitor): the words stand above, never inside a hidden field #}
+                    {% if errors.passcode is defined and not passcode_shown %}
+                        <div class="alert alert-danger" role="alert" data-venue-error="passcode">{{ errors.passcode|trans }}</div>
+                    {% endif %}
+
+                    {% if not guest_form_folded %}
+                        <h2 class="h5 mb-1" data-venue-event>{{ chosen_event.name }}</h2>
+                        <p class="small text-muted mb-3" data-venue-event-start>{{ include('online_venue/_event_moment.html.twig', {event: chosen_event}, with_context: false) }}</p>
+                    {% endif %}
+                    {% if errors.event is defined %}<div class="alert alert-warning py-2" role="alert" data-venue-error="event">{{ errors.event|trans }}</div>{% endif %}
+
+                    {% if passcode_shown %}
+                        <div class="mb-3" data-venue-passcode>
+                            <label class="form-label" for="venue-passcode">{{ 'online_venue.form.passcode'|trans }}</label>
+                            <input type="text" class="form-control{% if errors.passcode is defined %} is-invalid{% endif %}" id="venue-passcode" name="passcode" value="{{ values.passcode }}" maxlength="40" autocomplete="off" autocapitalize="none" spellcheck="false" required{% if errors.passcode is defined %} aria-describedby="venue-passcode-error"{% endif %}>
+                            {% if errors.passcode is defined %}<div class="invalid-feedback" id="venue-passcode-error" data-venue-error="passcode">{{ errors.passcode|trans }}</div>{% endif %}
+                            <p class="online-join-why">{{ (profile is not null and replaced is null ? 'online_venue.form.passcode_help_player' : 'online_venue.form.passcode_help')|trans }}</p>
+                        </div>
+                    {% endif %}
+
+                    {% if profile is null and chosen_door is not null and chosen_door.proof == 'qr' %}
+                        <p class="online-join-why" data-venue-door-proof="qr"><i class="bi bi-qr-code me-1" aria-hidden="true"></i>{{ 'online_venue.door.by_qr'|trans }}</p>
+                    {% endif %}
+
+                    {% if puzzle_as %}
+                        {# Recognised: the one big button says who they are #}
+                    {% elseif profile is not null %}
+                        <div class="mb-3">
+                            <span class="form-label d-block">{{ 'online_venue.form.you_label'|trans }}</span>
+                            <span class="online-join-you" data-venue-you>
+                                <span class="online-join-you-badge" aria-hidden="true"><i class="bi bi-person-fill"></i></span>
+                                {{ viewer_name }}
+                            </span>
+                        </div>
+                    {% else %}
+                        {% if chosen_door is not null and chosen_door.rememberedName is not null %}
+                            <p class="fw-semibold mb-2" data-venue-remembered>{{ 'online_venue.door.welcome_back'|trans({'%name%': chosen_door.rememberedName}) }}</p>
+                        {% endif %}
+                        <div class="mb-3">
+                            <label class="form-label" for="venue-name">{{ 'online_venue.form.name'|trans }}</label>
+                            <input type="text" class="form-control{% if errors.name is defined %} is-invalid{% endif %}" id="venue-name" name="name" value="{{ values.name }}" maxlength="255" autocomplete="name" required{% if errors.name is defined %} aria-describedby="venue-name-error"{% endif %}>
+                            {% if errors.name is defined %}<div class="invalid-feedback" id="venue-name-error">{{ errors.name|trans }}</div>{% endif %}
+                            <p class="online-join-why">{{ 'online_venue.form.name_help'|trans }}</p>
+                        </div>
+                    {% endif %}
+
+                    {% if turnstile_site_key %}
+                        <div class="mb-3" style="min-height: 65px" data-turnstile-target="widget"></div>
+                        <p class="small text-danger" data-turnstile-target="unavailable" hidden>{{ 'online_venue.error.check_not_loaded'|trans }}</p>
+                    {% endif %}
+
+                    {% set check_in_label = puzzle_as ? 'online_venue.door.puzzle_as'|trans({'%name%': viewer_name}) : (partner_step ? 'online_venue.partner_step.next' : 'online_venue.form.submit')|trans %}
+                    {# With a partner step this button only leads to it: shown by the script, which shows one step at a time #}
+                    <button type="{{ partner_step ? 'button' : 'submit' }}" class="btn btn-primary online-join-submit" data-online-venue-form-target="submit"{% if partner_step %} data-action="online-venue-form#next" hidden{% endif %}{% if turnstile_site_key %} data-turnstile-target="submit"{% endif %} data-venue-submit>
+                        <span data-online-venue-form-target="label">{{ check_in_label }}</span>
+                        <span data-online-venue-form-target="busy" hidden><span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>{{ 'online_venue.form.busy'|trans }}</span>
+                    </button>
+                </div>
+
+                {% if partner_step %}
+                    {# 3. Who is your partner? - its own step; an answer about a partner opens it at once #}
+                    <div class="online-venue-partner-step" data-online-venue-form-target="partnerStep" data-venue-partner-step{% if partner_error %} data-venue-partner-error{% endif %}{% if match_choices is not empty %} hidden{% endif %}>
+                        <button type="button" class="btn btn-link btn-sm px-0 mb-2 online-venue-step-back" data-action="online-venue-form#back" data-online-venue-form-target="back" hidden>
+                            <i class="bi bi-chevron-left me-1" aria-hidden="true"></i>{{ chosen_event.name }}
+                        </button>
+                        {{ include('online_venue/_teams_question.html.twig', {event: chosen_event, shown: true, teams: teams, errors: errors, co_puzzlers: co_puzzlers}, with_context: false) }}
+                        <button type="submit" class="btn btn-primary online-join-submit mb-2" data-venue-busy-button data-venue-partner-submit>
+                            <span data-venue-busy-label>{{ 'online_venue.form.submit'|trans }}</span>
+                            <span data-venue-busy hidden><span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>{{ 'online_venue.form.busy'|trans }}</span>
+                        </button>
+                        <button type="submit" name="teams_later" value="1" class="btn btn-outline-primary online-join-submit" formnovalidate data-venue-busy-button data-venue-later-all>
+                            <span data-venue-busy-label>{{ 'online_venue.partner_step.later'|trans }}</span>
+                            <span data-venue-busy hidden><span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>{{ 'online_venue.form.busy'|trans }}</span>
+                        </button>
+                    </div>
+                {% endif %}
+
+                {% if match_choices is not empty %}
+                    {# 4. Is this you? - signed in, linked to nobody here, and the list has free names like their own (venue.md
+                       §3 "As built: signed-in people not on the list"). Only names like the viewer's own, each sent by its
+                       token; the steps above are answered and go along #}
+                    <div class="online-venue-match-step" data-online-venue-form-target="match" data-venue-match-step>
+                        <h2 class="h5 mb-1">{{ 'online_venue.match.title'|trans }}</h2>
+                        <p class="small text-muted mb-3" data-venue-match-help>{{ (match_choices|length > 1 ? 'online_venue.match.help_several' : 'online_venue.match.help')|trans }}</p>
+                        {% if teams_later %}<input type="hidden" name="teams_later" value="1">{% endif %}
+                        {% for choice in match_choices %}
+                            <button type="submit" name="match" value="{{ choice.token }}" class="btn {{ match_choices|length == 1 ? 'btn-primary' : 'btn-outline-primary' }} online-join-submit mb-2" data-venue-busy-button data-venue-match>
+                                <span data-venue-busy-label>{{ 'online_venue.match.yes'|trans({'%name%': choice.name}) }}</span>
+                                <span data-venue-busy hidden><span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>{{ 'online_venue.form.busy'|trans }}</span>
+                            </button>
+                        {% endfor %}
+                        <button type="submit" name="match" value="{{ constant('SpeedPuzzling\\Web\\Message\\CheckInToVenue::MATCH_NEW') }}" class="btn btn-link online-join-submit" formnovalidate data-venue-busy-button data-venue-match-new>
+                            <span data-venue-busy-label>{{ 'online_venue.match.new'|trans }}</span>
+                            <span data-venue-busy hidden><span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>{{ 'online_venue.form.busy'|trans }}</span>
+                        </button>
+                    </div>
+                {% endif %}
+            </form>
+            </div>
+            {% endif %}
+
+            {# Other options: what most people never need, folded under one quiet line - below the form, also while it is folded
+               (its field belongs to the form by form="venue-check-in"); a part of the check-in step #}
+            <details class="online-venue-more" data-venue-check-in-only data-venue-more{% if values.instead_of != '' %} open{% endif %}{% if match_choices is not empty %} hidden{% endif %}>
+                <summary>{{ 'online_venue.more.summary'|trans }}<i class="bi bi-chevron-down" aria-hidden="true"></i></summary>
+                <div class="online-venue-more-items">
+                    {% if events|length > 1 %}
+                        {# The choice itself (?choose=1): without it the page could pick this very event again #}
+                        <p class="mb-0" data-venue-other-events><a href="{{ page_url }}?choose=1{{ choice_query }}">{{ 'online_venue.more.other_event'|trans }}</a></p>
+                    {% endif %}
+                    {% if profile is not null or guests_here %}
+                        {# A field of the form: while the form is folded it waits with it #}
+                        <details{% if values.instead_of != '' %} open{% endif %}{% if guest_form_folded %} hidden data-venue-guest-door-target="instead"{% endif %} data-venue-instead>
+                            <summary>{{ 'online_venue.form.instead_summary'|trans }}</summary>
+                            <label class="form-label mt-2" for="venue-instead-of">{{ 'online_venue.form.instead_label'|trans }}</label>
+                            <input type="text" class="form-control" id="venue-instead-of" name="instead_of" form="venue-check-in" value="{{ values.instead_of }}" maxlength="255" autocomplete="off">
+                            <p class="online-join-why mb-0">{{ 'online_venue.form.instead_help'|trans }}</p>
+                        </details>
+                    {% endif %}
+                    {{ include('online_venue/_send_time_link.html.twig', {send_link_in_list: true}) }}
+                    {% if earlier is not null %}
+                        <p class="mb-0" data-venue-earlier><a href="{{ path('compete_page', {token: earlier.onlineToken}) }}">{{ 'online_venue.form.earlier'|trans({'%event%': earlier.competition.name}) }}</a></p>
+                    {% endif %}
+                    {% if profile is null and chosen_door is not null and chosen_door.rememberedName is not null %}
+                        {# A shared computer: whoever is not them lets go of this device's memory (and its personal link) - the form below #}
+                        <p class="mb-0"><button type="submit" form="venue-forget-device" class="btn btn-link p-0 align-baseline" formnovalidate data-venue-forget-device-button>{{ 'online_venue.door.not_you'|trans({'%name%': chosen_door.rememberedName}) }}</button></p>
+                    {% endif %}
+                </div>
             </details>
 
-            {% if turnstile_site_key %}
-                <div class="mb-3" style="min-height: 65px" data-turnstile-target="widget"></div>
-                <p class="small text-danger" data-turnstile-target="unavailable" hidden>{{ 'online_venue.error.check_not_loaded'|trans }}</p>
+            {% if profile is null and chosen_door is not null and chosen_door.rememberedName is not null %}
+                <form method="post" action="{{ page_url }}" id="venue-forget-device" data-turbo="false" hidden data-venue-forget-device>
+                    <input type="hidden" name="act" value="forget">
+                </form>
             {% endif %}
-
-            <button type="submit" class="btn btn-primary online-join-submit" data-online-venue-form-target="submit"{% if turnstile_site_key %} data-turnstile-target="submit"{% endif %} data-venue-submit>
-                <span data-online-venue-form-target="label">{{ puzzle_as ? 'online_venue.door.puzzle_as'|trans({'%name%': viewer_name}) : 'online_venue.form.submit'|trans }}</span>
-                <span data-online-venue-form-target="busy" hidden><span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>{{ 'online_venue.form.busy'|trans }}</span>
-            </button>
-        </form>
         {% endif %}
-
-        {% if profile is null and chosen_door is not null and chosen_door.rememberedName is not null %}
-            {# A shared computer: whoever is not them lets go of this device's memory (and its personal link) #}
-            <form method="post" action="{{ page_url }}" class="text-center" data-turbo="false" data-venue-forget-device>
-                <input type="hidden" name="act" value="forget">
-                <button type="submit" class="btn btn-link btn-sm">{{ 'online_venue.door.not_you'|trans({'%name%': chosen_door.rememberedName}) }}</button>
-            </form>
-        {% endif %}
-
-        {% if earlier is not null %}
-            <p class="text-center small" data-venue-earlier>
-                <a href="{{ path('compete_page', {token: earlier.onlineToken}) }}">{{ 'online_venue.form.earlier'|trans({'%event%': earlier.competition.name}) }}</a>
-            </p>
-        {% endif %}
-
-        {# Under the form, quiet: who came to compete live never wonders whether they are "not there live" #}
-        {{ include('online_venue/_send_time_link.html.twig', {send_link_quiet: true}) }}
     </div>
 {% endblock %}

@@ -17,6 +17,7 @@ readonly final class PuzzleInBox
         public null|string $label,
         public bool $wholeAsOne,
         public int $number,
+        public null|string $brandName = null,
     ) {
     }
 

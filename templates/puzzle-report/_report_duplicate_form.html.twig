@@ -16,6 +16,26 @@
     }
 }) }}
 
+    {% if ask_same_picture|default([]) is not empty %}
+        {# The same barcode on both: the pictures decide, the fields stay as they were sent #}
+        <div data-role="same-picture">
+            <h2 class="h5 text-center mb-3">{{ 'puzzle_box.same_picture.question'|trans }}</h2>
+            {% if same_picture_box %}<p class="small text-center">{{ 'puzzle_box.same_picture.known_box'|trans({'%name%': same_picture_box}) }}</p>{% endif %}
+            <div class="same-picture">
+                {% for shown in [puzzle]|merge(ask_same_picture|slice(0, 1)) %}
+                    <figure class="mb-0 text-center">
+                        {% if shown.puzzleImage is not null %}<img src="{{ shown.puzzleImage|puzzle_image('puzzle_medium') }}" alt="">{% endif %}
+                        <figcaption class="small mt-1 text-break">{{ shown.puzzleName }}</figcaption>
+                    </figure>
+                {% endfor %}
+            </div>
+            <div class="d-grid gap-2 mb-4">
+                <button type="submit" class="btn btn-primary" name="same_picture" value="no">{{ 'puzzle_box.same_picture.no'|trans }}</button>
+                <button type="submit" class="btn btn-outline-secondary" name="same_picture" value="yes">{{ 'puzzle_box.same_picture.yes'|trans }}</button>
+            </div>
+        </div>
+    {% endif %}
+    <div {% if ask_same_picture|default([]) is not empty %}hidden{% endif %}>
     <p class="text-muted small mb-3">
         {{ 'puzzle_report.report_duplicate.description'|trans }}
     </p>
@@ -112,6 +132,7 @@
                 {{ 'forms.cancel'|trans }}
             </a>
         {% endif %}
+    </div>
     </div>
 
 {{ form_end(report_form) }}

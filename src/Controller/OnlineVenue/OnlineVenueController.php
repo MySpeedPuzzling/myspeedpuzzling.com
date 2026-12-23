@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller\OnlineVenue;
 
+use DateTimeImmutable;
 use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\CompetitionParticipant;
@@ -23,9 +24,12 @@ use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Repository\OnlineCheckInRequestRepository;
 use SpeedPuzzling\Web\Repository\OnlineVenueRepository;
 use SpeedPuzzling\Web\Results\PlayerProfile;
+use SpeedPuzzling\Web\Results\VenueAccountOffer;
 use SpeedPuzzling\Web\Results\VenueCheckInOutcome;
 use SpeedPuzzling\Web\Results\VenueDoorOfEvent;
 use SpeedPuzzling\Web\Results\VenueEvent;
+use SpeedPuzzling\Web\Results\VenueMatchChoice;
+use SpeedPuzzling\Web\Results\VenueNameCandidate;
 use SpeedPuzzling\Web\Results\VenueReplacement;
 use SpeedPuzzling\Web\Results\VenueTeamRound;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccessLight;
@@ -37,6 +41,7 @@ use SpeedPuzzling\Web\Services\OnlineVenue\PartnersOfEvent;
 use SpeedPuzzling\Web\Security\OnlineRoundsVoter;
 use SpeedPuzzling\Web\Services\OnlineVenue\VenueCheckInRepeat;
 use SpeedPuzzling\Web\Services\OnlineVenue\VenueDoor;
+use SpeedPuzzling\Web\Services\OnlineVenue\VenueAccountMatches;
 use SpeedPuzzling\Web\Services\OnlineVenue\VenueDoorKeys;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Services\Turnstile\TurnstileVerifier;
@@ -52,6 +57,7 @@ use SpeedPuzzling\Web\Value\VenueCheckInVia;
 use SpeedPuzzling\Web\Value\VenueDoorCredentials;
 use SpeedPuzzling\Web\Value\VenueDoorPasscode;
 use SpeedPuzzling\Web\Value\VenueDoorPolicy;
+use SpeedPuzzling\Web\Value\VenueDoorProof;
 use SpeedPuzzling\Web\Value\VenueTeam;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -81,15 +87,20 @@ use Symfony\Component\Routing\Attribute\Route;
  *    without a cookie and without the passcode (knownPlayer(): their account is the proof, as on the event's page);
  * 3. **nothing now** - no event in the venue's window (GetVenueEvents): the next date, or nothing planned. Only finished
  *    ones left in it: "This event is over" with the way to its results, no form;
- * 4. **the form** - the event (a choice when several are open; a finished one comes last and is never picked for them),
- *    the passcode, then a name (guest) or one tap (signed in), "I'm playing instead of …" folded away. A POST checks the
+ * 4. **the form** (venue.md "As built: A1, the venue door") - several events open and nothing says which: first "Which
+ *    one are you here for?", a big button an event, the start nearest to now on top (byNearestStart()), nothing
+ *    preselected; a finished one comes last and is never picked for them (theOnlyOneOn()). Then the chosen event's
+ *    check-in: the passcode, then a name (guest) or one tap (signed in), one big button; another competition, "I'm
+ *    playing instead of …", "Send your time" and the earlier page wait under one quiet "Other options". A POST checks the
  *    CSRF token, the name, Turnstile (guests), then the door with its limits (OnlineVenueAttempts): **a wrong passcode
  *    and a closed venue give the same 422 and the same words** (a guess never learns which). CheckInToVenue decides; in =
  *    303 to the compete page, a request = 303 back here (waiting). The form carries a random secret of its own (VenueCheckInRepeat::FORM_FIELD):
  *    a second request of the same form (a double tap) gets the outcome of the first (VenueCheckInRepeat) - without a
  *    second robot check, Turnstile's token being single use, but never without the passcode.
- * The partners for the event's pair and team rounds are asked in the same form, a folded question for each round
- * (venue-parts.md §9); an event of pairs and teams only wants an answer to at least one. An unclear partner never keeps the
+ * The partners for the event's pair and team rounds are asked in the same form, as its own step after the check-in
+ * ("Who is your partner?", a question a round, venue-parts.md §9) with one big "I'll tell the organiser later" (`teams_later`
+ * = every round later, laterInEveryRound()): one POST, because the partners are part of CheckInToVenue's decision. An
+ * event of pairs and teams only wants an answer to at least one. An unclear partner never keeps the
  * person out: their own page says the organiser will confirm. Such check-ins have limits of their own
  * (OnlineVenueAttempts::namesPartners()), by a cookie only a form with such a question sets.
  * A guest never sees a name of the list. Before the passcode the page names the organisation only while it is public.
@@ -131,6 +142,7 @@ final class OnlineVenueController extends AbstractController
         private readonly CompetitionRepository $competitionRepository,
         private readonly VenueDoor $door,
         private readonly VenueDoorKeys $doorKeys,
+        private readonly VenueAccountMatches $accountMatches,
     ) {
     }
 
@@ -277,8 +289,10 @@ final class OnlineVenueController extends AbstractController
 
         // "I'm playing instead of someone" of a player who is in already
         $wantsTheForm = $profile !== null && $theirs !== null && $theirs->isFinished === false && $request->query->getBoolean('form');
+        // "Another competition" (Other options): "Which one are you here for?" itself, whatever would be picked for them
+        $wantsTheChoice = $request->isMethod('GET') && $request->query->getBoolean('choose') && count($events['open']) > 1;
 
-        if ($known !== null && $wantsTheForm === false && $request->isMethod('GET') && ($other === null || ($theirs !== null && $theirs->isFinished === false && self::eventOf($events['open'], $askedFor) === null))) {
+        if ($known !== null && $wantsTheForm === false && $wantsTheChoice === false && $request->isMethod('GET') && ($other === null || ($theirs !== null && $theirs->isFinished === false && self::eventOf($events['open'], $askedFor) === null))) {
             return self::private($this->withoutWait($this->render('online_venue/welcome_back.html.twig', [
                 'venue' => $venue,
                 'participant' => $known,
@@ -343,6 +357,12 @@ final class OnlineVenueController extends AbstractController
                 'instead_of' => $request->request->getString('instead_of'),
             ];
             $event = self::chosenEvent($events['open'], $values['event']);
+
+            // "I'll tell the organiser later" (the partner step's own button): no partner now, for every round of the event
+            if ($event !== null && $request->request->getString('teams_later') === '1') {
+                $typedTeams = self::laterInEveryRound($event);
+            }
+
             $teams = $event !== null ? self::teamsOf($typedTeams, $event) : [];
             $outcome = null;
             // Nothing waits for a request another site sent
@@ -396,19 +416,23 @@ final class OnlineVenueController extends AbstractController
                 return self::private($this->answer($venue, $doors[$event->competitionId]->policy, $outcome, $profile, $pageUrl));
             }
 
-            // The passcode is never sent back into the page
-            $values['passcode'] = '';
+            // A passcode the door refused is never sent back into the page; one it did not refuse stays in its field (the
+            // guest's own typing - a lost robot check or a partner's name must not make them type it again; never in a URL)
+            if (isset($errors['passcode'])) {
+                $values['passcode'] = '';
+            }
         }
 
         if ($keyRefused) {
             $doors = $this->doorsOf($request, $venue, $events['open'], $profile, withKey: false);
         }
 
-        $chosenEvent = self::eventOf($events['open'], $values['event'])
+        $chosenEvent = $wantsTheChoice ? null : (self::eventOf($events['open'], $values['event'])
             ?? self::eventOf($events['open'], $askedFor)
             ?? ($guestAskedFor?->isFinished === false ? $guestAskedFor : null)
             ?? $other
-            ?? (count($events['open']) === 1 || $events['open'][0]->isFinished === false ? $events['open'][0] : null);
+            // Nothing says which: straight in only where there is nothing to choose - otherwise "Which one are you here for?"
+            ?? self::theOnlyOneOn($events['open']));
         $chosenDoor = $chosenEvent !== null ? $doors[$chosenEvent->competitionId] : null;
 
         // A remembered device greets with the name of its earlier place - a name they may still change
@@ -419,10 +443,25 @@ final class OnlineVenueController extends AbstractController
         $response = $this->render('online_venue/page.html.twig', [
             'venue' => $venue,
             'events' => $events['open'],
-            // null = they choose themselves: only finished ones are left, or the one they named is gone
+            // "Which one are you here for?": the nearest start on top, finished ones last
+            'choices' => self::byNearestStart($events['open'], $this->clock->now()),
+            // A host who takes part (?form=1) keeps it on the way to the form
+            'choice_query' => $request->query->getBoolean('form') ? '&form=1' : '',
+            // null = they choose themselves: several are open and nothing says which, or the one they named is gone
             'chosen_event' => $chosenEvent,
             'doors' => $doors,
             'chosen_door' => $chosenDoor,
+            // One solid button for a guest (Jan, 2026-12-22): "Sign in with MySpeedPuzzling", the guest's form behind an
+            // outline "Check in as a guest". Open as before after an answer (an error, a notice), with ?form=1 (the
+            // button's own link without the script) and for whom the door knows already (a remembered device, the QR code)
+            'guest_form_folded' => $profile === null
+                && $chosenDoor !== null
+                && $chosenDoor->takesGuests()
+                && $errors === []
+                && $notice === null
+                && $request->query->getBoolean('form') === false
+                && $chosenDoor->assessment->proof === VenueDoorProof::None
+                && $chosenDoor->rememberedName() === null,
             // The events whose door asks this visitor for the passcode (the page shows the field for those only)
             'passcode_events' => array_keys(array_filter($doors, static fn (VenueDoorOfEvent $door): bool => $door->asksPasscode())),
             // A guest form at all: only where some open event takes guests
@@ -438,10 +477,18 @@ final class OnlineVenueController extends AbstractController
             'replaced_at' => $replacedAt,
             'turnstile_site_key' => $profile === null && $this->turnstile->isOn() ? $this->turnstile->siteKey() : null,
             'page_url' => $pageUrl,
-            'login_url' => $this->generateUrl('login', ['return' => $pageUrl]),
+            // Back to the same event after signing in, not to the choice - and to the form, when that is where they were
+            'login_url' => $this->generateUrl('login', ['return' => self::returnAfterSignIn($pageUrl, count($events['open']) > 1 ? $chosenEvent : null, $request->query->getBoolean('form'))]),
             'csrf_token_id' => self::CSRF_TOKEN_ID,
             'form_key' => $formKey,
             'teams' => $typedTeams,
+            // "Is this you?" (venue.md §3 "As built: signed-in people not on the list"): the free names of the list like
+            // their own profile name, each named by its token - asked, nothing decided yet
+            'match_choices' => isset($errors['match']) && $profile !== null && $chosenEvent !== null
+                ? self::matchChoices($this->accountMatches->of($chosenEvent->competitionId, $profile->playerId, $profile->playerName))
+                : [],
+            // "I'll tell the organiser later" goes along with the answer to "Is this you?"
+            'teams_later' => $request->request->getString('teams_later') === '1',
             // Only where there is somebody to pick for
             'co_puzzlers' => $profile !== null && array_any($events['open'], static fn (VenueEvent $event): bool => $event->teamRounds !== [])
                 ? $this->coPuzzlers->offeredTo($profile->playerId)
@@ -493,6 +540,7 @@ final class OnlineVenueController extends AbstractController
                 rememberedSince: $door->rememberedSince,
                 clientIp: $request->getClientIp(),
                 deviceWaitToken: OnlineVenueCookie::readWait($request),
+                match: $profile !== null ? self::matchOf($request) : null,
             ));
         } catch (HandlerFailedException $failed) {
             $previous = $failed->getPrevious();
@@ -899,6 +947,69 @@ final class OnlineVenueController extends AbstractController
     }
 
     /**
+     * Where signing in leads back to: the chosen event when there is a choice, and the form (?form=1 - a host who takes
+     * part) when that is where they were
+     */
+    private static function returnAfterSignIn(string $pageUrl, null|VenueEvent $event, bool $form): string
+    {
+        $query = array_filter([
+            'event' => $event?->competitionId,
+            'form' => $form ? '1' : null,
+        ], static fn (null|string $value): bool => $value !== null);
+
+        return $query === [] ? $pageUrl : $pageUrl . '?' . http_build_query($query);
+    }
+
+    /**
+     * The event to show the form of when nothing says which (venue.md "As built: A1"): the only one, or the only one not
+     * over yet - a finished one is there to look back at. Several on = null: the page asks "Which one are you here for?"
+     *
+     * @param list<VenueEvent> $events
+     */
+    private static function theOnlyOneOn(array $events): null|VenueEvent
+    {
+        if (count($events) === 1) {
+            return $events[0];
+        }
+
+        $on = array_values(array_filter($events, static fn (VenueEvent $event): bool => $event->isFinished === false));
+
+        return count($on) === 1 ? $on[0] : null;
+    }
+
+    /**
+     * "Which one are you here for?": the start nearest to now first (one under way before one in three hours, one in ten
+     * minutes before one that began two hours ago), finished ones last as they came
+     *
+     * @param list<VenueEvent> $events
+     * @return list<VenueEvent>
+     */
+    private static function byNearestStart(array $events, DateTimeImmutable $now): array
+    {
+        $distance = static fn (VenueEvent $event): int => abs($event->firstStartsAt->getTimestamp() - $now->getTimestamp());
+        $on = array_values(array_filter($events, static fn (VenueEvent $event): bool => $event->isFinished === false));
+        usort($on, static fn (VenueEvent $a, VenueEvent $b): int => [$distance($a), $a->competitionId] <=> [$distance($b), $b->competitionId]);
+
+        return [...$on, ...array_values(array_filter($events, static fn (VenueEvent $event): bool => $event->isFinished))];
+    }
+
+    /**
+     * "I'll tell the organiser later": every pair and team round of the event answered with "later", nothing typed
+     *
+     * @return array<string, array{members: list<array{name: string, pick: string}>, name: string, later: bool}>
+     */
+    private static function laterInEveryRound(VenueEvent $event): array
+    {
+        $typed = [];
+
+        foreach ($event->teamRounds as $round) {
+            $typed[$round->id] = ['members' => [], 'name' => '', 'later' => true];
+        }
+
+        return $typed;
+    }
+
+    /**
      * The partners as they were sent, for every round in the form - what the page shows again after an error
      *
      * @return array<string, array{members: list<array{name: string, pick: string}>, name: string, later: bool}> round id => fields
@@ -1025,6 +1136,24 @@ final class OnlineVenueController extends AbstractController
         return 'team_' . $roundId . '_' . $field;
     }
 
+    /**
+     * @return list<VenueMatchChoice>
+     */
+    private static function matchChoices(VenueAccountOffer $offer): array
+    {
+        return array_map(static fn (VenueNameCandidate $candidate): VenueMatchChoice => new VenueMatchChoice($offer->tokenOf($candidate), $candidate->name), $offer->offered);
+    }
+
+    /**
+     * "Is this you?"'s answer: a name's token (VenueAccountOffer) or "None of these, I'm new" - anything else is no answer
+     */
+    private static function matchOf(Request $request): null|string
+    {
+        $match = $request->request->getString('match');
+
+        return $match === CheckInToVenue::MATCH_NEW || preg_match('/^[0-9a-f]{24}$/', $match) === 1 ? $match : null;
+    }
+
     private static function fieldOf(VenueCheckInRefused $refused): string
     {
         return match ($refused->refusal) {
@@ -1033,6 +1162,7 @@ final class OnlineVenueController extends AbstractController
             VenueCheckInRefusal::Door => 'passcode',
             VenueCheckInRefusal::NameMissing, VenueCheckInRefusal::NameTooLong, VenueCheckInRefusal::NameWaiting => 'name',
             VenueCheckInRefusal::NotNow => 'event',
+            VenueCheckInRefusal::WhichOneIsYou => 'match',
             VenueCheckInRefusal::Expired, VenueCheckInRefusal::AccountRequired, VenueCheckInRefusal::NotOnList, VenueCheckInRefusal::TooMany => 'form',
         };
     }

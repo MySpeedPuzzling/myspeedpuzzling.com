@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Repository\OauthIdentityRepository;
 use SpeedPuzzling\Web\Repository\UserAccountRepository;
 use SpeedPuzzling\Web\Security\SocialLoginFailed;
 use SpeedPuzzling\Web\Security\SocialRegistrationRequired;
+use SpeedPuzzling\Web\Services\TwoFactor\TwoFactorPending;
 use SpeedPuzzling\Web\Value\SocialLoginFailureReason;
 use SpeedPuzzling\Web\Value\SocialUserProfile;
 use Symfony\Component\Messenger\Exception\HandlerFailedException;
@@ -33,6 +34,7 @@ final readonly class SocialAccountResolver
         private UserAccountRepository $userAccountRepository,
         private SocialLoginStateStore $stateStore,
         private MessageBusInterface $messageBus,
+        private TwoFactorPending $twoFactorPending,
         private LoggerInterface $logger,
     ) {
     }
@@ -78,6 +80,12 @@ final readonly class SocialAccountResolver
                             : SocialLoginFailureReason::ProviderEmailUnverified,
                         $provider,
                     );
+                }
+
+                // An account with two-factor is never connected by its address alone: whoever reads its mailbox could make a
+                // Google account for that address, and a social sign-in is not asked for the code. Connect it in Settings.
+                if ($this->twoFactorPending->twoFactorOf($userAccount) !== null) {
+                    throw new SocialLoginFailed(SocialLoginFailureReason::AutoLinkRefused, $provider);
                 }
 
                 // Rule 2: provider-verified email matches a verified account ->

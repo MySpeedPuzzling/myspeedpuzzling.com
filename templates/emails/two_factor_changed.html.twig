@@ -1,0 +1,45 @@
+{% trans_default_domain 'emails' %}
+{% apply inky_to_html|inline_css(source('@styles/foundation-emails.css'))|email_document %}
+    <wrapper>
+        <container>
+            {{ include('emails/_header.html.twig', {preheader: (key ~ '.preheader')|trans}) }}
+
+            <row>
+                <columns>
+                    <spacer size-sm="24"></spacer>
+                    <h3>{{ (key ~ '.title')|trans }}</h3>
+                    <spacer size-sm="8"></spacer>
+                </columns>
+            </row>
+
+            <row>
+                <columns>
+                    {{ (key ~ '.content')|trans({
+                        '%email%': accountEmail|e,
+                        '%changedAt%': changedAt|e,
+                    })|raw }}
+                </columns>
+            </row>
+
+            <row>
+                <columns>
+                    <p><strong>{{ 'two_factor_on.not_you_title'|trans }}</strong></p>
+                    {{ 'two_factor_on.not_you'|trans({
+                        '%resetPasswordUrl%': resetPasswordUrl,
+                    })|raw }}
+                </columns>
+            </row>
+
+            <row>
+                <columns>
+                    <center>
+                        <button href="{{ manageUrl }}">{{ 'two_factor_on.button'|trans }}</button>
+                    </center>
+                    <spacer size-sm="8"></spacer>
+                </columns>
+            </row>
+
+            {{ include('emails/_footer.html.twig') }}
+        </container>
+    </wrapper>
+{% endapply %}

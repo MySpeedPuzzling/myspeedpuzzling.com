@@ -70,6 +70,7 @@ final class SecretPuzzleRoutesTest extends WebTestCase
         yield 'puzzle page' => ['/en/puzzle/{id}', true];
         yield 'marketplace puzzle page' => ['/en/marketplace/puzzle/{id}', true];
         yield 'suggest a change' => ['/en/puzzle/{id}/suggest-change', true];
+        yield 'same box' => ['/en/puzzle/{id}/same-box', true];
         yield 'pending proposals' => ['/en/puzzle/{id}/pending-proposals', true];
         yield 'QR code' => ['/en/puzzle/{id}/qr-code', true];
         yield 'photos from players' => ['/en/puzzle/{id}/photos', true];

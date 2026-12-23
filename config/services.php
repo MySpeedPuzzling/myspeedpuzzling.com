@@ -216,6 +216,11 @@ return static function (ContainerConfigurator $configurator): void {
     $parameters->set('env(TYPED_BARCODE)', '1');
     $parameters->set('typedBarcode', '%env(bool:TYPED_BARCODE)%');
 
+    // Boxes in the add form (docs/features/multi-box/README.md "The add form") - 0 = a scan lists the puzzles as before, no
+    // "It comes in one box with …", no "Add the next puzzle"
+    $parameters->set('env(BOXES_IN_ADD_FORM)', '1');
+    $parameters->set('boxesInAddForm', '%env(bool:BOXES_IN_ADD_FORM)%');
+
     // The day each app became public in its store (docs/features/feature_flags.md): Y-m-d, empty = not yet - nothing links
     // to that store; with both empty the app statistics show the test period. Defaults here: the footer reads it on every page
     $parameters->set('env(APP_PUBLIC_SINCE_IOS)', '');

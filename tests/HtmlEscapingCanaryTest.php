@@ -1054,6 +1054,16 @@ final class HtmlEscapingCanaryTest extends WebTestCase
             }
         }
 
+        foreach (['two_factor_on', 'two_factor_off'] as $key) {
+            yield $key => ['emails/two_factor_changed.html.twig', [
+                'key' => $key,
+                'accountEmail' => self::PAYLOAD,
+                'changedAt' => '01.10.2026 10:00 UTC',
+                'manageUrl' => 'https://example.com/settings',
+                'resetPasswordUrl' => 'https://example.com/reset',
+            ]];
+        }
+
         yield 'account deletion' => ['emails/account_deletion.html.twig', [
             'confirmUrl' => 'https://example.com/confirm',
             'exportUrl' => 'https://example.com/export',

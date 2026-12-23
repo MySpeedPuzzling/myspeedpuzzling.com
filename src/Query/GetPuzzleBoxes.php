@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Query;
 
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
+use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Results\PuzzleBoxView;
 use SpeedPuzzling\Web\Results\PuzzleInBox;
 
@@ -31,6 +33,76 @@ readonly final class GetPuzzleBoxes
      */
     public function ofPuzzle(string $puzzleId): array
     {
+        return $this->views(<<<'SQL'
+puzzle_box.id IN (
+    SELECT mine.puzzle_box_id
+    FROM puzzle_box_item mine
+    INNER JOIN puzzle this_puzzle ON this_puzzle.id = mine.puzzle_id
+    WHERE mine.puzzle_id IN (:knownIds)
+        AND (this_puzzle.hide_until IS NULL OR this_puzzle.hide_until <= :now::timestamp)
+        AND (this_puzzle.hide_image_until IS NULL OR this_puzzle.hide_image_until <= :now::timestamp)
+)
+SQL, [$puzzleId]);
+    }
+
+    /**
+     * The box itself (its own page). Null also when it has nobody but secret or unapproved puzzles to show.
+     */
+    public function byId(string $boxId): null|PuzzleBoxView
+    {
+        return Uuid::isValid($boxId) ? $this->views('puzzle_box.id = :boxId', [], ['boxId' => $boxId])[0] ?? null : null;
+    }
+
+    /**
+     * @param list<string> $boxIds
+     * @param list<string> $puzzleIds Shown in their box also when not approved yet - the caller shows them anyway
+     * @return list<PuzzleBoxView>
+     */
+    public function byIds(array $boxIds, array $puzzleIds = []): array
+    {
+        $boxIds = array_values(array_filter($boxIds, Uuid::isValid(...)));
+
+        return $boxIds === [] ? [] : $this->views('puzzle_box.id IN (:boxIds)', $puzzleIds, ['boxIds' => $boxIds]);
+    }
+
+    /**
+     * The boxes a scanned barcode is printed on: the box carries it, or at least two of its puzzles do. A code only one
+     * puzzle of a box carries is that puzzle's own.
+     *
+     * @param list<string> $puzzleIds What the barcode found (SearchPuzzle::allByEan()) - shown in their box also when
+     *     not approved yet, the scan shows them anyway
+     * @return list<PuzzleBoxView>
+     */
+    public function ofBarcode(string $ean, array $puzzleIds): array
+    {
+        $digits = ltrim(preg_replace('/\D/', '', $ean) ?? '', '0');
+
+        if ($digits === '') {
+            return [];
+        }
+
+        return $this->views(<<<'SQL'
+puzzle_box.id IN (
+    SELECT printed.id
+    FROM puzzle_box printed
+    WHERE :digits IN (SELECT ltrim(code, '0') FROM unnest(string_to_array(replace(COALESCE(printed.ean, ''), ' ', ''), ',')) AS code)
+    UNION
+    SELECT found.puzzle_box_id
+    FROM puzzle_box_item found
+    WHERE found.puzzle_id IN (:knownIds)
+    GROUP BY found.puzzle_box_id
+    HAVING count(*) > 1
+)
+SQL, $puzzleIds, ['digits' => $digits]);
+    }
+
+    /**
+     * @param list<string> $knownIds Puzzles shown although not approved yet
+     * @param array<string, string|list<string>> $parameters
+     * @return list<PuzzleBoxView>
+     */
+    private function views(string $whichBoxes, array $knownIds, array $parameters = []): array
+    {
         /**
          * @var list<array{
          *     box_id: string,
@@ -39,12 +111,13 @@ readonly final class GetPuzzleBoxes
          *     puzzle_name: string,
          *     puzzle_image: null|string,
          *     pieces_count: int,
+         *     brand_name: null|string,
          *     label: null|string,
          *     whole_as_one: bool,
          * }> $rows
          */
         $rows = $this->database
-            ->executeQuery(<<<'SQL'
+            ->executeQuery(<<<SQL
 SELECT
     puzzle_box.id AS box_id,
     puzzle_box.name AS box_name,
@@ -52,24 +125,24 @@ SELECT
     puzzle.name AS puzzle_name,
     puzzle.image AS puzzle_image,
     puzzle.pieces_count,
+    manufacturer.name AS brand_name,
     item.label,
     item.whole_as_one
-FROM puzzle_box_item mine
-INNER JOIN puzzle this_puzzle ON this_puzzle.id = mine.puzzle_id
-    AND (this_puzzle.hide_until IS NULL OR this_puzzle.hide_until <= :now::timestamp)
-    AND (this_puzzle.hide_image_until IS NULL OR this_puzzle.hide_image_until <= :now::timestamp)
-INNER JOIN puzzle_box ON puzzle_box.id = mine.puzzle_box_id
-INNER JOIN puzzle_box_item item ON item.puzzle_box_id = mine.puzzle_box_id
+FROM puzzle_box
+INNER JOIN puzzle_box_item item ON item.puzzle_box_id = puzzle_box.id
 INNER JOIN puzzle ON puzzle.id = item.puzzle_id
-    AND (puzzle.approved = true OR puzzle.id = mine.puzzle_id)
+    AND (puzzle.approved = true OR puzzle.id IN (:knownIds))
     AND (puzzle.hide_until IS NULL OR puzzle.hide_until <= :now::timestamp)
     AND (puzzle.hide_image_until IS NULL OR puzzle.hide_image_until <= :now::timestamp)
-WHERE mine.puzzle_id = :puzzleId
+LEFT JOIN manufacturer ON manufacturer.id = puzzle.manufacturer_id
+WHERE {$whichBoxes}
 ORDER BY puzzle_box.confirmed_at, puzzle_box.id, item.position, item.id
 SQL, [
-                'puzzleId' => $puzzleId,
+                ...$parameters,
+                // Never an empty list
+                'knownIds' => $knownIds === [] ? [Uuid::NIL] : $knownIds,
                 'now' => $this->clock->now()->format('Y-m-d H:i:s'),
-            ])
+            ], ['knownIds' => ArrayParameterType::STRING, 'boxIds' => ArrayParameterType::STRING])
             ->fetchAllAssociative();
 
         $names = [];
@@ -87,6 +160,7 @@ SQL, [
                 label: $row['label'],
                 wholeAsOne: $row['whole_as_one'],
                 number: $row['whole_as_one'] ? 0 : count($puzzles[$boxId] ?? []) + 1,
+                brandName: $row['brand_name'],
             );
 
             if ($puzzle->wholeAsOne) {

@@ -34,6 +34,41 @@
     }
 }
 
+// The venue's own frame (online_venue/_layout.html.twig): no site header or footer - the logo home and the language,
+// quiet, on the web only
+.online-venue-frame-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    max-width: 34rem;
+    margin: 0 auto;
+    padding: 0.625rem 0.75rem 0;
+    font-size: $font-size-sm;
+}
+
+.online-venue-frame-home {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 44px;
+    color: $gray-700;
+    font-weight: $font-weight-medium;
+    text-decoration: none;
+}
+
+.online-venue-frame-language {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    min-height: 44px;
+    padding: 0 0.25rem;
+    border: 0;
+    background: none;
+    color: $gray-700;
+    font-size: inherit;
+}
+
 // White on white always carries the soft card shadow
 .online-join-card {
     background: $white;
@@ -219,41 +254,112 @@
     height: 7.5rem;
 }
 
-// "Who is your partner?" at check-in (docs/features/online-competitions/venue-parts.md §9): one folded line a round
-.online-venue-team {
-    margin-bottom: 1rem;
-    border: 1px solid var(--#{$prefix}border-color);
-    border-radius: 0.75rem;
+// "Which one are you here for?" (venue.md "As built: A1"): a big button an event, the nearest start on top
+.online-venue-event-choices {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
 
-    summary {
+.online-venue-event-choice {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.125rem;
+    width: 100%;
+    min-height: 56px;
+    padding: 0.75rem 1rem;
+    border-radius: 0.75rem;
+    text-align: start;
+    white-space: normal;
+
+    .online-venue-event-choice-name {
+        font-weight: $font-weight-semibold;
+        overflow-wrap: anywhere;
+    }
+
+    .online-venue-event-choice-start {
+        font-size: $font-size-sm;
+        opacity: 0.85;
+    }
+}
+
+// The check-in's one quiet "Other options": what most people never need
+.online-venue-more {
+    margin-top: 1rem;
+    font-size: $font-size-sm;
+
+    &[hidden] {
+        display: none;
+    }
+
+    > summary {
         display: flex;
         align-items: center;
-        justify-content: space-between;
-        gap: 0.75rem;
+        justify-content: center;
+        gap: 0.375rem;
         min-height: 44px;
-        padding: 0.625rem 0.875rem;
+        color: $gray-700;
         cursor: pointer;
         list-style: none;
 
         &::-webkit-details-marker {
             display: none;
         }
+
+        .bi {
+            font-size: 0.75em;
+            transition: transform 0.15s ease;
+        }
     }
+
+    &[open] > summary .bi {
+        transform: rotate(180deg);
+    }
+
+    .online-venue-more-items {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+        padding: 0.5rem 0 0.25rem;
+
+        summary {
+            color: $primary;
+            cursor: pointer;
+        }
+    }
+}
+
+.online-join > .online-venue-more {
+    text-align: center;
+
+    .online-venue-more-items {
+        align-items: center;
+    }
+}
+
+// "Who is your partner?" - the check-in's partner step (docs/features/online-competitions/venue-parts.md §9): a question a round
+.online-venue-partner-step[hidden] {
+    display: none;
+}
+
+.online-venue-step-back[hidden],
+[data-venue-check-in-only][hidden] {
+    display: none;
+}
+
+.online-venue-team {
+    margin-bottom: 1rem;
 
     .online-venue-team-question {
         display: flex;
         flex-direction: column;
         min-width: 0;
+        margin-bottom: 0.75rem;
+        font-size: 1.125rem;
+        font-weight: $font-weight-normal;
         overflow-wrap: anywhere;
         line-height: 1.35;
-    }
-
-    &[open] > summary .bi-chevron-down {
-        transform: rotate(180deg);
-    }
-
-    .online-venue-team-fields {
-        padding: 0.25rem 0.875rem 0.875rem;
     }
 
     // A finger's height for what stands inside, also the compact ones of the join page
@@ -262,28 +368,6 @@
     .ts-control,
     .online-join-add {
         min-height: 44px;
-    }
-}
-
-.online-venue-later {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    min-height: 44px;
-    margin-bottom: 0.25rem;
-
-    &[hidden] {
-        display: none;
-    }
-
-    .form-check-input {
-        flex-shrink: 0;
-        margin-top: 0;
-    }
-
-    .form-check-label {
-        flex-grow: 1;
-        padding: 0.625rem 0;
     }
 }
 

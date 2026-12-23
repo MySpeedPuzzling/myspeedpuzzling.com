@@ -44,6 +44,9 @@ of the step and "Step 3 of 5":
 When several steps wait, or more than 999 answers, the words stand in one line below as links ("Check: 2 waiting"): under the
 circles they would run into each other. The step you are on never says how much waits, its page does.
 
+A list that explains the same steps in words ("Where you are" of an import) has the same marks small and without the number
+(`step-row__mark--small`): grey with a tick, coral edge where something waits, light edge for later.
+
 ## A script that moves the bar
 
 It finds the filled part by its own attribute, given in `fill`, and sets `style.width` (the stopwatch's goal, the closest next

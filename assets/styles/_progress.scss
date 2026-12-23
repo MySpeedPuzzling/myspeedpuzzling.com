@@ -183,6 +183,17 @@ $step-inset: ($step-hit - $step-mark) * .5;
     }
 }
 
+// Before a line of the list that explains the steps: no number, the line itself starts with it
+.step-row__mark--small {
+    width: 22px;
+    height: 22px;
+    margin-top: 1px;
+
+    .bi {
+        font-size: .875rem;
+    }
+}
+
 .step-row__waiting {
     position: absolute;
     top: calc(100% - .25rem);

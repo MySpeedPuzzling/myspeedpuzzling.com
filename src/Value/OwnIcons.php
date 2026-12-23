@@ -43,6 +43,7 @@ final class OwnIcons
         'time' => '<circle class="own-icon__tone" cx="12" cy="13.5" r="7.75"/><path d="M9.5 2.75h5M12 2.75v3M18 6.5l1.4-1.4"/><path class="own-icon__in" d="M12 9.25v4.25H8.5"/>',
         'period' => '<circle class="own-icon__tone" cx="12" cy="12" r="9.25" stroke="none"/><path d="M4.4 6.7A9.25 9.25 0 1 1 2.8 13M4 2.75V7h4.25"/><path class="own-icon__in" d="M12 7v5.25l3.5 2"/>',
         'place' => '<path class="own-icon__tone" d="M6.75 3h10.5v6a5.25 5.25 0 0 1-10.5 0z"/><path class="own-icon__tone" d="M8 21c0-1.9 1.5-3 4-3s4 1.1 4 3z"/><path d="M6.75 5H3.5v1.5A3.75 3.75 0 0 0 7.1 10.25M17.25 5h3.25v1.5a3.75 3.75 0 0 1-3.6 3.75M12 14.25V18"/>',
+        'crown' => '<path class="own-icon__tone" d="M3.5 7.5L8 11.5 12 5l4 6.5 4.5-4L19 18.5H5z"/>',
         'one' => '<circle class="own-icon__tone" cx="12" cy="7.75" r="4"/><path class="own-icon__tone" d="M4.25 20.75c0-3.9 2.9-6.25 7.75-6.25s7.75 2.35 7.75 6.25z"/>',
         'pair' => '<circle class="own-icon__tone" cx="7" cy="8.75" r="3"/><circle class="own-icon__tone" cx="17" cy="8.75" r="3"/><path class="own-icon__tone" d="M1.75 19.25c0-3 2-4.75 5.25-4.75 2 0 3.9.8 5 2.2 1.1-1.4 3-2.2 5-2.2 3.25 0 5.25 1.75 5.25 4.75z"/>',
         'team' => '<circle class="own-icon__tone" cx="12" cy="6.75" r="3.25"/><circle class="own-icon__tone" cx="4.6" cy="10.5" r="2.1"/><circle class="own-icon__tone" cx="19.4" cy="10.5" r="2.1"/><path class="own-icon__tone" d="M6.5 20c0-3.7 2-5.75 5.5-5.75s5.5 2.05 5.5 5.75z"/><path d="M4.25 18.5H1.5c0-2 .9-3.2 2.75-3.5M19.75 18.5h2.75c0-2-.9-3.2-2.75-3.5"/>',

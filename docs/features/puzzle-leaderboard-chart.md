@@ -415,8 +415,8 @@ One row = rank · player · time, and **the table never scrolls sideways** (320 
   icon, name - `_leaderboard_player.html.twig`. Pair/team members stack, one 28 px line each.
 - Under the name (`_leaderboard_time_badges.html.twig`): pair/team page pill, "Solved N×" pill (from 2 attempts),
   1st try, unboxed, event - truncated, wrapping only when needed. Date and PPM are not in the row any more.
-- Time column: time + its **gap to the fastest time** (the cup of our own set, `own_icon('place')`; until 2026-12 a ①, because a trophy read as "competition" while
-  events used one; `PuzzleTimes::$leaderTime`) and **to the closest faster
+- Time column: time + its **gap to the fastest time** (the crown of our own set, `own_icon('crown')`, Jan's pick of 2026-12-23: the cup beside it means a place;
+  `PuzzleTimes::$leaderTime`) and **to the closest faster
   time** (↑, `PuzzleTimes::$gapsToFaster`, only when that is not the fastest one - rank 2 shows one gap); `gapTime`
   filter: `+00:07`, `+12:05`, `+01:02:05`.
 - **A row opens the result detail** (date, PPM, every attempt with its deltas, the members' chart) in the global

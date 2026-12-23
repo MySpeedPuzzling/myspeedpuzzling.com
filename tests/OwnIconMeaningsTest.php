@@ -73,10 +73,18 @@ final class OwnIconMeaningsTest extends TestCase
 
         yield 'A personal best is the lightning, a fastest time the cup - no star (favourite player), no trophy glyph' => [
             'glyph' => '~\b(?:bi|ci)-(?:star|trophy)(?!s)~',
-            'words' => '~personal_?best|is_?best|my_?best|own_best|best_leads|practice\.best|fastest|gap_?to_?(?:best|leader)|puzzle_?record|beat_?my_?record~i',
+            'words' => '~personal_?best|is_?best|my_?best|own_best|best_leads|practice\.best|fastest|gap_?to_?best|puzzle_?record|beat_?my_?record~i',
             'allowed' => [],
             'instead' => "own_icon('best') or own_icon('place')",
             'old' => '{% if row.isBest %}<i class="bi bi-star-fill text-warning"></i>{% endif %}',
+        ];
+
+        yield 'How far behind the fastest is the crown - the cup is a place or the fastest time itself' => [
+            'glyph' => '~\b(?:bi|ci)-(?:star|trophy|1-circle|crown)(?!s)|own_icon\(\'place\'~',
+            'words' => '~gap_?to_?(?:fastest|leader)|\bto_leader~i',
+            'allowed' => [],
+            'instead' => "own_icon('crown')",
+            'old' => '<span title="{{ \'puzzle_times.leaderboard.gap_to_fastest\'|trans }}">{{ own_icon(\'place\', \'line\', \'bi\') }}{{ to_leader|gapTime }}</span>',
         ];
 
         yield 'The star is a favourite player and is drawn by our own set - a rating keeps its yellow star' => [

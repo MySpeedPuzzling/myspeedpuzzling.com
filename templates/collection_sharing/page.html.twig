@@ -97,10 +97,7 @@
     <h2 class="h5">{{ 'collection_sharing.list_title'|trans({'%count%': viewers|length}) }}</h2>
 
     {% if viewers is empty %}
-        <div class="text-center py-4 text-muted" data-testid="collection-sharing-empty">
-            <i class="bi bi-people fs-1 d-block mb-3" aria-hidden="true"></i>
-            <p class="mb-0">{{ 'collection_sharing.empty'|trans }}</p>
-        </div>
+        {{ include('_nothing_here.html.twig', {rows: 'people', title: 'nothing_here.viewers.title'|trans, text: 'nothing_here.viewers.text'|trans, test_id: 'collection-sharing-empty'}, with_context = false) }}
     {% else %}
         {% if collection_id is not null %}
             <p class="fs-sm text-muted mb-2" data-testid="collection-sharing-level-help">{{ (can_add ? 'collection_sharing.level.help' : 'collection_sharing.level.paused')|trans }}</p>

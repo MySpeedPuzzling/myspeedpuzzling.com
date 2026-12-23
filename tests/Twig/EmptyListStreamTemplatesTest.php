@@ -5,9 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Twig;
 
 use PHPUnit\Framework\Attributes\DataProvider;
-use SpeedPuzzling\Web\Tests\OwnIconFinder;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
-use Symfony\Component\DomCrawler\Crawler;
 use Twig\Environment;
 
 /**
@@ -51,8 +49,8 @@ final class EmptyListStreamTemplatesTest extends KernelTestCase
      */
     public static function provideStreamsEmptyingTheList(): iterable
     {
-        yield 'sell/swap: marked as sold' => ['sell-swap/_mark_sold_stream.html.twig', [], 'Your sell/swap list is empty'];
-        yield 'sell/swap: removed' => ['sell-swap/_remove_from_list_stream.html.twig', [], 'Your sell/swap list is empty'];
+        yield 'sell/swap: marked as sold' => ['sell-swap/_mark_sold_stream.html.twig', [], 'Which puzzle could go to somebody else?'];
+        yield 'sell/swap: removed' => ['sell-swap/_remove_from_list_stream.html.twig', [], 'Which puzzle could go to somebody else?'];
         yield 'wish list: removed' => ['wishlist/_remove_from_list_stream.html.twig', [], 'Which puzzle would you love to have?'];
         yield 'wish list: borrowed' => ['lend-borrow/_stream.html.twig', [], 'Which puzzle would you love to have?'];
         yield 'wish list: added to a collection' => [
@@ -77,7 +75,7 @@ final class EmptyListStreamTemplatesTest extends KernelTestCase
         $sellSwap = $this->twig->render('sell-swap/_empty_state.html.twig');
         $wishList = $this->twig->render('wishlist/_empty_state.html.twig');
 
-        self::assertCount(1, OwnIconFinder::find(new Crawler($sellSwap), 'offer'));
+        self::assertStringContainsString('No puzzles here yet.', $sellSwap);
         self::assertStringContainsString('No puzzles here yet.', $wishList);
         self::assertStringContainsString('No puzzles here yet.', $this->twig->render('collections/_empty_state.html.twig'));
     }

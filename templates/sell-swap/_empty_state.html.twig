@@ -1,14 +1,12 @@
-<div class="text-center py-5">
-    <div class="mb-3">
-        {{ own_icon('offer', 'line', 'bi fs-1 text-muted') }}
-    </div>
-    {% if isOwnProfile|default(false) %}
-        <h2 class="h4 text-muted">{{ 'sell_swap_list.empty.title'|trans }}</h2>
-        <p class="text-muted">{{ 'sell_swap_list.empty.message'|trans }}</p>
-    {% else %}
-        <h2 class="h4 text-muted">{{ 'sell_swap_list.empty.title_other'|trans }}</h2>
-        {% if player|default(null) is not null %}
-            <p class="text-muted">{{ 'sell_swap_list.empty.message_other'|trans({'%name%': profile_name(player)}) }}</p>
-        {% endif %}
-    {% endif %}
-</div>
+{# Nothing for sale or swap. Optional: isOwnProfile (the viewer's own list) - anybody else reads only that there is nothing #}
+{% if isOwnProfile|default(false) %}
+    {% set me = logged_user.profile %}
+    {{ include('_nothing_here.html.twig', {
+        rows: 'offers',
+        title: 'nothing_here.sell_swap.title'|trans,
+        text: 'nothing_here.sell_swap.text'|trans,
+        button: me is null ? null : {url: path('system_collection_detail', {playerId: me.playerId}), label: 'nothing_here.sell_swap.button'|trans, icon: 'box'},
+    }, with_context = false) }}
+{% else %}
+    {{ include('_nothing_here.html.twig', {rows: 'offers', title: 'nothing_here.others.puzzles'|trans}, with_context = false) }}
+{% endif %}

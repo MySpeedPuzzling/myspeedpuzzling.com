@@ -89,10 +89,7 @@
     <h2 class="h5">{{ 'collection_sharing.list_title'|trans({'%count%': viewers|length}) }}</h2>
 
     {% if viewers is empty %}
-        <div class="text-center py-4 text-muted" data-testid="gallery-sharing-empty">
-            <i class="bi bi-people fs-1 d-block mb-3" aria-hidden="true"></i>
-            <p class="mb-0">{{ 'gallery_sharing.empty'|trans }}</p>
-        </div>
+        {{ include('_nothing_here.html.twig', {rows: 'people', title: 'nothing_here.viewers.title'|trans, text: 'nothing_here.viewers.text'|trans, test_id: 'gallery-sharing-empty'}, with_context = false) }}
     {% else %}
         <ul class="list-group" data-testid="gallery-sharing-list">
             {% for viewer in viewers %}

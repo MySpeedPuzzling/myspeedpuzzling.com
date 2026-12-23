@@ -1,0 +1,11 @@
+{# Nothing waits to be solved. own: the viewer's own list #}
+{% if own %}
+    {{ include('_nothing_here.html.twig', {
+        rows: 'puzzles',
+        title: 'nothing_here.unsolved.title'|trans,
+        text: 'nothing_here.unsolved.text'|trans,
+        button: {url: path('puzzles'), label: 'nothing_here.look_for_puzzles'|trans, icon: 'pieces'},
+    }, with_context = false) }}
+{% else %}
+    {{ include('_nothing_here.html.twig', {rows: 'puzzles', title: 'nothing_here.others.puzzles'|trans}, with_context = false) }}
+{% endif %}

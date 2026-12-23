@@ -122,26 +122,3 @@ $fp-divider: #eceef2;
     color: $lb-secondary;
 }
 
-.fp-empty {
-    padding: 14px 16px;
-    border-radius: 8px;
-    background: #f9fafb;
-    font-size: .875rem;
-    color: $lb-secondary;
-
-    p {
-        margin-bottom: .5rem;
-
-        &:last-child {
-            margin-bottom: 0;
-        }
-    }
-
-    .btn {
-        margin-top: .25rem;
-    }
-}
-
-.fp-empty-text {
-    color: #111;
-}

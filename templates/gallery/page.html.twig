@@ -125,7 +125,7 @@
                 }) }}
             </div>
         {% else %}
-            <p class="text-muted" data-testid="gallery-empty">{{ 'gallery.page.empty'|trans }}</p>
+            {{ include('_nothing_here.html.twig', {rows: 'photos', title: 'gallery.page.empty'|trans, test_id: 'gallery-empty'}, with_context = false) }}
         {% endif %}
 
         {% if page.pages > 1 %}

@@ -3,15 +3,12 @@
 {% block title %}{{ 'blocklist.title'|trans }}{% endblock %}
 
 {% block content %}
-{% include '_return_back_button.html.twig' with {fallbackUrl: path('conversations_list'), fallbackTitle: 'blocklist.back_to_messages'|trans} %}
+{% include '_return_back_button.html.twig' with {fallbackUrl: path('conversations_list'), fallbackTitle: 'messaging.back_to_messages'|trans} %}
 
 {{ include('_page_head.html.twig', {title: 'blocklist.title'|trans}, with_context = false) }}
 
 {% if blocked_users is empty %}
-    <div class="text-center py-5 text-muted">
-        <i class="bi bi-person-check fs-1 d-block mb-3"></i>
-        <p>{{ 'blocklist.empty'|trans }}</p>
-    </div>
+    {{ include('_nothing_here.html.twig', {rows: 'people', title: 'nothing_here.blocked.title'|trans, text: 'nothing_here.blocked.text'|trans}, with_context = false) }}
 {% else %}
     <p class="text-muted">{{ 'blocklist.intro'|trans }}</p>
 

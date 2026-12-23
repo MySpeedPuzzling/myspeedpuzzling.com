@@ -4559,9 +4559,6 @@ unsolved_puzzles:
     description: "Puzzles in your collection, but haven't solved yet"
     description_other: "Puzzles %name% owns but hasn't solved yet"
     items_count: "%count% puzzles"
-    empty:
-        title: "No unsolved puzzles"
-        message: "All puzzles in your collection have been solved!"
     edit:
         title: "Edit Unsolved Puzzles Visibility"
         meta:
@@ -4645,11 +4642,6 @@ sell_swap_list:
         missing_currency: "Set your currency"
         missing_shipping_countries: "Add shipping countries"
         cta: "Complete setup"
-    empty:
-        title: "Your sell/swap list is empty"
-        message: "Add puzzles you want to sell or swap!"
-        title_other: "Empty sell/swap list"
-        message_other: "%name%'s sell/swap list is empty."
     edit_settings:
         title: "Edit Sell/Swap List Settings"
         meta:
@@ -4763,7 +4755,6 @@ sell_swap_list:
         title: "Sold/Swapped History"
         menu: "History"
         button: "History"
-        empty: "No sold or swapped items yet."
         puzzle: "Puzzle"
         type: "Type"
         price: "Price"
@@ -4800,18 +4791,6 @@ lend_borrow:
     borrowed_from: "From %name%"
     view_holder: "View current holder"
     view_owner: "View owner"
-    lent:
-        empty:
-            title: "No puzzles lent out"
-            message: "You haven't lent any puzzles yet. Use the puzzle menu to lend puzzles to other players."
-            title_other: "No puzzles lent out"
-            message_other: "%name% hasn't lent any puzzles."
-    borrowed:
-        empty:
-            title: "No borrowed puzzles"
-            message: "You don't have any borrowed puzzles."
-            title_other: "No borrowed puzzles"
-            message_other: "%name% hasn't borrowed any puzzles."
     form:
         borrower_code: "Borrower's player code or name"
         borrower_code_help: "For registered users use #code (e.g. #ABC123). For non-registered people just enter their name."
@@ -4870,7 +4849,6 @@ lend_borrow:
     history:
         title: "Lend & Borrow History"
         button: "History"
-        empty: "No lending or borrowing history yet."
         puzzle: "Puzzle"
         puzzle_deleted: "Deleted puzzle"
         type: "Type"
@@ -5185,9 +5163,6 @@ messaging:
     ignored: "Ignored"
     ignored_status: "Ignored"
     ignored_notice: "This conversation request was ignored."
-    no_conversations_yet: "No conversations yet."
-    no_pending_requests: "No pending message requests."
-    no_ignored_conversations: "No ignored conversations."
     back_to_messages: "Messages"
     interested_in_puzzle: "%name% is interested in your puzzle"
     wants_to_message: "%name% wants to message you"
@@ -8776,7 +8751,6 @@ blocklist:
     title: "Blocked players"
     block_player: "Block this player"
     intro: "Very rarely, you may want to stop seeing someone. A blocked player disappears from your leaderboards, results, feeds and notifications, and can't message you. They are never told, and nothing changes on their side."
-    empty: "You haven't blocked anyone. If you ever need to, open the player's profile and use the menu next to their name."
     other_direction: "Need someone to stop seeing <strong>you</strong>? Write to us at <a href=\"mailto:%email%\">%email%</a> - we will handle it discreetly."
     modal_title: "Block this player?"
     modal_text: "You will stop seeing this player everywhere on MySpeedPuzzling - leaderboards, results, activity, notifications - and they won't be able to message you. They are never told, and nothing changes on their side."
@@ -8789,7 +8763,6 @@ blocklist:
     blocked: "Done. You won't see this player anymore."
     unblocked: "Player unblocked. You will see them again."
     block_confirm: "Block this player? You will stop seeing them anywhere on MySpeedPuzzling and they won't be able to message you. They are never told."
-    back_to_messages: "Back to messages"
 
 average_time_chart:
     per_month: "Per month"
@@ -8825,13 +8798,9 @@ favorite_puzzlers:
     only_you: "Only you can see this page."
     favorites:
         title: "Your favorites"
-        empty: "You have no favorite puzzlers yet."
-        empty_hint: "Open a puzzler's profile and add them to your favorites - they will show up here."
         find_puzzlers: "Find puzzlers"
     followers:
         title: "Who has you in favorites"
-        empty: "Nobody has added you to their favorites yet."
-        empty_hint: "When somebody does, they will show up here."
         in_your_favorites: "In your favorites"
         private_more: "+ 1 private puzzler|+ %count% private puzzlers"
         private_only: "1 private puzzler|%count% private puzzlers"
@@ -11191,7 +11160,6 @@ collection_sharing:
     added: "Added to the list."
     change_visibility: "Change visibility"
     choose_people: "Choose people…"
-    empty: "Nobody yet. Add the people who should see this collection."
     form_help: "Only people I choose: you pick them after saving, and nobody else sees the collection."
     intro: "Only you and the people on this list see this collection. Nobody is told when you add them - they find it in your library."
     limit_note: "A collection can be shared with up to %limit% people."
@@ -14756,8 +14724,6 @@ borrow_request:
         intro: "Ask your favorite puzzlers to lend you puzzles from your wishlist - and answer when somebody asks you."
         tab_asked: "Asked by me"
         tab_received: "Asked of me"
-        empty_asked: "You haven't asked anybody yet. Your wishlist shows which of your favorites own your puzzles."
-        empty_received: "Nobody has asked to borrow your puzzles yet."
         go_to_wishlist: "Go to my wishlist"
         from: "From %name%"
         to: "To %name%"
@@ -14878,8 +14844,6 @@ listing_request:
         link: "{0}Requests|]0,Inf[Requests (%count% waiting)"
         tab_sent: "Sent"
         tab_received: "Received"
-        empty_sent: "You haven't asked anybody yet. Tick puzzles on the marketplace or on somebody's sell/swap list."
-        empty_received: "Nobody has asked for your puzzles yet."
         go_to_marketplace: "Go to the marketplace"
         from: "From %name%"
         to: "To %name%"
@@ -16815,9 +16779,6 @@ previously_owned:
         leaves_list: "The listing leaves your sell/swap list and goes to your sold/swapped history."
         remove: "Also remove it from my collection"
         remove_help: "Its comment, your own fields and photos are kept in Previously owned (My data). Turn it off if you still have the puzzle."
-    empty:
-        text: "When you mark a listing as sold or swapped, the copy that leaves is kept here - with its comment, your own fields and photos."
-        title: "Nothing has left your home yet"
     history_link: "Previously owned"
     how:
         given_away: "Given away"
@@ -19754,10 +19715,6 @@ native_app:
         drop_photo: "Take a photo or pick one from your phone"
         choose_photo: "Choose a photo"
     # The apps' notifications page with nothing in it
-    notifications:
-        empty_title: "No notifications yet"
-        empty_text: "Add puzzlers to your favorites and their new times show up here."
-        empty_action: "Find puzzlers"
     # The apps' conversation list: an unread dot instead of a message count (the top bar counts conversations)
     messages:
         unread: "Unread"
@@ -22166,7 +22123,6 @@ gallery:
         sharing_note: "The link shows only the photos you show to others. Greyed finishes below stay only yours."
         items_title: "Finishes"
         add_photos: "Add photos"
-        empty: "No photos here yet. Add your finishes with their photos."
         arrange_hint: "Drag a finish (or use the arrows) to change the order."
         order_failed: "The new order could not be saved. The finishes are back in the last saved order."
         cover: "Cover"
@@ -22197,7 +22153,6 @@ gallery:
     select:
         title: "Select photos"
         lead: "1 finish with a photo|%count% finishes with a photo"
-        empty: "Add a photo to a result first."
         empty_cta: "My results"
         selected: "selected"
         add: "Add to gallery"
@@ -22278,7 +22233,6 @@ gallery_sharing:
     removed: "Removed. They can no longer open this gallery."
     limit_reached: "This gallery is shared with %limit% people, the most there can be. Remove somebody to add another."
     limit_note: "A gallery can be shared with up to %limit% people."
-    empty: "Nobody yet. Add the people who should see this gallery."
     wont_see: "%name% won’t see it: your profile is private and %name% is not on your list."
     add_to_list: "Add to my list"
     allowed: "Added to your list. They now see your profile and this gallery."
@@ -26816,6 +26770,44 @@ nothing_here:
     wishlist:
         title: "Which puzzle would you love to have?"
         text: "Tap the heart at any puzzle and it's here. When somebody offers it, you see that too."
+    unsolved:
+        title: "No puzzle is waiting to be solved"
+        text: "Add one to your collection and it waits here."
+    sell_swap:
+        title: "Which puzzle could go to somebody else?"
+        text: "Offer one from your collection."
+        button: "Go to my collection"
+    lent:
+        title: "Puzzles you lend will be here"
+        text: "You lend one from the puzzle's menu."
+    borrowed: "Puzzles you borrow will be here"
+    lend_history: "What you lend and borrow will be here"
+    sold_history: "What you sell and swap will be here"
+    previously_owned: "Puzzles that leave your home will be here"
+    favorites:
+        title: "Who would you like to follow?"
+        text: "Add a puzzler to your favorites and they are here."
+    followers: "Puzzlers who add you to their favorites will be here"
+    conversations: "Your conversations will be here"
+    message_requests: "Nobody is waiting for your answer"
+    ignored: "You don't ignore anybody"
+    notifications:
+        title: "Your notifications will be here"
+        text: "Add puzzlers to your favorites and their new times are here."
+    blocked:
+        title: "You haven't blocked anybody"
+        text: "You can block somebody in the menu next to their name."
+    borrow_asked: "Puzzles you ask to borrow will be here"
+    borrow_received: "When somebody asks to borrow a puzzle of yours, it's here"
+    offer_asked: "Puzzles you ask sellers for will be here"
+    offer_received: "When somebody asks for a puzzle you offer, it's here"
+    gallery: "Your photos will be here"
+    finish_photos:
+        title: "Photos of your finished puzzles will be here"
+        text: "Add a photo to a result first."
+    viewers:
+        title: "Nobody else sees it yet"
+        text: "Add the people who should see it."
     others:
         puzzles: "No puzzles here yet."
     look_for_puzzles: "Look for puzzles"

@@ -152,13 +152,18 @@
 
     <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
         <h2 class="h5 mb-0 me-auto">{{ 'gallery.manage.items_title'|trans }}</h2>
-        <a class="btn btn-primary btn-sm" href="{{ path('gallery_pick', {galleryId: gallery.galleryId}) }}" data-testid="my-gallery-add-photos"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{{ 'gallery.manage.add_photos'|trans }}</a>
+        {% if items is not empty %}
+            <a class="btn btn-primary btn-sm" href="{{ path('gallery_pick', {galleryId: gallery.galleryId}) }}" data-testid="my-gallery-add-photos"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{{ 'gallery.manage.add_photos'|trans }}</a>
+        {% endif %}
     </div>
 
     {% if items is empty %}
-        <div class="card card-body text-center py-4" data-testid="my-gallery-empty">
-            <p class="mb-0">{{ 'gallery.manage.empty'|trans }}</p>
-        </div>
+        {{ include('_nothing_here.html.twig', {
+            rows: 'photos',
+            title: 'nothing_here.gallery'|trans,
+            button: {url: path('gallery_pick', {galleryId: gallery.galleryId}), label: 'gallery.manage.add_photos'|trans, icon: 'photo', test_id: 'my-gallery-add-photos'},
+            test_id: 'my-gallery-empty',
+        }, with_context = false) }}
     {% else %}
         <p class="text-muted fs-sm">{{ 'gallery.manage.arrange_hint'|trans }}</p>
         <div data-controller="photo-gallery-order"

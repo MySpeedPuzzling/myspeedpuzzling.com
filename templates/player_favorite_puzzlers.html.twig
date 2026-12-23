@@ -20,11 +20,12 @@
             </h2>
 
             {% if favorite_players is empty %}
-                <div class="fp-empty">
-                    <p class="fp-empty-text">{{ own_icon('fav', 'line', 'bi me-1') }}{{ 'favorite_puzzlers.favorites.empty'|trans }}</p>
-                    <p class="fp-empty-hint">{{ 'favorite_puzzlers.favorites.empty_hint'|trans }}</p>
-                    <a class="btn btn-sm btn-outline-primary" href="{{ path('players') }}">{{ 'favorite_puzzlers.favorites.find_puzzlers'|trans }}</a>
-                </div>
+                {{ include('_nothing_here.html.twig', {
+                    rows: 'people',
+                    title: 'nothing_here.favorites.title'|trans,
+                    text: 'nothing_here.favorites.text'|trans,
+                    button: {url: path('players'), label: 'favorite_puzzlers.favorites.find_puzzlers'|trans, icon: 'search'},
+                }, with_context = false) }}
             {% else %}
                 <ul class="fp-list">
                     {% for favorite_player in favorite_players %}
@@ -41,10 +42,7 @@
             </h2>
 
             {% if followers.total == 0 %}
-                <div class="fp-empty">
-                    <p class="fp-empty-text">{{ own_icon('fav', 'line', 'bi me-1') }}{{ 'favorite_puzzlers.followers.empty'|trans }}</p>
-                    <p class="fp-empty-hint">{{ 'favorite_puzzlers.followers.empty_hint'|trans }}</p>
-                </div>
+                {{ include('_nothing_here.html.twig', {rows: 'people', title: 'nothing_here.followers'|trans}, with_context = false) }}
             {% else %}
                 <ul class="fp-list">
                     {% for follower in followers.players %}

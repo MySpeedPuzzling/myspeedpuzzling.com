@@ -50,7 +50,7 @@ final class MarkAsSoldSwappedControllerTest extends WebTestCase
         $this->assertResponseIsSuccessful();
         $content = (string) $browser->getResponse()->getContent();
         self::assertStringContainsString('target="sellswap-list-container"', $content);
-        self::assertStringContainsString('Your sell/swap list is empty', $content);
+        self::assertStringContainsString('Which puzzle could go to somebody else?', $content);
         self::assertSame(0, $container->get(GetSellSwapListItems::class)->countByPlayerId(PlayerFixture::PLAYER_ADMIN));
     }
 

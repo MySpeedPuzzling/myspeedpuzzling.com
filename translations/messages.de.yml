@@ -3940,9 +3940,6 @@ badges:
       "title": "Sichtbarkeit ungelöster Puzzles bearbeiten"
     "submit": "Änderungen speichern"
     "title": "Sichtbarkeit ungelöster Puzzles bearbeiten"
-  "empty":
-    "message": "Alle Puzzles in deiner Sammlung wurden gelöst!"
-    "title": "Keine ungelösten Puzzles"
   "flash":
     "updated": "Die Sichtbarkeit der ungelösten Puzzles wurde erfolgreich aktualisiert."
   "form":
@@ -3998,11 +3995,6 @@ badges:
   "title_other": "Verkauf/Tausch-Liste von %name%"
   "description_other": "Puzzles, die %name% verkauft oder tauscht"
   "items_count": "%count% Puzzles"
-  "empty":
-    "title": "Deine Verkauf/Tausch-Liste ist leer"
-    "message": "Füge Puzzles hinzu, die du verkaufen oder tauschen möchtest!"
-    "title_other": "Leere Verkauf/Tausch-Liste"
-    "message_other": "Die Verkauf/Tausch-Liste von %name% ist leer."
   "edit_settings":
     "title": "Verkauf/Tausch-Listen-Einstellungen bearbeiten"
     "meta":
@@ -4103,7 +4095,6 @@ badges:
     "title": "Verkauft/Getauscht-Verlauf"
     "menu": "Verlauf"
     "button": "Verlauf"
-    "empty": "Noch keine verkauften oder getauschten Artikel."
     "puzzle": "Puzzle"
     "type": "Typ"
     "price": "Preis"
@@ -4157,18 +4148,6 @@ badges:
   "borrowed_from": "Von %name%"
   "view_holder": "Aktuellen Besitzer anzeigen"
   "view_owner": "Eigentümer anzeigen"
-  "lent":
-    "empty":
-      "title": "Keine verliehenen Puzzles"
-      "message": "Du hast noch keine Puzzles verliehen. Verwende das Puzzle-Menü, um Puzzles an andere Spieler zu verleihen."
-      "title_other": "Keine verliehenen Puzzles"
-      "message_other": "%name% hat keine Puzzles verliehen."
-  "borrowed":
-    "empty":
-      "title": "Keine ausgeliehenen Puzzles"
-      "message": "Du hast keine ausgeliehenen Puzzles."
-      "title_other": "Keine ausgeliehenen Puzzles"
-      "message_other": "%name% hat keine Puzzles ausgeliehen."
   "form":
     "borrower_code": "Spielercode oder Name des Ausleihers"
     "borrower_code_help": "Für registrierte Benutzer verwende #code (z.B. #ABC123). Für nicht registrierte Personen gib einfach deren Namen ein."
@@ -4227,7 +4206,6 @@ badges:
   "history":
     "title": "Leih- & Ausleihverlauf"
     "button": "Verlauf"
-    "empty": "Noch kein Leih- oder Ausleihverlauf vorhanden."
     "puzzle": "Puzzle"
     "puzzle_deleted": "Gelöschtes Puzzle"
     "type": "Typ"
@@ -4556,11 +4534,8 @@ badges:
   "more_actions": "Weitere Aktionen"
   "new_message": "Neue Nachricht"
   "no_conversations": "Sie haben noch keine Konversationen."
-  "no_conversations_yet": "Noch keine Konversationen."
-  "no_ignored_conversations": "Keine ignorierten Konversationen."
   "no_messages_yet": "Noch keine Nachrichten. Starten Sie die Konversation!"
   "load_older_messages": "Ältere Nachrichten laden"
-  "no_pending_requests": "Keine ausstehenden Nachrichtenanfragen."
   "no_requests": "Sie haben keine ausstehenden Anfragen."
   "pending_notice": "Diese Konversationsanfrage wartet auf Genehmigung."
   "pending_request_exists": "Sie haben bereits eine ausstehende Nachrichtenanfrage mit diesem Benutzer."
@@ -8277,7 +8252,6 @@ blocklist:
     title: "Blockierte Spieler"
     block_player: "Diesen Spieler blockieren"
     intro: "Ganz selten möchten Sie jemanden vielleicht nicht mehr sehen. Ein blockierter Spieler verschwindet aus Ihren Ranglisten, Ergebnissen, Aktivitäten und Benachrichtigungen und kann Ihnen keine Nachrichten schreiben. Er erfährt es nie, und auf seiner Seite ändert sich nichts."
-    empty: "Sie haben niemanden blockiert. Falls es einmal nötig ist, öffnen Sie das Profil des Spielers und nutzen Sie das Menü neben seinem Namen."
     other_direction: "Soll jemand <strong>Sie</strong> nicht mehr sehen? Schreiben Sie uns an <a href=\"mailto:%email%\">%email%</a> - wir kümmern uns diskret darum."
     modal_title: "Diesen Spieler blockieren?"
     modal_text: "Sie sehen diesen Spieler dann nirgendwo mehr auf MySpeedPuzzling - Ranglisten, Ergebnisse, Aktivitäten, Benachrichtigungen - und er kann Ihnen keine Nachrichten schreiben. Er erfährt es nie, und auf seiner Seite ändert sich nichts."
@@ -8290,7 +8264,6 @@ blocklist:
     blocked: "Erledigt. Sie sehen diesen Spieler nicht mehr."
     unblocked: "Blockierung aufgehoben. Sie sehen den Spieler wieder."
     block_confirm: "Diesen Spieler blockieren? Sie sehen ihn dann nirgendwo mehr auf MySpeedPuzzling und er kann Ihnen keine Nachrichten schreiben. Er erfährt es nie."
-    back_to_messages: "Zurück zu den Nachrichten"
 
 average_time_chart:
     per_month: "Pro Monat"
@@ -8326,13 +8299,9 @@ favorite_puzzlers:
     only_you: "Nur Sie können diese Seite sehen."
     favorites:
         title: "Ihre Favoriten"
-        empty: "Sie haben noch keine Lieblings-Puzzler."
-        empty_hint: "Öffnen Sie das Profil eines Puzzlers und fügen Sie ihn zu Ihren Favoriten hinzu - dann erscheint er hier."
         find_puzzlers: "Puzzler finden"
     followers:
         title: "Wer Sie in den Favoriten hat"
-        empty: "Bisher hat Sie noch niemand zu seinen Favoriten hinzugefügt."
-        empty_hint: "Sobald das jemand tut, erscheint er hier."
         in_your_favorites: "In Ihren Favoriten"
         private_more: "+ %count% Puzzler mit privatem Profil|+ %count% Puzzler mit privatem Profil"
         private_only: "%count% Puzzler mit privatem Profil|%count% Puzzler mit privatem Profil"
@@ -10865,7 +10834,6 @@ collection_sharing:
     added: "Zur Liste hinzugefügt."
     change_visibility: "Sichtbarkeit ändern"
     choose_people: "Personen auswählen…"
-    empty: "Noch niemand. Füge die Personen hinzu, die diese Sammlung sehen sollen."
     form_help: "Nur Personen, die ich auswähle: Du wählst sie nach dem Speichern aus, und sonst sieht niemand die Sammlung."
     intro: "Nur du und die Personen auf dieser Liste sehen diese Sammlung. Wer hinzugefügt wird, bekommt keine Nachricht - die Sammlung findet man in deiner Puzzlebibliothek."
     limit_note: "Eine Sammlung kann mit bis zu %limit% Personen geteilt werden."
@@ -14509,8 +14477,6 @@ borrow_request:
         intro: "Frage deine Lieblings-Puzzler, ob sie dir Puzzles von deiner Wunschliste leihen - und antworte, wenn jemand dich fragt."
         tab_asked: "Von mir angefragt"
         tab_received: "An mich"
-        empty_asked: "Du hast noch niemanden gefragt. Deine Wunschliste zeigt, welche deiner Favoriten deine Puzzles haben."
-        empty_received: "Bisher wollte noch niemand Puzzles von dir ausleihen."
         go_to_wishlist: "Zu meiner Wunschliste"
         from: "Von %name%"
         to: "An %name%"
@@ -14631,8 +14597,6 @@ listing_request:
         link: "{0}Anfragen|]0,Inf[Anfragen (%count% warten)"
         tab_sent: "Gesendet"
         tab_received: "Erhalten"
-        empty_sent: "Du hast noch niemanden gefragt. Hake Puzzles auf dem Marktplatz oder auf einer Verkaufs-/Tauschliste an."
-        empty_received: "Bisher hat noch niemand nach deinen Puzzles gefragt."
         go_to_marketplace: "Zum Marktplatz"
         from: "Von %name%"
         to: "An %name%"
@@ -16568,9 +16532,6 @@ previously_owned:
         leaves_list: "Das Angebot verlässt deine Verkauf/Tausch-Liste und kommt in deinen Verkauft/Getauscht-Verlauf."
         remove: "Auch aus meiner Sammlung entfernen"
         remove_help: "Sein Kommentar, deine eigenen Felder und Fotos bleiben in „Ehemalige Puzzles“ (Meine Daten) erhalten. Schalte es aus, wenn du das Puzzle noch hast."
-    empty:
-        text: "Wenn du ein Angebot als verkauft oder getauscht markierst, wird das Exemplar, das geht, hier aufbewahrt - mit seinem Kommentar, deinen eigenen Feldern und Fotos."
-        title: "Noch hat nichts dein Zuhause verlassen"
     history_link: "Ehemalige Puzzles"
     how:
         given_away: "Verschenkt"
@@ -19497,10 +19458,6 @@ native_app:
         drop_photo: "Mach ein Foto oder wähl eins aus deinem Handy"
         choose_photo: "Foto auswählen"
     # The apps' notifications page with nothing in it
-    notifications:
-        empty_title: "Noch keine Benachrichtigungen"
-        empty_text: "Füge Puzzler zu deinen Favoriten hinzu, dann siehst du ihre neuen Zeiten hier."
-        empty_action: "Puzzler finden"
     # The apps' conversation list: an unread dot instead of a message count (the top bar counts conversations)
     messages:
         unread: "Ungelesen"
@@ -21909,7 +21866,6 @@ gallery:
         sharing_note: "Der Link zeigt nur die Fotos, die du anderen zeigst. Ausgegraute Puzzles unten bleiben nur deine."
         items_title: "Gelegte Puzzles"
         add_photos: "Fotos hinzufügen"
-        empty: "Noch keine Fotos hier. Füge deine gelegten Puzzles mit ihren Fotos hinzu."
         arrange_hint: "Ziehe ein Puzzle (oder nutze die Pfeile), um die Reihenfolge zu ändern."
         order_failed: "Die neue Reihenfolge konnte nicht gespeichert werden. Die Puzzles stehen wieder in der zuletzt gespeicherten Reihenfolge."
         cover: "Titelbild"
@@ -21940,7 +21896,6 @@ gallery:
     select:
         title: "Fotos auswählen"
         lead: "1 gelegtes Puzzle mit Foto|%count% gelegte Puzzles mit Foto"
-        empty: "Füge zuerst einem Ergebnis ein Foto hinzu."
         empty_cta: "Meine Ergebnisse"
         selected: "ausgewählt"
         add: "Zur Galerie hinzufügen"
@@ -22021,7 +21976,6 @@ gallery_sharing:
     removed: "Entfernt. Die Galerie lässt sich für diese Person nicht mehr öffnen."
     limit_reached: "Diese Galerie ist mit %limit% Personen geteilt, mehr geht nicht. Entferne jemanden, um jemand anderen hinzuzufügen."
     limit_note: "Eine Galerie kann mit bis zu %limit% Personen geteilt werden."
-    empty: "Noch niemand. Füge die Personen hinzu, die diese Galerie sehen sollen."
     wont_see: "%name% sieht sie nicht: Dein Profil ist privat und %name% steht nicht auf deiner Liste."
     add_to_list: "Zu meiner Liste hinzufügen"
     allowed: "Zu deiner Liste hinzugefügt. Diese Person sieht jetzt dein Profil und diese Galerie."
@@ -26551,6 +26505,44 @@ nothing_here:
     wishlist:
         title: "Welches Puzzle hättest du gern?"
         text: "Tippe bei einem Puzzle auf das Herz und es steht hier. Bietet es jemand an, siehst du das auch."
+    unsolved:
+        title: "Kein Puzzle wartet auf dich"
+        text: "Füge eins zu deiner Sammlung hinzu und es wartet hier."
+    sell_swap:
+        title: "Welches Puzzle könnte zu jemand anderem?"
+        text: "Biete eins aus deiner Sammlung an."
+        button: "Zu meiner Sammlung"
+    lent:
+        title: "Hier stehen Puzzles, die du verleihst"
+        text: "Verleihen kannst du ein Puzzle in seinem Menü."
+    borrowed: "Hier stehen Puzzles, die du dir leihst"
+    lend_history: "Hier steht, was du verleihst und dir leihst"
+    sold_history: "Hier steht, was du verkaufst und tauschst"
+    previously_owned: "Hier stehen Puzzles, die dein Zuhause verlassen"
+    favorites:
+        title: "Wem möchtest du folgen?"
+        text: "Füge jemanden zu deinen Favoriten hinzu, dann steht die Person hier."
+    followers: "Hier siehst du, wer dich zu den Favoriten hinzufügt"
+    conversations: "Hier stehen deine Unterhaltungen"
+    message_requests: "Niemand wartet auf deine Antwort"
+    ignored: "Du ignorierst niemanden"
+    notifications:
+        title: "Hier stehen deine Benachrichtigungen"
+        text: "Füge Puzzler zu deinen Favoriten hinzu, dann stehen ihre neuen Zeiten hier."
+    blocked:
+        title: "Du hast niemanden blockiert"
+        text: "Blockieren kannst du jemanden im Menü neben dem Namen."
+    borrow_asked: "Hier stehen Puzzles, die du dir leihen möchtest"
+    borrow_received: "Möchte sich jemand ein Puzzle von dir leihen, steht es hier"
+    offer_asked: "Hier stehen Puzzles, nach denen du Verkäufer fragst"
+    offer_received: "Fragt jemand nach einem Puzzle, das du anbietest, steht es hier"
+    gallery: "Hier sind bald deine Fotos"
+    finish_photos:
+        title: "Hier sind bald Fotos deiner gelegten Puzzles"
+        text: "Füge zuerst einem Ergebnis ein Foto hinzu."
+    viewers:
+        title: "Noch sieht es niemand sonst"
+        text: "Füge die Personen hinzu, die es sehen sollen."
     others:
         puzzles: "Hier sind noch keine Puzzles."
     look_for_puzzles: "Puzzles ansehen"

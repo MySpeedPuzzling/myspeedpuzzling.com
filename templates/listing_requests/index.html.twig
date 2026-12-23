@@ -16,11 +16,11 @@
         ]}, with_context = false) }}
 
         {% if requests is empty %}
-            <div class="text-center text-muted py-5">
-                {{ own_icon('offer', 'line', 'bi fs-1') }}
-                <p class="mt-2 mb-3">{{ (tab == 'received' ? 'listing_request.list.empty_received' : 'listing_request.list.empty_sent')|trans }}</p>
-                <a class="btn btn-sm btn-outline-primary" href="{{ path('marketplace') }}">{{ 'listing_request.list.go_to_marketplace'|trans }}</a>
-            </div>
+            {{ include('_nothing_here.html.twig', {
+                rows: 'puzzles',
+                title: ('nothing_here.offer_' ~ (tab == 'received' ? 'received' : 'asked'))|trans,
+                button: tab == 'received' ? null : {url: path('marketplace'), label: 'listing_request.list.go_to_marketplace'|trans, icon: 'offer'},
+            }, with_context = false) }}
         {% else %}
             <div class="d-flex flex-column gap-2">
                 {% for request_overview in requests %}

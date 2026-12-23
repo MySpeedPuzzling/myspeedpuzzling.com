@@ -23,7 +23,7 @@
     </div>
 
     {% if galleries is empty %}
-        <p class="text-muted" data-testid="player-galleries-empty">{{ 'gallery.profile.empty'|trans }}</p>
+        {{ include('_nothing_here.html.twig', {rows: 'photos', title: 'gallery.profile.empty'|trans, test_id: 'player-galleries-empty'}, with_context = false) }}
     {% else %}
         {{ include('gallery/_cards.html.twig', {galleries: galleries, show_owner: false, owner_view: is_owner}, with_context = false) }}
     {% endif %}

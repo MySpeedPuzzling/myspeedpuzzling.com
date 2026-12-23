@@ -20,7 +20,7 @@ const fold = value => String(value || '')
     .trim();
 
 export default class extends Controller {
-    static targets = ['input'];
+    static targets = ['input', 'favoriteIcon'];
 
     static values = {
         suggestionsUrl: String,
@@ -95,7 +95,7 @@ export default class extends Controller {
                     .catch(() => callback());
             },
             render: {
-                option: person => `<div class="d-flex align-items-center">${this.avatarHtml(person)}<span>${escapeHtml(person.label)}</span>${person.label !== `#${person.code}` ? `<small class="text-muted ms-1">#${escapeHtml(person.code)}</small>` : ''}${person.favorite ? `<i class="bi bi-star-fill text-warning ms-1" title="${escapeHtml(texts.favorite)}" aria-label="${escapeHtml(texts.favorite)}"></i>` : ''}</div>`,
+                option: person => `<div class="d-flex align-items-center">${this.avatarHtml(person)}<span>${escapeHtml(person.label)}</span>${person.label !== `#${person.code}` ? `<small class="text-muted ms-1">#${escapeHtml(person.code)}</small>` : ''}${person.favorite && this.hasFavoriteIconTarget ? this.favoriteIconTarget.innerHTML : ''}</div>`,
                 item: person => `<div>${escapeHtml(person.label)}${person.label !== `#${person.code}` ? `<small class="text-muted ms-1">#${escapeHtml(person.code)}</small>` : ''}</div>`,
                 no_results: () => `<div class="no-results">${escapeHtml(texts.noResults)}</div>`,
             },

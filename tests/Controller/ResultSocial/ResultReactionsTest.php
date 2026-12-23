@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Tests\Controller\ResultSocial;
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Query\GetNotifications;
+use SpeedPuzzling\Web\Tests\OwnIconFinder;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
@@ -230,7 +231,7 @@ final class ResultReactionsTest extends WebTestCase
         self::assertSame('You', trim($rows->eq(0)->filter('.rx-who-name')->text()));
         self::assertStringContainsString('is-you', (string) $rows->eq(0)->attr('class'));
         self::assertSame(PlayerFixture::PLAYER_REGULAR_NAME, trim($rows->eq(1)->filter('.rx-who-name')->text()));
-        self::assertCount(1, $rows->eq(1)->filter('.rx-who-star'));
+        self::assertCount(1, OwnIconFinder::find($rows->eq(1)->filter('.rx-who-star[role="img"][aria-label]'), 'fav'));
         self::assertStringContainsString('3 puzzlers', $crawler->filter('h1')->text());
 
         // The desktop popover: the same order, 8 rows at most, the number in its head

@@ -62,11 +62,11 @@
             <li>
                 {% if header.isInViewersFavorites %}
                     <a class="dropdown-item" data-turbo-prefetch="false" rel="nofollow" href="{{ path('remove_player_from_favorite', {playerId: player.playerId, return: return_path}) }}">
-                        <i class="bi bi-star-fill me-1" aria-hidden="true"></i> {{ 'profile.remove_from_favorites'|trans }}
+                        {{ own_icon('fav', 'on', 'bi me-1') }} {{ 'profile.remove_from_favorites'|trans }}
                     </a>
                 {% else %}
                     <a class="dropdown-item" data-turbo-prefetch="false" rel="nofollow" href="{{ path('add_player_to_favorite', {playerId: player.playerId, return: return_path}) }}">
-                        <i class="bi bi-star me-1" aria-hidden="true"></i> {{ 'profile.add_to_favorites'|trans }}
+                        {{ own_icon('fav', 'off', 'bi me-1') }} {{ 'profile.add_to_favorites'|trans }}
                     </a>
                 {% endif %}
             </li>

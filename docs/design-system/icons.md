@@ -30,6 +30,8 @@ share, delete, settings, report, warning, the plain tick and arrows).
   `visually-hidden` text, and "on" also needs a sign for screen readers (`aria-pressed`, `aria-current`).
 - A heart or a star **without a word** is empty when off: add `own-icon--empty` in both states. The streak flame is
   `line` until the player has puzzled today, then `on` (with `own-icon--empty` if a script may switch it back).
+- On **inside a filled button** (coral, red, dark) a heart or a star is solid in the button's own colour:
+  `own_icon('fav', 'line', 'bi own-icon--solid')`. The state never hangs on the button's fill alone.
 - An unknown name or look throws. Write names as literals (a condition or a map of literals is fine): `OwnIconNamesTest`
   then checks them without rendering the page.
 - A name that comes in a variable (a list of tiles, an enum of PHP) goes through `_icon_named.html.twig`: a bare name is one of
@@ -51,11 +53,14 @@ An icon printed as `off` or `on` goes back to soft coral, one printed as `line` 
 A controller that builds its own rows clones an icon the page printed - there is no second copy of the drawings in JavaScript:
 
 ```twig
-<template data-my-list-target="icon">{{ own_icon('fav', 'on', 'me-1') }}</template>
+<template data-my-list-target="favoriteIcon">{{ own_icon('fav', 'on', 'bi me-1') }}</template>
 ```
 ```js
-row.prepend(this.iconTarget.content.cloneNode(true));
+if (this.hasFavoriteIconTarget) row.prepend(this.favoriteIconTarget.content.cloneNode(true));
 ```
+
+The words for a screen reader stand in the same `<template>`. Without the template (a page from the cache of an older version) the
+row has no icon and still works. `OwnIconScriptTemplatesTest` keeps scripts and pages together.
 
 ## The dictionary
 

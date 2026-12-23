@@ -25,7 +25,7 @@ export default class extends Controller {
         'modeButton', 'card', 'summary', 'summaryText', 'body', 'chips', 'identity', 'notice',
         'teamsSection', 'teamsLabel', 'teams', 'peopleSection', 'peopleLabel', 'people',
         'search', 'nameRow', 'nameToggle', 'nameField', 'nameInput', 'doneButton', 'inputs', 'initial',
-        'pending', 'pendingText', 'pendingAdd', 'pendingDiscard',
+        'pending', 'pendingText', 'pendingAdd', 'pendingDiscard', 'favoriteIcon',
     ];
 
     static values = {
@@ -1047,8 +1047,8 @@ export default class extends Controller {
             label.textContent = person.label;
             button.append(label);
 
-            if (person.favorite) {
-                button.append(this.favoriteElement());
+            if (person.favorite && this.hasFavoriteIconTarget) {
+                button.append(this.favoriteIconTarget.content.cloneNode(true));
             }
 
             const together = pairMode
@@ -1080,16 +1080,6 @@ export default class extends Controller {
         }
 
         this.peopleTarget.replaceChildren(...options);
-    }
-
-    favoriteElement() {
-        const star = document.createElement('i');
-        star.className = 'bi bi-star-fill copuzzler-favorite';
-        star.setAttribute('role', 'img');
-        star.setAttribute('aria-label', this.textsValue.favorite);
-        star.title = this.textsValue.favorite;
-
-        return star;
     }
 
     /**
@@ -1244,7 +1234,7 @@ export default class extends Controller {
                         .catch(() => callback());
                 },
                 render: {
-                    option: person => `<div class="d-flex align-items-center">${this.avatarElement(person).outerHTML}<span>${escapeHtml(person.label)}</span>${person.favorite ? this.favoriteElement().outerHTML : ''}${person.code && person.label !== `#${person.code}` ? `<small class="text-muted ms-1">#${escapeHtml(person.code)}</small>` : ''}${person.guest ? `<small class="text-muted ms-1">${escapeHtml(texts.guest)}</small>` : ''}</div>`,
+                    option: person => `<div class="d-flex align-items-center">${this.avatarElement(person).outerHTML}<span>${escapeHtml(person.label)}</span>${person.favorite && this.hasFavoriteIconTarget ? this.favoriteIconTarget.innerHTML : ''}${person.code && person.label !== `#${person.code}` ? `<small class="text-muted ms-1">#${escapeHtml(person.code)}</small>` : ''}${person.guest ? `<small class="text-muted ms-1">${escapeHtml(texts.guest)}</small>` : ''}</div>`,
                     item: person => `<div>${escapeHtml(person.label)}</div>`,
                     option_create: data => {
                         const people = this.typedPeople(data.input);

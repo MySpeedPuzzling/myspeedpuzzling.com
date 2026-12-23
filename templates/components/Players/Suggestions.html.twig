@@ -47,7 +47,7 @@
                            data-turbo-prefetch="false"
                            rel="nofollow"
                         >
-                            <i class="bi bi-star me-1" aria-hidden="true"></i>{{ 'players.suggestions.favorite'|trans }}
+                            {{ own_icon('fav', 'line', 'bi me-1') }}{{ 'players.suggestions.favorite'|trans }}
                         </a>
 
                         {% if this.isInComparison(suggestion.playerId) %}

@@ -83,7 +83,7 @@
                             <span class="ss-row-meta">#{{ highlight(player.playerCode|upper, q|trim('#', 'left')) }}{% if player.isPrivate %} · {{ 'site_search.private_profile'|trans }}{% endif %}</span>
                         </span>
                         {% if logged_user.profile is not null and player.playerId in logged_user.profile.favoritePlayers %}
-                            <i class="ci-star-filled ss-row-star" role="img" aria-label="{{ 'site_search.favorite'|trans }}"></i>
+                            <span class="ss-row-star" role="img" aria-label="{{ 'site_search.favorite'|trans }}">{{ own_icon('fav', 'on', 'bi') }}</span>
                         {% endif %}
                     </a>
                 {% endfor %}

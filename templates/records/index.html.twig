@@ -149,7 +149,7 @@
                 </div>
                 {% set first_try_target = f.withFirstTryOnly(not f.firstTryOnly) %}
                 <a class="records-chip records-toggle{{ f.firstTryOnly ? ' active' }}" {{ _self.filter_link(first_try_target) }} aria-pressed="{{ f.firstTryOnly ? 'true' : 'false' }}" role="button">
-                    <i class="bi bi-{{ f.firstTryOnly ? 'check2' : '1-circle' }}" aria-hidden="true"></i> {{ 'records.first_try_only'|trans }}
+                    {% if f.firstTryOnly %}<i class="bi bi-check2" aria-hidden="true"></i>{% else %}{{ own_icon('first', 'off', 'bi') }}{% endif %} {{ 'records.first_try_only'|trans }}
                 </a>
                 {% set unboxed_target = f.withUnboxedOnly(not f.unboxedOnly) %}
                 <a class="records-chip records-toggle{{ f.unboxedOnly ? ' active' }}" {{ _self.filter_link(unboxed_target) }} aria-pressed="{{ f.unboxedOnly ? 'true' : 'false' }}" role="button">

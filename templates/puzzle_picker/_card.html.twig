@@ -81,7 +81,7 @@
                     <div>
                         <span class="text-muted">{{ 'puzzle_times.my_attempts.fastest_time'|trans }}</span>
                         <span class="tabular-nums">{{ suggestion.myFastestSeconds|puzzlingTime }}</span>
-                        <i class="bi bi-star-fill text-warning ms-1"></i>
+                        {{ own_icon('best', 'line', 'bi text-primary ms-1') }}
                     </div>
                     {% if suggestion.myLatestSeconds == suggestion.myFastestSeconds %}
                         <div class="text-success">{{ 'puzzle_times.my_attempts.latest_is_fastest_note'|trans }}</div>

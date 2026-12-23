@@ -30,7 +30,7 @@
                 {{ name }}
                 {% if holder.firstToEarn %}
                     <span class="visually-hidden">({{ 'badges.detail.first_to_earn'|trans }})</span>
-                    <i class="bi bi-trophy-fill holder-row-trophy" aria-hidden="true"></i>
+                    {{ own_icon('place', 'line', 'bi holder-row-trophy') }}
                 {% endif %}
             </span>
             <span class="holder-row-date">

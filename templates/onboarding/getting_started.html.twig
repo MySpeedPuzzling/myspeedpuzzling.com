@@ -93,7 +93,7 @@
             {% endblock %}
         {% endembed %}
 
-        {% embed 'onboarding/_guide_step.html.twig' with {number: 5, anchor: 'compare', icon: 'bi bi-trophy', key: 'compare', done: progress is not null and progress.hasSeenLeaderboard} %}
+        {% embed 'onboarding/_guide_step.html.twig' with {number: 5, anchor: 'compare', icon: 'place', key: 'compare', done: progress is not null and progress.hasSeenLeaderboard} %}
             {% block actions %}
             <div class="d-grid gap-2">
                 <a class="btn btn-outline-primary" href="{{ path('msp_rating_ladder') }}"

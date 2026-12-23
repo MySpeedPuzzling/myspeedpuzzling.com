@@ -9,7 +9,9 @@ use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Message\RecalculateCommunityStats;
 use SpeedPuzzling\Web\MessageHandler\RecalculateCommunityStatsHandler;
+use SpeedPuzzling\Web\Tests\ComparisonSeeding;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\NativeAppPurchaseCanaryTest;
 use SpeedPuzzling\Web\Tests\TestDouble\FixedXpLaunchReadiness;
 use SpeedPuzzling\Web\Tests\QueryCountAssertions;
 use SpeedPuzzling\Web\Tests\TestingLogin;
@@ -24,6 +26,7 @@ use Symfony\Component\DomCrawler\Crawler;
  */
 final class PlayerCardControllerTest extends WebTestCase
 {
+    use ComparisonSeeding;
     use QueryCountAssertions;
 
     private const string FRAME = 'player-card';
@@ -41,10 +44,9 @@ final class PlayerCardControllerTest extends WebTestCase
         self::assertStringContainsString('Turbo-Frame', (string) $browser->getResponse()->headers->get('Vary'));
 
         self::assertSame('John Doe', trim($crawler->filter('#players-card-name')->text()));
-        self::assertStringContainsString('#PLAYER1', $crawler->filter('.players-card-meta')->text());
-        self::assertStringContainsString('Czechia', $crawler->filter('.players-card-meta')->text());
-        self::assertCount(6, $crawler->filter('.players-card-stats dd'));
-        self::assertStringContainsString('Competes in events', $crawler->filter('.players-card-chips')->last()->text());
+        self::assertSame('/en/player-profile/' . PlayerFixture::PLAYER_REGULAR, $crawler->filter('#players-card-name a[data-turbo-frame="_top"]')->attr('href'));
+        self::assertSame('Czechia', $crawler->filter('.players-card-who > .visually-hidden')->text());
+        self::assertSame(['Solved', 'Pieces', 'Last solved'], $crawler->filter('.players-card-tiles dt')->each(static fn (Crawler $label): string => $label->text()));
 
         // Leaving the card leaves the frame
         $profile = $crawler->filter('a.players-card-profile');
@@ -71,27 +73,25 @@ final class PlayerCardControllerTest extends WebTestCase
         // Before the XP launch (the switch off): only admins see progression
         FixedXpLaunchReadiness::$ready = false;
         $browser = $this->browser();
-        $this->rate(PlayerFixture::PLAYER_REGULAR);
+        $this->seedSkill(PlayerFixture::PLAYER_REGULAR, percentile: 90.0, tier: SkillTier::Expert->value);
 
         $crawler = $this->card($browser, PlayerFixture::PLAYER_REGULAR);
 
         self::assertCount(0, $crawler->filter('.players-card-bars[role="img"]'), 'No activity numbers for a guest');
-        self::assertCount(1, $crawler->filter('.players-card-locked button.players-card-unlock[data-bs-target="#membersExclusiveModal"]'));
-        self::assertStringContainsString('Members exclusive', $crawler->filter('.players-card-unlock')->text());
+        self::assertSame('Puzzles per month, for members', trim($crawler->filter('button.players-card-unlock[data-bs-target="#membersExclusiveModal"]')->text()));
+        self::assertCount(12, $crawler->filter('.players-card-months-shape[aria-hidden="true"] .members-preview--months > span'));
 
-        // Progression on the card = the level and the tier only (docs/features/xp-levels/launch-2026-10.md); the level
-        // follows XpFeatureGate (launch ready or admin)
-        self::assertCount(0, $crawler->filter('.players-card-chip-level'));
-        self::assertStringNotContainsString('MSP Rating', (string) $browser->getResponse()->getContent());
-        self::assertCount(1, $crawler->filter('button.players-card-chip-locked[data-bs-target="#membersExclusiveModal"]'));
-        self::assertCount(0, $crawler->filter('.players-card-chip-tier'));
+        // The level (docs/features/xp-levels/launch-2026-10.md) follows XpFeatureGate (launch ready or admin)
+        self::assertCount(0, $crawler->filter('.players-card-level'));
+        self::assertCount(1, $crawler->filter('button.players-card-tier-locked[data-bs-target="#membersExclusiveModal"]'));
+        self::assertCount(0, $crawler->filter('.players-card-tier'));
 
         // Favorite and Compare ask to sign in first, then land on the profile
         $favorite = $crawler->filter('a.players-card-favorite');
         self::assertSame('/en/add-player-to-favorites/' . PlayerFixture::PLAYER_REGULAR . '?return=/en/player-profile/' . PlayerFixture::PLAYER_REGULAR, rawurldecode((string) $favorite->attr('href')));
         self::assertSame('_top', $favorite->attr('data-turbo-frame'));
         self::assertCount(0, $crawler->filter('form[action="/en/compare/add"]'));
-        self::assertCount(1, $crawler->filter('.players-card-actions a[href^="/login?return="][data-turbo-frame="_top"]'));
+        self::assertCount(1, $crawler->filter('.players-card-buttons a[href^="/login?return="][data-turbo-frame="_top"]'));
     }
 
     public function testANonMemberSeesTheActivityLockedToo(): void
@@ -101,41 +101,40 @@ final class PlayerCardControllerTest extends WebTestCase
         $crawler = $this->card($browser, PlayerFixture::PLAYER_WITH_STRIPE);
 
         self::assertCount(0, $crawler->filter('.players-card-bars[role="img"]'));
-        self::assertCount(1, $crawler->filter('.players-card-locked'));
+        self::assertCount(1, $crawler->filter('.players-card-months-locked'));
     }
 
     public function testAMemberSeesTheActivityAndTheTier(): void
     {
         $browser = $this->browser(PlayerFixture::PLAYER_ADMIN);
-        $this->rate(PlayerFixture::PLAYER_REGULAR);
+        $this->seedSkill(PlayerFixture::PLAYER_REGULAR, percentile: 90.0, tier: SkillTier::Expert->value);
 
         $crawler = $this->card($browser, PlayerFixture::PLAYER_REGULAR);
 
-        self::assertCount(0, $crawler->filter('.players-card-locked'));
+        self::assertCount(0, $crawler->filter('.players-card-months-locked'));
         $strip = $crawler->filter('.players-card-bars[role="img"]');
         self::assertCount(1, $strip);
         self::assertCount(12, $strip->filter('i'));
         self::assertStringStartsWith('Puzzles per month: ', (string) $strip->attr('aria-label'));
 
-        self::assertStringContainsString('Expert', $crawler->filter('.players-card-chip-tier')->text());
-        self::assertCount(0, $crawler->filter('.players-card-chip-locked'));
+        self::assertStringContainsString('Expert', $crawler->filter('.players-card-tier')->text());
+        self::assertCount(0, $crawler->filter('.players-card-tier-locked'));
     }
 
-    public function testARankingOptOutShowsNeitherRatingNorTier(): void
+    public function testARankingOptOutShowsNoTier(): void
     {
         $browser = $this->browser(PlayerFixture::PLAYER_ADMIN);
-        $this->rate(PlayerFixture::PLAYER_REGULAR);
+        $this->seedSkill(PlayerFixture::PLAYER_REGULAR, percentile: 90.0, tier: SkillTier::Expert->value);
         $this->database()->executeStatement('UPDATE player SET ranking_opted_out = true WHERE id = :id', ['id' => PlayerFixture::PLAYER_REGULAR]);
 
         $crawler = $this->card($browser, PlayerFixture::PLAYER_REGULAR);
         self::assertResponseIsSuccessful();
-        self::assertCount(0, $crawler->filter('.players-card-chip-tier'));
-        self::assertStringNotContainsString('MSP Rating', (string) $browser->getResponse()->getContent());
+        self::assertCount(0, $crawler->filter('.players-card-tier'));
 
         // Not even the lock for a guest
         $browser->getCookieJar()->clear();
         $crawler = $this->card($browser, PlayerFixture::PLAYER_REGULAR);
-        self::assertCount(0, $crawler->filter('.players-card-chip-locked'));
+        self::assertCount(0, $crawler->filter('.players-card-tier-locked'));
     }
 
     public function testTheLevelFollowsTheExperienceOptOut(): void
@@ -144,13 +143,12 @@ final class PlayerCardControllerTest extends WebTestCase
         $this->database()->executeStatement('UPDATE player SET xp_total = 7000, level = 50 WHERE id = :id', ['id' => PlayerFixture::PLAYER_REGULAR]);
 
         $crawler = $this->card($browser, PlayerFixture::PLAYER_REGULAR);
-        $level = $crawler->filter('.players-card-chip-level');
-        self::assertSame('Lv 50', trim($level->text()));
-        self::assertStringContainsString('is-max', (string) $level->attr('class'));
+        $level = $crawler->filter('.players-card-level');
+        self::assertSame('Level 50', trim($level->text()));
 
         $this->database()->executeStatement('UPDATE player SET experience_system_opted_out = true WHERE id = :id', ['id' => PlayerFixture::PLAYER_REGULAR]);
         $crawler = $this->card($browser, PlayerFixture::PLAYER_REGULAR);
-        self::assertCount(0, $crawler->filter('.players-card-chip-level'));
+        self::assertCount(0, $crawler->filter('.players-card-level'));
     }
 
     public function testAPlayerTheViewerBlockedHasNoCard(): void
@@ -199,11 +197,18 @@ final class PlayerCardControllerTest extends WebTestCase
         self::assertSame('Jane Smith', trim($crawler->filter('#players-card-name')->text()));
         self::assertStringContainsString('no-store', (string) $browser->getResponse()->headers->get('Cache-Control'));
 
+        // The page behind "both solved" opens for the friend as well and lists the same number
+        $line = $crawler->filter('[data-testid="players-card-both-solved"]');
+        self::assertCount(1, $line);
+        $comparison = $browser->request('GET', (string) $line->attr('href'));
+        self::assertResponseIsSuccessful();
+        self::assertCount((int) $line->filter('strong')->text(), $comparison->filter('[data-testid="comparison-row"]'));
+
         // Her own card
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_PRIVATE);
         $crawler = $this->card($browser, PlayerFixture::PLAYER_PRIVATE);
         self::assertResponseIsSuccessful();
-        self::assertCount(1, $crawler->filter('.players-card-actions.is-own'));
+        self::assertCount(1, $crawler->filter('.players-card-buttons.is-own'));
         self::assertCount(0, $crawler->filter('.players-card-favorite'));
         self::assertCount(0, $crawler->filter('form[action="/en/compare/add"]'));
     }
@@ -265,7 +270,7 @@ final class PlayerCardControllerTest extends WebTestCase
         $cardPath = '/en/puzzler-card/' . PlayerFixture::PLAYER_REGULAR;
 
         $crawler = $this->card($browser, PlayerFixture::PLAYER_REGULAR);
-        $form = $crawler->filter('.players-card-actions form[action="/en/compare/add"]');
+        $form = $crawler->filter('.players-card-buttons form[action="/en/compare/add"]');
         self::assertCount(1, $form);
         self::assertSame('p-' . PlayerFixture::PLAYER_REGULAR, $form->filter('input[name="subject"]')->attr('value'));
         self::assertSame($cardPath, $form->filter('input[name="return"]')->attr('value'));
@@ -279,10 +284,88 @@ final class PlayerCardControllerTest extends WebTestCase
 
         $crawler = $browser->followRedirect();
         self::assertCount(0, $crawler->filter('form[action="/en/compare/add"]'));
-        $open = $crawler->filter('.players-card-actions a[href="/en/compare?kind=solo"]');
+        $open = $crawler->filter('.players-card-buttons a[href="/en/compare?kind=solo"]');
         self::assertCount(1, $open);
         self::assertSame('_top', $open->attr('data-turbo-frame'));
         self::assertStringContainsString('John Doe added to your comparison.', $crawler->filter('.players-card-notice')->text());
+    }
+
+    public function testTheLineOfPuzzlesBothSolvedOpensTheComparisonThatListsThem(): void
+    {
+        // A free player: comparing with one person needs no membership
+        $browser = $this->browser(PlayerFixture::PLAYER_REGULAR);
+        $day = TestClock::now()->modify('-1 day');
+
+        foreach ([PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_WITH_STRIPE] as $playerId) {
+            foreach ([$first ??= $this->seedPuzzle(500, 'Both one'), $second ??= $this->seedPuzzle(500, 'Both two')] as $puzzleId) {
+                $this->seedTime($playerId, $puzzleId, 1500, $day);
+            }
+        }
+
+        $line = $this->card($browser, PlayerFixture::PLAYER_WITH_STRIPE)->filter('[data-testid="players-card-both-solved"]');
+        self::assertCount(1, $line);
+        self::assertSame('_top', $line->attr('data-turbo-frame'));
+        self::assertSame('/en/compare?kind=solo&with=p-' . PlayerFixture::PLAYER_REGULAR . ',p-' . PlayerFixture::PLAYER_WITH_STRIPE, rawurldecode((string) $line->attr('href')));
+        $solved = (int) $line->filter('strong')->text();
+        self::assertGreaterThanOrEqual(2, $solved);
+
+        $comparison = $browser->request('GET', (string) $line->attr('href'));
+        self::assertResponseIsSuccessful();
+        self::assertCount($solved, $comparison->filter('[data-testid="comparison-row"]'));
+
+        // Nothing both have solved = no line; a guest has nobody to share it with
+        $this->database()->executeStatement('DELETE FROM puzzle_solving_time WHERE player_id = :id', ['id' => PlayerFixture::PLAYER_REGULAR]);
+        self::assertCount(0, $this->card($browser, PlayerFixture::PLAYER_WITH_STRIPE)->filter('[data-testid="players-card-both-solved"]'));
+        $browser->getCookieJar()->clear();
+        self::assertCount(0, $this->card($browser, PlayerFixture::PLAYER_WITH_STRIPE)->filter('[data-testid="players-card-both-solved"]'));
+    }
+
+    public function testTheForSaleLineOpensTheListItCounts(): void
+    {
+        $browser = $this->browser();
+
+        $line = $this->card($browser, PlayerFixture::PLAYER_WITH_STRIPE)->filter('[data-testid="players-card-for-sale"]');
+        self::assertSame('/en/sell-swap-list/' . PlayerFixture::PLAYER_WITH_STRIPE, $line->attr('href'));
+
+        $list = $browser->request('GET', (string) $line->attr('href'));
+        self::assertResponseIsSuccessful();
+        self::assertSame($list->filter('#sellswap-count')->text(), (string) (int) $line->filter('strong')->text());
+
+        self::assertCount(0, $this->card($browser, PlayerFixture::PLAYER_REGULAR)->filter('[data-testid="players-card-for-sale"]'), 'Sells nothing');
+    }
+
+    public function testTheShortcutsAreThePagesOpenToTheViewer(): void
+    {
+        $browser = $this->browser();
+        $words = fn (string $playerId): array => $this->card($browser, $playerId)->filter('.players-card-shortcuts a')->each(static fn (Crawler $link): string => trim($link->text()));
+
+        // Only members have achievements
+        self::assertSame(['Library', 'Statistics', 'Calendar', 'Achievements'], $words(PlayerFixture::PLAYER_WITH_STRIPE));
+        self::assertSame(['Library', 'Statistics', 'Calendar'], $words(PlayerFixture::PLAYER_REGULAR));
+        self::assertSame('nofollow', $this->card($browser, PlayerFixture::PLAYER_REGULAR)->filter('.players-card-shortcuts a')->eq(1)->attr('rel'));
+
+        $this->database()->executeStatement('UPDATE player SET achievements_opted_out = true WHERE id = :id', ['id' => PlayerFixture::PLAYER_WITH_STRIPE]);
+        self::assertSame(['Library', 'Statistics', 'Calendar'], $words(PlayerFixture::PLAYER_WITH_STRIPE));
+    }
+
+    /**
+     * Web: × on top, the star among the buttons. Apps: the star on top, the sheet closes by a swipe - the button is there
+     * for screen readers only
+     */
+    public function testTheAppsHaveTheStarOnTopInsteadOfTheClose(): void
+    {
+        $browser = $this->browser(PlayerFixture::PLAYER_REGULAR);
+
+        $web = $this->card($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        self::assertCount(1, $web->filter('.players-card-head button.players-card-corner[data-players-card-close]'));
+        self::assertCount(1, $web->filter('.players-card-buttons a.players-card-favorite'));
+
+        foreach (NativeAppPurchaseCanaryTest::APP_USER_AGENTS as $platform => $userAgent) {
+            $app = $browser->request('GET', '/en/puzzler-card/' . PlayerFixture::PLAYER_WITH_STRIPE, server: ['HTTP_TURBO_FRAME' => self::FRAME, 'HTTP_USER_AGENT' => $userAgent]);
+            self::assertCount(1, $app->filter('.players-card-head a.players-card-corner.players-card-favorite'), $platform);
+            self::assertCount(0, $app->filter('.players-card-buttons a.players-card-favorite'), $platform);
+            self::assertCount(1, $app->filter('button.visually-hidden[data-players-card-close]'), $platform);
+        }
     }
 
     private function browser(null|string $viewerId = null): KernelBrowser
@@ -305,22 +388,5 @@ final class PlayerCardControllerTest extends WebTestCase
     private function database(): Connection
     {
         return self::getContainer()->get(Connection::class);
-    }
-
-    /**
-     * MSP Rating 873 and the Expert tier on 500 pieces
-     */
-    private function rate(string $playerId): void
-    {
-        $database = $this->database();
-        $database->executeStatement(
-            'INSERT INTO player_elo (id, player_id, pieces_count, elo_rating, computed_at) VALUES (:id, :player, 500, 0.8734, ' . TestClock::SQL_NOW . ')',
-            ['id' => Uuid::uuid7()->toString(), 'player' => $playerId],
-        );
-        $database->executeStatement(
-            "INSERT INTO player_skill (id, player_id, pieces_count, skill_score, skill_tier, skill_percentile, confidence, qualifying_puzzles_count, computed_at)
-             VALUES (:id, :player, 500, 0.9, :tier, 90.0, 'high', 12, " . TestClock::SQL_NOW . ")",
-            ['id' => Uuid::uuid7()->toString(), 'player' => $playerId, 'tier' => SkillTier::Expert->value],
-        );
     }
 }

@@ -448,23 +448,6 @@ $progression-card-shadow: 0 1px 2px rgba(43, 52, 69, .06), 0 4px 14px rgba(43, 5
     }
 }
 
-// The player card (players/_card.html.twig): the level next to the tier
-.players-card-chip-level {
-    background: $progress-indigo-soft;
-    color: $progress-indigo-text;
-    font-weight: 600;
-
-    &.is-max {
-        background: linear-gradient(135deg, $progress-gold-deep, $progress-gold);
-        color: #3f2d00;
-    }
-}
-
-.players-card-progress {
-    flex-wrap: nowrap;
-    overflow: hidden;
-}
-
 // "How it works" next to the skill tier and MSP Rating cards: a 44 px target that does not make the card's title row
 // taller
 .progress-help-link {

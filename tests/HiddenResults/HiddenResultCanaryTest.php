@@ -8,6 +8,8 @@ use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Message\ReleaseHiddenResult;
 use SpeedPuzzling\Web\Repository\UserAccountRepository;
 use SpeedPuzzling\Web\Services\Native\NativeWidgetToken;
+use SpeedPuzzling\Web\Query\GetPlayerCard;
+use SpeedPuzzling\Web\Tests\ComparisonSeeding;
 use SpeedPuzzling\Web\Tests\DataFixtures\OAuth2ClientFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
@@ -26,6 +28,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  */
 final class HiddenResultCanaryTest extends WebTestCase
 {
+    use ComparisonSeeding;
     use HiddenResultScenario;
 
     private const string OWNER = PlayerFixture::PLAYER_WITH_FAVORITES;
@@ -69,6 +72,12 @@ final class HiddenResultCanaryTest extends WebTestCase
         // The owner's own "My puzzling" numbers: no result yet, so not counted - as on their Statistics page
         $ownerToken = $this->widgetTokenOf(self::OWNER);
         $ownStats = $this->widgetStats($ownerToken);
+
+        // The player card's "puzzles you've both solved", for somebody who solved the puzzle
+        $this->seedTime(PlayerFixture::PLAYER_REGULAR, self::PUZZLE, 1500, TestClock::now()->modify('-2 days'));
+        $bothSolved = static fn (): int => self::getContainer()->get(GetPlayerCard::class)
+            ->byPlayerId(self::OWNER, withActivity: false, viewerId: PlayerFixture::PLAYER_REGULAR)->bothSolvedCount;
+        $bothSolvedBefore = $bothSolved();
 
         $until = $this->inDays(1);
         $id = $this->saveHidden($until, playerId: self::OWNER, puzzleId: self::PUZZLE, payloadOverrides: ['time' => '00:13:57', 'comment' => 'Quiet canary', 'finishedAt' => TestClock::now()]);
@@ -115,9 +124,13 @@ final class HiddenResultCanaryTest extends WebTestCase
 
         self::assertSame($ownStats, $this->widgetStats($ownerToken), 'the owner\'s own widget while waiting');
 
+        self::assertSame($bothSolvedBefore, $bothSolved(), 'player card while waiting');
+
         // The moment comes
         $this->moveClockTo($until->releaseAt->modify('+1 second'));
         $this->bus()->dispatch(new ReleaseHiddenResult($id));
+
+        self::assertSame($bothSolvedBefore + 1, $bothSolved(), 'player card after the release');
 
         $this->viewAs(null);
         self::assertStringContainsString(self::MARKER, $this->page('/en/puzzle/' . self::PUZZLE), 'puzzle page after the release');

@@ -4,6 +4,7 @@ $members-quiet: #5b6478;
 $members-strip: #6b7488;
 $members-coral: #fdb4b7;
 $members-histogram: 8 14 26 45 70 88 100 82 64 50 34 24 15 9 5;
+$members-months: 35 50 30 60 45 70 55 40 65 80 60 90;
 
 .members-glass {
     position: relative;
@@ -344,4 +345,24 @@ button.members-glass {
     span:nth-child(3n + 1) { background: rgba($members-coral, .6); }
     span:nth-child(5n + 2) { background: $members-coral; }
     span:nth-child(11n + 4) { background: $primary; }
+}
+
+// Twelve months, on the player card (players/_card.html.twig) - small, without the glass's words around it
+.members-preview--months {
+    display: flex;
+    align-items: flex-end;
+    gap: 4px;
+    height: 44px;
+
+    span {
+        flex: 1 1 0;
+        border-radius: 3px 3px 0 0;
+        background: $members-coral;
+    }
+
+    @for $month from 1 through length($members-months) {
+        span:nth-child(#{$month}) {
+            height: nth($members-months, $month) * 1%;
+        }
+    }
 }

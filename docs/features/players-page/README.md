@@ -37,7 +37,7 @@ Measure every release against this baseline with the same Tempo search.
 |-------|----------|
 | Direction | **Atlas, world-first**: a spotlight on the world or one country, then the countries |
 | Default scope | The page **always opens on World**; your country is one tap away (`?scope=cz`), not remembered |
-| Player card | **Stat card**, Players page only. Six public numbers; the 12-month activity strip and the skill tier are **members only**, like the profile's charts |
+| Player card | **Stat card**, Players page only. Three public numbers; the 12-month activity strip and the skill tier are **members only**, like the profile's charts. Look and contents since 2026-12-23: "The player card" below |
 | Country Cup | Yes. **Per active puzzler** by default (10+ active puzzlers), total pieces one tap away |
 | New faces | Public players with **at least one result** |
 | Most followed | World **and** per country, with **Show more** |
@@ -187,16 +187,34 @@ Things that happened to a player. They are stored, so the future Hub feed (and i
 - Add every new page and fragment that shows players to `BlocklistCanaryTest` and `PrivateProfileCanaryTest`.
 - The **player card** 404s for players hidden from the viewer, and for private players unless the viewer may see
   them (`GetPlayerProfile::byId()` rules).
-- Members-only on the card: the activity strip and the skill tier. The tier is never shown for a player with
+- Members-only on the card: the activity strip (its query does not run for anybody else; they see the made-up shape `months` of
+  `members_only/_preview.html.twig`) and the skill tier. The tier is never shown for a player with
   `ranking_opted_out`.
 - Ranking opt-out does not remove anyone from activity lists (same as the Hub's "Most active").
 - Never use the word "rival".
+
+## The player card
+
+`players/_card.html.twig`, put together from partials the rating card can use too: `_card_head` (picture with the flag, name = link to
+the profile, level, tier), `_card_shortcuts` (Library, Statistics, Calendar, Achievements), `_card_actions` (favorite, compare, View
+profile), `_card_star`, `_card_close`. What the viewer may do is decided in one place, `Value\PlayerCardActions`.
+
+- **"N puzzles you've both solved"** opens the comparison of the two (`compare?kind=solo&with=p-…,p-…`, free for two people) and is the
+  number of puzzles that page lists: solo, with a time, not waiting for verification, no secret puzzle, each puzzle once. Signed in
+  only, not on one's own card.
+- **"N puzzles for sale or swap"** opens the sell/swap list and counts its rows, reserved ones too; 0 for a seller banned from the
+  marketplace.
+- A line with 0 is not printed.
+- **Web**: × on top, the star among the buttons. **Apps**: the star on top, no visible × - the sheet closes by a swipe down, a tap
+  beside it or the system Back; a close button stays for screen readers. The swipe works on every phone-size sheet
+  (`players_card_controller.js`), only while the card is scrolled to its top.
+- `GetPlayerCard::byPlayerId()` also serves the partner-request e-mail (best times), without a viewer.
 
 ## Performance budgets
 
 - Every section reads the precomputed tables: **one statement per section**, at most 8 for the full page, and no
   per-request aggregation over `puzzle_solving_time`.
-- Player card: 1 statement, plus 1 for the activity strip when the viewer is a member. Nothing until it is opened.
+- Player card: 1 statement (the both-solved and for-sale counts are part of it). Nothing until it is opened.
 - The cron run stays under a few seconds on production data (timed on the dev copy before shipping).
 - Show more reveals rows already rendered (at most 10 per column); the full list is a separate page.
 
@@ -251,7 +269,7 @@ translated into all six locales in one pass at the end.
   - In the first 7 days of a month the Cup opens on the last month.
   - `GetCommunityScopeStats::countries()` is memoized per request (`ResetInterface`).
 - **"Competes in events".** One definition, `GetPlayersDirectory::competesInEventsSql()`: connected to a publicly
-  visible event. It is used by the directory and the card.
+  visible event. It is used by the directory.
 - **Nudge.** `HintType::PlayersCountryNudge`. It is also shown on the player's own profile when the Getting started
   checklist is not.
 
@@ -281,6 +299,7 @@ translated into all six locales in one pass at the end.
 | Directory World: by name, 480 rows | 21.9 ms |
 | Directory US active | 4.9 ms |
 | Player card, heaviest player, member | 1.0 ms |
+| Both-solved count, two of the three players with the most solo results (dev copy, 2026-12-23) | 20 ms cold, 1.9 ms warm |
 | Suggestions: heaviest / most teams / most events / light viewer | 15.4 / 22.5 / 30.8 / 14.1 ms |
 | Search "jan" + counts | 1.0 ms |
 

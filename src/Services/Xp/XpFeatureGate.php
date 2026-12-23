@@ -26,6 +26,17 @@ readonly final class XpFeatureGate
     }
 
     /**
+     * Whether this player's achievements page is open for the viewer - the header's tab, the card's shortcut: only members
+     * have achievements (a non-member owner gets the page with the member tease), none for a player who hid them
+     */
+    public function showsAchievementsOf(PlayerProfile $player, null|PlayerProfile $viewer): bool
+    {
+        return $this->isVisibleFor($viewer)
+            && $player->achievementsOptedOut === false
+            && ($player->activeMembership || $viewer?->playerId === $player->playerId);
+    }
+
+    /**
      * E-mails about XP (the activity digest) go out only after the launch - for everybody, admins included.
      */
     public function isEmailSendingEnabled(): bool

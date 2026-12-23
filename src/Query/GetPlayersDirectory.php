@@ -149,10 +149,9 @@ SQL;
     }
 
     /**
-     * "Competes in events" - connected to a publicly visible event. One definition for the directory filter, its chips
-     * and the player card (GetPlayerCard).
+     * "Competes in events" - connected to a publicly visible event. One definition for the directory filter and its chips.
      */
-    public static function competesInEventsSql(string $playerColumn): string
+    private static function competesInEventsSql(string $playerColumn): string
     {
         $visible = IsCompetitionPubliclyVisible::SQL_CONDITION;
         $going = CompetitionParticipantGoing::sql('cp');

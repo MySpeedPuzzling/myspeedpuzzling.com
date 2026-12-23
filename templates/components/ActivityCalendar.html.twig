@@ -170,7 +170,7 @@
                                                 {% endif %}
 
                                                 {% if solve.time is not null %}
-                                                    <span class="text-muted"><i class="bi bi-stopwatch"></i> {{ solve.time|puzzlingTime }}</span>
+                                                    <span class="text-muted">{{ own_icon('time', 'line', 'bi') }} {{ solve.time|puzzlingTime }}</span>
                                                 {% elseif solve.isUnfinished %}
                                                     {{ include('_unfinished_result_badge.html.twig', {placed: solve.piecesPlaced, total: solve.piecesCount, finished_later: solve.finishedLaterSeconds}) }}
                                                 {% endif %}

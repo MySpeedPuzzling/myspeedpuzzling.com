@@ -118,7 +118,7 @@
                                 {#- Relax solves only: the newest one, no time to show -#}
                                 {%- set myRelax = this.myRelaxAttempts|first -%}
                                 <span class="text-muted">{{ 'unfinished_result.your_result'|trans }}</span>
-                                <span data-testid="my-relax-summary"><i class="bi bi-cup-hot me-1" aria-hidden="true"></i>{{ 'puzzle_times.my_attempts.relax_solve'|trans }}</span>
+                                <span data-testid="my-relax-summary">{{ own_icon('relax', 'line', 'bi me-1') }}{{ 'puzzle_times.my_attempts.relax_solve'|trans }}</span>
                                 {%- if myRelax.finishedAt is not null %} <span class="text-muted">({{ result_date(myRelax.finishedAt, myRelax.datePrecision) }})</span>{% endif -%}
                                 {%- if myRelax.editable %}
                                     {{ include('_edit_time_button.html.twig', {timeId: myRelax.timeId, context: 'puzzle-detail'}) }}
@@ -147,7 +147,7 @@
                             {%- endif -%}
                         </span>
                         {% if relaxCount > 0 and (timedCount > 0 or this.myUnfinishedAttempts|length > 0) %}
-                            <span class="text-muted text-nowrap" data-testid="my-relax-count"><i class="bi bi-cup-hot me-1" aria-hidden="true"></i>{{ 'puzzle_times.my_attempts.relax_count'|trans({'%count%': relaxCount}) }}</span>
+                            <span class="text-muted text-nowrap" data-testid="my-relax-count">{{ own_icon('relax', 'line', 'bi me-1') }}{{ 'puzzle_times.my_attempts.relax_count'|trans({'%count%': relaxCount}) }}</span>
                         {% endif %}
                         {% if this.myTargetRank is not null %}
                             <span>
@@ -193,7 +193,7 @@
                                 {# An unfinished result and a relax solve have no time: no stopwatch, no change against the previous time #}
                                 {% if row.kind == 'relax' %}
                                 <span class="text-muted">
-                                    <i class="bi bi-cup-hot me-1" aria-hidden="true"></i>{{ 'puzzle_times.my_attempts.relax_solve'|trans }}
+                                    {{ own_icon('relax', 'line', 'bi me-1') }}{{ 'puzzle_times.my_attempts.relax_solve'|trans }}
                                     {% if row.attempt.editable %}
                                         {{ include('_edit_time_button.html.twig', {timeId: row.attempt.timeId, context: 'puzzle-detail'}) }}
                                     {% endif %}
@@ -210,7 +210,7 @@
                                     {% if row.isBest %}
                                         {{ own_icon('best', 'line', 'bi text-primary fs-xs me-1') }}
                                     {% endif %}
-                                    <i class="bi bi-stopwatch text-muted me-1"></i>
+                                    {{ own_icon('time', 'line', 'bi text-muted me-1') }}
                                     <span class="tabular-nums">{{ row.attempt.time|puzzlingTime }}</span>
                                     {% if row.attempt.isEditableBy(logged_user.profile.playerId) %}
                                         {{ include('_edit_time_button.html.twig', {timeId: row.attempt.timeId, context: 'puzzle-detail'}) }}
@@ -291,7 +291,7 @@
                             {%- endif -%}
                         {%- endfor -%}
                     </span>
-                    <i class="bi bi-cup-hot" aria-hidden="true"></i>
+                    {{ own_icon('relax', 'line', 'bi') }}
                     <span class="text-nowrap" aria-hidden="true">{{ 'relax_solvers.link'|trans({'%count%': this.relaxSolvesCount}) }}</span>
                     <i class="bi bi-arrow-down-short" aria-hidden="true"></i>
                 </a>
@@ -509,7 +509,7 @@
                                 attempts: aggregated_solver|length,
                                 photos: this.photoCounts[best.timeId] ?? 0,
                                 facts: row_social,
-                            }|merge(nobody_claimed ? {} : {team_page_label: (this.category == 'duo' ? 'puzzling_team.pair_page' : 'puzzling_team.team_page')|trans})) }}
+                            }|merge(nobody_claimed ? {} : {is_pair: this.category == 'duo', team_page_label: (this.category == 'duo' ? 'puzzling_team.pair_page' : 'puzzling_team.team_page')|trans})) }}
                         </td>
 
                         <td class="lb-time">
@@ -583,7 +583,7 @@
                                 {{~ include('_leaderboard_time_badges.html.twig', {
                                     time: lead,
                                     attempts: unfinished_row|length,
-                                }|merge(lead.isSolo or lead.nobodyClaimed ? {} : {team_page_label: (this.category == 'duo' ? 'puzzling_team.pair_page' : 'puzzling_team.team_page')|trans})) }}
+                                }|merge(lead.isSolo or lead.nobodyClaimed ? {} : {is_pair: this.category == 'duo', team_page_label: (this.category == 'duo' ? 'puzzling_team.pair_page' : 'puzzling_team.team_page')|trans})) }}
                             </td>
 
                             <td class="lb-time">
@@ -638,7 +638,7 @@
         {%~ if this.relaxRows|length > 0 %}
             {%~ set relax_visible = 10 %}
             <section class="lb-relax mb-5" id="relax-solves" data-testid="relax-section">
-                <h2 class="lb-relax-heading"><i class="bi bi-cup-hot me-1" aria-hidden="true"></i>{{ 'relax_solvers.heading'|trans({'%count%': this.relaxSolvesCount}) }}</h2>
+                <h2 class="lb-relax-heading">{{ own_icon('relax', 'line', 'bi me-1') }}{{ 'relax_solvers.heading'|trans({'%count%': this.relaxSolvesCount}) }}</h2>
                 <p class="lb-relax-note">{{ 'relax_solvers.note'|trans }}</p>
                 <div class="lb-wrapper">
                     <table class="table custom-table table-hover lb-table mb-0">
@@ -655,7 +655,7 @@
                                         data-action="click->row-link#open"
                                         data-testid="relax-row"
                                     >
-                                        <td class="rank"><span class="lb-rank text-muted"><i class="bi bi-cup-hot" aria-hidden="true"></i></span></td>
+                                        <td class="rank"><span class="lb-rank text-muted">{{ own_icon('relax', 'line', 'bi') }}</span></td>
 
                                         <td class="lb-solver">
                                             {%~ if lead.isSolo and not lead.nobodyClaimed %}

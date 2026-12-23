@@ -21,7 +21,7 @@
 
                     <p class="players-suggestion-reason">
                         {% if reason == 'co_puzzler' %}
-                            <i class="bi bi-people" aria-hidden="true"></i>
+                            {{ own_icon('team', 'line', 'bi') }}
                             <span>
                                 {%- if suggestion.coPuzzlerName is not null -%}
                                     {{ 'players.suggestions.reason.co_puzzler'|trans({'%name%': suggestion.coPuzzlerName}) }}
@@ -33,7 +33,7 @@
                             {{ own_icon('event', 'line', 'bi') }}
                             <span>{{ 'players.suggestions.reason.same_event'|trans({'%event%': suggestion.eventName}) }}</span>
                         {% elseif reason == 'similar_time' %}
-                            <i class="bi bi-stopwatch" aria-hidden="true"></i>
+                            {{ own_icon('time', 'line', 'bi') }}
                             <span>{{ 'players.suggestions.reason.similar_time'|trans({'%time%': suggestion.best500Seconds|default(0)|puzzlingTime}) }}</span>
                         {% else %}
                             {{ include('_puzzle_icon.html.twig', {class: 'bi'}) }}

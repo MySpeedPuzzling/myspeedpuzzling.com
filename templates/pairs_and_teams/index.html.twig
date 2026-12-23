@@ -8,7 +8,7 @@
 
 {% set csrf = csrf_token(constant('SpeedPuzzling\\Web\\Controller\\PairsAndTeams\\PairsAndTeamsController::CSRF_TOKEN_ID')) %}
 
-<h1 class="h3 mb-2"><i class="bi bi-people me-2"></i>{{ 'pairs_and_teams.title'|trans }}</h1>
+<h1 class="h3 mb-2">{{ own_icon('team', 'line', 'bi me-2') }}{{ 'pairs_and_teams.title'|trans }}</h1>
 <p class="text-muted">{{ 'pairs_and_teams.intro'|trans }}</p>
 
 {# "Find results with you" (guest-claims.md): a link, no statement on this page #}

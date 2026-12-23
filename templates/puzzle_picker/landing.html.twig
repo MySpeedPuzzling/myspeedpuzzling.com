@@ -70,13 +70,13 @@
                 {% for step in [
                     {icon: 'bi-sliders', key: 'mood'},
                     {icon: 'bi-shuffle', key: 'spin'},
-                    {icon: 'bi-stopwatch', key: 'solve'},
+                    {icon: 'time', key: 'solve'},
                 ] %}
                     <div class="col-md-4">
                         <div class="card border-0 shadow-sm h-100">
                             <div class="card-body p-4 text-center">
                                 <span class="badge bg-primary rounded-pill mb-2">{{ loop.index }}</span>
-                                <i class="bi {{ step.icon }} fs-1 text-primary mb-2 d-block" aria-hidden="true"></i>
+                                {{ include('_icon_named.html.twig', {name: step.icon, class: 'fs-1 text-primary mb-2 d-block'}, with_context = false) }}
                                 <h3 class="h5">{{ ('puzzle_picker.landing.how.' ~ step.key ~ '.title')|trans }}</h3>
                                 <p class="text-muted mb-0">{{ ('puzzle_picker.landing.how.' ~ step.key ~ '.text')|trans }}</p>
                             </div>
@@ -97,14 +97,14 @@
                     <ul class="list-unstyled row g-2 mb-0">
                         {% for item in [
                             {icon: 'bi-collection', key: 'source'},
-                            {icon: 'bi-check2-circle', key: 'solved'},
+                            {icon: 'solved', key: 'solved'},
                             {icon: 'bi-grid-3x3-gap', key: 'pieces'},
                             {icon: 'bi-tag', key: 'brand'},
                             {icon: 'bi-box-arrow-right', key: 'lent'},
-                            {icon: 'bi-clock-history', key: 'times'},
+                            {icon: 'time', key: 'times'},
                         ] %}
                             <li class="col-md-6 d-flex align-items-start">
-                                <i class="bi {{ item.icon }} text-primary me-2 mt-1" aria-hidden="true"></i>
+                                {{ include('_icon_named.html.twig', {name: item.icon, class: 'text-primary me-2 mt-1'}, with_context = false) }}
                                 <span>{{ ('puzzle_picker.landing.filters.' ~ item.key)|trans }}</span>
                             </li>
                         {% endfor %}

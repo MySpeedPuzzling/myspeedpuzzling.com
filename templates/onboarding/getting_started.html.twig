@@ -23,7 +23,7 @@
 
         {# One column on a phone, two on a desktop - the numbers keep the reading order #}
         <div class="guide-steps-grid">
-        {% embed 'onboarding/_guide_step.html.twig' with {number: 1, anchor: 'track', icon: 'ci-time', key: 'track', done: progress is not null and progress.hasLoggedPuzzle} %}
+        {% embed 'onboarding/_guide_step.html.twig' with {number: 1, anchor: 'track', icon: 'time', key: 'track', done: progress is not null and progress.hasLoggedPuzzle} %}
             {% block actions %}
             <div class="d-grid gap-2">
                 <a class="btn btn-primary" rel="nofollow" href="{{ path('puzzle_add') }}">{{ 'onboarding.guide.track.button_finished'|trans }}</a>
@@ -111,7 +111,7 @@
             {% endblock %}
         {% endembed %}
 
-        {% embed 'onboarding/_guide_step.html.twig' with {number: 6, anchor: 'favorites', icon: 'bi bi-people', key: 'favorites', done: progress is not null and progress.hasFavoritePlayer} %}
+        {% embed 'onboarding/_guide_step.html.twig' with {number: 6, anchor: 'favorites', icon: 'fav', key: 'favorites', done: progress is not null and progress.hasFavoritePlayer} %}
             {% block actions %}
             <div class="d-grid gap-2">
                 <a class="btn btn-outline-primary" href="{{ path('players') }}">{{ 'onboarding.guide.favorites.button'|trans }}</a>

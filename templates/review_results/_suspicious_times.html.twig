@@ -89,7 +89,7 @@
                         </a>
                         {% if item.suggestsGroup %}
                             <a href="{{ path('edit_time', edit_params) }}" class="btn btn-sm btn-outline-primary" data-testid="suspicious-time-add-people">
-                                <i class="bi bi-people me-1"></i>{{ 'suspicious_time.review.add_people'|trans }}
+                                {{ own_icon('team', 'line', 'bi me-1') }}{{ 'suspicious_time.review.add_people'|trans }}
                             </a>
                         {% endif %}
                         {% if item.suggestsOtherEdition and item.isTrackedBy(player_id) %}

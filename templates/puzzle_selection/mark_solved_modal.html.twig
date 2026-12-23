@@ -43,7 +43,7 @@
 
                 <div class="d-grid gap-2 d-sm-flex">
                     <button type="submit" class="btn btn-primary flex-grow-1" data-loading-text="{{ 'forms.saving'|trans }}">
-                        <i class="bi bi-check2-circle me-1"></i> {{ 'mark_solved.submit'|trans({'%count%': count}) }}
+                        {{ own_icon('solved', 'line', 'bi me-1') }} {{ 'mark_solved.submit'|trans({'%count%': count}) }}
                     </button>
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{{ 'forms.cancel'|trans }}</button>
                 </div>

@@ -105,6 +105,7 @@
                             {{ include('_leaderboard_time_badges.html.twig', {
                                 time: puzzle,
                                 attempts: solved_puzzle|length,
+                                is_pair: puzzle.players|length + puzzle.anonymousCount == 2,
                                 team_page_label: (puzzle.players|length + puzzle.anonymousCount == 2 ?'puzzling_team.pair_page' : 'puzzling_team.team_page')|trans,
                                 facts: row_facts,
                             }) }}

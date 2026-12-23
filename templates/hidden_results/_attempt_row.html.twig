@@ -12,7 +12,7 @@
         <span>
             <i class="bi bi-eye-slash text-muted me-1" aria-hidden="true"></i>
             {%- if row.kind.value == 'relax' -%}
-                <span><i class="bi bi-cup-hot me-1" aria-hidden="true"></i>{{ 'puzzle_times.my_attempts.relax_solve'|trans }}</span>
+                <span>{{ own_icon('relax', 'line', 'bi me-1') }}{{ 'puzzle_times.my_attempts.relax_solve'|trans }}</span>
             {%- elseif row.kind.value == 'unfinished' -%}
                 <span class="tabular-nums">{{ 'hidden_results.attempts.pieces_placed'|trans({'%placed%': row.piecesPlaced ?? '?', '%total%': pieces_count}) }}</span>
             {%- elseif row.seconds is not null -%}
@@ -21,7 +21,7 @@
             {%- if row.finishedAt is not null %} <span class="text-muted">({{ result_date(row.finishedAt, 'day') }})</span>{% endif -%}
         </span>
         {% if row.firstAttempt %}{{ include('_result_pill.html.twig', {kind: 'first_try'}) }}{% endif %}
-        {% if row.groupSize > 1 %}{{ include('_result_pill.html.twig', {kind: 'team', label: row.groupSize == 2 ? 'ladder.duo'|trans : 'hidden_results.attempts.team_of'|trans({'%count%': row.groupSize})}) }}{% endif %}
+        {% if row.groupSize > 1 %}{{ include('_result_pill.html.twig', {kind: 'team', pair: row.groupSize == 2, label: row.groupSize == 2 ? 'ladder.duo'|trans : 'hidden_results.attempts.team_of'|trans({'%count%': row.groupSize})}) }}{% endif %}
         <span class="badge bg-secondary" data-testid="my-hidden-attempt-badge">
             {%- if row.roundId is not null -%}
                 {{ 'hidden_results.block.until_round'|trans({'%event%': row.competitionName ~ ' – ' ~ row.roundName, '%moment%': hidden_until_moment(row.releaseAt, row.timezone)}) }}

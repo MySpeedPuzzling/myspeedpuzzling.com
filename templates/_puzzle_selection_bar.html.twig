@@ -29,7 +29,7 @@
             {% for action in actions|filter(action => not (action.menu ?? false)) %}
                 <button type="submit" formaction="{{ action.url }}"{{ (action.new_tab ?? false) ? ' formtarget="_blank" data-turbo="false"' }}
                         class="btn btn-sm text-nowrap {{ loop.first ? 'btn-primary' : ((action.danger ?? false) ? 'btn-outline-danger' : 'btn-outline-primary') ~ ' d-none d-sm-inline-block' }}">
-                    <i class="{{ action.icon }} me-1"></i>
+                    {{ include('_icon_named.html.twig', {name: action.icon, class: 'me-1'}, with_context = false) }}
                     {%- if loop.first and action.short is defined -%}
                         <span class="d-inline d-sm-none">{{ action.short }}</span><span class="d-none d-sm-inline">{{ action.label }}</span>
                     {%- else -%}
@@ -53,7 +53,7 @@
                     {% for action in actions|slice(1) %}
                         <li{{ (action.menu ?? false) ? '' : ' class="d-sm-none"' }}>
                             <button type="submit" class="dropdown-item {{ (action.danger ?? false) ? 'text-danger' }}" formaction="{{ action.url }}"{{ (action.new_tab ?? false) ? ' formtarget="_blank" data-turbo="false"' }}>
-                                <i class="{{ action.icon }} me-1"></i>{{ action.label }}
+                                {{ include('_icon_named.html.twig', {name: action.icon, class: 'me-1'}, with_context = false) }}{{ action.label }}
                             </button>
                         </li>
                     {% endfor %}

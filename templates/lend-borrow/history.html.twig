@@ -16,7 +16,7 @@
     {% if items is empty %}
         <div class="text-center py-5">
             <div class="mb-3">
-                <i class="bi bi-clock-history fs-1 text-muted"></i>
+                {{ own_icon('period', 'line', 'bi fs-1 text-muted') }}
             </div>
             <h4 class="text-muted">{{ 'lend_borrow.history.empty'|trans }}</h4>
         </div>

@@ -11,7 +11,7 @@
             {% for guide in guideNav %}
                 <div class="col-md-4">
                     <div class="guide-card">
-                        <div class="guide-card-icon" aria-hidden="true"><i class="bi {{ guide.icon }}"></i></div>
+                        <div class="guide-card-icon" aria-hidden="true">{{ include('_icon_named.html.twig', {name: guide.icon}, with_context = false) }}</div>
                         <h2 class="guide-card-title">
                             <a href="{{ path(guide.route) }}">{{ guide.title|trans }}</a>
                         </h2>

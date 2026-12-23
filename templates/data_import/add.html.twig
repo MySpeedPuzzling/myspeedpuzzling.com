@@ -80,7 +80,7 @@
         {% else %}
             <ul class="list-unstyled mb-0" data-testid="import-add-lines">
                 {% if add.results > 0 %}
-                    <li class="py-1 fw-medium" data-testid="import-add-line-results"><i class="bi bi-stopwatch me-2" aria-hidden="true"></i>{{ 'data_import.add_review.line.results'|trans({'%count%': add.results, '%number%': add.results|format_number}) }}</li>
+                    <li class="py-1 fw-medium" data-testid="import-add-line-results">{{ own_icon('time', 'line', 'bi me-2') }}{{ 'data_import.add_review.line.results'|trans({'%count%': add.results, '%number%': add.results|format_number}) }}</li>
                 {% endif %}
                 {% if add.resultsWithoutTime > 0 %}
                     {# Said before the Add: a sheet without a column for the time adds its results without one #}

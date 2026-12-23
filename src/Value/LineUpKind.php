@@ -23,6 +23,19 @@ enum LineUpKind: string
         };
     }
 
+    /**
+     * The tab of the times (PuzzleTimes::$category, PuzzlesSorter's words) this kind of people stands on - the puzzle page
+     * has one switch for the prediction and the times
+     */
+    public function timesCategory(): string
+    {
+        return match ($this) {
+            self::Solo => 'solo',
+            self::Pair => 'duo',
+            self::Team => 'group',
+        };
+    }
+
     public static function fromQuery(mixed $value): null|self
     {
         return is_string($value) ? self::tryFrom($value) : null;

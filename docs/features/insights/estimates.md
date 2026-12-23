@@ -9,7 +9,7 @@ tab → "Image prediction" (option C, mobile first). Gates: [`image-estimate-gat
 
 | Where | What |
 |---|---|
-| Puzzle page | The card above the actions (`insights/estimate/_card.html.twig`): "Most likely for you", our prediction as the range on its zones ([`prediction-feel.md`](./prediction-feel.md), decision 15 - no single time, no odds), the player's own best when they have one, what it rests on ("Your pace and 214 solves"), the tier chip, and a context line from the player's collection ("The 2nd-hardest 1000-piece puzzle in your collection"). The head's tier shows the estimated tier ("Hard?", dashed) in place of "not enough data" |
+| Puzzle page | The card under the page's one Solo · Pair · Team switch (`insights/estimate/_card.html.twig`, see "One switch"): "Most likely for you", our prediction as the range on its zones ([`prediction-feel.md`](./prediction-feel.md), decision 15 - no single time, no odds), the player's own best when they have one, what it rests on ("Your pace and 214 solves"), and a context line from the player's collection ("The 2nd-hardest 1000-piece puzzle in your collection"). The difficulty is not said again on the card: the page's line of facts has it, with the estimated tier ("Hard?", dashed) in place of "not enough data" |
 | Collections (system + custom), wishlist, unsolved | One line under the pieces (`insights/estimate/_line.html.twig`): **the range in a small box ("53–58 min") · tier chip**; the player's own best with a trophy where the range is no better than it. It does not depend on the collections' "Display" menu (Off / My times - the "+ predictions" option was retired 2026-12-10, a stored value reads as "My times"). In selection mode a tap on the line opens the sheet and never ticks the card |
 | Puzzle Picker card | The same line in place of the card's prediction row. "Could beat your record by …" stays: measured from the raw prediction and said only from a rounding step (5 or 10 minutes) on, like "… slower than your best"; the line shows the range here even where the best time is faster (`PuzzlePickerCardEstimateTest`) |
 | Marketplace card | The same line under the puzzle's link; an estimated tier on the picture's corner (dashed ring + "?") |
@@ -21,9 +21,27 @@ surface stays as it is today (its own lock where it has one: the list's locked d
 prediction row). Members who switched time predictions off: a note with the settings link on the puzzle page, nothing
 on lists. Guests: nothing.
 
-Pairs and teams: the same card, lines and sheet show a line-up's estimate when the member picks one (tabs on the
+Pairs and teams: the same card, lines and sheet show a line-up's estimate when the member picks one (the switch on the
 puzzle page, "Estimates for" on lists) - `docs/features/pair-team-predictions/README.md` "As built: steps 4-5". A list
 with a line-up runs the line-up statement instead of `GetPersonalEstimates`, never both.
+
+### One switch
+
+Since 2026-12-23 the puzzle page has one Solo · Pair · Team switch (with the counts), for the card and for everybody's times
+under it. Before, the card had tabs of its own and the two could disagree.
+
+- It is in the Live component `PuzzleTimes`; the page hands the built card over (`estimateCard`), printed by the first render
+  only. The box around it, `#puzzle-estimate`, is `data-live-ignore`: a filter, "Show more" or another tab of the times never
+  touches or rebuilds the card. Only the part under the card dims while the times load.
+- **The times open on the card's tab** (`LineUpKind::timesCategory()`; which tab that is: pair-team-predictions/README.md
+  "Which tab opens"). A guest, a free player and a member who switched predictions off start on Solo.
+- **A tap does two things**: the Live action re-renders the times, and the same button sends a form into the card's frame
+  (`ChangeEstimateCardTabController`, which remembers the tab). Where the card knows no kinds the buttons only change the times.
+- A tab without results can be opened when the card has kinds (it may have a prediction, or say how to get one);
+  otherwise it is disabled.
+- `puzzle_kind_switch_controller.js` keeps the two together where one moves alone: "Choose people…" that answers with another
+  kind moves the times; a card that did not come (an error) leaves the one shown, and the times go back to it; a page of the
+  apps refreshed in place asks for its card again, without dimming it.
 
 ## Who sees what - `ResolvePersonalEstimates::forViewer(?PlayerProfile, puzzleIds)`
 

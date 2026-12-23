@@ -13108,11 +13108,6 @@ insights:
             likely_easiest_2: "コレクション内の%pieces%ピースでおそらく2番目に易しいパズル"
             likely_easiest_3: "コレクション内の%pieces%ピースでおそらく3番目に易しいパズル"
     line_up:
-        switch_label: "予想の対象"
-        tab:
-            solo: "ソロ"
-            pair: "ペア"
-            team: "チーム"
         with: "%names%と"
         change: "一緒に組む人を変更"
         state:
@@ -26321,6 +26316,7 @@ members_only:
 
 # The puzzle page's four round switches (docs/features/puzzle-page.md)
 puzzle_toggles:
+    kinds_label: "ソロ・ペア・チーム"
     undo: "元に戻す"
     solved: "完成"
     solved_times: "完成 %count%回"

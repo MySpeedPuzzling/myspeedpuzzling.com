@@ -13117,11 +13117,6 @@ insights:
             likely_easiest_2: "Probablemente el segundo puzzle de %pieces% piezas más fácil de tu colección"
             likely_easiest_3: "Probablemente el tercer puzzle de %pieces% piezas más fácil de tu colección"
     line_up:
-        switch_label: "Estimación para"
-        tab:
-            solo: "Solo"
-            pair: "Pareja"
-            team: "Equipo"
         with: "con %names%"
         change: "Cambiar quién arma"
         state:
@@ -26360,6 +26355,7 @@ members_only:
 
 # The puzzle page's four round switches (docs/features/puzzle-page.md)
 puzzle_toggles:
+    kinds_label: "Solo, pareja o equipo"
     undo: "Deshacer"
     solved: "Resuelto"
     solved_times: "Resuelto %count%×"

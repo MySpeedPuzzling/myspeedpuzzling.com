@@ -13116,11 +13116,6 @@ insights:
             likely_easiest_2: "Nejspíš druhé nejlehčí puzzle s %pieces% dílky ve tvé sbírce"
             likely_easiest_3: "Nejspíš třetí nejlehčí puzzle s %pieces% dílky ve tvé sbírce"
     line_up:
-        switch_label: "Pro koho odhad"
-        tab:
-            solo: "Sólo"
-            pair: "Pár"
-            team: "Tým"
         with: "s %names%"
         change: "Změnit, kdo skládá"
         state:
@@ -26357,6 +26352,7 @@ members_only:
 
 # The puzzle page's four round switches (docs/features/puzzle-page.md)
 puzzle_toggles:
+    kinds_label: "Sólo, dvojice nebo tým"
     undo: "Vrátit"
     solved: "Složeno"
     solved_times: "Složeno %count%×"

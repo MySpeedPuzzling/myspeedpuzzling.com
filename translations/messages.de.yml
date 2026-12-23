@@ -13117,11 +13117,6 @@ insights:
             likely_easiest_2: "Wahrscheinlich das zweitleichteste Puzzle mit %pieces% Teilen in deiner Sammlung"
             likely_easiest_3: "Wahrscheinlich das drittleichteste Puzzle mit %pieces% Teilen in deiner Sammlung"
     line_up:
-        switch_label: "Schätzung für"
-        tab:
-            solo: "Solo"
-            pair: "Paar"
-            team: "Team"
         with: "mit %names%"
         change: "Ändern, wer puzzelt"
         state:
@@ -26357,6 +26352,7 @@ members_only:
 
 # The puzzle page's four round switches (docs/features/puzzle-page.md)
 puzzle_toggles:
+    kinds_label: "Solo, Paar oder Team"
     undo: "Rückgängig"
     solved: "Gelöst"
     solved_times: "%count%× gelöst"

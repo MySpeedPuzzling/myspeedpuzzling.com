@@ -224,7 +224,7 @@ event-detail partials in `app.scss`.
 `FULL JOIN … USING (competition_id)`; the listings side reads only open rows of the asked events). The events page, the
 series page and the organization page pass `partnerListingCounts` through their builders to `EventRowFactory`, which adds
 `RowTagType::PartnerListings` after `GoingCount` on coming in-person rows with a count > 0 ("6 looking for a partner",
-key `partner_finder.events_tag.looking`, style `.ev-tag-partner_listings`). Statement counts unchanged
+key `partner_finder.events_tag.looking`, the label kind `partner`). Statement counts unchanged
 (`EventsPageQueryBudgetTest` untouched and green).
 
 **Event / edition page.** `Services\PartnerFinder\PartnerFinderCardResolver::forEventPage()` (both detail controllers,

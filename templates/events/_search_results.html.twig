@@ -20,7 +20,7 @@
                 <span class="ev-line-main">
                     {% set title = [entry.n, entry.en, entry.sl]|filter(part => part is not null and part != '')|join(' · ') %}
                     {% if entry.u %}<a class="ev-line-title" href="{{ entry.u }}">{{ title }}</a>{% else %}<span class="ev-line-title">{{ title }}</span>{% endif %}
-                    {% if entry.r %}<span class="ev-tag ev-tag-results">{{ 'events_page.tag.results'|trans }}</span>{% endif %}
+                    {% if entry.r %}<span class="ev-tag-results">{{ include('_label.html.twig', {label: 'events_page.tag.results'|trans}, with_context = false) }}</span>{% endif %}
                 </span>
                 <span class="ev-line-place">
                     {#- Like event_parts/_place.html.twig and placeParts() in assets/events_index.js -#}

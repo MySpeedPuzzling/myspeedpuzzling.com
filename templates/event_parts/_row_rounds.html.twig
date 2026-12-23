@@ -7,7 +7,7 @@
 {%- set categories = details is not null and show_categories ? details.categories : [] -%}
 {%- if details is not null and (categories is not empty or details.puzzleNames is not empty) -%}
     <span class="{{ class }}" data-series-rounds>
-        {%- for category in categories %}<span class="ev-tag ev-round-category" data-round-category="{{ category }}">{{ ('competition.round.category.' ~ category)|trans }}</span>{% endfor -%}
+        {%- for category in categories %}{{ include('_label.html.twig', {label: ('competition.round.category.' ~ category)|trans, attributes: {'data-round-category': category}}, with_context = false) }}{% endfor -%}
         {%- if details.puzzleNames is not empty %}<span class="ev-rounds-puzzles" data-series-puzzles>{{ details.puzzleNames|join(', ') }}</span>{% endif -%}
     </span>
 {%- endif -%}

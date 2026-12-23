@@ -6026,7 +6026,6 @@ round_registration:
         rounds: "{1}1 Runde|[0,Inf[%count% Runden"
         ticked: "%count% angekreuzt"
         division: "Deine Division"
-        optional: "optional"
         division_empty: "Division wählen"
         division_help: "Sie gilt für die Runden, die du jetzt hinzufügst."
         release_paid: "Ich gebe eine bezahlte Runde zurück. Mir ist klar, dass der Platz frei wird und ich den Veranstalter nach einer Erstattung frage."

@@ -3,7 +3,8 @@
     "Per round"): place chips, months and the division question. The yes to give up a payment is
     in the bar (_registration_rounds_paid_question.html.twig).
     Variables: choice (RoundChoice), registration_open, event_full (somebody new waits everywhere), division_question
-    (`off`, `optional`, `required`), ticked (round ids), division_id, division_error (optional: what is wrong with the division).
+    (`off`, `optional`, `required`), ticked (round ids), division_id, division_error (optional: what is wrong with the division),
+    marks (optional: the form has other fields, so a division that is needed gets its star).
 #}
 {% set months = choice.months %}
 {% set places = choice.places %}
@@ -40,13 +41,16 @@
 {% endfor %}
 
 {% if asks_division and registration_open %}
-    <div class="rr-division">
-        <label class="form-label" for="round-division">{{ 'round_registration.page.division'|trans }}{% if not division_required %} <span class="text-muted fw-normal">({{ 'round_registration.page.optional'|trans }})</span>{% endif %}</label>
-        <select class="form-select{% if division_error|default(null) %} is-invalid{% endif %}" name="division" id="round-division"{% if division_error|default(null) %} aria-invalid="true" aria-describedby="round-division-error"{% endif %} data-round-choice-target="division" data-required="{{ division_required ? 'true' : 'false' }}">
+    <div class="field rr-division">
+        {{ include('form/_label.html.twig', {words: 'round_registration.page.division'|trans, for: 'round-division', mark: division_required ? (marks|default(false) ? 'needed' : 'none') : 'optional'}, with_context: false) }}
+        <select class="form-select{% if division_error|default(null) %} is-invalid{% endif %}" name="division" id="round-division"{% if division_error|default(null) %} aria-invalid="true" aria-describedby="round-division-error"{% else %} aria-describedby="round-division-help"{% endif %} data-round-choice-target="division" data-required="{{ division_required ? 'true' : 'false' }}">
             <option value="">{{ 'round_registration.page.division_empty'|trans }}</option>
             {% for division in divisions %}<option value="{{ division.id }}"{{ division.id == division_id ? ' selected' }}>{{ division.name }}</option>{% endfor %}
         </select>
-        {% if division_error|default(null) %}<div class="invalid-feedback" id="round-division-error">{{ division_error }}</div>{% endif %}
-        <div class="form-text">{{ 'round_registration.page.division_help'|trans }}</div>
+        {% if division_error|default(null) %}
+            {{ include('form/_error.html.twig', {words: division_error, id: 'round-division-error'}, with_context: false) }}
+        {% else %}
+            {{ include('form/_help.html.twig', {words: 'round_registration.page.division_help'|trans, id: 'round-division-help'}, with_context: false) }}
+        {% endif %}
     </div>
 {% endif %}

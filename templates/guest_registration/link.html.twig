@@ -22,7 +22,7 @@
                     glyph: 'bi bi-link-45deg',
                     title: title,
                     text: ('guest_registration.link.' ~ state)|trans,
-                    button: state == 'too_many' ? {url: path('homepage'), label: 'one_thing.to_site'|trans} : {url: path('events'), label: 'guest_registration.link.find_event'|trans},
+                    button: state == 'too_many' ? null : {url: path('events'), label: 'guest_registration.link.find_event'|trans},
                     test_id: 'guest-registration-' ~ state|replace({'_': '-'}),
                 }, with_context = false) }}
             {% else %}
@@ -192,12 +192,17 @@
                             <input type="hidden" name="action" value="person">
                             <input type="hidden" name="had_name" value="{{ person.had_name }}">
                             <input type="hidden" name="had_country" value="{{ person.had_country }}">
-                            <label class="form-label" for="guest-name">{{ 'guest_registration.form.name'|trans }}</label>
-                            <input type="text" class="form-control{% if name_error %} is-invalid{% endif %}" id="guest-name" name="name" value="{{ person.name }}" maxlength="{{ constant('SpeedPuzzling\\Web\\Value\\GuestName::MAX_LENGTH') }}" autocomplete="name" required{% if name_error %} aria-invalid="true" aria-describedby="guest-name-error" autofocus{% endif %}>
-                            {% if name_error %}<div class="invalid-feedback" id="guest-name-error">{{ refusal|trans }}</div>{% endif %}
-                            <label class="form-label mt-3" for="guest-country">{{ 'guest_registration.form.country'|trans }}</label>
-                            {{ include('guest_registration/_country_select.html.twig', {id: 'guest-country', countries: countries, value: person.country}, with_context: false) }}
-                            <button type="submit" class="btn btn-primary mt-3">{{ 'round_registration.page.save'|trans }}</button>
+                            {{ include('form/_fill_in.html.twig', {show: 'mixed'}, with_context: false) }}
+                            <div class="field">
+                                {{ include('form/_label.html.twig', {words: 'guest_registration.form.name'|trans, for: 'guest-name', mark: 'needed'}, with_context: false) }}
+                                <input type="text" class="form-control{% if name_error %} is-invalid{% endif %}" id="guest-name" name="name" value="{{ person.name }}" maxlength="{{ constant('SpeedPuzzling\\Web\\Value\\GuestName::MAX_LENGTH') }}" autocomplete="name" required{% if name_error %} aria-invalid="true" aria-describedby="guest-name-error" autofocus{% endif %}>
+                                {% if name_error %}{{ include('form/_error.html.twig', {words: refusal|trans, id: 'guest-name-error'}, with_context: false) }}{% endif %}
+                            </div>
+                            <div class="field">
+                                {{ include('form/_label.html.twig', {words: 'guest_registration.form.country'|trans, for: 'guest-country', mark: 'optional'}, with_context: false) }}
+                                {{ include('guest_registration/_country_select.html.twig', {id: 'guest-country', countries: countries, value: person.country}, with_context: false) }}
+                            </div>
+                            <button type="submit" class="btn btn-primary">{{ 'round_registration.page.save'|trans }}</button>
                         </form>
                     </details>
                     {% if view.claimToken %}

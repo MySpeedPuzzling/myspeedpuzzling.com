@@ -6016,7 +6016,6 @@ round_registration:
         rounds: "{1}1ラウンド|[0,Inf[%count%ラウンド"
         ticked: "%count%件にチェック"
         division: "あなたのディビジョン"
-        optional: "任意"
         division_empty: "ディビジョンを選ぶ"
         division_help: "今回追加するラウンドに適用されます。"
         release_paid: "支払い済みのラウンドを返します。枠が解放されること、返金は主催者に問い合わせることを理解しています。"

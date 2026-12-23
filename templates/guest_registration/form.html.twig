@@ -65,20 +65,27 @@
 
             <div class="card mb-3">
                 <div class="card-body">
-                    <div class="mb-3">
-                        <label class="form-label" for="guest-name">{{ 'guest_registration.form.name'|trans }}</label>
-                        <input type="text" class="form-control{% if errors.name is defined %} is-invalid{% endif %}" id="guest-name" name="name" value="{{ values.name }}" maxlength="{{ constant('SpeedPuzzling\\Web\\Value\\GuestName::MAX_LENGTH') }}" autocomplete="name" required{% if errors.name is defined %} aria-invalid="true"{% endif %} aria-describedby="guest-name-why{% if errors.name is defined %} guest-name-error{% endif %}">
-                        {% if errors.name is defined %}<div class="invalid-feedback" id="guest-name-error">{{ errors.name|trans }}</div>{% endif %}
-                        <div class="form-text" id="guest-name-why">{{ 'guest_registration.form.name_why'|trans }}</div>
+                    {{ include('form/_fill_in.html.twig', {show: 'mixed'}, with_context: false) }}
+                    <div class="field">
+                        {{ include('form/_label.html.twig', {words: 'guest_registration.form.name'|trans, for: 'guest-name', mark: 'needed'}, with_context: false) }}
+                        <input type="text" class="form-control{% if errors.name is defined %} is-invalid{% endif %}" id="guest-name" name="name" value="{{ values.name }}" maxlength="{{ constant('SpeedPuzzling\\Web\\Value\\GuestName::MAX_LENGTH') }}" autocomplete="name" required{% if errors.name is defined %} aria-invalid="true"{% endif %} aria-describedby="guest-name-{{ errors.name is defined ? 'error' : 'why' }}">
+                        {% if errors.name is defined %}
+                            {{ include('form/_error.html.twig', {words: errors.name|trans, id: 'guest-name-error'}, with_context: false) }}
+                        {% else %}
+                            {{ include('form/_help.html.twig', {words: 'guest_registration.form.name_why'|trans, id: 'guest-name-why'}, with_context: false) }}
+                        {% endif %}
                     </div>
-                    <div class="mb-3">
-                        <label class="form-label" for="guest-email">{{ 'guest_registration.form.email'|trans }}</label>
-                        <input type="email" class="form-control{% if errors.email is defined %} is-invalid{% endif %}" id="guest-email" name="email" value="{{ values.email }}" maxlength="254" autocomplete="email" inputmode="email" required{% if errors.email is defined %} aria-invalid="true"{% endif %} aria-describedby="guest-email-why{% if errors.email is defined %} guest-email-error{% endif %}">
-                        {% if errors.email is defined %}<div class="invalid-feedback" id="guest-email-error">{{ errors.email|trans(error_parameters) }}</div>{% endif %}
-                        <div class="form-text" id="guest-email-why">{{ 'guest_registration.form.email_why'|trans }}</div>
+                    <div class="field">
+                        {{ include('form/_label.html.twig', {words: 'guest_registration.form.email'|trans, for: 'guest-email', mark: 'needed'}, with_context: false) }}
+                        <input type="email" class="form-control{% if errors.email is defined %} is-invalid{% endif %}" id="guest-email" name="email" value="{{ values.email }}" maxlength="254" autocomplete="email" inputmode="email" required{% if errors.email is defined %} aria-invalid="true"{% endif %} aria-describedby="guest-email-{{ errors.email is defined ? 'error' : 'why' }}">
+                        {% if errors.email is defined %}
+                            {{ include('form/_error.html.twig', {words: errors.email|trans(error_parameters), id: 'guest-email-error'}, with_context: false) }}
+                        {% else %}
+                            {{ include('form/_help.html.twig', {words: 'guest_registration.form.email_why'|trans, id: 'guest-email-why'}, with_context: false) }}
+                        {% endif %}
                     </div>
-                    <div>
-                        <label class="form-label" for="guest-country">{{ 'guest_registration.form.country'|trans }} <span class="text-muted fw-normal">({{ 'round_registration.page.optional'|trans }})</span></label>
+                    <div class="field mb-0">
+                        {{ include('form/_label.html.twig', {words: 'guest_registration.form.country'|trans, for: 'guest-country', mark: 'optional'}, with_context: false) }}
                         {{ include('guest_registration/_country_select.html.twig', {id: 'guest-country', countries: countries, value: values.country}, with_context: false) }}
                     </div>
                 </div>
@@ -100,6 +107,7 @@
                             division_question: competition.registrationDivisionQuestion.value,
                             ticked: ticked,
                             division_id: values.divisionId,
+                            marks: true,
                             division_error: errors.division is defined ? errors.division|trans : null,
                         }, with_context: false) }}
                     </div>
@@ -119,7 +127,7 @@
             {% else %}
                 {{ _self.bot_check(turnstile_site_key) }}
                 <p class="gr-next">{{ own_icon('mail', 'line', 'bi') }}<span>{{ what_next }}</span></p>
-                <button type="submit" class="btn btn-primary gr-submit"{% if turnstile_site_key %} data-turnstile-target="submit"{% endif %}>{{ 'guest_registration.form.submit'|trans }}</button>
+                {{ include('form/_end.html.twig', {main: 'guest_registration.form.submit'|trans, main_attributes: turnstile_site_key ? {'data-turnstile-target': 'submit'} : {}}, with_context: false) }}
                 {{ _self.privacy() }}
             {% endif %}
         </form>

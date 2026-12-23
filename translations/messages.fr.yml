@@ -6083,7 +6083,6 @@ round_registration:
         rounds: "{1}1 manche|[0,Inf[%count% manches"
         ticked: "cochées : %count%"
         division: "Votre division"
-        optional: "facultatif"
         division_empty: "Choisissez une division"
         division_help: "Elle s'applique aux manches que vous ajoutez maintenant."
         release_paid: "Je rends une manche déjà payée. Je sais que la place est libérée et que je dois m'adresser à l'organisateur pour un remboursement."

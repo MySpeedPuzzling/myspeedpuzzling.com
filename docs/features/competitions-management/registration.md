@@ -323,7 +323,7 @@ asked or kept (no IP address either).
    says: the place counts only once the link in the e-mail is confirmed, the link lasts 24 hours, the name is on the event's
    list of participants, the e-mail is seen by the organisers only. Everything to correct (name, e-mail, rounds, division) is
    said **at once** (`GuestRegistrationChecks::mistakes()`), before the bot check is used up: a summary on top that takes the
-   focus, with a link to each field. Where people choose rounds, the bar of "Change rounds" stands under them: what is asked for
+   focus, with a link to each field. The fields are the site's (`templates/form/`), as is the end of the form without rounds. Where people choose rounds, the bar of "Change rounds" stands under them: what is asked for
    and "Send me the link", in sight along the whole list, never over the name and the address. The bot check, "You are not
    registered yet…" and the privacy line stay above it; a button asleep for four seconds gets a link to the check.
 2. `RequestGuestRegistration` writes a `guest_registration` row - **outside `competition_participant`**, so an unconfirmed

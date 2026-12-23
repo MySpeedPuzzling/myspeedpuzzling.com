@@ -6578,7 +6578,6 @@ round_registration:
         rounds: "{1}1 round|[0,Inf[%count% rounds"
         ticked: "%count% ticked"
         division: "Your division"
-        optional: "optional"
         division_empty: "Choose a division"
         division_help: "It applies to the rounds you add now."
         release_paid: "I paid for a round I am giving back. I know its place is released and that I ask the organiser about a refund."

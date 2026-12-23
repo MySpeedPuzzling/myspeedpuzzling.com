@@ -6092,7 +6092,6 @@ round_registration:
         rounds: "{1}1 kolo|[2,4]%count% kola|[0,Inf[%count% kol"
         ticked: "zaškrtnuto: %count%"
         division: "Tvoje divize"
-        optional: "nepovinné"
         division_empty: "Vyber divizi"
         division_help: "Platí pro kola, která teď přidáváš."
         release_paid: "Vracím kolo, které mám zaplacené. Vím, že se jeho místo uvolní a že se na vrácení peněz ptám organizátora."

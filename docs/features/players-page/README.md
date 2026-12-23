@@ -214,6 +214,10 @@ profile), `_card_star`, `_card_close`. What the viewer may do is decided in one 
   without an account nothing is printed. `players_card_controller.js` sits once on `<body>` and listens for the whole page, so rows
   drawn again by a Live Component need nothing. The link stays the profile's: a new-tab click, no JavaScript, and a link inside a
   modal, a menu, the search or the card itself go there. No `data-action` on a name - it would switch the apps' hold menu off.
+- **Where** (2026-12-23): Community, all puzzlers, puzzlers of a country, MSP Rating, and every list that prints a person through
+  `_leaderboard_player.html.twig` - the puzzle page's times, the Times and Level boards, Recent activity, the result detail and result
+  page, official results, standings, brackets, competitor pages. It passes its own `hidden`, so a masked name has nothing to tap. The
+  ladder turns the name's card off (`with_card: false`): its whole row opens the rating card. In the result modal a name goes to the profile.
 - **Apps**: Android's Back closes the card first (`msp:overlay-changed` → `native_overlay_controller.js`), no pull-to-refresh under it,
   the page kept for Back is stored without it (`native_page_cache.js`), and "Open" in the hold menu visits the profile.
 - `GetPlayerCard::byPlayerId()` also serves the partner-request e-mail (best times), without a viewer.

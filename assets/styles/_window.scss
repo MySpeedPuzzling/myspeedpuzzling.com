@@ -139,4 +139,22 @@
     .modal.show .modal-dialog:not([class*='modal-fullscreen']) {
         transform: none;
     }
+    // A phone browser's keyboard lies over the end of the window (window_keyboard.js, 0 without one). A window that scrolls
+    // as a whole can be scrolled that much further, nothing in it moves by itself; where only the body scrolls, the body
+    // gets lower, so the buttons stand above the keyboard
+    html:not(.native-app) {
+        .modal::after {
+            display: block;
+            height: var(--window-keyboard-room, 0);
+            content: '';
+        }
+
+        .modal-dialog.modal-dialog-scrollable {
+            height: calc(100% - var(--window-keyboard-room, 0px));
+        }
+
+        #dynamic-modal-container .modal-dialog.modal-sheet-sm-down {
+            height: calc(100dvh - 12px - var(--window-keyboard-room, 0px));
+        }
+    }
 }

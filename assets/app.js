@@ -38,6 +38,7 @@ window.bootstrap = { Modal, Dropdown, Collapse, Tab };
 import * as Turbo from '@hotwired/turbo';
 import './turbo-stream-actions.js'
 import { installQuestion } from './question.js';
+import { installWindowKeyboard } from './window_keyboard.js';
 import { installCreateOptionLabels } from './tom_select_create_option.js';
 import { installDefaultOptionBadges } from './tom_select_default_option.js';
 
@@ -85,6 +86,8 @@ Turbo.config.drive.progressBarDelay = 0;
 
 // "Delete this comment?" in our own window instead of the browser's box - web only (question.js)
 installQuestion(Turbo);
+// The end of a window above a phone browser's keyboard
+installWindowKeyboard();
 
 // Force native browser navigation for back/forward (restoration visits)
 // This ensures iOS swipe-back, browser back/forward buttons all work identically to a non-Turbo site.

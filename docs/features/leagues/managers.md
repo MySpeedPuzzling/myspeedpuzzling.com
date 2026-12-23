@@ -42,10 +42,13 @@ Admins may do everything. A ranking over time has no managers (nothing there is 
   somebody else's event came with that organiser's own yes to the league, not to a stranger entering its results.
 - **No night leaves the league by a manager who could not put it back** (`LeagueRounds::assertMayLeave()` in `SetLeagueWeeks` and
   `SetLeagueDivisions` → `nights_not_yours`, 422): their right to its results would go with it. The pages show who can instead
-  of the button. A night another division plays too stays in the league, so that division may go. The home's organisers, an editor
+  of the button. A night with another row on the weeks page (another division
+  plays it elsewhere) stays in the league, so its row, week or division may go: `rows_of_night`, `keptByNights()`. The home's organisers, an editor
   of the event and the internal API take nights out as before.
 - **An online night** is published by its hosts at any time; a manager waits for `OnlineRoundDecided`: the clock ended, the
   5 minutes of the time-up questions passed and nothing waits for a host. No 30-minute last chance as for the round itself.
+  A clock that never started timed nobody: the results were typed in, so the manager waits for the end of the night's day (of its
+  week, while the day is not known; a start still planned keeps waiting).
 - **The league moves to another home:** its managers stay in it and work with its nights at the NEW home's events. That
   home's organisers see them in Settings and remove them, and only somebody on both teams can move a league - who could have added
   them there anyway. The page says so before the move. Nights at the old home's events are not theirs any more, at once.
@@ -55,9 +58,10 @@ Admins may do everything. A ranking over time has no managers (nothing there is 
 - **No way in by adding a round:** `LeagueRounds::weekRound()` asks `COMPETITION_EDIT` for every round the league does not
   hold yet, and `LeagueCandidateRounds` offers only rounds of events the player edits (the home's drafts are not told).
 - A manager enters results like a referee: the server refuses table numbers and qualification, and the round's state lists
-  only the rounds of their league, "Add somebody" only people entered in them (`official_results_event_people`).
-- A name of a draft event elsewhere is not told (the weeks page: "An event that is not public", with its day, as the puzzle
-  plan does). A puzzle still secret is secret to a manager as to everybody; the plan names the others also while the home's event is a draft.
+  only the rounds of their league, "Add somebody" only people entered in them (`official_results_event_people`) - and the save
+  takes nobody else (`RecordRoundResults::$onlyPeopleOfRoundIds`), answered like a person who is not at the event.
+- A manager is not told the name of a draft event elsewhere (the weeks page: "An event that is not public", with its day); the
+  home's organisers read it as before (`LeagueNights`). A puzzle still secret is secret to a manager as to everybody; the plan names the others also while the home's event is a draft.
 - Not opened: the API and the internal API (no manager endpoints), the participants sheet, the referees page, online review,
   name-tag scans, rankings.
 
@@ -87,9 +91,11 @@ Admins may do everything. A ranking over time has no managers (nothing there is 
 - **"Your leagues and rankings"** and the menu's link to it: the leagues a player manages are listed, with "You manage this
   league" (`ManagedLeague::$managedOnly`); somebody who has only such leagues gets "New league or ranking" as an outline.
 - **Weeks and overview:** a manager's night has "Enter times" and "Publish results" / "Unpublish"
-  (`league_night_results`) instead of the Results desk. The question names the night fully (`_night_name.html.twig`: place,
-  division, day, time), says how many results are in and what the desk says (names of pairs / teams, who gets a message,
-  an event that is not public); then the page opens at the night and names it. A night timed online whose hosts have not decided
+  (`league_night_results`) instead of the Results desk. The question names the night fully (`LeagueNightTitle`, plain text escaped
+  once where it is printed: place, division, day, time) and says what the desk's does, counted instead of named: how many
+  results are in, entries without a chosen puzzle, whose names become public, who gets a message, an event that is a draft or not
+  approved, a public standing that scores the missing - not what only the event's hosts can settle (results held back or
+  unchecked, a missed reveal); then the page opens at the night and names it. A night timed online whose hosts have not decided
   every result says so in the button's place (`LeagueNight::$waitsForHosts`, asked only for such nights). At somebody
   else's event: "Results are entered by this event's organisers."
   No day or time fields, no "Add a night": under the title and in the empty states it says who adds nights.

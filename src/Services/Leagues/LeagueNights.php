@@ -9,7 +9,7 @@ use DateTimeZone;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Query\GetLeagueNightFacts;
 use SpeedPuzzling\Web\Query\RoundPuzzlesVisibleNow;
-use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
+use SpeedPuzzling\Web\Repository\LeagueRepository;
 use SpeedPuzzling\Web\Results\LeagueManage\LeagueNight;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineRoundDecided;
 use SpeedPuzzling\Web\Value\EventTime;
@@ -22,7 +22,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * The nights of a league for its manage pages (overview, weeks): day, place to enter times, how many results are in.
  * Counts and state only for nights of events the viewer may edit (LeagueHomeAccess - the rule of the results entry);
  * puzzles by the site's own rule for everybody (RoundPuzzlesVisibleNow), so a secret one is only counted.
- * A night of an event the viewer neither works with nor could open (somebody else's draft) keeps its day, never its name.
+ * A league's manager is not told the name of an event they neither work with nor could open (somebody else's draft) - its
+ * night keeps the day; the home's own organisers see every name.
  */
 readonly final class LeagueNights
 {
@@ -33,7 +34,7 @@ readonly final class LeagueNights
         private LeagueRoundRights $leagueRoundRights,
         private ClockInterface $clock,
         private TranslatorInterface $translator,
-        private CompetitionRoundRepository $competitionRoundRepository,
+        private LeagueRepository $leagueRepository,
         private OnlineRoundDecided $onlineRoundDecided,
     ) {
     }
@@ -50,14 +51,28 @@ readonly final class LeagueNights
         $facts = $this->getLeagueNightFacts->ofLeague($leagueId, $alsoRoundIds);
         $puzzles = $this->roundPuzzlesVisibleNow->forRounds(array_map(strval(...), array_keys($facts)), $now);
         $mayEdit = [];
-        $nights = [];
+        $mayEnter = [];
+        // The nights a league's manager would get "Publish results" for: with results in, not public yet
+        $toPublish = [];
 
         foreach ($facts as $roundId => $fact) {
             $mayEdit[$fact['competition_id']] ??= $this->leagueHomeAccess->canEditCompetition($viewerPlayerId, $fact['competition_id']);
             $editable = $mayEdit[$fact['competition_id']];
-            $works = $editable || $this->leagueRoundRights->mayWorkWithResults($viewerPlayerId, $leagueId, (string) $roundId, $fact['competition_id']);
-            // An event the viewer neither works with nor could open is not named, as in the puzzle plan - it may be a draft
-            $named = $works || $fact['public'];
+            $mayEnter[$roundId] = $editable || $this->leagueRoundRights->mayWorkWithResults($viewerPlayerId, $leagueId, (string) $roundId, $fact['competition_id']);
+
+            if ($fact['online'] && $mayEnter[$roundId] && $editable === false && $fact['published'] === false && $fact['with_result'] > 0) {
+                $toPublish[] = (string) $roundId;
+            }
+        }
+
+        $waitForHosts = $toPublish === [] ? [] : array_fill_keys($this->onlineRoundDecided->undecided($toPublish), true);
+        $onHomeTeam = null;
+        $nights = [];
+
+        foreach ($facts as $roundId => $fact) {
+            $editable = $mayEdit[$fact['competition_id']];
+            $works = $mayEnter[$roundId];
+            $named = $works || $fact['public'] || ($onHomeTeam ??= $this->isOnHomeTeam($viewerPlayerId, $leagueId));
             $timezone = new DateTimeZone($fact['timezone']);
             $day = new DateTimeImmutable($fact['starts_at']->setTimezone($timezone)->format('Y-m-d'), new DateTimeZone('UTC'));
             $today = $now->setTimezone($timezone)->format('Y-m-d');
@@ -90,12 +105,20 @@ readonly final class LeagueNights
                 category: RoundCategory::from($fact['category']),
                 publishedBefore: $fact['published_before'],
                 eventPublic: $fact['public'],
-                // Asked only where the viewer would get "Publish results": a league's manager, with results in
-                waitsForHosts: $fact['online'] && $works && $editable === false && $fact['published'] === false && $fact['with_result'] > 0
-                    && $this->onlineRoundDecided->check($this->competitionRoundRepository->get((string) $roundId)) === false,
+                eventDraft: $fact['draft'],
+                waitsForHosts: isset($waitForHosts[$roundId]),
+                withoutPuzzle: $works ? $fact['without_puzzle'] : 0,
+                noShowStandings: $works ? $fact['no_show_standings'] : '',
             );
         }
 
         return $nights;
+    }
+
+    private function isOnHomeTeam(string $playerId, string $leagueId): bool
+    {
+        $league = $this->leagueRepository->get($leagueId);
+
+        return $this->leagueHomeAccess->isOnHomeTeam($playerId, $league->series, $league->organization);
     }
 }

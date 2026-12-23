@@ -62,8 +62,14 @@ readonly final class LeagueNight implements RoundToWorkOn
         public bool $publishedBefore = false,
         // Everybody can open its event - else its results stay hidden once published
         public bool $eventPublic = true,
+        // Its event (or its series) is a draft: only its organisers see it, whoever approves events has nothing to do
+        public bool $eventDraft = false,
         // Timed online and its hosts have not decided every result: a league's manager cannot publish it yet (OnlineRoundDecided)
         public bool $waitsForHosts = false,
+        // Entries with a result and no puzzle chosen, at a night where each picks its own
+        public int $withoutPuzzle = 0,
+        // The event's public standings that score a missing result as a no-show, '' when none does
+        public string $noShowStandings = '',
     ) {
     }
 

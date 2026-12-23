@@ -424,8 +424,10 @@ final class LeagueManagersTest extends WebTestCase
         $outside = LeagueFixture::round('a', 'competitive', 4);
         $this->database->executeStatement('DELETE FROM league_week_round WHERE round_id = :round', ['round' => $outside]);
 
+        $ids = [];
+
         foreach (['Quentin Elsewhere' => $outside, 'Nora Nowhere' => null, 'Lena Leaguer' => LeagueFixture::round('a', 'relaxed', 1)] as $name => $roundId) {
-            $id = Uuid::uuid7()->toString();
+            $id = $ids[$name] = Uuid::uuid7()->toString();
             $this->database->insert('competition_participant', ['id' => $id, 'competition_id' => LeagueFixture::VENUE_A, 'name' => $name, 'source' => 'manual']);
 
             if ($roundId !== null) {
@@ -448,6 +450,36 @@ final class LeagueManagersTest extends WebTestCase
         self::assertContains('Lena Leaguer', $named[self::MANAGER]);
         self::assertNotContains('Quentin Elsewhere', $named[self::MANAGER]);
         self::assertNotContains('Nora Nowhere', $named[self::MANAGER]);
+
+        // Nor does the save take an id the list did not offer: answered like somebody who is not at the event
+        $added = [];
+
+        foreach ([self::MANAGER, self::OWNER] as $playerId) {
+            TestingLogin::asPlayer($this->browser, $playerId);
+
+            foreach ($ids as $name => $participantId) {
+                $teamId = Uuid::uuid7()->toString();
+                $this->browser->request('POST', '/en/official-results/rounds/' . LeagueFixture::round('a', 'competitive', 5) . '/changes', server: [
+                    'CONTENT_TYPE' => 'application/json',
+                    'HTTP_ORIGIN' => 'http://localhost',
+                    'HTTP_X_CSRF_TOKEN' => 'csrf-token',
+                ], content: json_encode(['dryRun' => $playerId === self::OWNER, 'changes' => [[
+                    'clientChangeId' => Uuid::uuid7()->toString(),
+                    'entry' => 'team:' . $teamId,
+                    'field' => 'result',
+                    'from' => null,
+                    'to' => ['seconds' => 3000],
+                    'newEntry' => ['clientEntryId' => $teamId, 'kind' => 'team', 'name' => null, 'members' => [['participantId' => $participantId]]],
+                ]]], JSON_THROW_ON_ERROR));
+                $outcomes = $this->json()['outcomes'];
+                self::assertIsArray($outcomes);
+                self::assertIsArray($outcomes[0]);
+                $added[$playerId][$name] = $outcomes[0]['reason'] ?? $outcomes[0]['status'];
+            }
+        }
+
+        self::assertSame(['Quentin Elsewhere' => 'participant_not_found', 'Nora Nowhere' => 'participant_not_found', 'Lena Leaguer' => 'applied'], $added[self::MANAGER]);
+        self::assertSame(['Quentin Elsewhere' => 'applied', 'Nora Nowhere' => 'applied', 'Lena Leaguer' => 'participant_already_in_round'], $added[self::OWNER]);
     }
 
     /**
@@ -461,13 +493,16 @@ final class LeagueManagersTest extends WebTestCase
         self::assertInstanceOf(CompetitionRound::class, $round);
         $entityManager->persist(new OnlineRound(Uuid::uuid7(), $round, TestClock::now(), null));
         $entityManager->flush();
+        // Its day is not over yet at its place
+        $starts = fn (string $moment): int|string => $this->database->executeStatement('UPDATE competition_round SET starts_at = :at WHERE id = :id', ['id' => $roundId, 'at' => TestClock::now()->modify($moment)->format('Y-m-d H:i:s')]);
+        $starts('now');
         $this->addTheManager();
         TestingLogin::asPlayer($this->browser, self::MANAGER);
         $page = $this->browser->request('GET', self::MANAGE . '/weeks');
         // Said where the button would be - another night of the page still has its token
         $night = $page->filter('[data-league-week-round="' . $roundId . '"]');
         self::assertCount(0, $night->filter('[data-league-night-publish]'));
-        self::assertStringContainsString('Timed online - you can publish once its hosts have decided every result.', $night->text());
+        self::assertStringContainsString("Timed online - you can publish once it is over and every result is decided. The event's organisers can publish it now.", $night->text());
         $token = $page->filter('#league-night-results input[name="_token"]')->attr('value');
         $publish = function () use ($roundId, &$token): string {
             $this->browser->request('POST', self::MANAGE . '/nights/' . $roundId . '/results', ['_token' => $token, 'publish' => '1']);
@@ -486,7 +521,8 @@ final class LeagueManagersTest extends WebTestCase
         $this->browser->request('POST', self::MANAGE . '/nights/' . $roundId . '/results', ['_token' => $ownersToken, 'publish' => '1']);
         self::assertResponseRedirects(self::MANAGE . '/weeks', 303);
         self::assertTrue($this->isPublished($roundId));
-        $this->database->executeStatement('UPDATE competition_round SET results_published_at = NULL WHERE id = :id', ['id' => $roundId]);
+        $hide = fn (): int|string => $this->database->executeStatement('UPDATE competition_round SET results_published_at = NULL WHERE id = :id', ['id' => $roundId]);
+        $hide();
         TestingLogin::asPlayer($this->browser, self::MANAGER);
         $token = $this->browser->request('GET', self::MANAGE . '/weeks')->filter('#league-night-results input[name="_token"]')->attr('value');
 
@@ -502,10 +538,29 @@ final class LeagueManagersTest extends WebTestCase
         self::assertCount(1, $this->browser->request('GET', self::MANAGE . '/weeks')->filter('[data-league-week-round="' . $roundId . '"] [data-league-night-publish="publish"]'));
         self::assertStringNotContainsString('not everything is decided yet', $publish());
         self::assertTrue($this->isPublished($roundId));
+
+        // Its clock never started: the results were typed in, nothing more comes once its day is over - a start still planned may
+        $hide();
+        $this->database->executeStatement('UPDATE competition_round SET stopwatch_status = NULL, stopwatch_started_at = NULL, stopwatch_stopped_at = NULL WHERE id = :id', ['id' => $roundId]);
+        $publish();
+        self::assertFalse($this->isPublished($roundId));
+        $starts('-3 days');
+        // A night whose day is not known yet is over with its week
+        $this->database->executeStatement('UPDATE competition_round SET day_known = false WHERE id = :id', ['id' => $roundId]);
+        $publish();
+        self::assertFalse($this->isPublished($roundId));
+        $this->database->executeStatement("UPDATE competition_round SET day_known = true, stopwatch_status = 'scheduled', stopwatch_started_at = :start WHERE id = :id", ['id' => $roundId, 'start' => TestClock::now()->modify('+1 day')->format('Y-m-d H:i:s')]);
+        $publish();
+        self::assertFalse($this->isPublished($roundId));
+        $this->database->executeStatement('UPDATE competition_round SET stopwatch_status = NULL, stopwatch_started_at = NULL WHERE id = :id', ['id' => $roundId]);
+        self::assertCount(1, $this->browser->request('GET', self::MANAGE . '/weeks')->filter('[data-league-week-round="' . $roundId . '"] [data-league-night-publish="publish"]'));
+        $publish();
+        self::assertTrue($this->isPublished($roundId));
     }
 
     /**
-     * A night at somebody else's event that is not public: its day stays, its name does not
+     * A night at somebody else's event that is not public: its day stays, its name does not - the home's own organisers
+     * read it, whether they edit the event or not
      */
     public function testAManagerIsNotToldTheNameOfADraftEventElsewhere(): void
     {
@@ -515,6 +570,9 @@ final class LeagueManagersTest extends WebTestCase
         $this->database->executeStatement("UPDATE competition SET is_draft = true, name = 'Hush Hush Masters' WHERE id = :id", ['id' => $elsewhere]);
         $this->database->executeStatement("UPDATE competition_round SET name = 'Whispered final' WHERE id = :id", ['id' => OfficialResultsFixture::ROUND_PAIRS]);
         $this->database->insert('league_week_round', ['id' => Uuid::uuid7()->toString(), 'week_id' => LeagueFixture::week(1), 'round_id' => OfficialResultsFixture::ROUND_PAIRS, 'league_division_id' => LeagueFixture::LEAGUE_DIVISION_COMPETITIVE, 'make_up' => 0]);
+
+        $this->database->executeStatement('DELETE FROM competition_maintainer WHERE competition_id = :id', ['id' => $elsewhere]);
+        $this->database->executeStatement('UPDATE competition SET added_by_player_id = :other, series_id = NULL, organization_id = NULL WHERE id = :id', ['id' => $elsewhere, 'other' => PlayerFixture::PLAYER_PRIVATE]);
 
         foreach ([self::OWNER => true, self::MANAGER => false] as $playerId => $told) {
             TestingLogin::asPlayer($this->browser, $playerId);
@@ -532,10 +590,116 @@ final class LeagueManagersTest extends WebTestCase
                 if ($path === '/weeks') {
                     $night = $page->filter('[data-league-week-round="' . OfficialResultsFixture::ROUND_PAIRS . '"]')->text();
                     self::assertStringContainsString($told ? 'Hush Hush Masters' : 'An event that is not public', $night);
-                    self::assertSame(!$told, str_contains($night, "Results are entered by this event's organisers."));
+                    self::assertStringContainsString("Results are entered by this event's organisers.", $night);
                 }
             }
         }
+    }
+
+    /**
+     * A place and a division are named by people: read as they wrote them on every page, in every question and message
+     */
+    public function testANightIsNamedWithoutEscapingItTwice(): void
+    {
+        $this->addTheManager();
+        $roundId = LeagueFixture::round('a', 'competitive', 5);
+        $this->database->executeStatement("UPDATE league_week_round SET place = 'Murphy''s & Co' WHERE round_id = :id", ['id' => $roundId]);
+        $this->database->executeStatement("UPDATE league_division SET name = 'Fast & ''Furious''' WHERE id = :id", ['id' => LeagueFixture::LEAGUE_DIVISION_COMPETITIVE]);
+        $name = "Murphy's & Co, Fast & 'Furious', ";
+
+        foreach ([self::OWNER, self::MANAGER] as $playerId) {
+            TestingLogin::asPlayer($this->browser, $playerId);
+
+            foreach (['', '/weeks'] as $path) {
+                $page = $this->browser->request('GET', self::MANAGE . $path);
+                $html = (string) $this->browser->getResponse()->getContent();
+                self::assertStringContainsString('Murphy&#039;s &amp; Co', $html);
+                self::assertDoesNotMatchRegularExpression('/&amp;(amp|#0*39|quot);/', $html, $path);
+                $night = $page->filter(($path === '' ? '#night-' : '[data-league-week-round="') . $roundId . ($path === '' ? '' : '"]'));
+                self::assertStringContainsString($name, $night->html() === '' ? '' : $night->text());
+
+                if ($playerId === self::MANAGER) {
+                    self::assertStringStartsWith('Publish ' . $name, (string) $night->filter('[data-league-night-publish]')->attr('data-mng-confirm'));
+                } elseif ($path === '/weeks') {
+                    self::assertStringContainsString($name, (string) $night->filter('[data-league-week-round-remove]')->attr('data-mng-confirm'));
+                }
+            }
+        }
+
+        $token = $this->browser->getCrawler()->filter('#league-night-results input[name="_token"]')->attr('value');
+
+        foreach (['1' => 'Published: ', '0' => 'Not public any more: '] as $publish => $said) {
+            $this->browser->request('POST', self::MANAGE . '/nights/' . $roundId . '/results', ['_token' => $token, 'publish' => (string) $publish]);
+            self::assertStringContainsString($said . $name, $this->browser->followRedirect()->filter('.alert-success')->text());
+
+            if ($publish === 1) {
+                self::assertStringStartsWith($name, (string) $this->browser->getCrawler()->filter('[data-league-week-round="' . $roundId . '"] [data-league-night-publish="unpublish"]')->attr('data-mng-confirm-text'));
+            }
+        }
+    }
+
+    /**
+     * The publish question says what the Results desk says: who is still missing, entries without a chosen puzzle, an event
+     * nobody sees yet, a standing that scores the missing
+     */
+    public function testThePublishQuestionSaysWhatTheResultsDeskSays(): void
+    {
+        $this->addTheManager();
+        $roundId = LeagueFixture::round('b', 'competitive', 5);
+        $this->database->executeStatement('UPDATE competition_team SET result_seconds = NULL, result_pieces_placed = NULL, result_did_not_start = false, result_puzzles = NULL WHERE id = (SELECT id FROM competition_team WHERE round_id = :id ORDER BY id LIMIT 1)', ['id' => $roundId]);
+        // Each pair picks one of two puzzles, one pair with a time has not said which
+        $this->database->executeStatement("UPDATE competition_round SET puzzle_format = 'pick', puzzles_to_solve = 1 WHERE id = :id", ['id' => $roundId]);
+        $this->database->executeStatement('DELETE FROM competition_round_puzzle WHERE round_id = :id', ['id' => $roundId]);
+
+        foreach ([PuzzleFixture::PUZZLE_1000_01, PuzzleFixture::PUZZLE_1000_02] as $position => $puzzleId) {
+            $this->database->insert('competition_round_puzzle', ['id' => Uuid::uuid7()->toString(), 'round_id' => $roundId, 'puzzle_id' => $puzzleId, 'position' => $position + 1, 'hide_until_round_starts' => 0]);
+        }
+
+        $this->database->executeStatement("UPDATE competition_team SET result_puzzles = '[{\"roundPuzzleId\": \"x\", \"done\": true}]' WHERE round_id = :id AND result_seconds IS NOT NULL", ['id' => $roundId]);
+        $this->database->executeStatement('UPDATE competition_team SET result_puzzles = NULL WHERE id = (SELECT id FROM competition_team WHERE round_id = :id AND result_seconds IS NOT NULL ORDER BY id LIMIT 1)', ['id' => $roundId]);
+        TestingLogin::asPlayer($this->browser, self::MANAGER);
+        $question = fn (): string => (string) $this->browser->request('GET', self::MANAGE . '/weeks')->filter('[data-league-week-round="' . $roundId . '"] [data-league-night-publish="publish"]')->attr('data-mng-confirm-text');
+        $intro = '3 of 4 pairs have a result. The others appear on the list as soon as their time is entered. 1 pair has no puzzle chosen. The results, with the names of the pairs and their members, become public. Players with a finished result get one message.';
+        self::assertSame($intro, $question());
+
+        // Waiting for approval, then a draft
+        $this->database->executeStatement('UPDATE competition SET approved_at = NULL WHERE id = :id', ['id' => LeagueFixture::VENUE_B]);
+        $this->database->executeStatement('UPDATE competition_series SET approved_at = NULL WHERE id = :id', ['id' => LeagueFixture::SERIES_BROOKFIELD]);
+        self::assertSame($intro . ' This event is not public yet - the results page stays hidden and the players are told once the event is approved.', $question());
+        $this->database->executeStatement('UPDATE competition SET is_draft = true WHERE id = :id', ['id' => LeagueFixture::VENUE_B]);
+        self::assertStringStartsWith($intro . ' This is a draft - ', $question());
+        self::assertStringNotContainsString('once the event is approved', $question());
+
+        // A standing the public reads scores the missing pair; one only the organisers see is not told to a manager
+        foreach (['Autumn Cup' => TestClock::now()->format('Y-m-d H:i:s'), 'Unseen Cup' => null] as $name => $publishedAt) {
+            $this->database->insert('competition_standing', ['id' => Uuid::uuid7()->toString(), 'competition_id' => LeagueFixture::VENUE_B, 'category' => 'duo', 'name' => $name, 'slug' => strtolower(strtr($name, ' ', '-')), 'round_ids' => json_encode([$roundId], JSON_THROW_ON_ERROR), 'created_at' => TestClock::now()->format('Y-m-d H:i:s'), 'missing_rule' => 'as_zero_pieces', 'published_at' => $publishedAt]);
+        }
+
+        self::assertStringEndsWith('1 entry without a result will count as a no-show in Autumn Cup.', $question());
+    }
+
+    /**
+     * A night with two rows of the page stays in the league when one goes: a manager may take that row out
+     */
+    public function testAManagerRemovesOneOfTwoRowsOfANight(): void
+    {
+        $this->addTheManager();
+        $roundId = LeagueFixture::round('a', 'competitive', 5);
+        $this->database->executeStatement('DELETE FROM league_week_round WHERE week_id = :week', ['week' => LeagueFixture::week(1)]);
+        $this->database->insert('league_week_round', ['id' => Uuid::uuid7()->toString(), 'week_id' => LeagueFixture::week(1), 'round_id' => $roundId, 'league_division_id' => LeagueFixture::LEAGUE_DIVISION_RELAXED, 'make_up' => 0]);
+        TestingLogin::asPlayer($this->browser, self::MANAGER);
+        $page = $this->browser->request('GET', self::MANAGE . '/weeks');
+        $removes = $page->filter('[data-league-week-round-remove]');
+        self::assertCount(2, $removes);
+        self::assertStringContainsString('The night stays in the league with its other line.', (string) $removes->attr('data-mng-confirm-text'));
+        // The week that holds nothing else as well, week 5 with its other nights not
+        self::assertCount(1, $page->filter('#week-' . LeagueFixture::week(1) . ' [data-league-week-remove]'));
+        self::assertCount(0, $page->filter('#week-' . LeagueFixture::week(5) . ' [data-league-week-remove]'));
+
+        $this->browser->submit($page->filter('#week-' . LeagueFixture::week(1) . ' [data-league-week-round-remove]')->form());
+        self::assertResponseRedirects(self::MANAGE . '/weeks', 303);
+        self::assertSame([LeagueFixture::week(5)], $this->database->fetchFirstColumn('SELECT week_id::text FROM league_week_round WHERE round_id = :id', ['id' => $roundId]));
+        self::assertCount(0, $this->browser->followRedirect()->filter('[data-league-week-round-remove]'));
     }
 
     /**

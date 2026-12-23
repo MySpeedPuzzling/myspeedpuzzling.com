@@ -317,6 +317,8 @@ final class ManageLeagueWeeksController extends AbstractController
             'divisions' => $divisions,
             'sides' => $sides,
             'nights' => $nights,
+            // The saved ones: a night with another row stays in the league when one goes (LeagueRounds::assertMayLeave())
+            'rows_of_night' => LeagueWeekRows::rowsOfNights($pageWeeks),
             'now' => LeagueNightsNow::of($nights),
             'places' => $places,
             'candidates' => $candidates,

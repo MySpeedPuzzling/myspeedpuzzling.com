@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Repository\LeagueWeekRoundRepository;
 use SpeedPuzzling\Web\Security\CompetitionEditVoter;
 use SpeedPuzzling\Web\Security\LeagueEditVoter;
 use SpeedPuzzling\Web\Services\Leagues\LeagueNights;
+use SpeedPuzzling\Web\Services\Leagues\LeagueNightTitle;
 use SpeedPuzzling\Web\Services\Leagues\LeagueRoundRights;
 use SpeedPuzzling\Web\Services\Leagues\LeagueWeekRows;
 use SpeedPuzzling\Web\Services\OfficialResultsLiveUpdates;
@@ -48,6 +49,7 @@ final class PublishLeagueNightResultsController extends AbstractController
         private readonly RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         private readonly OnlineRoundDecided $onlineRoundDecided,
         private readonly LeagueNights $leagueNights,
+        private readonly LeagueNightTitle $leagueNightTitle,
         private readonly OfficialResultsLiveUpdates $liveUpdates,
         private readonly TranslatorInterface $translator,
     ) {
@@ -137,10 +139,10 @@ final class PublishLeagueNightResultsController extends AbstractController
             }
         }
 
-        return trim($this->renderView('league_manage/_night_name.html.twig', [
-            'night' => $this->leagueNights->of($league->id->toString(), $playerId, [$roundId => [...$divisions, ...$shown]])[$roundId],
-            'division_names' => array_values(array_unique($divisions)),
-            'with_time' => false,
-        ]));
+        return $this->leagueNightTitle->of(
+            $this->leagueNights->of($league->id->toString(), $playerId, [$roundId => [...$divisions, ...$shown]])[$roundId],
+            array_values(array_unique($divisions)),
+            withTime: false,
+        );
     }
 }

@@ -19863,9 +19863,10 @@ league_manage:
             night: "Odebrat tento večer z ligy mohou jen pořadatelé „%home%“."
             week: "Tento týden mohou odebrat jen pořadatelé „%home%“, protože by jeho večery zmizely z ligy."
             division: "Tuto divizi mohou odebrat jen pořadatelé „%home%“, protože by její večery zmizely z ligy."
-        online_night_waits: "Tenhle večer se měří online a ještě není o všem rozhodnuto. Zveřejnit ho můžeš, až skončí a pořadatel rozhodne o všech výsledcích."
+        online_night_waits: "Tenhle večer se měří online a ještě není o všem rozhodnuto. Zveřejnit ho můžeš, až skončí a o všech výsledcích bude rozhodnuto. Pořadatelé akce ho můžou zveřejnit už teď."
         stay_on_move: "Správci samotné ligy zůstanou. Budou moct zadávat a zveřejňovat výsledky jejích večerů na akcích, které patří tam, kam ligu přesuneš."
         remove_night_help: "Jeho výsledky se přestanou počítat do tabulky. Večer i výsledky zůstanou u akce. Znovu ho může přidat jen ten, kdo akci spravuje."
+        remove_line_help: "Výsledky tohohle řádku se přestanou počítat do tabulky. Večer zůstane v lize se svým druhým řádkem."
     rules:
         family:
             overall: "Celková tabulka"
@@ -20349,9 +20350,14 @@ league_manage:
             solo: "Výsledek má 1 z %total% hráčů.|Výsledek mají %count% z %total% hráčů.|Výsledek má %count% z %total% hráčů."
             duo: "Výsledek má 1 z %total% dvojic.|Výsledek mají %count% z %total% dvojic.|Výsledek má %count% z %total% dvojic."
             team: "Výsledek má 1 z %total% týmů.|Výsledek mají %count% z %total% týmů.|Výsledek má %count% z %total% týmů."
+        publish_missing: "Ostatní se na seznamu objeví, jakmile se jejich čas zadá."
+        publish_no_puzzle:
+            solo: "%count% účastník nemá vybrané puzzle.|%count% účastníci nemají vybrané puzzle.|%count% účastníků nemá vybrané puzzle."
+            duo: "%count% dvojice nemá vybrané puzzle.|%count% dvojice nemají vybrané puzzle.|%count% dvojic nemá vybrané puzzle."
+            team: "%count% tým nemá vybrané puzzle.|%count% týmy nemají vybrané puzzle.|%count% týmů nemá vybrané puzzle."
         published_done: "Zveřejněno: %night%."
         unpublished_done: "Už není veřejné: %night%."
-        online_waits: "Měří se online - zveřejnit půjde, až pořadatel rozhodne o všech výsledcích."
+        online_waits: "Měří se online - zveřejnit půjde, až večer skončí a o všech výsledcích bude rozhodnuto. Pořadatelé akce ho můžou zveřejnit už teď."
         results_elsewhere: "Výsledky zadávají pořadatelé této akce."
     now:
         next: "Příště: %night%"

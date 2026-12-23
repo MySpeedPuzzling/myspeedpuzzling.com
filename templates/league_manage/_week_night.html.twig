@@ -5,7 +5,7 @@
     weeks, divisions, sides, places, many_events, league, error (the refused save's, when it is about this
     night), error_field ('day'|'time' when the error is about the night's date or start time - said at that field),
     week_nights (the week's nights) + nights (round id => LeagueNight) for the rest of its evening, is_main (the ONE
-    night of the page with the solid button), home_team (the viewer is on the home's team), typed_start ({day, time} typed before a refused save, else null).
+    night of the page with the solid button), home_team (the viewer is on the home's team), rows_of_night (round id => how many of the page's rows are that night), typed_start ({day, time} typed before a refused save, else null).
 #}
 {% import 'competition/_start_time_hint.html.twig' as start_time_hint %}
 {% set league_id = league.id.toString %}
@@ -13,12 +13,12 @@
 {# The place it is played at now; its own name stands in the facts when it says more #}
 {% set title = fact ? (night.place ?: (fact.ownName ?: fact.competitionName)) : 'league_manage.weeks.night_gone'|trans %}
 {% set division_names = divisions|filter(d => d.id.toString|lower in night.divisionIds)|map(d => d.name) %}
-{% set full_name = fact ? include('league_manage/_night_name.html.twig', {night: fact, title: title, division_names: division_names}, with_context: false) : title %}
+{% set full_name = fact ? league_night_title(fact, division_names, title) : title %}
 {% set side_names = sides|filter(s => night.sideId is not null and s.id.toString|lower == night.sideId|lower)|map(s => s.name) %}
 {# Nothing to do there now: to come, or published #}
 {% set works = fact and fact.mayEnterResults and night.saved %}
-{# A league's manager takes out no night they could not put back (LeagueRounds::assertMayLeave()) #}
-{% set may_leave = home_team or not fact or fact.mayEdit or not night.saved %}
+{# A league's manager takes out no night they could not put back (LeagueRounds::assertMayLeave()); one with another row stays in the league #}
+{% set may_leave = home_team or not fact or fact.mayEdit or not night.saved or (rows_of_night[night.roundId] ?? 0) > 1 %}
 {% set quiet = works and not fact.today and fact.state.value in ['upcoming', 'published'] %}
 <li class="mng-row mng-row--editable" id="{{ night.anchor }}" data-league-week-round="{{ night.roundId }}">
     <input type="hidden" name="{{ name }}[roundId]" value="{{ night.roundId }}">
@@ -156,7 +156,7 @@
                 <div class="mng-edit-rare">
                     {% if may_leave %}<button type="submit" class="mng-quiet mng-quiet--danger" name="{{ name }}[remove]" value="1" data-league-week-round-remove
                         data-mng-confirm="{{ 'league_manage.weeks.remove_night_question'|trans({'%night%': full_name}) }}"
-                        data-mng-confirm-text="{{ (fact and not fact.mayEdit ? 'league_manage.managers.remove_night_help' : 'league_manage.weeks.remove_night_help')|trans }}"
+                        data-mng-confirm-text="{{ (not fact or fact.mayEdit ? 'league_manage.weeks.remove_night_help' : ((rows_of_night[night.roundId] ?? 0) > 1 ? 'league_manage.managers.remove_line_help' : 'league_manage.managers.remove_night_help'))|trans }}"
                         data-mng-confirm-danger>{{ 'league_manage.weeks.remove_night'|trans }}</button>{% endif %}
                 </div>
             </div>

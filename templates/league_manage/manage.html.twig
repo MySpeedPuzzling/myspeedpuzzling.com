@@ -122,7 +122,7 @@
                             {{ include('league_manage/_night.html.twig', {
                                 fact: night,
                                 title: title,
-                                full_name: include('league_manage/_night_name.html.twig', {night: night, title: title, division_names: info.divisions}, with_context: false),
+                                full_name: league_night_title(night, info.divisions, title),
                                 division_names: info.divisions,
                                 side_names: info.weeks|merge(info.sides),
                                 make_up: info.make_up,
@@ -259,7 +259,7 @@
                                             {{ include('league_manage/_night.html.twig', {
                                                 fact: night,
                                                 title: title,
-                                                full_name: include('league_manage/_night_name.html.twig', {night: night, title: title, division_names: info.divisions}, with_context: false),
+                                                full_name: league_night_title(night, info.divisions, title),
                                                 division_names: info.divisions,
                                                 side_names: info.sides,
                                                 make_up: info.make_up,

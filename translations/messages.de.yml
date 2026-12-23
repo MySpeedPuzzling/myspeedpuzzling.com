@@ -19864,9 +19864,10 @@ league_manage:
             night: "Nur die Veranstalter von „%home%“ können diesen Abend aus der Liga nehmen."
             week: "Nur die Veranstalter von „%home%“ können diese Woche entfernen, weil ihre Abende aus der Liga fallen würden."
             division: "Nur die Veranstalter von „%home%“ können diese Division entfernen, weil ihre Abende aus der Liga fallen würden."
-        online_night_waits: "Dieser Abend wird online gestoppt und noch ist nicht alles entschieden. Du kannst ihn veröffentlichen, sobald er vorbei ist und die Hosts über jedes Ergebnis entschieden haben."
+        online_night_waits: "Dieser Abend wird online gestoppt und noch ist nicht alles entschieden. Du kannst ihn veröffentlichen, sobald er vorbei und jedes Ergebnis entschieden ist. Die Veranstalter des Events können ihn schon jetzt veröffentlichen."
         stay_on_move: "Die eigenen Verwalter der Liga bleiben. Sie können die Ergebnisse ihrer Abende bei den Events am neuen Ort eintragen und veröffentlichen."
         remove_night_help: "Seine Ergebnisse zählen nicht mehr für die Tabelle. Der Abend und seine Ergebnisse bleiben beim Event. Wieder hinzufügen kann ihn nur, wer das Event verwaltet."
+        remove_line_help: "Die Ergebnisse dieser Zeile zählen nicht mehr für die Tabelle. Der Abend bleibt mit seiner anderen Zeile in der Liga."
     rules:
         family:
             overall: "Gesamttabelle"
@@ -20350,9 +20351,14 @@ league_manage:
             solo: "1 von %total% Spielern hat ein Ergebnis.|%count% von %total% Spielern haben ein Ergebnis."
             duo: "1 von %total% Paaren hat ein Ergebnis.|%count% von %total% Paaren haben ein Ergebnis."
             team: "1 von %total% Teams hat ein Ergebnis.|%count% von %total% Teams haben ein Ergebnis."
+        publish_missing: "Die anderen erscheinen in der Liste, sobald ihre Zeit eingetragen ist."
+        publish_no_puzzle:
+            solo: "Bei 1 Person ist kein Puzzle ausgewählt.|Bei %count% Personen ist kein Puzzle ausgewählt."
+            duo: "Bei 1 Paar ist kein Puzzle ausgewählt.|Bei %count% Paaren ist kein Puzzle ausgewählt."
+            team: "Bei 1 Team ist kein Puzzle ausgewählt.|Bei %count% Teams ist kein Puzzle ausgewählt."
         published_done: "Veröffentlicht: %night%."
         unpublished_done: "Nicht mehr öffentlich: %night%."
-        online_waits: "Online gestoppt - veröffentlichen kannst du, sobald die Hosts über jedes Ergebnis entschieden haben."
+        online_waits: "Online gestoppt - veröffentlichen kannst du, sobald der Abend vorbei und jedes Ergebnis entschieden ist. Die Veranstalter des Events können ihn schon jetzt veröffentlichen."
         results_elsewhere: "Ergebnisse tragen die Veranstalter dieses Events ein."
     now:
         next: "Als Nächstes: %night%"

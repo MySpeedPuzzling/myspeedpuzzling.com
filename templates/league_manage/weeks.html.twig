@@ -126,8 +126,9 @@
                 {% set name = 'weeks[' ~ i ~ ']' %}
                 {% set title = _self.label(week, loop.index, season_word) %}
                 {% set nights_count = week.nights|length %}
-                {# A league's manager removes no week with a night they could not put back (LeagueRounds::assertMayLeave()) #}
-                {% set kept_by_nights = not on_home_team and week.nights|filter(night => night.saved and nights[night.roundId] is defined and not nights[night.roundId].mayEdit) is not empty %}
+                {# A league's manager removes no week with a night they could not put back (LeagueRounds::assertMayLeave()); one that another week has too stays in the league #}
+                {% set kept_by_nights = not on_home_team and week.nights|filter(night => night.saved and nights[night.roundId] is defined and not nights[night.roundId].mayEdit
+                    and week.nights|filter(other => other.saved and other.roundId == night.roundId)|length == (rows_of_night[night.roundId] ?? 0)) is not empty %}
                 {# A week that is over and published needs nothing any more: its nights are one line until asked for #}
                 {% set finished = nights_count > 0 and week.nights|filter(night => night.open or (nights[night.roundId].state.value ?? '') != 'published') is empty %}
                 <section class="mng-card mng-card--list"{% if week.id is not empty %} id="week-{{ week.id }}"{% endif %} data-league-week="{{ week.id ?: 'new' }}" data-organizer-edit-form-item>
@@ -187,6 +188,7 @@
                                     error_field: refused_start_field,
                                     week_nights: week.nights,
                                     nights: nights,
+                                    rows_of_night: rows_of_night,
                                     typed_start: unsaved ? typed_starts[night.roundId] ?? null : null,
                                     home_team: on_home_team,
                                     is_main: now.main and now.main.roundId == night.roundId,

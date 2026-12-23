@@ -8,11 +8,13 @@ use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
 use SpeedPuzzling\Web\Exceptions\CompetitionRoundNotFound;
 use SpeedPuzzling\Web\Exceptions\UnreadableRoundResultChanges;
 use SpeedPuzzling\Web\Message\RecordRoundResults;
+use SpeedPuzzling\Web\Query\GetLeagueManagerRounds;
 use SpeedPuzzling\Web\Query\GetRoundResultEntries;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Results\RecordedRoundResults;
 use SpeedPuzzling\Web\Results\RoundResultChangeOutcome;
 use SpeedPuzzling\Web\Security\CompetitionEditVoter;
+use SpeedPuzzling\Web\Security\CompetitionResultsEntryVoter;
 use SpeedPuzzling\Web\Security\RoundResultsEntryVoter;
 use SpeedPuzzling\Web\Services\AfterResponse;
 use SpeedPuzzling\Web\Services\OfficialResultsApi;
@@ -47,6 +49,7 @@ final class RecordRoundResultsController extends AbstractController
         private readonly TranslatorInterface $translator,
         private readonly RefereeEntriesView $refereeEntriesView,
         private readonly AfterResponse $afterResponse,
+        private readonly GetLeagueManagerRounds $getLeagueManagerRounds,
     ) {
     }
 
@@ -108,6 +111,10 @@ final class RecordRoundResultsController extends AbstractController
             dryRun: $dryRun,
             // A referee (live-results.md "Referees") and a league's manager enter results only - tables and qualified marks are refused
             resultsOnly: $organiser === false,
+            // The people a manager is offered (RoundEventPeopleController) are the ones they may add
+            onlyPeopleOfRoundIds: $this->isGranted(CompetitionResultsEntryVoter::COMPETITION_RESULTS_ENTRY, $competitionId)
+                ? null
+                : $this->getLeagueManagerRounds->forPlayer($playerId)->roundsOfEvent($competitionId),
         ));
 
         $recorded = $envelope->last(HandledStamp::class)?->getResult();

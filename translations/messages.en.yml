@@ -20121,9 +20121,10 @@ league_manage:
             night: "Only the organisers of %home% can take this night out of the league."
             week: "Only the organisers of %home% can remove this week, because its nights would leave the league."
             division: "Only the organisers of %home% can remove this division, because its nights would leave the league."
-        online_night_waits: "This night is timed online and not everything is decided yet. You can publish it once it is over and its hosts have decided every result."
+        online_night_waits: "This night is timed online and not everything is decided yet. You can publish it once it is over and every result is decided. The event's organisers can publish it now."
         stay_on_move: "The league's own managers stay. They can enter and publish results of its nights at the new home's events."
         remove_night_help: "Its results no longer count in the table. The night and its results stay on the event. Only somebody who manages the event can add it again."
+        remove_line_help: "The results of this line no longer count in the table. The night stays in the league with its other line."
     rules:
         family:
             overall: "Overall table"
@@ -20607,9 +20608,14 @@ league_manage:
             solo: "1 of %total% players has a result.|%count% of %total% players have a result."
             duo: "1 of %total% pairs has a result.|%count% of %total% pairs have a result."
             team: "1 of %total% teams has a result.|%count% of %total% teams have a result."
+        publish_missing: "The others appear on the list as soon as their time is entered."
+        publish_no_puzzle:
+            solo: "1 person has no puzzle chosen.|%count% people have no puzzle chosen."
+            duo: "1 pair has no puzzle chosen.|%count% pairs have no puzzle chosen."
+            team: "1 team has no puzzle chosen.|%count% teams have no puzzle chosen."
         published_done: "Published: %night%."
         unpublished_done: "Not public any more: %night%."
-        online_waits: "Timed online - you can publish once its hosts have decided every result."
+        online_waits: "Timed online - you can publish once it is over and every result is decided. The event's organisers can publish it now."
         results_elsewhere: "Results are entered by this event's organisers."
     now:
         next: "Next: %night%"

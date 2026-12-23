@@ -304,6 +304,7 @@ final class HomeFeedWritersTest extends KernelTestCase
         self::assertSame(1, $facts->rank);
         self::assertSame(10, $facts->of);
         self::assertTrue($facts->puzzleRecord, 'Strictly faster than nine others: the puzzle record');
+        self::assertSame(3300, $facts->recordPrevious, 'The record it beat: their own earlier time');
         self::assertSame(3300, $facts->pbPrevious, 'Personal best on 777 pieces, as of the time');
         self::assertSame(3300, $facts->ownBestPrevious);
         self::assertSame(3300, $facts->prevBestSeconds);
@@ -316,6 +317,38 @@ final class HomeFeedWritersTest extends KernelTestCase
         $tied = $calculator->calculate($timeId, $me)['facts'];
         self::assertSame(1, $tied->rank);
         self::assertFalse($tied->puzzleRecord, 'Equalling the record is no puzzle record.');
+        self::assertNull($tied->recordPrevious);
+        self::assertArrayNotHasKey('record_previous', $tied->toArray());
+
+        // The record holder solves it again, slower: nobody else is faster, but the record is their earlier time
+        $this->database->executeStatement('DELETE FROM puzzle_solving_time WHERE id = :id', ['id' => $tie]);
+        $repeat = self::insertFeedTime($container, $me, $puzzle, 3250, 30);
+        $repeated = $calculator->calculate($repeat, $me)['facts'];
+        self::assertSame([1, 10], [$repeated->rank, $repeated->of]);
+        self::assertFalse($repeated->puzzleRecord, 'Slower than their own record is no new record.');
+        self::assertNull($repeated->recordPrevious);
+    }
+
+    public function testTheRecordOfAPairKnowsTheOldOne(): void
+    {
+        $container = self::getContainer();
+        $puzzle = $this->unsolvedPuzzle();
+        $pair = [PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_WITH_STRIPE];
+
+        for ($i = 0; $i < 9; $i++) {
+            // Each its own pair: without a tracker and a puzzling team the result is the solver
+            $other = self::insertFeedTime($container, PlayerFixture::PLAYER_REGULAR, $puzzle, 4000 + $i, 600 + $i, $pair);
+            $this->database->executeStatement('UPDATE puzzle_solving_time SET player_id = NULL WHERE id = :id', ['id' => $other]);
+        }
+
+        // A faster solo time is another board's
+        self::insertFeedTime($container, PlayerFixture::PLAYER_ADMIN, $puzzle, 1000, 500);
+        $timeId = self::insertFeedTime($container, PlayerFixture::PLAYER_REGULAR, $puzzle, 3500, 60, $pair);
+        $facts = $container->get(FeedFactsCalculator::class)->calculate($timeId, PlayerFixture::PLAYER_REGULAR)['facts'];
+
+        self::assertTrue($facts->puzzleRecord);
+        self::assertSame(10, $facts->of);
+        self::assertSame(4000, $facts->recordPrevious);
     }
 
     public function testThePlaceIsThePuzzlePagesOne(): void
@@ -377,7 +410,7 @@ final class HomeFeedWritersTest extends KernelTestCase
 
         // As the old rule wrote it, with a fact that today's data would no longer give
         $this->database->executeStatement(
-            "UPDATE feed_event SET facts = '{\"rank\": 2, \"of\": 12, \"first_try\": true, \"nth_of_brand\": 10}'::jsonb, weight = 2 WHERE solving_time_id = :id",
+            "UPDATE feed_event SET facts = '{\"rank\": 2, \"of\": 12, \"first_try\": true, \"nth_of_brand\": 10, \"puzzle_record\": true, \"record_previous\": 3300}'::jsonb, weight = 3 WHERE solving_time_id = :id",
             ['id' => $timeId],
         );
 

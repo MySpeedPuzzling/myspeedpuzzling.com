@@ -2,13 +2,15 @@
 
 {# Registration on MySpeedPuzzling (ManageCompetitionRegistrationController): the switch first; places, dates and payment
    appear with it (`mng-switch-line`, all of them stay in the form). Variables: competition, form, counts, is_publicly_visible,
-   is_draft. #}
+   is_draft, without_round (people going who are in no round, asked only while people do not choose their rounds). #}
 
 {% set competition_id = competition.id %}
 {% set active = 'more' %}
 {% set crumbs = [{label: 'event_manage.tabs.more'|trans, url: path('manage_competition_more', {competitionId: competition.id})}] %}
 {% set page_title = 'competition_registration.settings.title'|trans %}
 {% set refused = form.vars.submitted and not form.vars.valid %}
+{# Waits of every round - of the event's rounds only while people choose them #}
+{% set waits = competition.registrationByRound ? rounds|reduce((sum, round) => sum + round.waiting, 0) : 0 %}
 {% set landing = refused ? form_landing(form, {
     'registration-places': ['capacity'],
     'registration-rounds': ['registrationByRound'],
@@ -43,8 +45,10 @@
                 {% if counts.spotsTaken > 0 %}
                     <p class="mng-together mng-together--inset mng-switched-on" data-registration-going-count="{{ counts.spotsTaken }}">{{ 'competition_registration.settings.going_count_warning'|trans({'%count%': counts.spotsTaken}) }}</p>
                 {% endif %}
+            {% elseif waits > 0 %}
+                <p class="mng-together mng-together--inset mng-switched-off" data-registration-round-waits="{{ waits }}">{{ 'round_registration.settings.registration_off_warning'|trans({'%count%': waits}) }}</p>
             {% elseif counts.waitlisted > 0 %}
-                <p class="mng-together mng-together--inset mng-switched-off" data-registration-waitlist-count="{{ counts.waitlisted }}">{{ (competition.registrationByRound ? 'round_registration.settings.registration_off_warning' : 'competition_registration.settings.waitlist_switch_off_warning')|trans({'%count%': counts.waitlisted}) }}</p>
+                <p class="mng-together mng-together--inset mng-switched-off" data-registration-waitlist-count="{{ counts.waitlisted }}">{{ 'competition_registration.settings.waitlist_switch_off_warning'|trans({'%count%': counts.waitlisted}) }}</p>
             {% endif %}
             {% if competition.registrationLink %}
                 <p class="form-text mng-switched-on">{{ 'competition_registration.settings.external_link_kept'|trans }}</p>
@@ -67,7 +71,7 @@
             </section>
 
             {% if rounds is not empty %}
-                {{ include('event_manage/_registration_rounds.html.twig', {form: form, competition: competition, rounds: rounds, round_places: round_places, places_error: places_error, partly_paid: partly_paid, refused: refused}, with_context: false) }}
+                {{ include('event_manage/_registration_rounds.html.twig', {form: form, competition: competition, rounds: rounds, round_places: round_places, places_error: places_error, partly_paid: partly_paid, waits: waits, without_round: without_round, counts: counts, refused: refused}, with_context: false) }}
             {% else %}
                 {% do form.registrationByRound.setRendered %}
             {% endif %}

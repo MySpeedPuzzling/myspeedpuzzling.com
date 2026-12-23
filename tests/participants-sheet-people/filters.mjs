@@ -298,6 +298,35 @@ export default function (test) {
         assert.ok(!full.includes('data-promote'));
     });
 
+    test('people choose their rounds: with a round selected the counters, the chip and the list speak of that round', () => {
+        const at = '2026-09-02T08:00:00+00:00';
+        const row = (round, status, waitlistPosition = null) => ({ round, status, registeredAt: at, paidAt: null, checkedInAt: null, waitlistPosition });
+        const rounds = { 'p-kim': [row('r-solo', 'paid')], 'p-jo': [row('r-solo', 'waitlisted', 1), row('r-pairs', 'reserved')], 'p-ana': [row('r-solo', 'waitlisted', 2)] };
+        const state = smallState({ competition: { id: 'c1', name: 'Open', isOnline: false, registrationManaged: true, registrationByRound: true, capacity: 20 } });
+        state.rounds = state.rounds.map((round) => (round.id === 'r-solo' ? { ...round, registrationCapacity: 1 } : round));
+        state.people = state.people.map((person) => ({
+            ...person,
+            registration: { status: person.id === 'p-ana' ? 'waitlisted' : 'reserved', registeredAt: at, paidAt: null, checkedInAt: null, rounds: rounds[person.id] ?? [] },
+        }));
+        const m = new SheetModel(state, { now: () => 0 });
+        const say = (key, params = {}) => `${key}(${Object.values(params).join(',')})`;
+        const summary = (roundFilter) => registrationSummaryHtml(m, m.competition, say, (key, count, params) => say(key, { count, ...params }), roundFilter);
+        const filters = offeredFor(FILTERS, m.competition);
+
+        for (const roundFilter of ['in:r-solo', 'wait:r-solo', 'out:r-solo']) {
+            assert.ok(summary(roundFilter).includes('counter_round_capacity(Solo,1,1)'), summary(roundFilter));
+            assert.ok(summary(roundFilter).includes('counter_waiting(2)'));
+            assert.ok(summary(roundFilter).includes('counter_round_paid(1)'));
+            assert.equal(filterCounts(m, filters, '', roundFilter).waitlist, 2, roundFilter);
+            assert.deepEqual(visiblePeople(m, 'waitlist', '', null, roundFilter), ['p-ana', 'p-jo'], roundFilter);
+        }
+
+        // Without a limit of its own only the places taken; without a round the event's counters
+        assert.ok(summary('in:r-pairs').includes('counter_round(Pairs,1)'), summary('in:r-pairs'));
+        assert.ok(summary('').includes('counter_waitlist(1)'), summary(''));
+        assert.equal(filterCounts(m, filters, '', '').waitlist, 1);
+    });
+
     test('online timing: the "Personal link" column is offered only while the people come with their links', () => {
         assert.ok(!offeredFor(COLUMN_OPTIONS, { isOnline: true }).some((column) => column.key === 'onlineLink'));
         assert.deepEqual(

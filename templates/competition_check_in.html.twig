@@ -14,7 +14,7 @@
 {% block event_content %}
     <div class="checkin-head">
         <h2 class="mng-section-title">{{ page_title }}</h2>
-        <a href="{{ path('participants_sheet', {competitionId: competition_id, tab: 'people', return: path('competition_check_in', {competitionId: competition_id}), return_title: page_title}) }}" class="btn btn-outline-secondary" data-check-in-add><i class="bi bi-person-plus me-1" aria-hidden="true"></i>{{ 'competition_registration.check_in.add'|trans }}</a>
+        <a href="{{ path('participants_sheet', {competitionId: competition_id, tab: 'people', return: path('competition_check_in', {competitionId: competition_id}|merge(round ? {round: round.id} : {})), return_title: page_title}) }}" class="btn btn-outline-secondary" data-check-in-add><i class="bi bi-person-plus me-1" aria-hidden="true"></i>{{ 'competition_registration.check_in.add'|trans }}</a>
     </div>
 
     {% if competition.registrationByRound and not round %}

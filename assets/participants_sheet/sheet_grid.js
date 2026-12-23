@@ -66,6 +66,7 @@ const MARKER_ICONS = {
     refused: 'bi-exclamation-octagon',
     warning: 'bi-exclamation-triangle',
     info: 'bi-info-circle',
+    queue: 'bi-hourglass-split',
 };
 
 /**

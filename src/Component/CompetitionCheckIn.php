@@ -10,8 +10,10 @@ use SpeedPuzzling\Web\Message\MarkParticipantPaid;
 use SpeedPuzzling\Web\Message\UndoParticipantCheckIn;
 use SpeedPuzzling\Web\Query\GetCompetitionParticipantsForManagement;
 use SpeedPuzzling\Web\Query\GetParticipantTeamNames;
+use SpeedPuzzling\Web\Query\GetRegistrationRounds;
 use SpeedPuzzling\Web\Query\GetRoundRegistrations;
 use SpeedPuzzling\Web\Results\ManageableCompetitionParticipant;
+use SpeedPuzzling\Web\Results\NotInRound;
 use SpeedPuzzling\Web\Results\RoundRegistrant;
 use SpeedPuzzling\Web\Security\CompetitionEditVoter;
 use SpeedPuzzling\Web\Value\RegistrationStatus;
@@ -74,6 +76,9 @@ final class CompetitionCheckIn
     /** @var array<string, RoundRegistrant> participant id => their place in the round */
     private array $places = [];
 
+    /** @var list<ManageableCompetitionParticipant> of the event, without a place in the round */
+    private array $others = [];
+
     /** @var array<string, list<string>> participant id => the names of their pairs and teams */
     public array $teamNames = [];
 
@@ -84,6 +89,7 @@ final class CompetitionCheckIn
         private readonly GetCompetitionParticipantsForManagement $getParticipants,
         private readonly GetParticipantTeamNames $getParticipantTeamNames,
         private readonly GetRoundRegistrations $getRoundRegistrations,
+        private readonly GetRegistrationRounds $getRegistrationRounds,
         private readonly MessageBusInterface $messageBus,
         private readonly Security $security,
     ) {
@@ -104,8 +110,9 @@ final class CompetitionCheckIn
     #[PreReRender]
     public function loadData(): void
     {
+        $everybody = $this->getParticipants->all($this->competitionId);
         $this->participants = array_values(array_filter(
-            $this->getParticipants->all($this->competitionId),
+            $everybody,
             static fn (ManageableCompetitionParticipant $participant): bool => $participant->registrationStatus !== RegistrationStatus::Waitlisted,
         ));
 
@@ -121,6 +128,10 @@ final class CompetitionCheckIn
             $this->participants = array_values(array_filter(
                 $this->participants,
                 fn (ManageableCompetitionParticipant $participant): bool => isset($this->places[$participant->participantId]),
+            ));
+            $this->others = array_values(array_filter(
+                $everybody,
+                fn (ManageableCompetitionParticipant $participant): bool => isset($this->places[$participant->participantId]) === false,
             ));
         }
 
@@ -148,15 +159,55 @@ final class CompetitionCheckIn
      */
     public function getVisibleParticipants(): array
     {
-        $query = mb_strtolower(trim($this->searchQuery));
-
         return array_values(array_filter(
             $this->participants,
             fn (ManageableCompetitionParticipant $participant): bool => ($this->onlyMissing === false || $this->isHere($participant) === false || $participant->participantId === $this->tickedLast)
-                && ($query === '' || str_contains(mb_strtolower($participant->participantName), $query)
-                    || ($participant->playerName !== null && str_contains(mb_strtolower($participant->playerName), $query))
-                    || array_any($this->teamNames[$participant->participantId] ?? [], static fn (string $name): bool => str_contains(mb_strtolower($name), $query))),
+                && $this->isSearchedFor($participant),
         ));
+    }
+
+    /**
+     * Searched for at the door of a round they have no place in: where they are instead, or their number on its waitlist
+     *
+     * @return list<NotInRound>
+     */
+    public function getNotInRound(): array
+    {
+        if ($this->roundId === null || mb_strlen(trim($this->searchQuery)) < 2) {
+            return [];
+        }
+
+        $found = array_slice(array_values(array_filter($this->others, $this->isSearchedFor(...))), 0, 5);
+
+        if ($found === []) {
+            return [];
+        }
+
+        $registrations = $this->getRoundRegistrations->ofCompetition($this->competitionId);
+        $rounds = $this->getRegistrationRounds->ofCompetition($this->competitionId);
+
+        return array_map(function (ManageableCompetitionParticipant $participant) use ($registrations, $rounds): NotInRound {
+            $own = $registrations[$participant->participantId] ?? [];
+
+            return new NotInRound(
+                participantId: $participant->participantId,
+                name: $participant->participantName,
+                waitlistPosition: array_find($own, fn (RoundRegistrant $registrant): bool => $registrant->roundId === $this->roundId)?->waitlistPosition,
+                roundNames: array_values(array_map(
+                    static fn (RoundRegistrant $registrant): string => $rounds[$registrant->roundId]->name,
+                    array_filter($own, static fn (RoundRegistrant $registrant): bool => $registrant->isWaiting() === false),
+                )),
+            );
+        }, $found);
+    }
+
+    private function isSearchedFor(ManageableCompetitionParticipant $participant): bool
+    {
+        $query = mb_strtolower(trim($this->searchQuery));
+
+        return $query === '' || str_contains(mb_strtolower($participant->participantName), $query)
+            || ($participant->playerName !== null && str_contains(mb_strtolower($participant->playerName), $query))
+            || array_any($this->teamNames[$participant->participantId] ?? [], static fn (string $name): bool => str_contains(mb_strtolower($name), $query));
     }
 
     #[LiveAction]
@@ -198,5 +249,18 @@ final class CompetitionCheckIn
                 competitionId: $this->competitionId,
                 participantId: $participant->participantId,
             ));
+    }
+
+    /** Somebody at the door who waits for this round - the organiser lets them in */
+    #[LiveAction]
+    public function givePlace(#[LiveArg] string $participantId): void
+    {
+        if ($this->roundId === null) {
+            return;
+        }
+
+        $participant = $this->getParticipants->byId($this->competitionId, $participantId);
+
+        $this->messageBus->dispatch(new ManageRoundRegistration($this->competitionId, $participant->participantId, RoundRegistrationAction::GivePlace, $this->roundId));
     }
 }

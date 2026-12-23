@@ -116,7 +116,7 @@ SELECT encode(sha256(convert_to(concat_ws(E'\n',
         WHERE cr.competition_id = :competitionId
             AND cr.table_labels IS NOT NULL
     ),
-    -- People choose their rounds (registration.md "Per round"): the switch and what each person has in each round - NULL
+    -- People choose their rounds (registration.md "Per round"): the switch, the places of each round and what each person has in it - NULL
     -- (left out by concat_ws) for an event without it, so its version stays what it was
     (
         SELECT '#rr' || COALESCE(string_agg(json_build_array(crr.id, crr.status, crr.registered_at, crr.paid_at, crr.checked_in_at, crr.division_id)::text, E'\n' ORDER BY crr.id), '')
@@ -126,6 +126,14 @@ SELECT encode(sha256(convert_to(concat_ws(E'\n',
         WHERE by_round.id = :competitionId
             AND by_round.registration_by_round
         GROUP BY by_round.id
+    ),
+    (
+        SELECT '#rp' || string_agg(json_build_array(cr.id, cr.registration_capacity)::text, E'\n' ORDER BY cr.id)
+        FROM competition_round cr
+        INNER JOIN competition c ON c.id = cr.competition_id
+        WHERE cr.competition_id = :competitionId
+            AND c.registration_by_round
+            AND cr.registration_capacity IS NOT NULL
     )
 ), 'UTF8')), 'hex')
 SQL;

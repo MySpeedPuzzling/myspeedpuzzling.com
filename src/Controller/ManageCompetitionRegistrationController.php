@@ -163,6 +163,8 @@ final class ManageCompetitionRegistrationController extends AbstractController
             'places_error' => $placesError,
             'partly_paid' => $competition->registrationByRound ? $this->getRoundRegistrations->countPartlyPaid($competitionId) : 0,
             'counts' => $this->countCompetitionRegistrations->of($competitionId),
+            // Switched on, they are asked to choose - the page says how many
+            'without_round' => $rounds !== [] && $competition->registrationByRound === false ? $this->countCompetitionRegistrations->goingWithoutRound($competitionId) : 0,
             'is_publicly_visible' => $isPubliclyVisible,
             // A draft (or an edition of a draft series) says so instead of the approval wording
             // (docs/features/organizations/README.md "Drafts") - asked only of an event that is not public

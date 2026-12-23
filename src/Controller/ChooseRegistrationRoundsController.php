@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Query\GetCompetitionEvents;
 use SpeedPuzzling\Web\Query\GetEventAttendance;
 use SpeedPuzzling\Web\Query\IsCompetitionPubliclyVisible;
 use SpeedPuzzling\Web\Results\RoundChoicePlan;
+use SpeedPuzzling\Web\Results\RoundRegistrant;
 use SpeedPuzzling\Web\Services\CompetitionDetailUrl;
 use SpeedPuzzling\Web\Services\ParticipantsSheetLiveUpdates;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
@@ -96,6 +97,9 @@ final class ChooseRegistrationRoundsController extends AbstractController
             && $registration->isRegistered()
             && $registration->playerSelfJoined === false;
 
+        // What they chose themselves on that name goes with it, unless they choose it again
+        $letGoOf = $notOnTheList ? $registration->choice->ownChoices() : [];
+
         if ($notOnTheList) {
             $registration = $registration->ofSomebodyNew();
             assert($registration->choice !== null);
@@ -114,7 +118,12 @@ final class ChooseRegistrationRoundsController extends AbstractController
             'refusal' => $refusal,
             'not_on_list' => $notOnTheList,
             // What was ticked stays ticked after a refusal
-            'ticked' => $request->isMethod('POST') ? self::ids($request, 'rounds') : array_keys($registration->choice->mine),
+            'ticked' => match (true) {
+                $request->isMethod('POST') => self::ids($request, 'rounds'),
+                $letGoOf !== [] => array_keys(array_filter($letGoOf, static fn (RoundRegistrant $registrant): bool => $registrant->isPaid() === false)),
+                default => $registration->choice->tickedFirst(),
+            },
+            'let_go_of' => $letGoOf,
             'division_id' => $request->request->getString('division'),
             'csrf_id' => self::CSRF_PREFIX . $competitionId,
         ], $refusal !== null ? new Response(status: Response::HTTP_UNPROCESSABLE_ENTITY) : null);
@@ -152,19 +161,27 @@ final class ChooseRegistrationRoundsController extends AbstractController
         assert($plan instanceof RoundChoicePlan);
         $this->sheetLiveUpdates->changedAfterResponse($competitionId);
 
-        if ($plan->leavesNothing()) {
-            $this->addFlash('success', $this->translator->trans('flashes.competition_leave_success'));
-        } elseif ($plan->placed() !== []) {
-            $this->addFlash('success', $this->translator->trans('round_registration.flash.registered', ['%count%' => count($plan->placed())]));
-        } elseif ($plan->added === [] && $plan->cancelledRoundIds !== []) {
-            $this->addFlash('success', $this->translator->trans('round_registration.flash.given_back', ['%count%' => count($plan->cancelledRoundIds)]));
-        }
-
-        if ($plan->waiting() !== []) {
-            $this->addFlash('warning', $this->translator->trans('round_registration.flash.waiting', ['%count%' => count($plan->waiting())]));
-        }
+        $this->addFlash('success', $this->result($plan));
 
         return null;
+    }
+
+    /** What the person has now, not only what changed */
+    private function result(RoundChoicePlan $plan): string
+    {
+        if ($plan->leavesNothing()) {
+            return $this->translator->trans('flashes.competition_leave_success');
+        }
+
+        $result = match (true) {
+            $plan->placesCount > 0 && $plan->waitsCount > 0 => $this->translator->trans('round_registration.flash.saved_both', ['%count%' => $plan->placesCount, '%waits%' => $plan->waitsCount]),
+            $plan->waitsCount > 0 => $this->translator->trans('round_registration.flash.saved_waits', ['%count%' => $plan->waitsCount]),
+            $plan->placesCount > 0 => $this->translator->trans('round_registration.flash.saved_places', ['%count%' => $plan->placesCount]),
+            // Only rounds that are over are left
+            default => $this->translator->trans('round_registration.flash.saved'),
+        };
+
+        return $plan->waiting() !== [] ? $result . ' ' . $this->translator->trans('round_registration.flash.waits_email') : $result;
     }
 
     /**

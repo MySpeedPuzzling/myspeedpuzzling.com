@@ -3,13 +3,14 @@ import { Controller } from '@hotwired/stimulus';
 import { chooseTranslation } from '../translation_choice.js';
 
 /**
- * "Choose your rounds" (templates/choose_registration_rounds.html.twig): the place chips, what the button will do in
- * words ("2 rounds added · 1 given back") and the question about a paid round, shown only when one is unticked.
- * Without JavaScript every round, the question and an enabled button are there and the server decides.
+ * "Choose your rounds" (templates/choose_registration_rounds.html.twig): the place chips, what the button will do in words
+ * ("1 place · 2 waitlists · You give up: Evening 2"), the question about what is paid - asked only while it is being given
+ * back - and a quiet note on two ticked rounds with the same start. Without JavaScript every round, the question and an
+ * enabled button are there and the server decides.
  */
 export default class extends Controller {
-    static targets = ['row', 'box', 'chips', 'month', 'summary', 'submit', 'paid', 'division'];
-    static values = { add: Object, back: Object, save: String };
+    static targets = ['row', 'box', 'chips', 'month', 'monthCount', 'summary', 'submit', 'paid', 'division'];
+    static values = { texts: Object, paidAhead: Boolean };
 
     connect() {
         this.hint = this.summaryTarget.textContent;
@@ -23,24 +24,62 @@ export default class extends Controller {
 
     update() {
         const boxes = this.boxTargets.filter(box => !box.disabled);
-        const added = boxes.filter(box => box.checked && box.dataset.had === 'false').length;
+        const added = boxes.filter(box => box.checked && box.dataset.had === 'false');
+        const waitlists = added.filter(box => box.dataset.full === 'true').length;
         const back = boxes.filter(box => !box.checked && box.dataset.had === 'true');
         const words = [
-            added > 0 ? chooseTranslation(this.addValue.message, added, this.addValue.locale) : null,
-            back.length > 0 ? chooseTranslation(this.backValue.message, back.length, this.backValue.locale) : null,
+            added.length > waitlists ? this.count('places', added.length - waitlists) : null,
+            waitlists > 0 ? this.count('waitlists', waitlists) : null,
+            back.length > 0 ? this.withRounds('giveUp', back) : null,
         ].filter(Boolean);
 
         this.summaryTarget.textContent = words.length > 0 ? words.join(' · ') : this.hint;
         this.submitTarget.disabled = words.length === 0;
 
         if (this.hasDivisionTarget) {
-            this.divisionTarget.required = this.divisionTarget.dataset.required === 'true' && added > 0;
+            this.divisionTarget.required = this.divisionTarget.dataset.required === 'true' && added.length > 0;
         }
 
-        if (this.hasPaidTarget) {
-            const asks = back.some(box => box.dataset.paid === 'true');
-            this.paidTarget.hidden = !asks;
-            this.paidTarget.querySelector('input').required = asks;
+        this.askAboutPaid(back);
+        this.noteSameTimes();
+    }
+
+    // A paid round being given back; or everything, by somebody whose payment waits for a round
+    askAboutPaid(back) {
+        if (!this.hasPaidTarget) {
+            return;
+        }
+
+        const paid = back.filter(box => box.dataset.paid === 'true');
+        const endsPaid = this.paidAheadValue && back.length > 0 && !this.boxTargets.some(box => box.checked);
+        const asks = paid.length > 0 || endsPaid;
+        const box = this.paidTarget.querySelector('input');
+
+        this.paidTarget.hidden = !asks;
+        box.required = asks;
+
+        if (asks) {
+            const question = paid.length > 0 ? this.withRounds('paidRounds', paid) : this.textsValue.paidAhead;
+            const label = this.paidTarget.querySelector('label');
+
+            // A yes is to the rounds it was said about
+            if (label.textContent !== question) {
+                label.textContent = question;
+                box.checked = false;
+            }
+        }
+    }
+
+    noteSameTimes() {
+        const ticked = this.boxTargets.filter(box => box.checked && box.dataset.start);
+
+        for (const row of this.rowTargets) {
+            const box = row.querySelector('input[type="checkbox"]');
+            const others = ticked.includes(box) ? ticked.filter(other => other !== box && other.dataset.start === box.dataset.start) : [];
+            const note = row.querySelector('[data-round-note]');
+
+            note.hidden = others.length === 0;
+            note.textContent = others.length > 0 ? this.withRounds('sameTime', others) : '';
         }
     }
 
@@ -53,17 +92,30 @@ export default class extends Controller {
             chip.setAttribute('aria-pressed', on ? 'true' : 'false');
         }
 
-        // A ticked round of another place stays ticked, and in sight: what is sent is never hidden
+        // What is sent is never hidden: a ticked round of another place, and one of theirs also while it is being given up
         for (const row of this.rowTargets) {
-            row.hidden = place !== '' && row.dataset.place !== place && !row.querySelector('input[type="checkbox"]').checked;
+            const box = row.querySelector('input[type="checkbox"]');
+            row.hidden = place !== '' && row.dataset.place !== place && !box.checked && box.dataset.had !== 'true';
         }
 
-        for (const month of this.monthTargets) {
-            month.hidden = !this.rowTargets.some(row => month.contains(row) && !row.hidden);
+        this.monthTargets.forEach((month, index) => {
+            const shown = this.rowTargets.filter(row => month.contains(row) && !row.hidden).length;
+            month.hidden = shown === 0;
+            this.monthCountTargets[index].textContent = this.count('rounds', shown);
 
             if (place !== '') {
                 month.open = true;
             }
-        }
+        });
+    }
+
+    count(text, count) {
+        const { message, locale } = this.textsValue[text];
+
+        return chooseTranslation(message, count, locale);
+    }
+
+    withRounds(text, boxes) {
+        return this.textsValue[text].replace('%rounds%', () => boxes.map(box => box.dataset.name).join(', '));
     }
 }

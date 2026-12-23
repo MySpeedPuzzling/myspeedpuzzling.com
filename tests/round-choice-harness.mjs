@@ -1,0 +1,161 @@
+// Runs the real Stimulus controller of "Choose your rounds" (assets/controllers/round_choice_controller.js, with the real
+// @hotwired/stimulus) in jsdom for tests/RoundChoiceScriptTest.php: what the bar says before Save, the question about
+// paid rounds, the place chips and the note on two rounds at the same time. The scenarios' names come on stdin as a JSON
+// list; one object of observed facts per scenario is printed.
+//
+// By hand: echo '["bar"]' | node tests/round-choice-harness.mjs
+
+import { readFileSync } from 'node:fs';
+import { createRequire, registerHooks } from 'node:module';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+const require = createRequire(import.meta.url);
+const { JSDOM } = require('jsdom');
+
+// The package's "main" is its UMD build - the controller imports named exports, like the bundler gives it
+const stimulusUrl = pathToFileURL(path.join(path.dirname(require.resolve('@hotwired/stimulus/package.json')), 'dist/stimulus.js')).href;
+
+registerHooks({
+    resolve(specifier, context, nextResolve) {
+        if (specifier === '@hotwired/stimulus') {
+            return { url: stimulusUrl, format: 'module', shortCircuit: true };
+        }
+
+        return nextResolve(specifier, context);
+    },
+});
+
+const dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'https://example.test/en/choose-rounds/1', pretendToBeVisual: true });
+const { window } = dom;
+
+for (const name of ['window', 'document', 'MutationObserver', 'Element', 'HTMLElement', 'HTMLInputElement', 'Node', 'Event', 'CustomEvent', 'KeyboardEvent', 'MouseEvent']) {
+    globalThis[name] = name === 'window' ? window : window[name];
+}
+
+const { Application } = await import(stimulusUrl);
+const { default: RoundChoiceController } = await import('../assets/controllers/round_choice_controller.js');
+
+const application = Application.start(window.document.documentElement);
+application.register('round-choice', RoundChoiceController);
+
+const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
+const plural = (one, many) => ({ message: `{1}1 ${one}|[0,Inf[%count% ${many}`, locale: 'en' });
+const texts = {
+    places: plural('place', 'places'),
+    waitlists: plural('waitlist', 'waitlists'),
+    rounds: plural('round', 'rounds'),
+    giveUp: 'You give up: %rounds%',
+    sameTime: 'Same time as %rounds%.',
+    paidRounds: 'You paid for %rounds%.',
+    paidAhead: 'You paid already.',
+};
+
+// The page as templates/choose_registration_rounds.html.twig renders it: rounds of two places in two months
+async function mount(rounds, { paidAhead = false, asksPaid = false } = {}) {
+    const row = (round) => `
+        <label data-round-choice-target="row" data-place="${round.place ?? ''}">
+            <input type="checkbox" data-round-choice-target="box" value="${round.name}" data-name="${round.name}" data-had="${round.had === true}"
+                   data-paid="${round.paid === true}" data-full="${round.full === true}"${round.start ? ` data-start="${round.start}"` : ''}${round.had ? ' checked' : ''}>
+            <span data-round-note hidden></span>
+        </label>`;
+    const months = [...new Set(rounds.map((round) => round.month ?? 1))];
+    document.body.innerHTML = `
+        <form data-controller="round-choice" data-action="change->round-choice#update" data-round-choice-paid-ahead-value="${paidAhead}">
+            <div data-round-choice-target="chips" hidden>${['', 'Mill', 'Harbour'].map((place) => `<button type="button" data-action="round-choice#place" data-place="${place}"></button>`).join('')}</div>
+            ${months.map((month) => `<details data-round-choice-target="month"><summary><span data-round-choice-target="monthCount">all</span></summary>${rounds.filter((round) => (round.month ?? 1) === month).map(row).join('')}</details>`).join('')}
+            ${asksPaid ? '<div data-round-choice-target="paid"><input type="checkbox" id="paid"><label for="paid">I give back a paid round.</label></div>' : ''}
+            <span data-round-choice-target="summary">Tick the rounds.</span>
+            <button type="submit" data-round-choice-target="submit">Save</button>
+        </form>`;
+    document.querySelector('form').dataset.roundChoiceTextsValue = JSON.stringify(texts);
+    await settle();
+}
+
+const box = (name) => document.querySelector(`input[value="${name}"]`);
+const tick = (name) => box(name).click();
+const bar = () => document.querySelector('[data-round-choice-target="summary"]').textContent;
+const canSave = () => !document.querySelector('[data-round-choice-target="submit"]').disabled;
+const question = () => {
+    const element = document.querySelector('[data-round-choice-target="paid"]');
+
+    return element.hidden ? null : element.querySelector('label').textContent;
+};
+const note = (name) => box(name).parentElement.querySelector('[data-round-note]').textContent;
+const show = (place) => document.querySelector(`button[data-place="${place}"]`).click();
+const shown = () => [...document.querySelectorAll('[data-round-choice-target="row"]')].filter((row) => !row.hidden && !row.closest('details').hidden).map((row) => row.querySelector('input').value);
+const months = () => [...document.querySelectorAll('[data-round-choice-target="monthCount"]')].filter((count) => !count.closest('details').hidden).map((count) => count.textContent);
+
+const scenarios = {
+    async bar() {
+        await mount([{ name: 'Evening 1' }, { name: 'Evening 2', had: true }, { name: 'Night', full: true }, { name: 'Final', full: true }]);
+        const start = { bar: bar(), canSave: canSave() };
+        tick('Evening 1');
+        tick('Night');
+        tick('Final');
+        const added = { bar: bar(), canSave: canSave() };
+        tick('Evening 2');
+
+        return { start, added, both: bar() };
+    },
+
+    async paid() {
+        await mount([{ name: 'Evening 1', had: true, paid: true }, { name: 'Evening 2', had: true, paid: true }], { asksPaid: true });
+        const start = question();
+        tick('Evening 2');
+        const one = question();
+        const yes = document.getElementById('paid');
+        yes.click();
+        const answered = yes.checked;
+        tick('Evening 1');
+        const two = question();
+
+        return { start, one, answered, two, answeredForTwo: yes.checked, required: yes.required };
+    },
+
+    async paidAhead() {
+        await mount([{ name: 'Night', had: true, full: true }, { name: 'Final', had: true, full: true }], { asksPaid: true, paidAhead: true });
+        tick('Night');
+        const oneLeft = question();
+        tick('Final');
+
+        return { oneLeft, nothingLeft: question() };
+    },
+
+    async places() {
+        await mount([
+            { name: 'Evening 1', place: 'Mill' },
+            { name: 'Evening 2', place: 'Mill', had: true },
+            { name: 'Night', place: 'Harbour' },
+            { name: 'Final', place: 'Mill', month: 2 },
+        ]);
+        tick('Evening 2');
+        show('Harbour');
+        const harbour = { shown: shown(), months: months() };
+        show('');
+
+        return { harbour, everywhere: { shown: shown(), months: months() } };
+    },
+
+    async sameTime() {
+        await mount([{ name: 'Evening 1', start: '100' }, { name: 'Evening 2', start: '100' }, { name: 'Night', start: '200' }, { name: 'Some day' }, { name: 'Another day' }]);
+        ['Evening 1', 'Evening 2', 'Night', 'Some day', 'Another day'].forEach(tick);
+        const all = ['Evening 1', 'Evening 2', 'Night', 'Some day'].map(note);
+        tick('Evening 2');
+
+        return { all, one: note('Evening 1'), canSave: canSave() };
+    },
+};
+
+const answers = [];
+
+for (const name of JSON.parse(readFileSync(0, 'utf8'))) {
+    try {
+        answers.push(await scenarios[name]());
+    } catch (error) {
+        answers.push({ crashed: `${error?.stack ?? error}` });
+    }
+}
+
+process.stdout.write(JSON.stringify(answers));
+process.exit(0);

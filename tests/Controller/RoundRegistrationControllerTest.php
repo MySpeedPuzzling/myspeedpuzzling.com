@@ -47,6 +47,7 @@ final class RoundRegistrationControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('[data-round-row="' . self::ROUND . '"]', '5 places left');
         self::assertSame(0, $this->people(), 'Opening the page registers nobody');
+        self::assertCount(1, $crawler->filter('.rr-tick[checked]'), 'The only round there is comes ticked');
 
         // Nothing ticked: refused, told why
         $this->send($browser, $crawler, []);
@@ -56,6 +57,7 @@ final class RoundRegistrationControllerTest extends WebTestCase
         $this->send($browser, $crawler, ['rounds' => [self::ROUND]]);
         self::assertResponseRedirects('/en/events/czech-nationals-2024#registration', 303);
         $browser->followRedirect();
+        self::assertSelectorTextContains('body', 'Saved. You have a place in 1 round.');
         self::assertSelectorExists('#registration [data-my-round="reserved"]');
 
         $crawler = $browser->request('GET', self::CHOOSE);
@@ -92,6 +94,7 @@ final class RoundRegistrationControllerTest extends WebTestCase
         $crawler = $browser->request('GET', $settings);
         self::assertResponseIsSuccessful();
         self::assertSelectorNotExists('a[href*="registrations-by-round"]');
+        self::assertSelectorNotExists('[data-without-round]');
         $form = $crawler->filter('form.mng-switched')->form();
         $values = $form->getPhpValues();
         self::assertIsArray($values['competition_registration_form']);
@@ -107,6 +110,7 @@ final class RoundRegistrationControllerTest extends WebTestCase
         self::assertResponseRedirects();
         $browser->followRedirect();
         self::assertInputValueSame('round_places[' . self::ROUND . ']', '1');
+        self::assertSelectorNotExists('[data-round-waits]');
 
         $bus = self::getContainer()->get(MessageBusInterface::class);
         $bus->dispatch(new ChooseRegistrationRounds(self::NATIONALS, PlayerFixture::PLAYER_REGULAR, [self::ROUND]));
@@ -114,13 +118,18 @@ final class RoundRegistrationControllerTest extends WebTestCase
 
         $browser->request('GET', '/en/registrations-by-round/' . self::NATIONALS);
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('[data-registration-round="' . self::ROUND . '"]', '1 / 1 spots taken');
+        self::assertSelectorTextContains('[data-registration-round="' . self::ROUND . '"]', '1 of 1 places taken');
         self::assertSelectorTextContains('[data-registration-round="' . self::ROUND . '"]', 'One person waiting');
 
         $page = '/en/registrations-by-round/' . self::NATIONALS . '/' . self::ROUND;
         $crawler = $browser->request('GET', $page);
         self::assertResponseIsSuccessful();
         self::assertCount(1, $crawler->filter('[data-round-waitlist] [data-round-person]'));
+        // Full: a place over the limit is asked about first
+        self::assertStringStartsWith('The round is full (1 of 1).', $crawler->filter('[data-round-waitlist] form')->attr('data-mng-confirm-text') ?? '');
+        $browser->request('GET', $settings);
+        self::assertSelectorTextContains('.rr-choice-off [data-round-waits="1"]', '1 wait for a round will end');
+        self::assertSelectorTextContains('.mng-switched-off[data-registration-round-waits="1"]', '1 wait for a round will end');
         $browser->submit($crawler->filter('[data-round-placed] form')->form());
         self::assertResponseRedirects($page, 303);
         $crawler = $browser->followRedirect();

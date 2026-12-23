@@ -23,6 +23,9 @@ readonly final class RoundChoicePlan
         public bool $waits,
         // They paid for the event before they had any round: the payment goes to the rounds they get now
         public bool $isPaidAlready = false,
+        // Rounds ahead they have a place in afterwards, and rounds they wait for
+        public int $placesCount = 0,
+        public int $waitsCount = 0,
     ) {
     }
 

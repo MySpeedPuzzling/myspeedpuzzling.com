@@ -2,7 +2,8 @@
 
 {# "Choose your rounds" (ChooseRegistrationRoundsController, docs/features/competitions-management/registration.md "Per
    round"): the first registration and every later change of it. Opening it registers nobody. Works without JavaScript;
-   round_choice_controller.js adds the place chips, the count and the words of the button. #}
+   round_choice_controller.js adds the place chips and says what the button will do. `let_go_of` (round id => RoundRegistrant):
+   "Not on the list?" - what they chose on the name they let go of. #}
 
 {% set hide_comparison_launcher = true %}
 {% set title = (registration.isRegistered ? 'round_registration.page.title_change' : 'round_registration.page.title')|trans %}
@@ -32,7 +33,7 @@
             <div class="alert alert-danger py-2" role="alert" data-round-refusal>{{ refusal|trans }}</div>
         {% endif %}
         {% if not_on_list %}
-            <div class="alert alert-info py-2" role="status" data-not-on-list>{{ 'round_registration.page.not_on_list'|trans }}</div>
+            <p class="mb-3" data-not-on-list>{{ 'round_registration.page.not_on_list'|trans }}</p>
         {% endif %}
         {% if not registration.isOpen %}
             <div class="alert alert-secondary py-2" role="status">{{ 'round_registration.page.only_give_back'|trans }}</div>
@@ -47,9 +48,16 @@
         <form method="post" action="{{ path('choose_registration_rounds', {competitionId: competition.id}) }}"
               data-controller="round-choice"
               data-action="change->round-choice#update"
-              data-round-choice-add-value="{{ browser_translation('round_registration.page.add')|json_encode }}"
-              data-round-choice-back-value="{{ browser_translation('round_registration.page.give_back')|json_encode }}"
-              data-round-choice-save-value="{{ 'round_registration.page.save'|trans }}">
+              data-round-choice-paid-ahead-value="{{ registration.isPaidAhead and registration.playerSelfJoined ? 'true' : 'false' }}"
+              data-round-choice-texts-value="{{ {
+                  places: browser_translation('round_registration.page.add_places'),
+                  waitlists: browser_translation('round_registration.page.add_waitlists'),
+                  rounds: browser_translation('round_registration.page.rounds'),
+                  giveUp: 'round_registration.page.give_up'|trans,
+                  sameTime: 'round_registration.page.same_time'|trans,
+                  paidRounds: 'round_registration.page.release_paid_rounds'|trans,
+                  paidAhead: 'round_registration.page.release_paid_event'|trans,
+              }|json_encode }}">
             <input type="hidden" name="_token" value="{{ csrf_token(csrf_id) }}">
             {% if not_on_list %}<input type="hidden" name="not_on_list" value="1">{% endif %}
 
@@ -69,6 +77,7 @@
                             {{ include('_registration_round_row.html.twig', {
                                 round: round,
                                 mine: choice.mine[round.id]|default(null),
+                                again: let_go_of[round.id]|default(null),
                                 ticked: round.id in ticked,
                                 may_add: registration.isOpen,
                                 event_full: event_full,
@@ -90,16 +99,19 @@
                 </div>
             {% endif %}
 
-            {% if choice.hasPaid %}
-                <div class="alert alert-warning py-2 mt-3" data-round-choice-target="paid">
-                    <div class="form-check mb-0">
+            <div class="rr-bar">
+                {% if let_go_of|filter(mine => mine.isPaid) is not empty %}
+                    {# Nothing to untick here: what they paid for on the name they let go of is given up by registering #}
+                    <div class="rr-bar-question form-check" data-release-paid="let-go-of">
+                        <input class="form-check-input" type="checkbox" name="release_paid" value="1" id="rr-release-paid" required>
+                        <label class="form-check-label" for="rr-release-paid">{{ 'round_registration.page.release_paid_rounds'|trans({'%rounds%': let_go_of|filter(mine => mine.isPaid)|map(mine => choice.rounds[mine.roundId].name)|join(', ')}) }}</label>
+                    </div>
+                {% elseif choice.hasPaid or (registration.isPaidAhead and registration.playerSelfJoined) %}
+                    <div class="rr-bar-question form-check" data-round-choice-target="paid" data-release-paid="unticked">
                         <input class="form-check-input" type="checkbox" name="release_paid" value="1" id="rr-release-paid">
                         <label class="form-check-label" for="rr-release-paid">{{ 'round_registration.page.release_paid'|trans }}</label>
                     </div>
-                </div>
-            {% endif %}
-
-            <div class="rr-bar">
+                {% endif %}
                 <span class="rr-bar-text">
                     <span data-round-choice-target="summary" role="status">{{ 'round_registration.page.hint'|trans }}</span>
                     {% if registration.closesAt and registration.isOpen %}<small>{{ 'competition_registration.card.closes_at'|trans({'%date%': zoned_datetime(registration.closesAt, registration.timezone)}) }}</small>{% endif %}

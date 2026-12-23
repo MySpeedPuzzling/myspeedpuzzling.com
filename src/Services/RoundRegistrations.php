@@ -170,6 +170,10 @@ readonly final class RoundRegistrations
             waits: array_any($kept, static fn (RoundRegistrant $registrant): bool => $registrant->isWaiting())
                 || array_any($added, static fn (RoundChoicePlacement $placement): bool => $placement->isWaiting()),
             isPaidAlready: $participant?->registrationStatus === RegistrationStatus::Paid,
+            placesCount: count(array_filter($kept, static fn (RoundRegistrant $registrant): bool => $registrant->isWaiting() === false && $rounds[$registrant->roundId]->isAhead))
+                + count(array_filter($added, static fn (RoundChoicePlacement $placement): bool => $placement->isWaiting() === false)),
+            waitsCount: count(array_filter($kept, static fn (RoundRegistrant $registrant): bool => $registrant->isWaiting() && $rounds[$registrant->roundId]->isAhead))
+                + count(array_filter($added, static fn (RoundChoicePlacement $placement): bool => $placement->isWaiting())),
         );
 
         // Paid for the event and no round yet: giving back the last wait would remove a paid registration

@@ -24,8 +24,10 @@
     first|default(false),
     true
 ) -}}{%- endset -%}
-<span class="puzzle-row-picture">
-    {%- if href|default(null) is not null -%}<a data-turbo-frame="_top" href="{{ href }}">{{ picture }}</a>{%- else -%}{{ picture }}{%- endif -%}
+{%- set link = href|default(null) -%}
+{#- The link holds the discs too: the apps lift a row's links above its stretched name link, the picture alone would cover them -#}
+<{{ link is not null ? 'a' : 'span' }} class="puzzle-row-picture"{% if link is not null %} data-turbo-frame="_top" href="{{ link }}"{% endif %}>
+    {{- picture -}}
     {%- if place|default(null) is not null -%}
         {%- set move = move|default(null) -%}
         <span class="puzzle-row-place popular-row-place{{ move is not null and move.isVisible ? ' puzzle-row-place-moved' }}{{ place >= 100 ? ' puzzle-row-place-long' }}">{{ place }}{% if move is not null %} {{ include('puzzle/_popular_move.html.twig', {move: move}, with_context = false) }}{% endif %}</span>
@@ -33,4 +35,4 @@
     {#- Always there: the wishlist's stream fills and empties it (puzzle/_row_mark_stream.html.twig) -#}
     <span class="puzzle-row-mark puzzle-mark-{{ puzzle_id }}">{{ include('puzzle/_row_mark.html.twig', {puzzle_id: puzzle_id, puzzle_statuses: statuses}, with_context = false) }}</span>
     {%- if with_difficulty -%}{{ include('_difficulty_corner.html.twig', {tier: tier}, with_context = false) }}{%- endif -%}
-</span>
+</{{ link is not null ? 'a' : 'span' }}>

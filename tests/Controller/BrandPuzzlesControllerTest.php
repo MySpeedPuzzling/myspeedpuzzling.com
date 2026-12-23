@@ -76,7 +76,7 @@ final class BrandPuzzlesControllerTest extends WebTestCase
         foreach ($crawler->filter('[id^="puzzle-list-item-"]') as $card) {
             self::assertInstanceOf(DOMElement::class, $card);
             $puzzleId = substr($card->getAttribute('id'), strlen('puzzle-list-item-'));
-            $myTime = (new Crawler($card))->filter('.puzzle-times-info .ci-user');
+            $myTime = (new Crawler($card))->filter('.puzzle-times-info .puzzle-row-fact-mine');
 
             if (isset($ranking[$puzzleId]) === false) {
                 self::assertCount(0, $myTime, $puzzleId);
@@ -85,7 +85,7 @@ final class BrandPuzzlesControllerTest extends WebTestCase
             }
 
             self::assertCount(1, $myTime, $puzzleId);
-            self::assertStringContainsString($formatter->formatTime($ranking[$puzzleId]->time), $myTime->ancestors()->first()->text());
+            self::assertSame('You ' . $formatter->plainTime($ranking[$puzzleId]->time), trim($myTime->text()));
             $shown++;
         }
 

@@ -1715,8 +1715,10 @@ out.
   with Try again alone, the button off (`aria-pressed=false`, outline; a table's microphone too), and the page gives
   the place back - one `stop` per refusal, counted once answered `done` (after a request on its way; one that did not
   get through goes again with a newer venue answer - `closeRefusedVoice()`), so no voice that nobody can hear holds one of the 12
-  and is listed to everybody; Try again forgets the refusal and asks `open` again by the Microphone button's rule
-  (`micRetried()`: free = open, Hands only = a hand). The chat is a non-modal `<dialog>` (Android's Back closes it): lines by `textContent` only, names
+  and is listed to everybody; an answer read before the stop's answer is not believed about the voice (`ownVoiceView()`:
+  no "You can speak now", no microphone on it). Try again forgets the refusal and asks `open` again by the Microphone
+  button's rule - right after a stop on its way, also while the cached answer still says speaking (`micRetried()`:
+  free = open, Hands only = a hand). The chat is a non-modal `<dialog>` (Android's Back closes it): lines by `textContent` only, names
   from `people` (`OnlinePeople::inTheLoungeOf()` adds the day's entrants and the chat's writers - a line whose writer is
   not named there is not drawn and its name asked for), own line Delete, others' Report and "Hide this person" (this
   device, `msp:compete:lounge-hidden`) and, for the link's own signed-in player and a writer with an account (`account`

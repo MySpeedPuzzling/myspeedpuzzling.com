@@ -340,7 +340,7 @@ is tall enough for a finger, in `ink` with a `text` icon.
 - On a phone from the bottom like a window: the thing's picture, name and second line on top (under a page's title its name, over ticked rows how many), × beside them, lines 48px (Android
   52), the page dimmed. A tap beside it only closes it. A long list scrolls, its top stays.
 - From 576px beside its button, up to 320px wide: 14px corners, `$shadow-action-list`, lines 38px (44 under a finger), `ground` under the mouse, the page not dimmed.
-- What deletes or removes comes last, after a divider, in `coral-ink`, and asks first. Only what one tap brings back does not ask (off the Wish List). No other line has a colour of its own, no icon either: one that is on is filled in the same grey.
+- What deletes or removes comes last, after a divider, in `coral-ink`, and asks first - unless one tap brings it back (off the Wish List). No other line has a colour of its own, no icon either: one that is on is filled in the same grey.
 - *One of many* (the order of a list, the country, whose estimates): no icons, a coral tick before the chosen line, its words in
   medium; a flag stands at the end. A field ("Another country…") is the last line, on a phone the list stands on the keyboard.
 - *Several can be on* (the columns of a table): the same tick before each one, the words stay normal. The same action for several

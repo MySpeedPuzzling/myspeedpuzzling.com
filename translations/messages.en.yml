@@ -1735,7 +1735,7 @@ edit_profile:
     pat_created_hint: "Use this token in the Authorization header: Token msp_pat_..."
     pat_created_at: "Created"
     pat_never_used: "Never"
-    pat_revoke_confirm: "Revoke “%name%”? What uses this token stops working at once."
+    pat_revoke_confirm: "Revoke “%name%”? Anything that uses this token stops working at once."
     pat_name_placeholder: "e.g. Home Assistant, My Script"
     request_api_access: "Request API Access"
     consented_at: "Authorized"

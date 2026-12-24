@@ -23456,9 +23456,6 @@ records:
     last-year: "%last_year%"
     last-12-months: "Letzte 12 Monate"
     custom: "Datum"
-  custom:
-    from: "Von"
-    to: "Bis"
   first_try_only: "Erste Versuche"
   unboxed_only: "Blind gelegt"
   locked_note: "Land, erste Versuche, blind gelegt und eigene Daten sind Filter für Mitglieder - hier ist die Rangliste ohne sie."

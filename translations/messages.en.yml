@@ -23713,9 +23713,6 @@ records:
     last-year: "%last_year%"
     last-12-months: "Last 12 months"
     custom: "Dates"
-  custom:
-    from: "From"
-    to: "To"
   first_try_only: "First tries"
   unboxed_only: "Unboxed"
   locked_note: "Country, first tries, unboxed and your own dates are members' filters - this is the board without them."

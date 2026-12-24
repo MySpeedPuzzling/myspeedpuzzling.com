@@ -94,14 +94,14 @@
                 {% endfor %}
             </div>
             {% if is_member %}
-                {# Date pickers (datepicker_controller.js on <body>): our calendar with a mouse, the device's own on a phone #}
-                {% set date_options = {dateFormat: 'Y-m-d', altInput: true, altInputClass: 'form-control', maxDate: 'today'} %}
                 <div class="records-dates" data-filter-waits>
-                    {% for name, day in {from: f.customFrom, to: f.customTo} %}
-                        <label class="form-label fs-sm mb-0">{{ ('records.custom.' ~ name)|trans }}
-                            <input class="form-control date-picker" type="text" name="{{ name }}" value="{{ day ? day|date('Y-m-d') }}" autocomplete="off" data-datepicker-options="{{ date_options|json_encode }}">
-                        </label>
-                    {% endfor %}
+                    {{ include('filters/_dates.html.twig', {
+                        id_prefix: 'records',
+                        from: f.customFrom ? f.customFrom|date('Y-m-d') : null,
+                        to: f.customTo ? f.customTo|date('Y-m-d') : null,
+                        name_from: 'from',
+                        name_to: 'to',
+                    }, with_context = false) }}
                 </div>
             {% endif %}
         {% endset %}

@@ -23459,9 +23459,6 @@ records:
     last-year: "%last_year%"
     last-12-months: "Últimos 12 meses"
     custom: "Fechas"
-  custom:
-    from: "Desde"
-    to: "Hasta"
   first_try_only: "Primeros intentos"
   unboxed_only: "Sin caja"
   locked_note: "País, primeros intentos, sin caja y tus propias fechas son filtros para miembros: esta es la clasificación sin ellos."

@@ -23,7 +23,7 @@
 {# Asking favorites to lend is free as well (docs/features/wishlist-availability.md): the owner of a Wishlist collection #}
 {% set can_ask = wishlist_availability is not null and wishlist_availability.owners is not empty %}
 {% set can_tick = can_select or offers_events|default(false) or can_ask %}
-<div data-controller="collection-items collection-filter{{ can_tick ? ' collection-selection' }}"
+<div data-controller="collection-filter{{ can_tick ? ' collection-selection' }}"
      data-collection-filter-sort-key-value="collection-sort:{{ collection.collectionId ?? ('main:' ~ collection.playerId) }}"
      {% if can_tick %}
      data-collection-selection-count-text-value="{{ browser_translation('collection_selection.selected_count')|json_encode }}"

@@ -2,7 +2,7 @@
 // card's story and the profile's rating block. A lost place is quiet grey on purpose - most places drop every week
 // without anybody doing anything wrong; a gained one is green; "New" is violet.
 
-$msp-move-up: #188a5c;
+$msp-move-up: $success-ink;
 $msp-move-down: $gray-600;
 $msp-move-new: #6a5bd6;
 $msp-teal: #1d6f6b;

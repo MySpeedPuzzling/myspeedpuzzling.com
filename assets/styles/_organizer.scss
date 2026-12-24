@@ -10,11 +10,11 @@ $mng-sunken: $gray-100;
 $mng-coral-ink: $primary-ink;
 $mng-coral-soft: $primary-tint;
 $mng-ok: #17714a;
-$mng-ok-soft: #e4f6ec;
+$mng-ok-soft: $success-tint;
 $mng-warn: #875300;
 $mng-warn-soft: #fff3dc;
 $mng-info: #1f5f9f;
-$mng-info-soft: #e8f2fd;
+$mng-info-soft: $info-tint;
 $mng-danger: #b92740;
 $mng-radius: .875rem;
 // Where one card ends and the next starts is seen at arm's length: a darker edge, a soft shadow below
@@ -26,7 +26,7 @@ $mng-focus: 0 0 0 3px rgba($primary-ink, .28);
 
 // The live entry page (templates/live_results, its styles are in the template) is read in a hall: a darker coral
 .lr {
-    --btn-icon: #c9393f;
+    --btn-icon: #{$primary-ink};
 
     // The template keeps these buttons' words coral, so their line stays coral too
     .btn-outline-primary {
@@ -4745,7 +4745,7 @@ html:has(.has-bar) {
     justify-content: center;
     width: 2.75rem;
     height: 2.75rem;
-    border: 2px solid #8a93a5;
+    border: 2px solid $field-edge;
     border-radius: 50%;
     color: transparent;
     font-size: 1.375rem;

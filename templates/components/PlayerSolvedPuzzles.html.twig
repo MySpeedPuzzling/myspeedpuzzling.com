@@ -160,7 +160,7 @@
                 <div class="position-relative">
                     {# Overlay for non-members #}
                     {% if not isMember %}
-                        <div class="position-absolute top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center" style="z-index: 10; backdrop-filter: blur(2px); background: rgba(255,255,255,0.4);">
+                        <div class="position-absolute top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center" style="z-index: 10; backdrop-filter: blur(2px); background: rgba(var(--cz-white-rgb), .4);">
                             <button
                                 type="button"
                                 class="btn btn-outline-primary btn-sm"

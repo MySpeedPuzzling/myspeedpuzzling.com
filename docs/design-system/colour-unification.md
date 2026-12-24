@@ -41,3 +41,29 @@ Each step is one PR with before / after pictures at 390 and 1280 px.
 
 Not touched: the logo, artwork and badges, other companies' colours, `$danger`, stage displays, the picture editor, printed
 sheets.
+
+## Before you delete a class
+
+A class that no file contains as a whole word can still be in use: many names are put together from a beginning and a value.
+`bg-purple` stands nowhere, but the Library page writes `bg-` and the list's colour (`puzzle_library/_list_tile.html.twig`).
+
+1. Search the templates, `assets/` and `src/` for the whole name **and** for every shorter beginning followed by `{{`, `${`,
+   `' ~`, `' .` or `' +`. The cut need not be after a hyphen: `cmp-matrix-r{{ n }}`.
+2. Search the same way for a class that is surely in use and only ever joined (`cmp-matrix-r3`). Not found = the search is wrong.
+3. Then look at the values: `text-` plus a tone is only ever a Bootstrap colour, `bg-` is not.
+
+Beginnings that were joined on 2026-12-24 (search again, this list ages; the live screens' `online-…`, `msp-…`, `as-…` too):
+
+`alert-`, `badge-skill-`, `badge-tier-`, `bg-`, `bracket-round-`, `bracket-status-`, `brand-directory-logo-`, `btn-`,
+`btn-outline-`, `cmp-avatar--`, `cmp-dot--`, `cmp-duel__side--`, `cmp-gap--`, `cmp-key-`, `cmp-matrix-r`, `cmp-ring-`,
+`cmp-swatch-`, `collection-tile-`, `community-fact-`, `community-header-`, `community-today--`, `compete-puzzle--`,
+`cover-wall--`, `dr-tier-`, `ev-cal-day-`, `ev-cal-grid-`, `ev-cal-name-`, `ev-cal-run-`, `ev-leaf-`, `ev-org-card-next-`,
+`ev-round-`, `ev-series-next-`, `ev-your-event-`, `gift-voucher-status--`, `gift-voucher-swatch--`, `has-marker-`,
+`ins-dot--`, `ins-kind--`, `ins-moves__list--`, `ins-pace__bar--`, `ins-stag--`, `ins-strip--`, `lb-avatar-`, `lb-tint-`,
+`lb-value-`, `lg-grid-wrap--`, `live-refresh-status-`, `lpp-status--`, `lpp-tint-`, `lu-avatar--`, `medal-rarity-`,
+`members-glass--`, `members-preview--`, `membership-status-icon--`, `mng-notice--`, `mng-pill--`, `mng-ready--`,
+`msp-photo-viewer-`, `nothing-here--`, `ns-body-`, `ns-row-`, `ntf-icon-`, `numbers__grid--`, `one-thing--`, `pf-kind-`,
+`pf-speed-`, `players-card-notice-`, `popular-chip-`, `popular-rows-`, `popular-strip-`, `progress-bar-skill-`,
+`progression-hub-icon-`, `pz-style--`, `range-bar__zone--`, `result-photos-public-`, `result-pill-`, `rp-beyond-`,
+`rp-more-`, `rp-print--`, `rpe-type--`, `sheet-…-`, `social-identity-badge-`, `text-`, `text-skill-`, `tier-`,
+`xp-avatar-ring-`, `xp-level-band-`

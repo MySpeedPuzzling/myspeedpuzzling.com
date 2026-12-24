@@ -372,7 +372,7 @@ $est-mint-text: #116b48;
 
     &--c0 { background: #e4e6fb; color: #3a3f9e; }
     &--c1 { background: #fde6ea; color: #a12a45; }
-    &--c2 { background: #e0f3ec; color: #1d6b4f; }
+    &--c2 { background: $success-tint; color: #1d6b4f; }
     &--c3 { background: #fff1d6; color: #8a5a00; }
     &--guest { background: $gray-100; color: $est-muted; border-style: dashed; border-color: $gray-400; }
     &--masked { background: $gray-200; color: $est-muted; }
@@ -570,7 +570,7 @@ $est-mint-text: #116b48;
     margin-left: .25rem;
     padding: 0 .375rem;
     border-radius: 999px;
-    background: #e0f3ec;
+    background: $success-tint;
     color: #1d6b4f;
     font-size: .6875rem;
     font-weight: 600;

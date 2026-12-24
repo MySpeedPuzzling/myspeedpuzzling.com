@@ -190,7 +190,7 @@ writes this markup or a look of its own. It carries what the page needs: links, 
 ### Tables
 
 - **Header row**: Solid coral-salmon `#fe696a` background with white text
-- Clean rows with subtle alternating background (`#fdfdfd`)
+- Clean rows, every other one a touch darker (`.table-striped`)
 - Horizontal scrolling on mobile via `.table-responsive`
 - Ranking numbers in left column
 - Generous row padding for readability

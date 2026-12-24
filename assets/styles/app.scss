@@ -521,10 +521,6 @@ main {
     }
 }
 
-.table-striped > tbody > tr:nth-of-type(odd) > * {
-    background-color: #fdfdfd;
-}
-
 .table-active-player {
     --cz-table-color: #{$black};
     --cz-table-bg: #f0ecfb;
@@ -764,7 +760,7 @@ td.rank {
     }
 
     &.bg-secondary {
-        background: #e2e6ea !important;
+        background: $gray-300 !important;
     }
 
     // Only new finishes of puzzlers the reader follows: a dot, no number (docs/features/notifications.md "The bell's count")
@@ -907,7 +903,7 @@ td.rank {
     height: 60px;
     text-align: center;
     line-height: 60px;
-    background: #e2e6ea;
+    background: $gray-300;
     color: #333;
     font-size: 24px;
 }
@@ -1121,7 +1117,7 @@ button[data-submit-prevention-target] {
 }
 
 .topbar {
-    background: rgba(240, 244, 246, 0.7);
+    background: rgba($gray-100, 0.7);
 }
 
 .dropdown-menu.filters {
@@ -1340,7 +1336,7 @@ canvas {
     padding: .5rem;
     border: 1px solid $border-color;
     border-radius: .5rem;
-    background: #f6f6f7;
+    background: $gray-200;
     transition: border-color .15s;
 }
 

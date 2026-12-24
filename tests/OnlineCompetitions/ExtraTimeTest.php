@@ -12,8 +12,11 @@ use SpeedPuzzling\Web\Message\AutoConfirmOnlineRound;
 use SpeedPuzzling\Web\Message\PublishOnlineRoundWhenDone;
 use SpeedPuzzling\Web\Message\RecordOnlineEntryEvents;
 use SpeedPuzzling\Web\Message\RecordRoundResults;
+use SpeedPuzzling\Web\Query\GetEditionRounds;
+use SpeedPuzzling\Web\Query\GetPublishedRoundResults;
 use SpeedPuzzling\Web\Query\GetRoundResultEntries;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
+use SpeedPuzzling\Web\Results\PublishedRoundResults;
 use SpeedPuzzling\Web\Results\RecordedOnlineEntryEvents;
 use SpeedPuzzling\Web\Results\RecordedRoundResults;
 use SpeedPuzzling\Web\Results\RoundResultEntry;
@@ -324,6 +327,44 @@ final class ExtraTimeTest extends KernelTestCase
         self::assertArrayNotHasKey('runStops', $state['entry'] ?? []);
     }
 
+    /**
+     * The pace of whoever kept going and did not finish is over the time they solved, never over the limit: to their
+     * "I have not finished" (Olivia, 5 minutes after the limit), else to the extra time's end (Arthur, 10 minutes)
+     */
+    public function testThePaceOfKeepingGoingIsOverTheTimeSolved(): void
+    {
+        $this->setUpRound(extraMinutes: 10, publishesItself: true);
+        $startMs = $this->startOnlineRound(75 * 60);
+        $limitMs = $startMs + self::LIMIT_MS;
+        $this->stopped($this->onlineEntryOf(self::OLIVIA), $limitMs + 300_000, 400);
+        $this->reportPieces($this->onlineEntryOf(self::ARTHUR), $limitMs + 610_000, 600);
+        $this->handle(new AutoConfirmOnlineRound(self::COMPETITION, self::ROUND));
+        self::assertNotNull($this->publish($limitMs + 600_000));
+
+        $results = $this->publishedResults();
+        self::assertSame(65 * 60, $results->unfinishedSeconds($results->entry('participant_round:' . self::OLIVIA) ?? self::fail(), 60));
+        self::assertSame(70 * 60, $results->unfinishedSeconds($results->entry('participant_round:' . self::ARTHUR) ?? self::fail(), 60));
+    }
+
+    /**
+     * A stop within the grace keeps the limit (Olivia); a host's "End now" inside the extra time ends Arthur's time there
+     */
+    public function testAStopAtTheLimitKeepsItAndEndNowEndsTheTimeSolved(): void
+    {
+        $this->setUpRound(extraMinutes: 10, publishesItself: true);
+        $startMs = $this->startOnlineRound(71 * 60);
+        $limitMs = $startMs + self::LIMIT_MS;
+        $this->endOnlineRound(7 * 60);
+        $this->stopped($this->onlineEntryOf(self::OLIVIA), $limitMs + 30_000, 400);
+        $this->reportPieces($this->onlineEntryOf(self::ARTHUR), $limitMs + 250_000, 600);
+        $this->handle(new AutoConfirmOnlineRound(self::COMPETITION, self::ROUND));
+        self::assertNotNull($this->publish($limitMs + 240_000));
+
+        $results = $this->publishedResults();
+        self::assertSame(60 * 60, $results->unfinishedSeconds($results->entry('participant_round:' . self::OLIVIA) ?? self::fail(), 60));
+        self::assertSame(64 * 60, $results->unfinishedSeconds($results->entry('participant_round:' . self::ARTHUR) ?? self::fail(), 60));
+    }
+
     public function testTheMarkGoesWithARankedResultOnly(): void
     {
         $this->setUpRound(extraMinutes: 10);
@@ -365,6 +406,22 @@ final class ExtraTimeTest extends KernelTestCase
         $access = self::getContainer()->get(OnlineAccess::class)->forToken(OnlineRoundsFixture::TOKEN_CONNECTED);
 
         return self::getContainer()->get(OnlineRoundState::class)->forParticipant($access);
+    }
+
+    private function publishedResults(): PublishedRoundResults
+    {
+        $this->entityManager()->clear();
+
+        foreach (self::getContainer()->get(GetEditionRounds::class)->forCompetition(self::COMPETITION) as $round) {
+            if ($round->id === self::ROUND) {
+                $results = self::getContainer()->get(GetPublishedRoundResults::class)->forRound($round, null);
+                self::assertNotNull($results);
+
+                return $results;
+            }
+        }
+
+        self::fail('No such round');
     }
 
     private function setUpRound(null|int $extraMinutes, bool $publishesItself = false): OnlineRound

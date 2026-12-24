@@ -361,6 +361,10 @@ const scenarios = {
         assert.equal(seen.at(LIMIT + 52_000), 'after');
         assert.equal(seen.shown('stillGoingAfter'), true);
         assert.match(seen.text('stillGoingLabel'), /still_going_seconds 8/);
+        // The line under the pieces says "saved" alone only once the way back has closed (paintFinish() asks the same rule)
+        assert.equal(seen.controller.stillGoingAfterShown('after', seen.controller.view, LIMIT + 52_000), true);
+        assert.equal(seen.controller.stillGoingAfterShown('after', seen.controller.view, LIMIT + 60_001), false, 'its 10 seconds are over');
+        assert.equal(seen.controller.stillGoingAfterShown('timeup', seen.controller.view, LIMIT + 52_000), false);
 
         seen.controller.undoStop();
         const undo = seen.recorded.at(-1);

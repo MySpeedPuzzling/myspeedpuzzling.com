@@ -202,6 +202,25 @@ script as it is; `data-extra-time` stays the hook, `.results-desk-extra-time` is
 `OnlineVenueTeamsCheckInTest::testARoundInItsExtraTimeStillTakesThoseTheHostLetsIn`,
 `ExtraTimeDeskScriptTest`, `LabelTemplateTest`.
 
+## As built: polish after the sandbox walk (2026-12-24)
+
+- **Pace of keeping going.** On the round's results page an unfinished result that kept going into the extra time
+  (group 4) has its PPM and estimated finish over the time it solved, never over the limit:
+  `OnlineExtraTime::keptGoingSeconds()` = from the start to the stop that stands (kept between the limit and the extra
+  time's end; a late one too - its moment is the puzzler's word), else to the extra time's end (a host's "End now" inside
+  it included). Read by `GetKeptGoingSolvedSeconds` (two statements, only when such an entry is shown) into
+  `PublishedRoundResults::unfinishedSeconds()`; unknown (a Reset took the clock) = no pace shown. Group 3 keeps the
+  limit. No other surface shows a round entry's PPM (desk, participants sheet, competitor page, export). **Not changed:**
+  the result on the player's profile keeps the round's limit as its time limit (`AddUnfinishedPuzzleSolvingTime`, the
+  round's limit is everybody's - `UnfinishedResultsFollowRoundLimit`), so its PPM there is still over the limit.
+- **"Saved" with the way back open.** While "Back, I'm still going (9)" stands under the pieces sent, the line says
+  "Saved. Changed your mind? You can go back for a few seconds." (`online_devices.saved.pieces_back`); once it closes,
+  "Your result is saved." - one rule for both, `compete_controller.js stillGoingAfterShown()`.
+- **The place on the finish window.** A finish in the extra time gets its place from the live board like any other; the
+  walk's missing place was the board's answer read before the finish reached the server (it came with the next read,
+  a few seconds later). During the extra time the place says "so far" (`ownPlace()`: the board's `counts.stillGoing`,
+  only while the extra time runs) - the clock's status is `ended` from the limit, which made it read as final.
+
 ## Left for later PRs
 
 - **PR 3 left over:** a leave guard (the compete page has none today); practice with a short extra time.

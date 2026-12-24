@@ -24658,6 +24658,8 @@ online_devices:
         pictures: "Tu tiempo está guardado."
         time: "Tu tiempo está guardado."
         pieces: "Tu resultado está guardado."
+        # While "Back, I'm still going" is still offered after the pieces (extra time)
+        pieces_back: "Guardado. ¿Cambiaste de idea? Puedes volver durante unos segundos."
     decided:
         time: "El organizador confirmó tu tiempo"
         result: "El organizador confirmó tu resultado"

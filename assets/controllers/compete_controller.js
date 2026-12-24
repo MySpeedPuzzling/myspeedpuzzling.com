@@ -3691,8 +3691,22 @@ export default class extends Controller {
         this.setShown('timeupStop', !(screen === 'timeup' && (extraTime || standing !== null)));
         this.setShown('stillGoing', extraTime && screen === 'timeup' && competes && back.shown);
         this.setDisabled('stillGoing', back.guardLeftMs > 0);
-        this.setShown('stillGoingAfter', extraTime && screen === 'after' && competes && back.shown && back.leftMs !== null);
+        this.setShown('stillGoingAfter', extraTime && screen === 'after' && this.stillGoingAfterShown(screen, view, serverNow));
         this.setField('stillGoingLabel', back.leftMs === null ? '' : this.t('still_going_seconds', { seconds: Math.ceil(back.leftMs / 1000) }));
+    }
+
+    /**
+     * "Back, I'm still going" under the pieces sent (the screen after) - its few seconds still running. The one rule for
+     * the button and for the line under it, which says "saved" only once the way back has closed (paintFinish())
+     */
+    stillGoingAfterShown(screen, view, serverNow) {
+        if (screen !== 'after' || view.inExtraTime !== true || !Number.isFinite(view.extraEndsAtMs) || !this.competesHere() || this.practice !== null) {
+            return false;
+        }
+
+        const back = stopBack(pageStop(this.state, this.progress), this.progress.pieces, serverNow);
+
+        return back.shown && back.leftMs !== null;
     }
 
     paintFinish(screen, view, serverNow) {
@@ -3782,7 +3796,9 @@ export default class extends Controller {
         this.setShown('afterWaitingPictures', after === 'waiting' && forPictures);
         this.setShown('afterSaved', after === 'saved' && finish !== null && !pictures);
         this.setShown('afterSavedPictures', after === 'saved' && finish !== null && pictures);
-        this.setShown('afterSavedPieces', after === 'saved' && finish === null);
+        const backOpen = after === 'saved' && finish === null && this.stillGoingAfterShown(screen, view, serverNow);
+        this.setShown('afterSavedPieces', after === 'saved' && finish === null && !backOpen);
+        this.setShown('afterSavedPiecesBack', backOpen);
 
         // The window after Done (result_panel.js) says exactly this - never a rule of its own (venue-parts.md §2)
         this.resultFacts = ['finished', 'after'].includes(screen) && seconds !== null

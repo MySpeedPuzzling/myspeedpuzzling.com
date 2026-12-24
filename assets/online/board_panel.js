@@ -105,7 +105,9 @@ export function ownPlace(answer, self) {
     return {
         place: Number.isInteger(row.place) && row.state !== WAITING ? row.place : null,
         state: typeof row.state === 'string' ? row.state : 'official',
-        running: answer.status === 'running',
+        // "so far" while anybody may still come in: the round runs, or its extra time does (`counts.stillGoing` only
+        // then - extra-time.md); the clock's status says `ended` from the limit on
+        running: answer.status === 'running' || Number.isInteger(answer.counts?.stillGoing),
     };
 }
 

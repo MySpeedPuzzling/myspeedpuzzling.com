@@ -1084,6 +1084,11 @@ const scenarios = {
         await timers.advance(250);
         assert.equal(text(dialog().querySelector('.compete-window__detail')), texts.en.result.result_waiting_removal);
 
+        // The extra time runs (extra-time.md): the clock says `ended` from the limit on, yet others are still going
+        share.set({ status: 'ended', counts: { finished: 2, stillGoing: 2 }, rows: [{ ids: ['p-own'], state: 'just_now', place: 2, seconds: 754, inExtraTime: true }] });
+        await timers.advance(250);
+        assert.equal(text(dialog().querySelector('.compete-window__place')), 'Place 2 so far');
+
         share.set({ status: 'finished', rows: [{ ids: ['p-own'], state: 'official', place: 2, seconds: 754 }] });
         setResult({ seconds: 754, limitMs: 3_600_000, undoLeftMs: 0, caption: 'decided', forPictures: false, pictures: false, decided: true });
         await timers.advance(250);

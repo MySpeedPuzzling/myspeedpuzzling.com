@@ -48,7 +48,28 @@ readonly final class PublishedRoundResults
         public bool $allTogether = false,
         // The divisions somebody is ranked in, whoever the viewer is (OfficialRoundEntrants::$rankedCountByDivision)
         public array $rankedDivisionIds = [],
+        /**
+         * How long each entry that kept going into the extra time without finishing solved, by entry ref
+         * (GetKeptGoingSolvedSeconds, docs/features/online-competitions/extra-time.md) - its pace is over this
+         *
+         * @var array<string, int>
+         */
+        public array $keptGoingSeconds = [],
     ) {
+    }
+
+    /**
+     * The time an unfinished entry's pieces were placed in - its PPM and estimated finish are worked out over it: the
+     * round's limit, or for whoever kept going into the extra time the time they solved (null while that is not known -
+     * no pace rather than one over the limit)
+     */
+    public function unfinishedSeconds(PublishedRoundEntry $entry, null|int $minutesLimit): null|int
+    {
+        if ($entry->result->inExtraTime) {
+            return $this->keptGoingSeconds[$entry->ref->toString()] ?? null;
+        }
+
+        return $minutesLimit !== null ? $minutesLimit * 60 : null;
     }
 
     /**

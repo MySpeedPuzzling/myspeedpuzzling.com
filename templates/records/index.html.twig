@@ -122,13 +122,13 @@
                     </select>
                 {% endset %}
                 {{ include('filters/_part.html.twig', {key: 'country', icon: 'country', label: 'ladder.country'|trans, line: true, chosen: chosen.country|default(null), field: field_country}, with_context = false) }}
-                {{ include('filters/_part.html.twig', {key: 'first_try', icon: 'first', label: 'records.first_try_only'|trans, switch: {id: 'records-first-try', name: 'first_try', on: f.firstTryOnly}}, with_context = false) }}
-                {{ include('filters/_part.html.twig', {key: 'unboxed', icon: 'unboxed', label: 'records.unboxed_only'|trans, switch: {id: 'records-unboxed', name: 'unboxed', on: f.unboxedOnly}}, with_context = false) }}
+                {{ include('filters/_part.html.twig', {key: 'first_try', icon: 'first', label: 'filters.first_tries'|trans, switch: {id: 'records-first-try', name: 'first_try', on: f.firstTryOnly}}, with_context = false) }}
+                {{ include('filters/_part.html.twig', {key: 'unboxed', icon: 'unboxed', label: 'filters.unboxed'|trans, switch: {id: 'records-unboxed', name: 'unboxed', on: f.unboxedOnly}}, with_context = false) }}
             {% else %}
                 {{ include('filters/_part.html.twig', {key: 'custom', icon: 'period', label: 'records.period.custom'|trans, locked: true}, with_context = false) }}
                 {{ include('filters/_part.html.twig', {key: 'country', icon: 'country', label: 'ladder.country'|trans, locked: true}, with_context = false) }}
-                {{ include('filters/_part.html.twig', {key: 'first_try', icon: 'first', label: 'records.first_try_only'|trans, locked: true}, with_context = false) }}
-                {{ include('filters/_part.html.twig', {key: 'unboxed', icon: 'unboxed', label: 'records.unboxed_only'|trans, locked: true}, with_context = false) }}
+                {{ include('filters/_part.html.twig', {key: 'first_try', icon: 'first', label: 'filters.first_tries'|trans, locked: true}, with_context = false) }}
+                {{ include('filters/_part.html.twig', {key: 'unboxed', icon: 'unboxed', label: 'filters.unboxed'|trans, locked: true}, with_context = false) }}
             {% endif %}
         {% endset %}
 

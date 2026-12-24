@@ -3,11 +3,14 @@
 {#
     A country's puzzlers (docs/features/players-page/README.md, stream S5): the Community page's period switch, facts,
     Most active and People with the country fixed (docs/features/home-feed/phase-1-community.md), then its directory,
-    then the way back to the Community page at that scope. Its title, H1 and description stay (they rank).
+    then the way back to the Community page at that scope. Its English title, H1 and description stay (they rank); the other
+    languages say the country's own name, after a colon where a sentence would need its grammar.
 #}
 
-{% block title %}{{ 'players_per_country.meta.title'|trans({'%country%': country.value}) }}{% endblock %}
-{% block meta_description %}{{ 'players_per_country.meta.description'|trans({'%country%': country.value}) }}{% endblock %}
+{% set country_name = app.request.locale == 'en' ? country.value : country.localizedName(app.request.locale) %}
+
+{% block title %}{{ 'players_per_country.meta.title'|trans({'%country%': country_name}) }}{% endblock %}
+{% block meta_description %}{{ 'players_per_country.meta.description'|trans({'%country%': country_name}) }}{% endblock %}
 {#
     Every country code has a page; one without a single public player is thin content - still a 200, but not for the
     index. A filter, a sort or a longer page is a variant of the country page (canonical from base.html.twig).
@@ -23,7 +26,7 @@
 {% block content %}
     <div class="players-page">
         <div class="players-header">
-            <h1 class="page-title">{{ 'players_per_country.title'|trans({'%country%': country.value}) }} <i class="shadow-custom fi fi-{{ country.name }}" aria-hidden="true"></i></h1>
+            <h1 class="page-title">{{ 'players_per_country.title'|trans({'%country%': country_name}) }} <i class="shadow-custom fi fi-{{ country.name }}" aria-hidden="true"></i></h1>
         </div>
 
         <div class="community-period-wrapper" data-controller="players-tabs">
@@ -41,7 +44,7 @@
         <p class="players-directory-back web-back">
             <a href="{{ path('players', {scope: country.name}) }}">
                 <i class="bi bi-arrow-left" aria-hidden="true"></i>
-                {{ 'players.directory.back_country'|trans({'%country%': country.value}) }}
+                {{ 'players.directory.back_country'|trans({'%country%': country.localizedName(app.request.locale)}) }}
             </a>
         </p>
     </div>

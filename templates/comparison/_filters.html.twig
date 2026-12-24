@@ -15,7 +15,7 @@
    count goes: never two in view #}
 {% set cleared_below = not this.isCharts and result.isEmpty and chosen|filter((words, key) => key != 'show') is not empty %}
 {% set clear = chosen is empty or cleared_below ? null : 'clearFilters' %}
-{# `this.period`, not the criteria: right after "Custom range" no day is picked yet, but the fields must be there #}
+{# `this.period`, not the criteria: right after "Custom dates" no day is picked yet, but the fields must be there #}
 {% set own_dates = is_member and this.period == 'custom' %}
 <div class="filter-place cmp-filters" data-controller="filter-sheet" data-testid="comparison-filters">
     <div class="filter-row">
@@ -112,10 +112,10 @@
             {% endset %}
             {{ include('filters/_part.html.twig', {key: 'brand', icon: 'brand', label: 'forms.brand'|trans, line: true, chosen: chosen.brand|default(null), field: field}, with_context = false) }}
 
-            {{ include('filters/_part.html.twig', {key: 'times', icon: 'first', label: 'comparison.times.first'|trans, switch: {id: 'comparison-times', model: 'times', value: 'first', on: criteria.times.value == 'first'}}, with_context = false) }}
+            {{ include('filters/_part.html.twig', {key: 'times', icon: 'first', label: 'filters.first_tries'|trans, switch: {id: 'comparison-times', model: 'times', value: 'first', on: criteria.times.value == 'first'}}, with_context = false) }}
         {% else %}
             {% for key, locked in {
-                times: {icon: 'first', label: 'comparison.times.first'},
+                times: {icon: 'first', label: 'filters.first_tries'},
                 difficulty: {icon: 'difficulty', label: 'puzzle_intelligence.difficulty.filter_label'},
                 brand: {icon: 'brand', label: 'forms.brand'},
                 period: {icon: 'period', label: 'comparison.period.custom'},

@@ -16,7 +16,7 @@
             {% set average_parts %}
                 {% for pill in average_pills %}
                     {% if pill.key == 'first' %}
-                        {{ include('filters/_part.html.twig', {ids: 'average-time-filter', key: 'first', icon: 'first', label: 'only_first_tries_filter'|trans, switch: {id: 'average-time-only-first-tries', model: 'on(change)|onlyFirstTries', on: this.onlyFirstTries}}, with_context = false) }}
+                        {{ include('filters/_part.html.twig', {ids: 'average-time-filter', key: 'first', icon: 'first', label: 'filters.first_tries'|trans, switch: {id: 'average-time-only-first-tries', model: 'on(change)|onlyFirstTries', on: this.onlyFirstTries}}, with_context = false) }}
                     {% elseif pill.key == 'brand' %}
                         {% set average_brand %}
                             <select id="average-time-brand" class="form-select" data-model="on(change)|brand" aria-label="{{ 'forms.brand'|trans }}">

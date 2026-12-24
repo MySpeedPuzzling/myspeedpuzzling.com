@@ -503,7 +503,7 @@ final class MyDataControllerTest extends WebTestCase
         self::assertSame(['q' => 'puzzle', 'sort' => 'time'], $this->hidden($crawler->filter('.filter-sheet-form')));
 
         $crawler = $browser->request('GET', '/en/my-data?q=puzzle&type=solo&first=1&pieces=490-510&year=2026&sort=time');
-        self::assertSame(['490–510 pieces', 'Solo', '2026', 'First tries only'], $pills($crawler));
+        self::assertSame(['490–510 pieces', 'Solo', '2026', 'First tries'], $pills($crawler));
         self::assertSame('4', $crawler->filter('.filter-pill-count')->text());
         // The search sends the filters with it
         self::assertSame(['sort' => 'time', 'pieces' => '490-510', 'type' => 'solo', 'year' => '2026', 'first' => '1'], $this->hidden($crawler->filter('[data-testid="my-data-search"]')));

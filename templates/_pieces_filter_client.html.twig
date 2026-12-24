@@ -8,7 +8,7 @@
         <input type="radio" class="form-check-input" name="pieces-filter" id="pieces-all" checked
                data-collection-filter-target="piecesChip" data-min="" data-max=""
                data-action="change->collection-filter#pickPieces">
-        <label class="form-option-label" for="pieces-all">{{ 'all_pieces'|trans }}</label>
+        <label class="form-option-label" for="pieces-all">{{ 'filters.any'|trans }}</label>
     </div>
     {% for preset in pieces_presets() %}
         {% set param = preset.toParam %}

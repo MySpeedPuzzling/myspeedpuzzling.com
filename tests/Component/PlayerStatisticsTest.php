@@ -54,7 +54,7 @@ final class PlayerStatisticsTest extends WebTestCase
 
         // Its pill is on, "Filters" counts it, and the numbers answer it
         $row = new Crawler($filtered)->filter('[data-testid="statistics-filters"]');
-        self::assertSame('1st tries only', trim($row->filter('.filter-pill[aria-pressed="true"]')->text()));
+        self::assertSame('First tries', trim($row->filter('.filter-pill[aria-pressed="true"]')->text()));
         self::assertSame('1', $row->filter('.filter-pill-count')->text());
         self::assertLessThanOrEqual($solvesBefore, $this->solvesTile($filtered));
     }

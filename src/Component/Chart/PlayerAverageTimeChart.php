@@ -117,7 +117,7 @@ final class PlayerAverageTimeChart
         }
 
         if ($hasTimes) {
-            $pills[] = new FilterPill('first', 'first', 'only_first_tries_filter', $this->onlyFirstTries);
+            $pills[] = new FilterPill('first', 'first', 'filters.first_tries', $this->onlyFirstTries);
             $pills[] = $this->interval === 'week'
                 ? FilterPill::chosen('period', 'period', 'average_time_chart.per_week')
                 : FilterPill::opens('period', 'period', 'records.filters.period');

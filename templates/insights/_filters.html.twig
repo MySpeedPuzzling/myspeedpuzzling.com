@@ -22,7 +22,7 @@
                 {% endfor %}
             </select>
         </div>
-        {# `this.period`, not the criteria: right after "Exact dates…" the range is still empty and the report shows the
+        {# `this.period`, not the criteria: right after "Custom dates" the range is still empty and the report shows the
            default period, but the fields must be there to pick the days in #}
         {% if is_member and this.period == 'custom' %}
             {{ include('filters/_dates.html.twig', {id_prefix: 'insights', from: this.from, to: this.to, period: true}, with_context = false) }}

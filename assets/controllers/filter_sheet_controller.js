@@ -178,6 +178,11 @@ export default class extends Controller {
     }
 
     open(event) {
+        // A render took the sheet away and the pill is still there: nothing to open
+        if (!this.hasSheetTarget) {
+            return;
+        }
+
         event.preventDefault();
         // A click from Enter / Space carries detail 0, a tap or a mouse click 1 or more
         this.lastInput = event.detail === 0 ? 'keyboard' : 'pointer';

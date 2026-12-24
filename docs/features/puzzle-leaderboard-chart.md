@@ -404,7 +404,7 @@ Jan: the distribution "loses track of the first tries detailed info", and people
   colours.
 - One tooltip per bar: range + total + split, e.g. "00:45:00 – 00:50:00 · 211 puzzlers · 46 first tries · 165 repeats"; a part
   that would be 0 is left out.
-- With the "1st tries only" filter every bar is a first try, so the chart is single-coloured and has no legend.
+- With the "First tries" filter every bar is a first try, so the chart is single-coloured and has no legend.
 - What it shows on real boards: London Postcard's fast end is almost all repeats (people who trained on it), while a newer
   155-solver puzzle is mostly first tries.
 

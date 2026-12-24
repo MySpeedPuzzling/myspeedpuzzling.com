@@ -117,8 +117,6 @@ average_time_short: "Avg: %time%"
 fastest_time: "Fastest:"
 median_time: "Median:"
 average_time: "Average:"
-only_first_tries_filter: "1st tries only"
-only_unboxed_filter: "Unboxed only"
 only_favorite_players_filter: "Favorite players only"
 only_my_pairs_filter: "My pairs only"
 only_my_teams_filter: "My teams only"
@@ -140,7 +138,6 @@ puzzle_img_alt: "%puzzle% - puzzle image"
 back_to: "Back to"
 back_to_top: "Back to top"
 loading: "Loading"
-any: "Any"
 all_pieces: "All"
 pieces_filter:
   label: "Pieces"
@@ -351,8 +348,9 @@ filters:
     own_range: "Or your own range"
     only_available: "Only available for loan"
     only_with_time: "Only with entered time"
-    only_relax: "Relax puzzles only"
-    date_range: "Date range"
+    unboxed: "Unboxed"
+    relax: "Relax puzzles"
+    custom_dates: "Custom dates"
     date_from: "From"
     date_to: "To"
     time_filter: "Time or PPM"
@@ -365,7 +363,6 @@ filters:
     slower_than: "Slower than"
     minutes: "min"
     all_pairs_and_teams: "All pairs and teams"
-    all_pieces: "All pieces"
     collection:
       label: "Collection"
       any: "Any collection"
@@ -827,7 +824,7 @@ comparison:
         12m: "Last 12 months"
         6m: "Last 6 months"
         3m: "Last 3 months"
-        custom: "Custom range"
+        custom: "Custom dates"
     highlight:
         a: "Highlighted first"
         b: "Highlighted second"
@@ -843,8 +840,6 @@ comparison:
         show: "Puzzles to show"
         brand_placeholder: "Add brand…"
         apply: "{0}Show results|{1}Show 1 puzzle|]1,Inf[Show %count% puzzles"
-    times:
-        first: "First tries only"
     show:
         everyone: "Solved by everyone"
         both: "Solved by both"
@@ -866,6 +861,7 @@ comparison:
         tap_hint: "Tap a time for all attempts"
         none_shared_both: "No puzzle solved by both yet."
         none_shared: "No puzzle solved by two or more of the line-up yet."
+        none_shared_filtered: "No puzzle here was solved by two or more players."
         show_all: "Show all puzzles"
         none_at_all: "No times to compare yet."
         explain_best: "Each time is their best on that puzzle."
@@ -2042,7 +2038,7 @@ players:
 
     directory:
         title: "All puzzlers"
-        title_country: "All puzzlers from %country%"
+        title_country: "All puzzlers: %country%"
         meta_description: "Browse every speed puzzler with a public profile on MySpeedPuzzling: who is most active, who competes in events and who swaps puzzles."
         sorts:
             active: "Most active"
@@ -2071,7 +2067,7 @@ players:
         limit_reached: "Showing the first %shown%. The filters above narrow the list down."
         empty: "No puzzler has a public profile yet."
         back: "Back to Community"
-        back_country: "Players in %country%"
+        back_country: "Players: %country%"
 
     nudge:
         title: "Add your country"
@@ -2251,7 +2247,6 @@ statistics:
         previous_period: "Previous period"
         next_period: "Next period"
         whole_year: "Whole %year%"
-        own_dates: "Your own dates"
         own_dates_help: "Pick both dates - the page then counts exactly those days."
         scope: "Which results"
         scope_all: "All"
@@ -13729,7 +13724,7 @@ insights:
         year: "This year"
         past_year: "%year%"
         all: "All time"
-        custom: "Exact dates…"
+        custom: "Custom dates"
     filters:
         period: "Solved in"
         count: "{0}No results|{1}1 result|]1,Inf[%count% results"
@@ -16915,7 +16910,7 @@ my_data:
         type: "Solved"
         year: "Year"
         collection: "Collection"
-        first: "First tries only"
+        first: "First tries"
         imported: "Imported only"
         comment: "With a comment"
         photo: "With a photo"
@@ -23702,9 +23697,7 @@ records:
     this-year: "%year%"
     last-year: "%last_year%"
     last-12-months: "Last 12 months"
-    custom: "Dates"
-  first_try_only: "First tries"
-  unboxed_only: "Unboxed"
+    custom: "Custom dates"
   locked_note: "Country, first tries, unboxed and your own dates are members' filters - this is the board without them."
   locked_note_link: "About membership"
 event_day_hint:
@@ -26961,6 +26954,7 @@ nothing_here:
         none: "No offers here right now"
     fits:
         puzzles: "[0,1]No puzzle fits this filter|{2}No puzzle fits both filters|]2,Inf[No puzzle fits all %count% filters"
+        results: "[0,1]No result fits this filter|{2}No result fits both filters|]2,Inf[No result fits all %count% filters"
         people: "[0,1]Nobody fits this filter|{2}Nobody fits both filters|]2,Inf[Nobody fits all %count% filters"
         requests: "[0,1]No request fits this filter|{2}No request fits both filters|]2,Inf[No request fits all %count% filters"
         offers: "[0,1]No offer fits this filter|{2}No offer fits both filters|]2,Inf[No offer fits all %count% filters"

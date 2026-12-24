@@ -112,8 +112,6 @@ loading_place:
 "average_time_short": "Ø: %time%"
 "fastest_time": "Schnellste Zeit:"
 "average_time": "Durchschnitt:"
-"only_first_tries_filter": "Nur erste Versuche"
-"only_unboxed_filter": "Nur blind gelegt"
 "only_favorite_players_filter": "Nur Lieblingsspieler"
 "only_my_pairs_filter": "Nur meine Paare"
 "only_my_teams_filter": "Nur meine Teams"
@@ -134,7 +132,6 @@ loading_place:
 "puzzle_img_alt": "%puzzle% - Puzzlebild"
 "back_to_top": "Nach oben"
 "loading": "Lädt"
-"any": "Beliebig"
 "all_pieces": "Alle"
 "median_time": "Median:"
 "solo_solved": "SOLO gelöst:"
@@ -322,8 +319,9 @@ loading_place:
   own_range: "Oder ein eigener Bereich"
   "only_available": "Nur verfügbar zum Ausleihen"
   "only_with_time": "Nur mit eingegebener Zeit"
-  "only_relax": "Nur Relax-Puzzles"
-  "date_range": "Zeitraum"
+  "unboxed": "Blind gelegt"
+  "relax": "Relax-Puzzles"
+  "custom_dates": "Eigener Zeitraum"
   "date_from": "Von"
   "date_to": "Bis"
   "time_filter": "Zeit oder PPM"
@@ -336,7 +334,6 @@ loading_place:
   "slower_than": "Langsamer als"
   "minutes": "min"
   "all_pairs_and_teams": "Alle Paare und Teams"
-  "all_pieces": "Alle Teile"
   "collection":
     label: "Sammlung"
     any: "Jede Sammlung"
@@ -780,8 +777,6 @@ loading_place:
     "show": "Angezeigte Puzzles"
     "brand_placeholder": "Marke hinzufügen…"
     "apply": "{0}Ergebnisse anzeigen|{1}1 Puzzle anzeigen|]1,Inf[%count% Puzzles anzeigen"
-  "times":
-    "first": "Nur Erstversuche"
   "show":
     "everyone": "Von allen gelöst"
     "both": "Von beiden gelöst"
@@ -803,6 +798,7 @@ loading_place:
     "tap_hint": "Tippe auf eine Zeit, um alle Versuche zu sehen"
     "none_shared_both": "Noch kein Puzzle von beiden gelöst."
     "none_shared": "Noch kein Puzzle, das zwei oder mehr aus der Aufstellung gelöst haben."
+    "none_shared_filtered": "Keines dieser Puzzles haben zwei oder mehr Personen gelöst."
     "show_all": "Alle Puzzles anzeigen"
     "none_at_all": "Noch keine Zeiten zum Vergleichen."
     "explain_best": "Jede Zeit ist jeweils die beste auf diesem Puzzle."
@@ -1467,10 +1463,10 @@ competition_referees:
       "empty": "In den letzten 14 Tagen ist niemand Neues dazugekommen."
       "country_note": "Öffentliche Spieler mit mindestens einem Ergebnis"
     "fastest_world": "Schnellste Puzzler: die Rangliste"
-    "fastest_country": "Die Schnellsten aus %country%: die Rangliste"
+    "fastest_country": "Rangliste der Schnellsten: %country%"
     "members_only": "(nur für Mitglieder)"
     "browse_world": "Alle Puzzler ansehen"
-    "browse_country": "Alle Puzzler aus %country% ansehen"
+    "browse_country": "Alle Puzzler ansehen: %country%"
   "suggestions":
     "title": "Vorschläge für dich"
     "hint": "Bei jedem steht, warum"
@@ -1529,7 +1525,7 @@ competition_referees:
     "note_guest": "Melde dich an und trag ein Puzzle ein, damit deine Teile für dein Land zählen."
   "directory":
     "title": "Alle Puzzler"
-    "title_country": "Alle Puzzler aus %country%"
+    "title_country": "Alle Puzzler: %country%"
     "meta_description": "Alle Speed Puzzler mit öffentlichem Profil auf MySpeedPuzzling: wer am aktivsten ist, wer an Veranstaltungen teilnimmt und wer Puzzles tauscht."
     "sorts":
       "active": "Am aktivsten"
@@ -1558,7 +1554,7 @@ competition_referees:
     "limit_reached": "Die ersten %shown% werden angezeigt. Mit den Filtern oben grenzt du die Liste ein."
     "empty": "Noch hat kein Puzzler ein öffentliches Profil."
     "back": "Zurück zur Community"
-    "back_country": "Spieler aus %country%"
+    "back_country": "Spieler: %country%"
   "nudge":
     "title": "Land hinzufügen"
     "text": "Dann erscheinst du unter seinen Puzzlern und zählst im Länderpokal mit."
@@ -1657,10 +1653,10 @@ competition_referees:
     "title": "Menschen"
 "players_per_country":
   "meta":
-    "title": "Speed Puzzler aus %country% – Rankings & Zeiten"
-    "description": "Triff Speed Puzzler aus %country%: Spielerprofile, schnellste Puzzle-Zeiten und nationale Rankings auf MySpeedPuzzling."
-  "title": "Speed Puzzler aus %country%"
-  "empty": "Aus %country% hat noch kein Speed Puzzler ein öffentliches Profil."
+    "title": "Speed Puzzler: %country% – Rankings & Zeiten"
+    "description": "Triff die Speed Puzzler dieses Landes (%country%): Spielerprofile, schnellste Puzzle-Zeiten und nationale Rankings auf MySpeedPuzzling."
+  "title": "Speed Puzzler: %country%"
+  "empty": "Aus diesem Land hat noch kein Speed Puzzler ein öffentliches Profil."
 "player_profile":
   "meta":
     "title": "%name% – Speed Puzzler Profil"
@@ -1731,7 +1727,6 @@ competition_referees:
     "previous_period": "Vorheriger Zeitraum"
     "next_period": "Nächster Zeitraum"
     "whole_year": "Ganzes Jahr %year%"
-    "own_dates": "Eigene Daten"
     "own_dates_help": "Wähle beide Daten - die Seite zählt dann genau diese Tage."
     "scope": "Welche Ergebnisse"
     "scope_all": "Alle"
@@ -13486,7 +13481,7 @@ insights:
         year: "Dieses Jahr"
         past_year: "%year%"
         all: "Gesamter Zeitraum"
-        custom: "Genaue Daten…"
+        custom: "Eigener Zeitraum"
     filters:
         period: "Gelegt im Zeitraum"
         count: "{0}Keine Ergebnisse|{1}1 Ergebnis|]1,Inf[%count% Ergebnisse"
@@ -16672,7 +16667,7 @@ my_data:
         type: "Gelegt"
         year: "Jahr"
         collection: "Sammlung"
-        first: "Nur erste Versuche"
+        first: "Erste Versuche"
         imported: "Nur importierte"
         comment: "Mit Kommentar"
         photo: "Mit Foto"
@@ -23445,9 +23440,7 @@ records:
     this-year: "%year%"
     last-year: "%last_year%"
     last-12-months: "Letzte 12 Monate"
-    custom: "Datum"
-  first_try_only: "Erste Versuche"
-  unboxed_only: "Blind gelegt"
+    custom: "Eigener Zeitraum"
   locked_note: "Land, erste Versuche, blind gelegt und eigene Daten sind Filter für Mitglieder - hier ist die Rangliste ohne sie."
   locked_note_link: "Über die Mitgliedschaft"
 event_day_hint:
@@ -26700,6 +26693,7 @@ nothing_here:
         none: "Hier gibt es gerade keine Angebote"
     fits:
         puzzles: "[0,1]Kein Puzzle passt zu diesem Filter|{2}Kein Puzzle passt zu beiden Filtern|]2,Inf[Kein Puzzle passt zu allen %count% Filtern"
+        results: "[0,1]Kein Ergebnis passt zu diesem Filter|{2}Kein Ergebnis passt zu beiden Filtern|]2,Inf[Kein Ergebnis passt zu allen %count% Filtern"
         people: "[0,1]Niemand passt zu diesem Filter|{2}Niemand passt zu beiden Filtern|]2,Inf[Niemand passt zu allen %count% Filtern"
         requests: "[0,1]Kein Vorschlag passt zu diesem Filter|{2}Kein Vorschlag passt zu beiden Filtern|]2,Inf[Kein Vorschlag passt zu allen %count% Filtern"
         offers: "[0,1]Kein Angebot passt zu diesem Filter|{2}Kein Angebot passt zu beiden Filtern|]2,Inf[Kein Angebot passt zu allen %count% Filtern"

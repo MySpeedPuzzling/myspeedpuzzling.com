@@ -16,7 +16,7 @@
         <input type="radio" class="form-check-input" id="{{ id_prefix }}-any"
                data-model="{{ pieces_model }}" name="{{ id_prefix }}" value=""
                {{ current is empty ? 'checked' }}>
-        <label for="{{ id_prefix }}-any" class="form-option-label">{{ 'all_pieces'|trans }}</label>
+        <label for="{{ id_prefix }}-any" class="form-option-label">{{ 'filters.any'|trans }}</label>
     </div>
     {% for preset in presets %}
         {% set param = preset.toParam %}

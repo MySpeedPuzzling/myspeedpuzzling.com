@@ -515,7 +515,7 @@ activity_digest:
         pair: "en duo"
         team: "équipe de %count%"
         personal_best: "meilleur temps personnel"
-        first_try: "première tentative"
+        first_try: "premier essai"
     button:
         week: "Voir votre semaine"
         two_weeks: "Voir vos deux semaines"

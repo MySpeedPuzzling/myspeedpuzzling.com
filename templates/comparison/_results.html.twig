@@ -48,10 +48,13 @@
                 test_id: 'comparison-nothing-fits',
             }, with_context = false) }}
         {% elseif result.criteria.show.value != 'all' %}
+            {# "Not yet" would be wrong while a filter hides some #}
+            {% set none_shared = filters_count > 0 or period_note is not null ? 'comparison.list.none_shared_filtered'
+                : (subjects_count == 2 ? 'comparison.list.none_shared_both' : 'comparison.list.none_shared') %}
             {{ include('_nothing_here.html.twig', {
                 rows: 'puzzles',
                 short: true,
-                title: (subjects_count == 2 ? 'comparison.list.none_shared_both' : 'comparison.list.none_shared')|trans,
+                title: none_shared|trans,
                 text: period_note,
                 button: {label: 'comparison.list.show_all'|trans, attributes: {'data-action': 'live#action', 'data-live-action-param': 'showAll'}, test_id: 'comparison-empty-show-all'},
                 quiet: filters_count > 0 ? {label: 'puzzle_search.filters.clear_all'|trans}|merge(clear) : null,

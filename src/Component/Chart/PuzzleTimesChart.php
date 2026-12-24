@@ -102,7 +102,7 @@ final class PuzzleTimesChart
 
     /**
      * The distribution's two colours, for the legend under it - none when the bars show only one of them, e.g. with
-     * "1st tries only" every bar is blue
+     * "First tries" every bar is blue
      *
      * @return list<array{label: string, color: string}>
      */

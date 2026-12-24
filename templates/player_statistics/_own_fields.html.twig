@@ -19,8 +19,8 @@
                         <button type="button" class="filter-pill"
                                 data-action="live#action" data-live-action-param="toggleOwn"
                                 data-live-field-param="{{ line.field.id }}" data-live-token-param="{{ chip.token }}"
-                                aria-pressed="{{ chip.active ? 'true' : 'false' }}" data-testid="statistics-own-chip" data-count="{{ chip.count }}">
-                            {{ chip.label }} <span class="filter-pill-n">{{ chip.count|locale_number }}</span>
+                                aria-pressed="{{ chip.active ? 'true' : 'false' }}" data-testid="statistics-own-chip" data-count="{{ chip.count }}" title="{{ chip.label }}">
+                            <span class="text-truncate">{{ chip.label }}</span> <span class="filter-pill-n">{{ chip.count|locale_number }}</span>
                             {%- if chip.active %} <i class="bi bi-x-lg filter-pill-x" aria-hidden="true"></i>{% endif %}
                         </button>
                     {% endfor %}

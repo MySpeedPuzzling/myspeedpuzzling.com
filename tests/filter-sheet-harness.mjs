@@ -62,7 +62,7 @@ const BAR = `<div class="filter-bar" data-filter-sheet-target="bar">
     <span class="filter-pill filter-pill--chosen" id="filter-brand-on"><button type="button" class="filter-pill-open" data-filter-opens="brand" data-action="filter-sheet#open">Trefl</button><button type="button" class="filter-pill-remove">×</button></span>
     ${pill('country', 'Country')}
     ${pill('pieces', 'Pieces')}
-    <button type="button" class="filter-pill" id="filter-first" aria-pressed="false">1st tries only</button>
+    <button type="button" class="filter-pill" id="filter-first" aria-pressed="false">First tries</button>
 </div>`;
 const SHEET = `<div class="offcanvas-lg filter-sheet" id="sheet" tabindex="-1" style="position: absolute" data-filter-sheet-target="sheet">
     <div data-filter-sheet-target="handle"><h2 data-filter-sheet-target="title">Filters</h2></div>
@@ -187,6 +187,7 @@ const scenarios = {
 
     async 'a row without a sheet is no error, and its sheet works once a render brings it and takes it away'() {
         await mount('');
+        tap($('#filter-country'));
         assert.deepEqual(errors, []);
         $('#place').insertAdjacentHTML('beforeend', SHEET);
         await settle();
@@ -196,6 +197,7 @@ const scenarios = {
         $('#sheet').remove();
         await settle();
         assert.equal(renders.length, 0);
+        tap($('#filter-country'));
         tap($('#beside'));
         $('#place').remove();
         await settle();

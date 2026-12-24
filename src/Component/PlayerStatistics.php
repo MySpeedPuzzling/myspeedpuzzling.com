@@ -314,8 +314,8 @@ final class PlayerStatistics
         $offered = [
             count($this->report->sizeOptions) > 1 ? FilterPill::opens('pieces', 'pieces', 'puzzle_search.filters.pieces') : null,
             count($this->report->brandOptions) > 1 ? FilterPill::opens('brand', 'brand', 'forms.brand') : null,
-            $filters->onlyFirstTries || $counts['first_tries'] > 0 ? new FilterPill('first_tries', 'first', 'only_first_tries_filter', $filters->onlyFirstTries) : null,
-            $filters->onlyUnboxed || $counts['unboxed'] > 0 ? new FilterPill('unboxed', 'unboxed', 'only_unboxed_filter', $filters->onlyUnboxed) : null,
+            $filters->onlyFirstTries || $counts['first_tries'] > 0 ? new FilterPill('first_tries', 'first', 'filters.first_tries', $filters->onlyFirstTries) : null,
+            $filters->onlyUnboxed || $counts['unboxed'] > 0 ? new FilterPill('unboxed', 'unboxed', 'filters.unboxed', $filters->onlyUnboxed) : null,
             $counts['events'] > 0 && $counts['home'] > 0 ? FilterPill::opens('where', 'event', 'statistics.page.filter.where') : null,
             $counts['timed'] > 0 && $counts['relax'] > 0 ? FilterPill::opens('timing', 'time', 'statistics.page.filter.timing') : null,
             $this->ownCounts !== [] ? FilterPill::opens('own', 'data', 'own_field_filter.heading') : null,

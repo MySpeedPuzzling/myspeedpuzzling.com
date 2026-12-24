@@ -69,6 +69,18 @@ final class PlayersPerCountryControllerTest extends WebTestCase
         self::assertSelectorExists('.players-directory-back a[href="/en/puzzlers?scope=cz"]');
     }
 
+    public function testTheOtherLanguagesSayTheCountrysOwnNameAfterAColon(): void
+    {
+        $browser = self::createClient();
+
+        $crawler = $browser->request('GET', '/de/spieler-aus-land/ch');
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('h1', 'Speed Puzzler: Schweiz');
+        self::assertSelectorTextContains('title', 'Speed Puzzler: Schweiz');
+        self::assertStringContainsString('(Schweiz)', (string) $crawler->filter('meta[name="description"]')->attr('content'));
+    }
+
     public function testFiltersNarrowTheCountryAndAreNotForTheIndex(): void
     {
         $browser = self::createClient();

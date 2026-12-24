@@ -45,7 +45,6 @@
                         <strong>{{ result_date(time.solvedAt, time.datePrecision) }}</strong>
                         {% if time.secondsToSolve is not null %}· {{ time.secondsToSolve|puzzlingTime }}{% endif %}
                         · {{ _self.result_label(time, player_id) }}
-                        {{ include('_result_pill.html.twig', {kind: 'first_try'}, with_context: false) }}
                     {% endset %}
                     {{ include('form/_choice.html.twig', {
                         kind: 'circle',

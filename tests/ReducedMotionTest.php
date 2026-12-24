@@ -52,7 +52,7 @@ final class ReducedMotionTest extends TestCase
     {
         $app = (string) preg_replace('~//[^\n]*~', '', (string) file_get_contents(self::ROOT . '/assets/styles/app.scss'));
 
-        self::assertSame(1, substr_count($app, 'scroll-behavior'));
+        self::assertSame(1, preg_match_all('/(?<!over)scroll-behavior/', $app));
         self::assertMatchesRegularExpression(
             '/@media \(prefers-reduced-motion: no-preference\) \{\s*html:where\(:not\(\[aria-busy\]\)\) \{\s*scroll-behavior: smooth;/',
             $app,

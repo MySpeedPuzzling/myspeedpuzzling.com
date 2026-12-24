@@ -37,6 +37,14 @@ final class MethodologyControllerTest extends WebTestCase
             $crawler = $browser->request('GET', $url);
             $this->assertResponseIsSuccessful($url);
 
+            // The names in the formulas (total_solvers) stay, the words around them are the reader's
+            $words = $crawler->filter('body')->text();
+            self::assertStringNotContainsString('%%', $words, $url);
+            self::assertStringNotContainsString('suspicious', $words, $url);
+            if ($url !== '/en/methodology') {
+                self::assertDoesNotMatchRegularExpression('/\b(?:solvers?|easier|harder|days|attempts?|within|Minimum: 5 indices)\b/', $words, $url);
+            }
+
             self::assertCount(3, $crawler->filter('[data-testid="methodology-zones"] strong'), $url . ': the three named zones of the cards');
 
             $section = $crawler->filter('#pair-team-estimates[data-testid="methodology-pair-team"]');

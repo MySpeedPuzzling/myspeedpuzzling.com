@@ -915,11 +915,11 @@
         font-weight: $font-weight-medium;
         line-height: 1.2;
 
-        // 44 px to the finger, over the gap between two lines
+        // 44 px to the finger, over the gap between two lines (counted from inside the border)
         &::after {
             content: '';
             position: absolute;
-            inset: -4px 0;
+            inset: -5px 0;
         }
     }
 
@@ -934,20 +934,60 @@
     }
 }
 
-// A switch or a tick inside a part: the whole line is the target, 44 px high, ending above the field it opens
-.filter-sheet .form-check:not(.form-option) > .form-check-label {
-    position: relative;
+// A switch or a tick inside a part: the whole line is the target, 44 px high. The line itself is that high, so it takes
+// nothing from the choices above it and the field it opens
+.filter-sheet .form-check:not(.form-option) {
+    display: flex;
+    align-items: center;
+    column-gap: .5rem;
+    min-height: 44px;
+    margin-bottom: 0 !important;
 
-    &::after {
-        content: '';
-        position: absolute;
-        inset: -14px 0 -6px -3rem;
+    > .form-check-input {
+        flex: none;
+        margin-top: 0;
+    }
+
+    > .form-check-label {
+        position: relative;
+        display: flex;
+        flex: 1 1 auto;
+        align-items: center;
+        align-self: stretch;
+        margin: 0;
+
+        &::after {
+            content: '';
+            position: absolute;
+            inset: 0 0 0 -3rem;
+        }
+    }
+}
+
+// The Android app: 48 dp to touch, so the lines of choices stand a little further apart
+.filter-sheet--android {
+    .form-check:not(.form-option) {
+        min-height: 48px;
+    }
+
+    .filter-part > .d-flex,
+    .filter-part fieldset > .d-flex,
+    .filter-line-field .d-flex:has(> .form-option) {
+        row-gap: .75rem !important;
+    }
+
+    .filter-line-field {
+        padding-top: .5rem;
     }
 }
 
 .filter-sheet--android .form-option {
     .form-option-label {
         border-radius: 8px;
+
+        &::after {
+            inset: -7px 0;
+        }
     }
 
     // Material's chosen chip carries a tick
@@ -1018,6 +1058,10 @@
         padding-inline: .75rem;
         border-radius: 12px;
         font-size: 1rem;
+
+        .platform-android & {
+            height: 48px;
+        }
     }
 }
 

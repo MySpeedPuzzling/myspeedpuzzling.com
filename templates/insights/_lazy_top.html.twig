@@ -2,14 +2,16 @@
     The top row's "Try next" and "MSP rating" finding cards: a frame inside the findings grid (InsightsTopFrameController).
     Eager - `display: contents` gives a lazy frame no box to come into view with, and it is at the top anyway. Its
     placeholder (_loading.html.twig) holds two cards so the grid keeps its shape while it loads. Not at all with predictions off.
-    `data-live-ignore` + an id keyed by the filters it reads, like every lazy part (InsightsLazyPart::frameId()).
+    `data-live-ignore` + an id keyed by the filters it reads, like every lazy part (InsightsLazyPart::frameId(), frames/_lazy.html.twig says why it has a wrapper).
 
     Variables: criteria (InsightsCriteria), predictions_allowed (bool)
 #}
 {% if predictions_allowed %}
     {% set frame = insights_frame('top', criteria) %}
+    <div class="ins-part" id="{{ frame.id }}-place">
     <turbo-frame id="{{ frame.id }}" src="{{ frame.src }}" target="_top" class="ins-findings__frame" data-live-ignore data-testid="insights-frame-top"
         data-controller="loading-place">
         {% set shapes %}<span class="ins-finding is-loading"><i class="ls-bar"></i><i class="ls-block"></i></span><span class="ins-finding is-loading"><i class="ls-bar"></i><i class="ls-block"></i></span>{% endset %}{{ include('_loading.html.twig', {shapes: shapes}, with_context = false) }}
     </turbo-frame>
+    </div>
 {% endif %}

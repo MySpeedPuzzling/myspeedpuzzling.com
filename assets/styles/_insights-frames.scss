@@ -532,6 +532,11 @@ a.ins-srow {
     display: contents;
 }
 
+// The wrapper that lets Live take an old lazy part away (insights/frames/_lazy.html.twig): no box of its own
+.ins-part {
+    display: contents;
+}
+
 .ins-findings__frame .ls,
 .ins-findings__frame .ls-shapes {
     display: contents;

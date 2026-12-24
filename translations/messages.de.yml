@@ -868,7 +868,7 @@ loading_place:
     "title": "Zeit bearbeiten"
   "title": "Zeit bearbeiten"
   "delete_button": "Löschen — nie passiert!"
-  "delete_modal_confirm": "Wirklich löschen?"
+  "delete_modal_confirm": "Dieses Ergebnis löschen? Das lässt sich nicht rückgängig machen."
   "delete_xp_warning": "Du verlierst %xp% XP, die dieses Ergebnis gebracht hat."
 "error":
   "generic":
@@ -1706,6 +1706,8 @@ competition_referees:
   "oauth2_request_submitted": "Dein Anwendungsantrag wurde eingereicht. Du wirst per E-Mail benachrichtigt, wenn er geprüft wurde."
   "competition_join_success": "Du hast dich erfolgreich für die Veranstaltung angemeldet!"
   "competition_leave_success": "Du hast die Veranstaltung verlassen."
+  "competition_on_list_success": "Du stehst jetzt auf der Liste dieser Veranstaltung."
+  "competition_not_on_list_success": "Du stehst nicht mehr auf der Liste dieser Veranstaltung."
   "password_change_failed": "Es tut uns leid, wir konnten die E-Mail zur Passwortänderung gerade nicht senden. Wir wurden benachrichtigt, bitte versuche es später noch einmal."
 "hub":
   "title": "Hub"
@@ -3728,7 +3730,7 @@ badges:
   "delete":
     "button": "Löschen"
     "confirm":
-      "message": "Möchtest du die Sammlung %name% wirklich löschen? Diese Aktion ist unwiderruflich und löscht auch alle Puzzles in dieser Sammlung."
+      "message": "%name% löschen? Die Puzzles sind dann nicht mehr in dieser Sammlung. Deine Ergebnisse bleiben. Das lässt sich nicht rückgängig machen."
   "form":
     "default": "Standardsammlung"
     "default_help": "Vorausgewählt, wann immer du ein Puzzle zu einer Sammlung hinzufügst. Ohne Standard ist es Puzzle-Sammlung."
@@ -4823,7 +4825,7 @@ feature_requests:
     edited_successfully: "Dein Feature-Vorschlag wurde aktualisiert."
     delete_button: "Löschen"
     deleted_successfully: "Dein Feature-Vorschlag wurde gelöscht."
-    delete_confirm_message: "Bist du sicher, dass du diesen Vorschlag löschen möchtest? Diese Aktion kann nicht rückgängig gemacht werden."
+    delete_confirm_message: "Diesen Vorschlag löschen? Das lässt sich nicht rückgängig machen."
     cannot_edit: "Dieser Vorschlag kann nicht mehr bearbeitet werden, da er Stimmen von anderen Mitgliedern erhalten hat."
     cannot_edit_has_votes: "Vorschläge mit Stimmen von anderen Mitgliedern können nicht mehr bearbeitet oder gelöscht werden."
     report_button: "Melden"
@@ -5833,6 +5835,10 @@ qr_code:
     "join_as": "Beitreten als %name% %country%"
     "no_list_description": "Mach bei dieser Veranstaltung mit, um zu sehen, wie du im Vergleich zu anderen Teilnehmern abschneidest."
     "you_are_going": "Du bist dabei!"
+    "you_were_on_the_list": "Du standest auf der Liste."
+    "i_was_there": "Ich war dabei"
+    "i_was_there_title": "Ich war dabei: %competitionName%"
+    "add_me_as": "Mich als %name% %country% eintragen"
     "change": "Ändern"
     "leave": "Verlassen"
     "im_going": "Ich bin dabei!"
@@ -22679,7 +22685,7 @@ home_feed:
             milestones: "Das 50., 100.… Puzzle und gelegte Teile"
             wishlist: "Puzzles deiner Wunschliste zum Verkaufen oder Tauschen"
             events: "Rundenergebnisse von Events"
-            beat_your_time: "Wenn jemand ein Puzzle schneller legt als deine Bestzeit"
+            beat_your_time: "Wenn jemand ein Puzzle schneller legt als deine Bestzeit."
             beat_your_time_notification: "Auch als Benachrichtigung."
             questions: "Fragen zu Puzzles, die du gelöst hast - höchstens zwei pro Woche. Auch als Benachrichtigung."
         pieces: "Teileanzahl"

@@ -926,7 +926,7 @@ comparison:
     "title": "Upravit čas"
   "title": "Upravit čas"
   "delete_button": "Smazat — nikdy se to nestalo!"
-  "delete_modal_confirm": "Opravdu smazat?"
+  "delete_modal_confirm": "Smazat tento výsledek? Nejde to vrátit zpět."
   "delete_xp_warning": "Přijdeš o %xp% XP získaných za toto složení."
 "error":
   "generic":
@@ -1764,6 +1764,8 @@ competition_referees:
   "oauth2_request_submitted": "Tvoje žádost o aplikaci byla odeslána. Až ji posoudíme, dáme ti vědět e-mailem."
   "competition_join_success": "Přihlášení na událost proběhlo!"
   "competition_leave_success": "Odhlášení z události proběhlo."
+  "competition_on_list_success": "Teď jsi na seznamu této události."
+  "competition_not_on_list_success": "Už nejsi na seznamu této události."
   "password_change_failed": "Je nám líto, ale e-mail pro změnu hesla se nyní nepodařilo odeslat - přišla nám notifikace. Prosím zkus to později."
 "hub":
   "title": "Hub"
@@ -3808,7 +3810,7 @@ recap_progress:
   "delete":
     "button": "Smazat"
     "confirm":
-      "message": "Opravdu chceš smazat sbírku %name%? Tato akce je nevratná a smaže se také všechny puzzle v této sbírce."
+      "message": "Smazat sbírku %name%? Puzzle z ní zmizí. Tvoje výsledky zůstanou. Nejde to vrátit zpět."
   "form":
     "default": "Výchozí sbírka"
     "default_help": "Předvybraná pokaždé, když přidáváš puzzle do sbírky. Bez výchozí sbírky je to Sbírka puzzle."
@@ -5218,7 +5220,7 @@ feature_requests:
     edited_successfully: "Tvůj návrh je upravený."
     delete_button: "Smazat"
     deleted_successfully: "Tvůj návrh je smazaný."
-    delete_confirm_message: "Opravdu chceš smazat tento návrh? Tuto akci nelze vrátit zpět."
+    delete_confirm_message: "Smazat tento návrh? Nejde to vrátit zpět."
     cannot_edit: "Tento návrh již nelze upravit, protože obdržel hlasy od ostatních členů."
     cannot_edit_has_votes: "Návrhy s hlasy od ostatních členů již nelze upravovat ani mazat."
     report_button: "Nahlásit"
@@ -5913,6 +5915,10 @@ qr_code:
     "join_as": "Přihlásit se jako %name% %country%"
     "no_list_description": "Přihlas se na tuto událost a podívej se, jak si stojíš ve srovnání s ostatními účastníky."
     "you_are_going": "Jdeš na to!"
+    "you_were_on_the_list": "Tvoje jméno bylo na seznamu."
+    "i_was_there": "Zapsat moji účast"
+    "i_was_there_title": "Moje účast: %competitionName%"
+    "add_me_as": "Zapsat mě jako %name% %country%"
     "change": "Změnit"
     "leave": "Odhlásit se"
     "im_going": "Jdu na to!"
@@ -22678,7 +22684,7 @@ home_feed:
             milestones: "50., 100.… puzzle a složené dílky"
             wishlist: "Puzzle z tvého seznamu přání na prodej nebo výměnu"
             events: "Výsledky kol na akcích"
-            beat_your_time: "Když někdo složí puzzle rychleji než tvůj nejlepší čas"
+            beat_your_time: "Když někdo složí puzzle rychleji než tvůj nejlepší čas."
             beat_your_time_notification: "Také jako oznámení."
             questions: "Otázky k puzzle, která jsi složil(a) - nejvýš dvě týdně. Také jako upozornění."
         pieces: "Počet dílků"

@@ -50,7 +50,7 @@
                         {% embed 'organizer/_notice.html.twig' with {tone: 'attention', title: 'competition_toolkit.divisions.in_use'|trans({'%count%': in_use}), attr: 'data-divisions-in-use'} %}
                             {% block body %}
                                 <div class="mng-edit-actions">
-                                    <button type="submit" name="confirm_clearing" value="1" class="btn mng-danger-button" data-divisions-confirm>{{ 'competition_toolkit.divisions.in_use_confirm'|trans }}</button>
+                                    <button type="submit" name="confirm_clearing" value="1" class="btn btn-delete" data-divisions-confirm>{{ 'competition_toolkit.divisions.in_use_confirm'|trans }}</button>
                                     <button type="button" class="mng-quiet" data-action="organizer-edit-form#undo">{{ 'organizer.cancel'|trans }}</button>
                                 </div>
                             {% endblock %}

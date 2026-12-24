@@ -123,7 +123,7 @@
                                 </span>
                                 <form method="post" action="{{ path('push_device_remove', {deviceId: phone.id}) }}" class="m-0">
                                     <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\PushNotificationSettingsController::CSRF_TOKEN_ID')) }}">
-                                    <button type="submit" class="btn btn-sm btn-outline-danger">{{ 'native_app.push.phones.remove'|trans }}</button>
+                                    <button type="submit" class="btn btn-sm btn-delete">{{ 'native_app.push.phones.remove'|trans }}</button>
                                 </form>
                             </div>
                         {% endfor %}

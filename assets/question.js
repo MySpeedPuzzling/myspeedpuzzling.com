@@ -15,6 +15,8 @@
  * A lost connection is said in the question, and the verb sends the form once more.
  */
 
+import { markTapped } from './tapped.js';
+
 // The second click of a double click: never an answer to a question that opened under it, nor a press on what lies under
 // one that has just closed
 export const DOUBLE_CLICK_MS = 350;
@@ -25,10 +27,6 @@ export const SLOW_MS = 10000;
 let current = null;
 // The form being sent again by us, the button being pressed again - its question is answered
 let sure = null;
-
-// The last thing touched was no key. Safari does not focus a clicked button and then takes every focus() of a script for the
-// keyboard's: Cancel would look chosen after a tap (_question.scss)
-let tapped = false;
 
 const isApp = () => window.isNativeApp === true;
 
@@ -114,7 +112,7 @@ class Question {
         window.addEventListener('pageshow', (event) => event.persisted && this.end(), { signal });
 
         this.openedAt = Date.now();
-        box.toggleAttribute('data-tapped', tapped);
+        markTapped(box);
         box.showModal();
         // Enter answers a harmless question, never one after which something is gone
         this.part(danger ? 'no' : 'yes').focus({ preventScroll: true });
@@ -364,10 +362,5 @@ export function installQuestion(Turbo) {
 
     if (!isApp()) {
         Turbo.config.forms.confirm = confirmForTurbo;
-        window.addEventListener('pointerdown', () => { tapped = true; }, true);
-        window.addEventListener('keydown', () => {
-            tapped = false;
-            document.getElementById('question')?.removeAttribute('data-tapped');
-        }, true);
     }
 }

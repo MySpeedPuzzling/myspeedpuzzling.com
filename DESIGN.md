@@ -323,6 +323,9 @@ as the text, the button says what it does ("Delete", "Block", never "OK"), Cance
 
 - 420 px wide with 16px corners; on a phone 20px from both sides with 20px corners, the buttons under each other, Cancel last as
   plain text. No ×. Escape and a tap beside it are Cancel. The focus starts on Cancel where something is gone, else on the verb.
+- Organiser pages (`organizer/_confirm_dialog.html.twig`) and "Replace a saved result?" (`replace_results_dialog.js`) look the same,
+  but the focus always starts on Cancel / "Go back": hosts press Enter fast. "Go back" stands above "Replace", outlined;
+  "Replace" always has red words: a saved time is overwritten.
 - While it is sent the window stays: a wheel in the button after .4 s, "Close" after 10 s. A lost connection is said in it.
 - A question with a count, a small choice or a third answer stays a window of the page and looks the same, in the apps too (28px
   corners there): `_question_window.html.twig`. Three answers stand under each other everywhere: the main one, the other one

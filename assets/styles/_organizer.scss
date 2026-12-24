@@ -1804,61 +1804,6 @@ html:has(.has-bar) {
     }
 }
 
-// ---- Question before something goes (organizer_confirm_controller.js) --------------------------------------------
-
-.mng-dialog {
-    width: min(28rem, calc(100vw - 2rem));
-    // In the middle also as the last child of a card, which has no margin below
-    margin: auto !important;
-    padding: 1.25rem;
-    border: 0;
-    border-radius: 1rem;
-    color: $mng-ink;
-    box-shadow: 0 1rem 3rem rgba($gray-900, .25);
-
-    &::backdrop {
-        background: rgba($gray-900, .45);
-    }
-}
-
-.mng-dialog-title {
-    margin: 0 0 .5rem;
-    font-size: 1.125rem;
-    font-weight: 600;
-    overflow-wrap: anywhere;
-}
-
-.mng-dialog-text {
-    margin: 0;
-    color: $gray-700;
-    white-space: pre-line;
-}
-
-.mng-dialog-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: .5rem;
-    justify-content: flex-end;
-    margin-top: 1.25rem;
-
-    @include media-breakpoint-down(sm) {
-        flex-direction: column-reverse;
-
-        .btn {
-            width: 100%;
-            min-height: 2.75rem;
-        }
-    }
-}
-
-.mng-danger-button,
-.mng-danger-button:hover,
-.mng-danger-button:focus-visible {
-    border-color: $mng-danger;
-    background: $mng-danger;
-    color: $white;
-}
-
 // ---- Small pictures on demand ------------------------------------------------------------------------------------
 
 .mng-thumb {

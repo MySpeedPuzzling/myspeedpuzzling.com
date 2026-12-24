@@ -49,7 +49,7 @@
 
                 <form action="{{ path('data_import_layout_forget', {layoutId: layout.layoutId}) }}" method="post" class="mt-2">
                     <input type="hidden" name="_token" value="{{ csrf }}">
-                    <button type="submit" class="btn btn-outline-danger w-100 text-wrap" style="min-height: 44px;" data-testid="import-layout-forget">
+                    <button type="submit" class="btn btn-delete w-100 text-wrap" style="min-height: 44px;" data-testid="import-layout-forget">
                         <i class="bi bi-trash me-1"></i>{{ 'data_import.layouts.forget'|trans }}
                     </button>
                     <p class="fs-xs text-muted mb-0 mt-1">{{ 'data_import.layouts.forget_hint'|trans }}</p>

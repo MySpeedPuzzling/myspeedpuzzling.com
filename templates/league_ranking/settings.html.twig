@@ -155,7 +155,7 @@
                 <form method="post" action="{{ path('league_delete', {leagueId: league_id}) }}" class="mng-card mt-2">
                     <input type="hidden" name="_token" value="{{ csrf_token('league-delete-' ~ league_id) }}">
                     <p>{{ 'league_manage.settings.delete_confirm'|trans({'%name%': league.name}) }} {{ 'league_ranking.settings.delete_help'|trans }}</p>
-                    <button type="submit" class="btn mng-danger-button">{{ 'league_ranking.settings.delete'|trans }}</button>
+                    <button type="submit" class="btn btn-delete">{{ 'league_ranking.settings.delete'|trans }}</button>
                 </form>
             </details>
         </section>

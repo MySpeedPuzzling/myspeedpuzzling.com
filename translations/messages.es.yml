@@ -870,7 +870,7 @@ loading_place:
     "title": "Editar tiempo"
   "title": "Editar tiempo"
   "delete_button": "Eliminar — ¡nunca pasó!"
-  "delete_modal_confirm": "¿Realmente eliminar?"
+  "delete_modal_confirm": "¿Eliminar este resultado? No se puede deshacer."
   "delete_xp_warning": "Perderás los %xp% XP ganados con esta resolución."
 "error":
   "generic":
@@ -1709,6 +1709,8 @@ competition_referees:
   "oauth2_request_submitted": "Tu solicitud de aplicación ha sido enviada. Se te notificará por correo electrónico cuando sea revisada."
   "competition_join_success": "¡Te has inscrito exitosamente en el evento!"
   "competition_leave_success": "Has abandonado el evento."
+  "competition_on_list_success": "Ahora estás en la lista de este evento."
+  "competition_not_on_list_success": "Ya no estás en la lista de este evento."
   "password_change_failed": "Lo sentimos, no hemos podido enviar el correo para cambiar la contraseña en este momento. Hemos sido notificados, por favor intenta de nuevo más tarde."
 "hub":
   "title": "Hub"
@@ -3741,7 +3743,7 @@ badges:
   "delete":
     "button": "Eliminar"
     "confirm":
-      "message": "¿Realmente quieres eliminar la colección %name%? Esta acción es irreversible y también eliminará todos los puzzles de esta colección."
+      "message": "¿Eliminar %name%? Sus puzzles salen de esta colección. Tus resultados se conservan. No se puede deshacer."
   "edit":
     "button": "Editar"
     "meta":
@@ -4824,7 +4826,7 @@ feature_requests:
     edited_successfully: "Tu sugerencia ha sido actualizada."
     delete_button: "Eliminar"
     deleted_successfully: "Tu sugerencia ha sido eliminada."
-    delete_confirm_message: "¿Estás seguro de que quieres eliminar esta sugerencia? Esta acción no se puede deshacer."
+    delete_confirm_message: "¿Eliminar esta sugerencia? No se puede deshacer."
     cannot_edit: "Esta sugerencia ya no se puede editar porque ha recibido votos de otros miembros."
     cannot_edit_has_votes: "Las sugerencias con votos de otros miembros ya no se pueden editar ni eliminar."
     report_button: "Reportar"
@@ -5834,6 +5836,10 @@ fair_use_policy:
     "join_as": "Unirse como %name% %country%"
     "no_list_description": "Únete a este evento para ver cómo te comparas con otros participantes."
     "you_are_going": "¡Vas a ir!"
+    "you_were_on_the_list": "Estabas en la lista."
+    "i_was_there": "Estuve allí"
+    "i_was_there_title": "Estuve allí: %competitionName%"
+    "add_me_as": "Añadirme como %name% %country%"
     "change": "Cambiar"
     "leave": "Abandonar"
     "im_going": "¡Voy!"
@@ -22682,7 +22688,7 @@ home_feed:
             milestones: "El puzzle 50, 100… y las piezas colocadas"
             wishlist: "Puzzles de tu lista de deseos en venta o intercambio"
             events: "Resultados de las rondas de eventos"
-            beat_your_time: "Cuando alguien termina un puzzle más rápido que tu mejor tiempo"
+            beat_your_time: "Cuando alguien termina un puzzle más rápido que tu mejor tiempo."
             beat_your_time_notification: "También como notificación."
             questions: "Preguntas sobre puzzles que has completado - como máximo dos por semana. También como notificación."
         pieces: "Número de piezas"

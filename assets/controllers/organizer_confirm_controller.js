@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { markTapped } from '../tapped.js';
 
 /**
  * One question before something goes (templates/organizer/_confirm_dialog.html.twig, once per page). A form or the
@@ -54,8 +55,9 @@ export default class extends Controller {
         this.titleTarget.textContent = source.dataset.mngConfirm;
         this.textTarget.textContent = source.dataset.mngConfirmText ?? '';
         this.yesTarget.textContent = source.dataset.mngConfirmYes ?? submitter?.textContent.trim() ?? '';
-        this.yesTarget.classList.toggle('mng-danger-button', 'mngConfirmDanger' in source.dataset);
+        this.yesTarget.classList.toggle('btn-delete', 'mngConfirmDanger' in source.dataset);
         this.yesTarget.classList.toggle('btn-primary', !('mngConfirmDanger' in source.dataset));
+        markTapped(this.dialogTarget);
         this.dialogTarget.showModal();
     }
 

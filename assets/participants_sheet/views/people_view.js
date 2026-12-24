@@ -4206,7 +4206,7 @@ export function confirmTyped({ host, title, text, prompt, expected, confirmLabel
                 </div>
                 <div class="sheet-preview-foot"><div class="d-flex gap-2 justify-content-end">
                     <button type="button" class="btn btn-outline-secondary" data-confirm-cancel>${escapeHtml(cancelLabel)}</button>
-                    <button type="submit" class="btn btn-danger" data-confirm-ok disabled>${escapeHtml(confirmLabel)}</button>
+                    <button type="submit" class="btn btn-delete" data-confirm-ok disabled>${escapeHtml(confirmLabel)}</button>
                 </div></div>
             </form>`;
         const returnTo = document.activeElement;

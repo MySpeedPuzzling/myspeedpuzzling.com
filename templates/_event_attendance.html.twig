@@ -5,6 +5,8 @@
 
     - competition_id: the competition's id
     - attendance: SpeedPuzzling\Web\Results\EventAttendance (GetEventAttendance)
+    - is_past: the event is over - whoever was on its list reads only that (nobody knows whether they came), with a quiet "Not me" for Leave;
+      "I'm going" is "I was there" then
 
     A visitor gets "I'm going" too - joining asks them to sign in first and brings them back.
     An event that manages registration shows its registration card instead (attendance.registration,
@@ -34,20 +36,30 @@
 {% if attendance.registration is not null %}
     {{ include('_event_registration_card.html.twig', {competition_id: competition_id, attendance: attendance, registration: attendance.registration}) }}
 {% elseif attendance.isGoing %}
-    {{ include('_label.html.twig', {kind: 'you', icon: 'bi-check-lg', label: 'competition.join.you_are_going'|trans, class: 'me-2', attributes: {'data-testid': 'you-are-going'}}, with_context = false) }}
+    {% if is_past %}
+        {{ include('_status_line.html.twig', {icon: 'bi-check-lg', text: 'competition.join.you_were_on_the_list'|trans, testid: 'you-were-on-the-list'}, with_context = false) }}
+    {% else %}
+        {{ include('_label.html.twig', {kind: 'you', icon: 'bi-check-lg', label: 'competition.join.you_are_going'|trans, class: 'me-2', attributes: {'data-testid': 'you-are-going'}}, with_context = false) }}
+    {% endif %}
     {% if attendance.canChangeParticipant %}
         <a href="{{ path('join_competition', {'competitionId': competition_id}) }}" class="btn btn-sm btn-outline-secondary me-1">
             {{ 'competition.join.change'|trans }}
         </a>
     {% endif %}
     <form method="post" action="{{ path('leave_competition', {'competitionId': competition_id}) }}" class="d-inline">
-        <button type="submit" class="btn btn-sm btn-delete">
-            {{ 'competition.join.leave'|trans }}
-        </button>
+        {% if is_past %}
+            {# The way out of somebody linked by mistake: "Change" is there only while the list has a free name #}
+            <input type="hidden" name="is_past" value="1">
+            <button type="submit" class="link-button link-button--quiet ms-1" data-testid="not-on-the-list">{{ 'participant_linking.notification.not_me'|trans }}</button>
+        {% else %}
+            <button type="submit" class="btn btn-sm btn-delete">
+                {{ 'competition.join.leave'|trans }}
+            </button>
+        {% endif %}
     </form>
 {% elseif attendance.pendingRequestParticipantName is null and attendance.claimCandidate is null %}
     {# The header's "I'm going" is the page's one solid button (event_parts/_going_action.html.twig) #}
     <a href="{{ path('join_competition', {'competitionId': competition_id}) }}" class="btn btn-sm btn-outline-primary">
-        <i class="bi bi-person-plus me-1"></i>{{ 'competition.join.im_going'|trans }}
+        <i class="bi bi-person-plus me-1"></i>{{ (is_past ? 'competition.join.i_was_there' : 'competition.join.im_going')|trans }}
     </a>
 {% endif %}

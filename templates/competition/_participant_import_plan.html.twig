@@ -370,7 +370,7 @@
                     {% if round_parts is empty and added > 0 and preview.rows is not null and preview.rows.roundsMapped %}
                         {% set round_parts = ['competition.participants.import.confirm.no_rounds'|trans] %}
                     {% endif %}
-                    <button type="submit" class="btn {{ plan.removesAnything ? 'mng-danger-button' : 'btn-primary' }}" id="participant-import-confirm-button">
+                    <button type="submit" class="btn {{ plan.removesAnything ? 'btn-delete' : 'btn-primary' }}" id="participant-import-confirm-button">
                         {{- ('competition.participants.import.confirm.' ~ (plan.removesAnything ? 'button_sync' : (added > 0 and changed > 0 ? 'button_add_change' : (added > 0 ? 'button_add' : (changed > 0 ? 'button_change' : 'button')))))|trans({'%added%': added, '%changed%': changed}) -}}
                         {%- for part in round_parts %} · {{ part }}{% endfor -%}
                     </button>

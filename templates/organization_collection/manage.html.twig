@@ -96,7 +96,7 @@
                       data-turbo-confirm="{{ 'organization_collection.manage.detach.confirm'|trans({'%collection%': collection.name, '%organization%': organization.name, '%name%': holder_name}) }}{% if librarians is not empty %} {{ 'organization_collection.manage.detach.confirm_librarians'|trans({'%count%': librarians|length}) }}{% endif %}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'organization_collection.manage.detach.button'|trans }}">
                     <input type="hidden" name="_token" value="{{ csrf_token('organization_collection') }}">
                     <input type="hidden" name="action" value="detach">
-                    <button type="submit" class="btn btn-outline-danger" data-testid="organization-collection-detach">{{ 'organization_collection.manage.detach.button'|trans }}</button>
+                    <button type="submit" class="btn btn-delete" data-testid="organization-collection-detach">{{ 'organization_collection.manage.detach.button'|trans }}</button>
                 </form>
             {% endif %}
         </section>

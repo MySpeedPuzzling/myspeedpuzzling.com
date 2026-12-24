@@ -49,7 +49,7 @@
                             <span class="ns-row-help">{{ 'edit_profile.pat_created_at'|trans }}: {{ token.createdAt|format_date('medium') }} · {{ 'edit_profile.last_used_at'|trans }}: {{ token.lastUsedAt is not null ? token.lastUsedAt|format_date('medium') : 'edit_profile.pat_never_used'|trans }}</span>
                             <span class="ns-row-help"><a href="{{ path('api_usage', {show: 'pat-' ~ token.id}) }}">{{ 'api_usage.requests_last_30_days'|trans({'%count%': api_usage.personalAccessToken(token.id)}) }}</a></span>
                         </span>
-                        <button type="submit" class="btn btn-outline-danger ns-btn">{{ 'edit_profile.revoke_access'|trans }}</button>
+                        <button type="submit" class="btn btn-delete ns-btn">{{ 'edit_profile.revoke_access'|trans }}</button>
                     </form>
                 {% endfor %}
                 <form class="ns-row settings-text" method="post" action="{{ path('create_personal_access_token') }}" data-testid="settings-create-token">

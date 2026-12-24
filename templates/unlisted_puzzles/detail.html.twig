@@ -117,7 +117,7 @@
                     <form action="{{ path('unlisted_pairing_undo', {unlistedPuzzleId: puzzle.id, pairingId: pairing.id}) }}" method="post" class="mt-2">
                         <input type="hidden" name="_token" value="{{ csrf }}">
                         <p class="text-muted mb-2">{{ 'unlisted_puzzles.pairing.undo_hint'|trans }}</p>
-                        <button type="submit" class="btn btn-outline-danger w-100 text-wrap" style="min-height: 44px;" data-testid="unlisted-pairing-undo">
+                        <button type="submit" class="btn btn-delete w-100 text-wrap" style="min-height: 44px;" data-testid="unlisted-pairing-undo">
                             <i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i>{{ 'unlisted_puzzles.pairing.undo'|trans }}
                         </button>
                     </form>

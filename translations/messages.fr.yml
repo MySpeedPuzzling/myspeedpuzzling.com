@@ -915,7 +915,7 @@ loading_place:
     "title": "Modifier le temps"
   "title": "Modifier le temps"
   "delete_button": "Supprimer — jamais arrivé !"
-  "delete_modal_confirm": "Vraiment supprimer ?"
+  "delete_modal_confirm": "Supprimer ce résultat ? C'est irréversible."
   "delete_xp_warning": "Vous perdrez les %xp% XP gagnés avec cette résolution."
 "error":
   "generic":
@@ -1753,6 +1753,8 @@ competition_referees:
   "oauth2_request_submitted": "Votre demande d'application a été soumise. Vous serez notifié par e-mail une fois qu'elle aura été examinée."
   "competition_join_success": "Vous vous êtes inscrit à l'événement avec succès !"
   "competition_leave_success": "Vous avez quitté l'événement."
+  "competition_on_list_success": "Vous êtes maintenant sur la liste de cet événement."
+  "competition_not_on_list_success": "Vous n'êtes plus sur la liste de cet événement."
   "password_change_failed": "Nous sommes désolés, nous n'avons pas pu envoyer l'e-mail de changement de mot de passe pour le moment. Nous avons été notifiés, veuillez réessayer plus tard."
 "hub":
   "title": "Centre"
@@ -3811,7 +3813,7 @@ competition_referees:
   "delete":
     "button": "Supprimer"
     "confirm":
-      "message": "Voulez-vous vraiment supprimer la collection %name% ? Cette action est irréversible et supprimera également tous les puzzles de cette collection."
+      "message": "Supprimer %name% ? Ses puzzles quittent cette collection. Vos résultats restent. C'est irréversible."
   "edit":
     "button": "Modifier"
     "meta":
@@ -4894,7 +4896,7 @@ feature_requests:
     edited_successfully: "Votre suggestion a été mise à jour."
     delete_button: "Supprimer"
     deleted_successfully: "Votre suggestion a été supprimée."
-    delete_confirm_message: "Êtes-vous sûr de vouloir supprimer cette suggestion ? Cette action est irréversible."
+    delete_confirm_message: "Supprimer cette suggestion ? C'est irréversible."
     cannot_edit: "Cette suggestion ne peut plus être modifiée car elle a reçu des votes d'autres membres."
     cannot_edit_has_votes: "Les suggestions ayant reçu des votes d'autres membres ne peuvent plus être modifiées ni supprimées."
     report_button: "Signaler"
@@ -5904,6 +5906,10 @@ competition:
     "join_as": "Rejoindre en tant que %name% %country%"
     "no_list_description": "Rejoignez cet événement pour voir comment vous vous comparez aux autres participants."
     "you_are_going": "Vous y allez !"
+    "you_were_on_the_list": "Vous étiez sur la liste."
+    "i_was_there": "J'y étais"
+    "i_was_there_title": "J'y étais : %competitionName%"
+    "add_me_as": "M'ajouter en tant que %name% %country%"
     "change": "Changer"
     "leave": "Quitter"
     "im_going": "J'y vais !"
@@ -22675,7 +22681,7 @@ home_feed:
             milestones: "Le 50e, 100e… puzzle et les pièces posées"
             wishlist: "Puzzles de votre liste de souhaits à vendre ou à échanger"
             events: "Résultats des manches d'événements"
-            beat_your_time: "Quand quelqu'un termine un puzzle plus vite que votre meilleur temps"
+            beat_your_time: "Quand quelqu'un termine un puzzle plus vite que votre meilleur temps."
             beat_your_time_notification: "Aussi en notification."
             questions: "Questions sur les puzzles que vous avez terminés - deux par semaine au maximum. Aussi en notification."
         pieces: "Nombre de pièces"

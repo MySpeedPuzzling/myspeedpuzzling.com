@@ -14370,7 +14370,6 @@ partner_finder:
         button: "Najít parťáka"
         # read after the button's name by screen readers, the badge shows the number
         button_count: "%count% hledá|%count% hledají|%count% hledá"
-        close: "Už nezobrazovat"
         see_who: "Podívat se, kdo hledá"
         list_me: "Přidat inzerát"
         # %what% in invite.body and browse.title - what the event's rounds offer

@@ -1,0 +1,30 @@
+// A few faces overlapping (templates/_face_stack.html.twig), each on a ring of the white card, the first on top
+
+.face-stack {
+    display: inline-flex;
+    align-items: center;
+}
+
+.face-stack-face {
+    position: relative;
+    display: inline-flex;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: $white;
+    box-shadow: $ring-white;
+
+    & + & {
+        margin-left: -8px;
+    }
+
+    @for $face from 1 through 4 {
+        &:nth-child(#{$face}) { z-index: 5 - $face; }
+    }
+
+    .lb-avatar {
+        width: 100%;
+        height: 100%;
+        margin: 0;
+    }
+}

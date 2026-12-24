@@ -2018,7 +2018,7 @@ final class BlocklistCanaryTest extends WebTestCase
         self::assertResponseIsSuccessful();
         $card = $crawler->filter('[data-testid="partner-card"]');
         self::assertCount(1, $card);
-        self::assertCount(1, $card->filter('.pf-card-face'), 'only the other listed puzzler');
+        self::assertCount(1, $card->filter('.face-stack-face'), 'only the other listed puzzler');
         $content = (string) $browser->getResponse()->getContent();
         self::assertStringNotContainsString(self::BLOCKED, $content, 'The blocker is shown a player they blocked.');
         self::assertStringNotContainsString(self::BLOCKED_NAME, $content, 'The blocker is shown a player they blocked.');
@@ -2054,7 +2054,7 @@ final class BlocklistCanaryTest extends WebTestCase
         $card = $crawler->filter('[data-testid="partner-card"]');
         self::assertCount(1, $card);
         self::assertStringNotContainsString(self::BLOCKER_NAME, $card->html(), 'The blocked viewer is shown the face of who blocks them.');
-        self::assertCount(1, $card->filter('.pf-card-face'), 'only the other listed puzzler');
+        self::assertCount(1, $card->filter('.face-stack-face'), 'only the other listed puzzler');
         self::assertSame('1', trim($crawler->filter('.pf-find-count')->text()), 'The count tells the blocked viewer about a listing they cannot see.');
 
         $browser->request('GET', $finderUrl);

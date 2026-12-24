@@ -27,7 +27,7 @@ free for everyone: puzzlers going to an in-person event list themselves (`partne
 | D6 | "I'd like to puzzle with you" = a `partner_request` (kind + optional note ≤ 200) → in-app notification + **async** e-mail naming who. The receiver's **Reply** starts a conversation from their side (works with direct messages off). The sender only ever sees "Sent". One request per listing per sender; rate limiter 10/day; silent when blocked (the sender still sees "Sent"). New switch `player.partner_finder_emails` (default on) with signed one-click unsubscribe. |
 | D7 | "Found my partner" closes the listing (a group with `needed > 1` counts down instead). Auto-close: leaving the event, the event over (daily cron), being entered in a pair/team entry of the event. |
 | D8 | The event page card is dismissed **once for good** (`HintType::PartnerFinderCard`); the "Find a partner (N)" button always stays. No card for a listed player (status line instead) or a player already in a pair/team entry. |
-| D9 | After "I'm going": the marketplace "What I bring" picker keeps priority; everybody else gets the partner card highlighted (the `EventJustJoined` flash). |
+| D9 | After "I'm going": the marketplace "What I bring" picker keeps priority; everybody else gets the partner card in other words (the `EventJustJoined` flash). |
 | Perf | Jan: "keep in mind the performance" - budgets below are pinned by tests. |
 
 ## Data model
@@ -241,7 +241,7 @@ template variable `partner_finder`: `null|Results\PartnerFinderCard`):
   closed card (`EXISTS` on `dismissed_hint` for `HintType::PartnerFinderCard` - the pages had no `IsHintDismissed` call
   to share). `SQL_QUALIFIES` in the `WHERE`: null = no finder at all.
 - `PartnerFinderCardResolver::stateFor()` → `Value\PartnerCardState`: `Listed` (own open listing, status line, not
-  closable, also after closing the card) · `Invite` (going, or any state of a managed registration; highlighted =
+  closable, also after closing the card) · `Invite` (going, or any state of a managed registration; other words =
   `EventJustJoined` flash) · `Browse` (not going, somebody listed) · null (guest, in a pair/team entry, card closed, not
   going and nobody listed).
 - Templates: `event_parts/_partner_finder_button.html.twig` (in Taking part, right after "I'm going"; badge with the count
@@ -250,8 +250,9 @@ template variable `partner_finder`: `null|Results\PartnerFinderCard`):
   Close × = `dismiss_hint_controller.js` with `partner_finder_card`. "List me" opens `partner_listing_form` in
   `modal-frame`; "See who's looking" and "Manage" go to the finder page.
 - The `EventJustJoined` flash is taken once per page (`$justJoined`) and passed to both cards; `afterJoin()` unchanged
-  (every finder event is a marketplace event, so the flash is set; the picker redirect keeps priority). Both cards can be
-  highlighted after "I'm going" - the marketplace card's own behaviour was left as is (its tests pin it).
+  (every finder event is a marketplace event, so the flash is set; the picker redirect keeps priority). Both cards
+  change their words after "I'm going", none gets a colour. The card is the shared notice (`_notice.html.twig`, a tip with a
+  heading), "listed" a `_status_line.html.twig`, the faces `_face_stack.html.twig` as on the marketplace card.
 
 **Budgets (measured, pinned in `DetailPagesQueryBudgetTest`).** Hilltop (in person, a pairs round = a finder): guest 12
 (unchanged), player / organiser / creator 19 → **20**. Season One (online) unchanged 12 / 19. New

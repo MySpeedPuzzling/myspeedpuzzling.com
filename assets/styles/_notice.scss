@@ -41,8 +41,8 @@
             align-self: flex-start;
         }
 
-        // So can a card with a list, or with a tick of its own ("Yes, let go of my paid registration")
-        &:has(> .notice-main > .notice-words > :is(ul, .field-choice)) > .notice-icon {
+        // So can a card with a list, with a tick of its own ("Yes, let go of my paid registration") or with a second paragraph
+        &:has(> .notice-main > .notice-words > :is(ul, .field-choice, .notice-title + p + p)) > .notice-icon {
             align-self: flex-start;
         }
 
@@ -118,6 +118,7 @@
 }
 
 .notice-title {
+    margin: 0;
     color: $gray-900;
     font-size: 1rem;
     font-weight: $font-weight-medium;
@@ -145,6 +146,13 @@
     .btn {
         max-width: 100%;
         white-space: normal;
+    }
+
+    // A link in the last words reaches 14 px down for a finger, never onto the button under it
+    @include media-breakpoint-down(md) {
+        .notice-words:has(> p:last-child .status-line-link) + & {
+            margin-top: 1rem;
+        }
     }
 
     // The 44 px of a link are mostly air: they reach into the card's own room

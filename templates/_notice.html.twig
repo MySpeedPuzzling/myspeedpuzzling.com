@@ -4,6 +4,7 @@
 
     `kind`    problem | waiting | info | done | tip
     `title`, `text`   plain words, one of them is enough; rich words go into the block `body` of an embed
+    `heading`, `title_id`   2 or 3 where the notice is a part of the page with a name of its own, and its id for aria-labelledby
     `icon`    one of our own icons instead of the kind's (own_icon()); 'bi-…' while its meaning has no drawing
     `button`, `link`   {url, label, attributes?: {name: value}, primary?: true} (`data-turbo-frame: '_top'` in a window); a form goes into the
               block `actions` of an embed
@@ -17,6 +18,7 @@
 {% set look = {problem: 'is-problem', waiting: 'is-waiting', info: 'is-info', done: 'is-done', tip: 'is-tip'}[kind] %}
 {% set closable = kind == 'tip' and hint|default(null) is not null and logged_user.profile is not null %}
 {% set button = button|default(null) %}
+{% set tag = heading|default(null) ? 'h' ~ heading : 'p' %}
 {% set link = link|default(null) %}
 {% set body %}{% block body %}{% endblock %}{% endset %}
 {% set actions %}{% block actions %}{% endblock %}{% endset %}
@@ -34,7 +36,7 @@
     </span>
     <div class="notice-main">
         <div class="notice-words">
-            {% if title|default %}<p class="notice-title">{{ title }}</p>{% endif %}
+            {% if title|default %}<{{ tag }} class="notice-title"{% if title_id|default %} id="{{ title_id }}"{% endif %}>{{ title }}</{{ tag }}>{% endif %}
             {% if text|default %}<p>{{ text }}</p>{% endif %}
             {{ body }}
         </div>

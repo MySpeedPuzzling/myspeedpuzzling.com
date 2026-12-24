@@ -766,3 +766,8 @@ $ev-sticky-top: calc(var(--header-height, 101px) + var(--ev-toolbar-height, 0px)
         transition: none;
     }
 }
+
+// Giveaways: a giveaway's name in its card stands under the name of the part
+.online-giveaways .card .part-title {
+    font-size: 1rem;
+}

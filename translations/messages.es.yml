@@ -14371,7 +14371,6 @@ partner_finder:
         button: "Buscar compañero"
         # read after the button's name by screen readers, the badge shows the number
         button_count: "%count% busca|%count% buscan"
-        close: "No volver a mostrar"
         see_who: "Ver quién busca"
         list_me: "Apúntame"
         # %what% in invite.body and browse.title - what the event's rounds offer

@@ -20,7 +20,7 @@
             {%- set publish = publish_routes[draft_state.kind] -%}
             <div class="ev-draft-banner-line" data-draft-banner-own>
                 <p class="ev-draft-banner-text">
-                    <i class="bi bi-eye-slash" aria-hidden="true"></i>
+                    {{ own_icon('hidden', 'line', 'bi') }}
                     <span>{{ 'drafts.banner.own'|trans }}</span>
                 </p>
                 {# "Continue setting up" in the event creation wizard (W2, EventWizardResume) - on the Publish line, so a page
@@ -37,7 +37,7 @@
         {% if draft_state.seriesId is not null %}
             <div class="ev-draft-banner-line" data-draft-banner-series>
                 <p class="ev-draft-banner-text">
-                    <i class="bi bi-eye-slash" aria-hidden="true"></i>
+                    {{ own_icon('hidden', 'line', 'bi') }}
                     <span>{{ 'drafts.banner.series'|trans }}</span>
                 </p>
                 {% if is_granted('COMPETITION_SERIES_EDIT', draft_state.seriesId) %}

@@ -8,9 +8,9 @@
     - attendance: SpeedPuzzling\Web\Results\EventAttendance
     - registration: SpeedPuzzling\Web\Results\EventRegistration (attendance.registration)
 #}
-<div class="card shadow-sm mb-2 ev-registration-card" id="registration" data-registration-card="{{ registration.availability.value }}">
+<div class="card mb-2 ev-registration-card" id="registration" data-registration-card="{{ registration.availability.value }}">
     <div class="card-body p-3">
-        <h3 class="h6 mb-2"><i class="bi bi-ticket-perforated me-1"></i>{{ 'competition_registration.card.title'|trans }}</h3>
+        {{ include('_part_head.html.twig', {title: 'competition_registration.card.title'|trans, level: 3, class: 'mb-2'}, with_context = false) }}
 
         {% if registration.capacity %}
             {# Where people choose their rounds everybody waits for a round, and is told their place there: no note #}
@@ -52,7 +52,7 @@
             {% else %}
                 <div class="mb-3" role="status">{{ include('_notice.html.twig', {kind: 'done', inside: true, text: 'competition_registration.card.you_are_reserved'|trans}, with_context = false) }}</div>
                 {% if registration.paymentInstructions %}
-                    <div class="border rounded p-2 small mb-2" data-registration-payment-instructions>
+                    <div class="grey-tile small mb-2" data-registration-payment-instructions>
                         <strong>{{ 'competition_registration.card.payment_instructions'|trans }}</strong><br>
                         {{ registration.paymentInstructions|nl2br }}
                     </div>
@@ -89,7 +89,7 @@
                             {{ 'competition_registration.card.cancel'|trans }}
                         {% endif %}
                     </summary>
-                    <div class="border border-danger-subtle rounded p-2 mt-2 small">
+                    <div class="grey-tile mt-2 small">
                         <p class="mb-2">{{ ('competition_registration.card.leave_confirm.' ~ leave_kind)|trans }}</p>
                         <form method="post" action="{{ path('leave_competition', {'competitionId': competition_id}) }}">
                             <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\LeaveCompetitionController::CSRF_PREFIX') ~ competition_id) }}">
@@ -102,7 +102,7 @@
             </div>
         {% elseif registration.isOpen %}
             {% if registration.closesAt %}
-                <p class="small text-muted mb-2"><i class="bi bi-clock me-1"></i>{{ 'competition_registration.card.closes_at'|trans({'%date%': zoned_datetime(registration.closesAt, registration.timezone)}) }}</p>
+                <p class="small text-muted mb-2">{{ own_icon('period', 'line', 'bi me-1') }}{{ 'competition_registration.card.closes_at'|trans({'%date%': zoned_datetime(registration.closesAt, registration.timezone)}) }}</p>
             {% endif %}
             <a href="{{ path('join_competition', {'competitionId': competition_id}) }}" class="btn btn-sm {{ own_guests is not empty ? 'btn-outline-secondary' : (registration.isFull ? 'btn-warning' : 'btn-primary') }}" data-registration-action>
                 {% if registration.isFull %}
@@ -113,7 +113,7 @@
             </a>
         {% else %}
             <p class="small text-muted mb-2" data-registration-unavailable="{{ registration.availability.value }}">
-                <i class="bi bi-clock me-1"></i>
+                {{ own_icon('period', 'line', 'bi me-1') }}
                 {%- if registration.availability.value == 'not_yet_open' and registration.opensAt -%}
                     {{ 'competition_registration.card.opens_at'|trans({'%date%': zoned_datetime(registration.opensAt, registration.timezone)}) }}
                 {%- else -%}

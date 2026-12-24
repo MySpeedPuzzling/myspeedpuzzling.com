@@ -47,18 +47,17 @@ final class EventOffersCardTest extends WebTestCase
         self::assertStringContainsString('Thinking about buying, selling or swapping a puzzle here? Great!', $card->filter('h2')->text());
         self::assertSame(
             '2 puzzlers going to this event are bringing 2 puzzles, and they can bring any of 10 more puzzles if you ask. Meet in person, no shipping.',
-            $card->filter('.event-offers-card-text')->text(),
+            $card->filter('.notice-words > p:not([data-event-offers-own-line])')->text(),
         );
-        self::assertSame('/en/marketplace?event=' . self::FAIR, $card->filter('.event-offers-card-actions a.btn')->attr('href'));
-        self::assertSame("See what's coming", $card->filter('.event-offers-card-actions a.btn')->text());
+        self::assertSame('/en/marketplace?event=' . self::FAIR, $card->filter('.notice-actions a.btn')->attr('href'));
+        self::assertSame("See what's coming", $card->filter('.notice-actions a.btn')->text());
         // Bringing sellers first
         self::assertSame(
             [PlayerFixture::PLAYER_WITH_STRIPE_NAME, 'Admin User'],
-            $card->filter('.event-offers-card-face')->each(static fn (Crawler $face): string => (string) $face->attr('title')),
+            $card->filter('.face-stack-face')->each(static fn (Crawler $face): string => (string) $face->attr('title')),
         );
-        self::assertCount(0, $card->filter('.event-offers-card-footer'));
-        self::assertCount(0, $card->filter('.event-offers-card-highlighted'));
-        self::assertStringNotContainsString('event-offers-card-highlighted', (string) $card->attr('class'));
+        self::assertCount(0, $card->filter('[data-event-offers-own-line]'));
+        self::assertNull($card->attr('data-just-joined'));
     }
 
     public function testGoingBuyerWithoutMembershipGetsNoOwnLine(): void
@@ -69,7 +68,7 @@ final class EventOffersCardTest extends WebTestCase
         $card = $this->card($browser->request('GET', self::FAIR_URL));
 
         self::assertStringContainsString('2 puzzlers going to this event are bringing 2 puzzles', $card->text());
-        self::assertCount(0, $card->filter('.event-offers-card-footer'));
+        self::assertCount(0, $card->filter('[data-event-offers-own-line]'));
     }
 
     public function testGoingSellerWithMarkedOffersCanChangeThem(): void
@@ -77,7 +76,7 @@ final class EventOffersCardTest extends WebTestCase
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
 
-        $footer = $this->card($browser->request('GET', self::FAIR_URL))->filter('.event-offers-card-footer');
+        $footer = $this->card($browser->request('GET', self::FAIR_URL))->filter('[data-event-offers-own-line]');
 
         self::assertStringContainsString("You're bringing 2 puzzles.", $footer->text());
         self::assertSame('Change', $footer->filter('a')->text());
@@ -89,7 +88,7 @@ final class EventOffersCardTest extends WebTestCase
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
 
-        $footer = $this->card($browser->request('GET', self::FAIR_URL))->filter('.event-offers-card-footer');
+        $footer = $this->card($browser->request('GET', self::FAIR_URL))->filter('[data-event-offers-own-line]');
 
         self::assertStringContainsString('Bringing any puzzles?', $footer->text());
         self::assertSame("Choose what you'll pack", $footer->filter('a')->text());
@@ -106,14 +105,14 @@ final class EventOffersCardTest extends WebTestCase
 
         self::assertSame(
             'Nobody has packed anything yet, but 1 puzzler going has 7 puzzles you can ask to bring. Meet in person, no shipping.',
-            $card->filter('.event-offers-card-text')->text(),
+            $card->filter('.notice-words > p:not([data-event-offers-own-line])')->text(),
         );
-        self::assertSame('/en/marketplace?event=' . CompetitionSeriesFixture::EDITION_OFFLINE_1, $card->filter('.event-offers-card-actions a.btn')->attr('href'));
+        self::assertSame('/en/marketplace?event=' . CompetitionSeriesFixture::EDITION_OFFLINE_1, $card->filter('.notice-actions a.btn')->attr('href'));
         self::assertSame(
             'Going too? Click “I\'m going” and you can bring puzzles from your list.',
-            $card->filter('.event-offers-card-footer')->text(),
+            $card->filter('[data-event-offers-own-line]')->text(),
         );
-        self::assertCount(0, $card->filter('.event-offers-card-footer a'));
+        self::assertCount(0, $card->filter('[data-event-offers-own-line] a'));
     }
 
     public function testOnlyBringingAndOneSeller(): void
@@ -132,9 +131,9 @@ final class EventOffersCardTest extends WebTestCase
 
         self::assertSame(
             '1 puzzler going to this event is bringing 7 puzzles. Meet in person, no shipping.',
-            $card->filter('.event-offers-card-text')->text(),
+            $card->filter('.notice-words > p:not([data-event-offers-own-line])')->text(),
         );
-        self::assertCount(1, $card->filter('.event-offers-card-face'));
+        self::assertCount(1, $card->filter('.face-stack-face'));
     }
 
     public function testSellerSeesTheEmptyCardWhereNothingIsComing(): void
@@ -145,12 +144,12 @@ final class EventOffersCardTest extends WebTestCase
 
         $card = $this->card($browser->request('GET', self::WJPC_URL));
 
-        self::assertStringContainsString('event-offers-card-empty', (string) $card->attr('class'));
+        self::assertNotNull($card->attr('data-nothing-coming'));
         self::assertSame('Thinking about selling or swapping a puzzle here? Great!', $card->filter('h2')->text());
-        self::assertStringContainsString('Nobody has marked puzzles for this event yet.', $card->filter('.event-offers-card-text')->text());
+        self::assertStringContainsString('Nobody has marked puzzles for this event yet.', $card->filter('.notice-words > p:not([data-event-offers-own-line])')->text());
         // Not going: no button, "I'm going" first
         self::assertCount(0, $card->filter('a.btn'));
-        self::assertSame('Click “I\'m going” first, then choose what you\'ll bring.', $card->filter('.event-offers-card-footer')->text());
+        self::assertSame('Click “I\'m going” first, then choose what you\'ll bring.', $card->filter('[data-event-offers-own-line]')->text());
     }
 
     /**
@@ -166,13 +165,13 @@ final class EventOffersCardTest extends WebTestCase
 
         $card = $this->card($browser->request('GET', self::WJPC_URL));
 
-        self::assertSame('Register first, then choose what you\'ll bring.', $card->filter('.event-offers-card-footer')->text());
+        self::assertSame('Register first, then choose what you\'ll bring.', $card->filter('[data-event-offers-own-line]')->text());
 
         // Full: joining is the waitlist now - a spot first
         $database->executeStatement('UPDATE competition SET capacity = 1 WHERE id = :id', ['id' => CompetitionFixture::COMPETITION_WJPC_2024]);
         $card = $this->card($browser->request('GET', self::WJPC_URL));
 
-        self::assertSame('Once you have a spot at this event, choose what you\'ll bring.', $card->filter('.event-offers-card-footer')->text());
+        self::assertSame('Once you have a spot at this event, choose what you\'ll bring.', $card->filter('[data-event-offers-own-line]')->text());
     }
 
     public function testGoingSellerNeverGetsTheEmptyCard(): void
@@ -188,9 +187,9 @@ final class EventOffersCardTest extends WebTestCase
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
         $card = $this->card($browser->request('GET', self::WJPC_URL));
 
-        self::assertStringNotContainsString('event-offers-card-empty', (string) $card->attr('class'));
-        self::assertStringContainsString('1 puzzler going has 5 puzzles you can ask to bring.', $card->filter('.event-offers-card-text')->text());
-        self::assertStringContainsString('Bringing any puzzles?', $card->filter('.event-offers-card-footer')->text());
+        self::assertNull($card->attr('data-nothing-coming'));
+        self::assertStringContainsString('1 puzzler going has 5 puzzles you can ask to bring.', $card->filter('.notice-words > p:not([data-event-offers-own-line])')->text());
+        self::assertStringContainsString('Bringing any puzzles?', $card->filter('[data-event-offers-own-line]')->text());
     }
 
     public function testNobodyButASellerGetsACardWhereNothingIsComing(): void
@@ -214,21 +213,21 @@ final class EventOffersCardTest extends WebTestCase
 
         $card = $this->card($browser->request('GET', self::FAIR_URL));
 
-        self::assertStringContainsString('event-offers-card-highlighted', (string) $card->attr('class'));
+        self::assertNotNull($card->attr('data-just-joined'));
         self::assertSame('Fancy taking a new puzzle home from the event?', $card->filter('h2')->text());
         self::assertSame(
             '2 puzzlers going to this event are bringing 2 puzzles, and they can bring any of 10 more puzzles if you ask. Meet in person, no shipping. Find one you like and ask the seller to keep it for you.',
-            $card->filter('.event-offers-card-text')->text(),
+            $card->filter('.notice-words > p:not([data-event-offers-own-line])')->text(),
         );
-        $footer = $card->filter('.event-offers-card-footer');
+        $footer = $card->filter('[data-event-offers-own-line]');
         self::assertSame('Want to sell or swap your own puzzles here too? That comes with membership.', $footer->text());
         self::assertSame('/en/membership', $footer->filter('a')->attr('href'));
         self::assertSame('membership', $footer->filter('a')->text());
 
         // The flash is taken - the next visit is an ordinary one
         $card = $this->card($browser->request('GET', self::FAIR_URL));
-        self::assertStringNotContainsString('event-offers-card-highlighted', (string) $card->attr('class'));
-        self::assertCount(0, $card->filter('.event-offers-card-footer'));
+        self::assertNull($card->attr('data-just-joined'));
+        self::assertCount(0, $card->filter('[data-event-offers-own-line]'));
     }
 
     public function testJustJoinedMemberWithoutOffersIsPointedToTheirList(): void
@@ -243,10 +242,10 @@ final class EventOffersCardTest extends WebTestCase
 
         $card = $this->card($browser->request('GET', self::FAIR_URL));
 
-        self::assertStringContainsString('event-offers-card-highlighted', (string) $card->attr('class'));
+        self::assertNotNull($card->attr('data-just-joined'));
         // B's offers are off the marketplace: A alone now
         self::assertStringContainsString('1 puzzler going to this event is bringing 2 puzzles, and can bring any of 5 more puzzles if you ask.', $card->text());
-        $footer = $card->filter('.event-offers-card-footer');
+        $footer = $card->filter('[data-event-offers-own-line]');
         self::assertSame('Have puzzles to sell or swap? Add them to your sell/swap list.', $footer->text());
         self::assertSame('/en/sell-swap-list/' . PlayerFixture::PLAYER_ADMIN, $footer->filter('a')->attr('href'));
     }
@@ -259,10 +258,10 @@ final class EventOffersCardTest extends WebTestCase
         $this->flashJustJoined($browser, CompetitionSeriesFixture::EDITION_OFFLINE_1);
 
         $card = $this->card($browser->request('GET', self::FAIR_URL));
-        self::assertStringNotContainsString('event-offers-card-highlighted', (string) $card->attr('class'));
+        self::assertNull($card->attr('data-just-joined'));
 
         $card = $this->card($browser->request('GET', self::OFFLINE_EDITION_URL));
-        self::assertStringContainsString('event-offers-card-highlighted', (string) $card->attr('class'));
+        self::assertNotNull($card->attr('data-just-joined'));
     }
 
     public function testCardSitsBetweenTheAttendanceRowAndTheParticipants(): void

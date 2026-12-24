@@ -14366,7 +14366,6 @@ partner_finder:
         button: "Trouver un partenaire"
         # read after the button's name by screen readers, the badge shows the number
         button_count: "%count% personne cherche|%count% personnes cherchent"
-        close: "Ne plus afficher"
         see_who: "Voir qui cherche"
         list_me: "Publier mon annonce"
         # %what% in invite.body and browse.title - what the event's rounds offer

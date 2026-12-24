@@ -47,13 +47,12 @@ final class PartnerFinderCardTest extends WebTestCase
         $crawler = $browser->request('GET', self::PAGE);
 
         $card = $this->card($crawler, 'browse');
-        self::assertSame('2 puzzlers are looking for a pair or a team here', $card->filter('.pf-card-title')->text());
-        self::assertCount(2, $card->filter('.pf-card-face'));
-        self::assertCount(1, $card->filter('.pf-card-close[aria-label="Don\'t show this again"]'));
-        self::assertStringNotContainsString('pf-card-accent', (string) $card->attr('class'), 'plain, no gradient');
+        self::assertSame('2 puzzlers are looking for a pair or a team here', $card->filter('#partner-card-title')->text());
+        self::assertCount(2, $card->filter('.face-stack-face'));
+        self::assertCount(1, $card->filter('.notice-close'));
 
         self::assertSame('2', $crawler->filter('#taking-part [data-partner-finder-button] .pf-find-count')->text());
-        self::assertCount(1, $card->filter('a.btn-outline-primary'), 'See who\'s looking');
+        self::assertCount(1, $card->filter('a.btn-outline-secondary'), 'See who\'s looking');
         self::assertSame(["I'm going!"], $crawler->filter('.ev-detail .btn-primary')->each(static fn (Crawler $button): string => $button->text()), 'One solid button, in the header');
         self::assertCount(1, $crawler->filter('.ev-detail-header .btn-primary'));
     }
@@ -67,7 +66,7 @@ final class PartnerFinderCardTest extends WebTestCase
         $card = $this->card($crawler, 'listed');
         self::assertStringContainsString("You're listed as looking for a pair partner", $card->text());
         self::assertStringContainsString('one puzzler got in touch', $card->text());
-        self::assertCount(0, $card->filter('.pf-card-close'), 'never closable');
+        self::assertCount(0, $card->filter('.notice-close'), 'never closable');
     }
 
     public function testAListedGroupSaysHowManyMoreItNeeds(): void
@@ -88,15 +87,14 @@ final class PartnerFinderCardTest extends WebTestCase
         self::assertResponseRedirects(self::PAGE);
 
         $card = $this->card($browser->followRedirect(), 'invite');
-        self::assertStringContainsString('pf-card-highlighted', (string) $card->attr('class'));
-        self::assertStringContainsString('pf-card-accent', (string) $card->attr('class'));
-        self::assertSame('Need a pair or a team for this one?', $card->filter('.pf-card-title')->text());
-        self::assertSame('partner_finder_card', $card->attr('data-dismiss-hint-type-value'));
+        self::assertNotNull($card->attr('data-just-joined'));
+        self::assertSame('Need a pair or a team for this one?', $card->filter('#partner-card-title')->text());
+        self::assertSame('partner_finder_card', $card->filter('.notice')->attr('data-dismiss-hint-type-value'));
 
         // The flash is taken: the next visit is the plain invitation
         $card = $this->card($browser->request('GET', self::PAGE), 'invite');
-        self::assertStringNotContainsString('pf-card-highlighted', (string) $card->attr('class'));
-        self::assertSame('Going without a partner yet?', $card->filter('.pf-card-title')->text());
+        self::assertNull($card->attr('data-just-joined'));
+        self::assertSame('Going without a partner yet?', $card->filter('#partner-card-title')->text());
 
         /** @var Connection $connection */
         $connection = $browser->getContainer()->get(Connection::class);

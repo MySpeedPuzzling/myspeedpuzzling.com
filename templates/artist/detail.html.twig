@@ -176,25 +176,12 @@
         {% endif %}
 
         {% if artist.puzzlesCount > 0 %}
-            <div class="row g-2 mb-3" style="max-width: 36rem;">
-                <div class="col-4">
-                    <div class="card card-body p-2 text-center h-100">
-                        <div class="fs-4 fw-bold">{{ artist.puzzlesCount|plain_number }}</div>
-                        <small class="text-muted">{{ 'artists.detail.stats.puzzles'|trans }}</small>
-                    </div>
-                </div>
-                <div class="col-4">
-                    <div class="card card-body p-2 text-center h-100">
-                        <div class="fs-4 fw-bold">{{ artist.solvesCount|plain_number }}</div>
-                        <small class="text-muted">{{ 'artists.detail.stats.solves'|trans }}</small>
-                    </div>
-                </div>
-                <div class="col-4">
-                    <div class="card card-body p-2 text-center h-100">
-                        <div class="fs-4 fw-bold">{{ artist.brandsCount|plain_number }}</div>
-                        <small class="text-muted">{{ 'artists.detail.stats.brands'|trans }}</small>
-                    </div>
-                </div>
+            <div style="max-width: 36rem;">
+                {{ include('_numbers.html.twig', {class: 'mb-3', items: [
+                    {label: 'artists.detail.stats.puzzles'|trans, value: artist.puzzlesCount|plain_number},
+                    {label: 'artists.detail.stats.solves'|trans, value: artist.solvesCount|plain_number},
+                    {label: 'artists.detail.stats.brands'|trans, value: artist.brandsCount|plain_number},
+                ]}, with_context = false) }}
             </div>
         {% endif %}
 

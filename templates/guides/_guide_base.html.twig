@@ -114,7 +114,7 @@
                     <div class="guide-hero-meta">
                         <span class="guide-meta-chip">
                             <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
-                            {{- 'guides.ui.updated'|trans({'%date%': guide_modified|date('F j, Y')}) -}}
+                            {{- 'guides.ui.updated'|trans({'%date%': guide_modified|format_date('long')}) -}}
                         </span>
                         {% block guide_hero_meta %}{% endblock %}
                     </div>

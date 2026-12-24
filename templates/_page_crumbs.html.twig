@@ -1,6 +1,7 @@
 {#
     Breadcrumbs + back button of the pages that live inside something (docs/features/xp-levels/ux-polish/design-spec.md §3):
     one row - a round ‹ back button, then the trail of PARENTS (the H1 is the current page, as on the event pages).
+    With no trail beside it, Back says in words where it goes.
 
     Variables:
       levels    list<{name, label?, url}> the parents, outermost first. name = full text (JSON-LD, accessible names),
@@ -42,12 +43,7 @@
 {%- endif -%}
 {%- set back_label = back_title != '' ? 'page_crumbs.back_to'|trans({'%title%': back_title}) : 'page_crumbs.back'|trans -%}
 
-{%- if back_url is not null or levels is not empty %}
-<div class="page-crumbs{{ levels|length > 2 ? ' page-crumbs-long' }}">
-    {%- if back_url is not null %}
-    <a class="page-crumbs-back web-back" href="{{ back_url }}" aria-label="{{ back_label }}" title="{{ back_label }}"
-        {%- if return_url is not null %} {{ stimulus_controller('page-back') }} {{ stimulus_action('page-back', 'back') }}{% endif %}><i class="bi bi-chevron-left" aria-hidden="true"></i></a>
-    {%- endif %}
+{%- set trail_beside -%}
     {%- block trail %}
     {%- if levels is not empty %}
     <nav class="page-crumbs-trail" aria-label="{{ 'page_crumbs.label'|trans }}">
@@ -62,6 +58,18 @@
     </nav>
     {%- endif %}
     {%- endblock %}
+{%- endset -%}
+{%- set beside = trail_beside|trim is not empty -%}
+
+{%- if back_url is not null or levels is not empty %}
+<div class="page-crumbs{{ levels|length > 2 ? ' page-crumbs-long' }}">
+    {%- if back_url is not null %}
+    {# Alone it says where it goes, like _return_back_button.html.twig; beside a trail it is the round one #}
+    <a class="{{ beside ? 'page-crumbs-back' : 'btn btn-outline-secondary btn-back py-1 px-2' }} web-back" href="{{ back_url }}"
+        {%- if beside %} aria-label="{{ back_label }}" title="{{ back_label }}"{% else %} style="font-size: 0.75rem;" data-testid="page-back"{% endif %}
+        {%- if return_url is not null %} {{ stimulus_controller('page-back') }} {{ stimulus_action('page-back', 'back') }}{% endif %}><i class="bi bi-chevron-left{{ beside ? '' : ' me-1' }}" aria-hidden="true"></i>{{ beside ? '' : back_label }}</a>
+    {%- endif %}
+    {{- trail_beside }}
 </div>
 {%- if json_ld|default(false) and levels is not empty %}
 <script type="application/ld+json">

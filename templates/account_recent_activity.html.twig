@@ -35,7 +35,7 @@
                                         </td>
                                         <td>
                                             {{ event.occurredAt|ago }}
-                                            <div class="fs-sm text-muted">{{ event.occurredAt|date('j. n. Y H:i') }}</div>
+                                            <div class="fs-sm text-muted">{{ event.occurredAt|format_datetime('medium', 'short') }}</div>
                                         </td>
                                         <td><code class="fs-sm">{{ event.ipAddress ?? '—' }}</code></td>
                                         <td class="fs-sm">{{ event.deviceLabel ?? '—' }}</td>

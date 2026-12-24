@@ -30,7 +30,7 @@ final class ApiUsageControllerTest extends WebTestCase
         self::assertSelectorTextContains('h1', 'API usage');
         self::assertStringContainsString('Spreadsheet', $crawler->filter('a[aria-current="true"]')->text());
         self::assertStringContainsString('GET /api/v1/me', $crawler->filter('table')->text());
-        self::assertSame('42', trim($crawler->filter('.card .h4')->first()->text()));
+        self::assertSame('42', trim($crawler->filter('[data-testid="api-usage-numbers"] .numbers__value')->first()->text()));
     }
 
     public function testSomebodyElsesTokenIsNotSelectable(): void
@@ -64,7 +64,7 @@ final class ApiUsageControllerTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/account/api-usage?show=own-' . OAuth2ClientFixture::CONFIDENTIAL_CLIENT_ID);
 
         self::assertResponseIsSuccessful();
-        self::assertSame('8', trim($crawler->filter('.card .h4')->first()->text()));
+        self::assertSame('8', trim($crawler->filter('[data-testid="api-usage-numbers"] .numbers__value')->first()->text()));
         // Never per user
         self::assertStringNotContainsString(PlayerFixture::PLAYER_PRIVATE, (string) $browser->getResponse()->getContent());
     }

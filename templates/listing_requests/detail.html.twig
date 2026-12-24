@@ -18,7 +18,7 @@
             <p class="fs-sm text-muted mb-3">
                 {{ request_overview.createdAt|ago }}
                 {% if request_overview.isWaiting %}
-                    · {{ 'listing_request.detail.expires'|trans({'%date%': request_overview.expiresAt|date('j. n. Y')}) }}
+                    · {{ 'listing_request.detail.expires'|trans({'%date%': request_overview.expiresAt|format_date('long')}) }}
                 {% endif %}
                 {% if not is_seller and not request_overview.counterpartIsPrivate %}
                     · <a href="{{ path('sell_swap_list_detail', {playerId: request_overview.sellerId}) }}">{{ 'listing_request.detail.seller_list'|trans({'%name%': name}) }}</a>

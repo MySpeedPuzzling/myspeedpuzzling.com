@@ -203,7 +203,7 @@
             {% endif %}
 
             {% if candidates is not empty %}
-                <h3 class="h6">{{ 'unlisted_puzzles.pair.candidates'|trans }}</h3>
+                <h3 class="part-title mb-2">{{ 'unlisted_puzzles.pair.candidates'|trans }}</h3>
                 <div data-testid="unlisted-candidates">
                     {% for catalogue in candidates %}
                         {{ _self.pair_form(pair_url, csrf, request_id, catalogue, puzzle.piecesCount, 'unlisted-candidate') }}
@@ -212,7 +212,7 @@
             {% endif %}
 
             {# The search: a POST - what the file wrote never stands in an address #}
-            <h3 class="h6 mt-2">{{ 'data_import.puzzles.chooser.search_title'|trans }}</h3>
+            <h3 class="part-title mt-3 mb-2">{{ 'data_import.puzzles.chooser.search_title'|trans }}</h3>
             <form action="{{ path('unlisted_puzzle_search', {unlistedPuzzleId: puzzle.id}) }}" method="post" role="search" class="mb-2">
                 <input type="hidden" name="_token" value="{{ csrf }}">
                 {{ include('form/_label.html.twig', {words: 'data_import.puzzles.chooser.search_label'|trans, for: 'unlisted-puzzle-search-input'}, with_context: false) }}

@@ -22,7 +22,7 @@
             <p class="fs-sm text-muted mb-3">
                 {{ request_overview.createdAt|ago }}
                 {% if request_overview.isOpen %}
-                    · {{ 'borrow_request.detail.expires'|trans({'%date%': request_overview.expiresAt|date('j. n. Y')}) }}
+                    · {{ 'borrow_request.detail.expires'|trans({'%date%': request_overview.expiresAt|format_date('long')}) }}
                 {% endif %}
             </p>
 

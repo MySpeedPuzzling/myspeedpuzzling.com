@@ -5,9 +5,9 @@
 {% block title %}{{ 'lend_borrow.lend.title'|trans }} - {{ puzzle.puzzleName }}{% endblock %}
 
 {% block content %}
-<div class="container py-4">
     <div class="mx-auto" style="max-width: 500px;">
         {{ include('_page_head.html.twig', {title: 'lend_borrow.lend.title'|trans}, with_context = false) }}
+        <p class="page-intro"><a href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}">{{ puzzle.puzzleName }}</a></p>
 
         <div class="card">
             <div class="card-body">
@@ -38,5 +38,4 @@
             </div>
         </div>
     </div>
-</div>
 {% endblock %}

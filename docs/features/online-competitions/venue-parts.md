@@ -1950,11 +1950,10 @@ Design of record: `stage-and-broadcast.md` §4.2 (handoff notes). Built in three
   `data-compete-broadcast-line-value`). The phone stores with the agreement whether its card carried the line
   (`saveConsent(…, broadcast)` / `loadConsentBroadcast()`; a pair/team round: `progress.teamConsentBroadcast`) and
   `consent.given` says `{broadcast: true}` only then (`consentData()`, compete_flow.js): an agreement from before the
-  line, carried into a later round, never puts anybody on the wall. **Ask again once** (coordinator 12-24, for Jan to
-  confirm): a solo agreement without the line counts no more while the line is on (`askedAgainForBroadcast()`, in
-  `photosAgreed()`) - the next round's welcome shows the card again, never in the middle of a round begun on that device
-  (its `consent.given` sent, or ready); a pair/team round asks every round anyway. Agreed with the line, never again. The
-  server stores the data as sent. Harness scenarios "the broadcast line", "ask again once".
+  line, carried into a later round, never puts anybody on the wall. **Not asked again** (Jan, 12-24): whoever agreed on
+  a card without the line competes on as before and simply stays off the wall; only agreements on cards shown after the
+  switch, carrying the line, count (a new pair/team round or a new device shows a new card). The server stores the data
+  as sent and counts only `broadcast: true` later than the switch. Harness scenario "the broadcast line".
 - **"Watch the broadcast"** `online_broadcast_watch` (`/en/online-competitions/{id}/broadcast/watch`, cs
   `…/vysilani/sledovat`, `?day=`): the organiser's own YouTube stream beside our live results (under them on a phone),
   in the stage watch's dark frame (`online_watch` entry, `_online-broadcast-watch.scss`). **It exists only while the

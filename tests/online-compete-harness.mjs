@@ -49,7 +49,6 @@ import {
     goneSince,
     loadConsent,
     photosAgreed,
-    askedAgainForBroadcast,
     consentData,
     loadConsentBroadcast,
     recordingAllowed,
@@ -837,6 +836,8 @@ const scenarios = {
         assert.equal(loadConsentBroadcast(storage, PARTICIPANT), false);
         assert.deepEqual(consentData(solo, loadConsentBroadcast(storage, PARTICIPANT), loadProgress(storage, PARTICIPANT, ROUND, null)), {});
         assert.deepEqual(consentData(state({ round: { id: 'round-later' } }), loadConsentBroadcast(storage, PARTICIPANT), emptyProgress()), {});
+        // Jan, 12-24: "Don't ask again" - that agreement still lets them compete; they only stay off the program's wall
+        assert.equal(photosAgreed(state({ round: { id: 'round-later' } }), loadConsent(storage, PARTICIPANT), emptyProgress()), true);
 
         // Agreed on a card with the line: said - in this round and the next ones, for the person's own agreement
         saveConsent(storage, PARTICIPANT, START, true);
@@ -857,31 +858,6 @@ const scenarios = {
         saveConsent(storage, PARTICIPANT, START);
         assert.equal(loadConsentBroadcast(storage, PARTICIPANT), false);
         assert.equal('teamConsentBroadcast' in emptyProgress(), false, 'no new key on a progress of before');
-    },
-
-    'ask again once: the Broadcast turned on after an agreement without its line - the next round\'s card shows again, never in the middle of a round begun'() {
-        const solo = state();
-        const pairs = state({ round: { id: 'round-pairs' } });
-        pairs.team = { id: 'team-1', name: 'The Edge Pieces', members: [{ name: 'Pablo' }, { name: 'Mia' }], everyoneHasLink: true };
-        const on = (agreed) => ({ line: true, agreed });
-        const fresh = emptyProgress();
-
-        // Broadcast off, or no facts (an older caller): the agreement counts as before
-        assert.equal(photosAgreed(solo, true, fresh), true);
-        assert.equal(photosAgreed(solo, true, fresh, { line: false, agreed: false }), true);
-
-        // On now, agreed without the line: the next round asks again; agreed with it: never again
-        assert.equal(photosAgreed(solo, true, fresh, on(false)), false);
-        assert.equal(askedAgainForBroadcast(fresh, on(false)), true);
-        assert.equal(photosAgreed(solo, true, fresh, on(true)), true);
-
-        // A round already begun here (its agreement recorded, or ready): not asked in its middle
-        assert.equal(photosAgreed(solo, true, { ...fresh, consentSent: true }, on(false)), true);
-        assert.equal(photosAgreed(solo, true, { ...fresh, ready: true }, on(false)), true);
-
-        // Never agreed: still the card; a pair/team round asks every round anyway (the team's agreement)
-        assert.equal(photosAgreed(solo, false, fresh, on(true)), false);
-        assert.equal(photosAgreed(pairs, true, { ...fresh, teamConsent: 'team-1' }, on(false)), true);
     },
 
     async 'the photos: a solo consent does not count for a pair/team round, which asks once - also after a reload'() {

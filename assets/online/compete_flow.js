@@ -2393,30 +2393,14 @@ export function consentData(state, consentBroadcast, progress) {
 }
 
 /**
- * Ask again once (venue-parts.md §3 "As built: B"): the Broadcast was turned on after the person agreed on a card without
- * its line - their next round's welcome shows the card again (with the line). Never in the middle of a round already
- * begun on this device (its agreement recorded, or ready). A pair/team round asks every round anyway.
- *
- * @param {object|null} progress loadProgress()
- * @param {{line: boolean, agreed: boolean}|null} broadcast the page carries the line / loadConsentBroadcast()
- */
-export function askedAgainForBroadcast(progress, broadcast) {
-    if (broadcast === null || broadcast.line !== true || broadcast.agreed === true) {
-        return false;
-    }
-
-    return progress?.consentSent !== true && progress?.ready !== true;
-}
-
-/**
  * The photos were agreed to for this round (join-link.md §3.3, D8). In a pair/team round the person holding the phone
  * agrees for everyone at the table, so what they agreed to for themselves in a solo round does not count there - they
  * are asked once per pair/team round (and again when the organiser moves them to another pair/team in it). Agreeing
  * for a team covers the person's own solo rounds too.
  */
-export function photosAgreed(state, consent, progress, broadcast = null) {
+export function photosAgreed(state, consent, progress) {
     if (!isTeamRound(state)) {
-        return consent === true && !askedAgainForBroadcast(progress, broadcast);
+        return consent === true;
     }
 
     return progress?.teamConsent === true || (typeof state.team.id === 'string' && progress?.teamConsent === state.team.id);

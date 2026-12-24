@@ -174,7 +174,7 @@ final class ResultMyFieldsControllerTest extends WebTestCase
         $form = $browser->request('GET', (string) $link->attr('href'), server: self::FRAME)->filter('[data-testid="custom-values-form"]');
         self::assertSame('modal', $form->filter('input[name="context"]')->attr('value'));
         // Cancelling goes back to the detail, inside the frame
-        self::assertCount(1, $form->filter('a.btn-secondary[href="/en/result/' . $timeId . '"]'));
+        self::assertCount(1, $form->filter('a.form-end-cancel[href="/en/result/' . $timeId . '"]'));
         self::assertCount(0, $form->filter('button[data-bs-dismiss="modal"]'));
 
         $browser->request('POST', '/en/custom-fields/result/' . $timeId, [

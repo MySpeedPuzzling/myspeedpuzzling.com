@@ -5,6 +5,7 @@
 {% block title %}{{ 'collections.create.meta.title'|trans }}{% endblock %}
 
 {% block content %}
+    {% form_theme form 'form/fields.html.twig' %}
     <twig:PlayerHeader player="{{ player }}" tab="library" :compact="true" />
 
     <div class="row justify-content-center">
@@ -15,17 +16,11 @@
                 </div>
                 <div class="card-body">
                     {{ form_start(form, {action: path('create_collection')}) }}
-                    
+                    {{ include('form/_fill_in.html.twig', {form: form}, with_context: false) }}
+
                     {{ include('collections/_form_fields.html.twig', {form: form, sharing_url: null}) }}
                     
-                    <div class="d-flex justify-content-between gap-2">
-                        <a href="{{ cancelUrl }}" class="btn btn-secondary">
-                            {{ 'forms.cancel'|trans }}
-                        </a>
-                        <button type="submit" class="btn btn-primary text-wrap">
-                            <i class="bi bi-check-lg me-1"></i>{{ 'collections.create.submit'|trans }}
-                        </button>
-                    </div>
+                    {{ include('form/_end.html.twig', {main: 'collections.create.submit'|trans, cancel: {href: cancelUrl}, form: form}, with_context: false) }}
                     
                     {{ form_end(form) }}
                 </div>

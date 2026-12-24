@@ -118,6 +118,8 @@ final class CollectionPuzzleActionFormType extends AbstractType
             // Ask what a new collection is for (the wishlist's "Add to collection…")
             'with_type' => false,
             'csrf_protection' => false,
+            // The collection may stay empty (the main one) and the rest shows only for a new collection: no star would be true
+            'field_marks' => false,
         ]);
 
         $resolver->setAllowedTypes('collections', 'array');

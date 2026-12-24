@@ -71,9 +71,9 @@
 
         {% if question.type in ['year', 'undated_solves'] %}
             <div class="mt-3">
-                <label class="form-label fs-sm fw-medium mb-1" for="check-year-other">{{ 'data_import.columns.sheet.year_other'|trans }}</label>
+                {{ include('form/_label.html.twig', {words: 'data_import.columns.sheet.year_other'|trans, for: 'check-year-other'}, with_context: false) }}
                 <div class="d-flex gap-2">
-                    <input type="number" inputmode="numeric" min="1950" max="2100" step="1" name="year_other[{{ question.id }}]" id="check-year-other" class="form-control" style="min-height: 44px; font-size: 16px;" placeholder="2024" data-testid="import-check-year">
+                    <input type="number" inputmode="numeric" min="1950" max="2100" step="1" name="year_other[{{ question.id }}]" id="check-year-other" class="form-control" placeholder="2024" data-testid="import-check-year">
                     <button type="submit" name="answers[{{ question.id }}]" value="other" class="btn btn-outline-primary text-nowrap" style="min-height: 44px;" data-testid="import-check-year-use">{{ 'data_import.check.use_year'|trans }}</button>
                 </div>
             </div>

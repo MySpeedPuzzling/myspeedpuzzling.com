@@ -14,7 +14,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 
 final class CollectionFormData
 {
-    #[Assert\NotBlank]
+    #[Assert\NotBlank(message: 'form_message.collection_name')]
     #[Assert\Length(max: 100)]
     public null|string $name = null;
 

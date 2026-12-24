@@ -5,6 +5,7 @@
 {% block title %}{{ 'collections.edit_system.meta.title'|trans }}{% endblock %}
 
 {% block content %}
+    {% form_theme form 'form/fields.html.twig' %}
     <twig:PlayerHeader player="{{ player }}" tab="library" :compact="true" />
 
     {% include '_return_back_button.html.twig' %}
@@ -25,19 +26,14 @@
                         </div>
                     {% endif %}
 
-                    <div class="mb-4">
-                        {{ form_row(form.visibility) }}
+                    <fieldset class="field">
+                        {{ form_label(form.visibility) }}
+                        {{ form_widget(form.visibility) }}
                         {{ include('collection_sharing/_visibility_help.html.twig', {sharing_url: sharing_url, is_shared: player.puzzleCollectionVisibility.value == 'shared'}) }}
-                    </div>
-                    
-                    <div class="d-flex justify-content-between gap-2">
-                        <a href="{{ cancelUrl }}" class="btn btn-secondary">
-                            {{ 'forms.cancel'|trans }}
-                        </a>
-                        <button type="submit" class="btn btn-primary text-wrap">
-                            <i class="bi bi-check-lg me-1"></i>{{ 'collections.edit_system.submit'|trans }}
-                        </button>
-                    </div>
+                        {{ form_errors(form.visibility) }}
+                    </fieldset>
+
+                    {{ include('form/_end.html.twig', {main: 'collections.edit_system.submit'|trans, cancel: {href: cancelUrl}, form: form}, with_context: false) }}
                     
                     {{ form_end(form) }}
                 </div>

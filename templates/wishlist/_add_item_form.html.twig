@@ -4,35 +4,16 @@
 
     {{ include('puzzle/_box_choice.html.twig', {boxes: boxes|default([]), chosen: null, puzzle: puzzle, only_box: false, question: 'puzzle_box.choice.want'}, with_context = false) }}
 
-    <div class="mb-4">
-        <div class="form-check">
-            <input type="checkbox"
-                   class="form-check-input"
-                   id="removeOnCollectionAdd"
-                   name="removeOnCollectionAdd"
-                   value="1"
-                   checked>
-            <label class="form-check-label" for="removeOnCollectionAdd">
-                {{ 'wish_list.form.remove_on_add'|trans }}
-            </label>
-        </div>
-        <small class="form-text text-muted d-block mt-2">
-            {{ 'wish_list.form.remove_on_add_help'|trans }}
-        </small>
-    </div>
+    {{ include('form/_choice.html.twig', {
+        id: 'removeOnCollectionAdd',
+        name: 'removeOnCollectionAdd',
+        words: 'wish_list.form.remove_on_add'|trans,
+        help: 'wish_list.form.remove_on_add_help'|trans,
+        checked: true,
+    }, with_context: false) }}
 
-    <div class="d-grid gap-2 d-sm-flex">
-        <button type="submit" class="btn btn-primary flex-grow-1">
-            {{ own_icon('wish', 'line', 'bi me-1') }} {{ 'wish_list.add.button'|trans }}
-        </button>
-        {% if in_modal %}
-            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
-                {{ 'forms.cancel'|trans }}
-            </button>
-        {% else %}
-            <a href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}" class="btn btn-secondary">
-                {{ 'forms.cancel'|trans }}
-            </a>
-        {% endif %}
-    </div>
+    {{ include('form/_end.html.twig', {
+        main: 'wish_list.add.button'|trans,
+        cancel: in_modal ? {attributes: {'data-bs-dismiss': 'modal'}} : {href: path('puzzle_detail', {puzzleId: puzzle.puzzleId})},
+    }, with_context: false) }}
 </form>

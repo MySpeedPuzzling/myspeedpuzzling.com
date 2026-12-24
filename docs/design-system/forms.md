@@ -41,6 +41,7 @@ can leave anything empty". `FieldMarkExtension` works it out:
 | `help_stays: true` | the help says how to write the value, so it stays beside an error |
 
 `{{ form_row(form.password, {password_toggle: true}) }}` adds the eye that shows a password.
+`label_aside: {words, href, attributes}` puts a link at the end of the line of the name.
 
 **A mark that lies is worse than none, and a mark never changes what a form accepts**: `required` also decides what the browser
 stops and whether a list has an empty line, so it is never changed for the look. `FieldMarkTellsTheTruthTest` finds a field that says

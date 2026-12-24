@@ -61,12 +61,13 @@
         {% elseif limit_reached %}
             <p class="fs-sm mb-0" data-testid="collection-sharing-limit">{{ 'collection_sharing.limit_reached'|trans({'%limit%': limit}) }}</p>
         {% else %}
+            {% form_theme form 'form/fields.html.twig' %}
             {{ form_start(form, {action: path('collection_sharing', {collectionId: route_collection_id})}) }}
                 <div data-controller="player-search-autocomplete" data-player-search-autocomplete-url-value="{{ path('player_search_autocomplete') }}">
                     {{ form_row(form.players) }}
                 </div>
 
-                <button type="submit" class="btn btn-primary collection-sharing-target">{{ 'collection_sharing.add_submit'|trans }}</button>
+                {{ include('form/_end.html.twig', {main: 'collection_sharing.add_submit'|trans}, with_context: false) }}
             {{ form_end(form) }}
 
             {% if suggestions is not empty %}

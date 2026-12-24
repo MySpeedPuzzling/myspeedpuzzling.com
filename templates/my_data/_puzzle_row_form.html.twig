@@ -2,7 +2,7 @@
     "Your copy" - the owner's sheet of one puzzle of their collections (docs/features/collections/home-collection/
     README.md "Your copy", docs/features/my-data.md "Editing one row"), opened from My data's table and from the card of
     the owner's collection pages. Shared by the modal (_puzzle_row_modal.html.twig) and the page (puzzle_row.html.twig);
-    its Save / Cancel are _puzzle_row_actions.html.twig (the modal's pinned footer, the page's bottom row).
+    its Save / Cancel are _puzzle_row_actions.html.twig in the modal's pinned footer, form/_end.html.twig on the page.
 
     The sheet is not one <form>: the photos of the copy (copy_photos/_section.html.twig) are forms of their own and a
     form can not hold a form. The form `your-copy-form` holds the comment, the owner's own fields and the collection;
@@ -72,10 +72,10 @@
         {% endif %}
 
         <div class="your-copy-section">
-            <label class="form-label fw-semibold" for="my-data-row-comment">{{ 'my_data.column.comment'|trans }}</label>
-            <textarea class="form-control{{ comment_error ? ' is-invalid' }}" name="comment" id="my-data-row-comment" rows="3" maxlength="{{ constant('SpeedPuzzling\\Web\\Controller\\MyData\\MyDataPuzzleRowController::COMMENT_MAX_LENGTH') }}" aria-describedby="your-copy-comment-hint" style="font-size: 16px; min-height: 44px;">{{ comment }}</textarea>
+            {{ include('form/_label.html.twig', {words: 'my_data.column.comment'|trans, for: 'my-data-row-comment'}, with_context: false) }}
+            <textarea class="form-control{{ comment_error ? ' is-invalid' }}" name="comment" id="my-data-row-comment" rows="3" maxlength="{{ constant('SpeedPuzzling\\Web\\Controller\\MyData\\MyDataPuzzleRowController::COMMENT_MAX_LENGTH') }}" aria-describedby="your-copy-comment-hint">{{ comment }}</textarea>
             {% if comment_error %}
-                <div class="invalid-feedback d-block" data-testid="my-data-row-comment-error">{{ comment_error }}</div>
+                {{ include('form/_error.html.twig', {words: comment_error, attributes: {'data-testid': 'my-data-row-comment-error'}}, with_context: false) }}
             {% endif %}
             {# The comment is public with the collection - the player's own notes have their place below (D1) #}
             {% set notes_name = private_notes ? ('your_copy.private_notes'|trans|e) : ('<a href="' ~ (path('my_fields')|e('html_attr')) ~ '" data-turbo-frame="_top">' ~ ('your_copy.private_notes'|trans|e) ~ '</a>') %}
@@ -107,14 +107,14 @@
 
         {% if collections is not empty %}
             <div class="your-copy-section">
-                <label class="form-label fw-semibold" for="my-data-row-collection">{{ 'my_data.column.collection'|trans }}</label>
-                <select class="form-select{{ collection_error ? ' is-invalid' }}" name="collection" id="my-data-row-collection" style="font-size: 16px; min-height: 44px;">
+                {{ include('form/_label.html.twig', {words: 'my_data.column.collection'|trans, for: 'my-data-row-collection'}, with_context: false) }}
+                <select class="form-select{{ collection_error ? ' is-invalid' }}" name="collection" id="my-data-row-collection">
                     {% for value, name in collections %}
                         <option value="{{ value }}"{{ value is same as(picked_collection) ? ' selected' }}>{{ name }}</option>
                     {% endfor %}
                 </select>
                 {% if collection_error %}
-                    <div class="invalid-feedback d-block" data-testid="my-data-row-collection-error">{{ collection_error }}</div>
+                    {{ include('form/_error.html.twig', {words: collection_error, attributes: {'data-testid': 'my-data-row-collection-error'}}, with_context: false) }}
                 {% endif %}
             </div>
         {% endif %}

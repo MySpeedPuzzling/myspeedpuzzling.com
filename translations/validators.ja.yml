@@ -114,3 +114,7 @@ form_message:
     api_name: "アプリケーションの名前を入力してください。"
     api_description: "アプリケーションを簡単に説明してください。"
     api_purpose: "データを何に使うか教えてください。"
+    collection_name: "コレクションに名前を付けてください。"
+    gallery_title: "ギャラリーにタイトルを付けてください。"
+    custom_field_name: "項目に名前を付けてください。"
+    borrower: "貸す相手のプレイヤーコードか名前を入力してください。"

@@ -10,8 +10,8 @@
 {{ form_row(form.description) }}
 
 {% if form.visibility is defined %}
-    <fieldset class="mb-3" data-testid="gallery-visibility">
-        <legend class="form-label fs-base mb-2">{{ 'gallery.form.visibility'|trans }}</legend>
+    <fieldset class="field" data-testid="gallery-visibility">
+        {{ include('form/_label.html.twig', {tag: 'legend', words: 'gallery.form.visibility'|trans}, with_context: false) }}
         <div class="list-group gallery-visibility-list">
             {% for choice in form.visibility %}
                 <label class="list-group-item d-flex gap-2 align-items-start" for="{{ choice.vars.id }}">

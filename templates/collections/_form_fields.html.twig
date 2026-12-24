@@ -30,9 +30,7 @@
         </div>
     {% endif %}
 
-    <div class="mb-3">
-        {{ form_row(form.name, {attr: {'data-collection-form-target': 'name', 'data-action': 'input->collection-form#update'}}) }}
-    </div>
+    {{ form_row(form.name, {attr: {'data-collection-form-target': 'name', 'data-action': 'input->collection-form#update'}}) }}
 
     {% if has_look and organization_name is not null %}
         {# "My puzzles - I have them at home" is a player's word: the club's collection says whose it is, nothing to pick #}
@@ -42,8 +40,8 @@
 
         {{ include('collections/_look_fields.html.twig', {form: form, look: look}) }}
     {% elseif has_look %}
-        <fieldset class="mb-4">
-            <legend class="form-label fs-base fw-medium mb-2">{{ 'collections.form.type'|trans }}</legend>
+        <fieldset class="field">
+            {{ include('form/_label.html.twig', {tag: 'legend', words: 'collections.form.type'|trans}, with_context: false) }}
             <div class="collection-type-cards">
                 {% for choice in form.type %}
                     {% set type = choice.vars.value %}
@@ -70,8 +68,8 @@
 
     {# Not for a librarian: who sees the club's collection is the team's to say (organization-collections.md O23) #}
     {% if form.visibility is defined %}
-    <fieldset class="mb-4">
-        <legend class="form-label fs-base fw-medium mb-2">{{ 'collections.form.who_sees'|trans }}</legend>
+    <fieldset class="field">
+        {{ include('form/_label.html.twig', {tag: 'legend', words: 'collections.form.who_sees'|trans}, with_context: false) }}
         <div class="collection-visibility-cards">
             {% for choice in form.visibility %}
                 {% set value = choice.vars.value %}
@@ -107,12 +105,10 @@
     </fieldset>
     {% endif %}
 
-    <div class="mb-3">
-        {{ form_row(form.description) }}
-    </div>
+    {{ form_row(form.description) }}
 
     {% if form.isDefault is defined %}
-        <div class="mb-4" data-collection-form-target="defaultRow">
+        <div data-collection-form-target="defaultRow">
             {{ form_row(form.isDefault) }}
         </div>
     {% endif %}

@@ -3,7 +3,7 @@
     "My fields" block and the values form of a result.
 
     Plain inputs named my_fields[<field id>], on purpose no Symfony form children: nothing typed here can make the
-    form around them invalid. Every input is 16 px text (no zoom on iPhone) and at least 44 px tall.
+    form around them invalid. The look is that of every form (docs/design-system/forms.md).
 
     A rating is five radios styled as star buttons plus "No rating" (which takes the value away) - it works without
     JavaScript. The stars up to the chosen one are lit where the browser knows :has(); elsewhere only the chosen one
@@ -12,6 +12,7 @@
     Inputs:
       - my_fields: CustomFieldsForm (fields, what each input holds, problems per field)
       - id_prefix: unique per page, so two blocks never share an id
+      - marks: true in a form that marks its fields (form/_fill_in.html.twig): own fields are optional
 #}
 {% set input_name = constant('SpeedPuzzling\\Web\\Results\\CustomFieldsForm::INPUT') %}
 {% if my_fields.fields|filter(field => field.type.value == 'rating')|length > 0 %}
@@ -49,18 +50,16 @@
     {% set value = my_fields.input(field) %}
     {% set problem = my_fields.problem(field) %}
     {% set name = input_name ~ '[' ~ field.fieldId ~ ']' %}
-    <div class="mb-3 custom-field-input" data-custom-field="{{ field.fieldId }}">
-        {% if field.type.value == 'rating' %}
-            <span class="form-label d-block" id="{{ input_id }}-label">{{ my_field_label(field) }}</span>
-        {% else %}
-            <label class="form-label" for="{{ input_id }}">{{ my_field_label(field) }}</label>
-        {% endif %}
+    <div class="field custom-field-input" data-custom-field="{{ field.fieldId }}">
+        {{ include('form/_label.html.twig', field.type.value == 'rating'
+            ? {tag: 'span', words: my_field_label(field), attributes: {id: input_id ~ '-label'}}
+            : {words: my_field_label(field), for: input_id, mark: marks|default(false) ? 'optional' : 'none'}, with_context: false) }}
 
         {% if field.type.value == 'text' and my_fields.isOneLine(field) %}
             {# A one-line text field of the owner's collection puzzles offers their own earlier texts
                (OwnValueSuggestions) - the browser's own list, no JavaScript #}
             {% set suggestions = my_fields.suggestionsOf(field) %}
-            <input type="text" autocomplete="off" class="form-control{{ problem ? ' is-invalid' }}" id="{{ input_id }}" name="{{ name }}" value="{{ value }}" maxlength="{{ constant('SpeedPuzzling\\Web\\Value\\CustomValues::TEXT_MAX_LENGTH') }}" style="font-size: 16px; min-height: 44px;"{% if suggestions is not empty %} list="{{ input_id }}-suggestions"{% endif %}>
+            <input type="text" autocomplete="off" class="form-control{{ problem ? ' is-invalid' }}" id="{{ input_id }}" name="{{ name }}" value="{{ value }}" maxlength="{{ constant('SpeedPuzzling\\Web\\Value\\CustomValues::TEXT_MAX_LENGTH') }}"{% if suggestions is not empty %} list="{{ input_id }}-suggestions"{% endif %}>
             {% if suggestions is not empty %}
                 <datalist id="{{ input_id }}-suggestions" data-testid="my-fields-suggestions">
                     {% for suggestion in suggestions %}
@@ -69,23 +68,23 @@
                 </datalist>
             {% endif %}
         {% elseif field.type.value == 'text' %}
-            <textarea class="form-control{{ problem ? ' is-invalid' }}" id="{{ input_id }}" name="{{ name }}" rows="2" maxlength="{{ constant('SpeedPuzzling\\Web\\Value\\CustomValues::TEXT_MAX_LENGTH') }}" style="font-size: 16px; min-height: 44px;">{{ value }}</textarea>
+            <textarea class="form-control{{ problem ? ' is-invalid' }}" id="{{ input_id }}" name="{{ name }}" rows="2" maxlength="{{ constant('SpeedPuzzling\\Web\\Value\\CustomValues::TEXT_MAX_LENGTH') }}">{{ value }}</textarea>
         {% elseif field.type.value == 'number' %}
-            <input type="text" inputmode="decimal" autocomplete="off" class="form-control{{ problem ? ' is-invalid' }}" id="{{ input_id }}" name="{{ name }}" value="{{ value }}" style="font-size: 16px; min-height: 44px;">
+            <input type="text" inputmode="decimal" autocomplete="off" class="form-control{{ problem ? ' is-invalid' }}" id="{{ input_id }}" name="{{ name }}" value="{{ value }}">
         {% elseif field.type.value == 'date' %}
             {# Date picker (datepicker_controller.js; its own controller here - this block also comes in modals and frames):
                our calendar with a mouse, the device's own on a phone; the value stays Y-m-d #}
             <div data-controller="datepicker">
-                <input type="text" class="form-control date-picker{{ problem ? ' is-invalid' }}" id="{{ input_id }}" name="{{ name }}" value="{{ value }}" autocomplete="off" style="font-size: 16px; min-height: 44px;" data-datepicker-options="{{ {dateFormat: 'Y-m-d', altInput: true, altInputClass: 'form-control' ~ (problem ? ' is-invalid'), static: true}|json_encode }}">
+                <input type="text" class="form-control date-picker{{ problem ? ' is-invalid' }}" id="{{ input_id }}" name="{{ name }}" value="{{ value }}" autocomplete="off" data-datepicker-options="{{ {dateFormat: 'Y-m-d', altInput: true, altInputClass: 'form-control' ~ (problem ? ' is-invalid'), static: true}|json_encode }}">
             </div>
         {% elseif field.type.value == 'yes_no' %}
-            <select class="form-select{{ problem ? ' is-invalid' }}" id="{{ input_id }}" name="{{ name }}" style="font-size: 16px; min-height: 44px;">
+            <select class="form-select{{ problem ? ' is-invalid' }}" id="{{ input_id }}" name="{{ name }}">
                 <option value="">{{ 'my_fields.value.none'|trans }}</option>
                 <option value="yes"{{ value is same as('yes') ? ' selected' }}>{{ 'my_fields.value.yes'|trans }}</option>
                 <option value="no"{{ value is same as('no') ? ' selected' }}>{{ 'my_fields.value.no'|trans }}</option>
             </select>
         {% elseif field.type.value == 'choice' %}
-            <select class="form-select{{ problem ? ' is-invalid' }}" id="{{ input_id }}" name="{{ name }}" style="font-size: 16px; min-height: 44px;">
+            <select class="form-select{{ problem ? ' is-invalid' }}" id="{{ input_id }}" name="{{ name }}">
                 <option value="">{{ 'my_fields.value.none'|trans }}</option>
                 {# Strict comparisons: "1", "1.0" and "01" are three choices, never selected together #}
                 {% for choice in field.choices %}
@@ -107,15 +106,15 @@
                 <label class="btn btn-outline-secondary d-inline-flex align-items-center" for="{{ input_id }}-none" style="min-height: 44px;">{{ 'my_fields.value.rating_none'|trans }}</label>
             </div>
         {% else %}
-            <input type="text" autocomplete="off" autocapitalize="none" class="form-control{{ problem ? ' is-invalid' }}" id="{{ input_id }}" name="{{ name }}" value="{{ value }}" style="font-size: 16px; min-height: 44px;" aria-describedby="{{ input_id }}-help">
+            <input type="text" autocomplete="off" autocapitalize="none" class="form-control{{ problem ? ' is-invalid' }}" id="{{ input_id }}" name="{{ name }}" value="{{ value }}" aria-describedby="{{ input_id }}-help">
             <div class="form-text" id="{{ input_id }}-help">{{ 'my_fields.value.tags_help'|trans }}</div>
         {% endif %}
 
         {% if problem %}
-            <div class="invalid-feedback d-block">{{ problem.messageKey|trans({
+            {{ include('form/_error.html.twig', {words: problem.messageKey|trans({
                 '%limit%': problem.value == 'too_long' ? constant('SpeedPuzzling\\Web\\Value\\CustomValues::TEXT_MAX_LENGTH')
                     : (problem.value == 'too_many_tags' ? constant('SpeedPuzzling\\Web\\Value\\CustomValues::MAX_TAGS') : constant('SpeedPuzzling\\Web\\Value\\CustomValues::TAG_MAX_LENGTH')),
-            }) }}</div>
+            })}, with_context: false) }}
         {% endif %}
     </div>
 {% endfor %}

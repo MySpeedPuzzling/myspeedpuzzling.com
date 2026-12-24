@@ -38,7 +38,7 @@
                     <input type="hidden" name="_token" value="{{ csrf }}">
                     <input type="hidden" name="group" value="{{ group.key }}">
                     <input type="hidden" name="page" value="{{ page }}">
-                    <label for="answer-{{ group.key }}" class="form-label fs-sm fw-medium mb-1">{{ 'data_import.to_fix.answer_label'|trans }}</label>
+                    {{ include('form/_label.html.twig', {words: 'data_import.to_fix.answer_label'|trans, for: 'answer-' ~ group.key}, with_context: false) }}
                     {{ include('data_import/_answer_input.html.twig', {
                         name: 'answer',
                         id: 'answer-' ~ group.key,
@@ -50,7 +50,7 @@
                         described_by: 'answer-help-' ~ group.key,
                     }, with_context = false) }}
                     {% if error is not null %}
-                        <div class="text-danger fs-sm mt-1" role="alert" data-testid="import-to-fix-error">{{ ('data_import.to_fix.error.' ~ error)|trans }}</div>
+                        {{ include('form/_error.html.twig', {words: ('data_import.to_fix.error.' ~ error)|trans, attributes: {role: 'alert', 'data-testid': 'import-to-fix-error'}}, with_context: false) }}
                     {% endif %}
                     <div class="form-text" id="answer-help-{{ group.key }}">
                         {% set hint = ('data_import.to_fix.hint.' ~ group.input)|trans %}

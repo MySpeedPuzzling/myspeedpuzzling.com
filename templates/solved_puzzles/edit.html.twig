@@ -5,6 +5,7 @@
 {% block title %}{{ 'solved_puzzles.edit.meta.title'|trans }}{% endblock %}
 
 {% block content %}
+    {% form_theme form 'form/fields.html.twig' %}
     <twig:PlayerHeader player="{{ player }}" tab="library" :compact="true" />
 
     {% include '_return_back_button.html.twig' %}
@@ -18,21 +19,9 @@
                 <div class="card-body">
                     {{ form_start(form) }}
 
-                    <div class="mb-4">
-                        {{ form_row(form.visibility) }}
-                        <small class="form-text text-muted">
-                            {{ 'solved_puzzles.form.visibility_help'|trans }}
-                        </small>
-                    </div>
+                    {{ form_row(form.visibility, {help: 'solved_puzzles.form.visibility_help'}) }}
 
-                    <div class="d-flex justify-content-between gap-2">
-                        <a href="{{ cancelUrl }}" class="btn btn-secondary">
-                            {{ 'forms.cancel'|trans }}
-                        </a>
-                        <button type="submit" class="btn btn-primary text-wrap">
-                            <i class="bi bi-check-lg me-1"></i>{{ 'solved_puzzles.edit.submit'|trans }}
-                        </button>
-                    </div>
+                    {{ include('form/_end.html.twig', {main: 'solved_puzzles.edit.submit'|trans, cancel: {href: cancelUrl}, form: form}, with_context: false) }}
 
                     {{ form_end(form) }}
                 </div>

@@ -111,19 +111,15 @@
     <div class="card card-body shadow-sm mb-4">
         <h2 class="h5">{{ 'my_fields.add_own.title'|trans }}</h2>
 
+        {% form_theme form 'form/fields.html.twig' %}
         {{ form_start(form, {action: path('my_fields')}) }}
             {{ form_errors(form) }}
-            {{ form_row(form.name, {attr: {style: 'font-size: 16px; min-height: 44px;'}}) }}
-            {{ form_row(form.type, {attr: {style: 'font-size: 16px; min-height: 44px;'}}) }}
-            {{ form_row(form.choices, {attr: {style: 'font-size: 16px;'}}) }}
+            {{ form_row(form.name) }}
+            {{ form_row(form.type) }}
+            {{ form_row(form.choices) }}
+            {{ include('my_fields/_place_fields.html.twig', {form: form}, with_context = false) }}
 
-            <p class="form-label mb-1">{{ 'my_fields.form.places'|trans }}</p>
-            {{ form_row(form.forResults) }}
-            {{ form_row(form.forCollectionItems) }}
-
-            <button type="submit" class="btn btn-primary text-wrap" style="min-height: 44px;"{{ limit_reached or total_limit_reached ? ' disabled' }}>
-                <i class="bi bi-plus-lg me-1"></i>{{ 'my_fields.add_own.submit'|trans }}
-            </button>
+            {{ include('form/_end.html.twig', {main: 'my_fields.add_own.submit'|trans, main_attributes: {disabled: limit_reached or total_limit_reached}, form: form}, with_context: false) }}
         {{ form_end(form) }}
     </div>
 

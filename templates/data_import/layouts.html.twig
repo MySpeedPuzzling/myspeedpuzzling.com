@@ -37,12 +37,13 @@
                     <summary class="d-flex align-items-center text-primary fs-sm" style="min-height: 44px; cursor: pointer;">
                         <i class="bi bi-pencil me-1"></i>{{ 'data_import.layouts.rename'|trans }}
                     </summary>
-                    <form action="{{ path('data_import_layout_rename', {layoutId: layout.layoutId}) }}" method="post" class="d-grid gap-2 mt-1">
+                    <form action="{{ path('data_import_layout_rename', {layoutId: layout.layoutId}) }}" method="post" class="mt-1">
                         <input type="hidden" name="_token" value="{{ csrf }}">
-                        <label class="form-label fs-sm mb-0" for="layout-name-{{ loop.index }}">{{ 'data_import.layouts.name_label'|trans }}</label>
-                        <input type="text" name="name" id="layout-name-{{ loop.index }}" value="{{ layout.name }}" maxlength="200" required
-                               class="form-control" style="min-height: 44px; font-size: 16px;">
-                        <button type="submit" class="btn btn-primary text-wrap" style="min-height: 44px;">{{ 'data_import.layouts.save_name'|trans }}</button>
+                        <div class="field">
+                            {{ include('form/_label.html.twig', {words: 'data_import.layouts.name_label'|trans, for: 'layout-name-' ~ loop.index}, with_context: false) }}
+                            <input type="text" name="name" id="layout-name-{{ loop.index }}" value="{{ layout.name }}" maxlength="200" required class="form-control">
+                        </div>
+                        {{ include('form/_end.html.twig', {main: 'data_import.layouts.save_name'|trans}, with_context: false) }}
                     </form>
                 </details>
 

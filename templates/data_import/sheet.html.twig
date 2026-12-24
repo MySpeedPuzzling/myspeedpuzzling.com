@@ -154,12 +154,12 @@
                             <span class="fw-medium">{{ 'data_import.columns.sheet.year_other'|trans }}</span>
                         </label>
                         <input type="number" inputmode="numeric" min="1950" max="2100" step="1" name="year_other[{{ question.id }}]" value="{{ question.year_other }}"
-                               class="form-control{{ question.error ? ' is-invalid' : '' }}" style="min-height: 44px; font-size: 16px;"
+                               class="form-control{{ question.error ? ' is-invalid' : '' }}"
                                aria-label="{{ 'data_import.columns.sheet.year_other'|trans }}" placeholder="2024" data-testid="import-question-year">
                     {% endif %}
                 </div>
                 {% if question.error %}
-                    <div class="text-danger fs-sm mt-2" role="alert" data-testid="import-question-error">{{ ('data_import.columns.error.' ~ question.error)|trans }}</div>
+                    {{ include('form/_error.html.twig', {words: ('data_import.columns.error.' ~ question.error)|trans, attributes: {role: 'alert', 'data-testid': 'import-question-error'}}, with_context: false) }}
                 {% endif %}
                 {% if question.type == 'sheet_solving_type' %}
                     {{ include('data_import/_sheet_partner.html.twig', {sheet_partner: sheet_partner}) }}
@@ -347,8 +347,8 @@
             {{ 'data_import.columns.sheet.no_samples'|trans }}
         {% endif %}
     </p>
-    <label class="form-label fs-sm mb-1" for="column-{{ column.column }}">{{ 'data_import.columns.sheet.this_is'|trans }}</label>
-    <select class="form-select{{ column.error ? ' is-invalid' : '' }}" name="columns[{{ column.column }}]" id="column-{{ column.column }}" style="min-height: 44px; font-size: 16px;" data-testid="import-column-picker">
+    {{ include('form/_label.html.twig', {words: 'data_import.columns.sheet.this_is'|trans, for: 'column-' ~ column.column}, with_context: false) }}
+    <select class="form-select{{ column.error ? ' is-invalid' : '' }}" name="columns[{{ column.column }}]" id="column-{{ column.column }}" data-testid="import-column-picker">
         {% for group, choices in field_groups %}
             <optgroup label="{{ ('data_import.columns.group.' ~ group)|trans }}">
                 {% for choice in choices %}<option value="{{ choice.value }}" {% if choice.value == column.value %}selected{% endif %}>{{ choice.label|trans }}</option>{% endfor %}
@@ -360,6 +360,6 @@
     {% endif %}
     {% if column.error %}
         {% set other = column.error_with is null ? '' : (column.error_with.header != '' ? column.error_with.header : 'data_import.columns.sheet.column_unnamed'|trans({'%letter%': column.error_with.letter})) %}
-        <div class="text-danger fs-sm mt-1" role="alert" data-testid="import-column-error">{{ ('data_import.columns.error.' ~ column.error)|trans({'%column%': other}) }}</div>
+        {{ include('form/_error.html.twig', {words: ('data_import.columns.error.' ~ column.error)|trans({'%column%': other}), attributes: {role: 'alert', 'data-testid': 'import-column-error'}}, with_context: false) }}
     {% endif %}
 {% endblock %}

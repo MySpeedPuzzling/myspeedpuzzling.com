@@ -114,3 +114,7 @@ form_message:
     api_name: "Zadejte název aplikace."
     api_description: "Popište svou aplikaci pár slovy."
     api_purpose: "Napište nám, k čemu data využijete."
+    collection_name: "Pojmenuj kolekci."
+    gallery_title: "Pojmenuj galerii."
+    custom_field_name: "Pojmenuj pole."
+    borrower: "Napiš, komu půjčuješ: kód hráče nebo jméno."

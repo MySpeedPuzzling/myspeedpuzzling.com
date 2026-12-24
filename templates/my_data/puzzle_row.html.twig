@@ -21,9 +21,7 @@
     <div class="card shadow-sm">
         <div class="card-body">
             {{ include('my_data/_puzzle_row_form.html.twig') }}
-        </div>
-        <div class="card-footer bg-transparent d-flex flex-wrap justify-content-between align-items-center gap-2">
-            {{ include('my_data/_puzzle_row_actions.html.twig') }}
+            {{ include('form/_end.html.twig', {main: 'forms.save'|trans, main_attributes: {form: 'your-copy-form', 'data-testid': 'my-data-row-save'}, cancel: {href: return_url}}, with_context: false) }}
         </div>
     </div>
 </div>

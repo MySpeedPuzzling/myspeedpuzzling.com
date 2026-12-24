@@ -1,0 +1,65 @@
+{#
+    The rounds to tick, inside a form of round_choice_controller.js (docs/features/competitions-management/registration.md
+    "Per round"): place chips, months and the division question. The yes to give up a payment is
+    in the bar (_registration_rounds_paid_question.html.twig).
+    Variables: choice (RoundChoice), registration_open, event_full (somebody new waits everywhere), division_question
+    (`off`, `optional`, `required`), ticked (round ids), division_id, division_error (optional: what is wrong with the division),
+    marks (optional: the form has other fields, so a division that is needed gets its star).
+#}
+{% set months = choice.months %}
+{% set places = choice.places %}
+{% set divisions = choice.divisions %}
+{% set asks_division = divisions is not empty and division_question != 'off' %}
+{% set division_required = division_question == 'required' %}
+{% if places %}
+    <div class="rr-chips" role="group" aria-label="{{ 'round_registration.page.place'|trans }}" hidden data-round-choice-target="chips">
+        <button type="button" class="rr-chip is-on" data-action="round-choice#place" data-place="" aria-pressed="true">{{ 'round_registration.page.all_places'|trans }}</button>
+        {% for place in places %}<button type="button" class="rr-chip" data-action="round-choice#place" data-place="{{ place }}" aria-pressed="false">{{ place }}</button>{% endfor %}
+    </div>
+{% endif %}
+
+{# A month of a whole club's evenings is a list to open, not to scroll past - never one with something ticked in it #}
+<div class="fold-list rr-months">
+    {% for month, rounds in months %}
+        {% set chosen = rounds|filter(round => round.id in ticked)|length %}
+        {% set is_short = rounds|length <= constant('SpeedPuzzling\\Web\\Results\\RoundChoice::MOST_UNFOLDED') and (loop.index <= 2 or months|length <= 3) %}
+        {# Said on the line of the month, so a folded one does not hide what is ticked in it #}
+        {% set count %}{{ include('_label.html.twig', {kind: 'you', class: 'rr-month-ticked', label: 'round_registration.page.ticked'|trans({'%count%': chosen}), attributes: {'data-round-choice-target': 'monthTicked'}|merge(chosen == 0 ? {hidden: 'hidden'} : {})}, with_context: false) }}<span data-round-choice-target="monthCount">{{ 'round_registration.page.rounds'|trans({'%count%': rounds|length}) }}</span>{% endset %}
+        {% embed '_fold.html.twig' with {fold: {
+            title: rounds[0].localStart|events_date('MMMMy')|capitalize,
+            count: count,
+            open: chosen > 0 or is_short,
+            wide: true,
+            attr: {'data-round-choice-target': 'month'},
+        }} %}
+            {% block body %}
+                {% for round in rounds %}
+                    {{ include('_registration_round_row.html.twig', {
+                        round: round,
+                        mine: choice.mine[round.id]|default(null),
+                        again: choice.letGoOf[round.id]|default(null),
+                        ticked: round.id in ticked,
+                        may_add: registration_open,
+                        event_full: event_full,
+                        show_place: true,
+                    }, with_context: false) }}
+                {% endfor %}
+            {% endblock %}
+        {% endembed %}
+    {% endfor %}
+</div>
+
+{% if asks_division and registration_open %}
+    <div class="field rr-division">
+        {{ include('form/_label.html.twig', {words: 'round_registration.page.division'|trans, for: 'round-division', mark: division_required ? (marks|default(false) ? 'needed' : 'none') : 'optional'}, with_context: false) }}
+        <select class="form-select{% if division_error|default(null) %} is-invalid{% endif %}" name="division" id="round-division"{% if division_error|default(null) %} aria-invalid="true" aria-describedby="round-division-error"{% else %} aria-describedby="round-division-help"{% endif %} data-round-choice-target="division" data-required="{{ division_required ? 'true' : 'false' }}">
+            <option value="">{{ 'round_registration.page.division_empty'|trans }}</option>
+            {% for division in divisions %}<option value="{{ division.id }}"{{ division.id == division_id ? ' selected' }}>{{ division.name }}</option>{% endfor %}
+        </select>
+        {% if division_error|default(null) %}
+            {{ include('form/_error.html.twig', {words: division_error, id: 'round-division-error'}, with_context: false) }}
+        {% else %}
+            {{ include('form/_help.html.twig', {words: 'round_registration.page.division_help'|trans, id: 'round-division-help'}, with_context: false) }}
+        {% endif %}
+    </div>
+{% endif %}

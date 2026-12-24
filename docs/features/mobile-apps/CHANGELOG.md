@@ -22,14 +22,16 @@ request moves its item from here to the version's lines below when it merges; a 
 
 ## 1.3.1 - in preparation
 
-No new native code so far: the referral program is new for players, the other lines are copies of the server's path
-configuration, which already reaches every installed version.
+New for players: the referral program and a fuller "Puzzlers I follow" widget on Android. The other lines are copies of the
+server's path configuration, which already reaches every installed version.
 
 - The referral program in the apps: "Know someone who sent you here?" on the paywall, the Referral Program page and its menu
   item, the supporters on the own profile. The pages come from the server and appear from this version on
   (`PlatformDetector::REFERRAL_PROGRAM_APP_VERSION`; does this version get another number, change it there); the Notes for
   Review describe it (`ios/fastlane/metadata/review_information/notes.txt`) *(both)* -
   [referral-program.md](../referral-program.md) "In the apps"
+- The "Puzzlers I follow" widget fills its height: as many results as fit, up to five, sharing the room; before, a tall one
+  stayed empty under four rows and a low one cut the second row off *(Android)* - [widget.md](widget.md) "Personal widget"
 - The bundled path configuration knows the Broadcast's director page - no pull to refresh while it is on air. Hosts run it
   on a computer; the server's rules bring it to every installed version already *(both)* -
   [venue-parts.md](../online-competitions/venue-parts.md) §3 "As built: B"
@@ -58,6 +60,9 @@ configuration, which already reaches every installed version.
 - The bundled path configuration knows "Choose your rounds" of an event's
   registration - no pull to refresh over ticked rounds. The server's rules bring it to every installed version *(both)* -
   [registration.md](../competitions-management/registration.md) "Per round"
+- The bundled path configuration knows the form and the personal link of a registration
+  without an account - no pull to refresh over what was typed. The server's rules bring it to every installed version *(both)* -
+  [registration.md](../competitions-management/registration.md) "Without an account"
 - The bundled path configuration knows "Who can see my profile" and reserving a listing in all six languages, not only in
   English - no pull to refresh over what is typed there. The server's rules bring it to every installed version *(both)* -
   [private-profile-allow-list.md](../private-profile-allow-list.md)

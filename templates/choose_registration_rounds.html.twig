@@ -7,11 +7,6 @@
 
 {% set hide_comparison_launcher = true %}
 {% set title = (registration.isRegistered ? 'round_registration.page.title_change' : 'round_registration.page.title')|trans %}
-{% set months = choice.months %}
-{% set places = choice.places %}
-{% set divisions = choice.divisions %}
-{% set asks_division = divisions is not empty and competition.registrationDivisionQuestion.value != 'off' %}
-{% set division_required = competition.registrationDivisionQuestion.value == 'required' %}
 {% set event_full = registration.isFull and (not registration.isRegistered or registration.isWaitlisted) %}
 
 {% block title %}{{ title }} · {{ competition.name }}{% endblock %}
@@ -26,8 +21,7 @@
     {{ include('_return_back_button.html.twig', {fallbackUrl: competition_url, fallbackTitle: competition.name}) }}
 
     <div class="rr-page pb-4">
-        <h1 class="page-title mb-1">{{ title }}</h1>
-        <p class="text-muted mb-3">{{ competition.name }}</p>
+        {{ include('_page_head.html.twig', {title: title, facts: [competition.name]}, with_context: false) }}
 
         {% if refusal %}
             <div role="alert" data-round-refusal>{{ include('_notice.html.twig', {kind: 'problem', text: refusal|trans}, with_context = false) }}</div>
@@ -47,73 +41,22 @@
         <form method="post" action="{{ path('choose_registration_rounds', {competitionId: competition.id}) }}"
               data-controller="round-choice"
               data-action="change->round-choice#update"
-              data-round-choice-paid-ahead-value="{{ registration.isPaidAhead and registration.playerSelfJoined and not choice.hasRoundsOver ? 'true' : 'false' }}"
-              data-round-choice-texts-value="{{ {
-                  places: browser_translation('round_registration.page.add_places'),
-                  waitlists: browser_translation('round_registration.page.add_waitlists'),
-                  rounds: browser_translation('round_registration.page.rounds'),
-                  giveUp: 'round_registration.page.give_up'|trans,
-                  sameTime: 'round_registration.page.same_time'|trans,
-                  paidRounds: 'round_registration.page.release_paid_rounds'|trans,
-                  paidAhead: 'round_registration.page.release_paid_event'|trans,
-              }|json_encode }}">
+              {{ include('_registration_rounds_controller.html.twig', {paid_ahead: registration.isPaidAhead and registration.playerSelfJoined and not choice.hasRoundsOver}, with_context: false) }}>
             <input type="hidden" name="_token" value="{{ csrf_token(csrf_id) }}">
             {% if not_on_list %}<input type="hidden" name="not_on_list" value="1">{% endif %}
-            {# The yes below is to these payments - one noted after the page was opened is asked about first #}
-            {% for payment in choice.paymentIds %}<input type="hidden" name="paid[]" value="{{ payment }}">{% endfor %}
 
-            {% if places %}
-                <div class="rr-chips" role="group" aria-label="{{ 'round_registration.page.place'|trans }}" hidden data-round-choice-target="chips">
-                    <button type="button" class="rr-chip is-on" data-action="round-choice#place" data-place="" aria-pressed="true">{{ 'round_registration.page.all_places'|trans }}</button>
-                    {% for place in places %}<button type="button" class="rr-chip" data-action="round-choice#place" data-place="{{ place }}" aria-pressed="false">{{ place }}</button>{% endfor %}
-                </div>
-            {% endif %}
+            {{ include('_registration_rounds_choice.html.twig', {
+                choice: choice,
+                registration_open: registration.isOpen,
+                event_full: event_full,
+                division_question: competition.registrationDivisionQuestion.value,
+                ticked: ticked,
+                division_id: division_id,
+            }, with_context: false) }}
 
-            <div class="fold-list rr-months">
-                {% for month, rounds in months %}
-                    {% set chosen = rounds|filter(round => round.id in ticked)|length %}
-                    {% embed '_fold.html.twig' with {fold: {
-                        title: rounds[0].localStart|events_date('MMMMy')|capitalize,
-                        count: 'round_registration.page.rounds'|trans({'%count%': rounds|length}),
-                        count_attr: {'data-round-choice-target': 'monthCount'},
-                        open: loop.index <= 2 or chosen > 0 or months|length <= 3,
-                        wide: true,
-                        attr: {'data-round-choice-target': 'month'},
-                    }} %}
-                        {% block body %}
-                        {% for round in rounds %}
-                            {{ include('_registration_round_row.html.twig', {
-                                round: round,
-                                mine: choice.mine[round.id]|default(null),
-                                again: choice.letGoOf[round.id]|default(null),
-                                ticked: round.id in ticked,
-                                may_add: registration.isOpen,
-                                event_full: event_full,
-                                show_place: true,
-                            }, with_context: false) }}
-                        {% endfor %}
-                        {% endblock %}
-                    {% endembed %}
-                {% endfor %}
-            </div>
-
-            {% if asks_division and registration.isOpen %}
-                <div class="rr-division">
-                    {{ include('form/_label.html.twig', {words: 'round_registration.page.division'|trans, for: 'round-division', mark: division_required ? 'none' : 'optional'}, with_context: false) }}
-                    <select class="form-select" name="division" id="round-division" aria-describedby="round-division-help" data-round-choice-target="division" data-required="{{ division_required ? 'true' : 'false' }}">
-                        <option value="">{{ 'round_registration.page.division_empty'|trans }}</option>
-                        {% for division in divisions %}<option value="{{ division.id }}"{{ division.id == division_id ? ' selected' }}>{{ division.name }}</option>{% endfor %}
-                    </select>
-                    {{ include('form/_help.html.twig', {words: 'round_registration.page.division_help'|trans, id: 'round-division-help'}, with_context: false) }}
-                </div>
-            {% endif %}
-
+            <div class="rr-bar-ground" aria-hidden="true"></div>
             <div class="rr-bar">
-                {% if choice.hasPaid %}
-                    <div class="rr-bar-question" data-round-choice-target="paid" data-release-paid="unticked">
-                        {{ include('form/_choice.html.twig', {id: 'rr-release-paid', name: 'release_paid', words: 'round_registration.page.release_paid'|trans}, with_context: false) }}
-                    </div>
-                {% endif %}
+                {{ include('_registration_rounds_paid_question.html.twig', {choice: choice}, with_context: false) }}
                 <span class="rr-bar-text">
                     <span data-round-choice-target="summary" role="status">{{ (registration.isRegistered ? 'round_registration.page.hint_change' : 'round_registration.page.hint')|trans }}</span>
                     {% if registration.closesAt and registration.isOpen %}<small>{{ 'competition_registration.card.closes_at'|trans({'%date%': zoned_datetime(registration.closesAt, registration.timezone)}) }}</small>{% endif %}

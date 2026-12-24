@@ -60,7 +60,8 @@ should get as "- " lines in the plain-text part stay `<ul>/<li>` (`list-style: n
 **Who keeps the slim layout** (`_header` + `_footer`): short one-action mails - sign-in link/code, password reset,
 e-mail verification, account deletion, social login linked, newsletter confirmation, membership / subscription /
 free-trial mails, feature-request status (one item, an optional comment), competition / organization / OAuth2 client
-submitted-approved-rejected, registration status, moderator invitation / role, partner reminder and "teamed up" (one
+submitted-approved-rejected, registration status, a registration without an account (confirm / registered already -
+neither repeats the typed name, competitions-management/registration.md), moderator invitation / role, partner reminder and "teamed up" (one
 fact, one button), and the plain internal `feedback` mail.
 
 ## Preheader

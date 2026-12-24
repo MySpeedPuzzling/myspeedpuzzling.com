@@ -29,7 +29,7 @@ final class AffiliateDashboardControllerTest extends WebTestCase
 
         $this->assertResponseIsSuccessful();
         // Should show referral link with clipboard controller
-        $this->assertSelectorExists('[data-controller="clipboard"]');
+        $this->assertSelectorExists('[data-controller~="clipboard"]');
 
         // One card: both payouts of the fixtures, only one of them still to be paid
         self::assertCount(1, $crawler->filter('main .numbers'));
@@ -51,7 +51,7 @@ final class AffiliateDashboardControllerTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/referral-program');
 
         self::assertSame(['referral-suspended'], $crawler->filter('main .notice')->extract(['data-testid']));
-        self::assertCount(0, $crawler->filter('main [data-controller="clipboard"]'));
+        self::assertCount(0, $crawler->filter('main [data-controller~="clipboard"]'));
     }
 
     public function testPendingAffiliateSeesWaitingMessage(): void

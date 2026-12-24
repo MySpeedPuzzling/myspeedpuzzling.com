@@ -192,7 +192,7 @@ final class RoundRegistrationControllerTest extends WebTestCase
 
         // It is on, so it can be switched off
         $crawler = $browser->request('GET', $settings);
-        self::assertSelectorExists('.rr-choice-input[checked]');
+        self::assertSelectorExists('#registration-rounds .rr-choice-input[checked]');
         $form = $crawler->filter('form.mng-switched')->form();
         $switch = $form->get('competition_registration_form[registrationByRound]');
         self::assertInstanceOf(ChoiceFormField::class, $switch);
@@ -201,7 +201,7 @@ final class RoundRegistrationControllerTest extends WebTestCase
         self::assertResponseRedirects();
         self::assertFalse(self::getContainer()->get(Connection::class)->fetchOne('SELECT registration_by_round FROM competition WHERE id = ?', [self::NATIONALS]));
         $browser->request('GET', $settings);
-        self::assertSelectorNotExists('.rr-choice-input');
+        self::assertSelectorNotExists('#registration-rounds');
         self::getContainer()->get(Connection::class)->executeStatement('UPDATE competition SET registration_by_round = true WHERE id = ?', [self::NATIONALS]);
 
         // People are checked in by round: nobody to tap who would only be refused

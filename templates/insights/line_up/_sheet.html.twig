@@ -13,11 +13,10 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'forms.close'|trans }}"></button>
             </div>
             <div class="modal-body lu-sheet__body">
-                <turbo-frame id="line-up-chooser" data-line-up-sheet-frame></turbo-frame>
-                <turbo-frame id="estimates-for" data-line-up-sheet-frame hidden></turbo-frame>
-                <div class="lu-skeleton" aria-hidden="true">
-                    <span></span><span></span><span></span>
-                </div>
+                <turbo-frame id="line-up-chooser" class="ls-now" data-controller="loading-place" data-line-up-sheet-frame></turbo-frame>
+                <turbo-frame id="estimates-for" class="ls-now" data-controller="loading-place" data-line-up-sheet-frame hidden></turbo-frame>
+                {# What stands in the frame until its answer is there #}
+                <template data-line-up-sheet-waiting>{{ include('_loading.html.twig', {count: 3}, with_context = false) }}</template>
             </div>
         </div>
     </div>

@@ -12,6 +12,8 @@ namespace SpeedPuzzling\Web\Value;
  * - BelongsToOther: the participant is another account's - nothing changes, the link still works for competing;
  * - IsOtherParticipant: the player is another participant of this competition - never connected automatically, the
  *   organiser sorts it out in the participants sheet;
+ * - GuestRegistration: registered without an account - only the link in the person's own registration e-mail connects one
+ *   (competitions-management/registration.md "Connecting it to an account"), whoever holds this link;
  * - OrganiserConfirmRequired: an organiser, maintainer or admin previewing a participant's link - connected only on
  *   the explicit "This is me".
  */
@@ -21,5 +23,6 @@ enum OnlineConnectStatus: string
     case AlreadyConnected = 'already_connected';
     case BelongsToOther = 'belongs_to_other';
     case IsOtherParticipant = 'is_other_participant';
+    case GuestRegistration = 'guest_registration';
     case OrganiserConfirmRequired = 'organiser_confirm_required';
 }

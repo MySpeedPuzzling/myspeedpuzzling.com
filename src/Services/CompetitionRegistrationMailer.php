@@ -7,6 +7,8 @@ namespace SpeedPuzzling\Web\Services;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Entity\CompetitionParticipant;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
+use SpeedPuzzling\Web\Entity\GuestRegistration;
+use SpeedPuzzling\Web\Repository\GuestRegistrationRepository;
 use SpeedPuzzling\Web\Results\RoundChoicePlacement;
 use SpeedPuzzling\Web\Value\RegistrationEmail;
 use SpeedPuzzling\Web\Value\RegistrationEmailRound;
@@ -16,7 +18,9 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * The e-mails of managed registration to the player connected to a participant row, in the player's language
- * (docs/features/transactional-emails.md). Nothing for a row without a player or a player without an e-mail address.
+ * (docs/features/transactional-emails.md) - or to somebody who registered without an account, at the address they
+ * confirmed, with their personal link in place of the event page's (registration.md "Without an account"). Nothing for any
+ * other row without a player or a player without an e-mail address.
  *
  * The event's name, entry fee and payment instructions are typed by its organiser: the templates escape them, and
  * label the payment instructions as the organiser's - MySpeedPuzzling does not process payments. The fee and the
@@ -32,12 +36,14 @@ readonly final class CompetitionRegistrationMailer
         private PlayerAccountEmail $playerAccountEmail,
         private CompetitionDetailUrl $competitionDetailUrl,
         private ClockInterface $clock,
+        private GuestRegistrationRepository $guestRegistrationRepository,
+        private GuestRegistrationLinks $guestRegistrationLinks,
     ) {
     }
 
-    public function send(CompetitionParticipant $participant, RegistrationEmail $kind, null|int $waitlistPosition = null): void
+    public function send(CompetitionParticipant $participant, RegistrationEmail $kind, null|int $waitlistPosition = null, null|GuestRegistration $guest = null): void
     {
-        $this->deliver($participant, 'competition_registration_' . $kind->value, 'competition_registration.' . $kind->value . '.subject', [
+        $this->deliver($participant, $guest, 'competition_registration_' . $kind->value, 'competition_registration.' . $kind->value . '.subject', [
             'waitlistPosition' => $waitlistPosition,
         ]);
     }
@@ -46,8 +52,9 @@ readonly final class CompetitionRegistrationMailer
      * People choose their rounds (registration.md "Per round"): what they got in each round they just added - one e-mail
      *
      * @param list<RoundChoicePlacement> $placements
+     * @param null|GuestRegistration $guest confirmed in this very transaction - later it is looked up
      */
-    public function sendRounds(CompetitionParticipant $participant, array $placements, bool $owes): void
+    public function sendRounds(CompetitionParticipant $participant, array $placements, bool $owes, null|GuestRegistration $guest = null): void
     {
         $rounds = array_map(static fn (RoundChoicePlacement $placement): RegistrationEmailRound => new RegistrationEmailRound(
             name: $placement->round->name,
@@ -60,7 +67,7 @@ readonly final class CompetitionRegistrationMailer
 
         $onlyWaiting = array_all($rounds, static fn (RegistrationEmailRound $round): bool => $round->waitlistPosition !== null);
 
-        $this->deliver($participant, 'competition_registration_rounds', 'competition_registration.' . ($onlyWaiting ? 'waitlisted' : 'reserved') . '.subject', [
+        $this->deliver($participant, $guest, 'competition_registration_rounds', 'competition_registration.' . ($onlyWaiting ? 'waitlisted' : 'reserved') . '.subject', [
             'rounds' => $rounds,
             'onlyWaiting' => $onlyWaiting,
             // Nothing to pay for a wait, nor for a place a payment of theirs pays for (RoundPayments)
@@ -76,7 +83,7 @@ readonly final class CompetitionRegistrationMailer
      */
     public function sendRoundsOf(CompetitionParticipant $participant, RegistrationEmail $kind, array $rounds, bool $owes = false): void
     {
-        $this->deliver($participant, 'competition_registration_rounds_' . $kind->value, 'competition_registration.' . $kind->value . '.subject', [
+        $this->deliver($participant, null, 'competition_registration_rounds_' . $kind->value, 'competition_registration.' . $kind->value . '.subject', [
             'rounds' => array_map(static fn (CompetitionRound $round): RegistrationEmailRound => new RegistrationEmailRound(
                 name: $round->name,
                 startsAt: $round->startsAt,
@@ -91,27 +98,23 @@ readonly final class CompetitionRegistrationMailer
     /**
      * @param array<string, mixed> $context
      */
-    private function deliver(CompetitionParticipant $participant, string $template, string $subject, array $context): void
+    private function deliver(CompetitionParticipant $participant, null|GuestRegistration $guest, string $template, string $subject, array $context): void
     {
-        $player = $participant->player;
-
-        if ($player === null) {
-            return;
-        }
-
         // Nothing while the event is a draft (or an edition of a draft series): an organiser may prepare participants on
         // it, and the e-mail would point at a page that answers 404 (docs/features/organizations/README.md, P18)
         if ($participant->competition->isHiddenAsDraft()) {
             return;
         }
 
-        $address = $this->playerAccountEmail->ofPlayer($player);
+        $player = $participant->player;
+        $guest = $player === null ? $guest ?? $this->guestRegistrationRepository->findOfParticipant($participant->id->toString()) : null;
+        $address = $player !== null ? $this->playerAccountEmail->ofPlayer($player) : $guest?->email;
 
         if ($address === null) {
             return;
         }
 
-        $locale = $player->locale ?? 'en';
+        $locale = ($player !== null ? $player->locale : $guest?->locale) ?? 'en';
         $competition = $participant->competition;
         $paymentDetails = $competition->registrationManaged && $competition->isOver($this->clock->now()) === false;
 
@@ -129,7 +132,10 @@ readonly final class CompetitionRegistrationMailer
             ->htmlTemplate('emails/' . $template . '.html.twig')
             ->context([
                 'competitionName' => $competition->name,
-                'eventUrl' => $this->competitionDetailUrl->absoluteOf($competition->id->toString(), $locale),
+                'eventUrl' => $guest === null
+                    ? $this->competitionDetailUrl->absoluteOf($competition->id->toString(), $locale)
+                    : $this->guestRegistrationLinks->of($guest, $locale),
+                'guest' => $guest !== null,
                 'entryFeeText' => $paymentDetails ? $competition->entryFeeText : null,
                 'paymentInstructions' => $paymentDetails ? $competition->paymentInstructions : null,
                 ...$context,

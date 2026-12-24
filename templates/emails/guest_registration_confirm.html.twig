@@ -1,0 +1,39 @@
+{% trans_default_domain 'emails' %}
+{# GuestRegistrationMailer (docs/features/competitions-management/registration.md "Without an account"): goes to an address
+   nobody proved yet, so it never repeats the name somebody typed. The event's and rounds' names are the organiser's text -
+   escaped before they go into the translation's markup. #}
+{% apply inky_to_html|inline_css(source('@styles/foundation-emails.css'))|email_document %}
+    <wrapper>
+        <container>
+            {{ include('emails/_header.html.twig', {preheader: 'guest_registration.confirm.preheader'|trans}) }}
+
+            <row>
+                <columns>
+                    <spacer size-sm="24"></spacer>
+                    <h3>{{ 'guest_registration.confirm.title'|trans }}</h3>
+                    <spacer size-sm="8"></spacer>
+                </columns>
+            </row>
+
+            <row>
+                <columns>
+                    {{ 'guest_registration.confirm.content'|trans({'%event%': eventName|e, '%hours%': hours})|raw }}
+                    {% if rounds is not empty %}
+                        <p>{{ 'guest_registration.confirm.rounds'|trans }}</p>
+                        {{ include('emails/_competition_registration_rounds.html.twig') }}
+                    {% endif %}
+                    <button href="{{ linkUrl }}">{{ 'guest_registration.confirm.button'|trans }}</button>
+
+                    <spacer size-sm="10"></spacer>
+                    <p>{{ 'guest_registration.confirm.until_then'|trans({'%hours%': hours}) }}</p>
+                    <p><a href="{{ eventUrl }}">{{ 'competition_registration.event_page_button'|trans }}</a></p>
+                    <spacer size-sm="10"></spacer>
+                    <p class="small-print">{{ 'guest_registration.confirm.not_you'|trans }}</p>
+                    <p class="small-print">{{ 'guest_registration.privacy'|trans({'%privacyUrl%': (url('privacy_policy', {_locale: locale}) ~ '#competitions')|e('html_attr')})|raw }}</p>
+                </columns>
+            </row>
+
+            {{ include('emails/_footer.html.twig') }}
+        </container>
+    </wrapper>
+{% endapply %}

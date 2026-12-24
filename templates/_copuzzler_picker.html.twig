@@ -131,7 +131,7 @@
 
             <div class="copuzzler-name mt-3" data-copuzzler-picker-target="nameRow" hidden>
                 <button type="button" class="btn btn-link btn-sm p-0" data-copuzzler-picker-target="nameToggle" data-action="copuzzler-picker#showNameInput">
-                    <i class="ci-edit me-1"></i>{{ 'copuzzler_picker.name_it'|trans }}
+                    {{ own_icon('edit', 'line', 'bi me-1') }}{{ 'copuzzler_picker.name_it'|trans }}
                 </button>
                 <div data-copuzzler-picker-target="nameField" hidden>
                     {{ include('form/_label.html.twig', {words: 'copuzzler_picker.name_label'|trans, for: 'copuzzler-team-name', mark: 'optional'}, with_context = false) }}
@@ -145,7 +145,7 @@
             </div>
 
             <div class="d-flex justify-content-start mt-3">
-                <button type="button" class="btn btn-sm btn-primary" data-copuzzler-picker-target="doneButton" data-action="copuzzler-picker#collapse" hidden><i class="ci-check me-1" aria-hidden="true"></i>{{ 'copuzzler_picker.done'|trans }}</button>
+                <button type="button" class="btn btn-sm btn-primary" data-copuzzler-picker-target="doneButton" data-action="copuzzler-picker#collapse" hidden><i class="bi bi-check-lg me-1" aria-hidden="true"></i>{{ 'copuzzler_picker.done'|trans }}</button>
             </div>
         </div>
     </div>

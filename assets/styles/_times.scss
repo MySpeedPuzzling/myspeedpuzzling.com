@@ -2132,6 +2132,11 @@ $times-picture: 52px;
             display: none;
         }
 
+        // A row is 43 px high here: a finger's 44 would reach into the button of the next one
+        .times-do .btn-hit::before {
+            height: 42px;
+        }
+
         // No facts, no buttons: a long name has their room
         &:has(.times-facts:empty):not(:has(.times-do)) > .times-people {
             grid-column-end: fastest;

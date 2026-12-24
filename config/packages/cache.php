@@ -207,6 +207,14 @@ return App::config([
                     'adapters' => ['cache.app'],
                     'default_lifetime' => 600,
                 ],
+                // "Check your e-mail" of a registration without an account (GuestRegistrationMemo): the name, address and
+                // rounds typed, under a random key only that browser's session holds. The person was promised that an
+                // unconfirmed request is gone after a day - so never in the session (30 days), and at most 24 hours here.
+                // Disposable: a miss is the empty form
+                'guest_registration_memo_cache' => [
+                    'adapters' => ['cache.app'],
+                    'default_lifetime' => 86400,
+                ],
                 // "Your event is live" (LiveEventShortcuts, docs/features/live-event-shortcut.md): one entry per signed-in
                 // player - the events around now they take part in or organise, an empty list for nearly everybody -
                 // 3 minutes, forgotten when they join or leave one. Disposable

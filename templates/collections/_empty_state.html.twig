@@ -4,12 +4,7 @@
     list whose every puzzle is finished; never for a visitor, who is not told that there were any)
 #}
 {% if all_done|default(null) is not null %}
-    <div class="text-center py-5">
-        <div class="mb-3">
-            <i class="bi bi-check2-circle fs-1 text-success" aria-hidden="true"></i>
-        </div>
-        <h4 class="text-muted mb-0" data-testid="collection-all-done">{{ ('collections.done.all.' ~ all_done.doneTexts)|trans }}</h4>
-    </div>
+    {{ include('_notice.html.twig', {kind: 'done', title: ('collections.done.all.' ~ all_done.doneTexts)|trans, testid: 'collection-all-done'}, with_context = false) }}
 {% elseif own_collection|default(false) %}
     {{ include('_nothing_here.html.twig', {
         rows: 'puzzles',

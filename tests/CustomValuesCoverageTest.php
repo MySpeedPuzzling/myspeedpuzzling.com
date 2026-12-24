@@ -306,7 +306,8 @@ final class CustomValuesCoverageTest extends TestCase
         'my_data/_result_row_form.html.twig' => 'The row sheet of one result in "My data" (the controller 404s unless the signed-in player is on the result): includes my_fields/_inputs.html.twig with the CustomFieldsForm CustomFieldsOfMyDataRow built for the signed-in player alone.',
         'my_data/_puzzle_row_form.html.twig' => '"Your copy" - the sheet of one collection puzzle, opened from "My data" and from the owner\'s collection pages (the controller 404s for anybody but the owner): includes my_fields/_inputs.html.twig with the CustomFieldsForm of the signed-in owner - it never reads the item\'s values off the entity it is handed.',
         'previously_owned/_entry.html.twig' => 'The read-only sheet of a "Previously owned" entry (the controller 404s unless the entry is the signed-in player\'s): includes my_fields/_previously_owned_values.html.twig with `own_field_values`, which PreviouslyOwnedOfViewer built for the signed-in owner alone.',
-        'puzzle_result/_body.html.twig' => 'The result detail: includes my_fields/_result_block.html.twig with `own_field_values`, which OwnCustomValuesOnResults built for the signed-in viewer alone (null for anybody else - then nothing is included).',
+        'puzzle_result/_attempt_more.html.twig' => 'An attempt of the result detail: includes my_fields/_result_block.html.twig with `own_field_values`, which OwnCustomValuesOnResults built for the signed-in viewer alone (null for anybody else - then nothing is included).',
+        'puzzle_result/_body.html.twig' => 'The result detail: hands `own_field_values` on to puzzle_result/_attempt_more.html.twig.',
     ];
 
     public function testOnlyTheListedTemplatesNameTheValues(): void

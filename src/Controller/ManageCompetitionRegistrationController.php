@@ -78,6 +78,7 @@ final class ManageCompetitionRegistrationController extends AbstractController
             $competition,
             $this->defaultTimezone($competitionId),
             $this->competitionRepository->get($competitionId)->registrationByRound,
+            $this->competitionRepository->get($competitionId)->registrationWithoutAccount,
         );
         $form = $this->createForm(CompetitionRegistrationFormType::class, $formData, [
             // Asked with the rounds only (_registration_rounds.html.twig)
@@ -137,6 +138,7 @@ final class ManageCompetitionRegistrationController extends AbstractController
                             $typedPlaces,
                         ) : [],
                     ) : null,
+                    withoutAccount: $formData->withoutAccount,
                 ));
 
                 $this->addFlash('success', $this->translator->trans('competition_registration.flash.settings_saved'));

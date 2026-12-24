@@ -180,16 +180,16 @@
     <div class="d-flex flex-column align-items-start mb-4">
         {% if last is not null %}
             {# The puzzle decided just before: its own screen says what was decided and takes it back #}
-            <a href="{{ path('data_import_puzzle_choose', {importId: import.importId, importPuzzleId: last, flow: flow, done: max(0, done - 1)}) }}" class="btn btn-link px-0 d-inline-flex align-items-center" style="min-height: 44px;" rel="nofollow" data-testid="import-chooser-undo-last">
+            <a href="{{ path('data_import_puzzle_choose', {importId: import.importId, importPuzzleId: last, flow: flow, done: max(0, done - 1)}) }}" class="link-button link-button--quiet d-inline-flex align-items-center" style="min-height: 44px;" rel="nofollow" data-testid="import-chooser-undo-last">
                 <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>{{ 'data_import.puzzles.bulk.chooser.back_to_last'|trans }}
             </a>
         {% endif %}
         {% if flow is not null %}
-            <a href="{{ path('data_import_puzzle_group', {importId: import.importId, group: flow}|merge(done > 0 ? {done: done} : {})) }}" class="btn btn-link px-0 d-inline-flex align-items-center" style="min-height: 44px;" data-testid="import-chooser-back">
+            <a href="{{ path('data_import_puzzle_group', {importId: import.importId, group: flow}|merge(done > 0 ? {done: done} : {})) }}" class="link-button link-button--quiet d-inline-flex align-items-center" style="min-height: 44px;" data-testid="import-chooser-back">
                 <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>{{ 'data_import.puzzles.bulk.choose.stop'|trans }}
             </a>
         {% else %}
-            <a href="{{ path('data_import_puzzle_group', {importId: import.importId, group: list_group}|merge(list_group in ['found', 'remembered'] ? {} : {page: 1})) }}" class="btn btn-link px-0 d-inline-flex align-items-center" style="min-height: 44px;" data-testid="import-chooser-back">
+            <a href="{{ path('data_import_puzzle_group', {importId: import.importId, group: list_group}|merge(list_group in ['found', 'remembered'] ? {} : {page: 1})) }}" class="link-button link-button--quiet d-inline-flex align-items-center" style="min-height: 44px;" data-testid="import-chooser-back">
                 <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>{{ 'data_import.puzzles.chooser.back_to_list'|trans }}
             </a>
         {% endif %}

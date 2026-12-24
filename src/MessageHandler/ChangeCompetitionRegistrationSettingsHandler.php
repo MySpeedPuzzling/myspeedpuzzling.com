@@ -71,6 +71,11 @@ readonly final class ChangeCompetitionRegistrationSettingsHandler
             }
         }
 
+        if ($message->withoutAccount !== null) {
+            // Off: nobody new - whoever confirmed their registration keeps it, and its link
+            $competition->changeRegistrationWithoutAccount($message->withoutAccount);
+        }
+
         if ($wasByRound === false && $competition->takesRegistrationsByRound()) {
             $this->roundRegistrations->takeOverFromEvent($competition, $this->clock->now());
         }

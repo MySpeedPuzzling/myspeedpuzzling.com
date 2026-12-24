@@ -32,7 +32,7 @@ const SLOW_UPLOAD_AFTER_MS = 10000;
  * photo can be cropped / turned like the form's single photo always could (image_editor_controller.js, not in the modal).
  */
 export default class extends Controller {
-    static targets = ['list', 'tile', 'addTile', 'cameraTile', 'cameraInput', 'input', 'dropzone', 'status', 'error', 'refs', 'coverToken', 'help', 'publicSwitch'];
+    static targets = ['list', 'tile', 'addTile', 'cameraTile', 'cameraInput', 'input', 'dropzone', 'status', 'error', 'refs', 'coverToken', 'help', 'publicSwitch', 'photoIcon'];
 
     static values = {
         max: { type: Number, default: 5 },
@@ -288,7 +288,7 @@ export default class extends Controller {
 
         image.addEventListener('error', () => {
             // A HEIC outside Safari has no preview - the photo is still there
-            image.replaceWith(Object.assign(document.createElement('i'), { className: 'bi bi-image' }));
+            image.replaceWith(...(this.hasPhotoIconTarget ? [this.photoIconTarget.content.cloneNode(true)] : []));
         }, { once: true });
 
         return image;

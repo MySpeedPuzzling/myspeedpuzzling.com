@@ -151,6 +151,24 @@ function registrationServer(model, answer = () => ({ ok: true })) {
 }
 
 export default function (test) {
+    test('registered without an account: the panel and the column say so, with the address they confirmed - never as text of the page', async () => {
+        const state = smallState();
+        state.people = [
+            person('g1', 'Robin Reed', { source: 'self_joined', email: 'desk@example.com', guestEmail: 'robin&<b>@example.com' }),
+            person('g2', 'Kim Quist', { source: 'self_joined' }),
+        ];
+        const { view, model, editor } = await setup({ state });
+        const guest = editor().statusHtml(model.person('g1'));
+        assert.match(guest, /source_guest/);
+        assert.doesNotMatch(guest, /people_badge_joined/);
+        assert.match(guest, /data-guest-email>[^<]*robin&amp;&lt;b&gt;@example\.com/);
+        assert.doesNotMatch(guest, /desk@example/);
+        assert.match(editor().statusHtml(model.person('g2')), /people_badge_joined/);
+        assert.doesNotMatch(editor().statusHtml(model.person('g2')), /data-guest-email/);
+        assert.match(view.cell('g1', 'name').html, /sheet-badge-joined">.*badge_guest/);
+        assert.deepEqual(['g1', 'g2'].map((id) => view.cell(id, 'source').text), ['source_guest', 'source_self_joined']);
+    });
+
     test('participant linking L1a: the profile cell says in grey how the link was made - nothing for the organiser\'s own', async () => {
         const state = smallState();
         const profile = (id) => ({ id, visible: true, name: `Name ${id}`, code: id, country: null, avatar: null, profileUrl: null });

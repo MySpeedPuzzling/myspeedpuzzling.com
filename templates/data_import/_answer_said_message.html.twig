@@ -40,7 +40,7 @@
                     </button>
                 </form>
             {% endif %}
-            <button type="button" class="btn btn-link btn-sm text-nowrap px-2 d-inline-flex align-items-center" style="min-height: 44px; min-width: 44px;" data-action="data-import-answers#dismiss" data-testid="import-answer-said-close">{{ 'data_import.in_place.close'|trans }}</button>
+            <button type="button" class="btn btn-quiet btn-sm text-nowrap d-inline-flex align-items-center" style="min-height: 44px; min-width: 44px;" data-action="data-import-answers#dismiss" data-testid="import-answer-said-close">{{ 'data_import.in_place.close'|trans }}</button>
         </div>
         {% if said.step_done|default(false) %}
             <p class="fs-sm fw-medium mt-2 mb-2" data-testid="import-answer-step-done">{{ 'data_import.puzzles.next.nothing'|trans }}</p>

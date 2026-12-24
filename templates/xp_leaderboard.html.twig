@@ -131,12 +131,14 @@
 
         {# The filters, each a pill, and the sheet with all of them (docs/design-system/filters.md) #}
         {% set has_filters = filter_pills|filter(pill => pill.isOn) is not empty %}
+        {# The chosen country's name, from its pill: also a country nobody on the board is from #}
+        {% set selected_country_name = selected_country is not null ? (filter_pills|filter(pill => pill.key == 'country')|first).label : null %}
         {% set field_country %}
             <select id="board-country" name="country" class="form-select" data-controller="country-select" aria-label="{{ 'badges.detail.country_filter'|trans }}">
                 <option value="">{{ 'badges.detail.all_countries'|trans }}</option>
                 {# Nobody of that country is on the board: without its option the form would drop it #}
                 {% if selected_country is not null and countries|filter(country => country.code == selected_country) is empty %}
-                    <option value="{{ selected_country }}" data-icon="fi fi-{{ selected_country }}" selected>{{ filter_pills[0].label }}</option>
+                    <option value="{{ selected_country }}" data-icon="fi fi-{{ selected_country }}" selected>{{ selected_country_name }}</option>
                 {% endif %}
                 {% for country in countries %}
                     <option value="{{ country.code }}" data-icon="fi fi-{{ country.code }}" {{ selected_country == country.code ? 'selected' }}>{{ country.name }}</option>
@@ -144,7 +146,7 @@
             </select>
         {% endset %}
         {% set filter_parts %}
-            {{ include('filters/_part.html.twig', {key: 'country', icon: 'country', label: 'ladder.country'|trans, line: true, chosen: selected_country is not null ? filter_pills[0].label : null, field: field_country}, with_context = false) }}
+            {{ include('filters/_part.html.twig', {key: 'country', icon: 'country', label: 'ladder.country'|trans, line: true, chosen: selected_country_name, field: field_country}, with_context = false) }}
             {% if viewer is not null %}
                 {{ include('filters/_part.html.twig', {key: 'favorites', icon: 'fav', label: 'xp.leaderboard.favorites_only'|trans, switch: {id: 'favorites-only', name: 'favorites', on: favorites_only}}, with_context = false) }}
             {% endif %}
@@ -154,7 +156,7 @@
                 {{ include('filters/_bar.html.twig', {
                     pills: filter_pills,
                     sheet: 'board-filters',
-                    clear_url: has_filters ? filters_clear_url : null,
+                    clear_url: has_filters and entries is not empty ? filters_clear_url : null,
                     clear_words: 'puzzle_search.filters.clear_all'|trans,
                 }, with_context = false) }}
             </div>
@@ -173,27 +175,30 @@
             <p class="text-body-secondary fs-sm mb-3" data-testid="xp-month-since">{{ 'xp.leaderboard.month_since'|trans({'%date%': xp_period.since(now())|events_date('MMMMd')}) }}</p>
         {% endif %}
 
-        {% set selected_country_name = null %}
-        {% for country in countries %}
-            {% if country.code == selected_country %}{% set selected_country_name = country.name %}{% endif %}
-        {% endfor %}
 
         {% if entries is empty %}
             {% if not_on_board is not null and not_on_board not in [tab.value, 'other_country', 'karma_filtered', 'xp_month'] %}
                 {{ _self.not_on_board(not_on_board, tab, selected_country_name) }}
             {% endif %}
-            <div class="xp-teaser">
-                {{ own_icon('place', 'line', 'bi') }}
-                <span>
-                    {%- if xp_period.value == 'month' and selected_country_name is null and not favorites_only -%}
-                        {{ 'xp.leaderboard.month_empty'|trans }}
-                    {%- elseif selected_country_name is not null and not favorites_only -%}
-                        {{ 'leaderboards.empty_country'|trans({'%country%': selected_country_name}) }}
-                    {%- else -%}
-                        {{ (board ~ '.empty')|trans }}
-                    {%- endif -%}
-                </span>
-            </div>
+            {% if favorites_only %}
+                {{ include('_nothing_found.html.twig', {
+                    rows: 'people',
+                    fits: 'people',
+                    filters: filter_pills|filter(pill => pill.isOn)|length,
+                    clear: {url: filters_clear_url},
+                }, with_context = false) }}
+            {% else %}
+                {{ include('_nothing_here.html.twig', {
+                    rows: 'people',
+                    short: selected_country_name is not null,
+                    title: selected_country_name is not null
+                        ? 'leaderboards.empty_country'|trans({'%country%': selected_country_name})
+                        : (xp_period.value == 'month' ? 'xp.leaderboard.month_empty' : board ~ '.empty')|trans,
+                    button: selected_country_name is not null
+                        ? {url: filters_clear_url, label: 'puzzle_search.filters.clear_all'|trans}
+                        : {url: path('puzzle_add'), label: 'my_activity.add_time'|trans, icon: 'time'},
+                }, with_context = false) }}
+            {% endif %}
         {% else %}
             {# The gap row and "Show more" load the next window into this frame (GET forms, buttons not links - crawlers
                never follow them); links inside go to the whole page #}

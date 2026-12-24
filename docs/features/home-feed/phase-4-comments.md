@@ -204,7 +204,7 @@ The result detail lists **every attempt** of one player (or pair) on a puzzle; a
 
 - **Placement (D-thread-place):** the thread of the opened attempt (`aria-current`, `result.focusTimeId`) comes **after
   the attempt list** (the existing detail is not reordered), under a small heading naming the attempt - "Comments on
-  the finish of 12 Dec (N)" - with the anchor `#comments-<timeId>`. So a player with several attempts keeps the list
+  the finish of 12 Dec (N)" (as built: "Comments N on 12 Dec", the day only with several attempts) - with the anchor `#comments-<timeId>`. So a player with several attempts keeps the list
   together, and the thread is one block at the end.
 - **Every other attempt** with comments shows "💬 N" as a link to its own result detail (same modal frame on the web
   and in the apps' web modal) - never eight threads on one page.

@@ -51,6 +51,8 @@ use Symfony\Component\HttpFoundation\RequestStack;
 final readonly class OnlineTokenRedactor
 {
     public const string REDACTED = '[redacted]';
+    /** In place of a whole text the patterns failed on (a PCRE limit): it may hold a token, and an empty text would hide that */
+    public const string UNREADABLE = '[left out: this text could not be checked for private links]';
 
     private const string SLASH = '(?:\\\\?/|%2F)';
     private const string TOKEN_CHARACTER = '[1-9A-HJ-NP-Za-km-z]';
@@ -103,27 +105,15 @@ final readonly class OnlineTokenRedactor
             }
         }
 
-        if (self::mayHoldAnAccountLinkPath($text)) {
-            $text = (string) preg_replace(self::accountLinkPattern(), '$1' . self::REDACTED, $text);
-        }
+        $patterns = array_filter([
+            self::mayHoldAnAccountLinkPath($text) ? [self::accountLinkPattern(), '$1' . self::REDACTED] : null,
+            self::mayHoldADoorKey($text) ? [self::DOOR_KEY_PATTERN, '$1$2' . self::REDACTED] : null,
+            self::mayHoldAProgramPath($text) ? [self::programPattern(), '$1' . self::REDACTED] : null,
+            self::mayHoldAGalleryPath($text) ? [self::galleryPattern(), '$1' . self::REDACTED] : null,
+            self::mayHoldALinkPath($text) ? [self::pattern(), '$1' . self::REDACTED] : null,
+        ]);
 
-        if (self::mayHoldADoorKey($text)) {
-            $text = (string) preg_replace(self::DOOR_KEY_PATTERN, '$1$2' . self::REDACTED, $text);
-        }
-
-        if (self::mayHoldAProgramPath($text)) {
-            $text = (string) preg_replace(self::programPattern(), '$1' . self::REDACTED, $text);
-        }
-
-        if (self::mayHoldAGalleryPath($text)) {
-            $text = (string) preg_replace(self::galleryPattern(), '$1' . self::REDACTED, $text);
-        }
-
-        if (self::mayHoldALinkPath($text) === false) {
-            return $text;
-        }
-
-        return (string) preg_replace(self::pattern(), '$1' . self::REDACTED, $text);
+        return $patterns === [] ? $text : preg_replace(array_column($patterns, 0), array_column($patterns, 1), $text) ?? self::UNREADABLE;
     }
 
     /**
@@ -320,7 +310,7 @@ final readonly class OnlineTokenRedactor
             }
         }
 
-        if (!is_string($route) || !(str_starts_with($route, 'compete_') || str_starts_with($route, 'participant_claim') || str_starts_with($route, 'online_join') || str_starts_with($route, 'online_advance') || self::isAGalleryRoute($route)) || !is_string($token) || OnlineToken::looksValid($token) === false) {
+        if (!is_string($route) || !(str_starts_with($route, 'compete_') || str_starts_with($route, 'participant_claim') || str_starts_with($route, 'guest_registration_link') || str_starts_with($route, 'online_join') || str_starts_with($route, 'online_advance') || self::isAGalleryRoute($route)) || !is_string($token) || OnlineToken::looksValid($token) === false) {
             return $tokens;
         }
 
@@ -350,6 +340,7 @@ final readonly class OnlineTokenRedactor
             || stripos($text, 'soutezit') !== false
             || stripos($text, 'claim') !== false
             || stripos($text, 'join') !== false
+            || stripos($text, 'registra') !== false
             || stripos($text, 'solve-ahead') !== false
             || stripos($text, 'resit-predem') !== false
             || stripos($text, 'pripojit') !== false;
@@ -426,6 +417,6 @@ final readonly class OnlineTokenRedactor
         $character = self::TOKEN_CHARACTER;
         $locale = '(?:cs|de|en|es|fr|ja)';
 
-        return '~((?:(?:' . $slash . '(?:api|' . $locale . '))?' . $slash . 'compete|' . $slash . 'soutezit|' . $slash . 'pripojit|' . $slash . 'resit-predem(?:' . $slash . 'cekani)?|(?:' . $slash . $locale . ')?' . $slash . '(?:claim|join|solve-ahead(?:' . $slash . 'wait)?))' . $slash . ')(' . $character . '{' . OnlineToken::LENGTH . '})(?!' . $character . ')~i';
+        return '~((?:(?:' . $slash . '(?:api|' . $locale . '))?' . $slash . 'compete|' . $slash . 'soutezit|' . $slash . 'pripojit|' . $slash . 'registrace|' . $slash . 'resit-predem(?:' . $slash . 'cekani)?|(?:' . $slash . $locale . ')?' . $slash . '(?:claim|join|registration|solve-ahead(?:' . $slash . 'wait)?))' . $slash . ')(' . $character . '{' . OnlineToken::LENGTH . '})(?!' . $character . ')~i';
     }
 }

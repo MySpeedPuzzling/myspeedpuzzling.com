@@ -269,6 +269,7 @@ not fit on a phone is a round button with only its icon. The label says what hap
   never squeeze it. The second button stays white while its list is open.
 - A button that deletes is white with `primary-ink` words (`.btn-delete`), never solid red: in the question below, and on a page or in a
   window whose own answer it is ("Remove from Wish List").
+- On a coral ground the main button is white (`btn-light`), a second one has a white line and white words (`btn-outline-light`).
 - Hover, pressed, focus, disabled and loading are not drawn yet: keep today's.
 
 **The Window Rule.** Every window has one frame (`_window.scss`): white, no edge, no line under the title, the page dimmed in our
@@ -311,6 +312,7 @@ longer than usual. Try again". A failed load says "This did not load. Try again"
 `loading_place_controller.js`; the times are `$loading-wait` and `$loading-slow` in `_loading.scss`, for a button's "Saving…" too.
 
 - The shapes are the real rows' own boxes with `ls-bar`, `ls-block` and `ls-face` in them, so nothing jumps. Headings stay above them.
+- A window somebody opened (the bell, a player's card, the line-up sheet) shows the shapes from the start: `ls-now` on the place.
 - A screen reader hears one "Loading" and the words after a failure. "Try again" is a button, 44 px (48 px on Android).
 - A page from the cache and Back show the content, not the shapes.
 - A list somebody filters or sorts keeps its old rows; after the same second they fade to half until the answer is there. No wheel,

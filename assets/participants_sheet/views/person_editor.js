@@ -42,7 +42,7 @@ import {
     setPlace,
 } from '../sheet_changes.js';
 import { parsePlace } from '../sheet_model.js';
-import { allowedActions, byRound, inRound, paidAhead, paidBefore, performRegistrationAction, registrationStatus, waitlistPositions } from '../registration_actions.js';
+import { allowedActions, byRound, inRound, isGuest, paidAhead, paidBefore, performRegistrationAction, registrationStatus, waitlistPositions } from '../registration_actions.js';
 import { canMerge, candidateHtml, ensureSuggestions, onSuggested, suggestionAction, suggestionFor } from '../link_suggestions.js';
 import { formatDate, linkedViaText, notify, reasonFor, requestedBy, searchPlayers, suggestionLabels, teamLabelText } from './people_view.js';
 
@@ -518,7 +518,9 @@ export class PersonEditor {
             lines.push(`<span class="sheet-badge sheet-badge-removed">${escapeHtml(this.say('badge_removed'))}</span>`);
         }
 
-        if (person.source === 'self_joined') {
+        if (isGuest(person)) {
+            lines.push(escapeHtml(this.say('source_guest')));
+        } else if (person.source === 'self_joined') {
             lines.push(escapeHtml(person.connectedAt ? this.say('editor_joined_on', { date: formatDate(person.connectedAt, this.context.locale, true) }) : this.t('people_badge_joined')));
         } else {
             lines.push(escapeHtml(this.say(person.source === 'imported' || person.source === 'join_link' ? `source_${person.source}` : 'source_manual')));
@@ -534,7 +536,10 @@ export class PersonEditor {
             lines.push(`<span class="sheet-attention"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i> ${escapeHtml(this.say('same_name_as', { name: same.map((other) => other.name).join(', ') }))}</span>`);
         }
 
-        return `<p class="sheet-person-status small text-body-secondary">${lines.join(' · ')}</p>`;
+        // The address they gave themselves: read, never changed here - the site writes to it, also when the column says another
+        const email = isGuest(person) ? `<p class="sheet-person-status small text-body-secondary" data-guest-email>${escapeHtml(this.say('editor_guest_email', { email: person.guestEmail }))}</p>` : '';
+
+        return `<p class="sheet-person-status small text-body-secondary">${lines.join(' · ')}</p>${email}`;
     }
 
     playerHtml(person) {
@@ -604,7 +609,7 @@ export class PersonEditor {
             return `<li class="sheet-person-request" data-link-request="${escapeHtml(request.id)}">
                     <span class="sheet-request-chip">${escapeHtml(text)}</span>
                     <span class="sheet-person-request-actions">
-                        <button type="button" class="btn btn-sm btn-success" data-approve-request="${escapeHtml(request.id)}" data-focus-key="approve-${escapeHtml(request.id)}"><i class="bi bi-check-lg me-1" aria-hidden="true"></i>${escapeHtml(this.t('link_request_approve'))}</button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" data-approve-request="${escapeHtml(request.id)}" data-focus-key="approve-${escapeHtml(request.id)}"><i class="bi bi-check-lg me-1" aria-hidden="true"></i>${escapeHtml(this.t('link_request_approve'))}</button>
                         <button type="button" class="btn btn-sm btn-outline-danger" data-decline-request="${escapeHtml(request.id)}" data-focus-key="decline-${escapeHtml(request.id)}"><i class="bi bi-x-lg me-1" aria-hidden="true"></i>${escapeHtml(this.t('link_request_decline'))}</button>
                     </span>
                 </li>`;
@@ -785,7 +790,7 @@ export class PersonEditor {
 
         if (person.removedAt !== null) {
             return `<p class="small text-body-secondary mb-2">${escapeHtml(this.say('editor_removed_note'))}</p>
-                <button type="button" class="btn btn-outline-success" data-restore data-focus-key="restore"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i> ${escapeHtml(this.say('row_restore'))}</button>${error}${this.markerHtml(`person:${person.id}:removed`)}`;
+                <button type="button" class="btn btn-outline-secondary" data-restore data-focus-key="restore"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i> ${escapeHtml(this.say('row_restore'))}</button>${error}${this.markerHtml(`person:${person.id}:removed`)}`;
         }
 
         return `<button type="button" class="btn btn-outline-danger" data-remove data-focus-key="remove"><i class="bi bi-person-x" aria-hidden="true"></i> ${escapeHtml(this.say('row_remove'))}</button>${error}${this.markerHtml(`person:${person.id}:removed`)}`;

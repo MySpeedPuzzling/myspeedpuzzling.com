@@ -71,7 +71,7 @@
                     <input type="hidden" name="code" value="said_already_on_profile">
                     <input type="hidden" name="action" value="{{ action }}">
                     {% if batch_id is not null %}<input type="hidden" name="batch" value="{{ batch_id }}">{% endif %}
-                    <button type="submit" class="btn {{ action == 'add_anyway' ? (first == 'said' ? 'btn-primary' : 'btn-outline-primary') : 'btn-link' }} text-wrap{{ cards and action == 'add_anyway' ? ' w-100' : '' }}" style="min-height: {{ cards and action == 'add_anyway' ? 48 : 44 }}px;" data-testid="import-group-said-{{ key }}">
+                    <button type="submit" class="btn {{ action == 'add_anyway' ? (first == 'said' ? 'btn-primary' : 'btn-outline-primary') : 'btn-outline-secondary' }} text-wrap{{ cards and action == 'add_anyway' ? ' w-100' : '' }}" style="min-height: {{ cards and action == 'add_anyway' ? 48 : 44 }}px;" data-testid="import-group-said-{{ key }}">
                         {{ ('data_import.group.said.' ~ key)|trans({'%number%': said|format_number}) }}
                     </button>
                 </form>

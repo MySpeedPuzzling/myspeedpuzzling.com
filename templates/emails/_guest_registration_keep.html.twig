@@ -1,0 +1,4 @@
+{% trans_default_domain 'emails' %}
+{# Under the button of every later e-mail about a registration without an account: it is the only way back to it. Variable:
+   guest (only then anything is said). #}
+{% if guest|default(false) %}<p>{{ 'guest_registration.keep'|trans }}</p>{% endif %}

@@ -14,9 +14,7 @@
 {% block content %}
     <div class="row pb-4">
         <div class="col-lg-8 col-md-10">
-            <a href="{{ path('borrow_requests', is_owner ? {tab: 'received'} : {}) }}" class="web-back fs-sm d-inline-block mb-2">
-                <i class="bi bi-arrow-left me-1"></i>{{ 'borrow_request.list.title'|trans }}
-            </a>
+            {{ include('_back_button.html.twig', {url: path('borrow_requests', is_owner ? {tab: 'received'} : {}), title: 'borrow_request.list.title'|trans}, with_context = false) }}
 
             <h1 class="page-title mb-2">{{ (is_owner ? 'borrow_request.detail.title_owner' : 'borrow_request.detail.title_asker')|trans({'%name%': name}) }}</h1>
             <p class="fs-sm text-muted mb-3">

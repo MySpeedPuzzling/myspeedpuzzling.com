@@ -28,13 +28,11 @@
                 </h3>
 
                 {% if list.people is empty %}
-                    <p class="community-people-empty">
-                        {% if list.key == 'followed' %}
-                            {{ 'players.spotlight.followed.empty'|trans }}
-                        {% else %}
-                            {{ 'players.spotlight.new_faces.empty'|trans }}
-                        {% endif %}
-                    </p>
+                    {{ include('_status_line.html.twig', {
+                        icon: list.key == 'followed' ? 'fav' : 'bi-people',
+                        text: (list.key == 'followed' ? 'players.spotlight.followed.empty' : 'players.spotlight.new_faces.empty')|trans,
+                        class: 'mb-0',
+                    }, with_context = false) }}
                 {% else %}
                     <ol class="community-people-list" role="list">
                         {% for person in list.people %}

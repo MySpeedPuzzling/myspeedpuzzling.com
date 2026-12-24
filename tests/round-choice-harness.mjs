@@ -45,6 +45,8 @@ const texts = {
     places: plural('place', 'places'),
     waitlists: plural('waitlist', 'waitlists'),
     rounds: plural('round', 'rounds'),
+    ticked: '%count% ticked',
+    mostUnfolded: 3,
     giveUp: 'You give up: %rounds%',
     sameTime: 'Same time as %rounds%.',
     paidRounds: 'You paid for %rounds%.',
@@ -52,7 +54,7 @@ const texts = {
 };
 
 // The page as templates/choose_registration_rounds.html.twig renders it: rounds of two places in two months
-async function mount(rounds, { paidAhead = false, asksPaid = false } = {}) {
+async function mount(rounds, { paidAhead = false, asksPaid = false, ends = false, adds = null } = {}) {
     const row = (round) => `
         <label data-round-choice-target="row" data-place="${round.place ?? ''}">
             <input type="checkbox" data-round-choice-target="box" value="${round.name}" data-name="${round.name}" data-had="${round.had ?? false}"
@@ -63,12 +65,13 @@ async function mount(rounds, { paidAhead = false, asksPaid = false } = {}) {
     document.body.innerHTML = `
         <form data-controller="round-choice" data-action="change->round-choice#update" data-round-choice-paid-ahead-value="${paidAhead}">
             <div data-round-choice-target="chips" hidden>${['', 'Mill', 'Harbour'].map((place) => `<button type="button" data-action="round-choice#place" data-place="${place}"></button>`).join('')}</div>
-            ${months.map((month) => `<details data-round-choice-target="month"><summary><span data-round-choice-target="monthCount">all</span></summary>${rounds.filter((round) => (round.month ?? 1) === month).map(row).join('')}</details>`).join('')}
+            ${months.map((month) => `<details data-round-choice-target="month"><summary><span data-round-choice-target="monthTicked" hidden><span></span></span><span data-round-choice-target="monthCount">all</span></summary>${rounds.filter((round) => (round.month ?? 1) === month).map(row).join('')}</details>`).join('')}
             ${asksPaid ? '<div data-round-choice-target="paid"><input type="checkbox" id="paid"><label for="paid">I give back a paid round.</label></div>' : ''}
+            ${ends ? '<div data-round-choice-target="ends"><input type="checkbox" id="ends"><label for="ends">My registration ends.</label></div>' : ''}
             <span data-round-choice-target="summary">Tick the rounds.</span>
-            <button type="submit" data-round-choice-target="submit">Save</button>
+            <button type="submit" class="btn btn-primary" data-round-choice-target="submit">Save</button>
         </form>`;
-    document.querySelector('form').dataset.roundChoiceTextsValue = JSON.stringify(texts);
+    document.querySelector('form').dataset.roundChoiceTextsValue = JSON.stringify({ ...texts, adds, ends: ends ? { text: 'Without a round it ends.', button: 'Cancel my registration' } : null });
     await settle();
 }
 
@@ -129,6 +132,75 @@ const scenarios = {
         tick('Evening 1');
 
         return { again, without: { bar: bar(), question: question() } };
+    },
+
+    // The page of a registration without an account: the last round given back ends it
+    async ends() {
+        await mount([{ name: 'Evening 1', had: true }, { name: 'Evening 2' }], { ends: true });
+        const facts = () => ({
+            bar: bar(),
+            button: document.querySelector('[data-round-choice-target="submit"]').textContent,
+            red: document.querySelector('[data-round-choice-target="submit"]').className === 'btn btn-delete',
+            yes: document.getElementById('ends').checked,
+            asks: !document.querySelector('[data-round-choice-target="ends"]').hidden,
+        });
+        const start = facts();
+        tick('Evening 1');
+        const none = facts();
+        tick('Evening 2');
+
+        return { start, none, another: facts() };
+    },
+
+    // The form of a registration without an account says it in a sentence
+    async adds() {
+        await mount([{ name: 'Evening 1' }], { adds: 'You are asking for: %rounds%' });
+        const start = bar();
+        tick('Evening 1');
+
+        return { start, ticked: bar() };
+    },
+
+    // Paid for, and the last round: the red button is the yes to the end, the question about the money is asked beside it
+    async endsPaid() {
+        await mount([{ name: 'Evening 1', had: true, paid: true }, { name: 'Night', had: true, full: true }], { asksPaid: true, ends: true });
+        const facts = () => ({
+            bar: bar(),
+            button: document.querySelector('[data-round-choice-target="submit"]').textContent,
+            ends: document.getElementById('ends').checked,
+            question: question(),
+            required: document.getElementById('paid').required,
+            answered: document.getElementById('paid').checked,
+        });
+        tick('Night');
+        const oneLeft = facts();
+        tick('Evening 1');
+        const none = facts();
+        document.getElementById('paid').click();
+        const answered = facts();
+        tick('Evening 1');
+
+        return { oneLeft, none, answered, kept: facts() };
+    },
+
+    // A folded month says how many are ticked in it; a chip opens the short ones only
+    async folds() {
+        const month = (number, count) => Array.from({ length: count }, (_, index) => ({ name: `M${number} ${index + 1}`, month: number, place: 'Mill' }));
+        await mount([...month(1, 4), ...month(2, 2)]);
+        const facts = () => [...document.querySelectorAll('details')].map((details) => {
+            const label = details.querySelector('[data-round-choice-target="monthTicked"]');
+
+            return [details.open, label.hidden ? null : label.textContent];
+        });
+        const start = facts();
+        tick('M1 1');
+        tick('M1 3');
+        tick('M2 2');
+        const ticked = facts();
+        tick('M2 2');
+        show('Mill');
+
+        return { start, ticked, byPlace: facts() };
     },
 
     async places() {

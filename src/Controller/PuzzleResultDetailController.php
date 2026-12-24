@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller;
 
+use SpeedPuzzling\Web\Entity\ResultPhoto;
 use SpeedPuzzling\Web\Exceptions\PuzzleResultNotFound;
 use SpeedPuzzling\Web\Query\GetPuzzleResultDetail;
 use SpeedPuzzling\Web\Query\GetRelayResultRound;
@@ -16,6 +17,7 @@ use SpeedPuzzling\Web\Services\ResolveDifficultyTiers;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use Ramsey\Uuid\Uuid;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -38,6 +40,8 @@ final class PuzzleResultDetailController extends AbstractController
         readonly private CommentsVisibility $commentsVisibility,
         readonly private GetResultComments $getResultComments,
         readonly private ReactionsVisibility $reactionsVisibility,
+        #[Autowire(param: 'resultPhotos')]
+        readonly private bool $resultPhotos,
     ) {
     }
 
@@ -110,6 +114,8 @@ final class PuzzleResultDetailController extends AbstractController
             'comment_summaries' => $commentSummaries,
             'comment_thread' => $commentThread,
             'comment_focus' => $focusComment ?? ($request->query->getString('focus') === 'comments' ? 'comments' : null),
+            // "Photo" on the viewer's own result (KeepResultPicturePhotoController)
+            'max_photos' => $this->resultPhotos ? ResultPhoto::MAX_PHOTOS : 0,
             'round_choice_refusal' => match ($request->query->getString('round_choice')) {
                 ChooseSolvingTimeRoundController::REFUSED_NOT_A_CANDIDATE => 'shared_round.flash.not_a_candidate',
                 ChooseSolvingTimeRoundController::REFUSED_TRY_AGAIN => 'shared_round.flash.try_again',

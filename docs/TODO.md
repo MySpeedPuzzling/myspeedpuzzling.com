@@ -23,6 +23,9 @@ that would otherwise be forgotten. Newest section on top.
 ## Coloured frames (`CardFrameGuardTest`, 2026-12-24)
 - [ ] The import's message over the screen (`data_import/_answer_said_message`): decided with the notices
 
+## Parts that load after the page (`_loading.html.twig`, DESIGN.md "The Loading Rule", 2026-12-24)
+- [ ] An answer that stops after its headers: Turbo counts the frame as loaded then, so the words after ten seconds and "Try again" never come, only the shapes stay
+
 ## Folds (`_fold.html.twig`, DESIGN.md "The Fold Rule", 2026-12-24)
 - [ ] The pages of organisers, admins, competing, venue and stage still have folds of their own (`FoldGuardTest::OTHER_PAGES`)
 
@@ -2525,8 +2528,9 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
 - [ ] Marathon results: link several puzzles solved in one marathon session into one entry, showing the total marathon
       time, each puzzle's own time and the list of puzzles (feedback form 2026-10-25, sent from the karma page).
       Promised to Kotte (MSP #397, follow-up F190).
-- [ ] Support multipack puzzles (one box holding several puzzles, see docs/features/wasgij-and-multipacks.md) -
+- [x] Support multipack puzzles (one box holding several puzzles, see docs/features/wasgij-and-multipacks.md) -
       Rozebeest asked for it from a Trefl multipack puzzle page. Promised to Rozebeest (MSP #411, follow-up F197).
+      Live 2026-12-23 (docs/features/multi-box/README.md), told in MSP #765.
 - [x] Puzzles needing improvement page: also list puzzles whose image needs improvement (from the image pipeline data),
       next to the missing-EAN ones. Promised to Vroni (MSP #426, follow-up F206).
       Built in PR `improvement-page-images` (2026-11-23) with her other wishes (phone layout, "In my collection" filter,
@@ -2669,10 +2673,10 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
 - [x] Typing a barcode by hand in the add form, next to the scan button (check digit checked, then the same steps as a
       scan; a code no puzzle has can go to an existing puzzle without one). Promised to #M7ZVXH (MSP #761, follow-up
       F397).
-- [ ] Android widgets after the beta feedback (GitHub #1179, part 3): "Puzzlers I follow" fills a tall widget instead of
-      leaving white space under 4 rows (the iPhone shows 5 sharing the height), a larger widget builds on what the
-      smaller one shows, and a stopwatch shortcut that starts with scanning the puzzle. Promised to an Android beta
-      tester (MSP #764, follow-up F398).
+- [x] Android widgets after the beta feedback (GitHub #1179, part 3): "Puzzlers I follow" fills a tall widget instead of
+      leaving white space under 4 rows (app 1.3.1). Promised to an Android beta tester (MSP #764, follow-up F398).
+- [ ] The rest of that promise (GitHub #1179, part 3; MSP #764, F398): a larger widget builds on what the smaller one
+      shows, and a stopwatch shortcut that starts with scanning the puzzle.
 
 ## Participants spreadsheet (`docs/features/competitions-management/participants-spreadsheet.md` §13)
 

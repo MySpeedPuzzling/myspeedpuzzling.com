@@ -5,6 +5,7 @@
     </div>
 
     <div class="modal-body">
+        <p class="text-body-secondary mb-3">{{ puzzle.puzzleName }}</p>
         {% if not has_active_membership and not has_available_collections %}
             {# Non-member and puzzle already in system collection #}
             {% embed '_notice.html.twig' with {kind: 'done', inside: true, title: 'collections.already_in_system'|trans, text: 'collections.already_in_system_message'|trans} only %}

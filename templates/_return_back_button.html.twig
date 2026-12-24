@@ -3,11 +3,6 @@
    A return address without a title: a plain "Back" - never "Back to" and nothing, nor the name of the fallback page. #}
 {% set returnUrl = safe_return_url(app.request.query.get('return'), fallbackUrl|default(null)) %}
 {% set returnTitle = app.request.query.get('return_title') ?? (returnUrl == fallbackUrl|default(null) ? fallbackTitle|default(null) : null) %}
-{% set titled = returnTitle|default('')|trim is not empty %}
 {% if returnUrl %}
-    <div class="web-back mb-2">
-        <a href="{{ returnUrl }}" class="btn btn-outline-secondary btn-back py-1 px-2" style="font-size: 0.75rem;">
-            <i class="bi bi-chevron-left me-1"></i> {% if titled %}<small class="text-muted">{{ 'back_to'|trans }}</small> {% endif %}{{ titled ? returnTitle : 'page_crumbs.back'|trans }}
-        </a>
-    </div>
+    {{ include('_back_button.html.twig', {url: returnUrl, title: returnTitle}, with_context = false) }}
 {% endif %}

@@ -7,7 +7,7 @@
     settings live on Notification settings. "Failed" only right after a failed "Turn on" here.
 #}
 {% if is_native_app() and logged_user.profile is not null and native_bridge_component('push') %}
-    <div class="card card-body mb-3 push-offer"
+    <div
          data-testid="push-card"
          data-controller="native-push"
          data-native-push-mode-value="card"
@@ -16,17 +16,12 @@
          data-native-push-player-id-value="{{ logged_user.profile.playerId }}"
          data-native-push-registered-value="{{ push_device_registered(logged_user.profile.playerId) ? 'true' : 'false' }}"
          hidden>
-        <div class="push-offer-body">
-            <span class="push-offer-icon" aria-hidden="true">{{ own_icon('bell', 'line', 'bi') }}</span>
-            <div class="push-offer-text">
-                <h2 class="part-title mb-1">{{ 'native_app.push.card.title'|trans }}</h2>
-                <p class="fs-sm text-muted mb-0">{{ 'native_app.push.card.text'|trans }}</p>
-                <p class="fs-sm text-danger mt-2 mb-0" data-native-push-target="failed" role="alert" hidden>{{ 'native_app.push.card.failed'|trans }}</p>
-            </div>
-        </div>
-        <div class="push-offer-actions">
-            <button type="button" class="btn btn-quiet btn-sm" data-action="native-push#dismiss" data-testid="push-card-not-now">{{ 'native_app.push.ask.not_now'|trans }}</button>
-            <button type="button" class="btn btn-primary btn-sm btn-hit" data-action="native-push#enable" data-testid="push-card-turn-on">{{ 'native_app.push.card.enable'|trans }}</button>
-        </div>
+        {% embed '_notice.html.twig' with {kind: 'tip', icon: 'bell', title: 'native_app.push.card.title'|trans, text: 'native_app.push.card.text'|trans} only %}
+            {% block body %}<p class="text-danger mt-2" data-native-push-target="failed" role="alert" hidden>{{ 'native_app.push.card.failed'|trans }}</p>{% endblock %}
+            {% block actions %}
+                <button type="button" class="btn btn-outline-secondary" data-action="native-push#enable" data-testid="push-card-turn-on">{{ 'native_app.push.card.enable'|trans }}</button>
+                <button type="button" class="notice-link" data-action="native-push#dismiss" data-testid="push-card-not-now">{{ 'native_app.push.ask.not_now'|trans }}</button>
+            {% endblock %}
+        {% endembed %}
     </div>
 {% endif %}

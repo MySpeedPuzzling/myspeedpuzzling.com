@@ -496,16 +496,6 @@ $qa-avatar: 28px;
     }
 }
 
-// "Back to the puzzle" above the list page's mini header (web only - the apps have their bar's Back)
-.qa-back {
-    display: inline-flex;
-    align-items: center;
-    gap: .375rem;
-    margin-bottom: .75rem;
-    font-size: .875rem;
-    text-decoration: none;
-}
-
 .qa-already {
     margin-top: 1rem;
     padding-top: .75rem;

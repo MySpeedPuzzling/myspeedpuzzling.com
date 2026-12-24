@@ -903,13 +903,10 @@ final class HtmlEscapingCanaryTest extends WebTestCase
     }
 
     /**
-     * A gallery's title and description (docs/features/galleries.md G2): the page by its link (title, og:title, the
-     * description with its line breaks), the owner's page, My galleries and the "Add to gallery" modal
+     * The puzzle's name on the page of one step with it: a link inside the sentence ("Pass <puzzle> to another player"),
+     * or the quiet line under the title (`facts` of _page_head.html.twig)
      */
-    /**
-     * "Pass <puzzle> to another player": the puzzle's name is a link inside the sentence
-     */
-    public function testPuzzleNameOnThePageOfPassingOn(): void
+    public function testPuzzleNameOnThePageOfOneStepWithIt(): void
     {
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
@@ -922,8 +919,19 @@ final class HtmlEscapingCanaryTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSame(self::PAYLOAD, $crawler->filter('.page-intro a')->text());
         $this->assertEscaped((string) $browser->getResponse()->getContent(), 'The page of passing a puzzle on');
+
+        $puzzleId = self::getContainer()->get(Connection::class)->fetchOne('SELECT puzzle_id FROM lent_puzzle WHERE id = :lent', ['lent' => LentPuzzleFixture::LENT_02]);
+        self::assertIsString($puzzleId);
+        $crawler = $browser->request('GET', '/en/collections/' . $puzzleId . '/add');
+        self::assertResponseIsSuccessful();
+        self::assertSame(self::PAYLOAD, $crawler->filter('.page-head-facts a')->text());
+        $this->assertEscaped((string) $browser->getResponse()->getContent(), 'The page of adding a puzzle to a collection');
     }
 
+    /**
+     * A gallery's title and description (docs/features/galleries.md G2): the page by its link (title, og:title, the
+     * description with its line breaks), the owner's page, My galleries and the "Add to gallery" modal
+     */
     public function testGalleryTitleAndDescription(): void
     {
         $browser = self::createClient();
@@ -1122,6 +1130,24 @@ final class HtmlEscapingCanaryTest extends WebTestCase
                 ]];
             }
         }
+
+        // A registration without an account (registration.md "Without an account"): the event's and rounds' names
+        foreach (['eventName', 'round'] as $field) {
+            yield "guest registration, confirm - $field" => ['emails/guest_registration_confirm.html.twig', [
+                'locale' => 'en',
+                'eventName' => $field === 'eventName' ? self::PAYLOAD : 'Cup',
+                'linkUrl' => 'https://example.com/registration/x',
+                'eventUrl' => 'https://example.com/events/cup',
+                'hours' => 24,
+                'rounds' => [new RegistrationEmailRound($field === 'round' ? self::PAYLOAD : 'Evening', new \DateTimeImmutable('2027-01-15 18:00:00'), 'Europe/Prague', true, true, null)],
+            ]];
+        }
+
+        yield 'guest registration, already' => ['emails/guest_registration_already.html.twig', [
+            'locale' => 'en',
+            'eventName' => self::PAYLOAD,
+            'linkUrl' => 'https://example.com/registration/x',
+        ]];
 
         foreach (['two_factor_on', 'two_factor_off'] as $key) {
             yield $key => ['emails/two_factor_changed.html.twig', [

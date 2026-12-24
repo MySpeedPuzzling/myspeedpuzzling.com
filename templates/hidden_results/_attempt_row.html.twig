@@ -52,7 +52,7 @@
 
     {% if row.isTracker %}
         <div class="d-flex flex-wrap align-items-center gap-3 mt-1" data-testid="my-hidden-attempt-actions">
-            <a href="{{ path('hidden_result_edit', {hiddenResultId: row.id, return: return_url}) }}" class="link-button link-button--quiet"><i class="bi bi-pencil me-1" aria-hidden="true"></i>{{ 'hidden_results.block.edit'|trans }}</a>
+            <a href="{{ path('hidden_result_edit', {hiddenResultId: row.id, return: return_url}) }}" class="link-button link-button--quiet">{{ own_icon('edit', 'line', 'bi me-1') }}{{ 'hidden_results.block.edit'|trans }}</a>
             <a href="{{ path('hidden_result_change_time', {hiddenResultId: row.id, return: return_url}) }}" class="link-button link-button--quiet">{{ 'hidden_results.block.change_time'|trans }}</a>
             {# Plain POST forms (Turbo Drive, no live action): 303 back to this page; each asks first #}
             <form method="post" action="{{ path('hidden_result_show_now', {hiddenResultId: row.id, return: return_url}) }}" class="d-inline" data-turbo-confirm="{{ 'hidden_results.block.show_now_confirm'|trans }}" data-native-confirm-button="{{ 'hidden_results.block.show_now'|trans }}">

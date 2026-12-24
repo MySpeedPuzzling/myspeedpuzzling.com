@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Services\OnlineRounds;
 
 use SpeedPuzzling\Web\Entity\CompetitionParticipant;
 use SpeedPuzzling\Web\Query\GetCompetitionParticipants;
+use SpeedPuzzling\Web\Repository\GuestRegistrationRepository;
 use SpeedPuzzling\Web\Security\CompetitionEditVoter;
 use SpeedPuzzling\Web\Value\OnlineConnectStatus;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
@@ -15,17 +16,21 @@ use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
  * README.md §5.4 "Sign-in from the link") - automatic only when it is unambiguous:
  * 1. the participant is this player already → AlreadyConnected;
  * 2. the participant is another account's → BelongsToOther (nothing changes; the link still works for competing);
- * 3. the player is another participant of this competition → IsOtherParticipant (never connected automatically -
+ * 3. the participant registered without an account → GuestRegistration, also for an organiser's "This is me": the venue's
+ *    door hands this link to anybody who types the name, so holding it proves nothing (registration.md "Connecting it to an
+ *    account") - the page only says which link connects it;
+ * 4. the player is another participant of this competition → IsOtherParticipant (never connected automatically -
  *    ConnectCompetitionParticipant would move their connection; the organiser sorts it out in the participants sheet);
- * 4. an organiser, maintainer or admin of the competition (COMPETITION_EDIT) previewing a participant's link →
+ * 5. an organiser, maintainer or admin of the competition (COMPETITION_EDIT) previewing a participant's link →
  *    OrganiserConfirmRequired, unless they said "This is me" (`$confirm`);
- * 5. otherwise → Connected: the caller connects them (compete_connect dispatches ConnectCompetitionParticipant).
+ * 6. otherwise → Connected: the caller connects them (compete_connect dispatches ConnectCompetitionParticipant).
  * Decides for the signed-in viewer - the rights are theirs. Removed participants never get here (OnlineAccess).
  */
 readonly final class OnlineConnectRules
 {
     public function __construct(
         private GetCompetitionParticipants $getCompetitionParticipants,
+        private GuestRegistrationRepository $guestRegistrationRepository,
         private AuthorizationCheckerInterface $authorizationChecker,
     ) {
     }
@@ -38,6 +43,10 @@ readonly final class OnlineConnectRules
             return $connectedPlayer->id->toString() === strtolower($playerId)
                 ? OnlineConnectStatus::AlreadyConnected
                 : OnlineConnectStatus::BelongsToOther;
+        }
+
+        if ($this->guestRegistrationRepository->holdsForAGuest($participant)) {
+            return OnlineConnectStatus::GuestRegistration;
         }
 
         $competitionId = $participant->competition->id->toString();

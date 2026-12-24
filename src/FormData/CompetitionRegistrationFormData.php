@@ -25,6 +25,8 @@ final class CompetitionRegistrationFormData
 
     public RegistrationDivisionQuestion $divisionQuestion = RegistrationDivisionQuestion::Off;
 
+    public bool $withoutAccount = false;
+
     #[Assert\Range(notInRangeMessage: 'organizer_form.number_range', min: 1, max: ChangeCompetitionRegistrationSettings::CAPACITY_MAX)]
     public null|int $capacity = null;
 
@@ -46,7 +48,7 @@ final class CompetitionRegistrationFormData
     /**
      * @param string $defaultTimezone the zone of the event's rounds, else its country's - used until settings are saved
      */
-    public static function fromCompetition(CompetitionEvent $competition, string $defaultTimezone, bool $byRound = false): self
+    public static function fromCompetition(CompetitionEvent $competition, string $defaultTimezone, bool $byRound = false, bool $withoutAccount = false): self
     {
         $timezone = $competition->registrationTimezone !== null && RoundTimezone::isValid($competition->registrationTimezone)
             ? $competition->registrationTimezone
@@ -56,6 +58,7 @@ final class CompetitionRegistrationFormData
         $data->registrationManaged = $competition->registrationManaged;
         // As saved, also while management is off - switching it back on brings the choice back
         $data->registrationByRound = $byRound;
+        $data->withoutAccount = $withoutAccount;
         $data->divisionQuestion = $competition->registrationDivisionQuestion;
         $data->capacity = $competition->capacity;
         $data->timezone = $timezone;

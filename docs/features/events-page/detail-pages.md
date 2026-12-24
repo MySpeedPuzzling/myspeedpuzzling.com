@@ -253,7 +253,9 @@ participants                          (the CompetitionParticipants component, un
   the add/stopwatch/collection dropdown) for puzzles **not** shown in a round. With no rounds this is the only puzzle
   list ("Competition puzzles", or the "no puzzles yet" text on the event page).
 - **Taking part** (`#taking-part`): `_event_attendance.html.twig` unchanged (I'm going / You're going + Change + Leave,
-  or the registration card with `id="registration"`), plus "Add my time" on the event page as today.
+  or the registration card with `id="registration"`), plus "Add my time" on the event page as today. "Your
+  competitor page" is white, solid only while the page has no other solid button (the header says "✓ You're going!",
+  before and during the event, and there is no "Open my competition page").
 - **Marketplace card** (`_event_offers.html.twig`): unchanged, after Taking part.
 - **Page sections**: unchanged content and rules (public pages only; an edition shows its own, then its series'), now
   after the marketplace card.
@@ -422,13 +424,14 @@ once the round has results.** Leagues are unchanged.
   thumbnail and name lead to the results too, and "Puzzle page" is a small link of its own. Before results they keep
   linking the puzzle page. A hidden picture keeps today's rules (no link, the neutral tile).
 - **Two or more rounds**: a "Results" block before the rounds (`data-event-results-first`, `id="event-results"`):
-  **"Final standings"** as the main button when the event has published standings (`_standings_links.html.twig` with
-  `primary`, then not repeated under the Rounds heading - "Final standings: {name}" when there are several), and the
-  **top 3 of the latest finished round with results** with "All results" (`RoundResultsPageBuilder::preview()`,
-  `_results_preview.html.twig`): its published official entries with their places when the organiser published them,
-  else the round page's first rows - relay teams, or the first puzzle's list - drawn by `_player_times.html.twig`
-  (places only where the organizer's results rank them; times players logged have none, as on the round page). The
-  timeline folding stays.
+  **"Final standings"** when the event has published standings (`_standings_links.html.twig` with `final`; a white
+  button, because the page's one solid button is the header's - solid only on a past event for somebody without "Add
+  my time" there, so for a guest, and only when there is one standing; then not repeated under the Rounds heading -
+  "Final standings: {name}" when there are several), and the **top 3 of the latest finished round with results** with
+  "All results" (`RoundResultsPageBuilder::preview()`, `_results_preview.html.twig`): its published official entries
+  with their places when the organiser published them, else the round page's first rows - relay teams, or the first
+  puzzle's list - drawn by `_player_times.html.twig` (places only where the organizer's results rank them; times
+  players logged have none, as on the round page). The timeline folding stays.
 - **Series page** (`SeriesPodiumResolver`): the latest finished edition's top 3 on top (above the Next card), named by
   the edition and its round, "All results" leading to the round's results page - only on a public series, only a
   public edition (never a draft or one waiting for approval, which its team sees there too), picked from the

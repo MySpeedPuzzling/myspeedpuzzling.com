@@ -172,9 +172,9 @@ final class PuzzlePickerControllerTest extends WebTestCase
         self::assertCount(0, $crawler->filter('.puzzle-picker-card'));
         self::assertStringContainsString('Nothing matches these filters', $content);
         // Reset is the bare URL; "all puzzles" keeps the mood and only widens the pool
-        self::assertCount(1, $crawler->filter('.card a[href="/en/what-to-solve-next"]:contains("Reset filters")'));
+        self::assertCount(1, $crawler->filter('.nothing-here a[href="/en/what-to-solve-next"]:contains("Reset filters")'));
         self::assertCount(0, $crawler->filter('.filter-bar .filter-clear'), 'Never two of them in view');
-        $widen = $crawler->filter('.card a:contains("Pick from all puzzles")');
+        $widen = $crawler->filter('.nothing-here a:contains("Pick from all puzzles")');
         self::assertCount(1, $widen);
         self::assertStringContainsString('solved=never', (string) $widen->attr('href'));
         self::assertStringContainsString('source=any', (string) $widen->attr('href'));
@@ -685,7 +685,7 @@ final class PuzzlePickerControllerTest extends WebTestCase
         // The empty state's "all puzzles" keeps the mood but drops the collections (they imply the shelf)
         $crawler = $browser->request('GET', '/en/what-to-solve-next?collections[]=' . CollectionFixture::COLLECTION_STRIPE_TREFL . '&pieces[]=9000');
         self::assertCount(0, $crawler->filter('.puzzle-picker-card'));
-        $widen = $crawler->filter('.card a:contains("Pick from all puzzles")');
+        $widen = $crawler->filter('.nothing-here a:contains("Pick from all puzzles")');
         self::assertCount(1, $widen);
         self::assertStringContainsString('source=any', (string) $widen->attr('href'));
         self::assertStringContainsString('pieces', (string) $widen->attr('href'));

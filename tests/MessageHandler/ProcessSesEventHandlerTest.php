@@ -146,6 +146,19 @@ final class ProcessSesEventHandlerTest extends KernelTestCase
     }
 
     /**
+     * registration.md "Without an account": the link goes to an address a stranger may have typed - the same rule
+     */
+    public function testAComplaintAboutARegistrationWithoutAnAccountStopsItsLinksToo(): void
+    {
+        $this->complain('guest_registration_confirm');
+
+        $suppression = self::getContainer()->get(EmailSuppressionRepository::class)->findByEmail(PlayerFixture::PLAYER_REGULAR_EMAIL);
+        self::assertSame(EmailSuppressionSource::InvitationComplaint, $suppression?->source);
+        self::assertTrue($suppression->saidNoToUnaskedMail());
+        self::assertFalse($suppression->isInEffect(TestClock::now()), 'No other e-mail is held back');
+    }
+
+    /**
      * R8 on an address with a full inbox: the full inbox keeps pausing notifications, the complaint is kept beside it -
      * a delivery lifting the pause leaves the complaint, no invitation goes there ever again
      */

@@ -55,7 +55,7 @@ Two fields of which one is needed: no marks, a grey sentence above both.
 |---|---|
 | `form/_label.html.twig` | the name: `words`, `for`, `mark`, `aside` (a link at the end of the line, outside the label), `script_words` (a script writes the words) |
 | `form/_help.html.twig`, `form/_error.html.twig` | the sentence below; the field points at its id with `aria-describedby` |
-| `form/_choice.html.twig` | a switch (`kind: 'switch'`) or a tick, the control left, the whole line is the target. The apps get their own switch |
+| `form/_choice.html.twig` | a switch (`kind: 'switch'`) or a tick, the control left, the whole line is the target. The apps get their own switch. Its knob slides, the middle of the first line of words is its middle |
 | `form/_fill_in.html.twig` | "* Please fill in": `show: 'mixed'` |
 | `form/_section.html.twig` | fields that belong together (`{% embed %}`): a thin line between groups on a phone and in a window, the white card on a computer |
 | `form/_player_or_name.html.twig` | "a player code or a name" (lend, borrow, pass on, reserve, sell): the box, below it the player's favourites and the people of their conversations |
@@ -66,6 +66,10 @@ codes) and `puzzle/_names_editor.html.twig`. They look like the rest of the form
 
 A field stands in `<div class="field">`. What belongs to a switch: `<div class="field-inside">` right after it. A text to copy:
 `form-control field-readonly` and `readonly`. A page that uses these parts uses them for all its fields (`FormFieldMarkupTest`).
+
+A switch that gives a result a pill (1st try, Unboxed) shows that pill before its words: `result_pill: 'first_try'` in `form_row`,
+`pill` in `form/_choice.html.twig`. It is the shared `_result_pill.html.twig` in full colour, on or off alike, and a part of the label:
+no link and no tooltip in it, a tap on it turns the switch.
 
 A setting that saves at once is not a form: it stays a row with its switch on the right (`settings/_rows.html.twig`).
 

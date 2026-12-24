@@ -42,7 +42,7 @@
         <turbo-frame id="shared-puzzles-results" class="ec-results">
             {% set puzzles = search ? results : added %}
             {% if puzzles is empty %}
-                <p class="ec-empty">{{ search ? 'event_collection.add.nothing'|trans({'%query%': search}) : 'event_collection.add.start'|trans }}</p>
+                {{ include('_nothing_here.html.twig', {rows: 'puzzles', short: true, title: search ? 'event_collection.add.nothing'|trans({'%query%': search}) : 'event_collection.add.start'|trans}, with_context = false) }}
             {% else %}
                 <ul class="ec-rows">
                     {% for puzzle in puzzles %}

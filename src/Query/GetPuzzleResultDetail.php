@@ -464,13 +464,18 @@ WITH best AS (
 ),
 subject AS (
     SELECT best_time FROM best WHERE subject_id = :subjectId
+),
+-- The one above: the closest strictly faster time
+above AS (
+    SELECT MAX(best.best_time) AS best_time FROM best WHERE best.best_time < (SELECT best_time FROM subject)
 )
 SELECT
     (SELECT best_time FROM subject) AS subject_time,
     COUNT(*) AS total,
     MIN(best.best_time) AS leader_time,
     COUNT(*) FILTER (WHERE best.best_time < (SELECT best_time FROM subject)) AS faster_count,
-    MAX(best.best_time) FILTER (WHERE best.best_time < (SELECT best_time FROM subject)) AS closest_faster_time,
+    (SELECT best_time FROM above) AS closest_faster_time,
+    COUNT(*) FILTER (WHERE best.best_time < (SELECT best_time FROM above)) AS faster_than_above_count,
     -- Same median as the leaderboard: the middle best time, the two middle ones averaged and truncated
     FLOOR(PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY best.best_time))::int AS median_time
 FROM best
@@ -507,13 +512,18 @@ visible AS (
 ),
 subject AS (
     SELECT best_time FROM visible WHERE subject_id = :subjectId
+),
+-- The one above: the closest strictly faster time
+above AS (
+    SELECT MAX(visible.best_time) AS best_time FROM visible WHERE visible.best_time < (SELECT best_time FROM subject)
 )
 SELECT
     (SELECT best_time FROM subject) AS subject_time,
     COUNT(*) AS total,
     MIN(visible.best_time) AS leader_time,
     COUNT(*) FILTER (WHERE visible.best_time < (SELECT best_time FROM subject)) AS faster_count,
-    MAX(visible.best_time) FILTER (WHERE visible.best_time < (SELECT best_time FROM subject)) AS closest_faster_time,
+    (SELECT best_time FROM above) AS closest_faster_time,
+    COUNT(*) FILTER (WHERE visible.best_time < (SELECT best_time FROM above)) AS faster_than_above_count,
     -- Same median as the leaderboard: the middle best time, the two middle ones averaged and truncated
     FLOOR(PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY visible.best_time))::int AS median_time
 FROM visible
@@ -527,6 +537,7 @@ SQL;
          *     leader_time: null|int,
          *     faster_count: int,
          *     closest_faster_time: null|int,
+         *     faster_than_above_count: int,
          *     median_time: null|int,
          * } $row
          */
@@ -550,6 +561,7 @@ SQL;
             leaderTime: (int) $row['leader_time'],
             closestFasterTime: $row['closest_faster_time'] !== null ? (int) $row['closest_faster_time'] : null,
             medianTime: (int) $row['median_time'],
+            closestFasterRank: $row['closest_faster_time'] !== null ? 1 + (int) $row['faster_than_above_count'] : null,
         );
     }
 
@@ -574,8 +586,8 @@ SQL;
     }
 
     /**
-     * Marks the best attempt and computes each timed attempt's change against the chronologically previous timed
-     * attempt and its gap to the best. Attempts come newest first.
+     * Marks the best attempt and computes each timed attempt's change against the timed attempt before it. A time
+     * that waits for verification is compared with nothing, and nothing is compared with it. Attempts come newest first.
      *
      * @param non-empty-list<PuzzleResultAttempt> $attempts
      * @return array{list<PuzzleResultAttempt>, null|PuzzleResultAttempt}
@@ -612,20 +624,24 @@ SQL;
                 continue;
             }
 
+            $isBest = $best !== null && $attempt->timeId === $best->timeId;
+
+            if ($attempt->suspicious === true) {
+                $compared[] = $attempt->withComparison(isBest: $isBest, deltaToPrevious: null);
+                continue;
+            }
+
             $previousTime = null;
             for ($older = $index + 1; $older < $count; $older++) {
-                if ($attempts[$older]->time !== null) {
+                if ($attempts[$older]->time !== null && $attempts[$older]->suspicious === false) {
                     $previousTime = $attempts[$older]->time;
                     break;
                 }
             }
 
-            $isBest = $best !== null && $attempt->timeId === $best->timeId;
-
             $compared[] = $attempt->withComparison(
                 isBest: $isBest,
                 deltaToPrevious: $previousTime !== null ? $attempt->time - $previousTime : null,
-                gapToBest: ($best !== null && $best->time !== null && $isBest === false) ? $attempt->time - $best->time : null,
             );
         }
 

@@ -80,8 +80,11 @@ final class NotificationsLiveBadgeScriptTest extends TestCase
     {
         self::assertNull(self::$result['failed']['src']);
         self::assertSame('/en/notifications-dropdown', self::$result['afterFailure']['src']);
-        self::assertSame(['spinner' => true, 'tryAgain' => false], self::$result['firstLoading']);
-        self::assertSame(['spinner' => false, 'tryAgain' => true], self::$result['firstFailed'], 'No spinner that never ends');
+        // Before the first list: the shapes, then "Try again" in their place and never a "Show new" beside it
+        self::assertSame(1, self::$result['firstLoading']['shapes']);
+        self::assertFalse(self::$result['firstFailed']['showNew']);
+        self::assertNull(self::$result['firstFailed']['src'], 'A failed address would load on the next page from the cache');
+        self::assertSame('/en/notifications-dropdown', self::$result['firstAgain']['src']);
         self::assertTrue(self::$result['missing']['prevented']);
     }
 

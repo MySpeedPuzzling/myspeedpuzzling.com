@@ -150,6 +150,7 @@ readonly final class DuplicateCompetitionHandler
         $copy->changeParticipantNames($source->participantNames, $source->participantNamesSetting()->order);
 
         $copy->changeRegistrationByRound($source->registrationByRound, $source->registrationDivisionQuestion);
+        $copy->changeRegistrationWithoutAccount($source->registrationWithoutAccount);
 
         if ($source->registrationTimezone !== null) {
             $copy->changeRegistrationSettings(

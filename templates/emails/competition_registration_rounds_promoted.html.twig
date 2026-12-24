@@ -20,7 +20,8 @@
                     {% if withPayment %}{{ include('emails/_competition_registration_payment.html.twig') }}{% endif %}
 
                     <spacer size-sm="8"></spacer>
-                    <button href="{{ eventUrl }}">{{ 'competition_registration.event_page_button'|trans }}</button>
+                    <button href="{{ eventUrl }}">{{ ('competition_registration.' ~ (guest|default(false) ? 'your_registration_button' : 'event_page_button'))|trans }}</button>
+                    {{ include('emails/_guest_registration_keep.html.twig') }}
                 </columns>
             </row>
 

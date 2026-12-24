@@ -20,6 +20,7 @@ final class OwnIconScriptTemplatesTest extends TestCase
     #[TestWith(['favoriteIcon', "own_icon('fav', 'on'", ['comparison-add', 'copuzzler-picker', 'guest-link-picker', 'partner-co-members', 'stopwatch']])]
     #[TestWith(['teamIcon', "own_icon(kind == 'pairs' ? 'pair' : 'team', 'line'", ['comparison-add']])]
     #[TestWith(['eventIcon', "own_icon('event', 'line'", ['partner-finder-gate']])]
+    #[TestWith(['photoIcon', "own_icon('photo', 'line'", ['result-photos']])]
     public function testEveryPageOfAScriptWithAnIconPrintsIt(string $target, string $icon, array $scripts): void
     {
         $root = dirname(__DIR__);
@@ -41,5 +42,29 @@ final class OwnIconScriptTemplatesTest extends TestCase
 
         ksort($mounted);
         self::assertSame($scripts, array_keys($mounted));
+    }
+
+    /**
+     * A script of many pages that shows its icon only where the page hands it the words for it.
+     */
+    #[TestWith(['submit-prevention', 'still-saving-text', 'waitIcon', "own_icon('wait', 'line'"])]
+    #[TestWith(['time-form-autocomplete', 'shared-code-texts', 'searchIcon', "own_icon('search', 'line'"])]
+    public function testEveryPageThatHandsAScriptItsWordsPrintsTheIcon(string $script, string $words, string $target, string $icon): void
+    {
+        $root = dirname(__DIR__);
+        self::assertStringContainsString('has' . ucfirst($target) . 'Target', (string) file_get_contents($root . '/assets/controllers/' . str_replace('-', '_', $script) . '_controller.js'));
+
+        $pages = 0;
+
+        foreach (new Finder()->files()->in($root . '/templates')->name('*.twig')->contains('data-' . $script . '-' . $words . '-value') as $template) {
+            $pages++;
+            self::assertStringContainsString(
+                '<template data-' . $script . '-target="' . $target . '">{{ ' . $icon,
+                $template->getContents(),
+                $template->getRelativePathname() . ' hands ' . $script . ' its words without the icon',
+            );
+        }
+
+        self::assertGreaterThan(0, $pages);
     }
 }

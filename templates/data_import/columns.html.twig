@@ -101,7 +101,7 @@
 
     {{ include('data_import/_setup_live.html.twig', {import_id: import.importId, working: summary.working, revision: revision}) }}
 
-    <turbo-frame id="import-sheets-live" data-import-live target="_top">
+    <turbo-frame class="d-block" id="import-sheets-live" data-import-live target="_top">
         <ul class="list-unstyled {{ not_imported is empty ? 'mb-3' : 'mb-0' }}" data-testid="import-check-sheets" data-ready="{{ summary.ready }}" data-look="{{ summary.look }}" data-waiting="{{ summary.waiting }}" data-left-out="{{ summary.left_out }}">
             {% for sheet in sheets %}
                 {% set state = sheet.state %}
@@ -250,7 +250,7 @@
                 testid: 'import-flow-answer',
                 nofollow: true,
             }}, with_context = false) }}
-            <a href="{{ path('data_import_detail', {importId: import.importId, after: 'check'}) }}" class="btn btn-link px-0 d-inline-flex align-items-center" style="min-height: 44px;" data-testid="import-flow-continue" rel="nofollow">{{ 'data_import.flow.continue_later'|trans }}</a>
+            <a href="{{ path('data_import_detail', {importId: import.importId, after: 'check'}) }}" class="link-button link-button--quiet d-inline-flex align-items-center" style="min-height: 44px;" data-testid="import-flow-continue" rel="nofollow">{{ 'data_import.flow.continue_later'|trans }}</a>
         {% elseif sheets|filter(sheet => sheet.heldForACheck) is not empty %}
             {# A sheet whose reading is a guess comes before rows, people and puzzles - the same button as "Where you are" #}
             {% set first_held = sheets|filter(sheet => sheet.heldForACheck)|first %}
@@ -260,7 +260,7 @@
                 icon: 'bi-eye',
                 testid: 'import-flow-check-first',
             }}, with_context = false) }}
-            <a href="{{ path('data_import_detail', {importId: import.importId, after: 'check'}) }}" class="btn btn-link px-0 d-inline-flex align-items-center" style="min-height: 44px;" data-testid="import-flow-continue" rel="nofollow">{{ 'data_import.check.check_later'|trans }}</a>
+            <a href="{{ path('data_import_detail', {importId: import.importId, after: 'check'}) }}" class="link-button link-button--quiet d-inline-flex align-items-center" style="min-height: 44px;" data-testid="import-flow-continue" rel="nofollow">{{ 'data_import.check.check_later'|trans }}</a>
         {% elseif unsure is not empty %}
             {% set first_unsure = unsure|first %}
             {{ include('data_import/_flow_footer.html.twig', {
@@ -277,7 +277,7 @@
 
     {% if saved_layouts > 0 %}
         <a href="{{ path('data_import_layouts', {return: path('data_import_columns', {importId: import.importId})}) }}"
-           class="btn btn-link px-0 d-flex align-items-center" style="min-height: 44px;" data-testid="import-saved-layouts">
+           class="link-button link-button--quiet d-inline-flex align-items-center" style="min-height: 44px;" data-testid="import-saved-layouts">
             <i class="bi bi-bookmarks me-1" aria-hidden="true"></i>{{ 'data_import.layouts.link'|trans({'%number%': saved_layouts|format_number}) }}
         </a>
     {% endif %}

@@ -81,6 +81,9 @@ final class PlayersCountriesTest extends WebTestCase
         self::assertSelectorExists('#players-cup-tab-' . $expected->value . '[aria-selected="true"]');
         self::assertSelectorExists('#players-cup-tab-per_puzzler[aria-selected="true"]');
         self::assertSelectorExists('#players-cup-tab-total[aria-selected="false"]');
+        // The month that still runs says so by a word, not only by its dot
+        self::assertSelectorTextContains('#players-cup-tab-this_month', 'Live');
+        self::assertSelectorExists('#players-cup-tab-this_month[role="tab"][aria-label]');
         // Four boards: two measures in two months
         self::assertCount(4, $crawler->filter('.players-cup-board'));
     }
@@ -146,7 +149,7 @@ final class PlayersCountriesTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorExists(self::MOST_ACTIVE . ' .players-tile.is-current[href="/en/puzzlers?scope=gb"][aria-current="true"]');
         self::assertCount(1, $crawler->filter(self::MOST_ACTIVE . ' .players-tile.is-current'));
-        self::assertSelectorExists('.players-countries-table tr.is-current');
+        self::assertSelectorExists('.players-countries-table tr.small-table-lit');
 
         // Great Britain is 11th in the Cup - added below the leaders, marked as the scope's country
         $scopeRow = $crawler->filter(self::VISIBLE_BOARD . ' .players-cup-marked .players-cup-row.is-scope');

@@ -6,7 +6,8 @@
 
 {% block content %}
     <div class="mx-auto" style="max-width: 500px;">
-        {{ include('_page_head.html.twig', {title: 'collections.add_puzzle'|trans}, with_context = false) }}
+        {% set puzzle_link %}<a href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}">{{ puzzle.puzzleName }}</a>{% endset %}
+        {{ include('_page_head.html.twig', {title: 'collections.add_puzzle'|trans, facts: [puzzle_link]}, with_context = false) }}
 
         <div class="card">
             <div class="card-body">

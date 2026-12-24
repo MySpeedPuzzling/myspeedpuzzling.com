@@ -19,7 +19,7 @@ $rc-indent: 36px;
 .rc-heading {
     display: flex;
     align-items: baseline;
-    gap: .375rem;
+    gap: .25rem;
     margin: 0 0 .5rem;
     font-size: 1rem;
     font-weight: 600;
@@ -340,6 +340,11 @@ $rc-indent: 36px;
 .rc-composer.rc-edit {
     margin-top: .25rem;
     padding-left: $rc-indent;
+
+    // Save and Cancel are 44 px to the finger: far enough from the field that neither takes a tap on it
+    .rc-composer-foot {
+        margin-top: .5rem;
+    }
 }
 
 .rc-replying {

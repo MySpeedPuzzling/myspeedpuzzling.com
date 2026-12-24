@@ -31,14 +31,14 @@
         <p class="text-muted" data-testid="import-added-none">{{ 'data_import.added.none'|trans }}</p>
     {% else %}
         {# What a row made #}
-        <nav class="d-flex flex-wrap gap-2 mb-2" aria-label="{{ 'data_import.added.title'|trans }}" data-testid="import-added-tabs">
+        <nav class="d-flex flex-wrap mb-2 {{ is_android() ? 'filter-pills--android' : 'gap-2' }}" aria-label="{{ 'data_import.added.title'|trans }}" data-testid="import-added-tabs">
             {% for makes, label in {all: 'data_import.add_list.tab.all', results: 'data_import.add_list.tab.results', collection: 'data_import.add_list.tab.collection', wish: 'data_import.add_list.tab.wish'} %}
                 {% set count = tabs[makes] %}
                 {% set active = filters.makes|default('all') == makes %}
                 {% if makes == 'all' or count > 0 or active %}
                     <a href="{{ path('data_import_added', {importId: import.importId}|merge(filters|filter((value, key) => key != 'makes'))|merge(makes == 'all' ? {} : {makes: makes})) }}"
-                       class="btn btn-sm {{ active ? 'btn-secondary' : 'btn-outline-secondary' }} d-inline-flex align-items-center" style="min-height: 44px;"
-                       data-testid="import-added-tab" data-makes="{{ makes }}" data-count="{{ count }}"{% if active %} aria-current="page"{% endif %}>
+                       class="filter-pill"
+                       data-testid="import-added-tab" data-makes="{{ makes }}" data-count="{{ count }}"{% if active %} aria-current="true"{% endif %}>
                         {{ label|trans }} <span class="ms-1{{ active ? '' : ' text-muted' }}">{{ count|format_number }}</span>
                     </a>
                 {% endif %}
@@ -149,13 +149,13 @@
         {% endif %}
 
         {% if not selecting and counts.added > 0 %}
-            <div class="d-flex flex-column mt-4">
+            <div class="d-flex flex-column align-items-start gap-2 mt-4">
                 {% if batch_id is not null %}
-                    <a href="{{ path('data_import_undo', {importId: import.importId, batch: batch_id}) }}" class="btn btn-link px-0 text-start text-wrap d-inline-flex align-items-center" style="min-height: 44px;" data-testid="import-undo-batch" rel="nofollow">
+                    <a href="{{ path('data_import_undo', {importId: import.importId, batch: batch_id}) }}" class="btn btn-outline-primary" style="min-height: 44px;" data-testid="import-undo-batch" rel="nofollow">
                         <i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i>{{ 'data_import.undo.batch'|trans }}
                     </a>
                 {% endif %}
-                <a href="{{ path('data_import_undo', {importId: import.importId}) }}" class="btn btn-link px-0 text-start text-wrap d-inline-flex align-items-center" style="min-height: 44px;" data-testid="import-undo-import" rel="nofollow">
+                <a href="{{ path('data_import_undo', {importId: import.importId}) }}" class="btn btn-delete" style="min-height: 44px;" data-testid="import-undo-import" rel="nofollow">
                     <i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i>{{ 'data_import.undo.import'|trans }}
                 </a>
             </div>

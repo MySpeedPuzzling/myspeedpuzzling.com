@@ -325,7 +325,7 @@ export class RoundCardsView {
         const mark = this.context.markerFor(divisionMarkerKey(this.roundId, divisionTarget(this.model.round(this.roundId)?.category, row)));
 
         return `<p class="sheet-card-division small mb-2"><span class="sheet-muted">${escapeHtml(this.t('col_division'))}:</span> ${escapeHtml(division?.name ?? this.t('division_none'))}${mark ? ` <span class="sheet-marker sheet-marker-${escapeHtml(mark.state)}">${escapeHtml(mark.text)}</span>` : ''}
-                <button type="button" class="btn btn-sm btn-link sheet-card-division-change" data-key="division:${escapeHtml(row)}" data-action="division" data-row="${escapeHtml(row)}" aria-haspopup="dialog">${escapeHtml(this.t('division_change'))}</button></p>`;
+                <button type="button" class="link-button sheet-card-division-change" data-key="division:${escapeHtml(row)}" data-action="division" data-row="${escapeHtml(row)}" aria-haspopup="dialog">${escapeHtml(this.t('division_change'))}</button></p>`;
     }
 
     /** A division for one entry: the round's divisions + "No division", `from` = the one shown when the list opened. */

@@ -615,7 +615,7 @@ export default class extends Controller {
         }
 
         if (panel.undo) {
-            slot.append(button('undo', this.proposalLabel('undo'), 'btn btn-link btn-sm competitor-propose-undo'));
+            slot.append(button('undo', this.proposalLabel('undo'), 'link-button link-button--quiet competitor-propose-undo'));
         }
 
         if (panel.button) {

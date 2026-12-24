@@ -62,14 +62,14 @@
     </div>
 
     {{ include('organizer/_section_head.html.twig', {title: 'competition_referees.link.title'|trans, help: 'competition_referees.link.help'|trans}, with_context: false) }}
-    <div class="mng-card mng-share" data-controller="clipboard">
+    <div class="mng-card mng-share" data-controller="clipboard copy-link" data-copy-link-url-value="{{ referees_link }}" data-copy-link-copied-value="{{ 'photo_wall.copied'|trans }}">
         <img src="{{ path('competition_referees_qr_code', {competitionId: competition.id}) }}" width="160" height="160" class="mng-qr" alt="{{ 'competition_referees.link.qr_alt'|trans }}">
         <div class="mng-share-main">
-            <input {{ stimulus_target('clipboard', 'input') }} value="{{ referees_link }}" class="form-control" type="text" readonly aria-label="{{ 'competition_referees.link.title'|trans }}"
+            <input data-clipboard-target="input" data-copy-link-target="field" value="{{ referees_link }}" class="form-control field-readonly" type="text" readonly aria-label="{{ 'competition_referees.link.title'|trans }}"
                    data-action="click->clipboard#selectInputContent focus->clipboard#selectInputContent">
             <div class="mng-card-links">
-                <button {{ stimulus_action('clipboard', 'copyToClipboard', 'click') }} class="btn btn-outline-secondary" type="button">
-                    <i {{ stimulus_target('clipboard', 'buttonIcon') }} class="ci-share me-1" aria-hidden="true"></i> {{ 'competition_referees.link.copy'|trans }}
+                <button class="btn btn-outline-secondary btn-hit" type="button" data-copy-link-target="button" data-action="copy-link#copy">
+                    <i class="bi bi-copy me-1" aria-hidden="true"></i><span>{{ 'competition_referees.link.copy'|trans }}</span>
                 </button>
                 <a href="{{ path('competition_referees_qr_code', {competitionId: competition.id}) }}" download="referees-qr-code.svg" class="btn btn-outline-secondary">
                     <i class="bi bi-download me-1" aria-hidden="true"></i>{{ 'competition_referees.link.qr_download'|trans }}

@@ -39,7 +39,7 @@ import { showDropIcon } from '../photo_drop_area.js';
  *   (EmptyPhotoParts) - the note next to the field is gone with the form
  */
 export default class extends Controller {
-    static targets = ["submit", "label"];
+    static targets = ["submit", "label", "waitIcon"];
     static values = {
         isSubmitting: Boolean,
         compressImages: { type: Boolean, default: false },
@@ -967,7 +967,10 @@ export default class extends Controller {
             return;
         }
 
-        const note = createNotice('info', this.stillSavingTextValue, 'bi-hourglass-split');
+        const note = createNotice('info', this.stillSavingTextValue);
+        if (this.hasWaitIconTarget) {
+            note.querySelector('.notice-icon').replaceChildren(this.waitIconTarget.content.cloneNode(true));
+        }
         note.classList.add('mb-3');
         note.setAttribute('data-still-saving', '');
         note.setAttribute('role', 'status');

@@ -51,6 +51,24 @@ return App::config([
                 'limit' => 5,
                 'interval' => '1 hour',
             ],
+            // Registering for an event without an account (docs/features/competitions-management/registration.md "Without an
+            // account"): e-mails to an address nobody proved - 5 a day over the whole site, so nobody floods a
+            // stranger's mailbox. Per IP a club behind one NAT passes, per event the minutes after registration opens do.
+            'guest_registration_email' => [
+                'policy' => 'sliding_window',
+                'limit' => 5,
+                'interval' => '24 hours',
+            ],
+            'guest_registration_ip' => [
+                'policy' => 'sliding_window',
+                'limit' => 30,
+                'interval' => '10 minutes',
+            ],
+            'guest_registration_event' => [
+                'policy' => 'sliding_window',
+                'limit' => 600,
+                'interval' => '10 minutes',
+            ],
             // The online venue's check-in (docs/features/online-competitions/venue.md §3, OnlineVenueAttempts). An address =
             // the client's IP, of IPv6 its /64. Wrong passcodes per address: a guessing run must not pass, a club's typos do.
             'online_venue_wrong' => [

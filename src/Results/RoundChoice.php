@@ -10,6 +10,9 @@ namespace SpeedPuzzling\Web\Results;
  */
 readonly final class RoundChoice
 {
+    /** A month with more rounds is folded on the pages that list them - all evenings of a club are not scrolled past */
+    public const int MOST_UNFOLDED = 20;
+
     /** @var array<string, RoundRegistrant> round id => the viewer's place or wait there */
     public array $mine;
 

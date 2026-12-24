@@ -21,10 +21,10 @@ use SpeedPuzzling\Web\Value\AnnouncementModal;
 /**
  * One row = this player was shown this announcement modal (docs/features/announcement-modals.md).
  * The unique constraint is the whole "never twice" guarantee: the row is claimed with
- * INSERT .. ON CONFLICT DO NOTHING before the modal is rendered (ClaimAnnouncementModalImpressionHandler),
+ * INSERT .. ON CONFLICT DO NOTHING right before the modal opens (ClaimAnnouncementModalImpressionHandler),
  * so rows are written by SQL and only mapped here for the schema.
  *
- * `displayedAt` = the modal went into a page; `seenAt` = the browser reported it really opened.
+ * `displayedAt` = the browser was handed the modal to open; `seenAt` = the browser reported it really opened.
  * Only the former decides anything - the latter is there to be counted.
  */
 #[Entity]

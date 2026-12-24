@@ -45,7 +45,7 @@
                 {% endif %}
                 {{ include('puzzle-report/_same_box_link.html.twig', {puzzle: puzzle, in_modal: false}, with_context = false) }}
                 <div class="web-back mt-3">
-                    <a href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}" class="btn btn-secondary">
+                    <a href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}" class="btn btn-outline-secondary">
                         {{ 'forms.back'|trans }}
                     </a>
                 </div>

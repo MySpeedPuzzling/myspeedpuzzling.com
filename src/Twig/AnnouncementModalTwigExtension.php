@@ -21,7 +21,7 @@ final class AnnouncementModalTwigExtension extends AbstractExtension
     public function getFunctions(): array
     {
         return [
-            // Calling it claims the modal for this page view - the layout is its only caller
+            // Which modal this page may ask for once it settled (nothing is used up yet) - the layout is its only caller
             new TwigFunction('announcement_modal', $this->resolveAnnouncementModal->forCurrentRequest(...)),
         ];
     }

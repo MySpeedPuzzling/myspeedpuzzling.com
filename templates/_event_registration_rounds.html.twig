@@ -4,49 +4,8 @@
 
     - competition_id, attendance (EventAttendance), registration (EventRegistration), choice (RoundChoice)
 #}
-{% macro my_rounds(choice, registrants) %}
-    <ul class="list-unstyled small mb-2 rr-card-list" data-round-choice-state="chosen">
-        {% for mine in registrants %}
-            {% set round = choice.rounds[mine.roundId] %}
-            <li data-my-round="{{ mine.status.value }}">
-                <span class="rr-main"><span class="rr-name">{{ round.name }}</span><span class="rr-facts">{{ [round.dayKnown ? round.localStart|events_date('MMMEd') : week_of(round.startsAt, round.timezone, 'MMMd'), round.startTimeKnown ? round.startsAt|format_datetime(pattern: 'HH:mm', timezone: round.timezone) : null, round.place]|filter(fact => fact)|join(' · ') }}</span></span>
-                {% if mine.isWaiting %}
-                    {{ include('_label.html.twig', {kind: 'waiting', label: 'round_registration.state.waiting'|trans({'%position%': mine.waitlistPosition})}, with_context = false) }}
-                {% else %}
-                    {{ include('_label.html.twig', {kind: 'you', icon: 'bi-check-lg', label: (mine.isPaid ? 'round_registration.state.paid' : 'round_registration.state.yours')|trans}, with_context = false) }}
-                {% endif %}
-            </li>
-        {% endfor %}
-    </ul>
-{% endmacro %}
 {% if registration.isRegistered %}
-    {% set ahead = choice.mine|filter(mine => choice.rounds[mine.roundId].isAhead) %}
-    {% set over = choice.mine|filter(mine => not choice.rounds[mine.roundId].isAhead) %}
-    {% if ahead is empty and over is empty %}
-        <p class="small mb-2" data-round-choice-state="none">{{ 'round_registration.card.no_round_yet'|trans }}{% if registration.isOpen and choice.offeredCount > 0 %} {{ 'round_registration.card.choose_them'|trans }}{% endif %}</p>
-    {% elseif ahead is not empty %}
-        <p class="small fw-semibold mb-1">{{ 'round_registration.card.your_rounds'|trans }}</p>
-        {{ _self.my_rounds(choice, ahead) }}
-    {% endif %}
-    {% if registration.isPaidAhead %}
-        <p class="small mb-2" data-paid-ahead><i class="bi bi-check-circle-fill me-1 text-success" aria-hidden="true"></i>{{ 'round_registration.card.paid_ahead'|trans }}</p>
-    {% endif %}
-    {% set owed = choice.owedRoundNames %}
-    {% if owed is not empty and (registration.entryFeeText or registration.paymentInstructions) %}
-        <div class="border rounded p-2 small mb-2" data-round-owed>
-            <strong>{{ 'round_registration.card.to_pay'|trans({'%rounds%': owed|join(', ')}) }}</strong>
-            {% if registration.paymentInstructions %}
-                <div class="mt-1" data-registration-payment-instructions>{{ 'competition_registration.card.payment_instructions'|trans }}<br>{{ registration.paymentInstructions|nl2br }}</div>
-            {% endif %}
-        </div>
-        <p class="small text-muted mb-2">{{ 'competition_registration.card.no_payment_processing'|trans }}</p>
-    {% endif %}
-    {% if over is not empty %}
-        {% embed '_fold.html.twig' with {fold: {title: 'round_registration.card.earlier'|trans({'%count%': over|length}), more: true, attr: {'data-earlier-rounds': over|length}}} %}
-            {% from '_event_registration_rounds.html.twig' import my_rounds %}
-            {% block body %}{{ my_rounds(choice, over) }}{% endblock %}
-        {% endembed %}
-    {% endif %}
+    {{ include('_registration_rounds_status.html.twig', {choice: choice, registration: registration, paid_ahead: registration.isPaidAhead}, with_context: false) }}
 
     {# gap-1 and the buttons' own margins: 8px #}
     <div class="d-flex flex-wrap align-items-start gap-1">
@@ -75,7 +34,7 @@
         {% if registration.closesAt %}
             <p class="small text-muted mb-2"><i class="bi bi-clock me-1"></i>{{ 'competition_registration.card.closes_at'|trans({'%date%': zoned_datetime(registration.closesAt, registration.timezone)}) }}</p>
         {% endif %}
-        <a href="{{ path('join_competition', {'competitionId': competition_id}) }}" class="btn btn-sm btn-primary" data-registration-action><i class="bi bi-list-check me-1"></i>{{ 'round_registration.card.choose'|trans }}</a>
+        <a href="{{ path('join_competition', {'competitionId': competition_id}) }}" class="btn btn-sm {{ registration.ownGuestRegistrations is empty ? 'btn-primary' : 'btn-outline-secondary' }}" data-registration-action><i class="bi bi-list-check me-1"></i>{{ 'round_registration.card.choose'|trans }}</a>
     {% else %}
         <p class="small text-muted mb-2" data-registration-unavailable="no_rounds">{{ 'round_registration.card.none_on_offer'|trans }}</p>
         {% if registration.hasListedNames %}

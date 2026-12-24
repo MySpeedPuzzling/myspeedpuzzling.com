@@ -36,6 +36,10 @@ readonly final class EventRegistration
         public bool $hasListedNames = false,
         // People choose their rounds (registration.md "Per round") - null on every other event
         public null|RoundChoice $choice = null,
+        // "Register without an account" is offered to whoever is not signed in (registration.md "Without an account")
+        public bool $withoutAccount = false,
+        /** @var list<OwnGuestRegistration> registered without the viewer's account, by its verified address */
+        public array $ownGuestRegistrations = [],
     ) {
     }
 

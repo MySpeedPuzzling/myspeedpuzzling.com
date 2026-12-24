@@ -164,11 +164,32 @@ moderator_invitation:
     button: "Read the guide and decide"
     no_pressure: "Being a moderator is voluntary and you can step back at any time. If it is not for you right now, you can decline at the end of the guide."
 
+guest_registration:
+    confirm:
+        subject: "Confirm your registration for %event%"
+        preheader: "Open the page and press Confirm - then your place counts."
+        title: "Confirm your registration"
+        content: "<p>Somebody - hopefully you - asked to register for <strong>%event%</strong> with this e-mail address.</p>"
+        rounds: "The rounds chosen:"
+        button: "Open and confirm"
+        until_then: "Confirm within %hours% hours. After that, the same link lets you change or cancel."
+        not_you: "Was this not you? Ignore this e-mail - nobody is registered, and the request is deleted within about a day."
+    already:
+        subject: "You are registered for %event% already"
+        preheader: "Your link to see, change or cancel your registration."
+        title: "You are registered already"
+        content: "<p>Somebody - hopefully you - asked again to register for <strong>%event%</strong>. You are registered already, so nothing changed.</p>"
+        button: "See or change my registration"
+        not_you: "Was this not you? Then you do not have to do anything."
+    privacy: "How we handle your data: <a href=\"%privacyUrl%\">our privacy policy</a>."
+    keep: "Keep this e-mail: its button lets you change or cancel."
+
 competition_registration:
     entry_fee: "Entry fee (set by the organiser):"
     payment_instructions: "How to pay - instructions from the organiser:"
     no_payment_processing: "MySpeedPuzzling does not process payments. You pay the organiser directly, as they describe - please ask them about anything to do with the fee."
     event_page_button: "Open the event page"
+    your_registration_button: "See or change my registration"
     rounds:
         preheader: "Your rounds at %competitionName%."
         chosen: "<p>This is what you have at <strong>%competitionName%</strong> now:</p>"

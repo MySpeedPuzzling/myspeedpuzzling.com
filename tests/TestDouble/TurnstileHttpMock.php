@@ -29,6 +29,9 @@ final class TurnstileHttpMock
     // A person on our host, the login form after many wrong passwords (LoginFormAuthenticator::TURNSTILE_ACTION)
     public const string PASSING_LOGIN_TOKEN = 'turnstile-passed-login';
 
+    // A person on our host, registering for an event without an account (GuestRegistrationChecks::TURNSTILE_ACTION)
+    public const string PASSING_GUEST_TOKEN = 'turnstile-passed-guest-registration';
+
     // The venue's, good for one answer - as Cloudflare's real tokens are
     public const string SINGLE_USE_VENUE_TOKEN = 'turnstile-single-use-online-venue';
 
@@ -58,6 +61,7 @@ final class TurnstileHttpMock
                 self::PASSING_VENUE_TOKEN => self::answer(['success' => true, 'action' => 'online_venue', 'hostname' => 'localhost']),
                 self::PASSING_ADVANCE_TOKEN => self::answer(['success' => true, 'action' => 'online_advance', 'hostname' => 'localhost']),
                 self::PASSING_LOGIN_TOKEN => self::answer(['success' => true, 'action' => 'login', 'hostname' => 'localhost']),
+                self::PASSING_GUEST_TOKEN => self::answer(['success' => true, 'action' => 'guest_registration', 'hostname' => 'localhost']),
                 self::WRONG_ACTION_TOKEN => self::answer(['success' => true, 'action' => 'login', 'hostname' => 'localhost']),
                 self::DOWN_TOKEN => new MockResponse('', ['error' => 'Connection refused']),
                 default => self::answer(['success' => false, 'error-codes' => ['invalid-input-response']]),

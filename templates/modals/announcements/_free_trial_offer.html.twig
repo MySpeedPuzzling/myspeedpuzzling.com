@@ -27,7 +27,7 @@
 
                 <p class="fw-medium mb-0">{{ 'free_trial.offer.reassurance'|trans }}</p>
 
-                {{ include('membership/_free_trial_start_form.html.twig', {source: 'offer_modal', return: app.request.requestUri, id: 'free-trial-offer'}) }}
+                {{ include('membership/_free_trial_start_form.html.twig', {source: 'offer_modal', return: page, id: 'free-trial-offer'}) }}
                 <p class="text-muted small mt-3 mb-0">{{ 'free_trial.offer_modal.find_it_later'|trans }}</p>
             </div>
             <div class="modal-footer">

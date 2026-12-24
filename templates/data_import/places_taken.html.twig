@@ -20,7 +20,7 @@
 
     {{ include('data_import/_places_taken.html.twig', {held: held, limit: limit}) }}
 
-    <a href="{{ path('data_import_detail', {importId: import.importId}) }}" class="web-back btn btn-link px-0 d-inline-flex align-items-center" style="min-height: 44px;">
+    <a href="{{ path('data_import_detail', {importId: import.importId}) }}" class="web-back link-button link-button--quiet d-inline-flex align-items-center" style="min-height: 44px;">
         <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>{{ 'data_import.columns.back_to_import'|trans }}
     </a>
 </div>

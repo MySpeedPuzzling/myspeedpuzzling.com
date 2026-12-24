@@ -66,19 +66,20 @@ cut off with 7+ brands and colours repeated, MSP #216 / F77) and the screenshot 
   time", and "relax only" is kept for a size without any time. The chips show only when the period has more than one
   kind (`PlayerStatisticsReport::$typesInPeriod`, before any filter - so filters that match nothing keep them, next to
   the empty state's Clear filters).
-- `StatisticsFilters` (members): sizes and brands (by name) as chips, first tries, unboxed, where (events/home),
-  timing (timed/relax). Their options and counts come from the period before any filter, in every scope
-  (`PlayerStatisticsReport::$optionCounts`, the same basis as the sizes and brands); a chip at 0 is greyed out and
-  disabled unless it is on. Over 20 brands: the 12 most solved and every chosen one, the rest behind "Show 9 more brands".
-  Sheet `#pstats-filters-modal` (fullscreen on phones, "Done" closes it), changes apply live, the active ones show
-  as pills over the tiles.
+- `StatisticsFilters` (members): sizes and brands (by name), first tries, unboxed, where (events/home),
+  timing (timed/relax) - the site's filter row and sheet (`docs/design-system/filters.md`; `PlayerStatistics::getFilterPills()`,
+  `player_statistics/_filters.html.twig`). Their options and counts come from the period before any filter, in every scope
+  (`PlayerStatisticsReport::$optionCounts`, the same basis as the sizes and brands); a filter that can narrow nothing in
+  the period is not offered unless it is on. Over 20 brands: the 12 most solved and every chosen one, the rest behind
+  "Show 9 more brands". Everybody else has one "Filters" pill with the padlock.
+- "Your own dates" is a period, not a filter: a part of the same sheet without a pill, opened from the period's picker too.
 - **The owner's own fields** (members, the signed-in owner only - `own-field-filters.md` F5, F6): `?f[<field id>]=…`
   keeps only the results `OwnFieldMatches` returns (`StatisticsFilters::$onlyResults`, never from the URL itself);
   the "My fields" card after "How the puzzles were solved" counts each countable field's values over the period's
   solves with every other filter (facet counts, `PlayerStatisticsReport::$resultIdsBeforeOwnFields`), each chip a
-  `toggleOwn` LiveAction; the chosen values show as a pill and count on the Filters button. Stripped for anybody else.
-- One-of choices (scope, where, timing) are buttons + LiveActions, not `data-model` radios: Live never matches a
-  radio's `""` with a null prop, so "All" never looked chosen.
+  `toggleOwn` LiveAction; the same chips are a part of the sheet, and the chosen values a pill with its ×
+  (`PlayerStatistics::$ownChosen`). Stripped for anybody else.
+- The scope is buttons + a LiveAction, not `data-model` radios.
 
 ## Counting rules (unchanged from before)
 
@@ -95,11 +96,11 @@ cut off with 7+ brands and colours repeated, MSP #216 / F77) and the screenshot 
 ## Platforms
 
 - Mobile-first: 2×2 numbers in one card (`docs/design-system/numbers.md`; a long time breaks as "15 Std." / "51 Min."), sizes as rows, the
-  scope chips and Filters in one row (the chips scroll sideways with a fade), a fullscreen filter sheet on phones. From
+  scope chips in one row (they scroll sideways with a fade), the filter row under them. From
   md up: the 4 numbers in a row, a sizes table next to brands (fixed column floors, so rows line up in the half-width card), bests
   next to a column of the mix and records; without bests, mix and records side by side. The period picker closes
   after a choice (`statistics_picker_controller.js`: Live would re-open a menu Bootstrap opened).
-- The apps use the same in-page sheet for filters (a native sheet is a TODO). The chart draws without animation under
+- The chart draws without animation under
   reduced motion.
 
 ## "New" badge

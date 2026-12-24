@@ -143,6 +143,10 @@ who is linked.
 
 ## §2 Decisions
 
+**A registration without an account** ([registration.md](registration.md) "Without an account") is a `self_joined` row without
+a player. It gets its claim link at the confirmation, for the person's own page and their verified account; a pick of its name
+(D2 *claim*) is always a request, also under the `open` policy.
+
 Defaults marked **(default)**. "Untouched event" = an organiser who changes nothing.
 
 | # | Decision | Why |
@@ -161,7 +165,7 @@ Defaults marked **(default)**. "Untouched event" = an organiser who changes noth
 | D12 | **What a link unlocks** (pending unlocks nothing): table in §10.1. No new power is added to a link by this design. | Item 4. |
 | D13 | **Races are decided under `CompetitionParticipantsLock`**: first link wins; an organiser link or another approval **supersedes** pending requests on that row (and the linked player's other pending request in the event); a claim on a linked row becomes a dispute request. | Item 4 "race with the organiser". |
 | D14 | **The join flow's GET never writes** (unmanaged events too): a unique name match is preselected, "I'm going" on the event page becomes a POST button. | Default change for everybody - a prefetch or a double-opened tab no longer links or joins; one tap stays one tap from the event page. |
-| D15 | **Participant e-mail** `competition_participant.email` (organiser's private data, like the note): import column, sheet column; used only for claim invitations. Erased 60 days after the event's last day by a daily cron. Invitations: same text for everybody (no account hint), at most one per person per 24 h and 3 in total, suppression list honoured, one-click "no more invitations for this event". | Item 3 "send each unlinked person their claim link"; item 5. |
+| D15 | **Participant e-mail** `competition_participant.email` (organiser's private data, like the note): import column, sheet column; used for claim invitations, and by a ranking to tell whether two events' people are the same one (`GetRankingEvidence`, never shown). Erased 60 days after the event's last day by a daily cron. Invitations: same text for everybody (no account hint), at most one per person per 24 h and 3 in total, suppression list honoured, one-click "no more invitations for this event". | Item 3 "send each unlinked person their claim link"; item 5. |
 | D16 | **Organiser notifications** only for requests (approval policy and disputes): one in-app notification per organiser per event while unread ("People are waiting for you to confirm…"). No notification per open-policy claim; the hub card and sheet filter show "Linked by themselves (N)". | Noise vs. signal: 800 claims must not be 800 notifications. |
 | D17 | **No feature flag**, everything additive; an untouched event without time proposals behaves as today except D14 (GET), the "Is this you?" card (new surface, a shortcut to today's flow) and the D8 notification after an organiser link. | Jan, 2026-11-17. |
 
@@ -1177,7 +1181,8 @@ competitor page bullet in `competition-toolkit.md`), `docs/TODO.md` leftovers, a
   an event with online timing.
 - Erasure: daily `myspeedpuzzling:erase-participant-emails` → `EraseParticipantEmails` (bulk `UPDATE` with a comment,
   `NOT_LOCKED` like account deletion): addresses of events whose last day ended (`RegistrationAvailability::eventEndsAt`
-  in the registration zone, else the event's / series' country) more than 60 days ago; events without dates keep them.
+  in the registration zone, else the event's / series' country) more than 60 days ago; events without dates keep them (but for registrations without an
+  account: registration.md "Deleting").
 - Not here: the person editor's / phone list's e-mail field and invitation action, a per-event daily cap (cut by R8).
 
 ### FU-L - link suggestions on the phone and in the person editor, "Help people link their profiles" (2026-11-18)

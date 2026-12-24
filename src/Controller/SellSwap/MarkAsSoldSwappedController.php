@@ -186,6 +186,7 @@ final class MarkAsSoldSwappedController extends AbstractController
 
         $templateParams = [
             'item_id' => $itemId,
+            'puzzle' => $sellSwapListItem->puzzle,
             'puzzle_id' => $puzzleId,
             'form' => $form,
             // What the sale will do at home (docs/features/collections/home-collection/README.md "Selling and swapping")

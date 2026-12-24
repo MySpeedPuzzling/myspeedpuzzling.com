@@ -8,12 +8,7 @@
 {% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
 
 {% block content %}
-<div class="web-back mb-2">
-    <a href="{{ return_url }}" class="btn btn-outline-secondary btn-back py-1 px-2" style="font-size: 0.75rem;" data-testid="my-data-row-back">
-        <i class="bi bi-chevron-left me-1"></i> <small class="text-muted">{{ 'back_to'|trans }}</small>
-        {{ context == 'collection' ? (copy.collectionName ?? 'collections.system_name'|trans) : 'my_data.title'|trans }}
-    </a>
-</div>
+{{ include('_back_button.html.twig', {url: return_url, title: context == 'collection' ? (copy.collectionName ?? 'collections.system_name'|trans) : 'my_data.title'|trans, attr: {'data-testid': 'my-data-row-back'}}, with_context = false) }}
 
 <div class="mx-auto" style="max-width: 640px;">
     <h1 class="page-title mb-3">{{ (copy.countsAsOwned ? 'your_copy.title' : 'your_copy.list_title')|trans }}</h1>

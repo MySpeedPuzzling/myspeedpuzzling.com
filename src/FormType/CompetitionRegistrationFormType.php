@@ -69,6 +69,11 @@ final class CompetitionRegistrationFormType extends AbstractType
             'required' => false,
         ]);
 
+        $builder->add('withoutAccount', CheckboxType::class, [
+            'label' => 'guest_registration.settings.switch',
+            'required' => false,
+        ]);
+
         if ($options['has_divisions'] === true) {
             $builder->add('divisionQuestion', EnumType::class, [
                 'class' => RegistrationDivisionQuestion::class,

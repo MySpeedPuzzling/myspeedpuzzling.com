@@ -77,14 +77,6 @@
     }
 }
 
-.post-more {
-    display: flex;
-    flex: none;
-    margin-left: auto;
-    // Its ⋯ ends on the text column's edge
-    margin-right: -12px;
-}
-
 .post-count {
     font-variant-numeric: tabular-nums;
     font-weight: $font-weight-medium;
@@ -267,10 +259,6 @@ a.rx-count-link {
         padding: 0 14px;
     }
 
-    .post-more {
-        margin-right: -14px;
-    }
-
     .rx-row {
         margin-right: -4px;
     }
@@ -292,11 +280,6 @@ a.rx-count-link {
             padding: 0;
         }
     }
-}
-
-// The result detail: the attempt's footer sits under its pills
-.pr-attempt .post-footer {
-    margin-top: .375rem;
 }
 
 // "Applauded by Anna, Petr and 3 others" under the attempt's footer (phase-3-reactions-share.md "Applauded by"): calm

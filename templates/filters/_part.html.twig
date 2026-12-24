@@ -9,7 +9,7 @@
       - line (bool): a long one
       - chosen (null|string): what is chosen, for a line. `any` (string): its words while nothing is, "Any" when left out
       - hidden (bool): nothing to filter with it yet, a script shows it once there is (_list.html.twig)
-      - switch ({id, model, on}, in a form {id, name, on} - sends 1, read by a script {id, attributes, on}): a yes or no filter, a line with a switch. The same filter is a pill that a tap turns on
+      - switch ({id, model, on} and a `value` where the property holds one instead of true, in a form {id, name, on} - sends 1, read by a script {id, attributes, on}): a yes or no filter, a line with a switch. The same filter is a pill that a tap turns on
       - ids (string): the row's `ids`, where it has its own
       - locked (bool): for members and the viewer is none - a line with the small padlock that opens the members-only window.
         Pass nothing else then: no option, no value
@@ -31,7 +31,7 @@
         <label class="filter-line form-switch" for="{{ switch.id }}">
             {{ own_icon(icon, switch.on ? 'on' : 'off') }}
             <span class="filter-line-name">{{ label }}</span>
-            <input type="checkbox" class="form-check-input filter-line-switch" role="switch" id="{{ switch.id }}"{% if switch.model is defined %} data-model="{{ switch.model }}"{% elseif switch.attributes is defined %}{% for name, value in switch.attributes %} {{ name }}="{{ value }}"{% endfor %}{% else %} name="{{ switch.name }}" value="1"{% endif %}{{ switch.on ? ' checked' }}>
+            <input type="checkbox" class="form-check-input filter-line-switch" role="switch" id="{{ switch.id }}"{% if switch.model is defined %} data-model="{{ switch.model }}"{% if switch.value is defined %} value="{{ switch.value }}"{% endif %}{% elseif switch.attributes is defined %}{% for name, value in switch.attributes %} {{ name }}="{{ value }}"{% endfor %}{% else %} name="{{ switch.name }}" value="1"{% endif %}{{ switch.on ? ' checked' }}>
         </label>
     {% elseif line %}
         <button type="button" class="filter-line" data-action="filter-sheet#toggleLine" aria-expanded="false" aria-controls="{{ ids }}-part-{{ key }}">

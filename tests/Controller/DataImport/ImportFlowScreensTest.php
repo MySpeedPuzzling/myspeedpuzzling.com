@@ -148,8 +148,8 @@ final class ImportFlowScreensTest extends WebTestCase
         self::assertSame($base . '/columns', $menu->filter('[data-testid="import-flow-menu-how-read"]')->attr('href'));
         self::assertCount(1, $menu->filter('[data-testid="import-flow-menu-discard"]'));
         self::assertCount(0, $menu->filter('[data-testid="import-flow-menu-finish"]'));
-        // ... and at the very bottom of the page, as a plain link with its one sentence
-        self::assertStringContainsString('btn-link', (string) $crawler->filter('[data-testid="discard-import"]')->attr('class'));
+        // ... and at the very bottom of the page, as the shared delete button with its one sentence
+        self::assertStringContainsString('btn-delete', (string) $crawler->filter('[data-testid="discard-import"]')->attr('class'));
 
         // A screen inside a step says its own step, claims nothing about the others, and leads to "Where you are"
         $puzzles = $this->browser->request('GET', $base . '/puzzles')->filter('[data-testid="import-flow-header"]');

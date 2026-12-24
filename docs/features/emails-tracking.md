@@ -14,6 +14,7 @@ The email audit system records every email sent by the application, providing a 
    - Sets VERP return path on the envelope for bounce routing
    - Implements `ResetInterface` for FrankenPHP worker mode safety
    - All methods wrapped in try-catch — audit failures never block email delivery
+   - The stored HTML and text have the tokens of personal links masked (`OnlineTokenRedactor`: a registration without an account, a claim invitation, a competition or gallery link, a password reset…), so a copy of the database opens none of them; the e-mail that is sent is untouched. The links in the admin detail therefore lead nowhere
 
 2. **Messenger Messages & Handlers**
    - `CreateEmailAuditLog` → `CreateEmailAuditLogHandler` — creates `EmailAuditLog` entity, returns UUID (used for VERP)

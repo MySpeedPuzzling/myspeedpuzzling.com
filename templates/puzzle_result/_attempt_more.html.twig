@@ -1,0 +1,62 @@
+{#
+    What an attempt has under its line, each part only when there is something: the player's words and photos, what whoever
+    may change the time still has to do, and the viewer's own fields.
+
+    Inputs:
+      - result: PuzzleResultDetail, attempt: PuzzleResultAttempt
+      - viewer_id (null|string), editable (bool), own (bool): the viewer is on the attempt
+      - report (bool): a small link under somebody else's words - where no ⋯ has it
+      - own_field_values, round_choice_refusal, result_in_modal: as in _body.html.twig
+#}
+{% if attempt.comment or attempt.finishedPuzzlePhoto is not null or editable %}
+    {#- The photos (docs/features/result-photos.md): the query gives them to whoever may edit the time, and to others when
+        its player shows them and nobody of it is masked for them. An own result keeps the place for a photo added here -#}
+    <div class="pr-words">
+        {% if attempt.finishedPuzzlePhoto is not null or editable %}
+            {{ include('result_photos/_viewer.html.twig', {
+                photos: attempt.finishedPuzzlePhoto is null ? [] : [attempt.finishedPuzzlePhoto]|merge(attempt.extraPhotos),
+                time_id: attempt.timeId,
+                alt: 'puzzle_result.finished_photo'|trans,
+                variant: 'strip',
+                open_result: false,
+                can_report: viewer_id is not null and not editable,
+                can_add: editable,
+            }, with_context = false) }}
+        {% endif %}
+        {% if attempt.comment %}<p class="pr-comment">{{ attempt.comment }}</p>{% endif %}
+        {% if report and attempt.comment %}
+            <a class="link-button link-button--quiet pr-report" href="{{ path('report_content', {type: 'result', subjectId: attempt.timeId}) }}" data-turbo-frame="modal-frame" rel="nofollow" data-testid="report-result">{{ 'content_report.action.result'|trans }}</a>
+        {% endif %}
+    </div>
+{% endif %}
+
+{#- A "Link my results" link waiting for its event's approval - only ever set for whoever may change the time -#}
+{% if attempt.waitingEventName is not null and editable %}
+    <p class="pr-note" data-waiting-event-link>{{ own_icon('wait', 'line', 'bi me-1') }}{{ 'event_wizard_backfill.link.waiting_for'|trans({'%event%': attempt.waitingEventName}) }}</p>
+{% endif %}
+
+{#- Several rounds of its event hold its puzzle and the player chose none - only ever set for whoever may change the time -#}
+{% if attempt.roundChoices is not empty %}
+    {% set current_round = attempt.currentRoundChoice %}
+    <form method="post" action="{{ path('choose_solving_time_round', {timeId: attempt.timeId}) }}" class="pr-round-choice" data-round-choice>
+        {% if round_choice_refusal is not null and attempt.timeId == result.focusTimeId %}
+            <p class="small text-danger mb-1" role="alert" data-round-choice-refused>{{ round_choice_refusal|trans }}</p>
+        {% endif %}
+        <label class="pr-note" for="round-choice-{{ attempt.timeId }}"><i class="bi bi-question-circle me-1" aria-hidden="true"></i>{{ current_round is not null ? 'shared_round.change'|trans({'%round%': current_round}) : 'shared_round.not_identified'|trans }}</label>
+        <div class="d-flex gap-2">
+            <select class="form-select form-select-sm" name="round_id" id="round-choice-{{ attempt.timeId }}" required>
+                {% for choice in attempt.roundChoices %}
+                    <option value="{{ choice.id }}"{% if choice.current %} selected{% endif %}>{{ choice.name }}</option>
+                {% endfor %}
+            </select>
+            <input type="hidden" name="back" value="{{ path('puzzle_result_detail', {timeId: result.focusTimeId}) }}">
+            <input type="hidden" name="_token" value="{{ csrf_token('choose_solving_time_round_' ~ attempt.timeId) }}">
+            <button type="submit" class="btn btn-sm btn-outline-secondary text-nowrap">{{ 'shared_round.choose'|trans }}</button>
+        </div>
+    </form>
+{% endif %}
+
+{#- The viewer's own fields on an attempt they are on - theirs alone (docs/features/custom-fields.md) -#}
+{% if own_field_values is not null and own %}
+    {{ include('my_fields/_result_block.html.twig', {own_field_values: own_field_values, time_id: attempt.timeId, result_in_modal: result_in_modal}) }}
+{% endif %}

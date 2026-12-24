@@ -89,6 +89,7 @@ final class DraftVisibilityCoverageTest extends TestCase
         'Query/GetRankingEvidence.php' => 'Who is who in a ranking over time: asked only for the rounds of its own lines, made of the rounds GetRankingRounds::sqlInRanking() chose (IsCompetitionPubliclyVisible::SQL_CONDITION) - nothing is shown, the event\'s name tells events apart.',
         'Query/GetRankingQuestions.php' => self::ORGANISER . ' The waiting lines of a ranking over time on its "Who is who?" (LEAGUE_EDIT) - the event\'s name of a line already made.',
         'Query/GetEventsWithParticipantEmails.php' => self::WRITE . ' The daily erasure of the organisers\' participant addresses (participant-linking.md D15) - every ended event, a draft too; nothing is shown.',
+        'Query/GetGuestRegistrationsWithoutEventDate.php' => self::WRITE . ' The daily erasure of the addresses of people registered without an account at an event that lost its date (registration.md "Deleting") - a draft\'s too; nothing is shown.',
         'Query/GetParticipantClaimPolicy.php' => self::ORGANISER . ' Resolves one event\'s claim policy (participant-linking.md D3) for the hub card and the join page, which 404s a draft first (IsCompetitionPubliclyVisible) - no event is listed.',
         'Query/GetEditionRounds.php' => self::PAGE_GATED,
         'Query/GetEventAttendance.php' => self::PAGE_GATED,

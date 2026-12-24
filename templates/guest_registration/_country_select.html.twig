@@ -1,0 +1,5 @@
+{# Variables: id, countries (code => name), value (code or null) #}
+<select class="form-select" id="{{ id }}" name="country" autocomplete="country">
+    <option value="">{{ 'guest_registration.form.country_none'|trans }}</option>
+    {% for code, label in countries %}<option value="{{ code }}"{{ code == value ? ' selected' }}>{{ label }}</option>{% endfor %}
+</select>

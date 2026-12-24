@@ -387,20 +387,14 @@
                                     <div class="notifications-dropdown-header d-flex align-items-center justify-content-between px-3 py-2 border-bottom">
                                         <span class="fw-medium">{{ 'notifications.title'|trans }}</span>
                                         <span class="ms-auto me-2" role="status">
-                                            <button type="button" class="btn btn-sm btn-dark rounded-pill notifications-dropdown-fresh" data-notifications-dropdown-target="fresh" data-action="notifications-dropdown#showNew" hidden>{{ 'notifications.show_new'|trans }}</button>
+                                            <button type="button" class="btn btn-sm btn-outline-secondary btn-hit notifications-dropdown-fresh" data-notifications-dropdown-target="fresh" data-action="notifications-dropdown#showNew" hidden>{{ 'notifications.show_new'|trans }}</button>
                                         </span>
                                         <button type="button" class="btn-close" aria-label="{{ 'forms.close'|trans }}" data-action="notifications-dropdown#close"></button>
                                     </div>
                                     <div class="notifications-dropdown-body" tabindex="-1">
-                                        <turbo-frame id="notifications-dropdown" target="_top" data-notifications-dropdown-target="frame">
-                                            <div class="text-center text-muted py-4">
-                                                <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
-                                                <span class="visually-hidden">{{ 'loading'|trans }}</span>
-                                            </div>
-                                            <div class="text-center text-muted fs-sm px-3 py-4" role="status" data-notifications-dropdown-target="failed" hidden>
-                                                {{ 'modal.load_failed'|trans }}
-                                                <button type="button" class="btn btn-sm btn-outline-secondary d-block mx-auto mt-2" data-action="notifications-dropdown#load">{{ 'modal.try_again'|trans }}</button>
-                                            </div>
+                                        <turbo-frame id="notifications-dropdown" class="ls-now" target="_top" data-controller="loading-place" data-notifications-dropdown-target="frame">
+                                            {# Two rows: many bells hold only a few, and the menu must not jump up #}
+                                            {{ include('_loading.html.twig', {count: 2}, with_context = false) }}
                                         </turbo-frame>
                                     </div>
                                     {# "Show all, 14 more new" while the list is open: its answer brings the words and the address with this look (`?since=`) #}
@@ -557,15 +551,19 @@
         {%- if live_event_shortcuts is not empty %}{{ include('live_event_pill/_pill.html.twig', {shortcuts: live_event_shortcuts, beside_comparison: comparison_launcher, viewer_zone: logged_user.profile.timezone}) }}{% endif %}
 
         {# Announcement modals (docs/features/announcement-modals.md): at most one, once per player ever.
-           Calling announcement_modal() claims it for this page view - keep this the only call. #}
+           Only a marker: the page asks for the modal itself once it settled in front of the player, and the server hands
+           it to one request ever (announcement_modal_controller.js). #}
         {% set announcement = announcement_modal() %}
         {% if announcement %}
-            {{ include(announcement.template()) }}
+            <div hidden data-controller="announcement-modal" data-announcement-modal-url-value="{{ path('claim_announcement_modal', {_locale: app.request.locale, modal: announcement.value}) }}"></div>
         {% endif %}
 
         {{ include('membership/_members_only_window.html.twig') }}
 
         {# The one sheet of the personal time estimates on list rows (docs/features/insights/estimates.md) - members only #}{% if logged_user.profile is not null and logged_user.profile.activeMembership %}{{ include('insights/estimate/_sheet.html.twig') }}{# the line-up sheet: for a member with line-ups, and on the puzzle page for everybody (its Pair / Team tab offers "Choose people…" to a member without line-ups too) #}{% if is_web() and not logged_user.profile.timePredictionsOptedOut and (logged_user.profile.hasLineUps or app.request.attributes.get('_canonical_route', currentRoute) == 'puzzle_detail') %}{{ include('insights/line_up/_sheet.html.twig') }}{% endif %}{% endif %}{% if old_global_search %}<div class="global-search-overlay" data-global-search-target="overlay"></div>{% endif %}{% if site_search_web and currentRoute != 'site_search' %}{{ include('site_search/_overlay.html.twig') }}{% endif %}
+
+        {# What stands in a player's card until it is there (players_card_controller.js) #}
+        <template id="player-card-waiting">{{ include('players/_card_waiting.html.twig', with_context = false) }}</template>
 
         {# The one floating message (toast_controller.js) and its empty form per kind for messages made in a script #}
         <div id="toast-container" class="toast-container{{ is_android() ? ' is-android-app' }}" role="status" aria-live="polite" data-toast-target="container" data-action="pointerdown->toast#swipeStart" data-lost-view="{{ 'loading_place.failed'|trans }}" data-lost-action="{{ 'loading_place.action_lost'|trans }}">{% for flash in floating_flashes %}{{ include('_floating_message.html.twig', flash|merge({flash: flash.type}), with_context = false) }}{% endfor %}</div><template id="floating-message-template">{% for type in ['success', 'info', 'danger'] %}{{ include('_floating_message.html.twig', {message: '', type: type}, with_context = false) }}{% endfor %}</template>

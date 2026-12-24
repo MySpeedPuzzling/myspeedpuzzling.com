@@ -6,7 +6,8 @@
 
 {% block content %}
     <div class="mx-auto" style="max-width: 500px;">
-        {{ include('_page_head.html.twig', {title: (is_in_wishlist ? 'wish_list.remove.button' : 'wish_list.add.title')|trans}, with_context = false) }}
+        {% set puzzle_link %}<a href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}">{{ puzzle.puzzleName }}</a>{% endset %}
+        {{ include('_page_head.html.twig', {title: (is_in_wishlist ? 'wish_list.remove.button' : 'wish_list.add.title')|trans, facts: [puzzle_link]}, with_context = false) }}
 
         <div class="card">
             <div class="card-body">

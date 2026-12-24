@@ -53,6 +53,7 @@
         <button type="button" class="btn btn-link btn-sm p-0 align-baseline" data-action="result-photos#choose">{{ 'result_photos.choose'|trans }}</button>
     </div>
 
+    <template data-result-photos-target="photoIcon">{{ own_icon('photo', 'line', 'bi') }}</template>
     <ul class="result-photos-tiles list-unstyled" data-result-photos-target="list" aria-label="{{ 'result_photos.label'|trans }}">
         {% for tile in result_photos.tiles %}
             <li class="result-photos-tile"
@@ -65,7 +66,7 @@
                     {% elseif tile.hasPreview %}
                         <img alt="" src="{{ path('photo_stash_preview', {token: tile.token}) }}">
                     {% else %}
-                        <i class="bi bi-image" aria-hidden="true"></i>
+                        {{ own_icon('photo', 'line', 'bi') }}
                     {% endif %}
                 </div>
                 {{ include('_label.html.twig', {label: 'result_photos.cover'|trans, class: 'result-photos-cover'}, with_context = false) }}

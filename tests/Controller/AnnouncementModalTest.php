@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Services\AnnouncementModals\ResolveAnnouncementModal;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\FreeTrialConditions;
+use SpeedPuzzling\Web\Tests\OpensAnnouncementModal;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -23,6 +24,7 @@ use Symfony\Component\Routing\RouterInterface;
 final class AnnouncementModalTest extends WebTestCase
 {
     use FreeTrialConditions;
+    use OpensAnnouncementModal;
 
     private const string MODAL = '#announcement-modal';
     private const string ORDINARY_PAGE = '/en/faq';
@@ -31,7 +33,7 @@ final class AnnouncementModalTest extends WebTestCase
     {
         $browser = $this->signedIn(PlayerFixture::PLAYER_REGULAR, registeredDaysAgo: 7, andHours: 1);
 
-        $crawler = $browser->request('GET', self::ORDINARY_PAGE);
+        $crawler = $this->announcementOn($browser, self::ORDINARY_PAGE);
         $this->assertResponseIsSuccessful();
         self::assertCount(1, $crawler->filter(self::MODAL));
         self::assertCount(1, $crawler->filter(self::MODAL . ' form[action="/en/membership/start-free-trial"] input[name="source"][value="offer_modal"]'));
@@ -40,7 +42,7 @@ final class AnnouncementModalTest extends WebTestCase
         self::assertCount(1, $crawler->filter(self::MODAL . ' .modal-footer button[type="submit"][form="free-trial-offer"]'));
 
         foreach ([self::ORDINARY_PAGE, '/en/hub', '/en/msp-rating'] as $laterPage) {
-            $crawler = $browser->request('GET', $laterPage);
+            $crawler = $this->announcementOn($browser, $laterPage);
             $this->assertResponseIsSuccessful();
             self::assertCount(0, $crawler->filter(self::MODAL), "Never again, not even on {$laterPage}");
         }
@@ -56,7 +58,7 @@ final class AnnouncementModalTest extends WebTestCase
     {
         $browser = $this->signedIn(PlayerFixture::PLAYER_REGULAR, registeredDaysAgo: 0);
 
-        $crawler = $browser->request('GET', self::ORDINARY_PAGE);
+        $crawler = $this->announcementOn($browser, self::ORDINARY_PAGE);
 
         self::assertCount(1, $crawler->filter(self::MODAL . '[data-autoshow-modal-name-value="free_trial_offer"]'));
         self::assertSame(1, $this->impressions($browser, PlayerFixture::PLAYER_REGULAR));
@@ -74,7 +76,7 @@ final class AnnouncementModalTest extends WebTestCase
         $this->assertResponseIsSuccessful();
         self::assertSame(0, $this->impressions($browser, PlayerFixture::PLAYER_REGULAR));
 
-        $crawler = $browser->request('GET', self::ORDINARY_PAGE, server: ['HTTP_USER_AGENT' => 'Mozilla/5.0']);
+        $crawler = $this->announcementOn($browser, self::ORDINARY_PAGE, server: ['HTTP_USER_AGENT' => 'Mozilla/5.0']);
         self::assertCount(1, $crawler->filter(self::MODAL));
     }
 
@@ -82,7 +84,7 @@ final class AnnouncementModalTest extends WebTestCase
     {
         $browser = $this->signedIn(PlayerFixture::PLAYER_WITH_STRIPE, registeredDaysAgo: 40);
 
-        $crawler = $browser->request('GET', self::ORDINARY_PAGE);
+        $crawler = $this->announcementOn($browser, self::ORDINARY_PAGE);
 
         self::assertCount(0, $crawler->filter(self::MODAL));
         self::assertSame(0, $this->impressions($browser, PlayerFixture::PLAYER_WITH_STRIPE));
@@ -93,14 +95,14 @@ final class AnnouncementModalTest extends WebTestCase
         $browser = $this->signedIn(PlayerFixture::PLAYER_REGULAR, registeredDaysAgo: 40);
 
         foreach (['/en/membership', '/en/edit-profile', self::ORDINARY_PAGE . '?return=/en/ladder'] as $quietPage) {
-            $crawler = $browser->request('GET', $quietPage);
+            $crawler = $this->announcementOn($browser, $quietPage);
             $this->assertResponseIsSuccessful();
             self::assertCount(0, $crawler->filter(self::MODAL), "No modal on {$quietPage}");
         }
 
         self::assertSame(0, $this->impressions($browser, PlayerFixture::PLAYER_REGULAR));
 
-        $crawler = $browser->request('GET', self::ORDINARY_PAGE);
+        $crawler = $this->announcementOn($browser, self::ORDINARY_PAGE);
         self::assertCount(1, $crawler->filter(self::MODAL), 'It waited for a page that can take it');
     }
 
@@ -113,12 +115,12 @@ final class AnnouncementModalTest extends WebTestCase
         // PLAYER_REGULAR organises this event
         $browser = $this->signedIn(PlayerFixture::PLAYER_REGULAR, registeredDaysAgo: 40);
 
-        $crawler = $browser->request('GET', '/en/participants-sheet/' . CompetitionFixture::COMPETITION_UNAPPROVED);
+        $crawler = $this->announcementOn($browser, '/en/participants-sheet/' . CompetitionFixture::COMPETITION_UNAPPROVED);
         $this->assertResponseIsSuccessful();
         self::assertCount(0, $crawler->filter(self::MODAL));
         self::assertSame(0, $this->impressions($browser, PlayerFixture::PLAYER_REGULAR));
 
-        $crawler = $browser->request('GET', self::ORDINARY_PAGE);
+        $crawler = $this->announcementOn($browser, self::ORDINARY_PAGE);
         self::assertCount(1, $crawler->filter(self::MODAL), 'It waited for a page that can take it');
     }
 
@@ -136,13 +138,13 @@ final class AnnouncementModalTest extends WebTestCase
     {
         $browser = $this->signedIn(PlayerFixture::PLAYER_REGULAR, registeredDaysAgo: 40);
 
-        $crawler = $browser->request('GET', self::ORDINARY_PAGE, server: ['HTTP_USER_AGENT' => 'MySpeedPuzzling iOS']);
+        $crawler = $this->announcementOn($browser, self::ORDINARY_PAGE, server: ['HTTP_USER_AGENT' => 'MySpeedPuzzling iOS']);
         self::assertCount(0, $crawler->filter(self::MODAL));
 
-        $crawler = $browser->request('GET', self::ORDINARY_PAGE, server: ['HTTP_TURBO_FRAME' => 'modal-frame']);
+        $crawler = $this->announcementOn($browser, self::ORDINARY_PAGE, server: ['HTTP_TURBO_FRAME' => 'modal-frame']);
         self::assertCount(0, $crawler->filter(self::MODAL));
 
-        $crawler = $browser->request('GET', self::ORDINARY_PAGE, server: ['HTTP_SEC_PURPOSE' => 'prefetch;prerender']);
+        $crawler = $this->announcementOn($browser, self::ORDINARY_PAGE, server: ['HTTP_SEC_PURPOSE' => 'prefetch;prerender']);
         self::assertCount(0, $crawler->filter(self::MODAL));
 
         self::assertSame(0, $this->impressions($browser, PlayerFixture::PLAYER_REGULAR));
@@ -152,10 +154,68 @@ final class AnnouncementModalTest extends WebTestCase
     {
         $browser = self::createClient();
 
-        $crawler = $browser->request('GET', self::ORDINARY_PAGE);
+        $crawler = $this->announcementOn($browser, self::ORDINARY_PAGE);
 
         $this->assertResponseIsSuccessful();
         self::assertCount(0, $crawler->filter(self::MODAL));
+    }
+
+    /**
+     * The iPhone app loads a page up to three times while it starts, each load wiping the one before (production,
+     * 2026-12-24: the Christmas greeting was used up by a page nobody saw).
+     */
+    public function testAPageThatIsReplacedBeforeItAskedUsesNothingUp(): void
+    {
+        $browser = $this->signedIn(PlayerFixture::PLAYER_REGULAR, registeredDaysAgo: 40);
+
+        foreach ([1, 2, 3] as $load) {
+            $page = $browser->request('GET', self::ORDINARY_PAGE);
+            self::assertCount(1, $page->filter('[data-controller="announcement-modal"]'), "Load {$load} may ask");
+            self::assertCount(0, $page->filter(self::MODAL), 'The page itself never carries the modal');
+        }
+
+        self::assertSame(0, $this->impressions($browser, PlayerFixture::PLAYER_REGULAR));
+        self::assertCount(1, $this->announcementOn($browser, self::ORDINARY_PAGE)->filter(self::MODAL));
+    }
+
+    public function testOfTwoOpenTabsOnlyOneGetsIt(): void
+    {
+        $browser = $this->signedIn(PlayerFixture::PLAYER_REGULAR, registeredDaysAgo: 40);
+        $url = (string) $browser->request('GET', self::ORDINARY_PAGE)->filter('[data-controller="announcement-modal"]')->attr('data-announcement-modal-url-value');
+
+        $browser->request('POST', $url, ['page' => self::ORDINARY_PAGE]);
+        self::assertResponseStatusCodeSame(200);
+        self::assertStringContainsString('no-store', (string) $browser->getResponse()->headers->get('Cache-Control'));
+
+        $browser->request('POST', $url, ['page' => self::ORDINARY_PAGE]);
+        self::assertResponseStatusCodeSame(204);
+        self::assertSame(1, $this->impressions($browser, PlayerFixture::PLAYER_REGULAR));
+    }
+
+    public function testOnlyTheModalThePlayerWouldGetCanBeAskedFor(): void
+    {
+        $browser = $this->signedIn(PlayerFixture::PLAYER_WITH_STRIPE, registeredDaysAgo: 40);
+
+        // A member is not offered a free trial
+        $browser->request('POST', '/-/announcement-modal/en/free_trial_offer');
+        self::assertResponseStatusCodeSame(204);
+        self::assertSame(0, $this->impressions($browser, PlayerFixture::PLAYER_WITH_STRIPE));
+
+        $browser->request('POST', '/-/announcement-modal/en/no_such_modal');
+        self::assertResponseStatusCodeSame(404);
+        $browser->request('GET', '/-/announcement-modal/en/free_trial_offer');
+        self::assertResponseStatusCodeSame(405);
+    }
+
+    public function testTheOfferLeadsBackToThePageOnlyWhenItIsOurs(): void
+    {
+        $browser = $this->signedIn(PlayerFixture::PLAYER_REGULAR, registeredDaysAgo: 40);
+
+        $modal = $browser->request('POST', '/-/announcement-modal/de/free_trial_offer', ['page' => 'https://evil.example/']);
+
+        self::assertCount(1, $modal->filter(self::MODAL));
+        self::assertCount(0, $modal->filter(self::MODAL . ' input[name="return"]'));
+        self::assertStringNotContainsString('Try', $modal->filter('#announcement-modal-title')->text(), 'In the language of the page');
     }
 
     public function testBrowserReportConfirmsAnImpressionButNeverCreatesOne(): void
@@ -167,7 +227,7 @@ final class AnnouncementModalTest extends WebTestCase
         $this->assertResponseStatusCodeSame(204);
         self::assertSame(0, $this->impressions($browser, PlayerFixture::PLAYER_REGULAR));
 
-        $browser->request('GET', self::ORDINARY_PAGE);
+        $this->announcementOn($browser, self::ORDINARY_PAGE);
         self::assertSame(0, $this->seenImpressions($browser));
 
         $browser->request('POST', '/-/announcement-modal-seen', ['modal' => 'free_trial_offer']);
@@ -183,7 +243,7 @@ final class AnnouncementModalTest extends WebTestCase
         $browser = $this->signedIn(PlayerFixture::PLAYER_REGULAR, registeredDaysAgo: 1);
         $this->launchRevealNotSeenYet($browser, PlayerFixture::PLAYER_REGULAR);
 
-        $crawler = $browser->request('GET', self::ORDINARY_PAGE);
+        $crawler = $this->announcementOn($browser, self::ORDINARY_PAGE);
         $this->assertResponseIsSuccessful();
         self::assertCount(1, $crawler->filter(self::MODAL . '[data-autoshow-modal-name-value="xp_launch_reveal"]'));
         self::assertCount(1, $crawler->filter(self::MODAL . ' [data-controller~="last-piece-reveal"] .lpr-stage'), 'The level assembles inside the modal');
@@ -193,7 +253,7 @@ final class AnnouncementModalTest extends WebTestCase
         self::assertCount(1, $crawler->filter(self::MODAL . ' a[href="/en/my/xp-reveal"]'));
 
         foreach ([self::ORDINARY_PAGE, '/en/hub'] as $laterPage) {
-            $crawler = $browser->request('GET', $laterPage);
+            $crawler = $this->announcementOn($browser, $laterPage);
             self::assertCount(0, $crawler->filter(self::MODAL), "Never again, not even on {$laterPage}");
         }
 
@@ -210,7 +270,7 @@ final class AnnouncementModalTest extends WebTestCase
             ['player' => PlayerFixture::PLAYER_WITH_STRIPE],
         );
 
-        $crawler = $browser->request('GET', self::ORDINARY_PAGE);
+        $crawler = $this->announcementOn($browser, self::ORDINARY_PAGE);
 
         self::assertCount(1, $crawler->filter(self::MODAL . '[data-autoshow-modal-name-value="xp_launch_reveal"]'));
         self::assertCount(1, $crawler->filter(self::MODAL . ' a[href="/en/my/xp-reveal?start=1"].btn-primary'), 'Straight to the first achievement card');
@@ -227,7 +287,7 @@ final class AnnouncementModalTest extends WebTestCase
             ['other' => PlayerFixture::PLAYER_ADMIN, 'player' => PlayerFixture::PLAYER_REGULAR],
         );
 
-        $crawler = $browser->request('GET', self::ORDINARY_PAGE);
+        $crawler = $this->announcementOn($browser, self::ORDINARY_PAGE);
 
         // The free trial offer may take the page (no waiting period since 2026-12-02) - just never the launch reveal
         self::assertCount(0, $crawler->filter(self::MODAL . '[data-autoshow-modal-name-value="xp_launch_reveal"]'));
@@ -240,11 +300,11 @@ final class AnnouncementModalTest extends WebTestCase
         $this->launchRevealNotSeenYet($browser, PlayerFixture::PLAYER_REGULAR);
 
         // e.g. from the launch newsletter
-        $crawler = $browser->request('GET', '/en/my/xp-reveal');
+        $crawler = $this->announcementOn($browser, '/en/my/xp-reveal');
         $this->assertResponseIsSuccessful();
         self::assertCount(0, $crawler->filter(self::MODAL), 'Never a modal on top of the reveal itself');
 
-        $crawler = $browser->request('GET', self::ORDINARY_PAGE);
+        $crawler = $this->announcementOn($browser, self::ORDINARY_PAGE);
         self::assertCount(0, $crawler->filter(self::MODAL), 'The reveal was seen - no modal offering it again');
         self::assertSame(1, $this->impressions($browser, PlayerFixture::PLAYER_REGULAR, 'xp_launch_reveal'));
     }
@@ -255,11 +315,11 @@ final class AnnouncementModalTest extends WebTestCase
         $browser = $this->signedIn(PlayerFixture::PLAYER_REGULAR, registeredDaysAgo: 40);
         $this->launchRevealNotSeenYet($browser, PlayerFixture::PLAYER_REGULAR);
 
-        $crawler = $browser->request('GET', self::ORDINARY_PAGE);
+        $crawler = $this->announcementOn($browser, self::ORDINARY_PAGE);
         self::assertCount(1, $crawler->filter(self::MODAL . '[data-autoshow-modal-name-value="xp_launch_reveal"]'), 'It wins over the free trial offer');
 
         // The free trial offer now waits for the pause after the launch modal
-        $crawler = $browser->request('GET', '/en/hub');
+        $crawler = $this->announcementOn($browser, '/en/hub');
         self::assertCount(0, $crawler->filter(self::MODAL));
         self::assertSame(0, $this->impressions($browser, PlayerFixture::PLAYER_REGULAR));
     }
@@ -273,7 +333,7 @@ final class AnnouncementModalTest extends WebTestCase
             ['player' => PlayerFixture::PLAYER_REGULAR],
         );
 
-        $crawler = $browser->request('GET', self::ORDINARY_PAGE);
+        $crawler = $this->announcementOn($browser, self::ORDINARY_PAGE);
 
         self::assertCount(1, $crawler->filter(self::MODAL . '[data-autoshow-modal-name-value="xp_launch_reveal"]'));
     }
@@ -284,13 +344,13 @@ final class AnnouncementModalTest extends WebTestCase
         $this->launchRevealNotSeenYet($browser, PlayerFixture::PLAYER_REGULAR);
 
         foreach (['/en/membership', '/en/edit-profile', '/en/my/achievement-reveals'] as $quietPage) {
-            $crawler = $browser->request('GET', $quietPage);
+            $crawler = $this->announcementOn($browser, $quietPage);
             self::assertCount(0, $crawler->filter(self::MODAL), "No modal on {$quietPage}");
         }
 
         self::assertSame(0, $this->impressions($browser, PlayerFixture::PLAYER_REGULAR, 'xp_launch_reveal'));
 
-        $crawler = $browser->request('GET', self::ORDINARY_PAGE);
+        $crawler = $this->announcementOn($browser, self::ORDINARY_PAGE);
         self::assertCount(1, $crawler->filter(self::MODAL . '[data-autoshow-modal-name-value="xp_launch_reveal"]'));
     }
 
@@ -303,7 +363,7 @@ final class AnnouncementModalTest extends WebTestCase
             ['player' => PlayerFixture::PLAYER_REGULAR],
         );
 
-        $crawler = $browser->request('GET', self::ORDINARY_PAGE);
+        $crawler = $this->announcementOn($browser, self::ORDINARY_PAGE);
 
         // The free trial offer may take the page - just never the launch reveal
         self::assertCount(0, $crawler->filter(self::MODAL . '[data-autoshow-modal-name-value="xp_launch_reveal"]'));

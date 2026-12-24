@@ -37,7 +37,7 @@ final class PrivateAddressCanaryTest extends WebTestCase
 {
     /** Names of `{variables}` that say what is shown, not who may see it. An `…Id` is the same: it opens nothing by itself */
     private const string ORDINARY_VARIABLES = '_locale action analyzer answer cardLocale countryCode decision ean edition
-        editionSlug ext format group id idOrSlug kind list mode month name page part period photoFingerprint pieces piecesCount
+        editionSlug ext format group id idOrSlug kind list modal mode month name page part period photoFingerprint pieces piecesCount
         platform provider roundSlug scope seriesSlug size slug standingSlug style tab tableNumber type variant version year';
 
     /** The same for `?parameters=` */
@@ -100,7 +100,8 @@ final class PrivateAddressCanaryTest extends WebTestCase
 
     /** They draw the layout also for a token that opens nothing - so the walk below can not pass by finding no page */
     private const array PAGES = [
-        'compete_page', 'online_join_page', 'participant_claim', 'gallery', 'password_reset', 'confirm_account_deletion',
+        'compete_page', 'online_join_page', 'participant_claim', 'guest_registration_link', 'gallery', 'password_reset',
+        'confirm_account_deletion',
         'email_preferences', 'newsletter_confirm', 'newsletter_confirmed', 'newsletter_unsubscribe', 'newsletter_unsubscribed',
     ];
 

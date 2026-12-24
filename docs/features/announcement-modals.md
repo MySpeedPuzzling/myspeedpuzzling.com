@@ -13,42 +13,53 @@ previous one, no targeting, marked as "displayed" by any HTML response - even wi
 |-------|------|
 | `Value/AnnouncementModal` | enum, one case per modal; case order = priority; `template()` → `templates/modals/announcements/_{value}.html.twig`. The template **stays in the code for good** - rules decide when it shows, never an edit of `base.html.twig` |
 | `Services/AnnouncementModals/AnnouncementModalRule` | one tagged service per modal: "is this viewer the audience right now?" - answered from the `PlayerProfile` it is handed, **without querying** (it runs on every full page view of every signed-in player) |
-| `Services/AnnouncementModals/ResolveAnnouncementModal` | picks at most one modal per page view, then claims it. `ResetInterface` (worker mode) |
+| `Services/AnnouncementModals/ResolveAnnouncementModal` | picks at most one modal per page view (`forCurrentRequest()`, uses nothing up); `isOffered()` + `claim()` when the page asks for it. `ResetInterface` (worker mode) |
+| `announcement_modal_controller.js` | the marker in the page: waits until the page settled, asks, puts the answer into the page |
+| `ClaimAnnouncementModalController` | `POST /-/announcement-modal/{_locale}/{modal}`: the modal's HTML for the one request that won the claim, 204 for everybody else |
 | `player_modal_impression` | `player_id`, `modal`, `displayed_at`, `seen_at`; **unique (player_id, modal)**, cascades with the player |
-| Twig `announcement_modal()` | called once, in `base.html.twig`. Calling it *claims* the modal - never call it anywhere else |
+| Twig `announcement_modal()` | called once, in `base.html.twig`, which renders only a hidden marker with the claim address |
 
 ### Order of checks (cheapest first)
 
-1. main request, not an error sub-request; `GET`; no `Turbo-Frame` header, not XHR (a fragment would claim the modal and show nothing); no page the browser loads ahead (`Sec-Purpose: prefetch`)
+1. main request, not an error sub-request; `GET`; no `Turbo-Frame` header, not XHR (a fragment has no place for it); no page the browser loads ahead (`Sec-Purpose: prefetch`)
 2. no `?return=` (a step of a flow), route not on `QUIET_ROUTES` (membership, checkout, voucher, sign-in/registration/password/account, edit profile, add/edit time, stopwatch), not admin / API
 3. in the apps only a modal whose `AnnouncementModal::showsInApps()` says so (the Christmas greeting; never one that
    offers a membership - the apps sell it through their stores), and never on a page the apps open as a sheet
    (`NativePathConfiguration::ALL_MODAL_ROUTES`); nor a page an app's own HTTP client fetched
-   (`PlatformDetector::isAppHttpClient()`): nobody sees it, and it would use up the one time
+   (`PlatformDetector::isAppHttpClient()`): nobody sees it
 4. signed in
 5. no announcement modal shown to this player in the last `COOLDOWN_DAYS` (14) - except a modal whose
    `AnnouncementModal::ignoresCooldown()` says so (the XP launch reveal: the first thing a player sees after the
    launch; the next modal's pause then counts from it; the Christmas greeting: it lives for three days)
 6. first enum case with no impression yet whose rule says yes
-7. **claim**
+7. the page carries the marker; nothing is used up yet
+8. in the browser: the page stayed **visible for 2 seconds** (`SETTLED_MS`), no Turbo visit under way, no preview, no other
+   window or menu open, nobody typing (looked at again every second)
+9. **claim** - the server checks 4-6 once more, renders the modal, then claims it
 
-A page that fails 1-3 does not use the modal up - it waits for the next page that can take it.
+A page that fails 1-3 or never gets through 8 does not use the modal up - it waits for the next page that can take it.
 
 Ordinary page views cost **no query**: impressions ride on the viewer's own profile
 (`GetPlayerProfile::byUserId()` → `PlayerProfile::$modalImpressions`, one correlated subselect, index-only).
 
-### Never twice
+### Never twice, and not lost either
 
-The impression is claimed **before** the modal is rendered (`ClaimAnnouncementModalImpressionHandler`):
+The claim happens **right before the modal opens**, not when a page is rendered (`ClaimAnnouncementModalImpressionHandler`):
 
 ```sql
 INSERT INTO player_modal_impression (...) VALUES (...) ON CONFLICT (player_id, modal) DO NOTHING
 ```
 
-Only the request whose insert wrote a row renders the modal. Two tabs at once, a retried request - they
-meet on the unique index and one wins. The price: a page rendered but never looked at still uses the
-impression. That is the right side to err on; a browser-side "I showed it" report cannot give the
-guarantee, because every lost report would mean a second display.
+Only the request whose insert wrote a row gets the modal's HTML. Two tabs at once, a retried request - they meet on the
+unique index and one wins. No answer, an error, a 404 of the previous build during a deploy: no modal, never a second one.
+Turbo's copy of the page (Back) holds neither the modal nor the marker.
+
+Until 2026-12-24 the claim was made while the page was rendered. A page nobody got to see used the one time up: the iPhone
+app loads a page up to three times within 1.5 s while it starts, each load wiping the one before. 10-14 % of all
+impressions (web-only modals too) were never confirmed as opened. Hence the 2 seconds: asking as soon as a page is there
+would open the modal on the second load and lose it to the third. What is left: a page left in the split second between the
+claim and the opening. Never "offer it again when `seen_at` is missing": a blocked report would mean a second display
+(Jan 2026-12-24: rather not at all than twice).
 
 ### Counting
 
@@ -82,15 +93,18 @@ on the first page view of nearly every test; the modal's own tests delete that r
 
 1. Case in `AnnouncementModal` (position = priority).
 2. `templates/modals/announcements/_{value}.html.twig` - copy `_free_trial_offer.html.twig`: keep
-   `id="announcement-modal"`, `data-controller="autoshow-modal"` and the two `data-autoshow-modal-*` values.
+   `id="announcement-modal"`, `data-controller="autoshow-modal"` and the two `data-autoshow-modal-*` values. It is
+   rendered for the claim request, not the page: the page's address is `page` (null when it is not ours), never
+   `app.request`.
 3. A class implementing `AnnouncementModalRule` (autoconfigured). If it needs data that is not on
    `PlayerProfile`, add it to `GetPlayerProfile::byUserId()` - do not query from the rule.
 4. Texts in all six locales.
-5. Tests: the rule, and a case in `tests/Controller/AnnouncementModalTest.php`.
+5. Tests: the rule, and a case in `tests/Controller/AnnouncementModalTest.php` (`OpensAnnouncementModal::announcementOn()`
+   = open the page and ask). When a page asks: `tests/announcement-modal-harness.mjs`.
 
 Panther note: fixture players are registered "now". Since 2026-12-02 the free trial offer has no age gate
-(`FreeTrial::MINIMUM_ACCOUNT_AGE_DAYS = 0`), so it opens on a fixture player's first ordinary page and would intercept
-clicks - `AbstractPantherTestCase::loginUser()` uses it up with one page view right after signing in. A new modal that
+(`FreeTrial::MINIMUM_ACCOUNT_AGE_DAYS = 0`), so it opens on the first ordinary page a fixture player stays on and would intercept
+clicks - `AbstractPantherTestCase::loginUser()` asks for it once right after signing in. A new modal that
 reaches fixture players needs the same: give its rule a way to stay out of browser tests.
 
 ## Leftover

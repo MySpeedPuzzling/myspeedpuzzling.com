@@ -2,36 +2,18 @@
    filter yet -> add puzzles / widen to all), or filters that leave no candidate (loosen: reset,
    or keep the filters and widen the pool to every puzzle). Expects: criteria #}
 {% set empty_shelf = criteria.isAuthenticated and criteria.isDefault and criteria.source.value == 'mine' %}
-<div class="row justify-content-center">
-    <div class="col-12 col-md-8 col-lg-6">
-        <div class="card card-body p-4 text-center">
-            {{ own_icon('next', 'line', 'bi fs-1 text-muted d-block mb-2') }}
-            {% if empty_shelf %}
-                <h2 class="h5">{{ 'puzzle_picker.empty.collection_title'|trans }}</h2>
-                <p class="fs-sm text-muted mb-3">{{ 'puzzle_picker.empty.collection_text'|trans }}</p>
-                <div class="d-flex flex-wrap justify-content-center gap-2">
-                    <a class="btn btn-primary btn-sm" href="{{ path('puzzle_add') }}?mode=collection">
-                        {{ include('_puzzle_icon.html.twig', {class: 'bi me-1'}) }}{{ 'puzzle_picker.empty.add_puzzles'|trans }}
-                    </a>
-                    <a class="btn btn-outline-primary btn-sm" rel="nofollow" href="{{ path('puzzle_picker', {source: 'any'}|merge(picker_link_seed|default({}))) }}">
-                        <i class="bi bi-globe2 me-1"></i>{{ 'puzzle_picker.empty.pick_from_all'|trans }}
-                    </a>
-                </div>
-            {% else %}
-                <h2 class="h5">{{ 'puzzle_picker.empty.nothing_title'|trans }}</h2>
-                <p class="fs-sm text-muted mb-3">{{ 'puzzle_picker.empty.nothing_text'|trans }}</p>
-                <div class="d-flex flex-wrap justify-content-center gap-2">
-                    <a class="btn btn-primary btn-sm" rel="nofollow" href="{{ path('puzzle_picker', event_collection ? {event_collection: event_collection.collectionId}|merge(picker_link_seed|default({})) : {}) }}">
-                        <i class="bi bi-arrow-counterclockwise me-1"></i>{{ 'puzzle_picker.empty.reset'|trans }}
-                    </a>
-                    {% if criteria.isAuthenticated and criteria.source.value != 'any' %}
-                        {# Widen the pool but keep the mood: the other filters (and the seed) stay #}
-                        <a class="btn btn-outline-primary btn-sm" rel="nofollow" href="{{ path('puzzle_picker', criteria.toQueryParams|filter((value, key) => key != 'collections')|merge({source: 'any'})) }}">
-                            <i class="bi bi-globe2 me-1"></i>{{ 'puzzle_picker.empty.pick_from_all'|trans }}
-                        </a>
-                    {% endif %}
-                </div>
-            {% endif %}
-        </div>
-    </div>
-</div>
+{# Widens the pool but keeps the mood: the other filters (and the seed) stay #}
+{% set pick_from_all = criteria.isAuthenticated and criteria.source.value != 'any' ? {
+    label: 'puzzle_picker.empty.pick_from_all'|trans,
+    attributes: {rel: 'nofollow'},
+    url: path('puzzle_picker', empty_shelf ? {source: 'any'}|merge(picker_link_seed|default({})) : criteria.toQueryParams|filter((value, key) => key != 'collections')|merge({source: 'any'})),
+} : null %}
+{{ include('_nothing_here.html.twig', {
+    rows: 'puzzles',
+    title: (empty_shelf ? 'puzzle_picker.empty.collection_title' : 'puzzle_picker.empty.nothing_title')|trans,
+    text: (empty_shelf ? 'puzzle_picker.empty.collection_text' : 'puzzle_picker.empty.nothing_text')|trans,
+    button: empty_shelf
+        ? {url: path('puzzle_add') ~ '?mode=collection', label: 'puzzle_picker.empty.add_puzzles'|trans, icon: 'pieces'}
+        : {url: path('puzzle_picker', event_collection ? {event_collection: event_collection.collectionId}|merge(picker_link_seed|default({})) : {}), label: 'puzzle_picker.empty.reset'|trans, attributes: {rel: 'nofollow'}},
+    quiet: pick_from_all,
+}, with_context = false) }}

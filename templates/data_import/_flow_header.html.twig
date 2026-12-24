@@ -69,14 +69,14 @@
                 {% if flow is not null and flow.canFinish %}
                     <form action="{{ path('data_import_done', {importId: import.importId}) }}" method="post" class="border-top pt-1 mt-2">
                         <input type="hidden" name="_token" value="{{ flow_csrf }}">
-                        <button type="submit" class="btn btn-link px-0 text-start text-wrap" style="min-height: 44px;" data-testid="import-flow-menu-finish">{{ 'data_import.finish.button'|trans }}</button>
+                        <button type="submit" class="btn btn-sm btn-outline-secondary btn-hit my-2" data-testid="import-flow-menu-finish">{{ 'data_import.finish.button'|trans }}</button>
                         <p class="text-muted mb-1">{{ 'data_import.explain.finish'|trans }}</p>
                     </form>
                 {% endif %}
                 {% if flow is not null and flow.canDiscard %}
                     <form action="{{ path('data_import_discard', {importId: import.importId}) }}" method="post" class="border-top pt-1 mt-2">
                         <input type="hidden" name="_token" value="{{ flow_csrf }}">
-                        <button type="submit" class="btn btn-link px-0 text-start text-wrap text-danger" style="min-height: 44px;" data-testid="import-flow-menu-discard"
+                        <button type="submit" class="btn btn-sm btn-delete btn-hit my-2" data-testid="import-flow-menu-discard"
                                 data-turbo-confirm="{{ 'data_import.detail.discard_confirm'|trans }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'data_import.detail.discard'|trans }}">{{ 'data_import.detail.discard'|trans }}</button>
                         <p class="text-muted mb-1">{{ 'data_import.explain.discard'|trans }}</p>
                     </form>

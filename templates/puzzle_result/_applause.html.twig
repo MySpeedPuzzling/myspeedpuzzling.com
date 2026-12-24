@@ -1,0 +1,15 @@
+{#
+    The applause of one attempt (result_social/_reactions.html.twig): the hands, the number, and the list of people under
+    them. Inputs: result, attempt, counts (ReactionCounts), mode ('react' | 'own' | 'guest').
+#}
+{%- set names = result.isGroup
+    ? (result.players ?? [])|filter(m => m.playerId is not null and not m.isPrivate)|map(m => player_display_name(m.playerName, m.playerCode))
+    : (result.player.isPrivate ? [] : [player_display_name(result.player.playerName, result.player.playerCode)]) -%}
+{{- include('result_social/_reactions.html.twig', {
+    time_id: attempt.timeId,
+    counts: counts,
+    mode: mode,
+    inline: true,
+    label: names is not empty ? 'reactions.applaud_finish'|trans({'%name%': names|join(', ')}) : null,
+    return_url: app.request.requestUri,
+}, with_context = false) -}}

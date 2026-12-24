@@ -8,7 +8,7 @@
 {% block content %}
     <div class="pb-4">
         {{ include('_page_head.html.twig', {title: 'listing_request.list.title'|trans}, with_context = false) }}
-        <p class="text-muted fs-sm">{{ 'listing_request.list.intro'|trans }}</p>
+        <p class="page-intro">{{ 'listing_request.list.intro'|trans }}</p>
 
         {{ include('_tabs.html.twig', {label: 'listing_request.list.title'|trans, tabs: [
             {label: 'listing_request.list.tab_sent'|trans, url: path('listing_requests'), active: tab == 'sent'},
@@ -25,7 +25,7 @@
             <div class="d-flex flex-column gap-2">
                 {% for request_overview in requests %}
                     <a href="{{ path('listing_request_detail', {requestId: request_overview.requestId}) }}"
-                       class="card card-body shadow-sm p-3 text-decoration-none text-body"
+                       class="card card-body p-3 text-decoration-none text-body"
                        data-testid="listing-request-row">
                         <div class="d-flex flex-wrap justify-content-between gap-2 mb-1">
                             <strong>

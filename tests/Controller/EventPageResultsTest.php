@@ -131,6 +131,40 @@ final class EventPageResultsTest extends WebTestCase
         self::assertCount(1, $crawler->filter('[data-event-standing-link]'), 'once on the page');
     }
 
+    /**
+     * One solid button on the page: the header's, or without one there "Final standings"
+     */
+    public function testFinalStandingsAreSolidOnlyWhereTheHeaderHasNoSolidButton(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        $rounds = [EventsPageFixture::ROUND_SPRINT_1, EventsPageFixture::ROUND_SPRINT_2];
+        PublishedStanding::insert($database, EventsPageFixture::EDITION_SPRINT_SEASON, 'overall', 'Overall', 'solo', $rounds);
+        $solid = fn (): array => $this->get($browser, self::SEASON_ONE_URL)->filter('.ev-detail .btn-primary')->each(static fn (Crawler $button): string => trim($button->text()));
+
+        // Still going on
+        self::assertSame(["I'm going!"], $solid());
+
+        // Over: a guest cannot add a time
+        $database->executeStatement(
+            'UPDATE competition SET date_from = ' . TestClock::SQL_NOW . " - interval '90 days', date_to = " . TestClock::SQL_NOW . " - interval '2 days' WHERE id = :id",
+            ['id' => EventsPageFixture::EDITION_SPRINT_SEASON],
+        );
+        $database->executeStatement(
+            'UPDATE competition_round SET starts_at = ' . TestClock::SQL_NOW . " - interval '20 days' WHERE competition_id = :id AND starts_at > " . TestClock::SQL_NOW . " - interval '3 days'",
+            ['id' => EventsPageFixture::EDITION_SPRINT_SEASON],
+        );
+        self::assertSame(['Final standings'], $solid());
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        self::assertSame(['Add my time'], $solid());
+
+        // Of several standings none is the main one
+        PublishedStanding::insert($database, EventsPageFixture::EDITION_SPRINT_SEASON, 'pairs', 'Pairs', 'duo', $rounds);
+        $browser->restart();
+        self::assertSame([], $solid());
+    }
+
     public function testTheSeriesPagesPastLinesLeadStraightToTheResults(): void
     {
         $browser = self::createClient();

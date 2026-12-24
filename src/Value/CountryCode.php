@@ -258,6 +258,22 @@ enum CountryCode: string
     case zw = 'Zimbabwe';
     case ax = 'Åland Islands';
 
+    /**
+     * @return array<string, string> code => name in the language, by name - the options of a country select
+     */
+    public static function choices(string $locale): array
+    {
+        $choices = [];
+
+        foreach (self::cases() as $country) {
+            $choices[$country->name] = $country->localizedName($locale);
+        }
+
+        asort($choices, SORT_LOCALE_STRING);
+
+        return $choices;
+    }
+
     public static function fromCode(null|string $code): null|self
     {
         if ($code === null) {

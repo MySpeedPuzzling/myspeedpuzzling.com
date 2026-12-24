@@ -6,52 +6,49 @@
 {% block content %}
     <div class="row gy-3 pb-4">
         <div class="col-lg-8">
+            {{ include('_back_button.html.twig', {url: path('settings_security'), title: 'settings.security.title'|trans}, with_context = false) }}
             <h1 class="page-title mb-1">{{ 'account_activity.title'|trans }}</h1>
             <p class="page-intro">{{ 'account_activity.description'|trans }}</p>
 
             {% if events is empty %}
                 {{ include('_nothing_here.html.twig', {rows: 'results', title: 'nothing_here.sign_ins'|trans}, with_context = false) }}
             {% else %}
-                <div class="card my-3">
-                    <div class="table-responsive">
-                        <table class="table table-hover align-middle mb-0">
-                            <thead>
-                                <tr>
-                                    <th>{{ 'account_activity.column_event'|trans }}</th>
-                                    <th>{{ 'account_activity.column_when'|trans }}</th>
-                                    <th>{{ 'account_activity.column_ip'|trans }}</th>
-                                    <th>{{ 'account_activity.column_device'|trans }}</th>
+                <div class="small-table-card my-3">
+                    <table role="table" class="small-table small-table-folds">
+                        <thead role="rowgroup">
+                            <tr role="row">
+                                <th role="columnheader" scope="col">{{ 'account_activity.column_event'|trans }}</th>
+                                <th role="columnheader" scope="col">{{ 'account_activity.column_when'|trans }}</th>
+                                <th role="columnheader" scope="col">{{ 'account_activity.column_ip'|trans }}</th>
+                                <th role="columnheader" scope="col">{{ 'account_activity.column_device'|trans }}</th>
+                            </tr>
+                        </thead>
+                        <tbody role="rowgroup">
+                            {% for event in events %}
+                                <tr role="row">
+                                    <td role="cell">
+                                        {% if event.eventType.value == 'login_failure' %}
+                                            {{ include('_label.html.twig', {icon: 'bi-exclamation-triangle', label: ('account_activity.event.' ~ event.eventType.value)|trans}, with_context = false) }}
+                                        {% else %}
+                                            {{ ('account_activity.event.' ~ event.eventType.value)|trans }}
+                                        {% endif %}
+                                    </td>
+                                    {# Beside a long label at 320 px it moves to a line of its own: at the right there too #}
+                                    <td role="cell" class="ms-auto">
+                                        {{ event.occurredAt|ago }}
+                                        <div class="fs-sm text-muted">{{ event.occurredAt|format_datetime('medium', 'short') }}</div>
+                                    </td>
+                                    {# An IPv6 address is long: it breaks after a ":" if it can #}
+                                    <td role="cell" data-label="{{ event.ipAddress is null ? '' : 'account_activity.column_ip'|trans }}"><code class="fs-sm text-break">{{ (event.ipAddress ?? '—')|e|replace({':': ':<wbr>'})|raw }}</code></td>
+                                    <td role="cell" data-label="{{ event.deviceLabel is null ? '' : 'account_activity.column_device'|trans }}">{{ event.deviceLabel ?? '—' }}</td>
                                 </tr>
-                            </thead>
-                            <tbody>
-                                {% for event in events %}
-                                    <tr>
-                                        <td>
-                                            {% if event.eventType.value == 'login_failure' %}
-                                                {{ include('_label.html.twig', {icon: 'bi-exclamation-triangle', label: ('account_activity.event.' ~ event.eventType.value)|trans}, with_context = false) }}
-                                            {% else %}
-                                                {{ ('account_activity.event.' ~ event.eventType.value)|trans }}
-                                            {% endif %}
-                                        </td>
-                                        <td>
-                                            {{ event.occurredAt|ago }}
-                                            <div class="fs-sm text-muted">{{ event.occurredAt|format_datetime('medium', 'short') }}</div>
-                                        </td>
-                                        <td><code class="fs-sm">{{ event.ipAddress ?? '—' }}</code></td>
-                                        <td class="fs-sm">{{ event.deviceLabel ?? '—' }}</td>
-                                    </tr>
-                                {% endfor %}
-                            </tbody>
-                        </table>
-                    </div>
+                            {% endfor %}
+                        </tbody>
+                    </table>
                 </div>
 
                 <p class="text-muted fs-sm">{{ 'account_activity.footer_hint'|trans }}</p>
             {% endif %}
-
-            <p class="web-back fs-sm">
-                <a href="{{ path('settings_security') }}">{{ 'edit_profile.back'|trans }}</a>
-            </p>
         </div>
     </div>
 {% endblock %}

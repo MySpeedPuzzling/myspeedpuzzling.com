@@ -24,22 +24,14 @@
 {% block og_image %}{% if og_result %}{{ url('result_image', {timeId: result.focusTimeId}) }}{% elseif result.puzzleImage is not null %}{{ absolute_url(result.puzzleImage|thumbnail('puzzle_large')) }}{% else %}{{ parent() }}{% endif %}{% endblock %}
 
 {% block content %}
-    <div class="container py-3" style="max-width: 720px;">
+    <div class="pr-page">
         {{ include('_return_back_button.html.twig', {
             fallbackUrl: puzzle_path_from_result(result.puzzleId, result.puzzlingType),
             fallbackTitle: result.puzzleName,
         }) }}
 
-        <h1 class="page-title mb-3">{{ 'puzzle_result.title'|trans }}</h1>
-
-        <div class="mb-3">
-            {{ include('puzzle_result/_puzzle.html.twig', {result: result, difficulty_tiers: difficulty_tiers}) }}
+        <div class="pr-view{{ result.attempts|length > 1 ? ' pr-view--several' }}">
+            {{ include('puzzle_result/_view.html.twig', {in_modal: false}) }}
         </div>
-
-        <div class="mb-3">
-            {{ include('puzzle_result/_head.html.twig', {result: result}) }}
-        </div>
-
-        {{ include('puzzle_result/_body.html.twig', {result: result}) }}
     </div>
 {% endblock %}

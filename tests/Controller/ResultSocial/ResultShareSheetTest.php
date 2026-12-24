@@ -118,7 +118,7 @@ final class ResultShareSheetTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/result/' . self::PUBLIC_TIME);
         self::assertResponseIsSuccessful();
         self::assertCount(0, $crawler->filter('[data-testid="result-share-open"]'));
-        self::assertCount(1, $crawler->filter('.post-more [data-controller="share-link"]'));
+        self::assertCount(1, $crawler->filter('.pr-menu [data-controller="share-link"]'));
         self::assertStringNotContainsString($this->editorKey(self::PUBLIC_TIME), (string) $browser->getResponse()->getContent());
     }
 
@@ -129,9 +129,9 @@ final class ResultShareSheetTest extends WebTestCase
 
         $crawler = $browser->request('GET', '/en/result/' . self::PUBLIC_TIME);
         self::assertResponseIsSuccessful();
-        self::assertCount(1, $crawler->filter('.post-more [data-testid="result-share-open"]'));
-        self::assertCount(0, $crawler->filter('.post-more [data-controller="share-link"]'));
-        // The detail's ⋯ never mints the owners' card key - only the sheet does
+        self::assertCount(1, $crawler->filter('.pr-buttons [data-testid="result-share-open"]'));
+        self::assertCount(0, $crawler->filter('[data-controller="share-link"]'));
+        // The detail never mints the owners' card key - only the sheet does
         self::assertStringNotContainsString($this->editorKey(self::PUBLIC_TIME), (string) $browser->getResponse()->getContent());
     }
 

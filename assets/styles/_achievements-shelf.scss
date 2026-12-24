@@ -9,7 +9,7 @@ $shelf-ink: #373f50;
 // The site's primary for progress and "yours" (Jan 2026-10-11: amber only marks Achievement Points, the AP chip);
 // the coral ink where it is text or a border on white (#fe696a is 2.8:1, this is 4.6:1)
 $shelf-progress: $primary;
-$shelf-mine: #d63c42;
+$shelf-mine: $primary-ink;
 $shelf-tint: #f6f9fc;
 $shelf-press: scale(.97);
 
@@ -291,7 +291,7 @@ $shelf-press: scale(.97);
 
 .achievement-cell-reveal {
     font-weight: 500;
-    color: #d63c42;
+    color: $primary-ink;
 }
 
 .achievement-pips {
@@ -424,7 +424,7 @@ $shelf-press: scale(.97);
     }
 
     &.is-mine {
-        background: #fff3f3;
+        background: $primary-tint;
         box-shadow: inset 0 -2px 0 $primary;
         color: $shelf-ink;
     }
@@ -615,7 +615,7 @@ $shelf-press: scale(.97);
 
     &:hover,
     &:focus-visible {
-        color: #a52d2f;
+        color: darken($primary-ink, 10%);
     }
 }
 
@@ -756,7 +756,7 @@ $shelf-press: scale(.97);
     &:hover,
     &:focus-visible {
         background: $shelf-tint;
-        color: #a52d2f;
+        color: darken($primary-ink, 10%);
     }
 }
 

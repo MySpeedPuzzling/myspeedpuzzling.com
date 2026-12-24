@@ -1,7 +1,7 @@
 // Members-only locks: "a look through the glass" (templates/members_only/, docs/features/membership-page.md "How a lock looks")
 
 $members-strip: #6b7488;
-$members-coral: #fdb4b7;
+$members-coral: mix($primary, $white, 50%);
 $members-histogram: 8 14 26 45 70 88 100 82 64 50 34 24 15 9 5;
 $members-months: 35 50 30 60 45 70 55 40 65 80 60 90;
 

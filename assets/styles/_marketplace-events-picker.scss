@@ -96,7 +96,7 @@ $event-offers-success-soft: #e8faf2;
     cursor: pointer;
 
     &:has(.event-offers-picker-check:checked) {
-        background: #fffafa;
+        background: mix($primary, $white, 3%);
     }
 
     @include media-breakpoint-up(sm) {
@@ -215,7 +215,7 @@ $event-offers-success-soft: #e8faf2;
     .bi {
         flex: none;
         margin-top: .125rem;
-        color: #d63c42;
+        color: $primary-ink;
     }
 }
 

@@ -3,7 +3,7 @@
 // calendar (_rail_calendar.html.twig), drawn by controllers/events_calendar_controller.js.
 
 // Dot and name colours: coral in person, blue online, grey past (the date leaf's band colours, ≥ 3:1 on white)
-$ev-cal-in-person: #d63c42;
+$ev-cal-in-person: $primary-ink;
 $ev-cal-online: #2463a6;
 $ev-cal-past: $gray-600;
 $ev-cal-ink: $gray-900;

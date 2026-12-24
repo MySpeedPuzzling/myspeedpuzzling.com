@@ -6,7 +6,7 @@
 // Small print on white needs 4.5:1 - $gray-600 has 3.6:1
 $community-muted: #6b7488;
 // Links in small text: $primary (#fe696a) has 2.9:1 on white, this darker coral 5.6:1
-$community-link: #b8333a;
+$community-link: $primary-ink;
 $community-card-radius: .75rem;
 
 // The sections sit a little closer than the old Players page's: the header, the switch and the facts read as one

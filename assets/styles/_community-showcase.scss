@@ -426,8 +426,8 @@
         flex-direction: column;
         min-width: 0;
         padding: 2rem 2.125rem;
-        border-right: 1px solid #f1e6e6;
-        background: linear-gradient(160deg, #fff7f6 0%, $white 70%);
+        border-right: 1px solid $primary-tint;
+        background: linear-gradient(160deg, mix($primary, $white, 5%) 0%, $white 70%);
     }
 
     .community-today-head {
@@ -599,7 +599,7 @@
         .community-today-intro {
             padding: 1.25rem 1.125rem 1.125rem;
             border-right: 0;
-            border-bottom: 1px solid #f1e6e6;
+            border-bottom: 1px solid $primary-tint;
         }
 
         .community-today-head h2 {

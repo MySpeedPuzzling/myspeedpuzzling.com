@@ -238,7 +238,7 @@ $lg-tabs-max: 13;
     font-weight: 600;
 
     &:hover {
-        background: #ffe1e1;
+        background: mix($primary, $white, 20%);
     }
 
     &:focus-visible {

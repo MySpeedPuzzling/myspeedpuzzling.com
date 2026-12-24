@@ -10,7 +10,7 @@
     --ss-soft: #f3f5f9;
     --ss-hover: #{$gray-100};
     --ss-accent: #{$primary};
-    --ss-accent-soft: #fff0f0;
+    --ss-accent-soft: #{$primary-tint};
     color: var(--ss-text);
     font-size: 1rem;
 }

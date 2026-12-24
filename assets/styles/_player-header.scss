@@ -2,7 +2,7 @@
 // header's scale and colours for a person. Phones: avatar · name, #CODE, chips, then the actions on a row of their own,
 // then the page tabs. From 768 px the actions sit right of the name. The compact bar: _compact-bar.scss + .player-bar.
 
-$player-tab-active: #d63c42; // $primary darkened for text: 4.6:1 on white (the e-mails' link colour)
+$player-tab-active: $primary-ink; // 5.2:1 on white
 
 .player-header {
     margin-bottom: 1rem;
@@ -107,11 +107,11 @@ button.player-chip:hover {
 }
 
 .player-chip-member {
-    background: #fff0f0;
-    color: #b23b3d;
+    background: $primary-tint;
+    color: $primary-ink;
 
     &:hover {
-        color: #8f2d2f !important;
+        color: darken($primary-ink, 10%) !important;
     }
 }
 
@@ -193,13 +193,13 @@ button.player-chip:hover {
 
 // In the viewer's line-up: tinted like a switched-on toggle, a tap opens the comparison
 .player-head-compare .more-btn.is-active {
-    background: #fff0f0;
-    border-color: #f5b5b6;
+    background: $primary-tint;
+    border-color: mix($primary, $white, 50%);
     color: $player-tab-active;
 
     &:hover,
     &:focus-visible {
-        background: #ffe3e3;
+        background: mix($primary, $white, 20%);
         border-color: $player-tab-active;
         color: $player-tab-active;
     }

@@ -320,7 +320,7 @@ $cmp-divider: $gray-300;
     padding: .875rem;
     border: 1px solid #fbdada;
     border-radius: 12px;
-    background: #fff7f7;
+    background: mix($primary, $white, 5%);
 }
 
 .cmp-similar-head {
@@ -338,7 +338,7 @@ $cmp-divider: $gray-300;
     height: 44px;
     border-radius: 50%;
     background: rgba(254, 105, 106, .14);
-    color: #d63c42;
+    color: $primary-ink;
     font-size: 1.25rem;
 }
 

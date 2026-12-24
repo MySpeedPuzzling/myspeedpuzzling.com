@@ -4051,10 +4051,11 @@ final class BlocklistCanaryTest extends WebTestCase
     }
 
     /**
-     * The stage's Live scene (venue-parts.md §3 "As built: Live") shows a finisher the puzzle cameras of those still
-     * solving - the lounge's Puzzle wall: somebody the finisher blocked is not on it, in no form
+     * The Stage has no Live scene since A0 (venue-parts.md §3 "As built: A0"): its answer carries no puzzle camera for
+     * anybody, a blocked player's least of all - the lounge's Puzzle wall (`venue`) is where a finisher watches others
+     * solve (next test). The Broadcast's Live (B) brings its own case
      */
-    public function testTheStagesLiveSceneShowsNoPuzzleCameraOfABlockedPlayer(): void
+    public function testTheStageShowsNoPuzzleCameraOfABlockedPlayer(): void
     {
         $browser = self::createClient();
         $browser->disableReboot();
@@ -4063,17 +4064,20 @@ final class BlocklistCanaryTest extends WebTestCase
 
         $browser->request('GET', OnlineStageScene::READ);
         self::assertResponseIsSuccessful();
-        self::assertStringContainsString('"wall":[{"kind":"participant","id":"' . OnlineRoundsFixture::PARTICIPANT_ANONYMOUS . '"}]', (string) $browser->getResponse()->getContent(), 'the solver is not on the wall before the block - it is no canary.');
+        $content = (string) $browser->getResponse()->getContent();
+        self::assertStringContainsString('"live":true', $content, 'the host is not on the stage - it is no canary.');
+        self::assertStringNotContainsString('"wall"', $content);
 
         self::getContainer()->get(Connection::class)->executeStatement(
             "INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (:id, :blocker, :blocked, " . TestClock::SQL_NOW . ", 'self')",
             ['id' => Uuid::uuid7()->toString(), 'blocker' => PlayerFixture::PLAYER_REGULAR, 'blocked' => self::BLOCKED],
         );
         self::getContainer()->get(OnlinePeopleDirectory::class)->forget(OnlineStageScene::COMPETITION);
+        OnlineStageScene::forget(self::getContainer());
         $browser->request('GET', OnlineStageScene::READ);
         self::assertResponseIsSuccessful();
         $content = (string) $browser->getResponse()->getContent();
-        self::assertStringContainsString('"wall":[]', $content, 'the blocker is shown the puzzle camera of a player they blocked');
+        self::assertStringNotContainsString('"wall"', $content, 'the blocker is shown puzzle cameras on the stage');
         self::assertStringNotContainsStringIgnoringCase(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, $content);
         self::assertStringNotContainsStringIgnoringCase(self::BLOCKED, $content);
         self::assertStringNotContainsString(self::BLOCKED_NAME, $content);
@@ -4081,7 +4085,7 @@ final class BlocklistCanaryTest extends WebTestCase
 
     /**
      * A puzzle camera never crosses a block - either way, like a lounge camera (the coordinator's decision, 2026-12-21): on
-     * the stage's Live wall, the lounge's Puzzle wall (`venue` → `wall`) and the round's strip of "other participants"
+     * the stage (which shows none since A0), the lounge's Puzzle wall (`venue` → `wall`) and the round's strip of "other participants"
      * (`people` → `strip`). The finisher (PLAYER_REGULAR) and the solver (BLOCKED) - first the finisher blocks, then the
      * solver blocks the finisher.
      */
@@ -4123,7 +4127,7 @@ final class BlocklistCanaryTest extends WebTestCase
         $onWall = '"wall":[{"kind":"participant","id":"' . $arthur . '"}]';
 
         $before = $read();
-        self::assertStringContainsString($onWall, $before['stage'], 'The solver is not on the stage\'s wall - no canary.');
+        self::assertStringNotContainsString('"wall"', $before['stage'], 'The Stage shows no puzzle camera (venue-parts.md §3 "As built: A0").');
         self::assertStringContainsString($onWall, $before['venue'], 'The solver is not on the lounge\'s wall - no canary.');
         self::assertTrue($before['strip'], 'The solver is not on the strip - no canary.');
 
@@ -4133,7 +4137,7 @@ final class BlocklistCanaryTest extends WebTestCase
             ['id' => Uuid::uuid7()->toString(), 'blocker' => PlayerFixture::PLAYER_REGULAR, 'blocked' => self::BLOCKED],
         );
         $blocked = $read();
-        self::assertStringContainsString('"wall":[]', $blocked['stage'], 'The stage shows the blocker the camera of whom they blocked.');
+        self::assertStringNotContainsStringIgnoringCase($arthur, $blocked['stage'], 'The stage shows the blocker the camera of whom they blocked.');
         self::assertStringContainsString('"wall":[]', $blocked['venue'], 'The lounge shows the blocker the camera of whom they blocked.');
         self::assertNull($blocked['strip'], 'Whom the viewer blocked is in their `people`.');
 
@@ -4146,7 +4150,7 @@ final class BlocklistCanaryTest extends WebTestCase
             ['id' => Uuid::uuid7()->toString(), 'blocker' => self::BLOCKED, 'blocked' => PlayerFixture::PLAYER_REGULAR],
         );
         $blocker = $read();
-        self::assertStringContainsString('"wall":[]', $blocker['stage'], 'The stage shows the blocked player the camera of who blocked them.');
+        self::assertStringNotContainsStringIgnoringCase($arthur, $blocker['stage'], 'The stage shows the blocked player the camera of who blocked them.');
         self::assertStringContainsString('"wall":[]', $blocker['venue'], 'The lounge shows the blocked player the camera of who blocked them.');
         self::assertNotTrue($blocker['strip'], 'The strip shows the blocked player who blocked them.');
     }

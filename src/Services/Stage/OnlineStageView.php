@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Entity\Competition;
 use SpeedPuzzling\Web\Entity\OnlineStage;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
 use SpeedPuzzling\Web\Repository\LiveVideoHostRepository;
+use SpeedPuzzling\Web\Repository\OnlineBroadcastSeatRepository;
 use SpeedPuzzling\Web\Repository\OnlineStageRepository;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoKeys;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
@@ -19,6 +20,7 @@ use SpeedPuzzling\Web\Value\EventLogo;
 use SpeedPuzzling\Web\Value\LiveVideoIdentity;
 use SpeedPuzzling\Web\Value\LoungeDay;
 use SpeedPuzzling\Web\Value\RoundClock;
+use SpeedPuzzling\Web\Value\StageKind;
 use SpeedPuzzling\Web\Value\StageOnAir;
 use SpeedPuzzling\Web\Value\StageScene;
 use SpeedPuzzling\Web\Value\StageSource;
@@ -50,12 +52,20 @@ use SpeedPuzzling\Web\Value\StageSourceKind;
  *
  * Without live video (LiveVideoSettings) a host has no `video` here, so pages show slides and results only.
  *
+ * **Two kinds** (2026-12-24, venue-parts.md §3 "As built: A0"): every reader without a kind means the Stage (A) - its
+ * `live`, `scene` and `layout` are derived (StageOnAir::forStage(): joining is going on air, a guest stands without a
+ * host, a slide or a screen is the presentation, else the call); `scene` keeps the old words for the pages of the release
+ * before (`host` = the call, `presentation`, null = nobody there), `layout` (`call` | `presentation`) is the new one,
+ * `kind` says which. The Broadcast (B) keeps today's chosen scenes and Go live (StageOnAir::of()) and carries its
+ * `overlays`; its answer is cached under a key of its own. forPublic(): the answer a page without a viewer may get - no
+ * participant id, no player.
+ *
  * @phpstan-type StageRef array{kind: string, id?: string, video: null|string, hidden?: bool, cameraOff?: bool, away?: bool, _player?: string}
- * @phpstan-type StageAnswer array{id: string, version: int, label: null|string, scene: null|string, chosen: string, live: bool, fallback: bool, slide: null|array{id: string, url: string, width: int, height: int}, speaker: null|StageRef, cameras: list<StageRef>, screen: null|StageRef, quiet: list<string>, spotlight: list<StageRef>, guests: list<string>, _guestPlayers?: array<string, string>, logo: null|string, changedAtMs: int, changesAtMs: null|int}
+ * @phpstan-type StageAnswer array{id: string, kind: string, version: int, label: null|string, scene: null|string, layout: null|string, chosen: string, live: bool, overlays?: array<string, mixed>, fallback: bool, slide: null|array{id: string, url: string, width: int, height: int}, speaker: null|StageRef, cameras: list<StageRef>, screen: null|StageRef, quiet: list<string>, spotlight: list<StageRef>, guests: list<string>, _guestPlayers?: array<string, string>, logo: null|string, changedAtMs: int, changesAtMs: null|int}
  */
 final readonly class OnlineStageView
 {
-    public const string KEY_PREFIX = 'online_stage.v2.';
+    public const string KEY_PREFIX = 'online_stage.v3.';
     public const string GENERATION_KEY_PREFIX = 'online_stage_generation.';
     public const int TTL_SECONDS = 1;
 
@@ -73,6 +83,7 @@ final readonly class OnlineStageView
         private ClockInterface $clock,
         private StageGuests $stageGuests,
         private CompetitionParticipantRepository $participantRepository,
+        private OnlineBroadcastSeatRepository $seatRepository,
     ) {
     }
 
@@ -81,16 +92,52 @@ final readonly class OnlineStageView
      *
      * @return null|StageAnswer
      */
-    public function of(LoungeDay $day): null|array
+    public function of(LoungeDay $day, StageKind $kind = StageKind::Stage): null|array
     {
         // The day was read before the generation, so what the stage takes from it is part of the key (its rounds' clocks: a slide held
-        // back until the start). Its own rows are read here for the first time in the request (ApiStageController)
+        // back until the start). Its own rows are read here for the first time in the request (ApiStageController). One
+        // generation for both kinds: forget() after any write of the day
         return $this->sharedAnswers->get(
-            self::KEY_PREFIX . self::cacheKey($day->scope) . '.' . $day->stateHash(),
+            self::KEY_PREFIX . $kind->value . '.' . self::cacheKey($day->scope) . '.' . $day->stateHash(),
             self::TTL_SECONDS,
             [self::GENERATION_KEY_PREFIX . self::cacheKey($day->scope)],
-            fn (): null|array => $this->compute($day),
+            fn (): null|array => $this->compute($day, $kind),
         );
+    }
+
+    /**
+     * The answer of a page without a viewer (the public "Watch the stage", the program page): nothing of a draft event,
+     * no participant id (`guests` empty, a guest's reference only its video id) and no player - names come from
+     * OnlinePeople's public forms only
+     *
+     * @return null|StageAnswer
+     */
+    public function forPublic(LoungeDay $day, Competition $competition, StageKind $kind = StageKind::Stage): null|array
+    {
+        if ($competition->isHiddenAsDraft()) {
+            return null;
+        }
+
+        $stage = $this->of($day, $kind);
+
+        if ($stage === null) {
+            return null;
+        }
+
+        $stage = self::withoutPlayers($stage, []);
+        $stage['guests'] = [];
+        // No id of ours in any reference (a participant's, a lounge camera's, a seat's): the video id is all a page needs
+        $withoutId = static function (array $ref): array {
+            unset($ref['id']);
+
+            return $ref;
+        };
+        $stage['spotlight'] = array_map($withoutId, $stage['spotlight']);
+        $stage['cameras'] = array_map($withoutId, $stage['cameras']);
+        $stage['speaker'] = $stage['speaker'] === null ? null : $withoutId($stage['speaker']);
+        $stage['screen'] = $stage['screen'] === null ? null : $withoutId($stage['screen']);
+
+        return $stage;
     }
 
     /**
@@ -123,9 +170,9 @@ final readonly class OnlineStageView
      *
      * @return null|StageAnswer
      */
-    public function preview(LoungeDay $day): null|array
+    public function preview(LoungeDay $day, StageKind $kind = StageKind::Stage): null|array
     {
-        $stage = $this->compute($day);
+        $stage = $this->compute($day, $kind);
 
         return $stage === null ? null : self::withoutPlayers($stage, []);
     }
@@ -150,9 +197,9 @@ final readonly class OnlineStageView
     /**
      * @return null|StageAnswer
      */
-    public function compute(LoungeDay $day): null|array
+    public function compute(LoungeDay $day, StageKind $kind = StageKind::Stage): null|array
     {
-        $stage = $this->onlineStageRepository->ofDay($day->competitionId, StageDays::dateOf($day));
+        $stage = $this->onlineStageRepository->ofDay($day->competitionId, StageDays::dateOf($day), kind: $kind);
 
         if ($stage === null) {
             return null;
@@ -167,12 +214,16 @@ final readonly class OnlineStageView
             $slide = null;
         }
 
-        $onAir = StageOnAir::of($stage->scene, $stage->live, $slide !== null, $stage->onAir(), $stage->screen(), $present);
-        $shownSlide = $onAir->scene === StageScene::Presentation && $onAir->screen === null && $slide !== null ? $slide : null;
         $logo = EventLogo::ofCompetition($stage->competition)?->path;
         // The people asked to the stage who stand on it now - the lounge's rule, read here (StageGuests: nobody solving,
-        // never back by themselves after a round, not muted, taken out or gone). No statement while nobody was asked
+        // never back by themselves after a round, not muted, taken out or gone). No statement while nobody was asked.
+        // The Broadcast reads the Stage's guests (one guest list per day, PR B1)
         $guests = $this->stageGuests->shownAmong($day, StageSpotlight::participantsOf($stage->spotlight()));
+        $onAir = $kind === StageKind::Stage
+            ? StageOnAir::forStage($stage->scene === StageScene::Presentation, $slide !== null, $stage->onAir(), $stage->screen(), $present, $guests !== [])
+            : StageOnAir::of($stage->scene, $stage->live, $slide !== null, $stage->onAir(), $stage->screen(), $present);
+        $live = $onAir->live;
+        $shownSlide = $onAir->scene === StageScene::Presentation && $onAir->screen === null && $slide !== null ? $slide : null;
         $spotlight = array_values(array_filter(
             $stage->spotlight(),
             static fn (StageSource $source): bool => $source->kind !== StageSourceKind::Participant || in_array($source->id, $guests, true),
@@ -187,11 +238,14 @@ final readonly class OnlineStageView
 
         return [
             'id' => $stage->id->toString(),
+            'kind' => $stage->kind->value,
             'version' => $stage->version,
             'label' => $stage->label,
             'scene' => $onAir->scene?->value,
+            'layout' => $onAir->layout,
             'chosen' => $stage->scene->value,
-            'live' => $stage->live,
+            'live' => $live,
+            ...($kind === StageKind::Broadcast ? ['overlays' => $stage->overlays] : []),
             'fallback' => $onAir->fallback,
             'slide' => $shownSlide === null ? null : [
                 'id' => $shownSlide->id->toString(),
@@ -203,15 +257,16 @@ final readonly class OnlineStageView
             'cameras' => array_map(fn (StageSource $source): array => $this->shownRef($stage, $day, $source, $present), $onAir->cameras),
             'screen' => $onAir->screen === null ? null : $this->ref($stage, $day, $onAir->screen),
             // Off air: the stage's hosts are not heard on any page (their hall ids - a random `h:*`, never a name)
-            'quiet' => $this->quietOf($stage),
-            'spotlight' => $stage->live ? array_map(fn (StageSource $source): array => $this->ref($stage, $day, $source, $players), $spotlight) : [],
+            'quiet' => $this->quietOf($stage, $live),
+            'spotlight' => $live ? array_map(fn (StageSource $source): array => $this->ref($stage, $day, $source, $players), $spotlight) : [],
             // Who stands on the stage, also while it is off air - a page knows by it that its own person does (ids only)
             'guests' => $guests,
             // Their players, for the viewer's blocks - never leaves the server (withoutPlayers())
             '_guestPlayers' => $players,
             'logo' => $logo === null ? null : $this->thumbnails->thumbnailUrl($logo, 'puzzle_small'),
             'changedAtMs' => RoundClock::milliseconds($stage->changedAt),
-            'changesAtMs' => $stage->live ? self::changesAtMs($present) : null,
+            // The Stage's `live` is derived: it ends by itself when its last host counts as gone - the same moment
+            'changesAtMs' => $live ? self::changesAtMs($present) : null,
         ];
     }
 
@@ -272,9 +327,9 @@ final readonly class OnlineStageView
     /**
      * @return list<string>
      */
-    private function quietOf(OnlineStage $stage): array
+    private function quietOf(OnlineStage $stage, bool $live): array
     {
-        return $stage->live ? [] : array_values(array_filter(array_map(
+        return $live ? [] : array_values(array_filter(array_map(
             fn (StageSource $source): null|string => $source->kind === StageSourceKind::Host ? $this->hostVideo($stage, $source->id) : null,
             $stage->onAir(),
         )));
@@ -297,6 +352,8 @@ final readonly class OnlineStageView
             ],
             // Reserved (§3 "Keep the door open"): a venue camera - no room id yet
             StageSourceKind::Camera => ['kind' => $source->kind->value, 'id' => $source->id, 'video' => null],
+            // A commentator seat (the Broadcast's only): its `k:` id in the hall, none once removed
+            StageSourceKind::Seat => ['kind' => $source->kind->value, 'id' => $source->id, 'video' => $this->seatVideo($stage, $source->id)],
         };
     }
 
@@ -313,6 +370,17 @@ final readonly class OnlineStageView
         $host = $this->liveVideoHostRepository->of($stage->competition->id->toString(), $playerId);
 
         return $host === null ? null : LiveVideoIdentity::host($host->publicId);
+    }
+
+    private function seatVideo(OnlineStage $stage, string $seatId): null|string
+    {
+        if ($this->liveVideoSettings->isAvailable() === false) {
+            return null;
+        }
+
+        $seat = $this->seatRepository->activeOfCompetition($stage->competition->id->toString(), $seatId);
+
+        return $seat === null ? null : LiveVideoIdentity::commentator($seat->publicId);
     }
 
     /**

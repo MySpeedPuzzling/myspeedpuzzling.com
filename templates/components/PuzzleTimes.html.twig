@@ -44,8 +44,8 @@
         </div>
     {% endif %}
 
-    {# Dims while the times are on their way - the card above stays as it is #}
-    <div data-loading="addClass(opacity-50)">
+    {# The numbers and the times fade while others are on their way (ls-list) - the card above and the filters stay #}
+    <div class="ls-list">
     {# The tab's numbers at a glance (docs/features/puzzle-leaderboard-chart.md): the fastest time, the median, the
        average and the viewer's own best of this tab (with any pair or team in Pair/Team) with their rank - a tap jumps
        to their row. Everything here follows the selected tab. #}
@@ -274,6 +274,8 @@
         </div>
     {% endif %}
 
+    </div>
+
     {# The relax solves on the left - a link down to "Solved in relax mode" after the leaderboard, the newest solvers'
        faces on it and a short "6× relax mode" (the whole sentence is its label), so Filters fit next to it on a phone
        (docs/features/relax-solves.md); none while the tab has no time, the list then follows right away -
@@ -409,7 +411,7 @@
         </div>
     </div>
 
-    <div>
+    <div class="ls-list">
 
         {% if this.times|length > 0 %}
             <twig:Chart:PuzzleTimesChart
@@ -473,6 +475,7 @@
                                     title="{{ 'puzzle_times.leaderboard.show_more'|trans({'%count%': this.gapsBefore[timeId]}) }}"
                                 >
                                     ⋯ {{ 'puzzle_times.leaderboard.hidden_rows'|trans({'%count%': this.gapsBefore[timeId]}) }}
+                                    <span class="spinner-border spinner-border-sm ms-1 d-none" role="status" data-show-more-wheel data-loading="action(revealGap)|removeClass(d-none)"></span>
                                 </button>
                             </td>
                         </tr>
@@ -622,7 +625,7 @@
                     data-loading="addAttribute(disabled)"
                 >
                     {{ 'puzzle_times.leaderboard.show_more'|trans({'%count%': this.showMoreCount}) }}
-                    <span class="spinner-border spinner-border-sm ms-1 d-none" role="status" data-loading="action(showMore)|removeClass(d-none)"></span>
+                    <span class="spinner-border spinner-border-sm ms-1 d-none" role="status" data-show-more-wheel data-loading="action(showMore)|removeClass(d-none)"></span>
                 </button>
 
                 <button
@@ -633,7 +636,7 @@
                     data-loading="addAttribute(disabled)"
                 >
                     {{ 'puzzle_times.leaderboard.show_all'|trans({'%count%': this.times|length}) }}
-                    <span class="spinner-border spinner-border-sm ms-1 d-none" role="status" data-loading="action(showAll)|removeClass(d-none)"></span>
+                    <span class="spinner-border spinner-border-sm ms-1 d-none" role="status" data-show-more-wheel data-loading="action(showAll)|removeClass(d-none)"></span>
                 </button>
             </div>
         {% endif %}
@@ -736,6 +739,5 @@
                 {%~ endif %}
             </section>
         {%~ endif %}
-    </div>
     </div>
 </div>

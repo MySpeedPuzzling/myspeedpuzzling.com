@@ -30,6 +30,15 @@ enum AnnouncementModal: string
         return $this === self::XpLaunchReveal || $this === self::Christmas2026;
     }
 
+    /**
+     * Also in the iOS and Android apps? Never one that offers a membership (docs/features/mobile-apps/README.md D5) - the
+     * greeting offers nothing (Jan 2026-12-24: app players should see it too).
+     */
+    public function showsInApps(): bool
+    {
+        return $this === self::Christmas2026;
+    }
+
     public function template(): string
     {
         return 'modals/announcements/_' . $this->value . '.html.twig';

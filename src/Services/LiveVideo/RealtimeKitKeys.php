@@ -126,13 +126,16 @@ final readonly class RealtimeKitKeys
     }
 
     /**
-     * A hidden viewer of the round's studio (the public watch page): a participant of its own every time
+     * A hidden viewer: a participant of its own every time - of the round's studio (the public watch page) unless another
+     * room is said (the day's public stage meeting for a spectator, the hall for the program page), hearing `$voices`
+     *
+     * @param list<string> $voices
      *
      * @throws RealtimeKitRequestFailed
      */
-    public function viewer(CompetitionRound $round): LiveVideoKey
+    public function viewer(CompetitionRound $round, null|LiveVideoScope $scope = null, array $voices = ['*']): LiveVideoKey
     {
-        $scope = LiveVideoScope::studio($round->id->toString());
+        $scope ??= LiveVideoScope::studio($round->id->toString());
         $expiresOn = $this->expiryFor($round);
         $identity = LiveVideoIdentity::viewer(bin2hex(random_bytes(8)));
         $token = $this->inRoom(
@@ -146,7 +149,7 @@ final readonly class RealtimeKitKeys
             token: $token,
             identity: $identity,
             room: $scope->value,
-            voices: ['*'],
+            voices: $voices,
         );
     }
 

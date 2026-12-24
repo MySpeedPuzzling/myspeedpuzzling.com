@@ -1,6 +1,6 @@
-{# The share sheet in the site modal (web): phones a bottom sheet (data-modal-sheet), desktop a dialog; the preview and the buttons scroll together #}
+{# The share sheet in the site modal (web): from the bottom and as high as what is in it on phones, a dialog on a computer; the preview and the buttons scroll together #}
 <turbo-frame id="modal-frame">
-    <div data-modal-size="" data-modal-sheet data-modal-scrollable>
+    <div data-modal-size="" data-modal-scrollable>
         <div class="modal-header">
             {% if back_url is not null %}
                 <a class="btn btn-link px-0 me-2" href="{{ back_url }}" data-turbo-frame="modal-frame" rel="nofollow"><i class="bi bi-chevron-left me-1" aria-hidden="true"></i>{{ 'share_card.back'|trans }}</a>

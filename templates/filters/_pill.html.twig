@@ -1,4 +1,11 @@
-{# One yes/no filter of the row (_bar.html.twig). The whole pill is the switch, so its × is a drawing, not a second button #}
+{#
+    One filter of the row (_bar.html.twig):
+      - yes or no: the whole pill is the switch, so its × is a drawing, not a second button
+      - one that opens its part of the sheet: a button while nothing is chosen; then the words open it again and the × beside
+        them takes the choice away - two buttons side by side in one frame, never one inside the other
+#}
+{%- set words = pill.isName ? pill.label : pill.label|trans(pill.parameters) -%}
+{%- if not pill.opens -%}
 <button
     type="button"
     id="filter-{{ pill.key }}"
@@ -9,6 +16,26 @@
     data-live-filter-param="{{ pill.key }}"
 >
     {{ own_icon(pill.icon, pill.isOn ? 'on' : 'off') }}
-    <span>{{ pill.label|trans }}</span>
+    <span>{{ words }}</span>
     {%- if pill.isOn %}<i class="bi bi-x-lg filter-pill-x" aria-hidden="true"></i>{% endif -%}
 </button>
+{%- elseif not pill.isOn -%}
+<button type="button" id="filter-{{ pill.key }}" class="filter-pill" data-filter-opens="{{ pill.key }}" data-action="filter-sheet#open" aria-haspopup="dialog" aria-expanded="false" aria-controls="{{ sheet }}">
+    {{ own_icon(pill.icon, 'off') }}
+    <span>{{ words }}</span>
+</button>
+{%- else -%}
+<span class="filter-pill filter-pill--chosen" id="filter-{{ pill.key }}-{{ pill.value ?? 'on' }}">
+    <button type="button" class="filter-pill-open" data-filter-opens="{{ pill.key }}" data-action="filter-sheet#open" aria-haspopup="dialog" aria-expanded="false" aria-controls="{{ sheet }}">
+        {% if pill.level is not null -%}
+            <svg class="diff-icon" width="18" height="18" style="color: var(--{{ pill.level }})" aria-hidden="true"><use href="/difficulty-icons-sprite.svg#{{ pill.level }}"/></svg>
+        {%- else -%}
+            {{ own_icon(pill.icon, 'on') }}
+        {%- endif %}
+        <span class="filter-pill-words">{{ words }}</span>
+    </button>
+    <button type="button" class="filter-pill-remove" data-action="live#action" data-live-action-param="{{ remove }}" data-live-filter-param="{{ pill.key }}"{% if pill.value is not null %} data-live-value-param="{{ pill.value }}"{% endif %} aria-label="{{ 'puzzle_search.chips.remove'|trans({'%filter%': words}) }}">
+        <i class="bi bi-x-lg filter-pill-x" aria-hidden="true"></i>
+    </button>
+</span>
+{%- endif -%}

@@ -14,4 +14,17 @@ enum LiveVideoRoomKind: string
 {
     case Hall = 'hall';
     case Studio = 'studio';
+    // The public stage meeting of an event day (LiveVideoScope::stage()) - only LiveVideoKeys' own stage keys go there
+    case Stage = 'stage';
+
+    /**
+     * The room a page's request names (`room` of the key endpoints) - never the stage meeting: a personal link or a host
+     * page asking for it would get a publishing key in front of the public. Its keys come from their own endpoints only
+     */
+    public static function askable(string $room): null|self
+    {
+        $kind = self::tryFrom($room);
+
+        return $kind === self::Stage ? null : $kind;
+    }
 }

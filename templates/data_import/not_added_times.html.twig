@@ -43,7 +43,7 @@
                         <p class="fs-sm fw-medium mt-2 mb-2">{{ 'data_import.group.times.examples'|trans }}</p>
                         <div class="d-flex flex-column gap-3 mb-3">
                             {% for example in summary.examples %}
-                                <div class="border rounded-3 p-2" data-testid="import-group-times-example" data-direction="{{ example.direction }}">
+                                <div class="grey-tile p-2" data-testid="import-group-times-example" data-direction="{{ example.direction }}">
                                     {{ include('data_import/_add_row.html.twig', {row: example.row}) }}
                                     {% if example.expected is not null %}
                                         <p class="fs-sm text-muted mt-1 mb-0">
@@ -68,7 +68,7 @@
                     <input type="hidden" name="code" value="unusual_time">
                     {% if batch_id is not null %}<input type="hidden" name="batch" value="{{ batch_id }}">{% endif %}
                     {% if also > 0 %}
-                        <fieldset class="border rounded-3 p-2 mb-3" data-testid="import-group-times-also" data-rows="{{ also }}" data-stands="{{ said_stands|default(false) ? 1 : 0 }}">
+                        <fieldset class="mb-3" data-testid="import-group-times-also" data-rows="{{ also }}" data-stands="{{ said_stands|default(false) ? 1 : 0 }}">
                             {% if said_stands|default(false) %}
                                 <p class="fs-sm mb-0">{{ 'data_import.once.also_said.stands'|trans({'%number%': also|format_number}) }}</p>
                             {% else %}

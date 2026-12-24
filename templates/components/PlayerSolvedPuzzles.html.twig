@@ -338,9 +338,6 @@
             </div>
         </div>
 
-        {# Loading spinner - shown during component updates, takes no room: nothing jumps while somebody types #}
-        <div class="list-tools-busy text-primary"><span style="display: none;" data-loading="show"><span class="spinner-border spinner-border-sm" role="status"></span></span></div>
-
         {# Sorting dropdown #}
         <div class="dropdown list-tools-sort">
             <button
@@ -423,6 +420,7 @@
     {% set rows_count = this.rowsCount %}
     {% set shown_rows = this.shownRows %}
     {% set placing_summary = this.placingSummary %}
+    <div class="ls-list">
     {% if placing_summary is not null %}
         <p class="text-body-secondary fs-sm mb-2" data-testid="placing-summary">
             {{ 'profile.placing_summary'|trans({
@@ -444,8 +442,9 @@
             total: rows_count,
             button: {'data-action': 'live#action', 'data-live-action-param': 'showMore', 'data-loading': 'addAttribute(disabled)'},
             show_all: {'data-action': 'live#action', 'data-live-action-param': 'showAllRows', 'data-loading': 'addAttribute(disabled)'},
-            loading: 'action(showMore)|removeClass(d-none)',
+            loading: 'action(showMore)|action(showAllRows)|removeClass(d-none)',
         }, with_context = false) }}
     {% endif %}
+    </div>
 {% endif %}
 </div>

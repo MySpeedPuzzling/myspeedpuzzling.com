@@ -48,8 +48,6 @@ final class ApiStageControllerTest extends WebTestCase
 
     private const string HOST = PlayerFixture::PLAYER_ADMIN;
     private const string HALL_ID = 'h:stagehost0001';
-    // Nora's link (given in the Live test): in the event, not entered in the round
-    private const string TOKEN_NOT_ENTERED = 'NotEnteredTestCupToken';
 
     private KernelBrowser $browser;
     private Connection $connection;
@@ -199,17 +197,22 @@ final class ApiStageControllerTest extends WebTestCase
         self::assertStringNotContainsString(self::HALL_ID, (string) $this->browser->getResponse()->getContent());
     }
 
+    /**
+     * The Stage's Off air is the host's Leave (venue-parts.md §3 "As built: A0"): nobody on it, nothing shown
+     */
     public function testOffAirTheHostsAreQuietForEverybody(): void
     {
         $this->publish();
         $this->hostOnAir();
-        $this->act(StageAct::OffAir, 2);
+        $this->act(StageAct::Leave, 1);
 
         $stage = $this->stage();
         self::assertArrayHasKey('scene', $stage);
-        self::assertNull($stage['scene'], 'the Host scene off air is an empty stage');
+        self::assertNull($stage['scene'], 'nobody on the Stage is an empty stage');
+        // `live` false = pages stop hearing every stage microphone at once (host_voices.js); who left is on no list
+        self::assertSame(['call', false], [$stage['layout'] ?? null, $stage['live'] ?? null], 'pages stop hearing the host at once');
         self::assertSame([], $stage['cameras'] ?? null);
-        self::assertSame([self::HALL_ID], $stage['quiet'] ?? null, 'pages stop hearing the host at once');
+        self::assertSame([], $stage['quiet'] ?? null);
         self::assertArrayHasKey('changesAtMs', $stage);
         self::assertNull($stage['changesAtMs'], 'off air nothing of the stage waits for a host to go');
     }
@@ -250,7 +253,7 @@ final class ApiStageControllerTest extends WebTestCase
 
         $this->publish();
         self::assertSame(['stage' => null, 'refused' => 'still_solving', 'live' => true], $answer());
-        $this->act(StageAct::OffAir, 2);
+        $this->act(StageAct::Leave, 1);
         self::assertSame(['stage' => null, 'refused' => 'still_solving', 'live' => false], $answer());
 
         // Whoever may not be there at all is not told
@@ -282,109 +285,39 @@ final class ApiStageControllerTest extends WebTestCase
     }
 
     /**
-     * The scene Live (venue-parts.md §3 "As built: Live"): a finisher gets the puzzle cameras of those still solving -
-     * the lounge's Puzzle wall, its rule exactly -; **nobody solving gets any of them** (no stage, no wall), nor does a
-     * link not entered in the round, and the shared answer never carries the wall
+     * The Stage has no Live scene since A0 (venue-parts.md §3 "As built: A0" - the puzzle wall comes back with the
+     * Broadcast, B): a finisher gets the hosts and nothing of the puzzle cameras, **nobody solving gets any of the
+     * stage**, and the shared answer never carries a participant
      */
-    public function testLiveGivesAFinisherThePuzzleWallAndNobodySolvingAnything(): void
+    public function testTheStageGivesAFinisherNoPuzzleWallAndNobodySolvingAnything(): void
     {
         $this->publish();
         $this->hostOnAir();
-        $this->act(StageAct::Scene, 2, StageScene::Live);
         $this->connection->executeStatement(
             "UPDATE online_round SET camera_mode = 'required', video_enabled = true, participants_see_each_other = true WHERE round_id = :id",
             ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO],
         );
         $this->round("starts_at = '2026-10-14 11:50:00', stopwatch_status = 'running', stopwatch_started_at = '2026-10-14 11:50:00'");
-        // Nora: in the event, not entered in the round - she sees the hosts and the results, never a puzzle camera
-        $this->connection->executeStatement('UPDATE competition_participant SET online_token = :token, online_token_created_at = ' . TestClock::SQL_NOW . ' WHERE id = :id', ['token' => self::TOKEN_NOT_ENTERED, 'id' => OnlineRoundsFixture::PARTICIPANT_WITHOUT_TOKEN]);
 
-        // Both entered people still solve: no stage, no wall - whose camera there is, nobody of them learns
+        // Both entered people still solve: no stage - whose camera there is, nobody of them learns
         foreach ([OnlineRoundsFixture::TOKEN_CONNECTED, OnlineRoundsFixture::TOKEN_ANONYMOUS] as $token) {
             $read = $this->read($token);
             unset($read['serverNowMs']);
             self::assertSame(['stage' => null, 'refused' => 'still_solving', 'live' => true], $read, $token);
         }
 
-        // Olivia's Done: the scene, with Arthur (still solving) on her wall
+        // Olivia's Done: the call, without a wall
         $this->send('finish.button', Uuid::uuid7()->toString(), []);
         $answer = $this->read();
         self::assertIsArray($answer['stage'] ?? null);
-        self::assertSame('live', $answer['stage']['scene'] ?? null);
-        self::assertSame([['kind' => 'participant', 'id' => OnlineRoundsFixture::PARTICIPANT_ANONYMOUS]], $answer['wall'] ?? null);
-        $raw = (string) $this->browser->getResponse()->getContent();
-        self::assertStringNotContainsStringIgnoringCase(OnlineRoundsFixture::PARTICIPANT_CONNECTED, $raw, 'never oneself');
-        // ... Arthur, still solving, gets nothing of it
+        self::assertSame(['host', 'call'], [$answer['stage']['scene'] ?? null, $answer['stage']['layout'] ?? null]);
+        self::assertArrayNotHasKey('wall', $answer);
+        self::assertStringNotContainsStringIgnoringCase(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, (string) $this->browser->getResponse()->getContent());
         self::assertSame('still_solving', $this->refused(OnlineRoundsFixture::TOKEN_ANONYMOUS));
 
-        // The hosts go Off air with Live chosen: no puzzle camera until they are back on air (Jan's review, 12-21)
-        $this->act(StageAct::OffAir, 3);
-        $offAir = $this->read();
-        self::assertIsArray($offAir['stage'] ?? null);
-        self::assertSame(['live', false], [$offAir['stage']['scene'] ?? null, $offAir['stage']['live'] ?? null], 'Live shown, Off air');
-        self::assertSame([], $offAir['wall'] ?? null, 'Off air: nothing of the wall');
-        $this->act(StageAct::GoLive, 4);
-        self::assertSame([['kind' => 'participant', 'id' => OnlineRoundsFixture::PARTICIPANT_ANONYMOUS]], $this->read()['wall'] ?? null, 'back on air: the wall again');
-
-        $notEntered = $this->read(self::TOKEN_NOT_ENTERED);
-        self::assertIsArray($notEntered['stage'] ?? null);
-        self::assertSame('live', $notEntered['stage']['scene'] ?? null, 'the hosts and the results');
-        self::assertSame([], $notEntered['wall'] ?? null, 'not entered: no puzzle camera');
-
-        // ... nor once she is entered in a later round of the day, waiting for it: its wall, not this round's
-        $later = '018d0050-0000-7000-8000-00000000a101';
-        $this->connection->executeStatement(
-            "INSERT INTO competition_round SELECT (jsonb_populate_record(NULL::competition_round, to_jsonb(r) || jsonb_build_object('id', CAST(:later AS text), 'slug', 'later-round', 'starts_at', '2026-10-14 14:00:00', 'stopwatch_status', null, 'stopwatch_started_at', null, 'stopwatch_first_started_at', null))).* FROM competition_round r WHERE r.id = :id",
-            ['later' => $later, 'id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO],
-        );
-        $this->connection->executeStatement(
-            "INSERT INTO online_round SELECT (jsonb_populate_record(NULL::online_round, to_jsonb(o) || jsonb_build_object('id', CAST(:onlineId AS text), 'round_id', CAST(:later AS text),'advance_token', null))).* FROM online_round o WHERE o.round_id = :id",
-            ['onlineId' => '018d0050-0000-7000-8000-00000000a151', 'later' => $later, 'id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO],
-        );
-        $this->connection->executeStatement(
-            'INSERT INTO competition_participant_round (id, participant_id, round_id) VALUES (:id, :participant, :later)',
-            ['id' => '018d0050-0000-7000-8000-00000000a301', 'participant' => OnlineRoundsFixture::PARTICIPANT_WITHOUT_TOKEN, 'later' => $later],
-        );
-        self::getContainer()->get(EntityManagerInterface::class)->clear();
-        $waiting = $this->read(self::TOKEN_NOT_ENTERED);
-        self::assertSame('live', is_array($waiting['stage'] ?? null) ? ($waiting['stage']['scene'] ?? null) : null, 'waiting for a later round: the hosts and the results');
-        self::assertSame([], $waiting['wall'] ?? null, 'waiting for a later round: no puzzle camera');
-
-        // The shared answer of the day never holds the wall (one answer for everybody)
         $day = self::getContainer()->get(StageDays::class)->ofScope(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, $this->scope);
         self::assertNotNull($day);
         self::assertStringNotContainsString(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, json_encode(self::getContainer()->get(OnlineStageView::class)->of($day), JSON_THROW_ON_ERROR));
-
-        // "Participants see each other" off: the scene without puzzle cameras
-        $this->connection->executeStatement('UPDATE online_round SET participants_see_each_other = false WHERE round_id = :id', ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
-        self::getContainer()->get(EntityManagerInterface::class)->clear();
-        self::assertSame([], $this->read()['wall'] ?? null);
-
-        // What the wall costs: a warm read of Live against a warm read of Results. The board and the people are answers
-        // shared by the event's pages (measured 2026-12-21: 7 statements both, warm). Their cache expires on the real clock
-        // (2-3 s), so a slow run may rebuild them inside the counted read - once for the whole event, never per person
-        $this->connection->executeStatement('UPDATE online_round SET participants_see_each_other = true WHERE round_id = :id', ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
-        self::getContainer()->get(EntityManagerInterface::class)->clear();
-        $this->read();
-        $this->startCountingQueries($this->browser);
-        $wall = $this->read()['wall'] ?? null;
-        $live = $this->queryCount($this->browser);
-        self::assertIsArray($wall);
-        self::assertCount(1, $wall);
-        // The request that rebuilds both shared answers (measured: 7 more), once per 2-3 s for the whole event
-        self::getContainer()->get(OnlineBoard::class)->forget(OnlineRoundsFixture::ROUND_ONLINE_SOLO);
-        self::getContainer()->get(OnlinePeopleDirectory::class)->forget(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP);
-        $this->startCountingQueries($this->browser);
-        $this->read();
-        self::assertLessThanOrEqual($live + 7, $this->queryCount($this->browser), 'rebuilding the board and the people');
-
-        // Another scene: no wall at all
-        $this->act(StageAct::Scene, 5, StageScene::Results);
-        self::assertArrayNotHasKey('wall', $this->read());
-        $this->startCountingQueries($this->browser);
-        $this->read();
-        $results = $this->queryCount($this->browser);
-        self::assertLessThanOrEqual($results + 7, $live, "Live {$live} statements, Results {$results}");
     }
 
     public function testEveryReadDecidesStillSolvingTakenOutAndTheDaysEndSeeNoStageAClosedLoungeDoes(): void
@@ -589,8 +522,8 @@ final class ApiStageControllerTest extends WebTestCase
             'INSERT INTO live_video_host (id, competition_id, player_id, public_id, created_at) VALUES (:id, :competition, :player, :public, ' . TestClock::SQL_NOW . ')',
             ['id' => Uuid::uuid7()->toString(), 'competition' => OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, 'player' => self::HOST, 'public' => substr(self::HALL_ID, 2)],
         );
+        // Joining is going on air: the Stage has no Go live (venue-parts.md §3 "As built: A0")
         $this->act(StageAct::Join, 0);
-        $this->act(StageAct::GoLive, 1);
         $this->beat(TestClock::timestamp() * 1000, camera: true);
         self::getContainer()->get(OnlineStageView::class)->forget($this->scope);
     }

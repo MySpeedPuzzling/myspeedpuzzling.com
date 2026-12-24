@@ -17,7 +17,7 @@ use Symfony\Component\Clock\MockClock;
 
 /**
  * "Merry Christmas, puzzlers!" (docs/features/announcement-modals.md): every signed-in player registered at least 3 days
- * ago, 24-26 December 2026, web only, once - also right after another announcement modal.
+ * ago, 24-26 December 2026, on the web and in the apps, once - also right after another announcement modal.
  */
 final class Christmas2026AnnouncementTest extends WebTestCase
 {
@@ -36,7 +36,9 @@ final class Christmas2026AnnouncementTest extends WebTestCase
         yield 'not after Christmas' => ['2026-12-27 12:00:00', self::LONG_AGO, null, false];
         yield 'not next Christmas: the text is about this December' => ['2027-12-24 12:00:00', self::LONG_AGO, null, false];
         yield 'not a newcomer' => [self::CHRISTMAS, '2026-12-21 08:00:01', null, false];
-        yield 'not in the iOS app' => [self::CHRISTMAS, self::LONG_AGO, NativeChromeTest::ios('button', 'auth-state', 'top-bar'), false];
+        yield 'in the iOS app' => [self::CHRISTMAS, self::LONG_AGO, NativeChromeTest::ios('button', 'auth-state', 'top-bar'), true];
+        yield 'in the Android app' => [self::CHRISTMAS, self::LONG_AGO, 'MySpeedPuzzling Android/1.3.0; build/1700; Hotwire Native Android; Turbo Native Android;', true];
+        yield 'not on a page the Android app fetches beside its web view' => [self::CHRISTMAS, self::LONG_AGO, 'okhttp/5.3.2', false];
     }
 
     #[DataProvider('cases')]
@@ -62,6 +64,18 @@ final class Christmas2026AnnouncementTest extends WebTestCase
         self::assertCount(1, $browser->request('GET', '/en/faq')->filter(self::MODAL));
         self::assertCount(0, $browser->request('GET', '/en/hub')->filter('#announcement-modal'));
         self::assertSame(1, $this->impressions($browser));
+    }
+
+    public function testInTheAppsItWaitsWhileASheetIsOpen(): void
+    {
+        $browser = $this->signedIn(self::CHRISTMAS, self::LONG_AGO);
+        $app = ['HTTP_USER_AGENT' => NativeChromeTest::ios('button', 'auth-state', 'top-bar')];
+
+        self::assertCount(0, $browser->request('GET', $browser->getContainer()->get('router')->generate('native_menu', ['_locale' => 'en']), server: $app)->filter('#announcement-modal'));
+        self::assertResponseIsSuccessful();
+        self::assertSame(0, $this->impressions($browser));
+
+        self::assertCount(1, $browser->request('GET', '/en/faq', server: $app)->filter(self::MODAL));
     }
 
     public function testEveryLanguageHasItsOwnTexts(): void

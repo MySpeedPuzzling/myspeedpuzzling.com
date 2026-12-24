@@ -12,7 +12,9 @@ namespace SpeedPuzzling\Web\Value;
  * - `h:{random}` a moderator or host, one per player and event (LiveVideoHost::$publicId);
  *   `h:{random}call` is the same host in the control room: their microphone there is a call, always heard (call(),
  *   assets/online/host_voices.js);
- * - `s:{random}` a hidden viewer of the public watch page.
+ * - `s:{random}` a hidden viewer of the public watch page (and of the public stage meeting, the program page);
+ * - `k:{random}` a commentator seat of the Broadcast in the hall (OnlineBroadcastSeat) - never `h:`: the pages play every
+ *   `h:` id that is not a call as a stage voice.
  * Who a number is, our own read says (OnlinePeople).
  * assets/online/live_session.js reads them the same way.
  */
@@ -21,6 +23,7 @@ final readonly class LiveVideoIdentity
     public const string PARTICIPANT_PREFIX = 'p:';
     public const string HOST_PREFIX = 'h:';
     public const string VIEWER_PREFIX = 's:';
+    public const string COMMENTATOR_PREFIX = 'k:';
     // Never the end of a random number (hexadecimal); pages of the release before read it as one more host
     public const string CALL_SUFFIX = 'call';
 
@@ -46,6 +49,16 @@ final readonly class LiveVideoIdentity
     public static function viewer(string $random): string
     {
         return self::VIEWER_PREFIX . $random;
+    }
+
+    public static function commentator(string $publicId): string
+    {
+        return self::COMMENTATOR_PREFIX . $publicId;
+    }
+
+    public static function isCommentator(string $identity): bool
+    {
+        return str_starts_with($identity, self::COMMENTATOR_PREFIX);
     }
 
     public static function isHost(string $identity): bool

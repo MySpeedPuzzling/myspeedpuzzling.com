@@ -130,7 +130,7 @@ final class AnnouncementModalTest extends WebTestCase
         }
     }
 
-    public function testNativeAppsAndTurboFramesGetNothing(): void
+    public function testNativeAppsTurboFramesAndPagesLoadedAheadGetNothing(): void
     {
         $browser = $this->signedIn(PlayerFixture::PLAYER_REGULAR, registeredDaysAgo: 40);
 
@@ -138,6 +138,9 @@ final class AnnouncementModalTest extends WebTestCase
         self::assertCount(0, $crawler->filter(self::MODAL));
 
         $crawler = $browser->request('GET', self::ORDINARY_PAGE, server: ['HTTP_TURBO_FRAME' => 'modal-frame']);
+        self::assertCount(0, $crawler->filter(self::MODAL));
+
+        $crawler = $browser->request('GET', self::ORDINARY_PAGE, server: ['HTTP_SEC_PURPOSE' => 'prefetch;prerender']);
         self::assertCount(0, $crawler->filter(self::MODAL));
 
         self::assertSame(0, $this->impressions($browser, PlayerFixture::PLAYER_REGULAR));

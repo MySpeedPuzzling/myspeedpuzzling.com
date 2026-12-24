@@ -8,13 +8,15 @@ $lg-ink: #222;
 $lg-muted: #5b616d;
 $lg-line: #dee2e6;
 $lg-soft: #f6f7f9;
-$lg-coral-ink: #c9393f;
-$lg-coral-soft: #fff0f0;
+// The site's one coral (fillings, lines) and its darker one for words. The embed sets its own (standing_embed.scss)
+$lg-coral: $primary !default;
+$lg-coral-ink: $primary-ink !default;
+$lg-coral-soft: $primary-tint !default;
 $lg-amber-ink: #6b4600;
 $lg-amber-soft: #fff6e0;
 $lg-rank-width: 2.5rem;
 $lg-total-soft: #f6f7f9;
-$lg-total-head: #b02f35;
+$lg-total-head: $lg-coral !default;
 $lg-stripe: #fafbfc;
 $lg-hover: #f1f4f8;
 $lg-pill: #eef0f4;
@@ -34,10 +36,6 @@ $lg-tabs-max: 13;
 .lg-head-main {
     flex: 1 1 22rem;
     min-width: 0;
-}
-
-.lg-title-icon {
-    color: $lg-coral-ink;
 }
 
 // The description: three lines, "More" (a checkbox, no JavaScript) opens the rest
@@ -220,7 +218,7 @@ $lg-tabs-max: 13;
     font-size: .875rem;
 
     .bi {
-        color: $lg-coral-ink;
+        color: $lg-coral;
     }
 }
 
@@ -309,7 +307,7 @@ $lg-tabs-max: 13;
     text-decoration: none;
 
     &:hover {
-        border-color: $lg-coral-ink;
+        border-color: $lg-coral;
         color: $lg-coral-ink;
     }
 
@@ -387,7 +385,7 @@ $lg-tabs-max: 13;
     }
 
     > thead > tr > th {
-        background: $lg-coral-ink !important;
+        background: $lg-coral !important;
         color: #fff !important;
         font-size: .8125rem;
         font-weight: 600;
@@ -491,7 +489,7 @@ $lg-tabs-max: 13;
     }
 
     .lg-tab-input:nth-of-type(#{$i}):checked ~ .lg-tabs .lg-tab:nth-of-type(#{$i}) {
-        border-bottom-color: $lg-coral-ink;
+        border-bottom-color: $lg-coral;
         color: $lg-ink;
     }
 
@@ -745,7 +743,7 @@ html.native-app .lg-board {
         position: sticky;
         top: 0;
         z-index: 2;
-        background: $lg-coral-ink !important;
+        background: $lg-coral !important;
         font-size: .8125rem;
         font-weight: 600;
         line-height: 1.25;
@@ -1609,7 +1607,7 @@ summary.lg-row-line {
         }
 
         > thead > tr > th {
-            background: $lg-coral-ink !important;
+            background: $lg-coral !important;
         }
 
         > thead > tr > .lg-col-total {

@@ -5,7 +5,7 @@
       - context: EventResultClaimContext
       - claimer: Puzzler - whose claim is taken back
       - error: null|string
-      - in_modal: bool
+      - in_modal: bool - the buttons (_end.html.twig) are then in the window's foot
 #}
 {{ include('event_result_claim/_error.html.twig') }}
 {{ include('event_result_claim/_result_summary.html.twig') }}
@@ -14,7 +14,7 @@
     {{ (context.isSolo ? 'event_result_solo.remove_intro' : 'event_result_claim.remove.intro')|trans({'%player%': claimer.isPrivate ? 'secret_puzzler_name'|trans : player_display_name(claimer.playerName, claimer.playerCode)}) }}
 </p>
 
-<form method="post" action="{{ path('event_result_claim_remove', {timeId: context.timeId, playerId: claimer.playerId}) }}" data-testid="event-result-remove-form"{% if in_modal %} data-turbo-frame="modal-frame"{% endif %}>
+<form method="post" id="event-result-form" action="{{ path('event_result_claim_remove', {timeId: context.timeId, playerId: claimer.playerId}) }}" data-testid="event-result-remove-form"{% if in_modal %} data-turbo-frame="modal-frame"{% endif %}>
     <input type="hidden" name="_token" value="{{ csrf_token('event_result_claim') }}">
 
     <div class="field">
@@ -22,9 +22,5 @@
         <textarea class="form-control" id="event-result-remove-reason" name="reason" rows="2" maxlength="500"></textarea>
     </div>
 
-    {{ include('form/_end.html.twig', {
-        main: (context.isSolo ? 'event_result_solo.remove_submit' : 'event_result_claim.remove.submit')|trans,
-        main_attributes: {class: ['btn-delete']},
-        cancel: in_modal ? {words: 'event_result_claim.cancel'|trans, attributes: {'data-bs-dismiss': 'modal'}} : null,
-    }, with_context: false) }}
+    {% if not in_modal %}{{ include('event_result_claim/_end.html.twig', {kind: 'remove', context: context, in_modal: false}, with_context: false) }}{% endif %}
 </form>

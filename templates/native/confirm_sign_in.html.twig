@@ -27,7 +27,7 @@
                             <h1 class="auth-title text-center mb-3">
                                 {{ 'native_app.confirm_sign_in.sign_in_title'|trans }}
                             </h1>
-                            <div class="d-flex align-items-center bg-light rounded-3 p-3 mb-3">
+                            <div class="d-flex align-items-center mb-3">
                                 <i class="ci-user fs-4 text-primary me-3" aria-hidden="true"></i>
                                 <div class="text-break">
                                     {% if pending.displayName is not null %}
@@ -43,7 +43,7 @@
                                 {{ 'native_app.confirm_sign_in.register_title'|trans }}
                             </h1>
                             {% if pending.maskedEmail is not null %}
-                                <div class="d-flex align-items-center bg-light rounded-3 p-3 mb-3">
+                                <div class="d-flex align-items-center mb-3">
                                     {{ own_icon('mail', 'line', 'bi fs-4 text-primary me-3') }}
                                     <div class="text-break fw-semibold" data-testid="native-confirm-email">{{ pending.maskedEmail }}</div>
                                 </div>

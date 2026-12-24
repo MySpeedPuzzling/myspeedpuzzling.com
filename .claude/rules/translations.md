@@ -15,7 +15,7 @@ league's players) are "ihr" / "vy". Czech avoids forms that depend on the reader
 "jsi složil"); another player's action has both ("půjčil(a)"). **Formal stay** ("Sie" / "vy"): e-mails, legal texts,
 the organisers' and admin pages. A page both use (event page, registration, printed slips) speaks to the player. "Sie" and "Ihr"
 often mean "they" and "their": read the sentence, never search and replace. Not changed yet: online competitions
-(`compete`, `online_*`, `live_results` …), and in Czech the import (`data_import`, `import_guide`, `unlisted_puzzles`).
+(`compete`, `online_*`, `live_results` …).
 **French says "vous"**, to players too, also in what one player sends another in their own name (`*.chat.*`); a
 sentence that begins with a verb as well ("Réessayez", never "Réessaie"). `FrenchVousTest` finds tu / toi / ton / ta / tes / te / t'.
 The one exception: predictions say "tu" to one player (`recap_prediction`, `insights.estimate`, `added_time_recap`,

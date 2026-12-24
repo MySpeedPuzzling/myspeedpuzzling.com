@@ -294,11 +294,11 @@
                 <div class="container">
                     {% if is_web() %}
                     <a class="navbar-brand d-none d-lg-block order-lg-1" href="{{ path('homepage') }}">
-                        {% if santa_hat() %}<img class="santa-hat" src="{{ asset('img/santa-hat.svg') }}" alt="" width="34" height="23">{% endif %}<img width="50" height="44" src="{{ asset('img/speedpuzzling-logo.svg') }}" alt="MySpeedPuzzling.com"/>
+                        <img width="50" height="44" src="{{ asset('img/speedpuzzling-logo.svg') }}" alt="MySpeedPuzzling.com"/>
                     </a>
 
                     <a class="navbar-brand d-lg-none me-2" href="{{ path('homepage') }}">
-                        {% if santa_hat() %}<img class="santa-hat" src="{{ asset('img/santa-hat.svg') }}" alt="" width="34" height="23">{% endif %}<img width="50" height="44" src="{{ asset('img/speedpuzzling-logo.svg') }}" alt="MySpeedPuzzling.com"/>
+                        <img width="50" height="44" src="{{ asset('img/speedpuzzling-logo.svg') }}" alt="MySpeedPuzzling.com"/>
                     </a>
                     {% endif %}
 
@@ -607,7 +607,7 @@
         {# The one sheet of the personal time estimates on list rows (docs/features/insights/estimates.md) - members only #}{% if logged_user.profile is not null and logged_user.profile.activeMembership %}{{ include('insights/estimate/_sheet.html.twig') }}{# the line-up sheet: for a member with line-ups, and on the puzzle page for everybody (its Pair / Team tab offers "Choose people…" to a member without line-ups too) #}{% if is_web() and not logged_user.profile.timePredictionsOptedOut and (logged_user.profile.hasLineUps or app.request.attributes.get('_canonical_route', currentRoute) == 'puzzle_detail') %}{{ include('insights/line_up/_sheet.html.twig') }}{% endif %}{% endif %}{% if old_global_search %}<div class="global-search-overlay" data-global-search-target="overlay"></div>{% endif %}{% if site_search_web and currentRoute != 'site_search' %}{{ include('site_search/_overlay.html.twig') }}{% endif %}
 
         {# The one floating message (toast_controller.js) and its empty form per kind for messages made in a script #}
-        <div id="toast-container" class="toast-container{{ is_android() ? ' is-android-app' }}" role="status" aria-live="polite" data-toast-target="container" data-action="pointerdown->toast#swipeStart">{% for flash in floating_flashes %}{{ include('_floating_message.html.twig', flash|merge({flash: flash.type}), with_context = false) }}{% endfor %}</div><template id="floating-message-template">{% for type in ['success', 'info', 'danger'] %}{{ include('_floating_message.html.twig', {message: '', type: type}, with_context = false) }}{% endfor %}</template>
+        <div id="toast-container" class="toast-container{{ is_android() ? ' is-android-app' }}" role="status" aria-live="polite" data-toast-target="container" data-action="pointerdown->toast#swipeStart" data-lost-view="{{ 'loading_place.failed'|trans }}" data-lost-action="{{ 'loading_place.action_lost'|trans }}">{% for flash in floating_flashes %}{{ include('_floating_message.html.twig', flash|merge({flash: flash.type}), with_context = false) }}{% endfor %}</div><template id="floating-message-template">{% for type in ['success', 'info', 'danger'] %}{{ include('_floating_message.html.twig', {message: '', type: type}, with_context = false) }}{% endfor %}</template>
 
         <!-- Dynamic Modal (Turbo-powered) -->
         <div id="dynamic-modal-container"

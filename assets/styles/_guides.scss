@@ -216,10 +216,7 @@ ol.guide-steps {
 .guide-callout {
     margin: 1.75rem 0;
     padding: 1.25rem 1.5rem;
-    background: #fff;
-    border-left: .25rem solid $primary;
-    border-radius: .75rem;
-    box-shadow: 0 .25rem 1rem rgba(#373f50, .07);
+    @include white-card;
 
     p:last-child,
     ul:last-child {
@@ -261,9 +258,7 @@ ol.guide-steps {
     margin: 1.75rem 0 2rem;
     padding: 1.75rem 1.25rem 1.5rem;
     text-align: center;
-    background: #fff;
-    border-radius: 1rem;
-    box-shadow: 0 .625rem 2.25rem -.625rem rgba(#373f50, .22);
+    @include white-card-big;
 
     @include media-breakpoint-up(md) {
         padding: 2.25rem 2rem 2rem;
@@ -417,7 +412,7 @@ ol.guide-steps {
     &:hover,
     &:focus-within {
         transform: translateY(-.25rem);
-        box-shadow: 0 .625rem 1.75rem -.375rem rgba(#373f50, .18);
+        box-shadow: $shadow-card-big;
     }
 
     @media (prefers-reduced-motion: reduce) {

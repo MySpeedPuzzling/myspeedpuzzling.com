@@ -28,28 +28,6 @@ $ins-primary-ink: #d63c42;
 
 .ins-intro {
     margin-top: 1rem;
-
-    &__head {
-        display: flex;
-        align-items: center;
-        gap: .5rem;
-    }
-}
-
-.ins-title {
-    font-size: 1.375rem;
-    margin: 0;
-    text-wrap: balance;
-
-    @include media-breakpoint-up(md) {
-        font-size: 1.625rem;
-    }
-}
-
-.ins-lead {
-    margin: .375rem 0 0;
-    color: $ins-ink-2;
-    max-width: 68ch;
 }
 
 .ins-intro .status-line {
@@ -289,6 +267,7 @@ $ins-primary-ink: #d63c42;
     border: 1px solid transparent; // a line on hover
     color: $ins-ink;
     text-decoration: none;
+    overflow-wrap: anywhere; // a word of a puzzle's name longer than the box
 
     &:hover {
         border-color: $ins-line;

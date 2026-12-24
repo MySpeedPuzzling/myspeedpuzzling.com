@@ -16,12 +16,12 @@
 
             <div class="card">
                 <div class="card-header">
-                    <h1 class="h4 mb-0">{{ 'puzzle_report.title'|trans }}</h1>
+                    <h1 class="page-title">{{ 'puzzle_report.title'|trans }}</h1>
                 </div>
 
                 <div class="card-body">
                     {# Puzzle info #}
-                    <div class="d-flex align-items-center mb-4 p-3 bg-light rounded">
+                    <div class="d-flex align-items-center mb-4">
                         {% if puzzle.puzzleImage is not null %}
                             <img src="{{ puzzle.puzzleImage|puzzle_image('puzzle_small') }}"
                                  alt="{{ puzzle.puzzleName }}"
@@ -30,7 +30,7 @@
                                  style="max-height: 80px;">
                         {% endif %}
                         <div>
-                            <h5 class="mb-1">{{ puzzle.puzzleName }}</h5>
+                            <h2 class="part-title mb-1">{{ puzzle.puzzleName }}</h2>
                             <p class="mb-0 text-muted">
                                 {{ puzzle.manufacturerName }} - {{ 'pieces_count'|trans({'%count%': puzzle.piecesCount})|raw }}
                             </p>

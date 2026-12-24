@@ -1,0 +1,20 @@
+{#
+    The order of a list, beside its count: no filter, so no pill (docs/design-system/filters.md). Opens the shared list (action_list).
+
+    Inputs:
+      - chosen (string): the order's name, translated
+      - choices (list<{label: string, chosen: bool, attributes: array}>), translated
+      - id (string)
+#}
+<div class="dropdown filter-sort">
+    <button class="filter-sort-button" type="button" id="{{ id|default('sortingDropdown') }}" data-bs-toggle="dropdown" aria-expanded="false">
+        <i class="bi bi-arrow-down-up" aria-hidden="true"></i>
+        <span class="visually-hidden">{{ 'sorting.sort_by'|trans }}:</span>
+        <span class="filter-sort-words">{{ chosen }}</span>
+    </button>
+    <ul class="dropdown-menu dropdown-menu-end action-list" {{ include('action_list/_attributes.html.twig', {title: 'sorting.sort_by'|trans}, with_context = false) }}>
+        {% for choice in choices %}
+            {{ include('action_list/_choice.html.twig', choice, with_context = false) }}
+        {% endfor %}
+    </ul>
+</div>

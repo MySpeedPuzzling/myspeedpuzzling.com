@@ -64,6 +64,7 @@ import { installLeftPageRelease } from './left_page_release.js';
 import { getComponent } from '@symfony/ux-live-component';
 import { prefersReducedMotion } from './reduced_motion.js';
 import { installLazyImageReveal, revealLoadedLazyImages } from './lazy_image_reveal.js';
+import { installLiveLostRequest } from './live_lost_request.js';
 import { installPushOpenMarkerCleanup } from './push_open_marker.js';
 import { installChartTooltipDismiss } from './chart_tooltip_dismiss.js';
 
@@ -114,6 +115,9 @@ installLazyImageReveal(document);
 document.addEventListener('turbo:render', revealCachedLazyImages);
 document.addEventListener('turbo:morph', revealCachedLazyImages);
 document.addEventListener('turbo:frame-render', revealCachedLazyImages);
+
+// A Live component whose request was cut off answers again and says so (live_lost_request.js)
+installLiveLostRequest(document);
 // A Turbo Stream that morphs a part of the page (`method="morph"`) takes "loaded" off the pictures it keeps too
 document.addEventListener('turbo:morph-element', function (event) {
     var img = event.target;

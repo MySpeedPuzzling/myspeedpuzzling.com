@@ -19,13 +19,24 @@
     <div class="ec-page" data-event-collection-page>
         <div class="web-back">{{ include('event_parts/_crumbs.html.twig', {items: [{label: 'events.title'|trans, url: path('events')}, {label: event_name, url: event_url}]}, with_context: false) }}</div>
 
-        <header class="ep-head">
-            <div class="ep-head-text">
-                <h1 class="ep-title">{{ heading }}{% if puzzles.total > 0 %} <span class="ec-count">{{ puzzles.total }}</span>{% endif %}</h1>
-                <p class="ep-lead"><a href="{{ event_url }}">{{ event_name }}</a></p>
-            </div>
-            <div class="ec-actions">{{ include('event_collection/_actions.html.twig', {collection: collection, total: puzzles.total}, with_context: false) }}</div>
-        </header>
+        {% set head_title %}{{ heading }}{% if puzzles.total > 0 %} <span class="ec-count">{{ puzzles.total }}</span>{% endif %}{% endset %}
+        {% set event_link %}<a href="{{ event_url }}">{{ event_name }}</a>{% endset %}
+        {# The event page has the same two in event_collection/_actions.html.twig #}
+        {% set add_button %}<a class="btn {{ collection.canAdd ? 'btn-primary' : 'btn-outline-secondary' }}" href="{{ path('event_collection_add', {collectionId: collection.collectionId}) }}" rel="nofollow"><i class="bi bi-plus-lg" aria-hidden="true"></i><span class="page-head-word">{{ 'event_collection.add.button'|trans }}</span></a>{% endset %}
+        {% set picker_params = {event_collection: collection.collectionId}|merge(collection.viewerId is not null ? {seed: '%08x'|format(random(0, 4294967295))} : {}) %}
+        {{ include('_page_head.html.twig', {
+            title: head_title,
+            facts: [event_link],
+            buttons: [
+                collection.offersAdding ? {html: add_button} : null,
+                puzzles.total > 1 ? {
+                    label: 'event_collection.pick'|trans,
+                    icon: ['next', 'line'],
+                    url: path('puzzle_picker', picker_params),
+                    attr: {rel: 'nofollow'},
+                } : null,
+            ],
+        }, with_context = false) }}
 
         {% if collection.isOver %}
             <p class="ec-note" data-event-collection-over><i class="bi bi-info-circle" aria-hidden="true"></i><span>{{ 'event_collection.over'|trans }}</span></p>

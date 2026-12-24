@@ -20,6 +20,7 @@ use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Tests\TrackerlessTimeSeeding;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
@@ -85,6 +86,7 @@ final class EventResultClaimControllersTest extends WebTestCase
         self::assertStringContainsString(self::TRACKERLESS_EVENT_NAME, $content);
         self::assertCount(1, $crawler->filter('[data-testid="event-result-claim-form"]'));
         self::assertCount(1, $crawler->filter('input[name="first_try"]'));
+        $this->assertTheFootSends($crawler, 'event-result-claim-form');
         self::assertCount(0, $crawler->filter('[data-testid="event-result-same-result"]'), 'No own result near the event day - no question');
     }
 
@@ -111,6 +113,11 @@ final class EventResultClaimControllersTest extends WebTestCase
         $content = (string) $this->browser->getResponse()->getContent();
         self::assertStringContainsString('<turbo-stream action="refresh">', $content);
         self::assertSame(PlayerFixture::PLAYER_REGULAR, $this->trackerOf($pals));
+
+        // Theirs already: nothing to send, so no foot
+        $crawler = $this->browser->request('GET', '/en/event-result/' . $pals->id->toString() . '/claim', server: self::MODAL);
+        self::assertCount(1, $crawler->filter('.modal-body [data-testid="event-result-already-yours"]'));
+        self::assertCount(0, $crawler->filter('.modal-footer'));
         self::assertTrue($this->database()->fetchOne('SELECT first_attempt FROM puzzle_solving_time WHERE id = :id', ['id' => $pals->id->toString()]));
     }
 
@@ -207,7 +214,7 @@ final class EventResultClaimControllersTest extends WebTestCase
 
         $crawler = $this->browser->request('GET', '/en/event-result/' . $timeId . '/remove-from-profile', server: self::MODAL);
         self::assertResponseIsSuccessful();
-        self::assertCount(1, $crawler->filter('[data-testid="event-result-release-form"]'));
+        $this->assertTheFootSends($crawler, 'event-result-release-form');
 
         $this->browser->request('POST', '/en/event-result/' . $timeId . '/remove-from-profile', ['_token' => 'csrf-token'], server: self::MODAL);
         self::assertResponseIsSuccessful();
@@ -338,6 +345,7 @@ final class EventResultClaimControllersTest extends WebTestCase
         $crawler = $this->browser->request('GET', '/en/event-result/' . $timeId . '/not-on-our-team/' . PlayerFixture::PLAYER_REGULAR, server: self::MODAL);
         self::assertResponseIsSuccessful();
         self::assertCount(1, $crawler->filter('textarea[name="reason"]'));
+        $this->assertTheFootSends($crawler, 'event-result-remove-form');
 
         $this->browser->request('POST', '/en/event-result/' . $timeId . '/not-on-our-team/' . PlayerFixture::PLAYER_REGULAR, ['_token' => 'csrf-token', 'reason' => 'Not on the sheet'], server: self::MODAL);
         self::assertResponseIsSuccessful();
@@ -358,6 +366,17 @@ final class EventResultClaimControllersTest extends WebTestCase
             $this->seedTrackerlessTime($round, self::PUZZLE, 'Puzzle Pals', 3600),
             $this->seedTrackerlessTime($round, self::PUZZLE, 'Corner Crew', 3000),
         ];
+    }
+
+    /** The window is as high as what is in it, and its button, outside the form, sends the form of its body */
+    private function assertTheFootSends(Crawler $crawler, string $form): void
+    {
+        self::assertCount(1, $crawler->filter('[data-modal-scrollable]:not([data-modal-sheet])'));
+        self::assertSame(
+            $crawler->filter('.modal-body [data-testid="' . $form . '"]')->attr('id'),
+            $crawler->filter('.modal-footer button[type="submit"]')->attr('form'),
+        );
+        self::assertCount(1, $crawler->filter('button[type="submit"]'), 'Not once more under the text');
     }
 
     private function trackerOf(PuzzleSolvingTime $time): null|string

@@ -313,9 +313,8 @@
     {# Results count #}
     {% set resultCount = this.resultCount %}
     <div class="d-flex justify-content-between align-items-center mb-3">
-        <small class="text-muted">
+        <small class="text-muted ls-list" role="status">
             {{ resultCount == 1 ? 'marketplace.result'|trans : 'marketplace.results'|trans({'%count%': resultCount}) }}
-            <span class="spinner-border spinner-border-sm ms-2 text-primary invisible" role="status" data-loading="removeClass(invisible)"></span>
         </small>
         {% if logged_user.profile is not null %}
             {% if logged_user.profile.activeMembership %}
@@ -334,7 +333,7 @@
     {# Results grid #}
     {% set items = this.items %}
     {% if items is empty %}
-        <div class="text-center py-5">
+        <div class="text-center py-5 ls-list">
             {{ own_icon('offer', 'line', 'bi fs-1 text-muted') }}
             {% if this.onMyWishlist and logged_user.profile is not null %}
                 <p class="text-muted mt-2">{{ 'marketplace.no_wishlist_results'|trans }}</p>
@@ -348,6 +347,7 @@
         {% if this.estimates is not null %}
             <div class="d-flex justify-content-end mb-2">{{ include('insights/line_up/_estimates_for_control.html.twig', {return_path: this.returnUrl}) }}</div>
         {% endif %}
+        <div class="ls-list">
         <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 offer-grid">
             {% set marketplaceReturnUrl = this.returnUrl %}
             {# Members see each puzzle's difficulty on the image's corner (null for everyone else) #}
@@ -375,8 +375,9 @@
                 total: this.resultCount,
                 button: {'data-action': 'live#action', 'data-live-action-param': 'loadMore', 'data-loading': 'addAttribute(disabled)'},
                 show_all: {'data-action': 'live#action', 'data-live-action-param': 'showAllRows', 'data-loading': 'addAttribute(disabled)'},
-                loading: 'action(loadMore)|removeClass(d-none)',
+                loading: 'action(loadMore)|action(showAllRows)|removeClass(d-none)',
             }, with_context = false) }}
         {% endif %}
+        </div>
     {% endif %}
 </div>

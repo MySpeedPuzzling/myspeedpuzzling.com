@@ -19,7 +19,7 @@
             <div class="card shadow-sm my-4" data-claim-state="{{ state }}">
                 <div class="card-body p-4">
                     {% if page is null %}
-                        <h1 class="h4 mb-3">{{ 'participant_claim_link.page.title'|trans }}</h1>
+                        <h1 class="page-title mb-3">{{ 'participant_claim_link.page.title'|trans }}</h1>
                         <p class="mb-0" data-claim-message>
                             {{ (state == 'too_many' ? 'participant_claim_link.page.too_many' : 'participant_claim_link.page.not_valid')|trans }}
                         </p>
@@ -31,7 +31,7 @@
                             {% endif %}
                             {% if page.location %} · {{ page.location }}{% endif %}
                         </p>
-                        <h1 class="h4 mb-3" data-claim-name>
+                        <h1 class="page-title mb-3" data-claim-name>
                             {% if page.participantCountry %}<span class="fi fi-{{ page.participantCountry }} me-1" aria-hidden="true"></span>{% endif %}
                             {{ page.participantName }}
                         </h1>

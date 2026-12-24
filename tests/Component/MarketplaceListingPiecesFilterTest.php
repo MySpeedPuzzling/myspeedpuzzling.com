@@ -50,6 +50,9 @@ final class MarketplaceListingPiecesFilterTest extends WebTestCase
         self::assertNotNull($crawler->filter('#marketplace-pieces-495-505')->attr('checked'));
         self::assertNull($crawler->filter('#marketplace-pieces-any')->attr('checked'));
         self::assertSame('495', $crawler->filter('input[data-model="on(change)|piecesMin"]')->attr('value'));
+        self::assertCount(1, $crawler->filter('.ls-list[role="status"]'), 'The number fades and is read out, the filters stay');
+        self::assertCount(1, $crawler->filter('.ls-list .offer-grid'));
+        self::assertCount(0, $crawler->filter('.ls-list input[data-model]'));
     }
 
     private function listingOf(TestLiveComponent $component): MarketplaceListing

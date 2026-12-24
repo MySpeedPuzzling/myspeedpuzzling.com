@@ -350,6 +350,28 @@ const scenarios = {
         assert.equal(layout.line, null);
     },
 
+    'the layout: the Stage says call or presentation beside the old scene, an empty call hides, the Broadcast says nothing': () => {
+        const call = stageLayout({ stage: deepFreeze(stage({ layout: 'call' })), video: IN_HALL });
+        assert.equal(call.layout, 'call');
+        assert.equal(call.scene, 'host', 'the pages of the release before draw the call as the host scene');
+        assert.deepEqual(call.main, { kind: 'video', video: 'h:anna', screen: false });
+        assert.equal(call.empty, false);
+
+        const nobody = stageLayout({ stage: deepFreeze(stage({ scene: null, layout: 'call', speaker: null, cameras: [] })), video: IN_HALL });
+        assert.equal(nobody.show, false);
+        assert.equal(nobody.empty, true);
+        assert.deepEqual(nobody.videos, { cameras: [], screen: null });
+
+        const slide = stageLayout({ stage: deepFreeze(stage({ scene: 'presentation', layout: 'presentation', slide: SLIDE })), video: IN_HALL });
+        assert.equal(slide.layout, 'presentation');
+        assert.equal(slide.main.kind, 'slide');
+
+        const broadcast = stageLayout({ stage: deepFreeze(stage()), video: IN_HALL });
+        assert.equal(broadcast.layout, null);
+        assert.equal(stageLayout({ stage: deepFreeze(stage({ layout: 'grid' })), video: IN_HALL }).layout, null, 'a word of a later release is no layout');
+        assert.equal(stageLayout({ stage: deepFreeze(stage({ scene: null })) }).empty, false, 'nothing on the Broadcast is not an empty call');
+    },
+
     'the layout: people on the stage stand beside the hosts, at most four, never on a break': () => {
         const guests = Array.from({ length: 6 }, (_, i) => ({ kind: 'participant', id: `id-${i}`, video: `p:${i}` }));
         const layout = stageLayout({ stage: deepFreeze(stage({ cameras: [HOST, CO_HOST], spotlight: [{ kind: 'participant', id: 'x', video: null }, ...guests] })), video: IN_HALL });
@@ -361,6 +383,12 @@ const scenarios = {
         assert.deepEqual(layout.videos.cameras, ['h:anna', 'h:ben', 'p:0', 'p:1', 'p:2', 'p:3']);
         const pause = stageLayout({ stage: stage({ scene: 'break', spotlight: guests }), video: IN_HALL });
         assert.deepEqual(pause.tiles, []);
+    },
+
+    'the layout (a phone of before the Stage): a guest standing alone on the Stage - live, scene host, no host, no speaker - is shown': () => {
+        const alone = stageLayout({ stage: deepFreeze(stage({ speaker: null, cameras: [], spotlight: [{ kind: 'participant', id: 'x', video: 'p:olivia' }] })), video: IN_HALL });
+        assert.ok(alone.tiles.some((tile) => tile.video === 'p:olivia') || alone.main?.video === 'p:olivia', 'the guest has a picture');
+        assert.deepEqual(alone.videos.cameras, ['p:olivia']);
     },
 
     'a guest\'s own place: asked until answered or said "Not now", on the stage by the server\'s list': () => {
@@ -678,6 +706,32 @@ const scenarios = {
         away.controller.awayWatch.needsTap = true;
         await away.controller.start();
         assert.deepEqual(away.acts, ['tap']);
+    },
+
+    'the Stage page: "Back to the call" only while a slide is on, Share only with its switch (a screen shared stays stoppable)': async () => {
+        const { slideOffShown, shareShown, default: OnlineStageController } = await import('../assets/controllers/online_stage_controller.js');
+        assert.equal(slideOffShown({ stage: { layout: 'presentation', slide: { id: 's1' } } }), true);
+        assert.equal(slideOffShown({ stage: { layout: 'call', slide: null } }), false);
+        assert.equal(slideOffShown({ stage: { layout: 'presentation', slide: null } }), false, 'a shared screen: Stop sharing says it');
+        assert.equal(slideOffShown({}), false);
+        assert.equal(shareShown(true, false, { screenShare: false }), false, 'switch off: no Share');
+        assert.equal(shareShown(true, false, { screenShare: true }), true);
+        assert.equal(shareShown(true, true, { screenShare: false }), true, 'sharing when it went off: Stop sharing stays');
+        assert.equal(shareShown(true, false, {}), true, 'an answer of before: as before');
+        assert.equal(shareShown(false, false, { screenShare: true }), false, 'a browser that cannot share');
+
+        const acts = [];
+        const controller = Object.create(OnlineStageController.prototype);
+        controller.act = (act) => acts.push(act);
+        controller.slideOff();
+        assert.deepEqual(acts, ['slide_off']);
+
+        // Joining is going on air: the Stage page says so under "Join the stage" until the host is in
+        const page = readFileSync(new URL('../templates/online_stage/page.html.twig', import.meta.url), 'utf8');
+        assert.ok(page.indexOf('data-online-stage-target="start"') < page.indexOf('data-online-stage-target="publicLine"'));
+        assert.match(page, /data-online-stage-target="publicLine">\{\{ 'online_stage\.me\.public_line'\|trans \}\}/);
+        const source = readFileSync(new URL('../assets/controllers/online_stage_controller.js', import.meta.url), 'utf8');
+        assert.match(source, /this\.publicLineTarget\.hidden = started;/);
     },
 
     'the layout is a pure function: no DOM, no session, no fetch, the same answer twice': () => {

@@ -121,7 +121,7 @@
                 <p>{{ 'for_developers.pat_good_for'|trans }}</p>
                 <hr class="my-3">
                 <p class="mb-0">{{ 'for_developers.pat_how_to'|trans|raw }}</p>
-                <pre class="bg-secondary my-2 p-3 rounded"><code>curl -H "Authorization: Token msp_pat_YOUR_TOKEN_HERE" \
+                <pre class="grey-tile my-2 p-3"><code>curl -H "Authorization: Token msp_pat_YOUR_TOKEN_HERE" \
   {{ base_url }}/api/v1/me</code></pre>
                 <p class="text-muted fs-sm mb-0">{{ 'for_developers.pat_note'|trans|raw }}</p>
             {% endblock %}
@@ -132,14 +132,14 @@
                 <p>{{ 'for_developers.auth_code_good_for'|trans }}</p>
                 <hr class="my-3">
                 <p class="mb-0">{{ 'for_developers.auth_code_step1'|trans|raw }}</p>
-                <pre class="bg-secondary my-2 p-3 rounded"><code>{{ base_url }}/oauth2/authorize?
+                <pre class="grey-tile my-2 p-3"><code>{{ base_url }}/oauth2/authorize?
   client_id=YOUR_CLIENT_ID
   &amp;response_type=code
   &amp;redirect_uri=https://your-app.com/callback
   &amp;scope=profile:read results:read
   &amp;state=RANDOM_STATE</code></pre>
                 <p class="mb-0">{{ 'for_developers.auth_code_step2'|trans|raw }}</p>
-                <pre class="bg-secondary my-2 p-3 rounded"><code>curl -X POST {{ base_url }}/oauth2/token \
+                <pre class="grey-tile my-2 p-3"><code>curl -X POST {{ base_url }}/oauth2/token \
   -d "grant_type=authorization_code" \
   -d "code=AUTH_CODE_FROM_REDIRECT" \
   -d "redirect_uri=https://your-app.com/callback" \
@@ -155,10 +155,10 @@ HTTP/1.1 200 OK
   "scope": "profile:read results:read"
 }</code></pre>
                 <p class="mb-0">{{ 'for_developers.auth_code_step3'|trans|raw }}</p>
-                <pre class="bg-secondary my-2 p-3 rounded"><code>curl -H "Authorization: Bearer ACCESS_TOKEN" \
+                <pre class="grey-tile my-2 p-3"><code>curl -H "Authorization: Bearer ACCESS_TOKEN" \
   {{ base_url }}/api/v1/me/results</code></pre>
                 <p class="mb-0">{{ 'for_developers.auth_code_step4'|trans|raw }}</p>
-                <pre class="bg-secondary my-2 p-3 rounded"><code>curl -X POST {{ base_url }}/oauth2/token \
+                <pre class="grey-tile my-2 p-3"><code>curl -X POST {{ base_url }}/oauth2/token \
   -d "grant_type=refresh_token" \
   -d "refresh_token=REFRESH_TOKEN" \
   -d "client_id=YOUR_CLIENT_ID" \
@@ -172,7 +172,7 @@ HTTP/1.1 200 OK
                 <p>{{ 'for_developers.client_cred_good_for'|trans }}</p>
                 <hr class="my-3">
                 <p class="mb-0">{{ 'for_developers.client_cred_step1'|trans|raw }}</p>
-                <pre class="bg-secondary my-2 p-3 rounded"><code>curl -X POST {{ base_url }}/oauth2/token \
+                <pre class="grey-tile my-2 p-3"><code>curl -X POST {{ base_url }}/oauth2/token \
   -d "grant_type=client_credentials" \
   -d "client_id=YOUR_CLIENT_ID" \
   -d "client_secret=YOUR_CLIENT_SECRET" \
@@ -186,7 +186,7 @@ HTTP/1.1 200 OK
   "scope": "results:read statistics:read"
 }</code></pre>
                 <p class="mb-0">{{ 'for_developers.client_cred_step2'|trans|raw }}</p>
-                <pre class="bg-secondary my-2 p-3 rounded"><code>curl -H "Authorization: Bearer ACCESS_TOKEN" \
+                <pre class="grey-tile my-2 p-3"><code>curl -H "Authorization: Bearer ACCESS_TOKEN" \
   {{ base_url }}/api/v1/players/PLAYER_UUID/results</code></pre>
                 <p class="text-muted fs-sm mb-0">{{ 'for_developers.client_cred_note'|trans|raw }}</p>
             {% endblock %}

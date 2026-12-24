@@ -87,7 +87,7 @@
     border-bottom-color: transparent;
     border-radius: 10px;
     background: linear-gradient(90deg, $ev-coral-soft, rgba($ev-coral-soft, 0) 85%);
-    box-shadow: inset 3px 0 0 $ev-coral-ink;
+    box-shadow: inset 3px 0 0 $ev-coral;
 
     @include media-breakpoint-up(lg) {
         margin-inline: -.75rem;

@@ -12,8 +12,6 @@
     {% if not this.signedIn %}
         <p class="text-muted">{{ 'comparison.signed_out'|trans }}</p>
     {% else %}
-        {# While the page works: a small wheel right after the name #}
-        {% set head_title %}{{ 'comparison.title'|trans }} <span class="text-primary cmp-loading" style="display: none;" data-loading="show" role="status"><span class="spinner-border spinner-border-sm" aria-hidden="true"></span><span class="visually-hidden">{{ 'comparison.loading'|trans }}</span></span>{% endset %}
         {% set share %}
             <button type="button" class="btn btn-outline-secondary"
                 data-testid="comparison-share"
@@ -28,7 +26,10 @@
                 <span aria-live="polite" {{ stimulus_target('share-link', 'label') }}>{{ 'comparison.share.label'|trans }}</span>
             </button>
         {% endset %}
-        {{ include('_page_head.html.twig', {title: head_title, buttons: [compared_count >= 2 ? {html: share} : null]}, with_context = false) }}
+        {{ include('_page_head.html.twig', {title: 'comparison.title'|trans, buttons: [compared_count >= 2 ? {html: share} : null]}, with_context = false) }}
+
+        {# What a screen reader hears while the results fade (ls-list) #}
+        <span class="visually-hidden" role="status"><span style="display: none;" data-loading="show">{{ 'comparison.loading'|trans }}</span></span>
 
         {% if this.isPreview %}
             {{ include('comparison/_preview_banner.html.twig') }}
@@ -53,7 +54,7 @@
         {% else %}
             <div class="row g-3 g-lg-4 cmp-body">
                 <div class="col-lg-5 col-xl-4">
-                    <div class="cmp-aside">
+                    <div class="cmp-aside ls-list">
                         {% if compared_count == 2 %}
                             {{ include('comparison/_head_to_head.html.twig') }}
                         {% else %}
@@ -97,7 +98,7 @@
 
                         {% if this.isCharts %}
                             {% if this.isMember %}
-                                <twig:ComparisonCharts :result="this.result" :subjects="this.compared" />
+                                <div class="ls-list"><twig:ComparisonCharts :result="this.result" :subjects="this.compared" /></div>
                             {% else %}
                                 {# Charts are members-only (D4) #}
                                 <div class="mt-3">

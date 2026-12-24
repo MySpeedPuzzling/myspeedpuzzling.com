@@ -20,14 +20,14 @@
         {% if continued and is_web() %}
             <a class="qa-back" href="{{ path('puzzle_qa_mine') }}"><i class="bi bi-arrow-left" aria-hidden="true"></i> {{ 'puzzle_qa.mine.title'|trans }}</a>
         {% endif %}
-        <h1 class="h3 mb-2">{{ 'puzzle_qa.mine.title'|trans }}</h1>
+        <h1 class="page-title mb-1">{{ 'puzzle_qa.mine.title'|trans }}</h1>
         {% if not continued %}
-            <p class="text-muted fs-sm">{{ 'puzzle_qa.mine.intro'|trans }}</p>
+            <p class="page-intro">{{ 'puzzle_qa.mine.intro'|trans }}</p>
         {% endif %}
 
         {% if show_asked %}
             <section class="qa-mine-part" aria-labelledby="qa-mine-asked">
-                <h2 class="qa-mine-title" id="qa-mine-asked">{{ 'puzzle_qa.mine.asked_title'|trans }}</h2>
+                <h2 class="part-title mt-3 mb-1" id="qa-mine-asked">{{ 'puzzle_qa.mine.asked_title'|trans }}</h2>
                 <p class="qa-mine-sub">{{ 'puzzle_qa.mine.asked_intro'|trans }}</p>
                 <div class="qa-card">
                     {% if asked is empty %}
@@ -77,7 +77,7 @@
 
         {% if show_own %}
             <section class="qa-mine-part" aria-labelledby="qa-mine-own">
-                <h2 class="qa-mine-title" id="qa-mine-own">{{ 'puzzle_qa.mine.own_title'|trans }}</h2>
+                <h2 class="part-title mt-3 mb-1" id="qa-mine-own">{{ 'puzzle_qa.mine.own_title'|trans }}</h2>
                 <div class="qa-card">
                     {% if own is empty %}
                         <p class="qa-empty">{{ 'puzzle_qa.mine.empty'|trans }}</p>

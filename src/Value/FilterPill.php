@@ -5,20 +5,52 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Value;
 
 /**
- * One filter in the row above a list (templates/filters/_bar.html.twig, docs/design-system/filters.md). A yes/no filter:
- * a tap switches it, its key goes to the component's action.
+ * One filter in the row above a list (templates/filters/_bar.html.twig, docs/design-system/filters.md):
+ *
+ * - `new FilterPill(...)`: yes or no, a tap switches it
+ * - `FilterPill::opens(...)`: opens its part of the sheet, nothing chosen yet
+ * - `FilterPill::chosen(...)`: what is chosen there, with its own × - one pill per value where several can be chosen
  */
 readonly final class FilterPill
 {
     /**
+     * @param string $key goes to the component's action as `filter` and names the filter's part of the sheet
      * @param string $icon of our own set (docs/design-system/icons.md)
-     * @param string $label a translation key
+     * @param string $label a translation key, or a name as it is stored (`isName`)
+     * @param null|string $value which one of several values the × takes away
+     * @param array<string, string> $parameters of the translation
+     * @param null|string $level the difficulty level's own picture instead of the icon
      */
     public function __construct(
         public string $key,
         public string $icon,
         public string $label,
         public bool $isOn,
+        public bool $opens = false,
+        public null|string $value = null,
+        public array $parameters = [],
+        public bool $isName = false,
+        public null|string $level = null,
     ) {
+    }
+
+    public static function opens(string $key, string $icon, string $label): self
+    {
+        return new self($key, $icon, $label, isOn: false, opens: true);
+    }
+
+    /**
+     * @param array<string, string> $parameters
+     */
+    public static function chosen(
+        string $key,
+        string $icon,
+        string $label,
+        array $parameters = [],
+        bool $isName = false,
+        null|string $value = null,
+        null|string $level = null,
+    ): self {
+        return new self($key, $icon, $label, true, true, $value, $parameters, $isName, $level);
     }
 }

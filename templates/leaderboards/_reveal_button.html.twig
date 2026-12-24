@@ -20,7 +20,7 @@
         data-live-action-param="{{ live_action }}"
         data-loading="addAttribute(disabled)"
         {% if title|default(null) %}title="{{ title }}"{% endif %}
-    >{{ icon_html|raw }}{{ label }}<span class="spinner-border spinner-border-sm ms-1 d-none" role="status" data-loading="action({{ live_action }})|removeClass(d-none)"></span></button>
+    >{{ icon_html|raw }}{{ label }}<span class="spinner-border spinner-border-sm ms-1 d-none" role="status" data-show-more-wheel data-loading="action({{ live_action }})|removeClass(d-none)"></span></button>
 {%- else -%}
     <form method="get" action="{{ form.action }}" class="lb-reveal-form"{% if form.frame|default(null) %} data-turbo-frame="{{ form.frame }}"{% endif %}{% if form.stream|default(false) %} data-turbo-stream{% endif %}>
         {%- for name, value in form.params|default({}) %}

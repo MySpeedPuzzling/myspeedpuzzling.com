@@ -65,7 +65,7 @@ Instead of `import 'bootstrap'`, we import only used JS components:
 - `modal`, `dropdown`, `collapse`, `tab`, `toast`
 - Exposed on `window.bootstrap` for controllers that use `bootstrap.Modal` etc.
 - Excluded: tooltip, popover, offcanvas, carousel, scrollspy, alert, button plugins (`Offcanvas` is imported by
-  `puzzle_filters_controller.js` only - the filter sheet of `/puzzle`)
+  `filter_sheet_controller.js` only - the filter sheet of `/puzzle`)
 
 ## CLS Fixes
 

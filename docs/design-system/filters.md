@@ -2,7 +2,7 @@
 
 Jan's pick of 2026-12-23. The same row on every page: the search first, on its own (`filters/_search.html.twig`), then the filters,
 each a pill (`filters/_bar.html.twig`, `_pill.html.twig`, `Value\FilterPill`, `assets/styles/_filters.scss`). The sort is no filter
-and stands apart. Pages move to it one by one; first the participants of an event (2026-12-24).
+and stands apart. Pages move to it one by one; first the participants of an event, then the puzzle database (2026-12-24).
 
 ## The rule
 
@@ -10,7 +10,28 @@ and stands apart. Pages move to it one by one; first the participants of an even
 - A yes/no filter is the whole pill: one button with `aria-pressed`, the × is only drawn. Never a button in a button.
 - A phone shows one line that slides sideways, a computer wraps it. 36 px high, 44 px to the finger; in the Android app
   8 px corners and 48 px.
+- A filter with a choice in it (`FilterPill::opens()`) is a button while nothing is chosen. Chosen
+  (`FilterPill::chosen()`) it is two buttons side by side in one frame: the words open it again, the × takes the choice away.
 - No loading sign in the row: a pill shows its new state, the list below says that it is loading.
+
+## "Filters": every filter once
+
+`filters/_sheet.html.twig` holds every filter of the list as a part (`_part.html.twig`), so a Live model is bound once.
+"Filters" opens all of them, a pill only its own part. `filter_sheet_controller.js` drives both; the row and the sheet stand
+together in one `<div data-controller="filter-sheet" class="filter-place">`.
+
+- **A phone, and the apps at every width:** a sheet from the bottom, "Clear all" and "Show 25 puzzles" at its foot. ×, Escape,
+  the page behind it, a pull down and Android's Back close it. No keyboard comes up by itself.
+- **A computer (from 992 px):** a small panel under the pill. It stays where it opened while the chosen pill moves to the
+  front. The cursor stands in the field of a single opened filter. Escape or a click beside it closes it.
+- A short filter lies open, a long one (`line: true`) is a line with what is chosen; a tap opens its field under it.
+- A filter for members (`locked: true`) is a line with the small padlock that opens the members-only window. Its options and
+  values are not in the page.
+- "Clear all" empties the filters, never the typed search and never the sort. On a phone it stands beside the count, on a
+  computer at the end of the row.
+
+The count of the list and its sort (`_sort.html.twig`) share the line under the row. The sort's button shows the order's name
+and says "Sort by: ..." to a screen reader. The search can have the barcode scanner (`scanner`).
 
 ## Back brings them again, a fresh visit starts empty
 

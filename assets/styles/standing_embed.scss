@@ -30,6 +30,11 @@
 @import 'fold';
 @import 'progress';
 @import 'facts-line';
+// An embedded league keeps its darker coral
+$lg-coral: #c9393f;
+$lg-coral-ink: #c9393f;
+$lg-coral-soft: #fff0f0;
+$lg-total-head: #b02f35;
 @import 'league';
 @import 'league-ranking';
 

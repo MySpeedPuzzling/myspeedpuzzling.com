@@ -207,8 +207,9 @@ out too. Never around the card, never in a small row; no picture, no glow. The l
 never lies under words: it has faded out before the first line below or beside the picture.
 
 **The One Box Rule.** A white card with `$shadow-card` (a big moment `$shadow-card-big`), never the black `$box-shadow*` on a new
-card. Inside it nothing is boxed again except fields and grey tiles; option cards on organiser pages stay cards (Jan, 2026-12-23).
-No coloured frames (`CardFrameGuardTest`), a field or a card with an error keeps its red one. A list of people or puzzles is one card, a line between its rows. Buttons have no shadow. Windows have `$shadow-window`, from the bottom `$shadow-sheet`. Menus keep today's shadow until they are decided.
+card. Inside it nothing is boxed again except fields, choices and grey tiles (`.grey-tile`: things that belong together, or an example,
+never one inside another); one thing has no box. Option cards on organiser pages stay cards (Jan, 2026-12-23).
+No coloured frames and no boxes made by hand (`CardFrameGuardTest`), a field or a card with an error keeps its red one. A list of people or puzzles is one card, a line between its rows. Buttons have no shadow. Windows have `$shadow-window`, from the bottom `$shadow-sheet`. Menus keep today's shadow until they are decided.
 
 ## Shapes
 
@@ -266,6 +267,7 @@ dark blue. The title is 1.25rem medium in `ink`, the × 44px to hit (Android 48)
 - From 576px: a card in the middle, 16px corners, 1.5rem inside.
 - The buttons of a window are always in view: in one that can be taller than the screen they stand in the `.modal-footer` and only
   the fields scroll. That is for windows; on a page the end of a form is never a bar that stays (docs/design-system/forms.md).
+  A form folded away in a `<details data-holds-the-form>` takes the buttons with it until it is opened.
 - Where only the content scrolls, a line shows under the title as soon as something lies under it, and one above the buttons.
 - A window's own stylesheet sets no corners, shadow or place of its own.
 

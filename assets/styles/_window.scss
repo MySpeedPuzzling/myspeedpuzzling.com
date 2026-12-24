@@ -105,6 +105,11 @@
     margin-top: calc(var(--#{$prefix}modal-footer-gap) * .5);
 }
 
+// A form that is folded away takes its buttons with it
+.modal-content:has(details[data-holds-the-form]:not([open])) .modal-footer {
+    display: none;
+}
+
 // Only the body scrolls: a line under the title as soon as something lies under it, and one above the buttons.
 // The line lies 1px down under 3px of white: on screens whose pixels do not meet the edge it would show through at rest
 .modal-dialog-scrollable {

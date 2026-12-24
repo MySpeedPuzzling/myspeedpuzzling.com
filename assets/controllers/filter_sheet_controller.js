@@ -1,11 +1,14 @@
 import { Controller } from '@hotwired/stimulus';
-import { Offcanvas } from 'bootstrap';
+import { Modal, Offcanvas } from 'bootstrap';
 import { getComponent } from '@symfony/ux-live-component';
 
 // A pull this far (px), or a flick this fast (px/ms) after at least FLICK_MIN px, closes the sheet
 const CLOSE_DISTANCE = 96;
 const FLICK_VELOCITY = 0.6;
 const FLICK_MIN = 24;
+// Where `.offcanvas-lg` is no sheet any more
+const WIDE = '(min-width: 992px)';
+const PANEL_GAP = 8;
 
 /**
  * Undoes Bootstrap's ScrollBarHelper.hide() (body overflow hidden, the scrollbar's width as padding on the body and the
@@ -33,40 +36,58 @@ function releaseScrollLock(except) {
 }
 
 /**
- * The puzzle database's filter sheet (components/PuzzleSearch.html.twig, docs/features/puzzle-search-filters.md) -
- * Bootstrap's Offcanvas on the one element that holds every filter (`.offcanvas-lg` on the web: a bottom sheet below
- * `lg`, the inline filters from `lg`; `.offcanvas` in the apps):
+ * The filters above a list (templates/filters/_bar + _sheet.html.twig, docs/design-system/filters.md): one element holds
+ * every filter once. "Filters" opens all of them, a pill (`data-filter-opens`) only its own part (`data-filter-part`).
  *
- * - "Filters" opens it, ×, "Show N puzzles", Escape, the backdrop, a pull down on the handle and - where the browser
- *   has one - the Android back gesture (CloseWatcher, no history entry) close it. Focus goes into the sheet (Bootstrap's
- *   focus trap) and back to "Filters" when it closes; `aria-expanded` follows. The focus ring on "Filters" shows only
- *   when the sheet was used from the keyboard: after a tap, a pull or Android Back the button gets `is-quiet-focus`
- *   (no ring, no grey - _puzzle-search.scss) until the next key or blur.
+ * As a sheet from the bottom (below `lg`, in the apps at every width) it is Bootstrap's Offcanvas:
+ *
+ * - ×, "Show N puzzles", Escape, the backdrop, a pull down on the handle and - where the browser has one - the Android back
+ *   gesture (CloseWatcher, no history entry) close it. Focus goes into the sheet (Bootstrap's focus trap) and back to what
+ *   opened it; `aria-expanded` follows. The focus ring there shows only when the sheet was used from the keyboard: after a
+ *   tap, a pull or Android Back the button gets `is-quiet-focus` (_filters.scss) until the next key or blur. No keyboard
+ *   comes up by itself.
  * - Bootstrap locks the page's scroll with the scrollbar's width as padding (no jump). Leaving the page while it is open
  *   disposes it without the animated hide and releases the lock at once (disposeSheet()).
  * - The live component re-renders under an open sheet with every change: Live keeps what JavaScript changed on its
  *   elements (Bootstrap's classes and attributes) and the backdrop it added, so the sheet stays open and "Show N"
  *   counts along. Bootstrap's own `.offcanvas-backdrop` tells native_page_cache.js not to keep the page while it is
  *   open - Back never shows it open.
- * - A chip's × or "Clear all" empties a filter on the server; the TomSelect pickers sit in data-live-ignore and would
- *   keep showing the old pick - after every render a picker whose <select> Live emptied is cleared too (silently: no
- *   change event, no second request).
+ *
+ * On a computer (from `lg`, web) the same element is a small panel under the pill (`is-panel-open`), without Bootstrap: no
+ * backdrop, no scroll lock. A picker opened from its own pill has the cursor at once. Escape, a click outside, the pill
+ * again and focus going elsewhere close it. It stays where it opened, although a chosen pill moves to the front of the row.
+ *
+ * A pill's × or "Clear all" empties a filter on the server; the TomSelect pickers sit in data-live-ignore and would keep
+ * showing the old pick - after every render a picker whose <select> Live emptied is cleared too (silently: no change
+ * event, no second request).
  */
 export default class extends Controller {
-    static targets = ['sheet', 'toggle', 'handle'];
+    static targets = ['sheet', 'bar', 'title', 'handle'];
 
     connect() {
         this.offcanvas = Offcanvas.getOrCreateInstance(this.sheetTarget);
+        this.allTitle = this.titleTarget.textContent;
+        this.wide = window.matchMedia(WIDE);
         this.closeWatcher = null;
         this.drag = null;
         this.component = null;
         this.lastInput = 'pointer';
+        // The pill that opened it: its key, '' for "Filters", null while closed. Never the element - a render replaces it
+        this.opener = null;
+        // Which one of several with the same key (two difficulties chosen are two pills): its id
+        this.openerPill = null;
+        this.quiet = null;
+        // A × or "Clear all" was pressed: with it gone the focus would fall out of the page
+        this.pressedInRow = false;
+        this.chosen = this.chosenPills();
 
         this.sheetTarget.addEventListener('show.bs.offcanvas', this.onShow);
         this.sheetTarget.addEventListener('hidden.bs.offcanvas', this.onHidden);
         this.sheetTarget.addEventListener('pointerdown', this.onSheetPointer, true);
         this.sheetTarget.addEventListener('keydown', this.onSheetKey, true);
         this.sheetTarget.addEventListener('focusin', this.onSheetFocus);
+        this.wide.addEventListener('change', this.onWidth);
+        this.element.addEventListener('click', this.onPress, true);
         window.visualViewport?.addEventListener('resize', this.onViewport);
         window.visualViewport?.addEventListener('scroll', this.onViewport);
 
@@ -83,6 +104,8 @@ export default class extends Controller {
         this.sheetTarget.removeEventListener('pointerdown', this.onSheetPointer, true);
         this.sheetTarget.removeEventListener('keydown', this.onSheetKey, true);
         this.sheetTarget.removeEventListener('focusin', this.onSheetFocus);
+        this.wide.removeEventListener('change', this.onWidth);
+        this.element.removeEventListener('click', this.onPress, true);
         window.visualViewport?.removeEventListener('resize', this.onViewport);
         window.visualViewport?.removeEventListener('scroll', this.onViewport);
         window.clearTimeout(this.revealTimer);
@@ -91,6 +114,7 @@ export default class extends Controller {
             this.handleTarget.removeEventListener('pointerdown', this.onDown);
         }
 
+        this.closePanel(false);
         this.quietFocusOff();
         this.endDrag();
         this.unwatchClose();
@@ -134,41 +158,262 @@ export default class extends Controller {
     }
 
     open(event) {
-        event?.preventDefault();
+        event.preventDefault();
         // A click from Enter / Space carries detail 0, a tap or a mouse click 1 or more
-        this.lastInput = event && event.detail === 0 ? 'keyboard' : 'pointer';
-        this.offcanvas?.show(this.hasToggleTarget ? this.toggleTarget : undefined);
+        this.lastInput = event.detail === 0 ? 'keyboard' : 'pointer';
+
+        const key = event.currentTarget.dataset.filterOpens ?? '';
+        this.openerPill = event.currentTarget.closest('.filter-pill')?.id ?? null;
+
+        if (this.isSheet()) {
+            this.opener = key;
+            this.showPart(key);
+            this.offcanvas?.show();
+
+            return;
+        }
+
+        if (this.opener === key) {
+            this.closePanel();
+
+            return;
+        }
+
+        this.openPanel(key, event.currentTarget);
     }
 
     close(event) {
         event?.preventDefault();
-        this.offcanvas?.hide();
+
+        if (this.isSheet()) {
+            this.offcanvas?.hide();
+        } else {
+            this.closePanel();
+        }
+    }
+
+    /**
+     * A line that opens a window (members only): a window lies under the sheet, so the sheet closes first
+     */
+    openWindow(event) {
+        const selector = event.currentTarget.dataset.bsTarget;
+        const show = () => {
+            const element = document.querySelector(selector);
+
+            if (element !== null) {
+                Modal.getOrCreateInstance(element).show(this.openerElement('') ?? undefined);
+            }
+        };
+
+        if (this.isSheet()) {
+            this.sheetTarget.addEventListener('hidden.bs.offcanvas', show, { once: true });
+            this.offcanvas?.hide();
+        } else {
+            this.closePanel();
+            show();
+        }
+    }
+
+    /**
+     * A long filter's line opens its picker under it
+     */
+    toggleLine(event) {
+        const line = event.currentTarget;
+        const open = line.getAttribute('aria-expanded') !== 'true';
+
+        line.setAttribute('aria-expanded', open ? 'true' : 'false');
+
+        if (open && !this.isSheet()) {
+            this.focusPicker(line.parentElement);
+        }
+    }
+
+    // ---- One part or all of them ----
+
+    showPart(key) {
+        let only = null;
+
+        this.parts().forEach((part) => {
+            const mine = key !== '' && part.dataset.filterPart === key;
+            part.classList.toggle('is-only', mine);
+            only = mine ? part : only;
+        });
+
+        this.sheetTarget.querySelectorAll('.filter-line[aria-expanded]').forEach((line) => line.setAttribute('aria-expanded', 'false'));
+        this.sheetTarget.classList.toggle('is-one-part', only !== null);
+        this.titleTarget.textContent = only === null ? this.allTitle : only.dataset.filterName;
+        this.bodyElement().scrollTop = 0;
+
+        return only;
+    }
+
+    parts() {
+        return [...this.sheetTarget.querySelectorAll('[data-filter-part]')];
+    }
+
+    bodyElement() {
+        return this.sheetTarget.querySelector('.filter-sheet-body');
+    }
+
+    focusPicker(part) {
+        const select = part?.querySelector('select');
+
+        if (!select?.tomselect) {
+            return false;
+        }
+
+        select.tomselect.focus();
+
+        return true;
+    }
+
+    // ---- The panel under a pill (a computer) ----
+
+    openPanel(key, pill) {
+        const only = this.showPart(key);
+        const sheet = this.sheetTarget;
+        const place = this.element.getBoundingClientRect();
+        const box = (pill.closest('.filter-pill') ?? pill).getBoundingClientRect();
+
+        this.opener = key;
+        sheet.classList.add('is-panel-open');
+        sheet.setAttribute('role', 'dialog');
+        // As high as the screen below the pill, but never less than a few filters: then the page scrolls
+        sheet.style.setProperty('--filter-panel-room', `${Math.max(320, Math.round(window.innerHeight - box.bottom - PANEL_GAP * 3))}px`);
+        sheet.style.top = `${Math.round(box.bottom - place.top + PANEL_GAP)}px`;
+        sheet.style.left = `${Math.round(Math.max(0, Math.min(box.left - place.left, place.width - sheet.offsetWidth)))}px`;
+        this.syncExpanded();
+
+        document.addEventListener('pointerdown', this.onOutside, true);
+        document.addEventListener('focusin', this.onOutside);
+        document.addEventListener('keydown', this.onEscape);
+
+        if (!this.focusPicker(only)) {
+            sheet.focus({ preventScroll: true });
+        }
+    }
+
+    closePanel(focus = true) {
+        const sheet = this.sheetTarget;
+
+        if (!sheet.classList.contains('is-panel-open')) {
+            return;
+        }
+
+        const key = this.opener;
+        this.opener = null;
+        document.removeEventListener('pointerdown', this.onOutside, true);
+        document.removeEventListener('focusin', this.onOutside);
+        document.removeEventListener('keydown', this.onEscape);
+        sheet.classList.remove('is-panel-open');
+        sheet.removeAttribute('role');
+        sheet.style.removeProperty('--filter-panel-room');
+        sheet.style.removeProperty('top');
+        sheet.style.removeProperty('left');
+        this.dropEmptyStyle();
+        this.syncExpanded();
+
+        if (focus) {
+            this.focusOpener(key);
+        }
+    }
+
+    onOutside = (event) => {
+        const target = event.target;
+
+        if (!(target instanceof Element) || this.sheetTarget.contains(target)) {
+            return;
+        }
+
+        // The row itself: a pill opens its own part, a × takes a choice away - the panel stays or moves with the click
+        if (this.hasBarTarget && this.barTarget.contains(target)) {
+            return;
+        }
+
+        this.closePanel(false);
+    };
+
+    onEscape = (event) => {
+        if (event.key === 'Escape' && !event.defaultPrevented) {
+            this.lastInput = 'keyboard';
+            this.closePanel();
+        }
+    };
+
+    // The window got narrow under an open panel, or wide under an open sheet (Bootstrap closes that one itself)
+    onWidth = () => {
+        this.closePanel(false);
+    };
+
+    // ---- What opened it ----
+
+    openerElement(key) {
+        if (key === null || !this.hasBarTarget) {
+            return null;
+        }
+
+        const openers = [...this.barTarget.querySelectorAll('[data-filter-opens]')];
+
+        const same = openers.filter((element) => element.dataset.filterOpens === key);
+
+        return same.find((element) => element.closest('.filter-pill')?.id === this.openerPill) ?? same[0] ?? openers[0] ?? null;
+    }
+
+    focusOpener(key) {
+        const element = this.openerElement(key);
+
+        if (element === null || element.offsetParent === null) {
+            return;
+        }
+
+        if (this.lastInput !== 'keyboard') {
+            this.quietFocusOn(element);
+        }
+
+        element.focus({ preventScroll: true });
+    }
+
+    syncExpanded() {
+        if (!this.hasBarTarget) {
+            return;
+        }
+
+        this.barTarget.querySelectorAll('[data-filter-opens]').forEach((element) => {
+            element.setAttribute('aria-expanded', element.dataset.filterOpens === this.opener ? 'true' : 'false');
+        });
+    }
+
+    chosenPills() {
+        return this.hasBarTarget ? [...this.barTarget.querySelectorAll('.filter-pill--chosen')].map((pill) => pill.id).join(' ') : '';
+    }
+
+    dropEmptyStyle() {
+        if (this.sheetTarget.getAttribute('style') === '') {
+            this.sheetTarget.removeAttribute('style');
+        }
     }
 
     onShow = () => {
-        if (this.hasToggleTarget) {
-            this.toggleTarget.setAttribute('aria-expanded', 'true');
-        }
-
+        this.syncExpanded();
         this.watchClose();
     };
 
     onHidden = () => {
+        const key = this.opener;
+        this.opener = null;
         this.endDrag();
         this.unwatchClose();
         this.fitAboveKeyboard();
+        this.syncExpanded();
+        this.focusOpener(key);
+    };
 
-        if (this.hasToggleTarget) {
-            this.toggleTarget.setAttribute('aria-expanded', 'false');
+    onPress = (event) => {
+        const button = event.target instanceof Element ? event.target.closest('.filter-pill-remove, .filter-clear') : null;
 
-            // Back to where the player opened it (hidden from `lg` on the web, where the sheet is inline)
-            if (this.toggleTarget.offsetParent !== null) {
-                if (this.lastInput !== 'keyboard') {
-                    this.quietFocusOn();
-                }
-
-                this.toggleTarget.focus({ preventScroll: true });
-            }
+        if (button !== null) {
+            this.pressedInRow = true;
+            this.lastInput = event.detail === 0 ? 'keyboard' : 'pointer';
         }
     };
 
@@ -190,8 +435,8 @@ export default class extends Controller {
     // A phone's keyboard covers the lower half of the sheet: a picker low in it (event, my list) would open its options
     // under the keyboard. The focused picker is scrolled towards the top of the sheet's body, so its options open into
     // the space above the keyboard. Where the browser reports the keyboard through the visual viewport (Safari, Chrome)
-    // the sheet also stands on top of it (`--puzzle-filters-keyboard`), is no taller than what is left
-    // (`--puzzle-filters-viewport`), its foot steps aside and its body gets room below the last picker (`is-typing`).
+    // the sheet also stands on top of it (`--filter-sheet-keyboard`), is no taller than what is left
+    // (`--filter-sheet-viewport`), its foot steps aside and its body gets room below the last picker (`is-typing`).
     // The apps' iOS web view reports nothing and pans the page to the focused field itself (walked on iOS 26.1) - no
     // room is added there, or its pan would carry the sheet's top under the bar.
 
@@ -228,20 +473,18 @@ export default class extends Controller {
         sheet.classList.toggle('is-typing', keyboard);
 
         if (keyboard) {
-            sheet.style.setProperty('--puzzle-filters-keyboard', `${inset}px`);
-            sheet.style.setProperty('--puzzle-filters-viewport', `${Math.round(viewport.height)}px`);
+            sheet.style.setProperty('--filter-sheet-keyboard', `${inset}px`);
+            sheet.style.setProperty('--filter-sheet-viewport', `${Math.round(viewport.height)}px`);
         } else {
-            sheet.style.removeProperty('--puzzle-filters-keyboard');
-            sheet.style.removeProperty('--puzzle-filters-viewport');
+            sheet.style.removeProperty('--filter-sheet-keyboard');
+            sheet.style.removeProperty('--filter-sheet-viewport');
         }
 
-        if (sheet.getAttribute('style') === '') {
-            sheet.removeAttribute('style');
-        }
+        this.dropEmptyStyle();
     }
 
     revealPicker(picker) {
-        const body = picker.closest('.puzzle-filters-sheet-body');
+        const body = picker.closest('.filter-sheet-body');
 
         if (body === null) {
             return;
@@ -253,21 +496,20 @@ export default class extends Controller {
         }
     }
 
-    quietFocusOn() {
+    quietFocusOn(element) {
         this.quietFocusOff();
-        this.toggleTarget.classList.add('is-quiet-focus');
-        this.toggleTarget.addEventListener('keydown', this.quietFocusOff);
-        this.toggleTarget.addEventListener('blur', this.quietFocusOff);
+        this.quiet = element;
+        element.classList.add('is-quiet-focus');
+        element.addEventListener('keydown', this.quietFocusOff);
+        element.addEventListener('blur', this.quietFocusOff);
     }
 
     quietFocusOff = () => {
-        if (!this.hasToggleTarget) {
-            return;
-        }
-
-        this.toggleTarget.classList.remove('is-quiet-focus');
-        this.toggleTarget.removeEventListener('keydown', this.quietFocusOff);
-        this.toggleTarget.removeEventListener('blur', this.quietFocusOff);
+        const element = this.quiet;
+        this.quiet = null;
+        element?.classList.remove('is-quiet-focus');
+        element?.removeEventListener('keydown', this.quietFocusOff);
+        element?.removeEventListener('blur', this.quietFocusOff);
     };
 
     async watchRenders() {
@@ -299,6 +541,28 @@ export default class extends Controller {
                 tomSelect.clear(true);
             }
         });
+
+        this.syncExpanded();
+
+        const chosen = this.chosenPills();
+
+        if (chosen === this.chosen) {
+            return;
+        }
+
+        this.chosen = chosen;
+
+        // What was just chosen stands first: a row slid to the side shows it
+        if (this.hasBarTarget) {
+            this.barTarget.scrollLeft = 0;
+        }
+
+        // The × that was pressed left with its pill: the focus stays in the row
+        if (this.opener === null && this.pressedInRow && (document.activeElement === null || document.activeElement === document.body)) {
+            this.focusOpener('');
+        }
+
+        this.pressedInRow = false;
     };
 
     watchClose() {
@@ -404,9 +668,6 @@ export default class extends Controller {
         this.sheetTarget.classList.remove('is-dragging');
         // Springs back (or slides out with hide()) through the sheet's own transition
         this.sheetTarget.style.removeProperty('transform');
-
-        if (this.sheetTarget.getAttribute('style') === '') {
-            this.sheetTarget.removeAttribute('style');
-        }
+        this.dropEmptyStyle();
     }
 }

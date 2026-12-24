@@ -19,12 +19,12 @@
 {% block content %}
     <div class="ec-page ec-add-page">
         {{ include('_return_back_button.html.twig', {fallbackUrl: list_url, fallbackTitle: (collection.isOnline ? 'event_collection.title_online' : 'event_collection.title')|trans}) }}
-        <h1 class="ep-title">{{ 'event_collection.add.title'|trans }}</h1>
-        <p class="ep-lead mb-3"><a href="{{ event_url }}">{{ event_name }}</a></p>
+        {% set event_link %}<a href="{{ event_url }}">{{ event_name }}</a>{% endset %}
+        {{ include('_page_head.html.twig', {title: 'event_collection.add.title'|trans, facts: [event_link]}, with_context = false) }}
 
         {% if not collection.canAdd %}
             <div class="ec-panel" data-event-collection-join>
-                <h2 class="ec-panel-title">{{ 'event_collection.add.join_title'|trans }}</h2>
+                <h2 class="part-title mb-1">{{ 'event_collection.add.join_title'|trans }}</h2>
                 <p>{{ 'event_collection.add.join_text'|trans }}</p>
                 <a class="btn btn-primary" href="{{ event_url }}{{ collection.seriesId is null ? '#taking-part' }}">{{ 'event_collection.add.join_button'|trans }}</a>
             </div>

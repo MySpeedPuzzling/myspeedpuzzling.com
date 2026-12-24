@@ -12,7 +12,7 @@
 
 {% block content %}
     <div class="container py-3 recap-prediction-sheet" style="max-width: 560px;" data-testid="recap-prediction-sheet">
-        {% if is_web() %}<h1 class="h4 mb-3">{{ 'recap_prediction.why_title'|trans }}</h1>{% endif %}
+        {% if is_web() %}<h1 class="page-title mb-3">{{ 'recap_prediction.why_title'|trans }}</h1>{% endif %}
         <p class="recap-prediction-sheet__basis">
             {{ card.basisKey|trans(card.basisParams) }}
         </p>

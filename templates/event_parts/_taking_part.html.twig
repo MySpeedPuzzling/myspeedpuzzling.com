@@ -4,7 +4,7 @@
     or the registration card (id="registration", the header's "Registration" links to it) - plus "Add my time" on the
     event page while the header does not show it. Only on a publicly visible page - joining needs one (README P17), so
     a draft, pending or rejected event offers nobody "I'm going". Variables: the page's event, attendance, can_add_time,
-    event_title, timeline, is_publicly_visible; series (edition page only)
+    event_title, timeline, is_publicly_visible, own_round_open; series (edition page only)
 
     Partner finder (docs/features/partner-finder.md "Part B"): "Find a partner (N)" in the row, the partner card under
     it - both only while the event has a finder (partner_finder, PartnerFinderCardResolver - null everywhere else).
@@ -16,16 +16,18 @@
     A competitor of an event with competitor pages on gets "Your competitor page" (attendance.ownParticipantId,
     docs/features/competitions-management/spws-demo-ux-leftovers.md §1) - also next to "Competitors" above the rounds.
 
-    It is solid only while the page has no other solid button: before and during the event for somebody who is going
-    without managed registration (the header's _going_action is white then), and without "Open my competition page".
+    One solid button on the page: of these two the first one there is, and only while the header has none - before and
+    during the event for somebody who is going without managed registration (_going_action is white then). While a round
+    of theirs is open the header has "Open my competition page" too, as its solid one (own_round_open,
+    CompetitorsOpenRound), and both are white here.
 #}
 {% if is_publicly_visible %}
-{%- set header_is_white = not event_title.isPast and attendance.registration is null and (attendance.isGoing or attendance.pendingRequestParticipantName is not null) %}
+{%- set header_is_white = not own_round_open and not event_title.isPast and attendance.registration is null and (attendance.isGoing or attendance.pendingRequestParticipantName is not null) %}
 <section class="ev-detail-section ev-taking-part" id="taking-part" aria-labelledby="taking-part-title">
     <h2 class="ev-detail-section-title" id="taking-part-title">{{ 'event_rounds.taking_part'|trans }}</h2>
     <div class="ev-taking-part-body">
         {% if attendance.onlineToken is not null %}
-            <a href="{{ online_link_url(attendance.onlineToken) }}" class="btn btn-sm btn-primary text-wrap" data-turbo="false" data-online-competition-page>
+            <a href="{{ online_link_url(attendance.onlineToken) }}" class="btn btn-sm {{ header_is_white ? 'btn-primary' : 'btn-outline-primary' }} text-wrap" data-turbo="false" data-online-competition-page>
                 <i class="bi bi-phone me-1" aria-hidden="true"></i>{{ 'online_rounds.links.open_my_page'|trans }}
             </a>
         {% endif %}

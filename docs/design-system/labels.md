@@ -37,6 +37,7 @@ The icon and, where the meaning has only one name, the words come from the parti
 | `private` (only you, not shared, hidden until ...) | `hidden` - never the lock, that is "members only" | given |
 | `partner` (looking for a partner) | `pplus` | given |
 | `event` (belongs to an event, somebody goes there) | `event` | given |
+| `extra_time` (a result in an online round's extra time after the limit) | `time` | `extra_time.tag` |
 | `new` | none | `new_badge` |
 | none | none, or `icon` with a Bootstrap glyph | given |
 

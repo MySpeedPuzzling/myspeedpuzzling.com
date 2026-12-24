@@ -535,6 +535,90 @@ final class OnlineRoundSettingsControllerTest extends WebTestCase
         self::assertSame(['on', 'placed', 'complete_required'], $this->settings(self::ROUND));
     }
 
+    /**
+     * "Extra time after the limit" (docs/features/online-competitions/extra-time.md "As built: PR 4"): off by default, on
+     * with 1-60 minutes, off again; a page opened before the line existed keeps what is stored
+     */
+    public function testTheExtraTimeIsSavedAndAnOldPageKeepsIt(): void
+    {
+        $browser = $this->signedIn(PlayerFixture::PLAYER_ADMIN);
+        $minutes = fn (): mixed => self::getContainer()->get(Connection::class)->fetchOne('SELECT extra_minutes FROM online_round WHERE round_id = :round', ['round' => self::ROUND]);
+        self::assertNull($minutes());
+
+        $crawler = $browser->request('GET', self::url(self::ROUND));
+        $row = $crawler->filter('#setting-extra-time');
+        self::assertStringContainsString('Extra time after the limit', $row->text());
+        self::assertStringContainsString('Off', $row->text());
+        self::assertCount(1, $row->filter('.form-switch input[name="online_round_settings_form[givesExtraTime]"]:not([checked])'));
+        self::assertNotNull($row->filter('input[name="online_round_settings_form[extraMinutes]"]')->closest('[hidden]'), 'the minutes only while on');
+        self::assertSame('10', $row->filter('input[name="online_round_settings_form[extraMinutes]"]')->attr('value'));
+        self::assertCount(0, $crawler->filter('[data-extra-time-locked]'));
+
+        $browser->submitForm('Save settings', ['online_round_settings_form[givesExtraTime]' => true, 'online_round_settings_form[extraMinutes]' => '5']);
+        self::assertResponseRedirects(self::url(self::ROUND), 303);
+        self::assertSame(5, $minutes());
+        $crawler = $browser->followRedirect();
+        self::assertSame('setting-extra-time', $crawler->filter('[data-event-manage]')->attr('data-organizer-landing-target-value'));
+        self::assertStringContainsString('Up to 5 minutes after the limit', $crawler->filter('#setting-extra-time')->text());
+
+        // More than an hour: refused, nothing saved
+        $form = $crawler->selectButton('Save settings')->form();
+        $form->disableValidation();
+        $form['online_round_settings_form[extraMinutes]'] = '61';
+        $browser->submit($form);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame(5, $minutes());
+
+        // A page opened before the line existed sends none of its fields: its save keeps the extra time
+        $values = $browser->request('GET', self::url(self::ROUND))->selectButton('Save settings')->form()->getPhpValues();
+        self::assertIsArray($values['online_round_settings_form']);
+        $old = $values['online_round_settings_form'];
+        unset($old['givesExtraTime'], $old['extraMinutes'], $old['extraTimeShown']);
+        $browser->request('POST', self::url(self::ROUND), ['online_round_settings_form' => $old] + $values);
+        self::assertResponseRedirects(self::url(self::ROUND), 303);
+        self::assertSame(5, $minutes());
+
+        // Off stores none, whatever the hidden minutes say
+        $browser->request('GET', self::url(self::ROUND));
+        $browser->submitForm('Save settings', ['online_round_settings_form[givesExtraTime]' => false]);
+        self::assertResponseRedirects(self::url(self::ROUND), 303);
+        self::assertNull($minutes());
+    }
+
+    /**
+     * Locked from the round's start until a Reset, as the server holds it: a locked page sends nothing of it and the rest
+     * saves; a page opened before the start and sent after it is refused with the reason - nothing saved
+     */
+    public function testTheExtraTimeIsLockedFromTheStart(): void
+    {
+        $browser = $this->signedIn(PlayerFixture::PLAYER_ADMIN);
+        $minutes = fn (): mixed => self::getContainer()->get(Connection::class)->fetchOne('SELECT extra_minutes FROM online_round WHERE round_id = :round', ['round' => self::ROUND]);
+
+        $stale = $browser->request('GET', self::url(self::ROUND))->selectButton('Save settings')->form();
+        $switch = $stale['online_round_settings_form[givesExtraTime]'];
+        self::assertInstanceOf(ChoiceFormField::class, $switch);
+        $switch->tick();
+        $stale['online_round_settings_form[extraMinutes]'] = '5';
+        $stale['online_round_settings_form[unfinishedMeasure]'] = 'placed';
+        self::setStopwatch($this->connection($browser), 'running', '-5 minutes');
+        $crawler = $browser->submit($stale);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertStringContainsString("The round has started (or its start is set), so its extra time can't change any more.", $crawler->filter('.mng-notice--error')->text());
+        self::assertNull($minutes());
+        self::assertSame(['off', 'left', 'complete_required'], $this->settings(self::ROUND), 'nothing saved - not the other settings either');
+
+        $crawler = $browser->request('GET', self::url(self::ROUND));
+        self::assertCount(1, $crawler->filter('input[name="online_round_settings_form[givesExtraTime]"][disabled]'));
+        self::assertCount(1, $crawler->filter('input[name="online_round_settings_form[extraMinutes]"][disabled]'));
+        self::assertStringContainsString("Locked from the round's start until a Reset", $crawler->filter('[data-extra-time-locked]')->text());
+
+        $browser->submitForm('Save settings', ['online_round_settings_form[unfinishedMeasure]' => 'placed']);
+        self::assertResponseRedirects(self::url(self::ROUND), 303);
+        self::assertSame(['off', 'placed', 'complete_required'], $this->settings(self::ROUND));
+        self::assertNull($minutes());
+    }
+
     private static function hubOf(KernelBrowser $browser): NullMercureHub
     {
         $hub = $browser->getContainer()->get(NullMercureHub::class); // @phpstan-ignore symfonyContainer.serviceNotFound

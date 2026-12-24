@@ -57,7 +57,7 @@ readonly final class OnlineTimingRounds
 
         foreach ($rounds as $round) {
             $phases[$round->round->id] = in_array($round->round->id, $onlineRoundIds, true)
-                ? $this->phaseOf($round, $waiting[$round->round->id]['toConfirm'] ?? 0)
+                ? $this->phaseOf($round, $waiting[$round->round->id]['toConfirm'] ?? 0, $waiting[$round->round->id]['extraMinutes'] ?? null)
                 : OnlineRoundPhase::NotUsed;
         }
 
@@ -127,15 +127,16 @@ readonly final class OnlineTimingRounds
         return $gaps;
     }
 
-    private function phaseOf(EventRound $round, int $toConfirm): OnlineRoundPhase
+    private function phaseOf(EventRound $round, int $toConfirm, null|int $extraMinutes): OnlineRoundPhase
     {
         $results = $round->results;
         $now = $this->clock->now();
-        $clock = RoundClock::fromStopwatch($results->stopwatchStatus, $results->stopwatchStartedAt, $results->stopwatchStoppedAt, $results->minutesLimit ?? 0, $now);
+        $clock = RoundClock::fromStopwatch($results->stopwatchStatus, $results->stopwatchStartedAt, $results->stopwatchStoppedAt, $results->minutesLimit ?? 0, $now, $extraMinutes);
 
         return match (true) {
             $clock->status === RoundClock::SCHEDULED => OnlineRoundPhase::CountingDown,
-            $clock->status === RoundClock::RUNNING => OnlineRoundPhase::Running,
+            // Its extra time after the limit (extra-time.md) still runs: who keeps going may finish - no review yet
+            $clock->status === RoundClock::RUNNING, $clock->isInExtraTime() => OnlineRoundPhase::Running,
             // Published: whatever was not confirmed was decided elsewhere - it never asks again
             $results->resultsPublishedAt !== null => OnlineRoundPhase::Finished,
             $clock->hasEnded() => $toConfirm > 0 ? OnlineRoundPhase::ToReview : OnlineRoundPhase::Finished,

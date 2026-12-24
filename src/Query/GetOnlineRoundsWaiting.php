@@ -18,7 +18,8 @@ use SpeedPuzzling\Web\Value\RoundCategory;
  *   reported their pieces, and is not confirmed yet - or did so after a host removed the confirmed result
  *   (OnlineReviewAssessment::isFinishAfterRemoval()) -, what the review still has to decide. A pair/team counts once, by
  *   the row its online entry hangs on (OnlineTeamEntrants);
- * - `not_entered`: people going to the event who are not in the round - the rule of GetOnlineRoundSetup.
+ * - `not_entered`: people going to the event who are not in the round - the rule of GetOnlineRoundSetup;
+ * - `extra_minutes`: the round's extra time after the limit (extra-time.md) - its phase runs until its end.
  *
  * The tap / undo / run-start rule is also GetFinishersMissingFromRounds' - change both.
  */
@@ -30,7 +31,7 @@ readonly final class GetOnlineRoundsWaiting
     }
 
     /**
-     * @return array<string, array{toConfirm: int, notEntered: int}> round id => its numbers
+     * @return array<string, array{toConfirm: int, notEntered: int, extraMinutes: null|int}> round id => its numbers
      */
     public function ofCompetition(string $competitionId): array
     {
@@ -42,11 +43,12 @@ readonly final class GetOnlineRoundsWaiting
         $memberGoing = CompetitionParticipantGoing::sql('mp');
         $goingToTheEvent = CompetitionParticipantGoing::sql('p');
 
-        /** @var list<array{round_id: string, to_confirm: int|string, not_entered: int|string}> $rows */
+        /** @var list<array{round_id: string, to_confirm: int|string, not_entered: int|string, extra_minutes: null|int|string}> $rows */
         $rows = $this->database->fetchAllAssociative(
             <<<SQL
 SELECT
     r.id AS round_id,
+    o.extra_minutes,
     (
         SELECT COUNT(*)
         FROM competition_participant_round cpr
@@ -136,7 +138,11 @@ SQL,
         $waiting = [];
 
         foreach ($rows as $row) {
-            $waiting[strtolower($row['round_id'])] = ['toConfirm' => (int) $row['to_confirm'], 'notEntered' => (int) $row['not_entered']];
+            $waiting[strtolower($row['round_id'])] = [
+                'toConfirm' => (int) $row['to_confirm'],
+                'notEntered' => (int) $row['not_entered'],
+                'extraMinutes' => $row['extra_minutes'] !== null ? (int) $row['extra_minutes'] : null,
+            ];
         }
 
         return $waiting;

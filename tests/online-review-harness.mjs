@@ -32,7 +32,7 @@ import {
     lookLine,
     mainConfirmation,
 } from '../assets/online/review_logic.js';
-import { GROUP_DONE, GROUP_FINE, GROUP_PROBLEM, endedLeadsTo, freshness, offlineToCome, rowOrder, rowState, summaryOf, urgencyOf, waitingForReview } from '../assets/online/control_rows.js';
+import { EXTRA, GROUP_DONE, GROUP_FINE, GROUP_PROBLEM, endedLeadsTo, extraLeftText, extraPhase, freshness, offlineToCome, rowOrder, rowState, summaryOf, urgencyOf, waitingForReview } from '../assets/online/control_rows.js';
 import {
     agoParts,
     countsOf,
@@ -875,6 +875,79 @@ scenarios['review: something to check first, then the rest as they were; which c
     assert.equal(mainConfirmation({ suggestion: { kind: 'unfinished' } }), 'unfinished');
     assert.equal(mainConfirmation({ suggestion: { kind: 'finished' }, official: { piecesPlaced: 400 } }), 'unfinished');
     assert.equal(mainConfirmation(null), 'finish');
+};
+
+// The extra time after the limit (docs/features/online-competitions/extra-time.md): a 45-minute round with 10 minutes more
+scenarios['control room in the extra time: still going, stopped at the limit, finished in extra time - and no end before it'] = () => {
+    const LIMIT = START + 45 * 60_000;
+    const EXTRA_END = LIMIT + 10 * 60_000;
+    const NOW = LIMIT + 3 * 60_000;
+    const round = { serverNowMs: NOW, startedAtMs: START, endedAtMs: LIMIT, extraEndsAtMs: EXTRA_END };
+    const presence = { ...participant().presence, lastSeenMs: NOW - 5_000 };
+
+    // The phase: ended at the limit, as the phones say - `extra` while its time runs, ended after it
+    assert.equal(extraPhase({ screen: 'ended', inExtraTime: true }), EXTRA);
+    assert.equal(extraPhase({ screen: 'ended', inExtraTime: false }), 'ended');
+    assert.equal(extraPhase({ screen: 'ended' }), 'ended', 'a round without extra time keeps its screen');
+    assert.equal(extraPhase({ screen: 'running' }), 'running');
+
+    const going = participantView(participant({ presence }), round);
+    const stopped = participantView(participant({ presence, timeUpStop: { momentMs: LIMIT + 30_000, atLimit: true }, reported: { measure: 'left', pieces: 12 } }), round);
+    const stoppedLater = participantView(participant({ presence, timeUpStop: { momentMs: LIMIT + 150_000, atLimit: false } }), round);
+    const finishedExtra = participantView(participant({ presence, finish: { eventId: 't', momentMs: LIMIT + 90_000, receivedAtMs: LIMIT + 90_400 } }), round);
+    const finishedInTime = participantView(participant({ presence, finish: { eventId: 't', momentMs: LIMIT - 60_000, receivedAtMs: LIMIT - 59_600 } }), round);
+    const tooLate = participantView(participant({ presence, finish: { eventId: 't', momentMs: EXTRA_END + 1_000, receivedAtMs: EXTRA_END + 1_400 } }), round);
+    const noShow = participantView(participant({ seen: false, readyAtMs: null, presence: null }), round);
+
+    assert.equal(finishedExtra.finishInExtraTime, true);
+    assert.equal(finishedExtra.finishAfterEnd, false, 'a finish in the extra time is no finish after the end');
+    assert.equal(finishedInTime.finishInExtraTime, false);
+    assert.equal(tooLate.finishAfterEnd, true, 'after the extra time it is');
+    assert.deepEqual(stopped.stop, { momentMs: LIMIT + 30_000, atLimit: true });
+    assert.equal(going.stop, null);
+
+    const word = (view, screen = EXTRA) => rowState(view, {}, { screen }).word;
+    assert.equal(word(going), 'still_going');
+    assert.deepEqual(rowState(stopped, {}, { screen: EXTRA }), { word: 'stopped_at_limit', kind: 'info', group: GROUP_DONE, urgency: 0 });
+    assert.equal(word(stoppedLater), 'stopped_extra');
+    assert.equal(word(finishedExtra), 'finished_extra');
+    assert.equal(word(finishedInTime), 'finished');
+    assert.equal(word(going, 'ended'), 'no_finish', 'after the extra time the rows read as after any end');
+
+    // Still chased while it runs (offline and still going), never who stopped; the summary counts who is still going
+    const offlineGoing = participantView(participant({ presence: { ...presence, lastSeenMs: NOW - 120_000 } }), round);
+    const offlineStopped = participantView(participant({ presence: { ...presence, lastSeenMs: NOW - 120_000 }, timeUpStop: { momentMs: LIMIT + 1_000, atLimit: true } }), round);
+    assert.equal(offlineToCome(offlineGoing, EXTRA), true);
+    assert.equal(offlineToCome(offlineStopped, EXTRA), false);
+    assert.equal(offlineToCome(offlineGoing, 'ended'), false);
+
+    const views = [going, stopped, stoppedLater, finishedExtra, finishedInTime, noShow, offlineGoing];
+    const summary = summaryOf(countsOf(views), EXTRA, views);
+    assert.equal(summary.key, 'finished');
+    assert.equal(summary.stillGoing, 2, 'the one going and the one offline - not the no-show');
+    assert.equal(summary.offline, 1);
+    assert.equal('stillGoing' in summaryOf(countsOf(views), 'ended', views), false, 'only while the extra time runs');
+
+    // Everybody done inside the extra time: nobody still going, yet the phase is the extra time's until its end - the
+    // clock decides, never who is done (no "Publish results" before it)
+    const allDone = [stopped, stoppedLater, finishedExtra, finishedInTime];
+    assert.equal(summaryOf(countsOf(allDone), EXTRA, allDone).stillGoing, 0);
+    assert.equal(extraPhase({ screen: 'ended', inExtraTime: true }), EXTRA);
+
+    // The time left reads as the phones say it: m:ss (an extra time is at most an hour)
+    assert.equal(extraLeftText(108_000), '1:48');
+    assert.equal(extraLeftText(38_200), '0:39', 'rounded up, as a countdown');
+    assert.equal(extraLeftText(3_600_000), '60:00');
+    assert.equal(extraLeftText(-5), '0:00');
+};
+
+scenarios['control room without extra time: every view and word as before'] = () => {
+    const LIMIT = START + 45 * 60_000;
+    const view = participantView(participant({ finish: { eventId: 't', momentMs: LIMIT + 1_000, receivedAtMs: LIMIT + 1_200 } }), { serverNowMs: LIMIT + 5_000, startedAtMs: START, endedAtMs: LIMIT });
+    assert.equal(view.finishAfterEnd, true);
+    assert.equal('finishInExtraTime' in view, false);
+    assert.equal('stop' in view, false);
+    assert.equal('stillGoing' in summaryOf(countsOf([view]), 'running', [view]), false);
 };
 
 function document() {

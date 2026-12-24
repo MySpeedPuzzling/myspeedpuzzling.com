@@ -15,7 +15,7 @@ import { openFoldedPartsOfInvalidFields } from '../invalid_field_opener.js';
  * Nothing is saved here - the form posts as before.
  */
 export default class extends Controller {
-    static targets = ['cameraMode', 'cameraOnly', 'confirmation', 'words', 'videoWords', 'lateTimes', 'lateTimesDays'];
+    static targets = ['cameraMode', 'cameraOnly', 'confirmation', 'words', 'videoWords', 'lateTimes', 'lateTimesDays', 'extraTime', 'extraTimeMinutes'];
 
     connect() {
         this.before = null;
@@ -84,6 +84,19 @@ export default class extends Controller {
                 }
 
                 row.hidden = !this.lateTimesTarget.checked;
+            }
+        }
+
+        // "Extra time after the limit" (extra-time.md): its minutes only while on - the same rule as the late times' days
+        if (this.hasExtraTimeTarget) {
+            for (const row of this.extraTimeMinutesTargets) {
+                const minutes = row.querySelector('input');
+
+                if (!this.extraTimeTarget.checked && minutes !== null && !minutes.validity.valid) {
+                    minutes.value = minutes.defaultValue;
+                }
+
+                row.hidden = !this.extraTimeTarget.checked;
             }
         }
 

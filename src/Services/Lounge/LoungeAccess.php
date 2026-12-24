@@ -352,7 +352,8 @@ final readonly class LoungeAccess
     }
 
     /**
-     * The event's online rounds whose entrants count as solving now (by id, lowercase): the clock runs, or its scheduled
+     * The event's online rounds whose entrants count as solving now (by id, lowercase): the clock runs (its extra time after
+     * the limit too - extra-time.md: who has no row on its board keeps going), or its scheduled
      * start is at most SOLVING_BEFORE_START_MS away. A round of another day without a time limit whose clock nobody stopped
      * counts for UNSTOPPED_COUNTS_MS only - else whoever did not finish it would be "solving" on every later day.
      *
@@ -364,10 +365,11 @@ final readonly class LoungeAccess
         $rounds = [];
 
         foreach ($day->eventRounds as $round) {
-            $clock = RoundClock::fromRound($round, $this->clock->now());
+            $clock = $day->clockOf($round, $this->clock->now());
 
             if (
-                ($clock->status === RoundClock::RUNNING && (
+                $clock->isInExtraTime()
+                || ($clock->status === RoundClock::RUNNING && (
                     $clock->endsAtMs !== null
                     || $clock->startedAtMs === null
                     || $nowMs - $clock->startedAtMs < self::UNSTOPPED_COUNTS_MS
@@ -385,7 +387,8 @@ final readonly class LoungeAccess
     /**
      * The next moment (epoch ms) at which who may be in the lounge changes by the clock alone - no write and no signal
      * marks it: the lounge opens or closes, a scheduled start comes SOLVING_BEFORE_START_MS near, a running round's time
-     * runs out. Null: none ahead. A start itself is none (its entrants count as solving already before it).
+     * runs out, its extra time after the limit too. Null: none ahead. A start itself is none (its entrants count as solving
+     * already before it).
      */
     public function nextChangeAt(LoungeDay $day): null|int
     {
@@ -393,7 +396,7 @@ final readonly class LoungeAccess
         $moments = [RoundClock::milliseconds($day->opensAt), RoundClock::milliseconds($day->closesAt())];
 
         foreach ($day->eventRounds as $round) {
-            $clock = RoundClock::fromRound($round, $this->clock->now());
+            $clock = $day->clockOf($round, $this->clock->now());
 
             if ($clock->status === RoundClock::SCHEDULED && $clock->startedAtMs !== null) {
                 $moments[] = $clock->startedAtMs - self::SOLVING_BEFORE_START_MS;
@@ -401,6 +404,10 @@ final readonly class LoungeAccess
 
             if ($clock->status === RoundClock::RUNNING && $clock->endsAtMs !== null) {
                 $moments[] = $clock->endsAtMs;
+            }
+
+            if (($clock->status === RoundClock::RUNNING || $clock->isInExtraTime()) && $clock->extraEndsAtMs !== null) {
+                $moments[] = $clock->extraEndsAtMs;
             }
         }
 
@@ -446,6 +453,9 @@ final readonly class LoungeAccess
             return 'taken_out';
         }
 
+        // The round's clock with its extra time (extra-time.md) when the link's own is not at hand
+        $clock ??= $round === null ? null : $day->clockOf($round, $now);
+
         if ($this->isFilmingInAdvance($participant) || $this->isStillSolving($participant, $round, $entered, $fresh, $clock)) {
             return 'still_solving';
         }
@@ -471,7 +481,8 @@ final readonly class LoungeAccess
 
         $clock ??= RoundClock::fromRound($round, $this->clock->now());
 
-        if ($clock->status !== RoundClock::RUNNING) {
+        // In the extra time after the limit (extra-time.md) whoever has no row on the board keeps going
+        if ($clock->status !== RoundClock::RUNNING && $clock->isInExtraTime() === false) {
             return false;
         }
 

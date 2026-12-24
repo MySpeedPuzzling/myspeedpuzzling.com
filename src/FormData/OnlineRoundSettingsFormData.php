@@ -21,6 +21,9 @@ use Symfony\Component\Validator\Constraints as Assert;
  */
 final class OnlineRoundSettingsFormData
 {
+    // What "Extra time after the limit" proposes once switched on
+    public const int DEFAULT_EXTRA_MINUTES = 10;
+
     #[Assert\NotNull]
     public null|OnlineCameraMode $cameraMode = null;
 
@@ -55,6 +58,15 @@ final class OnlineRoundSettingsFormData
     #[Assert\Range(min: 1, max: OnlineRound::MAX_UNOFFICIAL_DAYS)]
     public null|int $unofficialDays = OnlineRound::VENUE_UNOFFICIAL_DAYS;
 
+    // "Extra time after the limit" (docs/features/online-competitions/extra-time.md) - off stores null, extraTimeMinutes()
+    public bool $givesExtraTime = false;
+
+    // Up to how many minutes after the limit while on - the field keeps a number when off (DEFAULT_EXTRA_MINUTES), so on
+    // never starts from 0
+    #[Assert\NotNull]
+    #[Assert\Range(min: 1, max: OnlineRound::MAX_EXTRA_MINUTES)]
+    public null|int $extraMinutes = self::DEFAULT_EXTRA_MINUTES;
+
     /**
      * What is proposed for rounds without online timing yet: as EnableOnlineRound sets a new round up, only that an
      * organisation with an online venue gets the camera with automatic results, live video and "Participants see each
@@ -87,6 +99,14 @@ final class OnlineRoundSettingsFormData
         return $this->allowsLateTimes ? $this->unofficialDays ?? 0 : 0;
     }
 
+    /**
+     * What UpdateOnlineRoundSettings::$extraMinutes takes: the minutes while on, 0 = off
+     */
+    public function extraTimeMinutes(): int
+    {
+        return $this->givesExtraTime ? $this->extraMinutes ?? 0 : 0;
+    }
+
     public static function fromOnlineRound(OnlineRound $onlineRound): self
     {
         $data = new self();
@@ -101,6 +121,8 @@ final class OnlineRoundSettingsFormData
         $data->asksReady = $onlineRound->asksReady;
         $data->allowsLateTimes = $onlineRound->unofficialDays > 0;
         $data->unofficialDays = $onlineRound->unofficialDays > 0 ? $onlineRound->unofficialDays : OnlineRound::VENUE_UNOFFICIAL_DAYS;
+        $data->givesExtraTime = $onlineRound->extraMinutes !== null;
+        $data->extraMinutes = $onlineRound->extraMinutes ?? self::DEFAULT_EXTRA_MINUTES;
 
         return $data;
     }

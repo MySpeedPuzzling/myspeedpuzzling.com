@@ -79,6 +79,8 @@ final readonly class CompetitionDisplayPayload
             'table' => $this->translator->trans('competition_display.texts.table', ['%number%' => '%number%'], locale: $locale),
             'pieces' => $this->translator->trans('competition_display.texts.pieces', ['%count%' => '%count%'], locale: $locale),
             'invalid' => $this->translator->trans('competition_display.texts.invalid', locale: $locale),
+            // After a result in the extra time after the limit (online-competitions/extra-time.md)
+            'extraTime' => $this->translator->trans('extra_time.tag', locale: $locale),
         ];
 
         if ($state->standings !== null) {

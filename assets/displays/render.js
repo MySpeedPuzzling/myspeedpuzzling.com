@@ -307,11 +307,20 @@ export function resultRows(element, results, list) {
 }
 
 export function resultText(row, texts) {
+    let text = '';
+
     if (row.didNotFinish) {
-        return (texts.piecesPlaced ?? '%count%').split('%count%').join(String(number(row.piecesPlaced, 0)));
+        text = (texts.piecesPlaced ?? '%count%').split('%count%').join(String(number(row.piecesPlaced, 0)));
+    } else if (typeof row.resultSeconds === 'number') {
+        text = formatDuration(row.resultSeconds * 1000, 'auto');
     }
 
-    return typeof row.resultSeconds === 'number' ? formatDuration(row.resultSeconds * 1000, 'auto') : '';
+    // A result in the extra time after the limit (online-competitions/extra-time.md) says so - ranked by the server
+    if (text !== '' && row.inExtraTime === true && typeof texts.extraTime === 'string' && texts.extraTime !== '') {
+        text = `${text} · ${texts.extraTime}`;
+    }
+
+    return text;
 }
 
 export function finishedText(props, results, texts) {

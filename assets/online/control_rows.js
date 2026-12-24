@@ -13,6 +13,46 @@ export const GROUP_FINE = 1;
 export const GROUP_DONE = 2;
 
 const BEFORE_START = ['waiting', 'scheduled', 'countdown'];
+// The control room's phase while the extra time runs (docs/features/online-competitions/extra-time.md): deriveView()'s
+// screen stays `ended` at the limit, the page passes this instead (extraPhase())
+export const EXTRA = 'extra';
+
+/**
+ * The phase the control room draws: deriveView()'s screen, `extra` while the extra time after the limit runs - who is not
+ * done is still going, and nothing is over yet
+ *
+ * @param {{screen: string, inExtraTime?: boolean}} view  deriveView()
+ * @returns {string}
+ */
+export function extraPhase(view) {
+    return view?.screen === 'ended' && view.inExtraTime === true ? EXTRA : view?.screen;
+}
+
+/**
+ * The extra time left as the phones say it: m:ss, rounded up as a countdown ("1:48") - an extra time is at most an hour
+ *
+ * @param {number} ms
+ * @returns {string}
+ */
+export function extraLeftText(ms) {
+    const seconds = Number.isFinite(ms) && ms > 0 ? Math.ceil(ms / 1000) : 0;
+
+    return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+}
+
+/**
+ * Still going in the extra time: no finish, no stop, no pieces - and their page was there (a page never opened is a no-show)
+ *
+ * @param {ReturnType<import('./review_control.js').participantView>} view
+ */
+export function stillGoing(view) {
+    return (view.ahead ?? null) === null
+        && view.finished !== true
+        && (view.reported === null || view.reported === undefined)
+        && (view.stop ?? null) === null
+        && view.readiness !== 'not_seen'
+        && view.readiness !== 'staying';
+}
 
 /**
  * One word of a person's state, its colour and its group - the first that applies:
@@ -21,6 +61,8 @@ const BEFORE_START = ['waiting', 'scheduled', 'countdown'];
  * - finished: again after a host removed the result, or waits for a host's decision because it came late, or waits for
  *   pictures (a problem), else confirmed /
  *   finished (done);
+ * - in a round with extra time (extra-time.md): finished in it, or stopped - at the limit or later in the extra time
+ *   (the server's `atLimit`) - (done), and while it runs whoever is not done is "still going" instead of "puzzling";
  * - reported their pieces when time was up (done);
  * - their open page still stays with the result of an earlier round (README §5.4 "After a round"): fine, it comes in time;
  * - their page never opened, offline, not ready before the start ("not started - time runs" once it runs: their time
@@ -71,6 +113,7 @@ export function offlineToCome(view, screen) {
         && (view.ahead ?? null) === null
         && view.finished !== true
         && (view.reported === null || view.reported === undefined)
+        && (view.stop ?? null) === null
         && view.readiness !== 'not_seen'
         && view.online === false;
 }
@@ -100,9 +143,18 @@ function stateOf(view, participant, { screen, camera }) {
             return { word: 'no_pictures', kind: 'warn', group: GROUP_PROBLEM };
         }
 
-        return view.confirmed
-            ? { word: 'confirmed', kind: 'ok', group: GROUP_DONE }
+        if (view.confirmed) {
+            return { word: 'confirmed', kind: 'ok', group: GROUP_DONE };
+        }
+
+        return view.finishInExtraTime === true
+            ? { word: 'finished_extra', kind: 'ok', group: GROUP_DONE }
             : { word: 'finished', kind: 'ok', group: GROUP_DONE };
+    }
+
+    // "I have not finished" in a round with extra time - with or without the pieces yet
+    if ((view.stop ?? null) !== null) {
+        return { word: view.stop.atLimit ? 'stopped_at_limit' : 'stopped_extra', kind: 'info', group: GROUP_DONE };
     }
 
     if (reported) {
@@ -141,6 +193,10 @@ function stateOf(view, participant, { screen, camera }) {
 
     if (view.otherDevice && !view.otherDevicePaired) {
         return { word: 'other_device', kind: 'warn', group: GROUP_PROBLEM };
+    }
+
+    if (screen === EXTRA) {
+        return { word: 'still_going', kind: 'ok', group: GROUP_FINE };
     }
 
     return BEFORE_START.includes(screen)
@@ -206,13 +262,17 @@ export function endedLeadsTo(waiting) {
  * Without the "I'm ready" step (`asksReady` false, ready-step.md) every page is ready by itself: before the start the
  * number says whose page is open now (`present` = countsOf()'s `online`).
  *
- * @returns {{key: 'ready'|'present'|'finished', count: number, of: number, offline: number, ahead: number}}
+ * While the extra time runs (`extra`) it also says who is still going (`stillGoing`, only then).
+ *
+ * @returns {{key: 'ready'|'present'|'finished', count: number, of: number, offline: number, ahead: number, stillGoing?: number}}
  */
 export function summaryOf(counts, screen, views = [], { stale = false, asksReady = true } = {}) {
     const before = BEFORE_START.includes(screen);
     const beforeKey = asksReady ? 'ready' : 'present';
+    const list = Array.isArray(views) ? views : [];
 
     return {
+        ...(screen === EXTRA ? { stillGoing: list.filter(stillGoing).length } : {}),
         key: before ? beforeKey : 'finished',
         count: before ? (asksReady ? counts.ready : counts.online) : counts.finished,
         of: counts.entered - (counts.ahead ?? 0),

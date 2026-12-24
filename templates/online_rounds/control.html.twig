@@ -130,8 +130,9 @@
                         <i class="bi bi-x-circle me-1" aria-hidden="true"></i>{{ 'online_rounds.control.actions.cancel'|trans }}
                     </button>
                 </div>
-                {# While it runs finishes can be confirmed already - one person goes back and forth #}
-                <div data-online-control-when="running" {{ status != 'running' ? 'hidden' }}>
+                {# While it runs finishes can be confirmed already - one person goes back and forth; so in the extra time after the
+                   limit (`extra`, extra-time.md), when the round is not over yet #}
+                <div data-online-control-when="running extra" {{ status != 'running' ? 'hidden' }}>
                     <a href="{{ path('online_review', {roundId: round_id}) }}" class="btn btn-outline-primary" data-online-tool="review">
                         <i class="bi bi-check2-square me-1" aria-hidden="true"></i>{{ 'online_rounds.control.tools.review'|trans }}<span class="online-control-review-count" data-online-control-target="reviewCount" hidden></span>
                     </a>
@@ -148,7 +149,7 @@
                         </a>
                     </div>
                 </div>
-                <div class="online-control-end" data-online-control-when="running" {{ status != 'running' ? 'hidden' }}>
+                <div class="online-control-end" data-online-control-when="running extra" {{ status != 'running' ? 'hidden' }}>
                     <button type="button" class="btn btn-outline-danger" data-action="online-control#askToEnd" data-online-control-target="actionButton">
                         <i class="bi bi-stop-fill me-1" aria-hidden="true"></i>{{ 'online_rounds.control.actions.end'|trans }}
                     </button>
@@ -194,16 +195,17 @@
             <div class="modal-dialog modal-dialog-centered">
                 <div class="modal-content">
                     <div class="modal-header">
-                        <h2 class="modal-title h5" id="online-control-end-title">{{ 'online_rounds.control.end_dialog.title'|trans }}</h2>
+                        {# In the extra time (extra-time.md) the dialog says what ending it means then - data-extra-text #}
+                        <h2 class="modal-title h5" id="online-control-end-title" data-extra-text="{{ 'online_rounds.control.end_dialog.extra_title'|trans }}">{{ 'online_rounds.control.end_dialog.title'|trans }}</h2>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'online_rounds.control.end_dialog.keep'|trans }}"></button>
                     </div>
                     <div class="modal-body">
-                        <p class="mb-0">{{ 'online_rounds.control.end_dialog.body'|trans }}</p>
+                        <p class="mb-0" data-extra-text="{{ 'online_rounds.control.end_dialog.extra_body'|trans }}">{{ 'online_rounds.control.end_dialog.body'|trans }}</p>
                     </div>
                     <div class="modal-footer">
                         <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">{{ 'online_rounds.control.end_dialog.keep'|trans }}</button>
                         <button type="button" class="btn btn-danger" data-action="online-control#endNow" data-online-control-target="actionButton">
-                            <i class="bi bi-stop-fill me-1" aria-hidden="true"></i>{{ 'online_rounds.control.end_dialog.confirm'|trans }}
+                            <i class="bi bi-stop-fill me-1" aria-hidden="true"></i><span data-extra-text="{{ 'online_rounds.control.end_dialog.extra_confirm'|trans }}">{{ 'online_rounds.control.end_dialog.confirm'|trans }}</span>
                         </button>
                     </div>
                 </div>

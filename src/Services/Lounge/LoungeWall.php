@@ -145,7 +145,10 @@ final readonly class LoungeWall
             return null;
         }
 
-        if (RoundClock::fromRound($round, $this->clock->now())->status !== RoundClock::RUNNING) {
+        // Running, or in its extra time after the limit (extra-time.md): who keeps going is still on the wall
+        $clock = RoundClock::ofOnlineRound($settings, $this->clock->now());
+
+        if ($clock->status !== RoundClock::RUNNING && $clock->isInExtraTime() === false) {
             return null;
         }
 

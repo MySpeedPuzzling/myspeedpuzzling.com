@@ -494,6 +494,24 @@ final class OnlineVenueTeamsCheckInTest extends KernelTestCase
         self::assertSame(0, $this->number('SELECT COUNT(*) FROM competition_team WHERE round_id = :round', ['round' => $pairs]));
     }
 
+    /**
+     * Past the limit in its extra time (extra-time.md) the round is still open to a host's word - as long as the attendance
+     * shows it open (GetVenueAttendance), so the host's yes is never left out
+     */
+    public function testARoundInItsExtraTimeStillTakesThoseTheHostLetsIn(): void
+    {
+        $pairs = $this->pairRound();
+        $outcome = $this->checkIn('Arthur', [$pairs => ['Nora']]);
+        $this->database->executeStatement('UPDATE online_round SET extra_minutes = 10 WHERE round_id = :round', ['round' => $pairs]);
+        OnlineVenueScene::start($this->database, $pairs, '61 minutes');
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+
+        $answer = $this->answer($outcome->checkInId, self::ARTHUR, partners: [$pairs => [self::NORA]]);
+
+        self::assertSame([], $answer->endedRounds);
+        self::assertSame([self::ARTHUR, self::NORA], $this->membersOf($this->teamOf(self::ARTHUR, $pairs)));
+    }
+
     public function testASubstituteTakesThePlaceInThePairWhateverPartnerTheyNamed(): void
     {
         $pairs = $this->pairRound();

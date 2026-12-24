@@ -60,10 +60,14 @@ export function detectorStatus(participant, detection) {
 }
 
 /**
+ * In a round with extra time (docs/features/online-competitions/extra-time.md - `extraEndsAtMs`, deriveView()'s) a finish
+ * after the limit is no finish after the end but `finishInExtraTime`, and `stop` is the puzzler's "I have not finished"
+ * that stands (online_live's `timeUpStop`: `atLimit` decided by the server) - both keys only then.
+ *
  * @param {object} participant  one of online_live's participants
- * @param {{serverNowMs: number, startedAtMs?: number|null, endedAtMs?: number|null, detection?: string}} context
+ * @param {{serverNowMs: number, startedAtMs?: number|null, endedAtMs?: number|null, extraEndsAtMs?: number|null, detection?: string}} context
  */
-export function participantView(participant, { serverNowMs, startedAtMs = null, endedAtMs = null, detection = 'off' } = {}) {
+export function participantView(participant, { serverNowMs, startedAtMs = null, endedAtMs = null, extraEndsAtMs = null, detection = 'off' } = {}) {
     const presence = participant?.presence ?? null;
     const lastSeenMs = finite(presence?.lastSeenMs);
     const lastSeenAgoMs = lastSeenMs !== null && Number.isFinite(serverNowMs) ? Math.max(0, serverNowMs - lastSeenMs) : null;
@@ -109,6 +113,14 @@ export function participantView(participant, { serverNowMs, startedAtMs = null, 
     const staying = ahead === null && !finished && readiness !== 'ready' && online !== true && typeof participant?.staysOn === 'string';
     const elapsed = (moment) => (moment !== null && Number.isFinite(startedAtMs) && moment >= startedAtMs ? moment - startedAtMs : null);
     const finishElapsedMs = elapsed(finishMs);
+    const extraTime = Number.isFinite(extraEndsAtMs) && Number.isFinite(endedAtMs);
+    // The end a finish may come before: the extra time's in a round with it
+    const finalEndMs = extraTime ? extraEndsAtMs : endedAtMs;
+    const stopMs = finite(participant?.timeUpStop?.momentMs);
+    const extra = extraTime ? {
+        finishInExtraTime: finished && finishMs > endedAtMs && finishMs <= extraEndsAtMs,
+        stop: stopMs === null ? null : { momentMs: stopMs, atLimit: participant.timeUpStop.atLimit === true },
+    } : {};
 
     return {
         ahead,
@@ -129,11 +141,12 @@ export function participantView(participant, { serverNowMs, startedAtMs = null, 
         detectedElapsedMs: elapsed(detectedMs),
         tapElapsedMs: elapsed(tapMs),
         detector: ahead === null ? detectorStatus(participant, detection) : null,
-        finishAfterEnd: finished && Number.isFinite(endedAtMs) && finishMs > endedAtMs,
+        finishAfterEnd: finished && Number.isFinite(finalEndMs) && finishMs > finalEndMs,
         reported: participant?.reported ?? null,
         confirmed: participant?.review === 'confirmed',
         pendingUploads: finite(presence?.outbox?.media) ?? 0,
         hasStart: presence?.startReported === true ? Number.isFinite(startedAtMs) && finite(presence.startedAtMs) === startedAtMs : null,
+        ...extra,
     };
 }
 

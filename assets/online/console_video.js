@@ -1401,11 +1401,12 @@ export class ConsoleVideo {
             connected: 'text-bg-success',
             connecting: 'text-bg-secondary',
             reconnecting: 'text-bg-warning',
-            failed: 'text-bg-danger',
-            unreachable: 'text-bg-danger',
+            // A problem: white words on the dark red ground (online_rounds.scss) - never dark words on red
+            failed: 'online-console-problem',
+            unreachable: 'online-console-problem',
             unavailable: 'text-bg-secondary',
-            sign_in: 'text-bg-danger',
-            forbidden: 'text-bg-danger',
+            sign_in: 'online-console-problem',
+            forbidden: 'online-console-problem',
         }[this.connection] ?? 'text-bg-secondary';
 
         // Connected, but who is who does not come: the cameras are there, a name may be missing
@@ -1479,7 +1480,7 @@ export class ConsoleVideo {
         }
 
         if (state.canThank) {
-            nodes.push(this.stageButton('stage-end', participantId, this.t('video_stage_thank_you'), 'btn-success', busy, 'bi-hand-thumbs-up'));
+            nodes.push(this.stageButton('stage-end', participantId, this.t('video_stage_thank_you'), 'btn-outline-secondary', busy, 'bi-hand-thumbs-up'));
         }
 
         if (errorText !== '') {

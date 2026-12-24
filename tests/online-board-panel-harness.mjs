@@ -264,6 +264,40 @@ const scenarios = {
         assert.equal(view.rows.at(-1).own, true);
     },
 
+    // The extra time after the limit (docs/features/online-competitions/extra-time.md): the server ranks, the row says so
+    'a result in the extra time is tagged, and while it runs the line counts who is still going': async () => {
+        const answer = {
+            roundId: 'r1',
+            status: 'ended',
+            counts: { total: 4, ready: 4, finished: 2, unfinished: 1, puzzling: 1, stillGoing: 1 },
+            rows: [
+                { ids: [ID(1)], state: 'official', place: 1, seconds: 600, pieces: null },
+                { ids: [ID(2)], state: 'just_now', place: 2, seconds: 3700, pieces: null, inExtraTime: true },
+                { ids: [ID(3)], state: 'unfinished', place: 3, seconds: null, pieces: 820 },
+            ],
+        };
+        const view = boardView(answer, { person: (id) => ({ name: id.slice(-2) }), self: null, full: true });
+        assert.deepEqual(view.rows.map((row) => row.inExtraTime), [false, true, false]);
+
+        const { panel, element, context, timers } = setUpPanel({ answers: [answer] });
+        panel.mount(element, context);
+        panel.update({ round: { id: 'r1', status: 'ended' } }, { screen: 'finished' });
+        await timers.advance(0);
+        const rows = rowsOf(element);
+        assert.match(textOf(rows[1]), /^2 \/ Ben\|just now\|board_extra_time \/ 01:01:40$/);
+        assert.doesNotMatch(textOf(rows[0]), /board_extra_time/);
+        assert.match(element.textContent, /2 finished, 1 still_going/);
+
+        // After the extra time: no count of who is going any more
+        const after = setUpPanel({ answers: [{ ...answer, counts: { total: 4, ready: 4, finished: 2, unfinished: 1, puzzling: 1 } }] });
+        after.panel.mount(after.element, after.context);
+        after.panel.update({ round: { id: 'r1', status: 'ended' } }, { screen: 'finished' });
+        await after.timers.advance(0);
+        assert.doesNotMatch(after.element.textContent, /still_going/);
+        panel.unmount();
+        after.panel.unmount();
+    },
+
     'nothing to draw from an answer that is not one': () => {
         assert.deepEqual(boardView(null, { person: () => null, self: ME, full: true }).rows, []);
         assert.deepEqual(boardView({ rows: 'x' }, { person: () => null, self: ME, full: true }).rows, []);

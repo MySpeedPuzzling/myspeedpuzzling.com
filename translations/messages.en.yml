@@ -12071,6 +12071,7 @@ compete:
         you: "You"
         just_now: "just now"
         waiting: "waiting for the host"
+        still_going: "{1}1 still going|[0,Inf[%count% still going"
     stage:
         title: "Stage"
         slide: "Slide"
@@ -12669,6 +12670,15 @@ online_rounds:
             enabled: "{0}Online timing is on for %round%.|{1}Online timing is on for %round%. 1 participant got a personal link.|]1,Inf[Online timing is on for %round%. %count% participants got a personal link."
             saved: "The online timing settings of %round% are saved."
             expired: "The page was open for too long. Please try again."
+        extra_time:
+            title: "Extra time after the limit"
+            is_off: "Off"
+            is_on: "{1}Up to 1 minute after the limit|[0,Inf[Up to %count% minutes after the limit"
+            enabled: "Give extra time after the limit"
+            help: "Whoever is not done at the time limit may keep going and finish. A finish in the extra time counts with its full time and ranks after every finish within the limit; who stops at the limit ranks before who keeps going."
+            minutes: "Minutes of extra time (1-60)"
+            locked: "Locked from the round's start until a Reset."
+            locked_refused: "The round has started (or its start is set), so its extra time can't change any more. Reset the round's stopwatch to change it - nothing was saved."
     links:
         title: "Online timing"
         rounds:
@@ -12758,6 +12768,7 @@ online_rounds:
             finished: "Finished: %count% of %of%"
             offline: "Offline: %count%"
             ahead: "In advance: %count%"
+            still_going: "Still going: %count%"
         row:
             late: "Came late"
             no_pictures: "No pictures"
@@ -12779,6 +12790,10 @@ online_rounds:
             solved_ahead: "Solved in advance"
             solving_ahead: "Still solving in advance"
             done: "Finished or sent their pieces: %count%"
+            finished_extra: "Finished in extra time"
+            stopped_at_limit: "Stopped at the limit"
+            stopped_extra: "Stopped in extra time"
+            still_going: "Still going"
         title: "Control room"
         tools:
             review: "Review"
@@ -12791,6 +12806,7 @@ online_rounds:
                 countdown: "Counting down"
                 running: "Running"
                 ended: "Ended"
+                extra: "Extra time"
             limit: "{1}Time limit: 1 minute|[0,Inf[Time limit: %count% minutes"
             starts_in: "Starts in %time%"
             starts_at: "Starts at %time% (%zone%)"
@@ -12799,6 +12815,8 @@ online_rounds:
             ended_by_limit: "Time is up - the time limit ended it after %time%"
             start_reach: "%have% of %present% phones reporting back have the start"
             start_missing: "Not yet: %names%"
+            extra_left: "Time is up · extra time: %time% left"
+            extra_ended: "Time is up - the extra time ended after %time%"
         pairs_to_confirm: "{1}1 pair or team to confirm|[0,Inf[%count% pairs or teams to confirm"
         staying:
             line: "%count% person is still looking at their result of %round%.|%count% people are still looking at their results of %round%."
@@ -12820,10 +12838,14 @@ online_rounds:
             body: "Every phone shows \"Time's up\" at once and asks whoever is still solving for their pieces. An online round cannot be resumed."
             confirm: "End the round"
             keep: "Keep it running"
+            extra_title: "End the extra time?"
+            extra_body: "Whoever is still going stops at once: every phone asks them for their pieces. The extra time cannot be resumed."
+            extra_confirm: "End the extra time"
         done:
             scheduled: "The start is scheduled."
             cancelled: "The start is cancelled."
             ended: "The round has ended."
+            extra_ended: "The extra time has ended."
         error:
             invalid_csrf: "The page was open for too long. Reload it and try again."
             scheduling_unavailable: "Scheduled starts are not available to you yet."
@@ -12872,6 +12894,7 @@ online_rounds:
             finished_detected: "Finished (detected) %time%"
             detected_at: "detected %time%"
             tap_at: "tap %time%"
+            finished_extra: "Finished in extra time %time%"
         empty: "Nobody is entered in this round yet. Enter the participants in the participants sheet."
         empty_filter: "Nobody matches this filter."
         presence_unavailable: "Who is online cannot be read right now - the tiles show what the phones reported before."

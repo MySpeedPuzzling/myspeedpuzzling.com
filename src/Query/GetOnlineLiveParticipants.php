@@ -61,6 +61,9 @@ use SpeedPuzzling\Web\Value\OnlineMediaKind;
  *     pairs: list<array{string, string}>,
  *     pictures: null|OnlineFinishPictures,
  *     ahead: null|string,
+ *     stop_id?: null|string,
+ *     stop_ms?: null|int,
+ *     stop_received_ms?: null|int,
  * }
  */
 readonly final class GetOnlineLiveParticipants
@@ -74,9 +77,12 @@ readonly final class GetOnlineLiveParticipants
     /**
      * @param null|int $runStartedAtMs the start of the round's current run (RoundClock::$startedAtMs) - null: no run, no tap
      * @param bool $teams a pair/team round - one row per team (OnlineTeamEntrants)
+     * @param bool $extraTime a round with extra time (docs/features/online-competitions/extra-time.md): with the
+     *                        "I have not finished" that stands (`stop_*` - OnlineExtraTime::standingStop()'s rule: the
+     *                        run's latest `timeup.stopped` no `timeup.stopped.undone` takes back), in the same statement
      * @return list<OnlineLiveRow>
      */
-    public function forRound(string $roundId, null|int $runStartedAtMs, bool $teams = false): array
+    public function forRound(string $roundId, null|int $runStartedAtMs, bool $teams = false, bool $extraTime = false): array
     {
         if (Uuid::isValid($roundId) === false) {
             return [];
@@ -108,6 +114,25 @@ readonly final class GetOnlineLiveParticipants
         $resultOf = $teams ? 'e' : 'cpr';
         $hasResult = "({$resultOf}.result_seconds IS NOT NULL OR {$resultOf}.result_pieces_placed IS NOT NULL OR {$resultOf}.result_did_not_start)";
         $tapOfTheRun = $runStartedAtMs === null ? 'AND FALSE' : 'AND e.client_ms >= :runStartedAtMs';
+        $stopColumns = $extraTime ? "\n    stop.id AS stop_id,\n    stop.client_ms AS stop_ms,\n    stop.received_at_ms AS stop_received_ms," : '';
+        $stopJoin = $extraTime ? <<<SQL
+LEFT JOIN LATERAL (
+    SELECT e.id, e.client_ms, e.received_at_ms
+    FROM online_entry_event e
+    WHERE e.online_entry_id = oe.id
+        AND e.type = :stopped
+        {$tapOfTheRun}
+        AND NOT EXISTS (
+            SELECT 1
+            FROM online_entry_event undone
+            WHERE undone.online_entry_id = e.online_entry_id
+                AND undone.type = :stoppedUndone
+                AND lower(undone.payload->>'eventId') = e.id::text
+        )
+    ORDER BY e.client_ms DESC, e.received_at_ms DESC
+    LIMIT 1
+) stop ON TRUE
+SQL : '';
 
         $rows = $this->database->fetchAllAssociative(
             <<<SQL
@@ -136,7 +161,7 @@ SELECT
     candidate.received_at_ms AS candidate_received_ms,
     candidate.candidates AS candidate_count,
     photo.id AS photo_id,
-    photo.taken_ms AS photo_taken_ms,
+    photo.taken_ms AS photo_taken_ms,{$stopColumns}
     (
         SELECT json_agg(json_build_array(code.device_id, code.used_by_device_id))
         FROM online_pairing_code code
@@ -199,6 +224,7 @@ LEFT JOIN LATERAL (
     ORDER BY m.taken_ms DESC
     LIMIT 1
 ) photo ON TRUE
+{$stopJoin}
 {$where}
 SQL,
             [
@@ -210,6 +236,7 @@ SQL,
                 'pieces' => OnlineEventType::TimeUpPieces->value,
                 'periodic' => OnlineMediaKind::Periodic->value,
                 'dropped' => OnlineAdvanceRunStatus::Dropped->value,
+                ...($extraTime ? ['stopped' => OnlineEventType::TimeUpStopped->value, 'stoppedUndone' => OnlineEventType::TimeUpStoppedUndone->value] : []),
                 ...($runStartedAtMs === null ? [] : ['runStartedAtMs' => $runStartedAtMs]),
             ],
             $runStartedAtMs === null ? [] : ['runStartedAtMs' => ParameterType::INTEGER],
@@ -288,6 +315,11 @@ SQL,
             'pairs' => self::pairs($row['pairs']),
             'pictures' => OnlineFinishPictureFacts::of($row),
             'ahead' => self::string($row['ahead']),
+            ...(array_key_exists('stop_ms', $row) ? [
+                'stop_id' => self::string($row['stop_id']),
+                'stop_ms' => self::integer($row['stop_ms']),
+                'stop_received_ms' => self::integer($row['stop_received_ms']),
+            ] : []),
         ];
     }
 

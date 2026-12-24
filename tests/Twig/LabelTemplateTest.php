@@ -136,6 +136,19 @@ final class LabelTemplateTest extends KernelTestCase
         self::assertCount(9, array_unique($icons), 'Two statuses share an icon');
     }
 
+    /**
+     * A result in an online round's extra time (docs/features/online-competitions/extra-time.md): a grey fact with the
+     * time icon - the results desk's JS row prints the same markup (official_results/results_desk.html.twig hands it over)
+     */
+    public function testAResultInTheExtraTimeIsAFactWithTheTimeIcon(): void
+    {
+        $label = $this->label(['kind' => 'extra_time']);
+
+        self::assertSame('Extra time', $label->text());
+        self::assertSame('label-pill', $label->attr('class'));
+        self::assertCount(1, $label->filter('i.own-icon'));
+    }
+
     public function testAListOfThePlayersOwnKeepsItsIconInItsColour(): void
     {
         $icon = $this->label(['icon' => 'bi bi-star', 'icon_color' => '#aa3377', 'label' => 'To swap'])->filter('i');

@@ -521,6 +521,52 @@ if (pages.ended) {
     page.stop();
 }
 
+// ---------------------------------------------------------------- the extra time after the limit (extra-time.md)
+
+// The page was drawn by the server at the test clock: its moments move to this machine's now, as they were then
+const movedToNow = (state) => {
+    const shift = Date.now() - state.serverNowMs;
+    const moved = (ms) => (Number.isFinite(ms) ? ms + shift : ms);
+    const round = { ...state.round };
+
+    for (const key of ['startedAtMs', 'stoppedAtMs', 'endsAtMs', 'extraEndsAtMs']) {
+        round[key] = moved(round[key]);
+    }
+
+    return { ...state, round, serverNowMs: Date.now(), asOfMs: moved(state.asOfMs) };
+};
+
+if (pages.extra) {
+    const page = await open(pages.extra, { prepareState: movedToNow });
+    const doc = page.window.document;
+    const shownWhen = () => [...doc.querySelectorAll('[data-online-control-when]')].filter((element) => !element.hidden).map((element) => element.dataset.onlineControlWhen);
+    const look = () => ({
+        screen: page.room.dataset.screen,
+        status: doc.querySelector('[data-online-control-target="statusBadge"]').textContent,
+        line: doc.querySelector('[data-online-control-target="clockLine"]').textContent.replace(/\d+:\d\d(:\d\d)?/g, '#'),
+        shown: shownWhen(),
+        endButton: !doc.querySelector('[data-action="online-control#askToEnd"]').closest('[data-online-control-when]').hidden,
+        summary: [...doc.querySelectorAll('.online-control-summary-item')].map((item) => item.className.replace('online-control-summary-item online-control-summary-item--', '')),
+    });
+    const steps = { during: look() };
+    // The time left as m:ss, never 00:01:48
+    steps.during.leftShort = /extra time: \d{1,2}:\d\d left$/.test(doc.querySelector('[data-online-control-target="clockLine"]').textContent);
+    const start = page.controller.state.round.startedAtMs;
+
+    doc.querySelector('[data-action="online-control#askToEnd"]').click();
+    steps.dialog = {
+        title: doc.querySelector('#online-control-end-title').textContent,
+        confirm: doc.querySelector('[data-action="online-control#endNow"] [data-extra-text]').textContent,
+    };
+    page.answer = () => ({ status: 200, body: { stopwatch: { ...clock(page, 'stopped', start, Date.now()), minutesLimit: page.state.round.minutesLimit } } });
+    doc.querySelector('[data-action="online-control#endNow"]').click();
+    await settle();
+    page.controller.renderClock();
+    steps.ended = { ...look(), sent: page.posts.map((post) => post.route) };
+    page.stop();
+    results.extra = steps;
+}
+
 results.errors = errors;
 process.stdout.write(JSON.stringify(results));
 process.exit(0);

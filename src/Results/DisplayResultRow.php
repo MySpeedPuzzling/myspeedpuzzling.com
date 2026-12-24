@@ -29,6 +29,8 @@ readonly final class DisplayResultRow implements \JsonSerializable
         public null|int $enteredAtMs,
         // The name of the table number on a labelled round (table-labels-and-plates.md) - the JSON key only when set
         public null|string $tableLabel = null,
+        // A result in the extra time after the limit (extra-time.md) - the JSON key only when set
+        public bool $inExtraTime = false,
     ) {
     }
 
@@ -52,6 +54,10 @@ readonly final class DisplayResultRow implements \JsonSerializable
 
         if ($this->tableLabel !== null) {
             $json['tableLabel'] = $this->tableLabel;
+        }
+
+        if ($this->inExtraTime) {
+            $json['inExtraTime'] = true;
         }
 
         return $json;

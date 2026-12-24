@@ -22,6 +22,7 @@ use SpeedPuzzling\Web\Services\Lounge\LoungeAccess;
 use SpeedPuzzling\Web\Services\Lounge\LoungeDays;
 use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceCamera;
 use SpeedPuzzling\Web\Value\LiveVideoScope;
+use SpeedPuzzling\Web\Value\RoundClock;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 /**
@@ -93,7 +94,7 @@ readonly final class InviteToStudioHandler
         $day = $this->loungeDays->ofScope($round->competition->id->toString(), LiveVideoScope::hall($round)->value);
 
         if (
-            $this->loungeAccess->isStillSolving($participant, $round, entered: true, fresh: true)
+            $this->loungeAccess->isStillSolving($participant, $round, entered: true, fresh: true, clock: RoundClock::ofOnlineRound($onlineRound, $this->clock->now()))
             || ($day !== null && $this->loungeAccess->stillSolvingAmong($day, [$participantId]) !== [])
         ) {
             throw StudioInviteRefused::because(StudioInviteRefused::STILL_SOLVING);

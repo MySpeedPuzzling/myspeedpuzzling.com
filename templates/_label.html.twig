@@ -11,6 +11,7 @@
     kind        sell | swap | both | free | condition | reserved                    an offer
                 solved | unsolved | collection | wishlist | ordered | lent | borrowed | offer | owned   a puzzle and you
                 waiting | draft | done | closed | private | ships | partner | event | new | you
+                extra_time: a result in an online round's extra time after the limit
                 count | unread: the number beside a word - grey is only a number, coral waits for you
                 left out: a plain fact, only its words
     label       the words; needed where the kind has none of its own (see `words` below)
@@ -39,6 +40,7 @@
     lent: 'status.lent',
     borrowed: 'status.borrowed',
     offer: 'status.for_sale',
+    extra_time: 'extra_time.tag',
 }[kind]|default(null) -%}
 {%- if kind in ['count', 'unread'] -%}
     {%- set look = 'label-count' ~ (kind == 'unread' ? ' label-count--unread') -%}
@@ -76,6 +78,7 @@
             ships: 'ship',
             partner: 'pplus',
             event: 'event',
+            extra_time: 'time',
         }[kind]) }}
     {%- endif -%}
     <span>{{ label is defined and label is not null ? label : words|trans }}</span>

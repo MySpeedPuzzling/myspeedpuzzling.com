@@ -79,6 +79,8 @@ export default class extends Controller {
         replaceTexts: Object,
         // Our own `time` icon (docs/design-system/icons.md), drawn by the server for the "In extra time" menu item
         extraTimeIcon: String,
+        // The shared label "Extra time" (templates/_label.html.twig, kind extra_time), drawn by the server for a result's row
+        extraTimeLabel: String,
         onlineTiming: Boolean,
         // Nobody goes on from this round (an online event without steps or a later round of its category - the page)
         nothingGoesOn: Boolean,
@@ -2325,14 +2327,13 @@ export default class extends Controller {
     }
 
     /**
-     * The "Extra time" words after a ranked result marked so (extra-time.md) - shown values, so an unsent switch shows
+     * The "Extra time" label after a ranked result marked so (extra-time.md) - shown values, so an unsent switch shows. The
+     * shared label the server drew (`extraTimeLabel`), never markup of its own
      */
     extraTimeHtml(entry) {
         const result = this.shown(entry, RESULT);
 
-        return this.shown(entry, EXTRA_TIME) === true && rankedResult(result)
-            ? `<span class="results-desk-extra-time" data-extra-time title="${escapeHtml(this.t('extra_time_title'))}">${escapeHtml(this.t('extra_time_tag'))}</span>`
-            : '';
+        return this.shown(entry, EXTRA_TIME) === true && rankedResult(result) ? this.extraTimeLabelValue : '';
     }
 
     /**

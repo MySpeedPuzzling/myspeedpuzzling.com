@@ -213,7 +213,7 @@ final class DisplayStandingsTest extends WebTestCase
 
         self::assertArrayNotHasKey('standings', $state);
         self::assertIsArray($state['texts']);
-        self::assertSame(['startsIn', 'timesUp', 'stopped', 'notStarted', 'scheduled', 'finished', 'piecesPlaced', 'category', 'table', 'pieces', 'invalid'], array_keys($state['texts']));
+        self::assertSame(['startsIn', 'timesUp', 'stopped', 'notStarted', 'scheduled', 'finished', 'piecesPlaced', 'category', 'table', 'pieces', 'invalid', 'extraTime'], array_keys($state['texts']));
 
         // A hidden standings element asks for nothing either
         [, $state] = self::displayState($this->browser, self::createDisplay(self::WS_COMPETITION, [['type' => 'standings', 'hidden' => true]], $this->soloRounds[0]));

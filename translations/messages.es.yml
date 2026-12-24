@@ -11826,6 +11826,7 @@ compete:
         you: "Tú"
         just_now: "ahora mismo"
         waiting: "esperando al organizador"
+        still_going: "{1}1 sigue|[0,Inf[%count% siguen"
     stage:
         title: "Escenario"
         slide: "Diapositiva"
@@ -12424,6 +12425,15 @@ online_rounds:
             enabled: "{0}El cronometraje en línea está activado en %round%.|{1}El cronometraje en línea está activado en %round%. 1 participante ha recibido un enlace personal.|]1,Inf[El cronometraje en línea está activado en %round%. %count% participantes han recibido un enlace personal."
             saved: "Se han guardado los ajustes del cronometraje en línea de %round%."
             expired: "La página estuvo abierta demasiado tiempo. Inténtalo de nuevo."
+        extra_time:
+            title: "Tiempo extra tras el límite"
+            is_off: "Desactivado"
+            is_on: "{1}Hasta 1 minuto tras el límite|[0,Inf[Hasta %count% minutos tras el límite"
+            enabled: "Dar tiempo extra tras el límite"
+            help: "Quien no ha terminado al llegar al límite de tiempo puede seguir y terminar. Terminar en el tiempo extra cuenta con el tiempo completo y queda detrás de todo lo terminado dentro del límite; quien para en el límite queda delante de quien sigue."
+            minutes: "Minutos de tiempo extra (1-60)"
+            locked: "Bloqueado desde el inicio de la ronda hasta reiniciar el cronómetro."
+            locked_refused: "La ronda ya ha empezado (o tiene el inicio fijado), así que su tiempo extra ya no puede cambiar. Reinicia el cronómetro de la ronda para cambiarlo; no se ha guardado nada."
     links:
         title: "Cronometraje en línea"
         rounds:
@@ -12513,6 +12523,7 @@ online_rounds:
             finished: "Terminados: %count% de %of%"
             offline: "Sin conexión: %count%"
             ahead: "Por adelantado: %count%"
+            still_going: "Siguen: %count%"
         row:
             late: "Llegó tarde"
             no_pictures: "Sin fotos"
@@ -12534,6 +12545,10 @@ online_rounds:
             solved_ahead: "Hecho por adelantado"
             solving_ahead: "Aún lo hace por adelantado"
             done: "Terminaron o indicaron sus piezas: %count%"
+            finished_extra: "Terminado en tiempo extra"
+            stopped_at_limit: "Paró en el límite"
+            stopped_extra: "Paró en tiempo extra"
+            still_going: "Sigue"
         title: "Sala de control"
         tools:
             review: "Revisión"
@@ -12546,6 +12561,7 @@ online_rounds:
                 countdown: "Cuenta atrás"
                 running: "En marcha"
                 ended: "Finalizado"
+                extra: "Tiempo extra"
             limit: "{1}Límite de tiempo: 1 minuto|[0,Inf[Límite de tiempo: %count% minutos"
             starts_in: "Empieza en %time%"
             starts_at: "Inicio: %time% (%zone%)"
@@ -12554,6 +12570,8 @@ online_rounds:
             ended_by_limit: "Se acabó el tiempo: el límite de tiempo finalizó la ronda tras %time%"
             start_reach: "%have% de %present% teléfonos que responden tienen el inicio"
             start_missing: "Aún no: %names%"
+            extra_left: "Se acabó el tiempo · tiempo extra: quedan %time%"
+            extra_ended: "Se acabó el tiempo: el tiempo extra terminó tras %time%"
         pairs_to_confirm: "{1}1 pareja o equipo por confirmar|[0,Inf[%count% parejas o equipos por confirmar"
         staying:
             line: "%count% persona sigue mirando su resultado de %round%.|%count% personas siguen mirando sus resultados de %round%."
@@ -12575,10 +12593,14 @@ online_rounds:
             body: "Todos los móviles muestran «Se acabó el tiempo» al instante y piden a quien siga armando que indique sus piezas. Una ronda en línea no se puede reanudar."
             confirm: "Finalizar la ronda"
             keep: "Dejarla en marcha"
+            extra_title: "¿Finalizar el tiempo extra?"
+            extra_body: "Quien siga armando para al instante: cada móvil le pide sus piezas. El tiempo extra no se puede reanudar."
+            extra_confirm: "Finalizar el tiempo extra"
         done:
             scheduled: "El inicio está programado."
             cancelled: "El inicio se ha cancelado."
             ended: "La ronda ha finalizado."
+            extra_ended: "El tiempo extra ha terminado."
         error:
             invalid_csrf: "La página estuvo abierta demasiado tiempo. Recárgala e inténtalo de nuevo."
             scheduling_unavailable: "Los inicios programados aún no están disponibles para ti."
@@ -12627,6 +12649,7 @@ online_rounds:
             finished_detected: "Terminó en %time% (detectado)"
             detected_at: "detectado en %time%"
             tap_at: "toque en %time%"
+            finished_extra: "Terminado en tiempo extra %time%"
         empty: "Aún no hay nadie inscrito en esta ronda. Inscribe a los participantes en la hoja de participantes."
         empty_filter: "Nadie coincide con este filtro."
         presence_unavailable: "Ahora mismo no se puede saber quién está en línea: las fichas muestran lo que los móviles informaron antes."

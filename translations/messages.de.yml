@@ -11826,6 +11826,7 @@ compete:
         you: "Du"
         just_now: "gerade eben"
         waiting: "wartet auf den Veranstalter"
+        still_going: "{1}1 macht weiter|[0,Inf[%count% machen weiter"
     stage:
         title: "Bühne"
         slide: "Folie"
@@ -12424,6 +12425,15 @@ online_rounds:
             enabled: "{0}Die Online-Zeitmessung ist für %round% eingeschaltet.|{1}Die Online-Zeitmessung ist für %round% eingeschaltet. 1 Teilnehmer hat einen persönlichen Link bekommen.|]1,Inf[Die Online-Zeitmessung ist für %round% eingeschaltet. %count% Teilnehmer haben einen persönlichen Link bekommen."
             saved: "Die Einstellungen der Online-Zeitmessung für %round% sind gespeichert."
             expired: "Die Seite war zu lange geöffnet. Bitte versuchen Sie es erneut."
+        extra_time:
+            title: "Nachspielzeit nach dem Limit"
+            is_off: "Aus"
+            is_on: "{1}Bis zu 1 Minute nach dem Limit|[0,Inf[Bis zu %count% Minuten nach dem Limit"
+            enabled: "Nachspielzeit nach dem Limit geben"
+            help: "Wer beim Zeitlimit nicht fertig ist, darf weitermachen und fertig werden. Ein Abschluss in der Nachspielzeit zählt mit der vollen Zeit und kommt nach jedem Abschluss im Limit; wer beim Limit aufhört, steht vor denen, die weitermachen."
+            minutes: "Minuten Nachspielzeit (1-60)"
+            locked: "Ab dem Start der Runde bis zum Zurücksetzen gesperrt."
+            locked_refused: "Die Runde hat begonnen (oder ihr Start ist festgelegt), daher kann die Nachspielzeit nicht mehr geändert werden. Setzen Sie die Stoppuhr der Runde zurück, um sie zu ändern – nichts wurde gespeichert."
     links:
         title: "Online-Zeitmessung"
         rounds:
@@ -12513,6 +12523,7 @@ online_rounds:
             finished: "Fertig: %count% von %of%"
             offline: "Offline: %count%"
             ahead: "Im Voraus: %count%"
+            still_going: "Machen weiter: %count%"
         row:
             late: "Kam zu spät"
             no_pictures: "Keine Bilder"
@@ -12534,6 +12545,10 @@ online_rounds:
             solved_ahead: "Im Voraus gepuzzelt"
             solving_ahead: "Puzzelt noch im Voraus"
             done: "Fertig oder Teile gemeldet: %count%"
+            finished_extra: "In der Nachspielzeit fertig"
+            stopped_at_limit: "Beim Limit aufgehört"
+            stopped_extra: "In der Nachspielzeit aufgehört"
+            still_going: "Macht weiter"
         title: "Kontrollraum"
         tools:
             review: "Prüfung"
@@ -12546,6 +12561,7 @@ online_rounds:
                 countdown: "Countdown läuft"
                 running: "Läuft"
                 ended: "Beendet"
+                extra: "Nachspielzeit"
             limit: "{1}Zeitlimit: 1 Minute|[0,Inf[Zeitlimit: %count% Minuten"
             starts_in: "Start in %time%"
             starts_at: "Start: %time% (%zone%)"
@@ -12554,6 +12570,8 @@ online_rounds:
             ended_by_limit: "Zeit abgelaufen – das Zeitlimit hat die Runde nach %time% beendet"
             start_reach: "%have% von %present% Handys, die sich melden, haben den Start"
             start_missing: "Noch nicht: %names%"
+            extra_left: "Die Zeit ist um · Nachspielzeit: noch %time%"
+            extra_ended: "Die Zeit ist um – die Nachspielzeit endete nach %time%"
         pairs_to_confirm: "{1}1 Paar oder Team zu bestätigen|[0,Inf[%count% Paare oder Teams zu bestätigen"
         staying:
             line: "%count% Person schaut sich noch ihr Ergebnis von %round% an.|%count% Personen schauen sich noch ihre Ergebnisse von %round% an."
@@ -12575,10 +12593,14 @@ online_rounds:
             body: "Jedes Handy zeigt sofort „Zeit abgelaufen“ und fragt alle, die noch puzzeln, nach ihren Teilen. Eine Online-Runde kann nicht fortgesetzt werden."
             confirm: "Runde beenden"
             keep: "Weiterlaufen lassen"
+            extra_title: "Die Nachspielzeit jetzt beenden?"
+            extra_body: "Wer noch weitermacht, hört sofort auf: Jedes Handy fragt nach den Teilen. Die Nachspielzeit kann nicht fortgesetzt werden."
+            extra_confirm: "Nachspielzeit beenden"
         done:
             scheduled: "Der Start ist geplant."
             cancelled: "Der Start ist abgebrochen."
             ended: "Die Runde ist beendet."
+            extra_ended: "Die Nachspielzeit ist beendet."
         error:
             invalid_csrf: "Die Seite war zu lange geöffnet. Laden Sie sie neu und versuchen Sie es erneut."
             scheduling_unavailable: "Geplante Starts stehen Ihnen noch nicht zur Verfügung."
@@ -12627,6 +12649,7 @@ online_rounds:
             finished_detected: "Fertig (erkannt) nach %time%"
             detected_at: "erkannt nach %time%"
             tap_at: "Tipp nach %time%"
+            finished_extra: "In der Nachspielzeit fertig %time%"
         empty: "In dieser Runde ist noch niemand eingetragen. Tragen Sie die Teilnehmer in der Teilnehmertabelle ein."
         empty_filter: "Niemand passt zu diesem Filter."
         presence_unavailable: "Wer online ist, lässt sich gerade nicht abrufen – die Kacheln zeigen, was die Handys zuvor gemeldet haben."

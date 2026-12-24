@@ -11817,6 +11817,7 @@ compete:
         you: "あなた"
         just_now: "たった今"
         waiting: "主催者の確認待ち"
+        still_going: "%count%人が続行中"
     stage:
         title: "ステージ"
         slide: "スライド"
@@ -12415,6 +12416,15 @@ online_rounds:
             enabled: "{0}%round%のオンライン計時を有効にしました。|]0,Inf[%round%のオンライン計時を有効にしました。参加者%count%人に専用リンクを発行しました。"
             saved: "%round%のオンライン計時の設定を保存しました。"
             expired: "ページが長時間開かれていました。もう一度お試しください。"
+        extra_time:
+            title: "制限時間後の延長時間"
+            is_off: "オフ"
+            is_on: "制限時間後、最大%count%分"
+            enabled: "制限時間後に延長時間を設ける"
+            help: "制限時間までに終わっていない人は、そのまま続けて完成させられます。延長時間での完成は全体のタイムで記録され、制限時間内の完成の後に並びます。制限時間で止めた人は、続けた人より上位になります。"
+            minutes: "延長時間（分、1-60）"
+            locked: "ラウンド開始からストップウォッチのリセットまでは変更できません。"
+            locked_refused: "ラウンドはすでに開始している（または開始時刻が設定されている）ため、延長時間は変更できません。変更するにはラウンドのストップウォッチをリセットしてください。何も保存されていません。"
     links:
         title: "オンライン計時"
         rounds:
@@ -12504,6 +12514,7 @@ online_rounds:
             finished: "完成：%of%人中%count%人"
             offline: "オフライン：%count%人"
             ahead: "事前の参加：%count%人"
+            still_going: "続行中：%count%人"
         row:
             late: "遅れて届いた"
             no_pictures: "写真なし"
@@ -12525,6 +12536,10 @@ online_rounds:
             solved_ahead: "事前に完了"
             solving_ahead: "事前の挑戦がまだ続いています"
             done: "完成またはピース数報告済み：%count%人"
+            finished_extra: "延長時間で完成"
+            stopped_at_limit: "制限時間で終了"
+            stopped_extra: "延長時間中に終了"
+            still_going: "続行中"
         title: "コントロールルーム"
         tools:
             review: "判定"
@@ -12537,6 +12552,7 @@ online_rounds:
                 countdown: "カウントダウン中"
                 running: "計測中"
                 ended: "終了"
+                extra: "延長時間"
             limit: "制限時間%count%分"
             starts_in: "開始まで%time%"
             starts_at: "%time%に開始（%zone%）"
@@ -12545,6 +12561,8 @@ online_rounds:
             ended_by_limit: "時間切れ - 制限時間により%time%で終了"
             start_reach: "応答中のスマートフォン%present%台中%have%台が開始を受信済み"
             start_missing: "未受信: %names%"
+            extra_left: "時間です · 延長時間：残り%time%"
+            extra_ended: "時間です - 延長時間は%time%で終了しました"
         pairs_to_confirm: "[0,Inf[確認待ちのペア・チーム: %count%組"
         staying:
             line: "%count%人がまだ%round%の結果を見ています。"
@@ -12566,10 +12584,14 @@ online_rounds:
             body: "すべてのスマートフォンにすぐ「時間切れ」が表示され、まだ組んでいる人にはピース数の入力が求められます。オンラインのラウンドは再開できません。"
             confirm: "ラウンドを終了"
             keep: "続行する"
+            extra_title: "延長時間を終了しますか？"
+            extra_body: "まだ続けている人はすぐに終了し、各スマートフォンでピース数の入力が求められます。延長時間は再開できません。"
+            extra_confirm: "延長時間を終了"
         done:
             scheduled: "開始を予約しました。"
             cancelled: "開始を取り消しました。"
             ended: "ラウンドを終了しました。"
+            extra_ended: "延長時間が終了しました。"
         error:
             invalid_csrf: "ページが長時間開かれていました。再読み込みして、もう一度お試しください。"
             scheduling_unavailable: "開始の予約はまだご利用いただけません。"
@@ -12618,6 +12640,7 @@ online_rounds:
             finished_detected: "完成（検出）：%time%"
             detected_at: "検出：%time%"
             tap_at: "タップ：%time%"
+            finished_extra: "延長時間で完成 %time%"
         empty: "このラウンドにはまだ出場者がいません。参加者シートで参加者をこのラウンドに追加してください。"
         empty_filter: "この条件に当てはまる人はいません。"
         presence_unavailable: "現在、オンライン状況を取得できません。タイルには、各スマートフォンが以前に報告した状態が表示されています。"

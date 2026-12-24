@@ -65,7 +65,7 @@
     <div class="card mb-3">
         {% set tray_title %}{{ 'multiscan.tray.title'|trans }} <span class="part-count">{{ actionable|length }}</span>{% endset %}
         {% set tray_aside %}
-            {% if rows|length > 0 and not this.confirmingClear %}
+            {% if rows|length > 0 and not this.confirmingClear %}<span class="d-flex align-items-center gap-3">
                 {# What an Apply took: they stay for the next action, a full tray drops the oldest of them itself #}
                 {% if this.doneCount > 0 %}
                     <button type="button" class="link-button link-button--quiet small" data-action="live#action" data-live-action-param="clearDone" data-testid="multiscan-clear-done">
@@ -76,7 +76,7 @@
                 <button type="button" class="btn btn-sm btn-icon btn-quiet btn-hit text-muted" data-action="live#action" data-live-action-param="askClear" title="{{ 'multiscan.tray.clear'|trans }}" aria-label="{{ 'multiscan.tray.clear'|trans }}" data-testid="multiscan-clear-all">
                     <i class="bi bi-trash3" aria-hidden="true"></i>
                 </button>
-            {% endif %}
+            </span>{% endif %}
         {% endset %}
         {{ include('_part_head.html.twig', {title: tray_title, aside: tray_aside|trim is empty ? null : tray_aside, class: 'multiscan-tray-head'}, with_context = false) }}
         {% if this.confirmingClear and rows|length > 0 %}

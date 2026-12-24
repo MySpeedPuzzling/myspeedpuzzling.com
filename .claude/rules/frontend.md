@@ -63,6 +63,9 @@ Jan does not type design commands: pick the step by the size of the change and j
   nothing. An open `<dialog>` takes it in (outside it is inert). `body:has(.rpe)` keeps it at the top.
 
 ## Windows (`assets/styles/_window.scss`, DESIGN.md "The Window Rule")
+- A Bootstrap window may open over the shared one: closing it (button, Escape, a tap outside) leaves the lower one open with
+  everything typed. A listener for `…bs.modal` on a window checks `event.target`, the events of an inner one bubble
+  (`WindowOverWindowScriptTest`).
 - One frame for every Bootstrap window, the shared `modal-frame` included: corners, shadow, title, × and "from the bottom" on
   phones, for the web and the apps. Values: `$window-*`, `$shadow-window`, `$shadow-sheet`. It is imported before the pages' own
   styles; only the iPhone app's keyboard rules live elsewhere (`_native-app.scss`). A page adds no corners, shadow or place.

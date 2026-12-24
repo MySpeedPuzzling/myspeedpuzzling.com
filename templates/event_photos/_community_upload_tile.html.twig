@@ -56,7 +56,7 @@
         </figcaption>
         <div class="dropdown ep-upload-menu">
             <button type="button" class="btn btn-hit" data-bs-toggle="dropdown" aria-expanded="false" aria-label="{{ 'event_photos.community.menu'|trans }}" data-testid="event-photos-upload-menu">
-                <i class="bi {{ is_android() ? 'bi-three-dots-vertical' : 'bi-three-dots' }}" aria-hidden="true"></i>
+                {{ include('_more_icon.html.twig', with_context = false) }}
             </button>
             <ul class="dropdown-menu dropdown-menu-end action-list" {{ include('action_list/_attributes.html.twig', {title: credit, note: result_date(photo.uploadedAt)}, with_context = false) }}>
                 {%- if is_team -%}

@@ -12,7 +12,7 @@
    it is honoured on div/span/section only, not on the ul #}
 <div class="dropdown more-menu" data-nosnippet>
     <button class="btn btn-outline-secondary more-btn" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="{{ 'puzzle_detail.more_actions'|trans }}" title="{{ 'puzzle_detail.more_actions'|trans }}">
-        <i class="bi bi-three-dots" aria-hidden="true"></i>
+        {{ include('_more_icon.html.twig', with_context = false) }}
     </button>
 
     <ul class="dropdown-menu dropdown-menu-end action-list" {{ include('action_list/_attributes.html.twig', {title: puzzle.puzzleName, pieces: puzzle.piecesCount, brand: puzzle.manufacturerName, picture: puzzle.puzzleImage}, with_context = false) }}>

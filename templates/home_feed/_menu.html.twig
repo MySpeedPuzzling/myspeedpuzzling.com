@@ -10,7 +10,7 @@
 {% set token = csrf_token('home_feed') %}
 <div class="dropdown hf-menu">
     <button type="button" class="btn hf-menu-button hf-above" data-bs-toggle="dropdown" aria-expanded="false" aria-label="{{ 'home_feed.menu.label'|trans }}">
-        <i class="bi bi-three-dots" aria-hidden="true"></i>
+        {{ include('_more_icon.html.twig', with_context = false) }}
     </button>
     <ul class="dropdown-menu dropdown-menu-end action-list" {{ include('action_list/_attributes.html.twig', {title: list.title, note: list.note|default(null), pieces: list.pieces|default(null), brand: list.brand|default(null), picture: list.picture|default(null)}, with_context = false) }}>
         {% if logged_user.profile is not null and step is not null %}

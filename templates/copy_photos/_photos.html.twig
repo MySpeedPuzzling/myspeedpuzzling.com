@@ -1,6 +1,6 @@
 {#
     The part of the photos of a copy that every change replaces (#copy-photos-<item id>, a Turbo Stream - _stream.html.twig).
-    Every action is a small form of its own that works without JavaScript (POST → 303 back to `return_url`); the
+    Every action is a small form of its own (POST → 303 back to `return_url` without JavaScript; the list behind ⋯ needs it); the
     section's script (copy_photos_controller.js) only adds the background upload, the lightbox and the inline caption.
 
     Variables: section (CopyPhotoSection - the signed-in owner's, URLs minted for them), return_url (null|string),
@@ -58,37 +58,46 @@
                              data-action="error->copy-photos#thumbnailFailed">
                     </a>
 
-                    <details class="copy-photo-menu" data-copy-photos-target="menu">
-                        <summary class="copy-photo-menu-toggle" aria-label="{{ 'copy_photos.menu.label'|trans({'%number%': loop.index}) }}">
-                            <i class="bi bi-three-dots" aria-hidden="true"></i>
-                        </summary>
-                        <div class="copy-photo-menu-panel">
-                            <button type="button" class="copy-photo-menu-item" data-copy-photos-js-only hidden data-action="copy-photos#editCaption">
-                                {{ own_icon('edit', 'line', 'bi') }}{{ (photo.caption is null ? 'copy_photos.menu.add_caption' : 'copy_photos.menu.edit_caption')|trans }}
-                            </button>
+                    <div class="dropdown copy-photo-menu">
+                        <button type="button" class="copy-photo-menu-toggle" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false" aria-label="{{ 'copy_photos.menu.label'|trans({'%number%': loop.index}) }}">
+                            {{ include('_more_icon.html.twig', with_context = false) }}
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end action-list" {{ include('action_list/_attributes.html.twig', {title: 'copy_photos.menu.title'|trans({'%number%': loop.index, '%count%': photo_count}), note: photo.caption}, with_context = false) }}>
+                            <li>
+                                <button type="button" class="dropdown-item" data-action="copy-photos#editCaption">
+                                    {{ include('action_list/_line.html.twig', {icon: 'edit', label: (photo.caption is null ? 'copy_photos.menu.add_caption' : 'copy_photos.menu.edit_caption')|trans}, with_context = false) }}
+                                </button>
+                            </li>
                             {% if not loop.first %}
+                            <li>
                                 <form method="post" action="{{ path('copy_photos_move', {collectionItemId: item_id, copyPhotoId: photo.id}) }}" data-copy-photos-focus="move-left">
                                     <input type="hidden" name="_token" value="{{ token }}">
                                     <input type="hidden" name="direction" value="left">
                                     {% if return_url %}<input type="hidden" name="return" value="{{ return_url }}">{% endif %}
-                                    <button type="submit" class="copy-photo-menu-item"><i class="bi bi-arrow-left" aria-hidden="true"></i>{{ 'copy_photos.menu.move_left'|trans }}</button>
+                                    <button type="submit" class="dropdown-item">{{ include('action_list/_line.html.twig', {icon: 'bi-arrow-left', label: 'copy_photos.menu.move_left'|trans}, with_context = false) }}</button>
                                 </form>
+                            </li>
                             {% endif %}
                             {% if not loop.last %}
+                            <li>
                                 <form method="post" action="{{ path('copy_photos_move', {collectionItemId: item_id, copyPhotoId: photo.id}) }}" data-copy-photos-focus="move-right">
                                     <input type="hidden" name="_token" value="{{ token }}">
                                     <input type="hidden" name="direction" value="right">
                                     {% if return_url %}<input type="hidden" name="return" value="{{ return_url }}">{% endif %}
-                                    <button type="submit" class="copy-photo-menu-item"><i class="bi bi-arrow-right" aria-hidden="true"></i>{{ 'copy_photos.menu.move_right'|trans }}</button>
+                                    <button type="submit" class="dropdown-item">{{ include('action_list/_line.html.twig', {icon: 'bi-arrow-right', label: 'copy_photos.menu.move_right'|trans}, with_context = false) }}</button>
                                 </form>
+                            </li>
                             {% endif %}
-                            <form method="post" action="{{ path('copy_photos_remove', {collectionItemId: item_id, copyPhotoId: photo.id}) }}" data-copy-photos-focus="delete" data-turbo-confirm="{{ 'copy_photos.delete.question'|trans }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'copy_photos.delete.confirm'|trans }}">
-                                <input type="hidden" name="_token" value="{{ token }}">
-                                {% if return_url %}<input type="hidden" name="return" value="{{ return_url }}">{% endif %}
-                                <button type="submit" class="copy-photo-menu-item is-danger" data-testid="copy-photo-delete"><i class="bi bi-trash" aria-hidden="true"></i>{{ 'copy_photos.menu.delete'|trans }}</button>
-                            </form>
-                        </div>
-                    </details>
+                            <li><hr class="dropdown-divider"></li>
+                            <li>
+                                <form method="post" action="{{ path('copy_photos_remove', {collectionItemId: item_id, copyPhotoId: photo.id}) }}" data-copy-photos-focus="delete" data-turbo-confirm="{{ 'copy_photos.delete.question'|trans }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'copy_photos.delete.confirm'|trans }}">
+                                    <input type="hidden" name="_token" value="{{ token }}">
+                                    {% if return_url %}<input type="hidden" name="return" value="{{ return_url }}">{% endif %}
+                                    <button type="submit" class="dropdown-item action-list-danger" data-testid="copy-photo-delete">{{ include('action_list/_line.html.twig', {icon: 'bi-trash', label: 'copy_photos.menu.delete'|trans}, with_context = false) }}</button>
+                                </form>
+                            </li>
+                        </ul>
+                    </div>
                 </div>
 
                 {% if photo.caption is not null %}

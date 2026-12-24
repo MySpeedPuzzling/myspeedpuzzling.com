@@ -41,7 +41,7 @@
             <h2 class="ns-section-title" id="developers-tokens">{{ 'settings.developers.tokens'|trans }}</h2>
             <div class="ns-group" data-testid="settings-tokens">
                 {% for token in personal_access_tokens %}
-                    <form class="ns-row ns-row-static ns-row-action" method="post" action="{{ path('revoke_personal_access_token', {tokenId: token.id}) }}" data-turbo-confirm="{{ 'edit_profile.pat_revoke_confirm'|trans }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'edit_profile.revoke_access'|trans }}">
+                    <form class="ns-row ns-row-static ns-row-action" method="post" action="{{ path('revoke_personal_access_token', {tokenId: token.id}) }}" data-turbo-confirm="{{ 'edit_profile.pat_revoke_confirm'|trans({'%name%': token.name}) }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'edit_profile.revoke_access'|trans }}">
                         <input type="hidden" name="_token" value="{{ csrf_token('revoke_pat_' ~ token.id) }}">
                         <span class="ns-row-main">
                             <span class="ns-row-label text-break">{{ token.name }}</span>

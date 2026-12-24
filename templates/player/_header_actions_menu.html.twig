@@ -9,7 +9,7 @@
 {# data-nosnippet: Google used the puzzle menu's hidden labels as the search snippet; honoured on div, not on ul #}
 <div class="dropdown more-menu" data-nosnippet>
     <button class="btn btn-outline-secondary more-btn" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="{{ 'player_header.more_actions'|trans }}" title="{{ 'player_header.more_actions'|trans }}">
-        <i class="bi bi-three-dots" aria-hidden="true"></i>
+        {{ include('_more_icon.html.twig', with_context = false) }}
     </button>
 
     {# The avatar on top of the list is a copy of the header's own #}
@@ -131,7 +131,7 @@
                     </a>
                 </li>
                 <li>
-                    <form action="{{ path('block_user', {playerId: player.playerId}) }}" method="post" data-turbo="false" data-testid="block-player" data-turbo-confirm="{{ 'blocklist.modal_title'|trans }} {{ 'blocklist.modal_text'|trans }} {{ 'blocklist.modal_undo'|trans }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'blocklist.block'|trans }}" onsubmit="return window.askFirst ? askFirst(event) : confirm(this.dataset.turboConfirm)">
+                    <form action="{{ path('block_user', {playerId: player.playerId}) }}" method="post" data-turbo="false" data-testid="block-player" data-turbo-confirm="{{ 'blocklist.block_confirm'|trans }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'blocklist.block'|trans }}" onsubmit="return window.askFirst ? askFirst(event) : confirm(this.dataset.turboConfirm)">
                         <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\Messaging\\BlockUserController::CSRF_TOKEN_ID')) }}">
                         <button type="submit" class="dropdown-item">
                             {{ include('action_list/_line.html.twig', {icon: 'bi-slash-circle', label: 'blocklist.block_player'|trans}, with_context = false) }}

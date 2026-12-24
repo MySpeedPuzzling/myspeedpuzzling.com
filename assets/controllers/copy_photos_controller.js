@@ -24,8 +24,8 @@ import { probePhoto } from '../photo_readability.js';
  * - **Lightbox**: a thumbnail opens the full photo in a <dialog> (prev / next, arrows, Esc - which never reaches the
  *   modal under it; on a touch screen a swipe left / right goes to the next / previous photo and a swipe down closes
  *   it, a pinch never counts). The URLs live 15 minutes: an old section, or a picture that fails, is read again first.
- * - **⋯ menu**: <details> (one open at a time, Esc and a tap outside close it); "Add / Edit caption" turns the caption
- *   into an inline field (Enter saves, Esc cancels); Move / Delete are Turbo form submits answered by the stream.
+ * - **⋯**: the shared list (assets/action_list.js); "Add / Edit caption" turns the caption into an inline field (Enter
+ *   saves, Esc cancels); Move / Delete are Turbo form submits answered by the stream.
  * - **Focus**: a change that replaces the section puts focus back where it belongs (the moved photo, the next photo
  *   after a delete, the caption's photo).
  */
@@ -477,7 +477,7 @@ async function start(entry, file) {
 }
 
 export default class extends Controller {
-    static targets = ['section', 'grid', 'photo', 'menu', 'captionForm', 'addTile', 'addForm', 'input', 'status', 'lightbox', 'lightboxImage', 'lightboxCaption', 'lightboxCount', 'lightboxPrevious', 'lightboxNext'];
+    static targets = ['section', 'grid', 'photo', 'captionForm', 'addTile', 'addForm', 'input', 'status', 'lightbox', 'lightboxImage', 'lightboxCaption', 'lightboxCount', 'lightboxPrevious', 'lightboxNext'];
 
     static values = {
         item: String,
@@ -499,9 +499,6 @@ export default class extends Controller {
         this.focusIntent = null;
         this.element.classList.add('is-enhanced');
 
-        this.onKeydown = (event) => this.keydown(event);
-        this.onToggle = (event) => this.menuToggled(event);
-        this.onDocumentClick = (event) => this.outsideClick(event);
         this.onSubmitStart = (event) => this.rememberFocus(event);
         this.onLightboxKeydown = (event) => this.lightboxKeydown(event);
         this.onLightboxClick = (event) => {
@@ -522,11 +519,7 @@ export default class extends Controller {
         this.onLightboxPointerCancel = (event) => this.swipeCancel(event);
         this.onLightboxClose = () => this.lightboxClosed();
 
-        this.element.addEventListener('keydown', this.onKeydown);
-        // `toggle` does not bubble - caught on the way down
-        this.element.addEventListener('toggle', this.onToggle, true);
         this.element.addEventListener('turbo:submit-start', this.onSubmitStart);
-        document.addEventListener('click', this.onDocumentClick);
 
         if (this.hasLightboxTarget) {
             this.lightboxTarget.addEventListener('keydown', this.onLightboxKeydown);
@@ -542,10 +535,7 @@ export default class extends Controller {
 
     disconnect() {
         this.connected = false;
-        this.element.removeEventListener('keydown', this.onKeydown);
-        this.element.removeEventListener('toggle', this.onToggle, true);
         this.element.removeEventListener('turbo:submit-start', this.onSubmitStart);
-        document.removeEventListener('click', this.onDocumentClick);
 
         if (this.hasLightboxTarget) {
             this.lightboxTarget.removeEventListener('keydown', this.onLightboxKeydown);
@@ -854,58 +844,11 @@ export default class extends Controller {
         }
     }
 
-    // ------------------------------------------------------------------ menus and captions
-
-    menuToggled(event) {
-        const opened = event.target;
-
-        if (!(opened instanceof HTMLDetailsElement) || !opened.open || !opened.classList.contains('copy-photo-menu')) {
-            return;
-        }
-
-        this.menuTargets.forEach((menu) => {
-            if (menu !== opened) {
-                menu.open = false;
-            }
-        });
-    }
-
-    outsideClick(event) {
-        // "Delete this photo?" lies over the page: after its Cancel the menu is still there, and the focus back in it
-        if (event.target instanceof Element && event.target.closest('#question')) {
-            return;
-        }
-
-        this.menuTargets.forEach((menu) => {
-            if (menu.open && !menu.contains(event.target)) {
-                this.closeMenu(menu);
-            }
-        });
-    }
-
-    closeMenu(menu) {
-        menu.open = false;
-    }
-
-    keydown(event) {
-        if (event.key !== 'Escape') {
-            return;
-        }
-
-        const open = this.menuTargets.find((menu) => menu.open);
-
-        if (open) {
-            event.stopPropagation();
-            this.closeMenu(open);
-            open.querySelector('summary')?.focus();
-        }
-    }
+    // ------------------------------------------------------------------ captions
 
     editCaption(event) {
         const photo = event.currentTarget.closest('[data-photo-id]');
         const form = photo?.querySelector('[data-copy-photos-target="captionForm"]');
-
-        this.menuTargets.forEach((menu) => this.closeMenu(menu));
 
         if (!form) {
             return;

@@ -28,6 +28,7 @@ import {
     withFrom,
     copyRequestTargets,
 } from '../seating.js';
+import { moreIcon } from '../more_icon.js';
 import { ask } from '../question.js';
 import { scrollBehavior } from '../reduced_motion.js';
 
@@ -581,7 +582,7 @@ export default class extends Controller {
         swap.classList.add('seating-swap');
 
         // A phone has no room for up and down beside a name: behind ⋯ they come under it, in words (_seating.scss)
-        const more = this.iconButton('more', 'bi-three-dots', 'round-seating#toggleRow');
+        const more = this.iconButton('more', moreIcon(), 'round-seating#toggleRow');
         more.classList.add('seating-more');
 
         row.append(handle, input, entrant, actions, swap, more);

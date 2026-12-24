@@ -42,7 +42,7 @@
             <div class="dropup{{ menu_actions is empty ? ' d-sm-none' }}">
                 <button type="button" class="btn btn-sm btn-icon btn-outline-secondary" data-bs-toggle="dropdown"
                         aria-expanded="false" aria-label="{{ 'collection_selection.more_actions'|trans }}">
-                    <i class="bi bi-three-dots" aria-hidden="true"></i>
+                    {{ include('_more_icon.html.twig', with_context = false) }}
                 </button>
                 <ul class="dropdown-menu dropdown-menu-end action-list" {{ include('action_list/_attributes.html.twig', {title: 'collection_selection.more_actions'|trans}, with_context = false) }}>
                     <li class="d-sm-none">

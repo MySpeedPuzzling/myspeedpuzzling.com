@@ -13,7 +13,7 @@
 #}
 {% if link|default(false) or share|default(false) or edit|default(false) or gallery|default(false) or report|default(false) %}
 <div class="dropdown pr-menu">
-    <button type="button" class="pr-menu-button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="{{ 'accessibility.actions_menu'|trans }}: {{ result.puzzleName }}, {{ result_date(attempt.finishedAt ?? attempt.trackedAt, attempt.finishedAt is null ? null : attempt.datePrecision) }}"><i class="bi {{ is_android() ? 'bi-three-dots-vertical' : 'bi-three-dots' }}" aria-hidden="true"></i></button>
+    <button type="button" class="pr-menu-button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="{{ 'accessibility.actions_menu'|trans }}: {{ result.puzzleName }}, {{ result_date(attempt.finishedAt ?? attempt.trackedAt, attempt.finishedAt is null ? null : attempt.datePrecision) }}">{{ include('_more_icon.html.twig', with_context = false) }}</button>
     <ul class="dropdown-menu dropdown-menu-end action-list" {{ include('action_list/_attributes.html.twig', {
         title: result.puzzleName,
         note: [attempt.time is not null ? attempt.time|puzzlingTime, result_date(attempt.finishedAt ?? attempt.trackedAt, attempt.finishedAt is null ? null : attempt.datePrecision, 'compact')]|filter(part => part)|join(' · '),

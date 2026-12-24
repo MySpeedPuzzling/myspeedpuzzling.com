@@ -103,6 +103,7 @@ import {
     rememberSuggested,
     suggestionAction,
 } from '../link_suggestions.js';
+import { moreIcon } from '../../more_icon.js';
 import { SKIP_REASONS, invitationPlan, invitationSkip, requestInvitations } from '../claim_invitations.js';
 
 export const NEW_ROW = '__new';
@@ -1860,7 +1861,7 @@ export class PeopleView {
 
         return {
             text: this.say('row_actions'),
-            html: `<button type="button" class="btn btn-sm sheet-row-action" data-row-action="menu" tabindex="-1" aria-label="${escapeHtml(label)}" title="${escapeHtml(label)}"><i class="bi bi-three-dots" aria-hidden="true"></i></button>`,
+            html: `<button type="button" class="btn btn-sm sheet-row-action" data-row-action="menu" tabindex="-1" aria-label="${escapeHtml(label)}" title="${escapeHtml(label)}"><i class="bi ${moreIcon()}" aria-hidden="true"></i></button>`,
             copy: '',
         };
     }

@@ -12,7 +12,7 @@ use Symfony\Component\Process\Process;
  * docs/features/collections/home-collection/README.md "Photos of your copy" - the real controller of the section
  * (assets/controllers/copy_photos_controller.js, real Stimulus) in jsdom (tests/copy-photos-harness.mjs): several
  * photos picked at once, uploaded in the background and attached one after the other; uploads that outlive a swapped
- * section or a closed sheet; what a failure offers; and the menus, the caption and the lightbox by keyboard. What the
+ * section or a closed sheet; what a failure offers; and the caption and the lightbox by keyboard. What the
  * server answers is CopyPhotosControllersTest; the background upload itself is assets/photo_upload.js (faked here).
  */
 final class CopyPhotosScriptTest extends TestCase
@@ -94,15 +94,14 @@ final class CopyPhotosScriptTest extends TestCase
     {
         ['keyboard' => $keyboard, 'staleUrls' => $stale] = $this->scenarios(['keyboard', 'staleUrls']);
 
-        self::assertSame(['open' => false, 'focused' => '⋯'], $keyboard['menuClosed']);
-        self::assertSame(['editing' => true, 'focused' => true, 'menuOpen' => false], $keyboard['editing']);
+        self::assertSame(['editing' => true, 'focused' => true], $keyboard['editing']);
         self::assertSame(['editing' => false, 'value' => 'Box', 'focused' => 'Photo 1'], $keyboard['cancelled'], 'Esc puts the caption back and focus on its photo');
 
         self::assertSame(['open' => true, 'src' => 'https://store.test/u0.jpg?X-Amz-Signature=x', 'count' => '1 of 2', 'caption' => 'Box', 'previousHidden' => true], $keyboard['opened']);
         self::assertSame(['src' => 'https://store.test/u1.jpg?X-Amz-Signature=x', 'count' => '2 of 2', 'nextHidden' => true, 'captionHidden' => true], $keyboard['next']);
         self::assertSame(['open' => false, 'focused' => 'Photo 1'], $keyboard['closed']);
 
-        // Esc in the menu, the caption and the lightbox never reaches the page - the "Your copy" sheet stays open
+        // Esc in the caption and the lightbox never reaches the page - the "Your copy" sheet stays open
         self::assertSame(0, $keyboard['escapesSeenByThePage']);
 
         // URLs about to expire: the section is read again (a stream) before the photo opens - with the new URL

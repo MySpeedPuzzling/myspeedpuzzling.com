@@ -76,7 +76,7 @@
 
             <div class="dropdown puzzle-row-menu popular-row-menu">
                 <button class="puzzle-row-menu-button{{ is_android() ? ' puzzle-row-menu-button-android' }}" type="button" data-bs-toggle="dropdown" aria-label="{{ 'accessibility.actions_menu'|trans }}: {{ puzzle.puzzleName }}" aria-expanded="false">
-                    <i class="bi {{ is_android() ? 'bi-three-dots-vertical' : 'bi-three-dots' }}" aria-hidden="true"></i>
+                    {{ include('_more_icon.html.twig', with_context = false) }}
                 </button>
 
                 <ul class="dropdown-menu dropdown-menu-end action-list" {{ include('action_list/_attributes.html.twig', {title: puzzle.puzzleName, pieces: puzzle.piecesCount, brand: puzzle.manufacturerName, picture: puzzle.puzzleImage}, with_context = false) }}>

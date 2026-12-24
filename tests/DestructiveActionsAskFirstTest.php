@@ -28,6 +28,7 @@ final class DestructiveActionsAskFirstTest extends TestCase
         'sellswap_remove' => 'the listing with its price, condition and photos; open requests are closed',
         'unlisted_puzzle_remove' => 'the unlisted puzzle with its results; reading the same file again does not bring it back',
         'copy_photos_remove' => 'the photo of a copy',
+        'event_photo_delete' => "an event's photo, official or from the community",
         'previously_owned_delete' => 'the entry of a puzzle that left home, its field values and photos',
         'sellswap_mark_sold_to_player' => 'the listing leaves the list as sold',
         'imported_results_leave' => 'the player leaves every result the importer added - only the importer can add them back',
@@ -83,12 +84,12 @@ final class DestructiveActionsAskFirstTest extends TestCase
     }
 
     /**
-     * The site's own question (assets/question.js) opens only where the page names its verb. Organiser places and admin
+     * The site's own question (assets/question.js) opens only where the page names its verb. The results desk and the admin
      * pages have none yet: they keep the browser's box.
      */
     public function testEveryQuestionOfAPlayersPageNamesItsVerb(): void
     {
-        $browsersBox = ['event_photos/_official_team_tiles.html.twig', 'unofficial_results/_desk_section.html.twig'];
+        $browsersBox = ['unofficial_results/_desk_section.html.twig'];
         $named = 0;
         $problems = [];
 

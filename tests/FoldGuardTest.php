@@ -36,7 +36,6 @@ final class FoldGuardTest extends TestCase
         '_event_registration_rounds.html.twig' => [1, self::FORM],
         '_footer.html.twig' => [1, self::ROW],
         'competitor_page/page.html.twig' => [1, self::FORM],
-        'copy_photos/_photos.html.twig' => [1, self::MENU],
         'data_import/_chooser.html.twig' => [1, self::FORM],
         'data_import/_flow_header.html.twig' => [1, self::MENU],
         'data_import/_pile_choose.html.twig' => [1, self::FORM],

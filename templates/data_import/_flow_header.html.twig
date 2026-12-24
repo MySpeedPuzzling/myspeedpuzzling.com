@@ -41,7 +41,7 @@
         </a>
         <details class="position-relative flex-shrink-0" data-testid="import-flow-menu">
             <summary class="btn btn-sm btn-icon btn-outline-secondary" style="cursor: pointer; list-style: none;" aria-label="{{ 'data_import.flow.menu.label'|trans }}">
-                <i class="bi bi-three-dots" aria-hidden="true"></i>
+                {{ include('_more_icon.html.twig', with_context = false) }}
             </summary>
             <div class="card position-absolute end-0 py-2 px-3 fs-sm" style="z-index: 30; width: min(320px, calc(100vw - 32px));">
                 {% if here is not null %}

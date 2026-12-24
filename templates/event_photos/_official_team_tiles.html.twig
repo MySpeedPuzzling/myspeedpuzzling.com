@@ -36,7 +36,7 @@
                     {{ include('_label.html.twig', {kind: 'waiting', label: event_photos_labels.on_photo('event_photos.official.held_short'|trans, 'event_photos.official.held_badge'|trans), class: 'ep-team-mark', attributes: {'data-testid': 'event-photos-held-badge'}}, with_context = false) }}
                 {%- endif -%}
             </div>
-            <form method="post" action="{{ path('event_photo_delete', {photoId: photo.id}) }}" class="ep-team-action" data-turbo-action="replace" data-turbo-confirm="{{ 'event_photos.official.delete_confirm'|trans }}">
+            <form method="post" action="{{ path('event_photo_delete', {photoId: photo.id}) }}" class="ep-team-action" data-turbo-action="replace" data-turbo-confirm="{{ 'event_photos.official.delete_confirm'|trans }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'event_photos.official.delete'|trans }}">
                 <input type="hidden" name="_token" value="{{ token }}">
                 <input type="hidden" name="return" value="{{ back }}">
                 <button type="submit" class="btn btn-xs btn-delete btn-hit" data-testid="event-photos-delete">

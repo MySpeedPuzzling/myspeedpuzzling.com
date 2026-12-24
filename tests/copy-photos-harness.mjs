@@ -1,6 +1,6 @@
 // Runs the real Stimulus controller of the photos of a copy (assets/controllers/copy_photos_controller.js, with the
 // real @hotwired/stimulus) in jsdom for tests/CopyPhotosScriptTest.php: photos are picked, uploaded in the background,
-// attached and swapped in by the server's stream - and the menus, the caption and the lightbox are used by keyboard.
+// attached and swapped in by the server's stream - and the caption and the lightbox are used by keyboard.
 // The scenarios' names come on stdin as a JSON list; one object of observed facts per scenario is printed.
 //
 // Faked: the background upload (assets/photo_upload.js - a PhotoUpload the scenario finishes or fails by hand), the
@@ -176,12 +176,7 @@ const section = (item, count, { expireAt = Date.now() + 900_000, error = null, u
         <li class="copy-photo" data-copy-photos-target="photo" data-photo-id="p${i}">
             <div class="copy-photo-frame">
                 <a class="copy-photo-open" href="https://store.test/${url}${i}.jpg?X-Amz-Signature=x" data-action="copy-photos#open" data-full-url="https://store.test/${url}${i}.jpg?X-Amz-Signature=x" data-caption="${i === 0 ? 'Box' : ''}" aria-label="Photo ${i + 1}"><img src="https://store.test/${url}${i}-thumb.jpg"></a>
-                <details class="copy-photo-menu" data-copy-photos-target="menu">
-                    <summary class="copy-photo-menu-toggle">⋯</summary>
-                    <div class="copy-photo-menu-panel">
-                        <button type="button" data-copy-photos-js-only hidden data-action="copy-photos#editCaption">Edit caption</button>
-                    </div>
-                </details>
+                <button type="button" data-action="copy-photos#editCaption">Edit caption</button>
             </div>
             <form class="copy-photo-caption-form" data-copy-photos-target="captionForm" data-copy-photos-focus="caption">
                 <input type="text" name="caption" value="${i === 0 ? 'Box' : ''}" data-action="keydown->copy-photos#captionKeydown">
@@ -365,23 +360,17 @@ const scenarios = {
         return { reopened, attached, end: { tiles: pending('reopen').length, said: said(second) } };
     },
 
-    // Keyboard: Esc closes a menu / a caption / the lightbox and never reaches the page (the sheet's modal); arrows
+    // Keyboard: Esc closes a caption / the lightbox and never reaches the page (the sheet's modal); arrows
     // walk the photos; focus comes back to the photo
     async keyboard() {
         reset();
         world.escapesSeenByThePage = 0;
         const element = mount('keys', 2);
         await settle();
-        const menu = element.querySelector('[data-copy-photos-target="menu"]');
-        menu.open = true;
-        menu.querySelector('summary').dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-        const menuClosed = { open: menu.open, focused: focused() };
-
-        menu.open = true;
-        menu.querySelector('[data-action="copy-photos#editCaption"]').click();
+        element.querySelector('[data-action="copy-photos#editCaption"]').click();
         const form = element.querySelector('[data-copy-photos-target="captionForm"]');
         const input = form.querySelector('input');
-        const editing = { editing: form.classList.contains('is-editing'), focused: document.activeElement === input, menuOpen: menu.open };
+        const editing = { editing: form.classList.contains('is-editing'), focused: document.activeElement === input };
         input.value = 'Changed';
         input.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
         const cancelled = { editing: form.classList.contains('is-editing'), value: input.value, focused: focused() };
@@ -397,7 +386,7 @@ const scenarios = {
         dialog.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
         element.querySelector('[data-action="copy-photos#closeLightbox"]').click();
 
-        return { menuClosed, editing, cancelled, opened, next, closed: { open: dialog.open, focused: focused() }, escapesSeenByThePage: world.escapesSeenByThePage };
+        return { editing, cancelled, opened, next, closed: { open: dialog.open, focused: focused() }, escapesSeenByThePage: world.escapesSeenByThePage };
     },
 
     // Touch: a swipe left / right walks the photos (nothing past the ends), a swipe down closes; a pinch (two fingers),

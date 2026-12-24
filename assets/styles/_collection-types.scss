@@ -201,10 +201,12 @@
 }
 
 .library-item {
+    --library-gap: .625rem;
+
     position: relative;
     display: flex;
     align-items: center;
-    gap: .625rem;
+    gap: var(--library-gap);
     min-width: 0;
     padding: .25rem .125rem .25rem .625rem;
     background: var(--#{$prefix}body-bg);
@@ -234,7 +236,8 @@
     }
 
     @include media-breakpoint-down(lg) {
-        gap: .375rem;
+        --library-gap: .375rem;
+
         padding-left: .5rem;
 
         .library-menu-toggle {
@@ -379,9 +382,20 @@
 .library-menu-toggle {
     border: 0;
 
+    // A finger's room around the dots: the empty space beside the name, the card's edge and half the way to the next card
+    &::before {
+        content: '';
+        position: absolute;
+        top: 50%;
+        right: -.375rem;
+        left: calc(-1 * var(--library-gap));
+        height: max(100%, var(--btn-circle, 44px));
+        transform: translateY(-50%);
+    }
+
     &:hover,
     &.show {
-        color: var(--#{$prefix}primary);
+        color: $gray-900;
     }
 }
 

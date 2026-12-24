@@ -93,6 +93,7 @@ import {
     shownDivision,
 } from '../round/round_divisions.js';
 import { divisionOf, roundDivisions } from '../sheet_divisions.js';
+import { moreIcon } from '../../more_icon.js';
 import { PeopleOffer, openCopyPeople, otherTeamRounds } from '../round/copy_people.js';
 import {
     CHOOSE,
@@ -776,7 +777,7 @@ export class TeamRoundView {
         if (col === 'actions') {
             const label = this.t('row_actions_label', { team: teamShortLabel(this.model, team.id, this.texts) });
 
-            return { text: '', html: `<i class="bi bi-three-dots" aria-hidden="true"></i><span class="visually-hidden">${escapeHtml(label)}</span>`, copy: '', className: 'sheet-col-actions' };
+            return { text: '', html: `<i class="bi ${moreIcon()}" aria-hidden="true"></i><span class="visually-hidden">${escapeHtml(label)}</span>`, copy: '', className: 'sheet-col-actions' };
         }
 
         return { text: '', readonly: true };

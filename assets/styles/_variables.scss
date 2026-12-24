@@ -74,7 +74,8 @@ $shape-bar:             #e9edf2 !default;
 // plate of a one-of-a-few switch
 $shadow-card:           0 0 0 1px rgba($gray-900, .05), 0 1px 2px rgba($gray-900, .1), 0 5px 14px rgba($gray-900, .1) !default;
 $shadow-card-big:       0 0 0 1px rgba($gray-900, .05), 0 1px 2px rgba($gray-900, .08), 0 6px 14px rgba($gray-900, .08), 0 18px 32px -10px rgba($gray-900, .2) !default;
-$shadow-floating:       0 0 0 1px rgba(#fff, .16), 0 2px 6px rgba($gray-900, .2), 0 12px 28px rgba($gray-900, .3) !default; // the light edge parts it from the dark footer
+// Of a dark message. Black instead of our dark blue, or it would not be seen on the dark footer; the light edge is not seen on white
+$shadow-floating:       0 0 0 1px rgba(#fff, .36), 0 2px 6px rgba(#000, .16), 0 12px 28px rgba(#000, .24) !default;
 $shadow-chosen:         inset 0 0 0 2px $primary, 0 1px 2px rgba($gray-900, .16), 0 5px 12px rgba($gray-900, .2) !default;
 
 // A window over the page (DESIGN.md "The Window Rule", "The Question Rule"); in the apps the corners of the platforms' own sheets

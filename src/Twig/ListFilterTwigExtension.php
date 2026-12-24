@@ -29,6 +29,7 @@ final class ListFilterTwigExtension extends AbstractExtension
             new TwigFunction('list_filter_switch', self::yesOrNo(...)),
             new TwigFunction('list_filter_states', self::states(...)),
             new TwigFunction('list_filter_choice', self::choice(...)),
+            new TwigFunction('list_filter_country', self::country(...)),
         ];
     }
 
@@ -51,6 +52,14 @@ final class ListFilterTwigExtension extends AbstractExtension
     public static function choice(string $key, string $icon, string $words, string $value): FilterPill
     {
         return FilterPill::chosen($key, $icon, $words, isName: true, value: $value);
+    }
+
+    /**
+     * A chosen country: its flag instead of the icon
+     */
+    public static function country(string $code, string $name): FilterPill
+    {
+        return FilterPill::chosen('country', 'country', $name, isName: true, value: $code, flag: $code);
     }
 
     /**

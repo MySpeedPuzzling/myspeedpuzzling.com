@@ -73,9 +73,11 @@
                     <h2 class="part-title mt-4 mb-2">{{ 'partner_finder.page.others'|trans }}</h2>
                 {% endif %}
 
-                {{ include('partner_finder/_filters.html.twig') }}
+                {% if others|length > 3 %}
+                    {{ include('partner_finder/_filters.html.twig') }}
+                {% endif %}
 
-                <div class="pf-list" data-partner-finder-target="list" aria-live="polite">
+                <div class="pf-list" data-partner-finder-target="list">
                     {% for row in others %}
                         {{ include('partner_finder/_listing_row.html.twig', {row: row, order: loop.index}) }}
                     {% endfor %}
@@ -86,7 +88,7 @@
                         rows: 'people',
                         fits: 'people',
                         in_browser: 3,
-                        clear: {attributes: {'data-action': 'partner-finder#reset'}},
+                        clear: {attributes: {'data-action': 'partner-finder#clearFilters'}},
                     }, with_context = false) }}
                 </div>
 

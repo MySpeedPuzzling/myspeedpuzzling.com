@@ -76,7 +76,6 @@ final class LabelGuardTest extends TestCase
         'offer-badge' => 'its words are labels, the class only places them',
         'online-stage-badge' => 'a commentator seat\'s on-air state, changed by the live page (as on the Stage and the Broadcast)',
         'page-head-badge' => 'its words are labels, the class only places them',
-        'pf-members-badge' => 'the filter by a membership',
         'pill' => 'the organisers\' pages',
         'puzzle-offers-badge' => 'a fact in the head of the puzzle page, a link',
         'recap-levelup-pill' => 'the new level after a result',

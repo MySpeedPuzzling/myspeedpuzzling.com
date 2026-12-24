@@ -143,7 +143,7 @@ export function writeCount(element, count) {
     }
 
     const { message, locale } = JSON.parse(words);
-    element.textContent = (chooseTranslation(message, count, locale) ?? String(count)).replaceAll('%formatted_count%', String(count));
+    element.textContent = (chooseTranslation(message, count, locale) ?? String(count)).replaceAll(/%(?:formatted_count|number)%/g, String(count));
 }
 
 /**

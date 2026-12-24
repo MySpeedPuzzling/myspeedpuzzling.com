@@ -1,9 +1,13 @@
 {#
-    The finder's filter bar: kind (segmented, with counts), country (the site's country picker, only countries present),
-    sort (closest to my speed for members), then the "Good at" chips. All of it runs in the browser over the rendered
-    rows (partner_finder_controller.js); without JavaScript every row stays shown, newest first.
-    Inputs: listings (PartnerListings), countries (list<{code, name, count}>), viewer_is_member
+    What stands above the finder's rows (docs/design-system/filters.md "A list filtered in the browser"): the kind of listing as a
+    switch with its counts, then the pills "Country" and "Good at" with their sheet, the count and the order. All of it runs in
+    the browser over the rendered rows (partner_finder_controller.js); without JavaScript every row stays shown, newest first.
+
+    Whatever cannot take anybody away is not there, and up to three listings have nothing above them. "Clear all" sets the switch
+    back to "All" too: the kind takes people away like any other filter (docs/features/partner-finder.md).
+    Inputs: listings (PartnerListings), others (list<PartnerListingRow>), countries (list<{code, name, count}>), viewer_is_member
 #}
+{%- set total = others|length -%}
 {%- set counts = listings.kindCounts -%}
 {%- set kinds = [{key: 'all', label: 'partner_finder.page.kind_all'|trans, count: counts.all}] -%}
 {%- if listings.offers(enum('SpeedPuzzling\\Web\\Value\\PartnerKind').Pair) -%}
@@ -15,61 +19,104 @@
         {key: 'group', label: 'partner_finder.page.kind_groups'|trans, count: counts.group},
     ]) -%}
 {%- endif -%}
-{%- set strength_filters = listings.strengthFilters -%}
+{%- set narrows = option => option.count > 0 and option.count < total -%}
+{%- set by_kind = kinds|filter(narrows) is not empty -%}
+{%- set by_country = countries|filter(narrows) is not empty -%}
+{%- set strengths = listings.strengthFilters|map(filter => filter|merge({words: filter.preset is not null ? filter.preset.translationKey|trans : filter.label})) -%}
+{%- set by_strength = strengths|filter(narrows) is not empty -%}
 
-<div class="pf-filters" role="search" aria-label="{{ 'partner_finder.page.filters'|trans }}">
-    <div class="pf-filters-bar">
-        {% if kinds|length > 2 %}
-            <div class="pf-seg" role="group" aria-label="{{ 'partner_finder.page.filter_kind'|trans }}">
-                {% for kind in kinds %}
-                    <button type="button" class="pf-seg-option" aria-pressed="{{ loop.first ? 'true' : 'false' }}"
-                        data-partner-finder-target="kind" data-kind="{{ kind.key }}" data-action="partner-finder#pickKind">
-                        {{- kind.label -}}<small class="pf-seg-count">{{ kind.count|plain_number }}</small>
-                    </button>
-                {% endfor %}
+{%- set country_words = 'partner_finder.page.filter_country'|trans -%}
+{%- set strength_words = 'partner_finder.page.good_at'|trans -%}
+{%- set pills = [] -%}
+{%- set states = [] -%}
+{%- if by_country -%}
+    {%- set pills = pills|merge([list_filter_choices('country', 'country', country_words)]) -%}
+    {%- for country in countries %}{% set states = states|merge([list_filter_country(country.code, country.name)]) %}{% endfor -%}
+{%- endif -%}
+{%- if by_strength -%}
+    {%- set pills = pills|merge([list_filter_choices('strength', 'thumb', strength_words)]) -%}
+    {%- for strength in strengths %}{% set states = states|merge([list_filter_choice('strength', 'thumb', strength_words ~ ': ' ~ strength.words, strength.key)]) %}{% endfor -%}
+{%- endif -%}
+
+{%- set sorts = [
+    {label: 'partner_finder.page.sort_newest'|trans, value: 'newest'},
+    {label: 'partner_finder.page.sort_fastest'|trans, value: 'fastest'},
+] -%}
+{%- if viewer_is_member and listings.viewerMedian500Seconds is not null -%}
+    {%- set sorts = sorts|merge([{label: 'partner_finder.page.sort_closest'|trans, value: 'closest'}]) -%}
+{%- endif -%}
+{%- set sorts = sorts|map(sort => {
+    label: sort.label,
+    chosen: sort.value == 'newest',
+    attributes: {'data-action': 'partner-finder#sort', 'data-partner-finder-target': 'sortChoice', 'data-sort': sort.value},
+}) -%}
+{#- A member without a typical time of 500 pieces has no speed to be close to: the line is left out, not grey without a word -#}
+{%- if not viewer_is_member -%}
+    {%- set sorts = sorts|merge([{label: 'partner_finder.page.sort_closest'|trans, chosen: false, locked: true}]) -%}
+{%- endif -%}
+
+<div class="filter-place filter-place--script mb-3" data-controller="filter-sheet" data-partner-finder-target="place" data-action="list-filter-pills:drawn->filter-sheet#redrawn">
+    {% if by_kind %}
+        {{ include('_seg_switch.html.twig', {
+            label: 'partner_finder.page.filter_kind'|trans,
+            chosen: {'aria-pressed': 'true'},
+            other: {'aria-pressed': 'false'},
+            options: kinds|map(kind => {
+                label: kind.label,
+                count: kind.count,
+                selected: kind.key == 'all',
+                disabled: kind.count == 0,
+                attributes: {'data-partner-finder-target': 'kind', 'data-kind': kind.key, 'data-action': 'partner-finder#pickKind'},
+            }),
+        }, with_context = false) }}
+    {% endif %}
+
+    <div class="filter-row">
+        {{ include('filters/_bar.html.twig', {pills: pills, states: states, script: 'partner-finder', sheet: 'partner-filters'}, with_context = false) }}
+
+        <div class="filter-row-end">
+            <div class="filter-count" role="status" data-partner-finder-target="count" data-filter-words="{{ browser_translation('players.directory.count')|json_encode }}">
+                {{- 'players.directory.count'|trans({'%count%': total, '%number%': total|plain_number}) -}}
             </div>
-        {% endif %}
-
-        {% if countries|length > 1 %}
-            <div class="pf-country country-select-wrapper">
-                <label class="visually-hidden" for="pf-country">{{ 'partner_finder.page.filter_country'|trans }}</label>
-                <select id="pf-country" class="form-select form-select-sm" data-controller="country-select"
-                    data-partner-finder-target="country" data-action="change->partner-finder#filter">
-                    <option value="">{{ 'partner_finder.page.all_countries'|trans }}</option>
-                    {% for country in countries %}
-                        <option value="{{ country.code }}" data-icon="fi fi-{{ country.code }}" data-count="{{ country.count }}">{{ country.name }} ({{ country.count|plain_number }})</option>
-                    {% endfor %}
-                </select>
-            </div>
-        {% endif %}
-
-        <div class="pf-sort">
-            <label class="pf-sort-label" for="pf-sort">{{ 'partner_finder.page.sort'|trans }}</label>
-            <select id="pf-sort" class="form-select form-select-sm" data-partner-finder-target="sort" data-action="change->partner-finder#sort">
-                <option value="newest">{{ 'partner_finder.page.sort_newest'|trans }}</option>
-                <option value="fastest">{{ 'partner_finder.page.sort_fastest'|trans }}</option>
-                <option value="closest"{{ viewer_is_member and listings.viewerMedian500Seconds is not null ? '' : ' disabled' }}>
-                    {{- 'partner_finder.page.sort_closest'|trans -}}
-                    {%- if not viewer_is_member %} · {{ 'partner_finder.page.members'|trans }}{% endif -%}
-                </option>
-            </select>
-            {% if not viewer_is_member %}
-                <button type="button" class="pf-members-badge" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal" title="{{ 'partner_finder.page.closest_locked'|trans }}">
-                    {{ own_icon('lock', 'line', 'bi') }} {{ 'partner_finder.page.members'|trans }}
-                </button>
-            {% endif %}
+            <button type="button" class="filter-clear d-lg-none" data-action="partner-finder#clearFilters">{{ 'puzzle_search.filters.clear_all'|trans }}</button>
+            {{ include('filters/_sort.html.twig', {chosen: 'partner_finder.page.sort_newest'|trans, choices: sorts, id: 'partner-sort'}, with_context = false) }}
         </div>
     </div>
 
-    {% if strength_filters is not empty %}
-        <div class="pf-chip-filter" role="group" aria-label="{{ 'partner_finder.page.filter_strengths'|trans }}">
-            <span class="pf-chip-filter-label" aria-hidden="true">{{ 'partner_finder.page.good_at'|trans }}</span>
-            {% for filter in strength_filters %}
-                <button type="button" class="pf-chip{{ filter.preset is null ? ' pf-chip-custom' }}" aria-pressed="false"
-                    data-partner-finder-target="strength" data-strength="{{ filter.key }}" data-action="partner-finder#pickStrength">
-                    {{- filter.preset is not null ? filter.preset.translationKey|trans : filter.label -}}
-                </button>
-            {% endfor %}
-        </div>
+    {% if pills is not empty %}
+        {% set parts %}
+            {% if by_country %}
+                {% set field %}
+                    <select class="form-select" data-controller="country-select" data-partner-finder-target="country" data-action="change->partner-finder#filter" aria-label="{{ country_words }}">
+                        <option value="">{{ 'partner_finder.page.all_countries'|trans }}</option>
+                        {% for country in countries %}
+                            <option value="{{ country.code }}" data-icon="fi fi-{{ country.code }}">{{ country.name }} ({{ country.count|plain_number }})</option>
+                        {% endfor %}
+                    </select>
+                {% endset %}
+                {{ include('filters/_part.html.twig', {key: 'country', icon: 'country', label: country_words, line: true, field: field}, with_context = false) }}
+            {% endif %}
+            {% if by_strength %}
+                {% set field %}
+                    {{ include('filters/_choices.html.twig', {
+                        id_prefix: 'partner-strength',
+                        current: '',
+                        choices: strengths|reduce((words, strength) => words|merge({(strength.key): strength.words}), {}),
+                        counts: strengths|reduce((numbers, strength) => numbers|merge({(strength.key): strength.count}), {}),
+                        attributes: {'data-partner-finder-target': 'strength', 'data-action': 'change->partner-finder#filter'},
+                    }, with_context = false) }}
+                {% endset %}
+                {{ include('filters/_part.html.twig', {key: 'strength', icon: 'thumb', label: strength_words, field: field}, with_context = false) }}
+            {% endif %}
+        {% endset %}
+        {{ include('filters/_sheet.html.twig', {
+            id: 'partner-filters',
+            parts: parts,
+            show: 'filters.show_players'|trans({'%count%': total}),
+            show_words: browser_translation('filters.show_players'),
+            clear: 'clearFilters',
+            script: 'partner-finder',
+            is_filtered: false,
+        }, with_context = false) }}
     {% endif %}
 </div>

@@ -32,18 +32,18 @@
             <li><hr class="dropdown-divider"></li>
             <li>
                 <a class="dropdown-item action-list-danger" href="{{ path('event_result_release', {timeId: time_id}) }}" data-turbo-frame="modal-frame" data-testid="event-result-release-link">
-                    {{ include('action_list/_line.html.twig', {icon: 'ci-trash', label: 'event_result_claim.release.button'|trans}, with_context = false) }}
+                    {{ include('action_list/_line.html.twig', {icon: 'bi-trash', label: 'event_result_claim.release.button'|trans}, with_context = false) }}
                 </a>
             </li>
         {% else %}
         <li>
             {% if edit_context|default(null) is not null %}
                 <a class="dropdown-item" href="{{ path('edit_time', {timeId: time_id, context: edit_context}) }}" data-turbo-frame="modal-frame">
-                    {{ include('action_list/_line.html.twig', {icon: 'ci-edit', label: 'edit'|trans}, with_context = false) }}
+                    {{ include('action_list/_line.html.twig', {icon: 'edit', label: 'edit'|trans}, with_context = false) }}
                 </a>
             {% else %}
                 <a class="dropdown-item" href="{{ path('edit_time', {timeId: time_id}) }}">
-                    {{ include('action_list/_line.html.twig', {icon: 'ci-edit', label: 'edit'|trans}, with_context = false) }}
+                    {{ include('action_list/_line.html.twig', {icon: 'edit', label: 'edit'|trans}, with_context = false) }}
                 </a>
             {% endif %}
         </li>
@@ -53,7 +53,7 @@
                 {# A POST that asks first - one stray tap in the menu must never delete a result #}
                 <form action="{{ path('delete_time', {timeId: time_id}) }}" method="post" data-turbo-confirm="{{ 'edit_time.delete_modal_confirm'|trans }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'delete'|trans }}">
                     <button type="submit" class="dropdown-item action-list-danger" data-testid="time-actions-delete">
-                        {{ include('action_list/_line.html.twig', {icon: 'ci-trash', label: 'delete'|trans}, with_context = false) }}
+                        {{ include('action_list/_line.html.twig', {icon: 'bi-trash', label: 'delete'|trans}, with_context = false) }}
                     </button>
                 </form>
             </li>

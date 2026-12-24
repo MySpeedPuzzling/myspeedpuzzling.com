@@ -180,7 +180,7 @@
                                         data-action="holo-medal#show"
                                         data-holo-medal-tier-param="{{ entry.tier.value }}">
                                     {{- entry.tier.translationKey()|trans -}}
-                                    {%- if earned %} <i class="ci-check-circle medal-tier-check" role="img" aria-label="{{ 'badges.info.earned'|trans }}"></i>{% endif -%}
+                                    {%- if earned %} <i class="bi bi-check-circle medal-tier-check" role="img" aria-label="{{ 'badges.info.earned'|trans }}"></i>{% endif -%}
                                 </button>
                                 <span class="medal-tier-requirement">
                                     {{- (entry.requirementTranslationKey)|trans }} · <span class="text-nowrap">{{ include('_achievement_medal_share.html.twig', {percent: rarity[entry.tier.value] ?? 0, holders: holders[entry.tier.value] ?? 0, long: false}) }}</span>

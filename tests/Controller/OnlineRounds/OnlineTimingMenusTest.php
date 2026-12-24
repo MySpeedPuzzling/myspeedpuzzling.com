@@ -216,7 +216,7 @@ final class OnlineTimingMenusTest extends WebTestCase
             '/en/online-rounds/' . self::ROUND . '/review' => 'Review',
         ];
         // The shared "Back to …" button (_return_back_button.html.twig) - the one starting with its arrow
-        $backOf = static fn (Crawler $crawler): Crawler => $crawler->filter('a.btn-outline-secondary')->reduce(static fn (Crawler $link): bool => $link->filter('i.ci-arrow-left')->count() === 1);
+        $backOf = static fn (Crawler $crawler): Crawler => $crawler->filter('a.btn-outline-secondary')->reduce(static fn (Crawler $link): bool => $link->filter('i.bi-chevron-left')->count() === 1);
 
         foreach ($pages as $page => $name) {
             $crawler = $browser->request('GET', $page);

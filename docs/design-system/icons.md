@@ -4,7 +4,8 @@
 word stays next to it except for the few everybody knows. As built: the drawings are in `src/Value/OwnIcons.php`, the Twig function
 in `OwnIconTwigExtension`, the colours in `assets/styles/_own-icons.scss`. The player card, the marketplace cards and the
 puzzle rows use the set already; the other pages move to it one meaning at a time, and `OwnIconMeaningsTest` keeps a finished
-meaning from getting its old glyph back. Bootstrap Icons stay for what has no drawing here (scan, filters, sort, close, more,
+meaning from getting its old glyph back. The old icon font (`ci-…`) goes away: the same test counts it per file, and only fewer pass.
+Bootstrap Icons stay for what has no drawing here (scan, filters, sort, close, more,
 share, delete, settings, report, warning, the plain tick and arrows).
 
 ## Print an icon

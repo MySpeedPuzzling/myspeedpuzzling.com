@@ -112,7 +112,36 @@ body:has(.collection-selecting) .live-event-pill {
         animation-name: collection-selection-bar-in-phone;
 
         .collection-selection-actions {
+            min-width: 0;
             margin-left: auto;
+
+            // "Verschieben nach…" takes two lines before it pushes ⋯ off the screen
+            > .btn {
+                line-height: 1.2;
+                white-space: normal !important;
+            }
+
+            > .dropup {
+                flex: none;
+            }
+        }
+    }
+
+    @media (max-width: 359.98px) {
+        padding-inline: .5rem;
+
+        .collection-selection-bar-inner,
+        .collection-selection-actions {
+            gap: .25rem;
+        }
+
+        .collection-selection-actions > .btn {
+            --#{$prefix}btn-padding-x: .625rem;
+
+            > i,
+            > .own-icon {
+                display: none;
+            }
         }
     }
 }

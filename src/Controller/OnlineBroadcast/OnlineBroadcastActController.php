@@ -110,7 +110,8 @@ final class OnlineBroadcastActController extends AbstractController
             throw $failed;
         }
 
-        $this->signal->changed($day);
+        // The other hosts' pages only: the phones' answer is the Stage's, a director's click never changes it
+        $this->signal->broadcastChanged($day);
 
         return OfficialResultsApi::json($this->view->of($day, $this->stageDays->allOf($competitionId), $playerId));
     }

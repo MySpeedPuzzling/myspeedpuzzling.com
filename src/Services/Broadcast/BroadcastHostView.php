@@ -198,7 +198,8 @@ final readonly class BroadcastHostView
     }
 
     /**
-     * Host before the start, Live while a round runs, Results once one ended - one obvious button, never switched by itself
+     * Host before the start, Live while a round runs - its extra time too (extra-time.md: people still puzzle) -, Results
+     * once one is over for everybody - one obvious button, never switched by itself
      */
     private function suggested(LoungeDay $day): StageScene
     {
@@ -206,13 +207,14 @@ final readonly class BroadcastHostView
         $ended = false;
 
         foreach ($day->rounds as $round) {
-            $status = RoundClock::fromRound($round, $now)->status;
+            $onlineRound = $this->onlineRoundRepository->ofRound($round->id->toString());
+            $clock = $onlineRound === null ? RoundClock::fromRound($round, $now) : RoundClock::ofOnlineRound($onlineRound, $now);
 
-            if ($status === RoundClock::RUNNING) {
+            if ($clock->status === RoundClock::RUNNING || $clock->isInExtraTime()) {
                 return StageScene::Live;
             }
 
-            $ended = $ended || $status === RoundClock::ENDED;
+            $ended = $ended || $clock->hasEnded();
         }
 
         return $ended ? StageScene::Results : StageScene::Host;

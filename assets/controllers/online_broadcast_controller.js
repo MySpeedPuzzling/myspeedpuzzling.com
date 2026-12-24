@@ -8,7 +8,7 @@ import { uuidv7 } from '../uuid_v7.js';
 import { patchSlideList, shareScreen } from '../online/stage_host_draw.js';
 import { goLiveAct, offAirAct, renderScenes, sceneAct, suggestedSceneAct } from '../online/stage_scenes_host.js';
 import { ProgramPicture, speakerName } from '../online/broadcast_program.js';
-import { clockText, OverlayLayer, overlaysOn, stripRows } from '../online/broadcast_overlays.js';
+import { clockText, inExtraTime, OverlayLayer, overlaysOn, stripRows } from '../online/broadcast_overlays.js';
 
 /**
  * The Broadcast's director page (templates/online_broadcast/page.html.twig, venue-parts.md §3 "As built: B"): the program
@@ -519,6 +519,7 @@ export default class extends Controller {
             live: state.live === true,
             speaker: on.includes('name') ? speakerName(state.stage, this.people) : null,
             clock: on.includes('clock') ? clockText(state.clock?.clock ?? null, Date.now() + this.serverOffsetMs) : null,
+            extraTime: inExtraTime(state.clock?.clock ?? null, Date.now() + this.serverOffsetMs),
             rows: on.includes('results') ? stripRows(this.picture.resultRows()) : [],
             logo: state.stage?.logo ?? null,
         });

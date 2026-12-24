@@ -234,6 +234,8 @@ export class ProgramPicture {
     }
 
     drawHostTiles() {
+        const speaker = this.state?.stage?.speaker?.video ?? null;
+
         for (const [identity, tile] of this.hostTiles) {
             const name = this.people.host(identity)?.name ?? this.people.person(identity)?.name ?? '';
 
@@ -242,6 +244,12 @@ export class ProgramPicture {
             }
 
             tile.name.hidden = name === '';
+            // The name pill names the speaker: only that tile's own label steps back (CSS), a second host keeps theirs
+            if (identity === speaker) {
+                tile.element.dataset.speaker = '';
+            } else {
+                delete tile.element.dataset.speaker;
+            }
         }
     }
 

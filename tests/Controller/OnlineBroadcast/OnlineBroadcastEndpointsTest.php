@@ -10,14 +10,17 @@ use SpeedPuzzling\Web\Services\AnnouncementModals\ResolveAnnouncementModal;
 use SpeedPuzzling\Web\Services\Native\NativePathConfiguration;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineBoard;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeopleDirectory;
+use SpeedPuzzling\Web\Services\Stage\StageSignal;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\LiveVideoTesting;
+use SpeedPuzzling\Web\Tests\TestDouble\NullMercureHub;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\BroadcastOverlays;
 use SpeedPuzzling\Web\Value\StageSwitch;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Mercure\Update;
 use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
@@ -146,6 +149,11 @@ final class OnlineBroadcastEndpointsTest extends WebTestCase
         self::assertResponseIsSuccessful();
         $state = $this->json($browser);
         self::assertTrue(self::at($state, 'overlays', 'clock'));
+        // A director's click signals the other hosts' pages only - never `online.stage` to every phone of the event
+        self::assertSame(
+            [[StageSignal::hostsTopic(self::COMPETITION)], '{"type":"stage.signal"}'],
+            [array_merge(...array_map(static fn (Update $update): array => $update->getTopics(), self::hub()->getPublishedUpdates())), implode('', array_map(static fn (Update $update): string => $update->getData(), self::hub()->getPublishedUpdates()))],
+        );
         self::assertSame(BroadcastOverlays::NAMES, array_keys((array) self::at($state, 'stage', 'overlays')), 'the program reads the overlays alone');
         // The clock overlay's round: the round now, before its start
         self::assertSame('waiting', self::at($state, 'clock', 'clock', 'status'));
@@ -182,6 +190,36 @@ final class OnlineBroadcastEndpointsTest extends WebTestCase
             self::assertSame(['kind', 'id'], array_keys((array) $one));
             self::assertSame('participant', self::at($one, 'kind'));
         }
+    }
+
+    /**
+     * Past the time limit, inside the extra time, people still puzzle (extra-time.md): the director is offered Live, not
+     * Results, and the clock overlay's round carries the extra time's end
+     */
+    public function testTheExtraTimeIsStillLive(): void
+    {
+        $browser = self::createClient();
+        // The test clock stands at 12:00: the 60 minutes ended at 11:55, ten more run until 12:05
+        $this->connection($browser)->executeStatement(
+            "UPDATE competition_round SET starts_at = '2026-10-14 10:55:00', stopwatch_status = 'running', stopwatch_started_at = '2026-10-14 10:55:00', stopwatch_stopped_at = NULL, minutes_limit = 60 WHERE id = :id",
+            ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO],
+        );
+        $this->connection($browser)->executeStatement('UPDATE online_round SET extra_minutes = 10 WHERE round_id = :id', ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
+        self::getContainer()->get(OnlineBoard::class)->forget(OnlineRoundsFixture::ROUND_ONLINE_SOLO);
+        $this->broadcastOn($browser);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+
+        $browser->request('GET', self::BASE . '/state?day=' . self::DAY);
+        self::assertResponseIsSuccessful();
+        $state = $this->json($browser);
+        self::assertSame('live', self::at($state, 'suggested'), 'in the extra time');
+        self::assertSame('ended', self::at($state, 'clock', 'clock', 'status'), 'the limit has passed');
+        self::assertIsInt(self::at($state, 'clock', 'clock', 'extraEndsAtMs'), 'the overlay counts on until the extra time\'s end');
+
+        // Without the extra time the same moment is over: Results
+        $this->connection($browser)->executeStatement('UPDATE online_round SET extra_minutes = NULL WHERE round_id = :id', ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
+        $browser->request('GET', self::BASE . '/state?day=' . self::DAY);
+        self::assertSame('results', self::at($this->json($browser), 'suggested'));
     }
 
     public function testAHiddenHostsSharedScreenStillShows(): void
@@ -297,6 +335,14 @@ final class OnlineBroadcastEndpointsTest extends WebTestCase
 
         /** @var array<string, mixed> $answer */
         return $answer;
+    }
+
+    private static function hub(): NullMercureHub
+    {
+        $hub = self::getContainer()->get(NullMercureHub::class); // @phpstan-ignore symfonyContainer.serviceNotFound
+        assert($hub instanceof NullMercureHub);
+
+        return $hub;
     }
 
     /** A value deep in an answer, null where the path ends */

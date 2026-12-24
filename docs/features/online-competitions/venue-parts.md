@@ -1710,7 +1710,10 @@ Design of record: `stage-and-broadcast.md` §4.2 (handoff notes). Built in three
 - **Acts** `online_broadcast_act`: the Broadcast's StageActs through `SetOnlineStage` with `kind: broadcast` and the
   broadcast row's number (`scene`, `go_live`, `off_air`, `slide`, `next`, `back`, `slide_off`, `share` + `replace`,
   `stop_share`, `seat_on` / `seat_off`; `join` / `leave` are the Stage's = 422); `overlay` + `name` + `on` and `hide` /
-  `show` + `kind` (`host` | `participant`) + `id` → `ChangeBroadcastShow` (no number: one switch each, merged; StageLock).
+  `show` + `kind` (`host` | `participant`) + `id` → `ChangeBroadcastShow` (no number: one switch each, merged; StageLock;
+  it moves the row's `version` too, so a page sends the number of its last answer). After any act only the hosts' topic
+  hears `stage.signal` (`StageSignal::broadcastChanged()`): the phones' answer is the Stage's, never `online.stage` to the
+  whole event for a director's click.
 - **Who is on the Broadcast** (`OnlineStageView::compute()`, broadcast branch): the Stage row's hosts on air and its
   guests, minus whom the director hid (`BroadcastOverlays`, stored in the broadcast row's `overlays.hidden`; the fallback
   camera never brings a hidden host back); the broadcast row's own `on_air` holds commentator seats only (B3). **The
@@ -1720,7 +1723,8 @@ Design of record: `stage-and-broadcast.md` §4.2 (handoff notes). Built in three
   what the preview shows, muted; the picture = `broadcast_program.js` `ProgramPicture` (the pure `stage_layout.js`, a
   `seat` placed like a host's camera by `programStage()`, the Live scene's grid through `stage_scenes_host.js`), the
   overlays = `broadcast_overlays.js` `OverlayLayer` (HTML over the picture; filled only when its words change - the clock
-  ticks every second on the server's time). Scenes, suggested scene, Go live / Off air: `stage_scenes_host.js` +
+  ticks every second on the server's time and counts on through the extra time with "Extra time" beside it -
+  `inExtraTime()`; the suggested scene stays Live until the extra time is over, `RoundClock::ofOnlineRound()`). Scenes, suggested scene, Go live / Off air: `stage_scenes_host.js` +
   `online_stage/_scenes.html.twig` (`controller` variable). The page publishes nothing but a screen the director shares:
   the picker, a beat to the Stage's act with its own device id (`msp:broadcast:device`, StagePresence `screen`), then the
   Broadcast's `share`; Stop or the page going = `left` for that device only. Pure parts:

@@ -5,7 +5,7 @@
 // the speaker's name). No DOM, no waits.
 
 import assert from 'node:assert/strict';
-import { clockText, OverlayLayer, overlaysOn, STRIP_ROWS, stripRows } from '../assets/online/broadcast_overlays.js';
+import { clockText, inExtraTime, OverlayLayer, overlaysOn, STRIP_ROWS, stripRows } from '../assets/online/broadcast_overlays.js';
 import { programStage, speakerName } from '../assets/online/broadcast_program.js';
 import { stageLayout } from '../assets/online/stage_layout.js';
 
@@ -61,6 +61,23 @@ const scenarios = {
         assert.equal(clockText({ status: 'running', startedAtMs: 0 }, 75_000), '00:01:15');
         assert.equal(clockText({ status: 'ended', startedAtMs: 0, stoppedAtMs: 3_600_000, endsAtMs: 5_400_000 }, 9_000_000), '01:00:00');
         assert.equal(clockText({ status: 'ended', startedAtMs: 0, stoppedAtMs: null, endsAtMs: 5_400_000 }, 9_000_000), '01:30:00');
+    },
+
+    'through the extra time the clock counts on and says so; after it, it stays at its end'() {
+        const clock = { status: 'ended', startedAtMs: 0, stoppedAtMs: null, endsAtMs: 3_600_000, extraEndsAtMs: 4_200_000 };
+        assert.equal(clockText(clock, 3_900_000), '01:05:00', 'past the limit, people still puzzle');
+        assert.equal(inExtraTime(clock, 3_900_000), true);
+        assert.equal(clockText(clock, 5_000_000), '01:10:00', 'the extra time over: its end');
+        assert.equal(inExtraTime(clock, 5_000_000), false);
+        assert.equal(inExtraTime({ ...clock, stoppedAtMs: 3_700_000 }, 3_900_000), false, 'a host ended it');
+        assert.equal(clockText({ ...clock, stoppedAtMs: 3_700_000 }, 3_900_000), '01:01:40');
+        assert.equal(inExtraTime({ status: 'running', startedAtMs: 0 }, 10), false);
+        assert.equal(inExtraTime(null, 10), false);
+
+        const doc = fakeDocument();
+        const layer = new OverlayLayer(doc.createElement('div'), (key) => ({ extra_time: 'Extra time' }[key] ?? key));
+        layer.draw({ on: ['clock'], live: true, clock: '01:05:00', extraTime: true });
+        assert.equal(layer.layer.children.find((part) => part.dataset.overlay === 'clock').textContent, 'Extra time · 01:05:00');
     },
 
     'the strip has the first places only'() {

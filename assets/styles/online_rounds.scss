@@ -2529,8 +2529,8 @@ body:has(.online-stage-bar:not([hidden])) {
 .online-broadcast-frame {
     position: relative;
 
-    // The name pill names the speaker: no second name on the tile
-    &:has(.online-broadcast-overlays[data-named]) .online-stage-preview-host-name {
+    // The name pill names the speaker: no second name on the speaker's tile (a second host keeps theirs)
+    &:has(.online-broadcast-overlays[data-named]) .online-stage-preview-host[data-speaker] .online-stage-preview-host-name {
         display: none;
     }
 }

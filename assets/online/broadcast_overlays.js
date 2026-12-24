@@ -5,7 +5,7 @@
  * preview (online_broadcast_controller.js) and the program page draw the same layer.
  *
  * Which ones are on is the answer's `overlays` (BroadcastOverlays::answer(): name → bool - never whom the director hid).
- * The pure parts (overlaysOn(), clockText(), stripRows()) have no DOM: tests/online-broadcast-harness.mjs.
+ * The pure parts (overlaysOn(), clockText(), inExtraTime(), stripRows()) have no DOM: tests/online-broadcast-harness.mjs.
  */
 
 import { formatClock } from './round_state.js';
@@ -26,9 +26,10 @@ export function overlaysOn(overlays) {
 
 /**
  * The round's clock as the overlay shows it, on the server's time: counting down to a scheduled start, the time since
- * the start while it runs, the time it ran once it ended - null while nothing is set (the overlay stays empty)
+ * the start while it runs - and on through the extra time (extra-time.md: people still puzzle after the limit) -, the
+ * time it ran once it is over - null while nothing is set (the overlay stays empty)
  *
- * @param {{status: string, startedAtMs: number|null, stoppedAtMs: number|null, endsAtMs: number|null}|null} clock
+ * @param {{status: string, startedAtMs: number|null, stoppedAtMs: number|null, endsAtMs: number|null, extraEndsAtMs?: number}|null} clock
  * @param {number} nowMs  the server's now
  */
 export function clockText(clock, nowMs) {
@@ -42,17 +43,29 @@ export function clockText(clock, nowMs) {
         return `-${formatClock(started - nowMs, { ceil: true })}`;
     }
 
-    if (clock.status === 'running') {
+    if (clock.status === 'running' || inExtraTime(clock, nowMs)) {
         return formatClock(nowMs - started);
     }
 
     if (clock.status === 'ended') {
-        const end = Number.isFinite(clock.stoppedAtMs) ? clock.stoppedAtMs : (Number.isFinite(clock.endsAtMs) ? clock.endsAtMs : null);
+        const extraEnd = Number.isFinite(clock.extraEndsAtMs) ? clock.extraEndsAtMs : null;
+        const end = Number.isFinite(clock.stoppedAtMs) ? clock.stoppedAtMs : (extraEnd ?? (Number.isFinite(clock.endsAtMs) ? clock.endsAtMs : null));
 
         return end === null ? null : formatClock(Math.max(0, end - started));
     }
 
     return null;
+}
+
+/**
+ * After the time limit, inside the round's extra time (RoundClock::isInExtraTime(): ended at the limit, no host's stop,
+ * the extra time's end still ahead) - the overlay says "Extra time" beside the clock
+ */
+export function inExtraTime(clock, nowMs) {
+    return clock?.status === 'ended'
+        && !Number.isFinite(clock.stoppedAtMs)
+        && Number.isFinite(clock.extraEndsAtMs)
+        && nowMs < clock.extraEndsAtMs;
 }
 
 /** The strip's rows: the first STRIP_ROWS of the results the page could name (stage_results.js stageResults()) */
@@ -98,11 +111,11 @@ export class OverlayLayer {
      * @param {{place: string, who: string, time: string}[]} facts.rows   stripRows()
      * @param {string|null} facts.logo       the event's logo
      */
-    draw({ on, live, speaker = null, clock = null, rows = [], logo = null }) {
+    draw({ on, live, speaker = null, clock = null, extraTime = false, rows = [], logo = null }) {
         const wanted = new Set(on);
         const words = {
             name: live && wanted.has('name') && typeof speaker === 'string' && speaker !== '' ? speaker : null,
-            clock: live && wanted.has('clock') ? clock : null,
+            clock: live && wanted.has('clock') && clock !== null ? (extraTime ? `${this.t('extra_time')} · ${clock}` : clock) : null,
             results: live && wanted.has('results') && rows.length > 0 ? JSON.stringify(rows) : null,
             logo: wanted.has('logo') && typeof logo === 'string' && logo !== '' ? logo : null,
             soon: live && wanted.has('soon') ? this.t('soon') : null,

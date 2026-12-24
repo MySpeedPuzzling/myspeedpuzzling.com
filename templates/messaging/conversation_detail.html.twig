@@ -115,14 +115,12 @@
          data-conversation-realtime-target="messages">
 
         {% if has_older_messages %}
-            <div class="text-center mb-3" data-messaging-target="loadOlder">
-                <button type="button" class="btn btn-sm btn-outline-secondary"
-                        data-action="messaging#loadOlderMessages"
-                        data-url="{{ path('conversation_older_messages', {conversationId: conversation.id}) }}"
-                        data-oldest-id="{{ oldest_message_id }}">
-                    <span class="spinner-border spinner-border-sm me-1 d-none" data-messaging-target="loadOlderSpinner" aria-hidden="true"></span>
-                    {{ own_icon('period', 'line', 'bi me-1') }}{{ 'messaging.load_older_messages'|trans }}
-                </button>
+            <div data-messaging-target="loadOlder">
+                {{ include('_show_more.html.twig', {list: null, words: 'messaging.load_older_messages'|trans, button: {
+                    'data-action': 'messaging#loadOlderMessages',
+                    'data-url': path('conversation_older_messages', {conversationId: conversation.id}),
+                    'data-oldest-id': oldest_message_id,
+                }}, with_context = false) }}
             </div>
         {% endif %}
 

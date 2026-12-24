@@ -2590,9 +2590,6 @@ badges:
     "prediction_unavailable_baseline": "Löse mehr Erstversuche mit %pieces%-Teile-Puzzles, um Zeitvorhersagen freizuschalten."
     "prediction_unavailable_difficulty": "Noch nicht genügend Löser haben dieses Puzzle abgeschlossen, um Vorhersagen zu erstellen."
     "prediction_unavailable_opted_out": "Ranking ist in deinen Einstellungen deaktiviert."
-  "history":
-    "show_all": "Alle %count% Versuche anzeigen"
-    "show_fewer": "Weniger anzeigen"
   "insights":
     "title": "Puzzle-Einblicke"
     "difficulty": "Schwierigkeit"

@@ -106,7 +106,6 @@
         {% set relaxCount = this.myRelaxAttempts|length %}
         {% set attemptsCount = timedCount + this.myUnfinishedAttempts|length + relaxCount %}
         {% set isNewPb = timedCount > 1 and myLast.time == myBest.time %}
-        {% set collapseId = 'my-attempts-collapse-' ~ this.category %}
 
         <div class="lb-mine fs-sm" id="my-times" data-nosnippet>
             {% for hidden_row in this.myHiddenAttempts %}
@@ -167,24 +166,16 @@
                         {% endif %}
                     </div>
                 </div>
-
-                {% if attemptsCount >= 2 %}
-                    <button
-                        class="link-button fs-sm collapsed my-attempts-toggle text-nowrap"
-                        type="button"
-                        data-bs-toggle="collapse"
-                        data-bs-target="#{{ collapseId }}"
-                        aria-expanded="false"
-                        aria-controls="{{ collapseId }}"
-                    >
-                        {{ (attemptsCount > timedCount ? 'puzzle_times.my_attempts.show_all_results' : 'puzzle_times.my_attempts.show_all')|trans({'%count%': attemptsCount}) }}
-                        <i class="bi bi-chevron-down ms-1 collapse-chevron"></i>
-                    </button>
-                {% endif %}
             </div>
 
             {% if attemptsCount >= 2 %}
-            <div class="collapse mt-2" id="{{ collapseId }}">
+            {% embed '_fold.html.twig' with {fold: {
+                title: (attemptsCount > timedCount ? 'puzzle_times.my_attempts.show_all_results' : 'puzzle_times.my_attempts.show_all')|trans({'%count%': attemptsCount}),
+                more: true,
+                class: 'my-attempts-fold',
+                id: 'my-attempts-' ~ this.category,
+            }} %}
+            {% block body %}
                 <div class="attempts-history-list">
                     {% for row in this.myAttemptsWithContext %}
                         <div class="attempts-history-entry {% if not loop.first %}border-top pt-2 mt-2{% endif %}"{% if row.kind == 'unfinished' %} data-testid="my-unfinished-attempt"{% elseif row.kind == 'relax' %} data-testid="my-relax-attempt"{% endif %}>
@@ -267,7 +258,8 @@
                         {{ include('members_only/_glass.html.twig', {feature: 'own_tries', size: 'low', bare: true, testid: 'my-attempts-chart-locked'}, with_context = false) }}
                     </div>
                 {% endif %}
-            </div>
+            {% endblock %}
+            {% endembed %}
             {% endif %}
             {% if this.myHiddenAttempts|length > 0 %}</div>{% endif %}
             {% endif %}

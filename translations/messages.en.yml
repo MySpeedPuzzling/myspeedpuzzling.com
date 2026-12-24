@@ -3119,9 +3119,6 @@ added_time_recap:
         prediction_unavailable_baseline: "Complete more first-attempt solves on %pieces%-piece puzzles to unlock time predictions."
         prediction_unavailable_difficulty: "Not enough solvers have completed this puzzle yet to generate predictions."
         prediction_unavailable_opted_out: "Ranking is disabled in your settings."
-    history:
-        show_all: "Show all %count% tries"
-        show_fewer: "Show fewer"
     insights:
         title: "Puzzle Insights"
         difficulty: "Difficulty"

@@ -2648,9 +2648,6 @@ badges:
     prediction_unavailable_baseline: "Slož ještě pár puzzle s %pieces% dílky na první pokus a odemkneš si předpovědi časů."
     prediction_unavailable_difficulty: "Tohle puzzle zatím složilo málo lidí, proto k němu ještě nemáme předpověď."
     prediction_unavailable_opted_out: "Hodnocení je vypnuté v nastavení."
-  "history":
-    "show_all": "Zobrazit všech %count% pokusů"
-    "show_fewer": "Zobrazit méně"
   "insights":
     "title": "Statistiky puzzle"
     "difficulty": "Obtížnost"

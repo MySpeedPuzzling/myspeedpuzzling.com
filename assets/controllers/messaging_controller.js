@@ -8,7 +8,7 @@ const AT_BOTTOM_PX = 40;
 const JUMP_SHOWN_PX = 300;
 
 export default class extends Controller {
-    static targets = ['messages', 'textarea', 'loadOlder', 'loadOlderSpinner', 'jump', 'jumpCount'];
+    static targets = ['messages', 'textarea', 'loadOlder', 'jump', 'jumpCount'];
 
     static values = {
         today: String,
@@ -242,9 +242,9 @@ export default class extends Controller {
 
         this._loadingOlder = true;
         button.disabled = true;
-        if (this.hasLoadOlderSpinnerTarget) {
-            this.loadOlderSpinnerTarget.classList.remove('d-none');
-        }
+        // The wheel of _show_more.html.twig
+        const wheel = button.querySelector('[data-show-more-wheel]');
+        wheel?.classList.remove('d-none');
 
         try {
             const response = await fetch(`${url}?before=${encodeURIComponent(before)}`, {
@@ -282,9 +282,7 @@ export default class extends Controller {
         } finally {
             this._loadingOlder = false;
             button.disabled = false;
-            if (this.hasLoadOlderSpinnerTarget) {
-                this.loadOlderSpinnerTarget.classList.add('d-none');
-            }
+            wheel?.classList.add('d-none');
             // Still near the top after a short batch: observing again reports it at once
             if (this.loadOlderObserver && !this.loadOlderTarget.classList.contains('d-none')) {
                 this.loadOlderObserver.unobserve(button);

@@ -9,6 +9,7 @@ that would otherwise be forgotten. Newest section on top.
 
 ## Design rollout, device walks (`docs/design-system/progress.md`, 2026-12-24)
 - [ ] A real photo upload in both apps, on the add form and on the edit form: the bar on the photo's tile and under the box photo moves, the result is saved with its photo
+- [ ] A lost save in both apps, on the add form with a photo picked (turn on airplane mode, tap Save): the message stands right above Save with everything still filled in, and back online the save goes through once
 
 ## Folds (`_fold.html.twig`, DESIGN.md "The Fold Rule", 2026-12-24)
 - [ ] The pages of organisers, admins, competing, venue and stage still have folds of their own (`FoldGuardTest::OTHER_PAGES`)

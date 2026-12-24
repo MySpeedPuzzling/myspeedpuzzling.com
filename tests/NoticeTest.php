@@ -27,7 +27,6 @@ final class NoticeTest extends WebTestCase
         '_event_attendance.html.twig',
         '_event_claim_card.html.twig',
         '_event_registration_card.html.twig',
-        '_solving_time_form.html.twig',
         'admin/_escalation.html.twig',
         'admin/_moderation_presence.html.twig',
         'admin/_picture_proposal_card.html.twig',

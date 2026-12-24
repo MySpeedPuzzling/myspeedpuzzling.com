@@ -2229,8 +2229,9 @@ export default class extends Controller {
         puzzleTom.clear();
         this._sharedCode = { ean, puzzles, chosen: null };
         this._sharedCard(
-            // Right at the scan button, before the pickers: they are empty until one is tapped
-            this._sharedPanel(this.scannerMessageTarget, 'shared-code-several'),
+            // Right at the scan button, before the pickers: they are empty until one is tapped. After the whole notice the
+            // message stands in, never into it
+            this._sharedPanel(this.scannerMessageTarget.closest('.notice-by-script') ?? this.scannerMessageTarget, 'shared-code-several'),
             this._foundByCode?.boxes.length === 1 && this._foundByCode.boxes[0].puzzles.length + this._foundByCode.boxes[0].wholes.length === puzzles.length
                 ? this._sharedText('whichOfBox')
                 : this._sharedText('several', { count: puzzles.length }),
@@ -2490,7 +2491,7 @@ export default class extends Controller {
         }
     }
 
-    // The scanner's line above the form: "Looking up …" in grey with a spinner; every other message keeps the warning look
+    // The scanner's message above the form: "Looking up …" has a spinner. The notice around it follows whether it is shown
     _showScanStatus(text, busy = false) {
         if (!this.hasScannerMessageTarget) {
             return;
@@ -2503,8 +2504,6 @@ export default class extends Controller {
         } else {
             box.textContent = text;
         }
-        box.classList.toggle('alert-warning', !busy);
-        box.classList.toggle('alert-secondary', busy);
         box.classList.remove('d-none');
     }
 
@@ -2515,8 +2514,7 @@ export default class extends Controller {
 
         const box = this.scannerMessageTarget;
         box.textContent = '';
-        box.classList.add('d-none', 'alert-warning');
-        box.classList.remove('alert-secondary');
+        box.classList.add('d-none');
     }
 
     // No answer: the code stays in the message and one tap asks again - the camera is not needed for that
@@ -2529,7 +2527,7 @@ export default class extends Controller {
 
         const again = document.createElement('button');
         again.type = 'button';
-        again.className = 'btn btn-sm btn-outline-secondary d-block mt-2';
+        again.className = 'btn btn-outline-secondary d-block mt-2';
         again.dataset.testid = 'scan-lookup-try-again';
         again.textContent = this._text('tryAgain');
         again.addEventListener('click', () => this._searchPuzzleByEan(ean, typed), { once: true });

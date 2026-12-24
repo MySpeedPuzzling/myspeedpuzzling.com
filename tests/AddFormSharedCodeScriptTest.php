@@ -161,6 +161,7 @@ final class AddFormSharedCodeScriptTest extends TestCase
 
         self::assertSame('', $scanned['puzzle'] ?? '');
         self::assertSame('shared-code-several', $scanned['panel']);
+        self::assertFalse($scanned['panelInMessage'], 'The question stands after the notice of the scanner, not in its words.');
     }
 
     public function testTheRepairedCodeIsKeptNotTheMisread(): void

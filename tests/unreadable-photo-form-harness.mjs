@@ -284,7 +284,7 @@ function look(form) {
         statuses: Object.fromEntries(FIELDS.map((field) => [field, text(`[data-field="${field}"] [data-photo-upload-status]`)])),
         areas: Object.fromEntries(FIELDS.map((field) => [field, form.querySelector(`[data-field="${field}"] .file-drop-message`).textContent])),
         previews: form.querySelectorAll('.file-drop-preview').length,
-        alert: alert ? alert.childNodes[0].textContent : null,
+        alert: alert ? alert.querySelector('.notice-words').textContent : null,
         saveWithoutButton: alert ? (alert.querySelector('[data-save-without-photo]')?.textContent ?? null) : null,
         tryAgainButton: alert ? (alert.querySelector('[data-save-try-again]')?.textContent ?? null) : null,
         warning: form.querySelector('[data-ppm-validator-target="warningMessage"]')?.textContent ?? null,

@@ -320,12 +320,44 @@ $multiscan-top-corners: $card-inner-border-radius $card-inner-border-radius 0 0;
     }
 
     > .card-footer {
-        flex-wrap: wrap;
         padding: .75rem 1rem;
+    }
+
+    // "Puzzle not found" on a phone: "Add puzzle" over the whole width, then the two others in one line - the form above
+    // needs the height
+    .multiscan-resolve-end {
+        margin: 0;
+
+        @media (max-width: 767.98px) {
+            flex-flow: row wrap;
+            justify-content: space-between;
+
+            > .form-end-main {
+                flex: 1 0 100%;
+            }
+
+            // Plain words begin where the form above begins
+            > .form-end-main ~ .form-end-cancel {
+                margin-left: calc(var(--#{$prefix}btn-padding-x) * -1);
+            }
+
+            // Without a main button the way out is a drawn button here too: "Remove" alone would look like the thing to do
+            &:not(:has(> .form-end-main)) > .form-end-cancel.btn {
+                --#{$prefix}btn-border-color: #{$edge};
+                --#{$prefix}btn-bg: #{$white};
+                --#{$prefix}btn-hover-border-color: #{$edge};
+            }
+
+            > .form-end-delete {
+                margin: 0;
+                padding: 0;
+                border: 0;
+            }
+        }
 
         @media (max-width: 359.98px) {
             .btn {
-                padding-inline: .75rem;
+                --#{$prefix}btn-padding-x: .75rem;
             }
         }
     }

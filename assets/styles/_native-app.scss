@@ -733,8 +733,13 @@ html.native-app.native-keyboard-up {
 
         // Skip / Remove wait until the keyboard is down: while typing the room goes to the search's results (walked:
         // one more result row in sight on an iPhone 17 Pro)
-        > .card-footer {
-            display: none !important; // over its `d-flex` utility, itself `!important`
+        > .card-footer:not(:has(.form-end-main)) {
+            display: none;
+        }
+
+        // The form of a new puzzle keeps its button above the keyboard, without the two ways out
+        > .card-footer:has(.form-end-main) :is(.form-end-cancel, .form-end-delete) {
+            display: none;
         }
 
         // Tablets: the centred card keeps its 24 px above the keyboard

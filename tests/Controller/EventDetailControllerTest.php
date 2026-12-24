@@ -121,7 +121,7 @@ final class EventDetailControllerTest extends WebTestCase
         $connection = self::getContainer()->get(Connection::class);
         $event = ['id' => CompetitionFixture::COMPETITION_WJPC_2024];
         $connection->executeStatement("UPDATE competition SET date_from = '2024-09-18', date_to = '2024-09-22' WHERE id = :id", $event);
-        $connection->executeStatement('UPDATE competition_participant SET deleted_at = now() WHERE competition_id = :id AND player_id IS NULL', $event);
+        $connection->executeStatement('UPDATE competition_participant SET deleted_at = ' . TestClock::SQL_NOW . ' WHERE competition_id = :id AND player_id IS NULL', $event);
 
         $crawler = $browser->request('GET', '/en/events/wjpc-2024');
         $this->assertSelectorNotExists(sprintf('#taking-part a[href="/en/join-event/%s"]', CompetitionFixture::COMPETITION_WJPC_2024));

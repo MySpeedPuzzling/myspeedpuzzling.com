@@ -146,6 +146,7 @@
 
                 {% if state == 'registered' and not view.isTheOrganisers %}
                     {% set event_full = registration and registration.isFull and view.isWaiting %}
+                    {# All of one kind (`wide`): the lines start at one edge #}
                     <div class="fold-list gr-folds">
                     {% if choice and choice.canChange(is_open) %}
                         {# Without a round nothing of the registration is left - unless one of theirs is over. Also asked of somebody
@@ -204,14 +205,14 @@
                         </form>
                     {% endblock %}{% endembed %}
                     {% if view.claimToken %}
-                        {% embed '_fold.html.twig' with {fold: {title: 'guest_registration.connect.title'|trans, open: false, test_id: 'guest-change-connect'}} %}{% block body %}
+                        {% embed '_fold.html.twig' with {fold: {title: 'guest_registration.connect.title'|trans, open: false, wide: true, test_id: 'guest-change-connect'}} %}{% block body %}
                             <p>{{ 'guest_registration.connect.text'|trans }}</p>
                             <a href="{{ path('participant_claim', {token: view.claimToken}) }}" class="btn btn-outline-primary" data-guest-connect>{{ 'guest_registration.connect.button'|trans }}</a>
                         {% endblock %}{% endembed %}
                     {% endif %}
                     {% set paid = choice ? choice.hasPaid : view.isPaid %}
                     {% set leave_kind = paid ? 'paid' : (view.isWaiting ? 'waitlisted' : 'reserved') %}
-                    {% embed '_fold.html.twig' with {fold: {title: (leave_kind == 'waitlisted' ? 'competition_registration.card.leave_waitlist' : 'competition_registration.card.cancel')|trans, open: refused_action == 'cancel', test_id: 'guest-change-cancel'}} %}{% block body %}
+                    {% embed '_fold.html.twig' with {fold: {title: (leave_kind == 'waitlisted' ? 'competition_registration.card.leave_waitlist' : 'competition_registration.card.cancel')|trans, open: refused_action == 'cancel', wide: true, test_id: 'guest-change-cancel'}} %}{% block body %}
                         <form method="post" action="{{ form_url }}">
                             <input type="hidden" name="_token" value="{{ csrf_token(csrf_id) }}">
                             <p>{{ ((choice ? 'round_registration.card.leave.' : 'competition_registration.card.leave_confirm.') ~ leave_kind)|trans }} {{ 'guest_registration.link.cancel_forgets'|trans }}</p>

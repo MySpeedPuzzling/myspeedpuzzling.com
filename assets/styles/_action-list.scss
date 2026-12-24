@@ -214,6 +214,8 @@
     }
 }
 
+@include sheet-behind-the-menu('.action-list[popover]:not([data-closing])');
+
 html.native-app .dropdown-menu.action-list[popover] {
     border-radius: $window-radius-app $window-radius-app 0 0;
 }

@@ -885,7 +885,7 @@
             <div hidden data-controller="native-keyboard-fields"{% if is_ios() %} data-native-keyboard-fields-keep-value="true"{% endif %}></div>
         {% else %}
             {{ include('_question.html.twig') }}
-        {% endif %}
+        {% endif %}{% if is_ios() and not native_modal_page %}<div class="bottom-edge" aria-hidden="true"></div>{% endif %}{# the strip behind the app's glass menu goes on in an open window's white (_window.scss); a native sheet has no menu under it #}
 
     </body>
 </html>

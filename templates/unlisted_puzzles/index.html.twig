@@ -48,8 +48,8 @@
 
     {# Matched ones left the list - while the match can be taken back (30 days) their page stays one tap away #}
     {% if summary.matched is not empty %}
-        <details class="mb-3" data-testid="unlisted-matched" data-puzzles="{{ summary.matched|length }}">
-            <summary class="fw-medium" style="cursor: pointer; padding: 10px 0; min-height: 44px;">{{ 'unlisted_puzzles.matched.title'|trans({'%number%': summary.matched|length|format_number}) }}</summary>
+        <div class="fold-list mt-3 mb-3">
+            {% embed '_fold.html.twig' with {fold: {title: 'unlisted_puzzles.matched.title'|trans({'%number%': summary.matched|length|format_number}), wide: true, test_id: 'unlisted-matched', attr: {'data-puzzles': summary.matched|length}}} %}{% block body %}
             <p class="fs-sm text-muted mb-2">{{ 'unlisted_puzzles.matched.hint'|trans }}</p>
             <ul class="list-unstyled mb-0">
                 {% for matched in summary.matched %}
@@ -64,7 +64,8 @@
                     </li>
                 {% endfor %}
             </ul>
-        </details>
+            {% endblock %}{% endembed %}
+        </div>
     {% endif %}
 </div>
 {% endblock %}

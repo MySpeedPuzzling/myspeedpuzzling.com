@@ -1,30 +1,9 @@
 // What a collection is for (docs/features/collections/types-and-look.md): the owner's "Done" section under a To do or
 // Ordered list (templates/components/Collections/DoneSection.html.twig).
 .collection-done {
-    .collection-done-toggle {
-        display: flex;
-        align-items: center;
-        gap: .75rem;
-        width: 100%;
-        min-height: 44px;
-        padding: 0;
-        border: 0;
-        background: none;
-        color: inherit;
-        text-align: start;
-
-        > .bi-check-circle-fill {
-            font-size: 1.5rem;
-            line-height: 1;
-        }
-    }
-
-    .collection-done-chevron {
-        transition: transform .2s ease;
-    }
-
-    .collection-done-toggle:not(.collapsed) .collection-done-chevron {
-        transform: rotate(180deg);
+    .bi-check-circle-fill {
+        font-size: 1.25rem;
+        line-height: 1.5rem;
     }
 
     .collection-done-row {

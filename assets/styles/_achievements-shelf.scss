@@ -798,49 +798,15 @@ $shelf-press: scale(.97);
 // "How achievements work" on top of the reference: open until hidden, then one line that opens it again
 // (collapsible_hint_controller.js)
 .achievements-explainer {
-    border-radius: .75rem;
     background: $progression-achievements-bg;
-    color: #4b3a14;
+    box-shadow: none;
     font-size: .875rem;
-}
 
-.achievements-explainer-summary {
-    display: flex;
-    align-items: center;
-    gap: .5rem;
-    min-height: 44px;
-    padding: .5rem 1rem;
-    border-radius: .75rem;
-    font-weight: 600;
-    cursor: pointer;
-    list-style: none;
-
-    &::-webkit-details-marker {
-        display: none;
+    .fold-line,
+    .fold-arrow,
+    .fold-body {
+        color: #4b3a14;
     }
-
-    // "Hide" moves the focus here: a ring for keyboard users only, rounded like the card (no square ring in the corner)
-    &:focus {
-        outline: 0;
-    }
-
-    &:focus-visible {
-        outline: 2px solid #d63c42;
-        outline-offset: 2px;
-    }
-
-    .achievements-explainer-chevron {
-        margin-left: auto;
-        transition: transform .15s ease;
-    }
-}
-
-.achievements-explainer[open] .achievements-explainer-chevron {
-    transform: rotate(180deg);
-}
-
-.achievements-explainer-body {
-    padding: 0 1rem .875rem;
 
     p {
         margin-bottom: .5rem;
@@ -876,11 +842,5 @@ $shelf-press: scale(.97);
         padding-inline: 1rem;
         box-shadow: 0 1px 2px rgba(75, 58, 20, .08);
         font-weight: 500;
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .achievements-explainer-chevron {
-        transition: none;
     }
 }

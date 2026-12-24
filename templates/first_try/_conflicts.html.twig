@@ -75,24 +75,26 @@
 {% endfor %}
 
 {% if late_first_tries is not empty %}
-    <details class="mt-4 mb-4" data-testid="first-try-late">
-        <summary class="text-muted fs-sm mb-2">{{ 'first_try.page.late_title'|trans({'%count%': late_first_tries|length}) }}</summary>
+    <div class="fold-list mt-4 mb-4">
+        {% embed '_fold.html.twig' with {fold: {title: 'first_try.page.late_title'|trans({'%count%': late_first_tries|length}), wide: true, test_id: 'first-try-late'}} %}
+        {% from 'first_try/_conflicts.html.twig' import puzzle_heading, result_label %}
+        {% block body %}
         <p class="fs-sm text-muted">{{ 'first_try.page.late_intro'|trans }}</p>
 
         {% for late in late_first_tries %}
             <div class="card card-body mb-2 py-2">
-                {{ _self.puzzle_heading(late.puzzle) }}
+                {{ puzzle_heading(late.puzzle) }}
                 <p class="fs-sm mb-2">
                     <strong>{{ result_date(late.time.solvedAt, late.time.datePrecision) }}</strong>
                     {% if late.time.secondsToSolve is not null %}· {{ late.time.secondsToSolve|puzzlingTime }}{% endif %}
-                    · {{ _self.result_label(late.time, player_id) }}
+                    · {{ result_label(late.time, player_id) }}
                     <span class="ms-1">{{ include('_result_pill.html.twig', {kind: 'first_try'}) }}</span><br>
                     {% set earlier = late.earlier %}
                     <span class="text-muted" data-testid="first-try-late-earlier">
                         {{ 'first_try.page.late_earlier'|trans }}
                         <strong>{{ result_date(earlier.solvedAt, earlier.datePrecision) }}</strong>
                         · {{ earlier.secondsToSolve is not null ? earlier.secondsToSolve|puzzlingTime : 'first_try.earlier_result.no_time'|trans }}
-                        · {{ _self.result_label(earlier, player_id) }}
+                        · {{ result_label(earlier, player_id) }}
                         {%- if not earlier.isTrackedBy(player_id) %}
                             {%- set saved_by = earlier.tracker ? earlier.tracker.label : null %}
                             · {{ saved_by ? 'first_try.earlier_result.saved_by'|trans({'%name%': saved_by}) : 'first_try.earlier_result.saved_by_other'|trans }}
@@ -115,5 +117,6 @@
                 </div>
             </div>
         {% endfor %}
-    </details>
+        {% endblock %}{% endembed %}
+    </div>
 {% endif %}

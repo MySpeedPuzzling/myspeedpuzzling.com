@@ -360,16 +360,6 @@
     font-size: 1.25rem;
 }
 
-.stopwatch-shelf-older summary {
-    display: flex;
-    align-items: center;
-    min-height: 2.75rem;
-    padding: 0 .25rem;
-    cursor: pointer;
-    font-size: .9375rem;
-    color: $gray-700;
-}
-
 // "Which puzzle is this?": the results flow in the dialog under the field, never hanging out of it
 .stopwatch-puzzle-picker .ts-wrapper {
     flex-direction: column;

@@ -318,7 +318,8 @@ stays open. No link or button in the title. On a computer a page of questions is
 one column of 720px in the middle, its name on one line and the button below it (`.fold-page`); questions on a wide page are 720px
 under their title (`.fold-list--column`); beside a side column they fill their own. Text around the questions ends where they end.
 A part of a page that folds is the same line (`fold-list` around it), how much is in it quiet before the arrow (`count`); rows and
-cards inside take the whole width (`wide`). Inside a card it is "tell me more".
+cards inside take the whole width (`wide`). Inside a card it is "tell me more". A whole card that folds (`card`) opens by its
+first line; what it sums up stays seen while closed: quiet words (`note`), a bar (block `under`). Its way out stands beside the line.
 
 - "Tell me more" inside a text (`more`): the words with the arrow right behind them, 44px high, never coral. "More" becomes "Less"
   while it is open, a question keeps its words.

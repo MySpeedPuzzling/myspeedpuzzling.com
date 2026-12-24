@@ -600,27 +600,6 @@
     }
 }
 
-.my-data-pile-summary {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-    cursor: pointer;
-    list-style: none;
-    color: var(--#{$prefix}primary);
-
-    &::-webkit-details-marker {
-        display: none;
-    }
-
-    .bi {
-        transition: transform 0.15s ease;
-    }
-
-    .my-data-pile[open] & .bi {
-        transform: rotate(180deg);
-    }
-}
-
 // ---------------------------------------------------------------------------------------------------------------------
 // S5 - "Previously owned" (templates/previously_owned/) and photos on a listing (templates/sell-swap/_listing_photos*,
 // _listing_photo_picker.html.twig). Thumbnails are squares of a fixed size, so nothing jumps while they load; every

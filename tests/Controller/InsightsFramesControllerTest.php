@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\InsightsLadderSeeding;
 use SpeedPuzzling\Web\Tests\QueryCountAssertions;
 use SpeedPuzzling\Web\Tests\TestingLogin;
+use SpeedPuzzling\Web\Tests\FoldAssertions;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
@@ -26,6 +27,8 @@ use Symfony\Component\DomCrawler\Crawler;
  */
 final class InsightsFramesControllerTest extends WebTestCase
 {
+    use FoldAssertions;
+
     use InsightsLadderSeeding;
     use QueryCountAssertions;
 
@@ -173,7 +176,7 @@ final class InsightsFramesControllerTest extends WebTestCase
         }
 
         self::assertCount(1, $pairs->filter('[data-compare] [data-testid="insights-pairs-together"]'));
-        self::assertNull($pairs->filter('[data-testid="insights-find"]')->attr('open'), 'find someone is folded');
+        self::assertFolds([''], $pairs->filter('[data-testid="insights-find"]'));
         self::assertCount(1, $pairs->filter('[data-testid="insights-find"] turbo-frame[loading="lazy"][src="/en/insights/pairs-and-teams/people"]'));
 
         $improvement = $frames['/en/insights/improvement'];

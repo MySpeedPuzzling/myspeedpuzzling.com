@@ -21,9 +21,11 @@ trait FoldAssertions
             $id = (string) $fold->attr('id');
             self::assertSame('details', $fold->nodeName(), $id);
             self::assertSame('summary', $fold->children()->first()->nodeName(), $id);
-            self::assertCount(1, $fold->filter('summary'), $id);
-            self::assertCount(0, $fold->filter('summary a, summary button'), $id);
-            self::assertNotSame('', trim($fold->filter('summary')->text()), $id);
+            // Its own line only: a card inside may fold too
+            $line = $fold->children('summary');
+            self::assertCount(1, $line, $id);
+            self::assertCount(0, $line->filter('a, button'), $id);
+            self::assertNotSame('', trim($line->text()), $id);
             self::assertNull($fold->attr('open'), $id);
 
             return $id;

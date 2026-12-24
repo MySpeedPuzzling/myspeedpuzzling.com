@@ -6,12 +6,15 @@ namespace SpeedPuzzling\Web\Tests\Controller;
 
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
+use SpeedPuzzling\Web\Tests\FoldAssertions;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final class HubControllerTest extends WebTestCase
 {
+    use FoldAssertions;
+
     public function testAnonymousUserCanAccessPage(): void
     {
         $browser = self::createClient();
@@ -61,7 +64,11 @@ final class HubControllerTest extends WebTestCase
 
         $browser->request('POST', '/en/dismiss-hint', ['type' => 'puzzled_2026_entry']);
         $crawler = $browser->request('GET', '/en/hub');
-        self::assertMatchesRegularExpression('/^\d+ of \d+$/', trim($crawler->filter('.getting-started-count')->text()));
+        self::assertMatchesRegularExpression('/^\d+ of \d+$/', trim($crawler->filter('.getting-started .fold-count')->text()));
+
+        // Its way out is a button of its own beside the line that folds it
+        self::assertFolds([''], $crawler->filter('.getting-started details'));
+        self::assertCount(1, $crawler->filter('.getting-started > button[data-action="dismiss-hint#dismiss"]'));
 
         // The free trial once rewrote this text with its own placeholders - the card showed "%logged% of %required%"
         $translator = self::getContainer()->get(TranslatorInterface::class);

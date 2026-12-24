@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\SellSwapListItemFixture;
 use SpeedPuzzling\Web\Tests\QueryCountAssertions;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
+use SpeedPuzzling\Web\Tests\FoldAssertions;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
@@ -28,6 +29,8 @@ use Symfony\Component\DomCrawler\Crawler;
  */
 final class CollectionOfATypeTest extends WebTestCase
 {
+    use FoldAssertions;
+
     use QueryCountAssertions;
 
     private const string OWNER = PlayerFixture::PLAYER_WITH_STRIPE;
@@ -114,6 +117,8 @@ final class CollectionOfATypeTest extends WebTestCase
         // The section of the page it would be on
         $page = $browser->request('GET', self::PAGE);
         self::assertCount(1, $page->filter('#collection-done-section'));
+        self::assertFolds([''], $page->filter('[data-testid="collection-done"] > details'));
+        self::assertSame('1 of 3 done', $page->filter('[data-testid="collection-done"] .fold-note')->text());
         $this->post($browser, self::OPEN_AGAIN, $this->tokenOf($page, self::OPEN_AGAIN));
         self::assertResponseRedirects(self::PAGE);
         self::assertCount(1, $browser->followRedirect()->filter('#library-collection-' . PuzzleFixture::PUZZLE_1000_04));
@@ -146,7 +151,7 @@ final class CollectionOfATypeTest extends WebTestCase
         $browser->request('POST', '/en/collections/' . PuzzleFixture::PUZZLE_1000_04 . '/remove', ['collectionId' => self::LIST, 'currentCollectionId' => self::LIST, 'context' => 'done-section'], server: ['HTTP_ACCEPT' => 'text/vnd.turbo-stream.html']);
         $stream = (string) $browser->getResponse()->getContent();
         self::assertStringContainsString('target="collection-done-section"', $stream);
-        self::assertStringNotContainsString('collection-done-progress', $stream);
+        self::assertStringNotContainsString('data-testid="collection-done"', $stream);
         self::assertStringNotContainsString('target="collection-count"', $stream);
     }
 

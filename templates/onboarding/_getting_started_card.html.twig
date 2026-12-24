@@ -10,7 +10,7 @@
 ] %}
 
 <div
-    class="getting-started card shadow-sm mt-3"
+    class="getting-started mt-3{{ progress.complete ? ' card shadow-sm' }}"
     {{ stimulus_controller('dismiss-hint', {
         url: path('dismiss_hint'),
         type: 'getting_started_checklist',
@@ -28,16 +28,9 @@
             </div>
         </div>
     {% else %}
-        <details class="getting-started-details" {% if not folded %}open{% endif %}>
-            <summary class="getting-started-summary">
-                <span class="getting-started-title">{{ 'onboarding.checklist.title'|trans }}</span>
-                <span class="getting-started-count">{{ 'onboarding.checklist.progress'|trans({'%done%': progress.doneCount, '%total%': steps|length}) }}</span>
-                <i class="bi bi-chevron-down getting-started-caret" aria-hidden="true"></i>
-                <button type="button" class="btn-close getting-started-close" aria-label="{{ 'onboarding.checklist.dismiss'|trans }}" title="{{ 'onboarding.checklist.dismiss'|trans }}" {{ stimulus_action('dismiss-hint', 'dismiss') }}></button>
-
-                {{ include('_progress.html.twig', {percent: 100 * progress.doneCount / steps|length, you: true, class: 'getting-started-bar'}, with_context = false) }}
-            </summary>
-
+        <button type="button" class="btn-close getting-started-close" aria-label="{{ 'onboarding.checklist.dismiss'|trans }}" title="{{ 'onboarding.checklist.dismiss'|trans }}" {{ stimulus_action('dismiss-hint', 'dismiss') }}></button>        {% embed '_fold.html.twig' with {fold: {title: 'onboarding.checklist.title'|trans, count: 'onboarding.checklist.progress'|trans({'%done%': progress.doneCount, '%total%': steps|length}), card: true, class: 'getting-started-fold', open: not folded}} %}
+            {% block under %}{{ include('_progress.html.twig', {percent: 100 * progress.doneCount / steps|length, you: true, class: 'fold-under'}, with_context = false) }}{% endblock %}
+            {% block body %}
             <ul class="getting-started-steps">
                 {% for step in steps %}
                     {% set label = ('onboarding.checklist.step.' ~ step.key)|trans %}
@@ -63,6 +56,7 @@
                 {# The other first step: imported results and puzzles tick the steps above like typed ones #}
                 <div class="fs-sm mt-1" data-testid="getting-started-import">{{ 'import_guide.entry.question'|trans }} <a href="{{ path('import_guide') }}">{{ 'import_guide.entry.bring'|trans }}</a></div>
             </div>
-        </details>
+            {% endblock %}
+        {% endembed %}
     {% endif %}
 </div>

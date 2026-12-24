@@ -106,7 +106,7 @@ final class MspRatingHistoryPagesTest extends WebTestCase
 
         // The profile's block says it in results, over the same list
         $block = $browser->request('GET', '/en/msp-rating/card/' . PlayerFixture::PLAYER_ADMIN, server: ['HTTP_TURBO_FRAME' => 'msp-rating-history'])->filter('[data-testid="msp-what-counts"]');
-        self::assertSame('4 results', $block->filter('.msp-what-counts-count')->text());
+        self::assertSame('4 results', $block->filter('.fold-count')->text());
         self::assertCount(3, $block->filter('.msp-what-counts-row'));
     }
 

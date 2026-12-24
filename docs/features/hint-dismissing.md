@@ -74,10 +74,11 @@ opens it again. `assets/controllers/collapsible_hint_controller.js`:
   everybody and cacheable.
 
 ```twig
-<details id="…"{{ dismissed ? '' : ' open' }}
-         {{ stimulus_controller('collapsible-hint', {url: path('dismiss_hint'), type: 'your_hint_type', signedIn: logged_in}) }}>
-    <summary>…</summary>
+{% embed '_fold.html.twig' with {fold: {
+    title: …, card: true, open: not dismissed,
+    attr: stimulus_controller('collapsible-hint', {url: path('dismiss_hint'), type: 'your_hint_type', signedIn: logged_in}).toArray(),
+}} %}{% block body %}
     …
     <button type="button" {{ stimulus_action('collapsible-hint', 'hide') }}>…</button>
-</details>
+{% endblock %}{% endembed %}
 ```

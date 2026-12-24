@@ -11,10 +11,13 @@ use SpeedPuzzling\Web\Entity\PlayerElo;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
+use SpeedPuzzling\Web\Tests\FoldAssertions;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 final class MspRatingLadderControllerTest extends WebTestCase
 {
+    use FoldAssertions;
+
     public function testAnonymousUserCanAccessPage(): void
     {
         $browser = self::createClient();
@@ -30,9 +33,25 @@ final class MspRatingLadderControllerTest extends WebTestCase
 
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
 
-        $browser->request('GET', '/en/msp-rating');
+        $crawler = $browser->request('GET', '/en/msp-rating');
 
         $this->assertResponseIsSuccessful();
+
+        // Not rated yet: what is missing, readable while it is folded; closing it by its line is remembered
+        $missing = $crawler->filter('[data-testid="rating-qualification"]');
+        self::assertCount(1, $missing);
+        self::assertNotNull($missing->attr('open'));
+        self::assertMatchesRegularExpression('~^\d+/\d+ first attempts · \d+/\d+ total solves$~', $missing->filter('summary .fold-note')->text());
+        // A German noun keeps its capital
+        $german = $browser->request('GET', '/de/msp-rating')->filter('[data-testid="rating-qualification"] .fold-note')->text();
+        self::assertMatchesRegularExpression('~^\d+/\d+ Erstversuche · \d+/\d+ Gesamtlösungen$~u', $german);
+        self::assertSame('toggle->collapsible-hint#toggled', $missing->attr('data-action'));
+        self::assertSame('msp_rating_qualification', $missing->attr('data-collapsible-hint-type-value'));
+        self::assertSame('true', $missing->attr('data-collapsible-hint-signed-in-value'));
+        self::assertCount(1, $missing->filter('button[data-action="collapsible-hint#hide"]'));
+
+        $browser->request('POST', '/en/dismiss-hint', ['type' => 'msp_rating_qualification']);
+        self::assertFolds([''], $browser->request('GET', '/en/msp-rating')->filter('[data-testid="rating-qualification"]'));
     }
 
     public function testOldUrlRedirects(): void

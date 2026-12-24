@@ -119,7 +119,7 @@ final class DoneItemsPrivacyCanaryTest extends WebTestCase
         $crawler = $browser->getCrawler();
         self::assertCount(1, $crawler->filter('[data-testid="collection-done"] a[href$="' . self::FINISHED . '"]:not([tabindex])'));
         self::assertStringNotContainsString('id="library-collection-' . self::FINISHED . '"', $page);
-        self::assertStringContainsString(['to_do' => '1 of 3 done', 'ordered' => '1 of 3 arrived', 'wishlist' => 'Got 1 of 3'][$type] ?? '', $crawler->filter('[data-testid="collection-done-progress"]')->text());
+        self::assertStringContainsString(['to_do' => '1 of 3 done', 'ordered' => '1 of 3 arrived', 'wishlist' => 'Got 1 of 3'][$type] ?? '', $crawler->filter('[data-testid="collection-done"] .fold-note')->text());
         self::assertSame(2, $this->countOnThePage($browser));
         self::assertSame(2, $this->countOnTheCard($browser, self::LIBRARY_URL));
 

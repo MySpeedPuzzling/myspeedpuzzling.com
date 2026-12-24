@@ -105,58 +105,19 @@ $msp-teal: #1d6f6b;
 // "Get your MSP Rating": folds to one line, remembered (collapsible_hint_controller.js)
 .msp-qualify {
     margin-bottom: 1rem;
-    @include white-card;
-
-    &[open] .msp-qualify-chevron {
-        transform: rotate(180deg);
-    }
-}
-
-.msp-qualify-summary {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    column-gap: .625rem;
-    row-gap: .125rem;
-    min-height: 48px;
-    padding: .625rem .875rem;
-    list-style: none;
-    cursor: pointer;
-
-    &::-webkit-details-marker {
-        display: none;
-    }
 
     .own-icon {
+        margin-top: .1875rem;
         font-size: 1.125rem;
     }
-}
 
-.msp-qualify-title {
-    color: #222;
-    font-weight: 500;
-}
-
-.msp-qualify-counts {
-    flex: 1 1 auto;
-    color: $gray-600;
-    font-size: .8125rem;
-    font-variant-numeric: tabular-nums;
-}
-
-.msp-qualify-chevron {
-    margin-left: auto;
-    color: $gray-600;
-    transition: transform .15s ease;
-
-    @media (prefers-reduced-motion: reduce) {
-        transition: none;
+    .fold-note {
+        font-variant-numeric: tabular-nums;
     }
-}
 
-.msp-qualify-body {
-    max-width: 46rem;
-    padding: 0 .875rem .875rem;
+    .fold-body {
+        max-width: 46rem;
+    }
 }
 
 // "This week on the ladder"
@@ -290,47 +251,18 @@ $msp-teal: #1d6f6b;
     color: $gray-600;
 }
 
-// "What counts" under the rating's story (msp_rating/_story.html.twig): folded to one line, a short list when open
+// "What counts" under the rating's story: folded to one line, a short list when open
 .msp-what-counts {
     margin-top: .75rem;
     border-top: 1px solid #eef0f4;
 
-    &[open] .msp-what-counts-chevron {
-        transform: rotate(180deg);
+    .fold-count {
+        margin-left: .25rem;
     }
-}
 
-.msp-what-counts-summary {
-    display: flex;
-    align-items: center;
-    gap: .5rem;
-    min-height: 44px;
-    list-style: none;
-    cursor: pointer;
-
-    &::-webkit-details-marker {
-        display: none;
-    }
-}
-
-.msp-what-counts-title {
-    color: #222;
-    font-size: .875rem;
-    font-weight: 500;
-}
-
-.msp-what-counts-count {
-    color: $gray-600;
-    font-size: .8125rem;
-}
-
-.msp-what-counts-chevron {
-    margin-left: auto;
-    color: $gray-600;
-    transition: transform .15s ease;
-
-    @media (prefers-reduced-motion: reduce) {
-        transition: none;
+    // The card around it has its own room at the end
+    .msp-profile-history & > .fold-body {
+        padding-bottom: 0;
     }
 }
 
@@ -476,25 +408,6 @@ $msp-teal: #1d6f6b;
     .msp-card-history:has(#msp-card-chart-place:checked) .msp-card-chart[data-chart="rating"],
     .msp-card-history:has(#msp-card-chart-rating:checked) .msp-card-chart[data-chart="place"] {
         visibility: hidden;
-    }
-}
-
-.msp-card-counting {
-    > summary {
-        list-style: none;
-        cursor: pointer;
-
-        &::-webkit-details-marker {
-            display: none;
-        }
-    }
-
-    &[open] {
-        padding-bottom: .75rem;
-
-        .msp-what-counts-chevron {
-            transform: rotate(180deg);
-        }
     }
 }
 

@@ -22,14 +22,16 @@
     </header>
 
     {# How achievements work - on top, open until the reader hides it; the summary line opens it again #}
-    <details class="achievements-explainer mb-3" id="how-achievements-work"{{ explainer_dismissed ? '' : ' open' }}
-             {{ stimulus_controller('collapsible-hint', {url: path('dismiss_hint'), type: 'achievements_explainer', signedIn: logged_in}) }}>
-        <summary class="achievements-explainer-summary">
-            <i class="bi bi-info-circle" aria-hidden="true"></i>
-            <span>{{ 'badges.catalogue.explainer_title'|trans }}</span>
-            <i class="bi bi-chevron-down achievements-explainer-chevron" aria-hidden="true"></i>
-        </summary>
-        <div class="achievements-explainer-body">
+    {% embed '_fold.html.twig' with {fold: {
+        title: 'badges.catalogue.explainer_title'|trans,
+        card: true,
+        id: 'how-achievements-work',
+        class: 'achievements-explainer mb-3',
+        open: not explainer_dismissed,
+        attr: stimulus_controller('collapsible-hint', {url: path('dismiss_hint'), type: 'achievements_explainer', signedIn: logged_in}).toArray(),
+    }} %}
+        {% block lead %}<i class="bi bi-info-circle" aria-hidden="true"></i>{% endblock %}
+        {% block body %}
             <p>{{ 'badges.catalogue.about'|trans }}</p>
             <p>{{ 'badges.shelf.explainer.share'|trans }} {{ 'badges.shelf.explainer.step_back'|trans }}</p>
             <div class="achievements-explainer-actions">
@@ -37,8 +39,8 @@
                 <a href="{{ path('achievement_points_leaderboard') }}">{{ 'badges.catalogue.ap_leaderboard_link'|trans }}</a>
                 <button type="button" class="btn btn-sm achievements-explainer-hide" {{ stimulus_action('collapsible-hint', 'hide') }}>{{ 'badges.catalogue.explainer_hide'|trans }}</button>
             </div>
-        </div>
-    </details>
+        {% endblock %}
+    {% endembed %}
 
     {% if own is not null %}
         {# The member's own achievements are one tap away - this page stays the same for everybody #}

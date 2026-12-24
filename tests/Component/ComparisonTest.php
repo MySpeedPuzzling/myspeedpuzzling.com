@@ -439,6 +439,16 @@ final class ComparisonTest extends WebTestCase
         self::assertCount(2, $crawler->filter('.filter-row-dates .date-picker'));
         self::assertCount(1, $crawler->filter('#comparison-period option[value="custom"][selected]'));
 
+        // Another period takes both days away, and the custom range starts empty again
+        $days = static fn (Crawler $crawler): array => $crawler->filter('.filter-row-dates .date-picker')->extract(['value']);
+        $crawler = $component->set('from', '2026-01-05')->set('to', '2026-02-06')->render()->crawler();
+        self::assertSame(['2026-01-05', '2026-02-06'], $days($crawler));
+        self::assertStringContainsString('Jan 5, 2026', $crawler->filter('.cmp-card__hint')->text());
+        $crawler = $component->set('period', '3m')->render()->crawler();
+        self::assertSame([], $days($crawler));
+        self::assertStringEndsWith('Last 3 months', trim($crawler->filter('.cmp-card__hint')->text()));
+        self::assertSame(['', ''], $days($component->set('period', 'custom')->render()->crawler()));
+
         TestingLogin::asPlayer($client, PlayerFixture::PLAYER_REGULAR);
         $crawler = $this->mount($client, ['kind' => 'solo'])->set('period', 'custom')->render()->crawler();
         self::assertCount(0, $crawler->filter('.filter-row-dates, #comparison-period option[value="custom"]'));

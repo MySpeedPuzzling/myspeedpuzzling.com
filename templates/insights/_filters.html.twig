@@ -28,7 +28,7 @@
             </button>
         {% else %}
             <button type="button" class="ins-pill ins-pill--locked" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal" data-testid="insights-more-filters-locked">
-                <i class="ci-locked" aria-hidden="true"></i>{{ 'insights.filters.more'|trans }}
+                {{ own_icon('lock', 'line', 'bi') }}{{ 'insights.filters.more'|trans }}
             </button>
         {% endif %}
 

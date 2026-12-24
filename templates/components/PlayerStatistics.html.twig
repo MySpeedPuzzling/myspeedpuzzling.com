@@ -198,7 +198,7 @@
             </button>
         {% else %}
             <button type="button" class="pstats-filters-button is-locked" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal" data-testid="statistics-filters-locked">
-                <i class="ci-locked" aria-hidden="true"></i>
+                {{ own_icon('lock', 'line', 'bi') }}
                 {{ 'statistics.page.filters'|trans }}
             </button>
         {% endif %}

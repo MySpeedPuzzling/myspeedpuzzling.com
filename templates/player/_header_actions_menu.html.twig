@@ -25,13 +25,13 @@
             </li>
             <li>
                 <a class="dropdown-item" href="{{ path('edit_profile') }}">
-                    {{ include('action_list/_line.html.twig', {icon: 'ci-edit', label: 'menu.edit_profile'|trans}, with_context = false) }}
+                    {{ include('action_list/_line.html.twig', {icon: 'edit', label: 'menu.edit_profile'|trans}, with_context = false) }}
                 </a>
             </li>
             {% if player.isPrivateProfile %}
                 <li>
                     <a class="dropdown-item" href="{{ path('private_profile_viewers') }}">
-                        {{ include('action_list/_line.html.twig', {icon: 'bi-incognito', label: 'private_profile_viewers.title'|trans}, with_context = false) }}
+                        {{ include('action_list/_line.html.twig', {icon: 'hidden', label: 'private_profile_viewers.title'|trans}, with_context = false) }}
                     </a>
                 </li>
             {% endif %}

@@ -292,7 +292,7 @@ button.pstats-chip {
     }
 
     .bi-sliders,
-    .ci-locked {
+    .own-icon {
         color: $primary;
     }
 }
@@ -383,10 +383,6 @@ button.pstats-chip {
     font-size: $heading-size;
     font-weight: $font-weight-medium;
     line-height: $heading-line-height;
-
-    .ci-locked {
-        color: $primary;
-    }
 }
 
 .pstats-card__period {
@@ -880,7 +876,7 @@ button.pstats-chip {
     font-size: .8125rem;
     text-align: left;
 
-    .ci-locked {
+    .own-icon {
         color: $primary;
     }
 }

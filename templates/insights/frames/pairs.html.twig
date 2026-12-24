@@ -67,7 +67,7 @@
 
         {% if not together.isEmpty %}
             {% embed '_fold.html.twig' with {fold: {title: 'insights.pairs.find.title'|trans, more: true, class: 'ins-find', test_id: 'insights-find'}} %}
-                {% block lead %}<i class="bi bi-search" aria-hidden="true"></i>{% endblock %}
+                {% block lead %}{{ own_icon('search', 'line', 'bi') }}{% endblock %}
                 {% block body %}
                     <input type="search" class="form-control" placeholder="{{ 'insights.pairs.find.placeholder'|trans }}" aria-label="{{ 'insights.pairs.find.placeholder'|trans }}"
                            autocomplete="off" enterkeyhint="search" data-insights-pairs-target="search" data-action="input->insights-pairs#search">

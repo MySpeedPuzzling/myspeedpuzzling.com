@@ -20,7 +20,7 @@
             <a class="ins-finding{{ locked ? ' is-locked' }}" href="#{{ anchors[finding.section.value] }}" data-testid="insights-finding-{{ finding.code.value }}">
                 <span class="ins-finding__kicker">
                     {{- ('insights.finding.' ~ finding.code.value ~ '.kicker')|trans -}}
-                    {%- if locked %} <i class="ci-locked" aria-hidden="true"></i>{% endif -%}
+                    {%- if locked %} {{ own_icon('lock', 'line', 'bi') }}{% endif -%}
                 </span>
                 <span class="ins-finding__text">
                     {%- if locked -%}

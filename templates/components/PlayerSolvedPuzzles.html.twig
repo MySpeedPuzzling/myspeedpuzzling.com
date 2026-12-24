@@ -168,7 +168,7 @@
                                 data-bs-target="#membersExclusiveModal"
                                 data-bs-dismiss="modal"
                             >
-                                <i class="ci-locked me-1"></i>{{ 'membership.members_exclusive_button'|trans }}
+                                {{ own_icon('lock', 'line', 'bi me-1') }}{{ 'membership.members_exclusive_button'|trans }}
                             </button>
                         </div>
                     {% endif %}
@@ -237,7 +237,7 @@
                         <div class="row g-2">
                             <div class="col-6">
                                 <div class="input-group input-group-sm">
-                                    <span class="input-group-text"><i class="bi bi-calendar"></i></span>
+                                    <span class="input-group-text">{{ own_icon('cal', 'line', 'bi') }}</span>
                                     <input
                                         type="text"
                                         data-model="dateFrom"
@@ -251,7 +251,7 @@
                             </div>
                             <div class="col-6">
                                 <div class="input-group input-group-sm">
-                                    <span class="input-group-text"><i class="bi bi-calendar"></i></span>
+                                    <span class="input-group-text">{{ own_icon('cal', 'line', 'bi') }}</span>
                                     <input
                                         type="text"
                                         data-model="dateTo"

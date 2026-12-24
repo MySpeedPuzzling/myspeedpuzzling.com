@@ -682,7 +682,12 @@ $ins-primary-ink: $primary-ink;
 
     &__icon {
         font-size: 1.125rem;
+        line-height: 1;
         color: $ins-muted;
+
+        > svg {
+            display: block;
+        }
     }
 
     &__title {

@@ -555,6 +555,7 @@ final class OwnIconMeaningsTest extends TestCase
                 'templates/round_results/' => self::ORGANISER,
                 'templates/standing/' => self::ORGANISER,
                 'templates/competitor_page/' => self::ORGANISER,
+                'templates/insights/line_up/_card_line_up.html.twig' => 'one head for every empty place, not the kind of a result',
             ],
             'instead' => "own_icon('one'), own_icon('pair') or own_icon('team')",
             'old' => '{% if subject.isTeam %}<i class="bi bi-people-fill"></i>{% endif %}',

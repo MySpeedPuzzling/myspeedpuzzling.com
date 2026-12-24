@@ -19,7 +19,7 @@
     {% else %}
         <button type="button" class="cmp-pill cmp-pill--locked" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal"
             aria-label="{{ 'comparison.filters.first_tries_locked'|trans }}" data-testid="comparison-first-tries-locked">
-            <i class="ci-locked" aria-hidden="true"></i>{{ 'comparison.filters.first_tries'|trans }}
+            {{ own_icon('lock', 'line', 'bi') }}{{ 'comparison.filters.first_tries'|trans }}
         </button>
     {% endif %}
 

@@ -101,7 +101,15 @@
         }
 
         radioInputs.forEach(function(input) {
-            input.addEventListener('change', updateStars);
+            input.addEventListener('change', function() {
+                updateStars();
+                // A star is picked now: "Please select a rating" is no longer true
+                document.getElementById('stars_error1')?.remove();
+                radioInputs.forEach(function(radio) {
+                    radio.removeAttribute('aria-invalid');
+                    radio.removeAttribute('aria-describedby');
+                });
+            });
         });
 
         labels.forEach(function(label, index) {

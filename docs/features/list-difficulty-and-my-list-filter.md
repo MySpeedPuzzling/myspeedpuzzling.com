@@ -60,8 +60,8 @@ chips disabled, and a value they send is ignored.
 - **Profile results**: in the members' part of the filter dropdown (under the "Members exclusive" overlay for
   others); offers only the tiers the player has a result in plus the selected ones (like the piece-count chips);
   filters in PHP like the other profile filters, cleared by "Reset", counted in the badge.
-- **Marketplace**: `difficulty[]` in the URL like every marketplace filter (`?difficulty[]=5`), all seven chips, a
-  lock button opening `#membersExclusiveModal` for non-members. SQL in `GetMarketplaceListings::difficultyFilter()`
+- **Marketplace**: `difficulty[]` in the URL like every marketplace filter (`?difficulty[]=5`), all seven chips in
+  the filters' sheet; for non-members a line with the padlock opening `#membersExclusiveModal`, none of the chips in the page. SQL in `GetMarketplaceListings::difficultyFilter()`
   (search + count, same meaning as `SearchPuzzle::difficultyFilter()`); dev copy (1,482 listings): a wide choice
   +2-4 ms on the page query, a narrow one makes it faster.
 
@@ -89,8 +89,8 @@ dropped back to the default.
   Easiest first / Hardest first. Client-side in `collection_filter_controller.js#sort` (reorders the item nodes,
   independent of the filters); items carry `data-difficulty-score` next to `data-difficulty-tier` (empty = not rated
   yet, also on an item a turbo stream re-rendered without insights). The score rides on `GetPuzzleListInsights`.
-- **Marketplace**: two more options in the sort select, rendered for members only (an `<option>` cannot open the
-  members modal; the difficulty filter's lock button is the upsell). `MarketplaceListing::normalizePieces()` drops a
+- **Marketplace**: two more orders in the sort's list, rendered for members only (the filters' locked Difficulty line is
+  the upsell). `MarketplaceListing::normalizePieces()` drops a
   difficulty sort to `newest` without membership. `GetMarketplaceListings::orderKeys()` +
   `pd.difficulty_score` as a page column, through the tier filter's join or its own (`DIFFICULTY_JOIN`, never twice);
   equally difficult = newest first, the item id breaks ties, so "Load more" pages stay stable. Under an event the

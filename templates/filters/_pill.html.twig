@@ -29,6 +29,8 @@
     <button type="button" class="filter-pill-open" data-filter-opens="{{ pill.key }}" data-action="filter-sheet#open" aria-haspopup="dialog" aria-expanded="false" aria-controls="{{ sheet }}">
         {% if pill.level is not null -%}
             <svg class="diff-icon" width="18" height="18" style="color: var(--{{ pill.level }})" aria-hidden="true"><use href="/difficulty-icons-sprite.svg#{{ pill.level }}"/></svg>
+        {%- elseif pill.flag is not null -%}
+            <span class="fi fi-{{ pill.flag }}" aria-hidden="true"></span>
         {%- else -%}
             {{ own_icon(pill.icon, 'on') }}
         {%- endif %}

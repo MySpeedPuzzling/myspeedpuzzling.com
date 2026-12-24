@@ -138,7 +138,7 @@ final class ArtistFilterSurfacesTest extends WebTestCase
             self::assertSame(PuzzleFixture::PUZZLE_500_01, $item->puzzleId);
         }
 
-        self::assertSame(ArtistFixture::ARTIST_MILO, $crawler->filter('.artist-filter-wrapper option[selected]')->attr('value'));
+        self::assertSame(ArtistFixture::ARTIST_MILO, $crawler->filter('#marketplace-artist option[selected]')->attr('value'));
         self::assertStringContainsString('artist=' . ArtistFixture::ARTIST_MILO, $marketplace->getReturnUrl());
 
         // An artist no listing names is no filter (the select could not show it)

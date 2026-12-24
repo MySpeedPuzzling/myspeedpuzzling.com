@@ -2,257 +2,205 @@
     {# Marketplace at events (docs/features/marketplace/11-events.md): an event picked = the going sellers' listings,
        bringing first, shipping filters off #}
     {% set chosen_event = this.chosenEvent %}
+    {% set is_member = logged_user.profile is not null and logged_user.profile.activeMembership %}
+    {% set result_count = this.resultCount %}
 
-    {# Filters #}
-    <div class="card shadow-sm mb-3">
-        <div class="card-body py-2">
-            <div class="d-md-none">
-                <button class="btn btn-outline-primary btn-sm w-100" type="button" data-bs-toggle="collapse" data-bs-target="#marketplaceFilters" aria-expanded="false">
-                    <i class="bi-filter me-1"></i> {{ 'marketplace.filter.filters'|trans }}
-                </button>
-            </div>
+    {# The search, then every filter as a pill, then the count and the order (docs/design-system/filters.md) #}
+    {% set mp_pills = this.filterPills %}
+    {% set mp_chosen = {} %}
+    {% for pill in mp_pills|filter(pill => pill.isOn) %}
+        {% set mp_chosen = mp_chosen|merge({(pill.key): pill.isName ? pill.label : pill.label|trans(pill.parameters)}) %}
+    {% endfor %}
+    <div class="filter-place mb-3" data-controller="filter-sheet">
+        {{ include('filters/_search.html.twig', {
+            id: 'marketplace-search',
+            model: 'search',
+            value: this.search,
+            placeholder: 'marketplace.search_placeholder'|trans,
+        }, with_context = false) }}
 
-            <div class="collapse mt-2 mt-md-0 d-md-block" id="marketplaceFilters">
-                <div class="row g-2 align-items-end">
-                    {# Search #}
-                    <div class="col-12 col-md-6 col-lg-3">
-                        <label class="form-label form-label-sm mb-0"><small>{{ 'marketplace.filter.search_placeholder'|trans }}</small></label>
-                        <input
-                            type="text"
-                            data-model="debounce(300)|search"
-                            class="form-control form-control-sm"
-                            value="{{ this.search }}"
-                            placeholder="{{ 'marketplace.search_placeholder'|trans }}"
-                        >
-                    </div>
+        <div class="filter-row">
+            {{ include('filters/_bar.html.twig', {pills: mp_pills, action: 'toggleFilter', sheet: 'marketplace-filters', remove: 'removeFilter', clear: 'clearFilters'}, with_context = false) }}
 
-                    {# Manufacturer #}
-                    <div class="col-6 col-md-3 col-lg-2 brand-filter-wrapper" data-live-ignore>
-                        <label class="form-label form-label-sm mb-0"><small>{{ 'marketplace.filter.brand'|trans }}</small></label>
-                        <select data-model="on(change)|manufacturer"
-                                data-controller="marketplace-brand-filter"
-                                class="form-select form-select-sm">
-                            <option value="">{{ 'marketplace.all_brands'|trans }}</option>
-                            {% for mfr in this.manufacturers %}
-                                <option value="{{ mfr.manufacturer_id }}" {{ this.manufacturer == mfr.manufacturer_id ? 'selected' }}>
-                                    {{ mfr.manufacturer_name }} ({{ mfr.listing_count }})
-                                </option>
-                            {% endfor %}
-                        </select>
-                    </div>
-
-                    {# Artist (docs/features/artists/README.md "Filters") - only while a listed puzzle names one #}
-                    {% set artist_options = this.artists %}
-                    {% if artist_options is not empty %}
-                        <div class="col-6 col-md-3 col-lg-2 brand-filter-wrapper artist-filter-wrapper" data-live-ignore>
-                            <label class="form-label form-label-sm mb-0"><small>{{ 'artists.filter.label'|trans }}</small></label>
-                            <select data-model="on(change)|artist"
-                                    data-controller="marketplace-brand-filter"
-                                    class="form-select form-select-sm">
-                                <option value="">{{ 'artists.filter.any'|trans }}</option>
-                                {% for option in artist_options %}
-                                    <option value="{{ option.artist_id }}" {{ this.artist == option.artist_id ? 'selected' }}>
-                                        {{ option.artist_name }} ({{ option.listing_count }})
-                                    </option>
-                                {% endfor %}
-                            </select>
-                        </div>
-                    {% endif %}
-
-                    {# Listing type #}
-                    <div class="col-6 col-md-3 col-lg-1">
-                        <label class="form-label form-label-sm mb-0"><small>{{ 'marketplace.filter.type'|trans }}</small></label>
-                        <select data-model="listingType" class="form-select form-select-sm">
-                            <option value="">{{ 'marketplace.all'|trans }}</option>
-                            <option value="sell" {{ this.listingType == 'sell' ? 'selected' }}>{{ 'marketplace.listing_type.sell'|trans }}</option>
-                            <option value="swap" {{ this.listingType == 'swap' ? 'selected' }}>{{ 'marketplace.listing_type.swap'|trans }}</option>
-                            <option value="both" {{ this.listingType == 'both' ? 'selected' }}>{{ 'marketplace.listing_type.both'|trans }}</option>
-                            <option value="free" {{ this.listingType == 'free' ? 'selected' }}>{{ 'marketplace.listing_type.free'|trans }}</option>
-                        </select>
-                    </div>
-
-                    {# Price range #}
-                    <div class="col-6 col-md-3 col-lg-2">
-                        <label class="form-label form-label-sm mb-0"><small>{{ 'marketplace.filter.price'|trans }}</small></label>
-                        <div class="d-flex gap-1">
-                            <input
-                                type="number"
-                                data-model="debounce(300)|priceMin"
-                                class="form-control form-control-sm"
-                                value="{{ this.priceMin }}"
-                                placeholder="{{ 'marketplace.min'|trans }}"
-                                min="0"
-                                step="0.01"
-                            >
-                            <input
-                                type="number"
-                                data-model="debounce(300)|priceMax"
-                                class="form-control form-control-sm"
-                                value="{{ this.priceMax }}"
-                                placeholder="{{ 'marketplace.max'|trans }}"
-                                min="0"
-                                step="0.01"
-                            >
-                        </div>
-                    </div>
-
-                    {# Condition #}
-                    <div class="col-6 col-md-3 col-lg-1">
-                        <label class="form-label form-label-sm mb-0"><small>{{ 'marketplace.filter.condition'|trans }}</small></label>
-                        <select data-model="condition" class="form-select form-select-sm">
-                            <option value="">{{ 'marketplace.all'|trans }}</option>
-                            <option value="new" {{ this.condition == 'new' ? 'selected' }}>{{ 'marketplace.condition.new'|trans }}</option>
-                            <option value="like_new" {{ this.condition == 'like_new' ? 'selected' }}>{{ 'marketplace.condition.like_new'|trans }}</option>
-                            <option value="normal" {{ this.condition == 'normal' ? 'selected' }}>{{ 'marketplace.condition.normal'|trans }}</option>
-                            <option value="not_so_good" {{ this.condition == 'not_so_good' ? 'selected' }}>{{ 'marketplace.condition.not_so_good'|trans }}</option>
-                            <option value="missing_pieces" {{ this.condition == 'missing_pieces' ? 'selected' }}>{{ 'marketplace.condition.missing_pieces'|trans }}</option>
-                        </select>
-                    </div>
-
-                    {# Seller country - off while an event is chosen (the wrapper inside is live-ignored, so hide this one) #}
-                    <div class="col-6 col-md-3 col-lg-3{{ chosen_event is not null ? ' d-none' }}" data-testid="marketplace-seller-country">
-                    <div class="country-select-wrapper" data-live-ignore>
-                        <label class="form-label form-label-sm mb-0"><small>{{ 'marketplace.filter.country'|trans }}</small></label>
-                        <select
-                            data-model="on(change)|sellerCountry"
-                            data-controller="country-select"
-                            class="form-select form-select-sm"
-                        >
-                            <option value="">{{ 'marketplace.all_countries'|trans }}</option>
-                            {% for regionName, countries in this.countryChoicesGroupedByRegion %}
-                                <optgroup label="{{ regionName }}">
-                                    {% for code, name in countries %}
-                                        <option value="{{ code }}" data-icon="fi fi-{{ code }}" {{ this.sellerCountry == code ? 'selected' }}>{{ name }}</option>
-                                    {% endfor %}
-                                </optgroup>
-                            {% endfor %}
-                        </select>
-                    </div>
-                    </div>
-
-                    {# Sort - by difficulty for members, like the difficulty filter below #}
-                    {% set is_member = logged_user.profile is not null and logged_user.profile.activeMembership %}
-                    <div class="col-6 col-md-3 col-lg-2">
-                        <label class="form-label form-label-sm mb-0"><small>{{ 'marketplace.filter.sort'|trans }}</small></label>
-                        <select data-model="sort" class="form-select form-select-sm">
-                            <option value="newest" {{ this.sort == 'newest' ? 'selected' }}>{{ 'marketplace.sort.newest'|trans }}</option>
-                            <option value="price_asc" {{ this.sort == 'price_asc' ? 'selected' }}>{{ 'marketplace.sort.price_asc'|trans }}</option>
-                            <option value="price_desc" {{ this.sort == 'price_desc' ? 'selected' }}>{{ 'marketplace.sort.price_desc'|trans }}</option>
-                            <option value="name_asc" {{ this.sort == 'name_asc' ? 'selected' }}>{{ 'marketplace.sort.name_asc'|trans }}</option>
-                            <option value="name_desc" {{ this.sort == 'name_desc' ? 'selected' }}>{{ 'marketplace.sort.name_desc'|trans }}</option>
-                            {% if is_member %}
-                                <option value="easiest" {{ this.sort == 'easiest' ? 'selected' }}>{{ 'sorting.easiest'|trans }}</option>
-                                <option value="hardest" {{ this.sort == 'hardest' ? 'selected' }}>{{ 'sorting.hardest'|trans }}</option>
-                            {% endif %}
-                            {% if this.search is not empty %}
-                                <option value="relevance" {{ this.sort == 'relevance' ? 'selected' }}>{{ 'marketplace.sort.relevance'|trans }}</option>
-                            {% endif %}
-                        </select>
-                    </div>
+            <div class="filter-row-end">
+                <div class="filter-count ls-list" id="marketplace-count" role="status">
+                    {{- 'marketplace.offers_count'|trans({'%count%': result_count, '%formatted_count%': result_count|plain_number}) -}}
                 </div>
-
-                {# Pick up at an event - only when some seller with published listings is going somewhere #}
-                {% set event_choices = this.eventChoices %}
-                {% if event_choices is not empty or chosen_event is not null %}
-                    <div class="mt-2 mpe-filter">
-                        <label class="form-label form-label-sm mb-0" for="marketplaceEventFilter">
-                            <small>{{ own_icon('pin', 'line', 'bi me-1') }}{{ 'marketplace_events.marketplace.filter_label'|trans }}</small>
-                        </label>
-                        <select id="marketplaceEventFilter" data-model="event" class="form-select form-select-sm">
-                            <option value="">{{ 'marketplace_events.marketplace.any_event'|trans }}</option>
-                            {% for choice in event_choices %}
-                                {% set choice_event = choice.event %}
-                                {% set is_chosen = chosen_event is not null and chosen_event.competitionId == choice_event.competitionId %}
-                                <option value="{{ choice_event.competitionId }}" {{ is_chosen ? 'selected' }}>
-                                    {{- choice_event.shortName }} — {{ event_dates(choice_event.dateFrom, choice_event.dateTo) }}
-                                    {%- if choice_event.location %} · {{ choice_event.location }}{% endif %}
-                                    {%- if choice.bringingCount > 0 %} — {{ 'marketplace_events.marketplace.coming'|trans({'%count%': choice.bringingCount}) }}{% endif %}
-                                    {%- if choice.askCount > 0 %}{{ choice.bringingCount > 0 ? ' · ' : ' — ' }}{{ 'marketplace_events.marketplace.to_ask'|trans({'%count%': choice.askCount}) }}{% endif -%}
-                                </option>
-                            {% endfor %}
-                            {# A marketplace event not among the (cached) options yet, from a link #}
-                            {% if chosen_event is not null and event_choices|filter(c => c.event.competitionId == chosen_event.competitionId) is empty %}
-                                <option value="{{ chosen_event.competitionId }}" selected>
-                                    {{- chosen_event.shortName }} — {{ event_dates(chosen_event.dateFrom, chosen_event.dateTo) -}}
-                                </option>
-                            {% endif %}
-                        </select>
-                    </div>
+                {% if mp_chosen is not empty %}
+                    <button type="button" class="filter-clear d-lg-none" data-action="live#action" data-live-action-param="clearFilters">{{ 'puzzle_search.filters.clear_all'|trans }}</button>
                 {% endif %}
 
-                {# Pieces #}
-                <div class="mt-2">
-                    <label class="form-label form-label-sm mb-0"><small>{{ 'marketplace.filter.pieces'|trans }}</small></label>
-                    {{ include('_pieces_filter_live.html.twig', {
-                        id_prefix: 'marketplace-pieces',
-                        pieces_model: 'pieces',
-                        min_model: 'piecesMin',
-                        max_model: 'piecesMax',
-                        current: this.pieces,
-                        min_value: this.piecesMin,
-                        max_value: this.piecesMax,
-                    }) }}
-                </div>
-
-                {# Difficulty (members) - the tiers of the puzzle search, "Unknown" = not rated yet #}
-                <div class="mt-2">
-                    <label class="form-label form-label-sm mb-0">
-                        <small>{{ 'puzzle_intelligence.difficulty.filter_label'|trans }}</small>
-                        {% if not is_member %}
-                            <button type="button" class="btn btn-link btn-sm p-0 ms-1 align-baseline" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal">
-                                <small><i class="ci-locked me-1"></i>{{ 'membership.members_exclusive_button'|trans }}</small>
-                            </button>
-                        {% endif %}
-                    </label>
-                    {{ include('_difficulty_filter_live.html.twig', {
-                        id_prefix: 'marketplace-difficulty',
-                        model: 'difficulty',
-                        options: this.difficultyOptions,
-                        selected: this.difficulty,
-                        locked: not is_member,
-                    }) }}
-                </div>
-
-                <div class="mt-2 d-flex flex-wrap gap-3">
-                    {# Ship to my country - off while an event is chosen #}
-                    {% set userCountry = this.userCountry %}
-                    <div class="form-check{{ chosen_event is not null ? ' d-none' }}" data-testid="marketplace-ship-to-my-country">
-                        <input
-                            type="checkbox"
-                            data-model="shipToMyCountry"
-                            class="form-check-input"
-                            id="shipToMyCountryFilter"
-                            {{ this.shipToMyCountry ? 'checked' }}
-                            {{ userCountry is null ? 'disabled' }}
-                        >
-                        <label class="form-check-label" for="shipToMyCountryFilter">
-                            <small>
-                                {% if userCountry is not null %}
-                                    {{ 'marketplace.filter.ship_to_my_country'|trans }}
-                                {% else %}
-                                    {{ 'marketplace.filter.ship_to_my_country_disabled'|trans }}
-                                    <a href="{{ path('edit_profile') }}">{{ 'marketplace.filter.set_country_link'|trans }}</a>
-                                {% endif %}
-                            </small>
-                        </label>
-                    </div>
-
-                    {# My offers #}
-                    {% if logged_user.profile is not null %}
-                        <div class="form-check">
-                            <input type="checkbox" data-model="myOffers" class="form-check-input" id="myOffersFilter" {{ this.myOffers ? 'checked' }}>
-                            <label class="form-check-label" for="myOffersFilter"><small>{{ 'marketplace.my_offers'|trans }}</small></label>
-                        </div>
-
-                        {# On my wishlist (docs/features/wishlist-availability.md) #}
-                        <div class="form-check" data-testid="marketplace-on-my-wishlist">
-                            <input type="checkbox" data-model="onMyWishlist" class="form-check-input" id="onMyWishlistFilter" {{ this.onMyWishlist ? 'checked' }}>
-                            <label class="form-check-label" for="onMyWishlistFilter"><small>{{ 'marketplace.filter.on_my_wishlist'|trans }}</small></label>
-                        </div>
-                    {% endif %}
-                </div>
+                {# By difficulty for members, like the filter; by relevance only while something is searched #}
+                {% set mp_sorts = [] %}
+                {% for value, label in this.sortOptions %}
+                    {% set mp_sorts = mp_sorts|merge([{
+                        label: label|trans,
+                        chosen: this.sort == value,
+                        attributes: {'data-action': 'live#action', 'data-live-action-param': 'changeSort', 'data-live-sort-param': value},
+                    }]) %}
+                {% endfor %}
+                {{ include('filters/_sort.html.twig', {chosen: (this.sortOptions[this.sort]|default('marketplace.sort.newest'))|trans, choices: mp_sorts, id: 'marketplace-sort'}, with_context = false) }}
             </div>
         </div>
+
+        {% set mp_pieces %}
+            {{ include('_pieces_filter_live.html.twig', {
+                id_prefix: 'marketplace-pieces',
+                pieces_model: 'pieces',
+                min_model: 'piecesMin',
+                max_model: 'piecesMax',
+                current: this.pieces,
+                min_value: this.piecesMin,
+                max_value: this.piecesMax,
+                own_range: 'filters.own_range'|trans,
+            }) }}
+        {% endset %}
+
+        {% set mp_offer %}
+            {{ include('filters/_choices.html.twig', {id_prefix: 'marketplace-offer', model: 'listingType', current: this.listingType, choices: {
+                sell: 'marketplace.listing_type.sell'|trans,
+                swap: 'marketplace.listing_type.swap'|trans,
+                free: 'marketplace.listing_type.free'|trans,
+            }}, with_context = false) }}
+        {% endset %}
+
+        {% set mp_condition %}
+            {{ include('filters/_choices.html.twig', {id_prefix: 'marketplace-condition', model: 'condition', current: this.condition, choices: {
+                new: 'marketplace.condition.new'|trans,
+                like_new: 'marketplace.condition.like_new'|trans,
+                normal: 'marketplace.condition.normal'|trans,
+                not_so_good: 'marketplace.condition.not_so_good'|trans,
+                missing_pieces: 'marketplace.condition.missing_pieces'|trans,
+            }}, with_context = false) }}
+        {% endset %}
+
+        {% set mp_price %}
+            <div class="filter-range">
+                <input type="number" class="form-control" data-model="on(change)|priceMin" value="{{ this.priceMin }}" min="0" step="0.01" inputmode="decimal" placeholder="{{ 'pieces_filter.from'|trans }}" aria-label="{{ 'marketplace.filter.price'|trans }}: {{ 'pieces_filter.from'|trans }}">
+                <span aria-hidden="true">–</span>
+                <input type="number" class="form-control" data-model="on(change)|priceMax" value="{{ this.priceMax }}" min="0" step="0.01" inputmode="decimal" placeholder="{{ 'pieces_filter.to'|trans }}" aria-label="{{ 'marketplace.filter.price'|trans }}: {{ 'pieces_filter.to'|trans }}">
+            </div>
+        {% endset %}
+
+        {% set mp_brand %}
+            <div data-live-ignore>
+                <select id="marketplace-brand" class="form-select" data-model="on(change)|manufacturer" data-controller="marketplace-brand-filter" aria-label="{{ 'marketplace.filter.brand'|trans }}">
+                    <option value="">{{ 'puzzle_intelligence.elo.search_placeholder'|trans }}</option>
+                    {% for mfr in this.manufacturers %}
+                        <option value="{{ mfr.manufacturer_id }}"{{ this.manufacturer == mfr.manufacturer_id ? ' selected' }}>{{ mfr.manufacturer_name }} ({{ mfr.listing_count }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+        {% endset %}
+
+        {# Artist (docs/features/artists/README.md "Filters") - only while a listed puzzle names one #}
+        {% set artist_options = this.artists %}
+        {% set mp_artist %}
+            <div data-live-ignore>
+                <select id="marketplace-artist" class="form-select" data-model="on(change)|artist" data-controller="marketplace-brand-filter" aria-label="{{ 'artists.filter.label'|trans }}">
+                    <option value="">{{ 'puzzle_intelligence.elo.search_placeholder'|trans }}</option>
+                    {% for option in artist_options %}
+                        <option value="{{ option.artist_id }}"{{ this.artist == option.artist_id ? ' selected' }}>{{ option.artist_name }} ({{ option.listing_count }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+        {% endset %}
+
+        {% set mp_country %}
+            <div data-live-ignore>
+                <select id="marketplace-country" class="form-select" data-model="on(change)|sellerCountry" data-controller="country-select" aria-label="{{ 'marketplace.filter.country'|trans }}">
+                    <option value="">{{ 'marketplace.all_countries'|trans }}</option>
+                    {% for regionName, countries in this.countryChoicesGroupedByRegion %}
+                        <optgroup label="{{ regionName }}">
+                            {% for code, name in countries %}
+                                <option value="{{ code }}" data-icon="fi fi-{{ code }}"{{ this.sellerCountry == code ? ' selected' }}>{{ name }}</option>
+                            {% endfor %}
+                        </optgroup>
+                    {% endfor %}
+                </select>
+            </div>
+        {% endset %}
+
+        {# Pick up at an event - only when some seller with published listings is going somewhere #}
+        {% set event_choices = this.eventChoices %}
+        {% set has_events = event_choices is not empty or chosen_event is not null %}
+        {% set mp_event %}
+            <label class="filter-part-hint" for="marketplaceEventFilter">{{ 'marketplace_events.marketplace.filter_label'|trans }}</label>
+            <select id="marketplaceEventFilter" data-model="event" class="form-select">
+                <option value="">{{ 'marketplace_events.marketplace.any_event'|trans }}</option>
+                {% for choice in event_choices %}
+                    {% set choice_event = choice.event %}
+                    {% set is_chosen = chosen_event is not null and chosen_event.competitionId == choice_event.competitionId %}
+                    <option value="{{ choice_event.competitionId }}" {{ is_chosen ? 'selected' }}>
+                        {{- choice_event.shortName }} — {{ event_dates(choice_event.dateFrom, choice_event.dateTo) }}
+                        {%- if choice_event.location %} · {{ choice_event.location }}{% endif %}
+                        {%- if choice.bringingCount > 0 %} — {{ 'marketplace_events.marketplace.coming'|trans({'%count%': choice.bringingCount}) }}{% endif %}
+                        {%- if choice.askCount > 0 %}{{ choice.bringingCount > 0 ? ' · ' : ' — ' }}{{ 'marketplace_events.marketplace.to_ask'|trans({'%count%': choice.askCount}) }}{% endif -%}
+                    </option>
+                {% endfor %}
+                {# A marketplace event not among the (cached) options yet, from a link #}
+                {% if chosen_event is not null and event_choices|filter(c => c.event.competitionId == chosen_event.competitionId) is empty %}
+                    <option value="{{ chosen_event.competitionId }}" selected>
+                        {{- chosen_event.shortName }} — {{ event_dates(chosen_event.dateFrom, chosen_event.dateTo) -}}
+                    </option>
+                {% endif %}
+            </select>
+        {% endset %}
+
+        {% set mp_difficulty %}
+            {% if is_member %}
+                {{ include('_difficulty_filter_live.html.twig', {
+                    id_prefix: 'marketplace-difficulty',
+                    model: 'difficulty',
+                    options: this.difficultyOptions,
+                    selected: this.difficulty,
+                    locked: false,
+                }) }}
+            {% endif %}
+        {% endset %}
+
+        {% set mp_parts %}
+            {{ include('filters/_part.html.twig', {key: 'pieces', icon: 'pieces', label: 'marketplace.filter.pieces'|trans, field: mp_pieces}, with_context = false) }}
+            {{ include('filters/_part.html.twig', {key: 'offer', icon: 'swap', label: 'marketplace.filter.offer'|trans, field: mp_offer}, with_context = false) }}
+            {{ include('filters/_part.html.twig', {key: 'condition', icon: 'condition', label: 'marketplace.filter.condition'|trans, field: mp_condition}, with_context = false) }}
+            {{ include('filters/_part.html.twig', {key: 'price', icon: 'price', label: 'marketplace.filter.price'|trans, field: mp_price}, with_context = false) }}
+            {% if is_member %}
+                {{ include('filters/_part.html.twig', {key: 'difficulty', icon: 'difficulty', label: 'puzzle_intelligence.difficulty.filter_label'|trans, field: mp_difficulty}, with_context = false) }}
+            {% endif %}
+            {{ include('filters/_part.html.twig', {key: 'brand', icon: 'brand', label: 'marketplace.filter.brand'|trans, line: true, chosen: mp_chosen.brand|default(null), field: mp_brand}, with_context = false) }}
+            {# Where the seller lives and ships to is no matter at a hand-over in person #}
+            {% if chosen_event is null %}
+                {{ include('filters/_part.html.twig', {key: 'country', icon: 'country', label: 'marketplace.filter.country'|trans, line: true, chosen: mp_chosen.country|default(null), field: mp_country}, with_context = false) }}
+            {% endif %}
+            {% if artist_options is not empty %}
+                {{ include('filters/_part.html.twig', {key: 'artist', icon: 'artist', label: 'artists.filter.label'|trans, line: true, chosen: mp_chosen.artist|default(null), field: mp_artist}, with_context = false) }}
+            {% endif %}
+            {% if has_events %}
+                {{ include('filters/_part.html.twig', {key: 'event', icon: 'event', label: 'filters.event'|trans, line: true, chosen: mp_chosen.event|default(null), field: mp_event}, with_context = false) }}
+            {% endif %}
+            {% if chosen_event is null %}
+                {% if this.userCountry is not null %}
+                    {{ include('filters/_part.html.twig', {key: 'ship', icon: 'ship', label: 'marketplace.filter.ship_to_my_country'|trans, switch: {id: 'shipToMyCountryFilter', model: 'shipToMyCountry', on: this.shipToMyCountry}}, with_context = false) }}
+                {% else %}
+                    <p class="filter-part filter-part-note">{{ own_icon('ship') }}<span>{{ 'marketplace.filter.ship_to_my_country_disabled'|trans }} <a href="{{ path('edit_profile') }}">{{ 'marketplace.filter.set_country_link'|trans }}</a></span></p>
+                {% endif %}
+            {% endif %}
+            {% if logged_user.profile is not null %}
+                {# On my wishlist (docs/features/wishlist-availability.md) #}
+                {{ include('filters/_part.html.twig', {key: 'wishlist', icon: 'wish', label: 'marketplace.filter.on_my_wishlist'|trans, switch: {id: 'onMyWishlistFilter', model: 'onMyWishlist', on: this.onMyWishlist}}, with_context = false) }}
+                {{ include('filters/_part.html.twig', {key: 'mine', icon: 'offer', label: 'marketplace.my_offers'|trans, switch: {id: 'myOffersFilter', model: 'myOffers', on: this.myOffers}}, with_context = false) }}
+            {% endif %}
+            {% if not is_member %}
+                {{ include('filters/_part.html.twig', {key: 'difficulty', icon: 'difficulty', label: 'puzzle_intelligence.difficulty.filter_label'|trans, locked: true}, with_context = false) }}
+            {% endif %}
+        {% endset %}
+        {{ include('filters/_sheet.html.twig', {
+            id: 'marketplace-filters',
+            parts: mp_parts,
+            show: 'marketplace.filter.show_results'|trans({'%count%': result_count}),
+            clear: 'clearFilters',
+            is_filtered: mp_chosen is not empty,
+        }, with_context = false) }}
     </div>
 
     {# Puzzle filter indicator #}
@@ -310,14 +258,16 @@
         </div>
     {% endif %}
 
-    {# Results count #}
-    {% set resultCount = this.resultCount %}
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <small class="text-muted ls-list" role="status">
-            {{ resultCount == 1 ? 'marketplace.result'|trans : 'marketplace.results'|trans({'%count%': resultCount}) }}
-        </small>
-        {% if logged_user.profile is not null %}
-            {% if logged_user.profile.activeMembership %}
+    {% set items = this.items %}
+
+    {# To the own offers, and which line-up the predictions on the cards are for
+       (docs/features/pair-team-predictions/README.md D4) #}
+    {% if logged_user.profile is not null %}
+        <div class="d-flex flex-wrap justify-content-end align-items-center gap-2 mb-3">
+            {% if items is not empty and this.estimates is not null %}
+                {{ include('insights/line_up/_estimates_for_control.html.twig', {return_path: this.returnUrl}) }}
+            {% endif %}
+            {% if is_member %}
                 {% set marketplaceChainUrl = path('marketplace', {return: app.request.query.get('return'), return_title: app.request.query.get('return_title')}) %}
                 <a href="{{ path('sell_swap_list_detail', {playerId: logged_user.profile.playerId, return: marketplaceChainUrl, return_title: 'marketplace.title'|trans}) }}" class="btn btn-outline-primary btn-xs">
                     {{ 'marketplace.manage_my_offers'|trans }}
@@ -327,11 +277,10 @@
                     <i class="ci-locked me-1"></i>{{ 'marketplace.manage_my_offers'|trans }}
                 </button>
             {% endif %}
-        {% endif %}
-    </div>
+        </div>
+    {% endif %}
 
     {# Results grid #}
-    {% set items = this.items %}
     {% if items is empty %}
         <div class="text-center py-5 ls-list">
             {{ own_icon('offer', 'line', 'bi fs-1 text-muted') }}
@@ -343,10 +292,6 @@
             {% endif %}
         </div>
     {% else %}
-        {# Which line-up the predictions on the cards are for (docs/features/pair-team-predictions/README.md D4) #}
-        {% if this.estimates is not null %}
-            <div class="d-flex justify-content-end mb-2">{{ include('insights/line_up/_estimates_for_control.html.twig', {return_path: this.returnUrl}) }}</div>
-        {% endif %}
         <div class="ls-list">
         <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 offer-grid">
             {% set marketplaceReturnUrl = this.returnUrl %}

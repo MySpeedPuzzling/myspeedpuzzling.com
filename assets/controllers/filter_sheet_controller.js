@@ -528,9 +528,24 @@ export default class extends Controller {
 
             this.component = component;
             this.component.on('render:finished', this.onRendered);
+            this.markAny();
         } catch {
             // Without the component there is no re-render to follow
         }
+    }
+
+    /**
+     * "All" / "Any" of a filter whose empty value is null: Live compares it with the radio's '' and takes the mark away.
+     * Not where another one is marked: tapped while an earlier answer was on its way, it goes out with the next request
+     */
+    markAny() {
+        this.sheetTarget.querySelectorAll('input[type="radio"][value=""]').forEach((radio) => {
+            const marked = this.sheetTarget.querySelector(`input[type="radio"][name="${CSS.escape(radio.name)}"]:checked`);
+
+            if (radio.defaultChecked && marked === null) {
+                radio.checked = true;
+            }
+        });
     }
 
     onRendered = () => {
@@ -538,10 +553,12 @@ export default class extends Controller {
             const tomSelect = select.tomselect;
 
             if (tomSelect && select.value === '' && tomSelect.getValue() !== '') {
-                tomSelect.clear(true);
+                // Not clear(): a picker with a row of its own for "any" shows that row
+                tomSelect.setValue('', true);
             }
         });
 
+        this.markAny();
         this.syncExpanded();
 
         const chosen = this.chosenPills();

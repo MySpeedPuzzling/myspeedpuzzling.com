@@ -2,7 +2,7 @@
 
 Jan's pick of 2026-12-23. The same row on every page: the search first, on its own (`filters/_search.html.twig`), then the filters,
 each a pill (`filters/_bar.html.twig`, `_pill.html.twig`, `Value\FilterPill`, `assets/styles/_filters.scss`). The sort is no filter
-and stands apart. Pages move to it one by one; first the participants of an event, then the puzzle database (2026-12-24).
+and stands apart. Pages move to it one by one; first the participants of an event, then the puzzle database and the marketplace (2026-12-24).
 
 ## The rule
 
@@ -25,6 +25,9 @@ together in one `<div data-controller="filter-sheet" class="filter-place">`.
 - **A computer (from 992 px):** a small panel under the pill. It stays where it opened while the chosen pill moves to the
   front. The cursor stands in the field of a single opened filter. Escape or a click beside it closes it.
 - A short filter lies open, a long one (`line: true`) is a line with what is chosen; a tap opens its field under it.
+- One of a few choices (`_choices.html.twig`) lies open like the numbers of pieces; "Any" takes it away.
+- A yes/no filter is a line with a switch (`switch: {id, model, on}`), the same one that is a whole pill in the row.
+- A chosen country has its flag instead of the icon (`FilterPill::chosen(flag:)`).
 - A filter for members (`locked: true`) is a line with the small padlock that opens the members-only window. Its options and
   values are not in the page.
 - "Clear all" empties the filters, never the typed search and never the sort. On a phone it stands beside the count, on a

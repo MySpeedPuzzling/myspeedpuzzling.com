@@ -25,6 +25,7 @@ use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\CountryCode;
 use SpeedPuzzling\Web\Value\DifficultyFilter;
 use SpeedPuzzling\Web\Value\DifficultyTier;
+use SpeedPuzzling\Web\Value\FilterPill;
 use SpeedPuzzling\Web\Value\ListingType;
 use SpeedPuzzling\Web\Value\PiecesRange;
 use SpeedPuzzling\Web\Value\PuzzleCondition;
@@ -33,6 +34,7 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
 use Symfony\UX\LiveComponent\Attribute\LiveAction;
+use Symfony\UX\LiveComponent\Attribute\LiveArg;
 use Symfony\UX\LiveComponent\Attribute\LiveProp;
 use Symfony\UX\LiveComponent\Attribute\PreReRender;
 use Symfony\UX\LiveComponent\DefaultActionTrait;
@@ -139,6 +141,9 @@ final class MarketplaceListing
     /** @var null|list<array{artist_id: string, artist_name: string, listing_count: int}> */
     private null|array $cachedArtists = null;
 
+    /** @var null|array<array{manufacturer_id: string, manufacturer_name: string, listing_count: int}> */
+    private null|array $cachedManufacturers = null;
+
     // visiblePuzzleId() asks the database - once per render (the component is created anew for every render; a
     // re-render resets it in preReRender(), as the puzzle filter may have changed)
     private bool $visiblePuzzleIdResolved = false;
@@ -203,6 +208,29 @@ final class MarketplaceListing
 
         if ($this->artist !== '' && in_array($this->artist, array_column($this->getArtists(), 'artist_id'), true) === false) {
             $this->artist = '';
+        }
+
+        // The same for a brand without a published listing and for words the choices do not know. "Sell / Swap" is no
+        // choice any more: Sell and Swap both find it, so an old address with it shows every offer
+        if ($this->manufacturer !== '' && in_array($this->manufacturer, array_column($this->getManufacturers(), 'manufacturer_id'), true) === false) {
+            $this->manufacturer = '';
+        }
+
+        if (in_array($this->getListingTypeEnum(), [null, ListingType::Both], true)) {
+            $this->listingType = '';
+        }
+
+        if ($this->getConditionEnum() === null) {
+            $this->condition = '';
+        }
+
+        if ($this->sellerCountry !== '' && CountryCode::fromCode($this->sellerCountry) === null) {
+            $this->sellerCountry = '';
+        }
+
+        // Members only, dropped before anything reads them
+        if ($this->isMember() === false) {
+            $this->difficulty = [];
         }
 
         // Sorting by difficulty is members-only, like the difficulty filter
@@ -359,6 +387,217 @@ final class MarketplaceListing
         }
     }
 
+    /**
+     * The filters above the list, each a pill (docs/design-system/filters.md)
+     *
+     * @return list<FilterPill>
+     */
+    public function getFilterPills(): array
+    {
+        $isLoggedIn = $this->retrieveLoggedUserProfile->getProfile() !== null;
+        $atEvent = $this->getChosenEvent() !== null;
+
+        $offered = [
+            FilterPill::opens('pieces', 'pieces', 'marketplace.filter.pieces'),
+            FilterPill::opens('brand', 'brand', 'marketplace.filter.brand'),
+            FilterPill::opens('price', 'price', 'marketplace.filter.price'),
+            FilterPill::opens('condition', 'condition', 'marketplace.filter.condition'),
+            $atEvent ? null : FilterPill::opens('country', 'country', 'marketplace.filter.country'),
+            FilterPill::opens('offer', 'swap', 'marketplace.filter.offer'),
+            $this->getArtists() === [] ? null : FilterPill::opens('artist', 'artist', 'artists.filter.label'),
+            $this->isMember() ? FilterPill::opens('difficulty', 'difficulty', 'puzzle_intelligence.difficulty.filter_label') : null,
+            $atEvent || $this->getEventChoices() !== [] ? FilterPill::opens('event', 'event', 'filters.event') : null,
+            $atEvent || $this->getUserCountry() === null ? null : new FilterPill('ship', 'ship', 'marketplace.filter.ship_to_my_country', $this->shipToMyCountry),
+            $isLoggedIn ? new FilterPill('wishlist', 'wish', 'marketplace.filter.on_my_wishlist', $this->onMyWishlist) : null,
+            $isLoggedIn ? new FilterPill('mine', 'offer', 'marketplace.my_offers', $this->myOffers) : null,
+        ];
+
+        $pills = [];
+
+        foreach ($offered as $pill) {
+            if ($pill === null) {
+                continue;
+            }
+
+            $chosen = $pill->opens ? $this->chosenPills($pill) : [];
+            array_push($pills, ...($chosen === [] ? [$pill] : $chosen));
+        }
+
+        return $pills;
+    }
+
+    /**
+     * What is chosen in one filter - several pills only for the difficulty
+     *
+     * @return list<FilterPill>
+     */
+    private function chosenPills(FilterPill $pill): array
+    {
+        $chosen = static fn (string $label, bool $isName = false): array => [
+            FilterPill::chosen($pill->key, $pill->icon, $label, isName: $isName),
+        ];
+
+        return match ($pill->key) {
+            'pieces' => $this->pieces === null ? [] : [
+                FilterPill::chosen($pill->key, $pill->icon, 'puzzle_search.chips.pieces', ['%pieces%' => PiecesRange::parse($this->pieces)?->label() ?? $this->pieces]),
+            ],
+            'brand' => $this->manufacturer === '' ? [] : $chosen(array_column($this->getManufacturers(), 'manufacturer_name', 'manufacturer_id')[$this->manufacturer] ?? $this->manufacturer, true),
+            'artist' => $this->artist === '' ? [] : $chosen(array_column($this->getArtists(), 'artist_name', 'artist_id')[$this->artist] ?? $this->artist, true),
+            'price' => $this->pricePill($pill),
+            'condition' => $this->condition === '' ? [] : $chosen('marketplace.condition.' . $this->condition),
+            'offer' => $this->listingType === '' ? [] : $chosen('marketplace.listing_type.' . $this->listingType),
+            'country' => $this->sellerCountry === '' ? [] : [
+                FilterPill::chosen($pill->key, $pill->icon, CountryCode::fromCode($this->sellerCountry)->value ?? $this->sellerCountry, isName: true, flag: $this->sellerCountry),
+            ],
+            'event' => $this->getChosenEvent() === null ? [] : $chosen($this->getChosenEvent()->shortName, true),
+            'difficulty' => array_map(
+                static function (string $value) use ($pill): FilterPill {
+                    $tier = DifficultyTier::tryFrom((int) $value);
+
+                    return FilterPill::chosen(
+                        $pill->key,
+                        $pill->icon,
+                        $tier?->translationKey() ?? 'puzzle_intelligence.difficulty.tiers.unknown',
+                        value: $value,
+                        level: $tier?->icon() ?? 'diff-unknown',
+                    );
+                },
+                $this->difficulty,
+            ),
+            default => [],
+        };
+    }
+
+    /**
+     * @return list<FilterPill>
+     */
+    private function pricePill(FilterPill $pill): array
+    {
+        $words = static fn (float $price): string => fmod($price, 1.0) === 0.0 ? (string) (int) $price : number_format($price, 2, '.', '');
+
+        return match (true) {
+            $this->priceMin !== null && $this->priceMax !== null => [FilterPill::chosen($pill->key, $pill->icon, 'marketplace.filter.price_between', ['%min%' => $words($this->priceMin), '%max%' => $words($this->priceMax)])],
+            $this->priceMin !== null => [FilterPill::chosen($pill->key, $pill->icon, 'marketplace.filter.price_from', ['%min%' => $words($this->priceMin)])],
+            $this->priceMax !== null => [FilterPill::chosen($pill->key, $pill->icon, 'marketplace.filter.price_to', ['%max%' => $words($this->priceMax)])],
+            default => [],
+        };
+    }
+
+    /**
+     * How many filters are on - the empty place words itself by it, like the puzzle search's
+     *
+     * @return list<FilterPill>
+     */
+    public function getActiveFilters(): array
+    {
+        return array_values(array_filter($this->getFilterPills(), static fn (FilterPill $pill): bool => $pill->isOn));
+    }
+
+    /**
+     * A yes or no pill
+     */
+    #[LiveAction]
+    public function toggleFilter(#[LiveArg] string $filter): void
+    {
+        match ($filter) {
+            'ship' => $this->shipToMyCountry = $this->shipToMyCountry === false,
+            'wishlist' => $this->onMyWishlist = $this->onMyWishlist === false,
+            'mine' => $this->myOffers = $this->myOffers === false,
+            default => null,
+        };
+    }
+
+    /**
+     * The × of a chosen pill - `value` names the one difficulty of several
+     */
+    #[LiveAction]
+    public function removeFilter(#[LiveArg] string $filter, #[LiveArg] null|string $value = null): void
+    {
+        switch ($filter) {
+            case 'pieces':
+                $this->pieces = null;
+                $this->piecesMin = null;
+                $this->piecesMax = null;
+                break;
+            case 'brand':
+                $this->manufacturer = '';
+                break;
+            case 'artist':
+                $this->artist = '';
+                break;
+            case 'price':
+                $this->priceMin = null;
+                $this->priceMax = null;
+                break;
+            case 'condition':
+                $this->condition = '';
+                break;
+            case 'country':
+                $this->sellerCountry = '';
+                break;
+            case 'offer':
+                $this->listingType = '';
+                break;
+            case 'event':
+                $this->clearEvent();
+                break;
+            case 'difficulty':
+                $this->difficulty = array_values(array_filter(
+                    $this->difficulty,
+                    static fn (string $level): bool => $level !== $value,
+                ));
+                break;
+        }
+    }
+
+    /**
+     * "Clear all" - every filter, never the typed search, the sort or the one puzzle the page is about
+     */
+    #[LiveAction]
+    public function clearFilters(): void
+    {
+        foreach (['pieces', 'brand', 'artist', 'price', 'condition', 'country', 'offer', 'event'] as $filter) {
+            $this->removeFilter($filter);
+        }
+
+        $this->difficulty = [];
+        $this->shipToMyCountry = false;
+        $this->onMyWishlist = false;
+        $this->myOffers = false;
+    }
+
+    #[LiveAction]
+    public function changeSort(#[LiveArg] string $sort): void
+    {
+        // The members-only ones are dropped again in normalizePieces()
+        $this->sort = $sort;
+    }
+
+    /**
+     * @return array<string, string> value: translation key
+     */
+    public function getSortOptions(): array
+    {
+        $options = [
+            'newest' => 'marketplace.sort.newest',
+            'price_asc' => 'marketplace.sort.price_asc',
+            'price_desc' => 'marketplace.sort.price_desc',
+            'name_asc' => 'marketplace.sort.name_asc',
+            'name_desc' => 'marketplace.sort.name_desc',
+        ];
+
+        if ($this->isMember()) {
+            $options['easiest'] = 'sorting.easiest';
+            $options['hardest'] = 'sorting.hardest';
+        }
+
+        if ($this->search !== '') {
+            $options['relevance'] = 'marketplace.sort.relevance';
+        }
+
+        return $options;
+    }
+
     #[LiveAction]
     public function clearEvent(): void
     {
@@ -371,7 +610,8 @@ final class MarketplaceListing
      */
     public function getManufacturers(): array
     {
-        return $this->getMarketplaceListings->getManufacturersWithActiveListings();
+        // Asked by the normalisation, the pills and the template - once per render
+        return $this->cachedManufacturers ??= $this->getMarketplaceListings->getManufacturersWithActiveListings();
     }
 
     /**

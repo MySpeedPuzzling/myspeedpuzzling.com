@@ -528,6 +528,11 @@
 .filter-sheet-show {
     flex: 1 1 auto;
     min-width: 0;
+
+    // "12 Angebote anzeigen" beside "Alle zurücksetzen": two lines at the most
+    @media (max-width: 359.98px) {
+        padding-inline: .75rem;
+    }
 }
 
 // The shell's tab bar is under the page, so the system's navigation bar never is. Newer WebViews report it as the bottom safe
@@ -652,6 +657,16 @@
         border: 0;
         box-shadow: none;
     }
+
+    // The chosen name stands in the field like any value, and makes room for what is being typed
+    .ts-wrapper.single .ts-control > .item {
+        padding: 0;
+        background: none;
+    }
+
+    .ts-wrapper.single.input-active .ts-control > .item {
+        display: none;
+    }
 }
 
 // The choices lie open as pills of the same look as the row's
@@ -729,5 +744,57 @@
             font-size: 1rem;
             text-align: left;
         }
+    }
+}
+
+// A yes or no filter: the whole line is the label of its switch
+.filter-line.form-switch {
+    margin: 0;
+    cursor: pointer;
+}
+
+.filter-sheet .filter-line-switch {
+    flex: none;
+    float: none;
+    margin: 0;
+}
+
+// Two fields of a range that has no choices of its own (a price)
+.filter-range {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+
+    > .form-control {
+        flex: 1 1 0;
+        width: 0;
+        min-width: 0;
+        height: 44px;
+        padding-inline: .75rem;
+        border-radius: 12px;
+        font-size: 1rem;
+    }
+}
+
+.filter-part-hint {
+    display: block;
+    margin-bottom: .35rem;
+    color: $text-soft;
+    font-size: .875rem;
+}
+
+// A filter that cannot be used yet, and why
+.filter-part-note {
+    display: flex;
+    gap: .75rem;
+    margin: 0;
+    padding: .75rem 0;
+    color: $text-soft;
+    font-size: .875rem;
+
+    > .own-icon {
+        flex: none;
+        font-size: 20px;
+        line-height: 1;
     }
 }

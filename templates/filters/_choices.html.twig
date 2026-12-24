@@ -1,0 +1,16 @@
+{#
+    One of a few choices, open in its part of the sheet (_part.html.twig): the first takes the filter away.
+
+    Inputs:
+      - id_prefix (string), model (string): the Live property it writes
+      - current (string): '' = any
+      - choices (array<string, string>): value: words, translated
+#}
+<div class="d-flex flex-wrap align-items-center">
+    {% for value, words in {'': 'filters.any'|trans} + choices %}
+        <div class="form-check form-option form-check-inline mb-0">
+            <input type="radio" class="form-check-input" id="{{ id_prefix }}-{{ value is empty ? 'any' : value }}" name="{{ id_prefix }}" value="{{ value }}" data-model="{{ model }}"{{ current == value ? ' checked' }}>
+            <label class="form-option-label" for="{{ id_prefix }}-{{ value is empty ? 'any' : value }}">{{ words }}</label>
+        </div>
+    {% endfor %}
+</div>

@@ -80,7 +80,6 @@ final class MembersOnlyCanaryTest extends WebTestCase
         'comparison/_swap_modal.html.twig',
         'components/BorrowPuzzleForm.html.twig',
         'components/LendPuzzleForm.html.twig',
-        'components/MarketplaceListing.html.twig',
         'components/PlayerSolvedPuzzles.html.twig',
         'lend-borrow/borrow.html.twig',
         'lend-borrow/lend.html.twig',

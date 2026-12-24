@@ -37,7 +37,7 @@ final class PrivateAddressCanaryTest extends WebTestCase
 {
     /** Names of `{variables}` that say what is shown, not who may see it. An `…Id` is the same: it opens nothing by itself */
     private const string ORDINARY_VARIABLES = '_locale action analyzer answer cardLocale countryCode decision ean edition
-        editionSlug ext format group id idOrSlug kind list mode month name page part period photoFingerprint pieces piecesCount
+        editionSlug ext format group id idOrSlug kind list modal mode month name page part period photoFingerprint pieces piecesCount
         platform provider roundSlug scope seriesSlug size slug standingSlug style tab tableNumber type variant version year';
 
     /** The same for `?parameters=` */

@@ -7,5 +7,9 @@
         <p class="ins-sec__question">{{ question|trans }}</p>
         <h2 class="ins-sec__title">{{ title|trans }}</h2>
     </div>
-    {{ include('_label.html.twig', {label: badge_text|trans}, with_context = false) }}
+    {% if badge_text == 'insights.badge.members' %}
+        {{ include('members_only/_tag.html.twig', with_context = false) }}
+    {% else %}
+        {{ include('_label.html.twig', {label: badge_text|trans}, with_context = false) }}
+    {% endif %}
 </div>

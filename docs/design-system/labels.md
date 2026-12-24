@@ -64,7 +64,7 @@ grey, only "Going" is coral.
 
 A label may lie on a photo (the cover, "Hidden from the event"): it is white inside, so no dark or coral ground is needed.
 The page's class only says where (`gallery-cover-mark`, `ep-team-mark`, `result-photos-cover`).
-A small photo gets a short word ("Not shown yet"); the whole sentence is there for a screen reader and the mouse
+A small photo gets a short word ("Not shown yet"); the whole sentence is there for a screen reader
 (`event_photos/_labels.html.twig`), and the page says it once in full above the photos.
 
 "New" has two looks, by whom it is about: coral where something is new for the one who looks (their own achievement, a brand

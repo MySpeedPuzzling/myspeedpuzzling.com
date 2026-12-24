@@ -29,7 +29,6 @@ final class OldButtonGuardTest extends TestCase
     private const string SCAN = 'scanning several puzzles: its turn comes with the form fields';
     private const string FILTERS = 'goes with the filters of this page';
     private const string SHEET = 'the participants sheet: small on purpose between the cells, or on its dark bar';
-    private const string GUEST = 'the quiet ways out of a registration without an account, a page younger than this list';
     private const string PAYMENT = 'the green of paid, checked in and moved up in the participants sheet';
 
     /** @var array<string, array{int, string}> file => [how many, why it still looks like this] */
@@ -46,8 +45,6 @@ final class OldButtonGuardTest extends TestCase
         'templates/comparison/_preview_banner.html.twig' => [1, self::FILTERS],
         'templates/competition_picker/_series_preview.html.twig' => [2, self::FORM],
         'templates/components/MultiscanTray.html.twig' => [12, self::SCAN],
-        'templates/guest_registration/link.html.twig' => [1, self::GUEST],
-        'templates/guest_registration/sent.html.twig' => [2, self::GUEST],
         'templates/messaging/_system_message_bubble.html.twig' => [1, 'a message of the system in a conversation, its colours are not decided yet'],
         'templates/multiscan/_box_entry.html.twig' => [2, self::SCAN],
         'templates/photo_stash/_kept_photo_input.html.twig' => [1, self::FORM],

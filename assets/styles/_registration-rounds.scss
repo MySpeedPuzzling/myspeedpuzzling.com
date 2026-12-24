@@ -534,20 +534,20 @@ html.native-keyboard-up .rr-bar-ground::before {
     }
 }
 
-// A quiet text link or button with the height of a finger
-.gr-link,
-.gr-links > .btn {
-    display: inline-flex;
-    align-items: center;
-    min-height: 2.75rem;
-    padding: 0;
-    font-size: inherit;
-}
-
-.gr-links {
+// After "Check your e-mail": send it again, or another address, under each other on a phone
+.gr-again {
     display: flex;
     flex-wrap: wrap;
-    gap: 0 1.5rem;
+    align-items: center;
+    gap: 1rem 1.5rem;
+}
+
+// "Was this not you?" and the button that deletes the request
+.gr-not-me {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem .75rem;
 }
 
 // A mistake's link jumps to its field: below the site's header, with the label in sight

@@ -2,11 +2,11 @@
    (docs/features/data-import/unlisted-puzzles.md); both are only links, nothing is read for them #}
 <li>
     <a class="dropdown-item" href="{{ path('data_imports') }}" data-testid="my-data-import">
-        {{ own_icon('import', 'line', 'bi me-2') }}{{ 'data_import.home.import_button'|trans }}
+        {{ include('action_list/_line.html.twig', {icon: 'import', label: 'data_import.home.import_button'|trans}, with_context = false) }}
     </a>
 </li>
 <li>
     <a class="dropdown-item" href="{{ path('unlisted_puzzles') }}" data-testid="my-data-unlisted">
-        <i class="bi bi-bookmark me-2" aria-hidden="true"></i>{{ 'unlisted_puzzles.title'|trans }}
+        {{ include('action_list/_line.html.twig', {icon: 'bi-bookmark', label: 'unlisted_puzzles.title'|trans}, with_context = false) }}
     </a>
 </li>

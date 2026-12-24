@@ -37,6 +37,8 @@ import {
     newerStage,
     STAGE_IDLE_POLL_MS,
     STAGE_OPEN_POLL_MS,
+    STAGE_STANDING_POLL_MS,
+    stageFree,
     stageLinkView,
     stagePollDelay,
     stageSnapshot,
@@ -774,7 +776,15 @@ const scenarios = {
 
         const quiet = snapshot([]);
         assert.equal(stageTileView(quiet, 'p', true, NOW).canBring, true, 'a finisher');
-        assert.equal(stageTileView(quiet, 'p', false, NOW).canBring, false, 'still solving (or not started): the stage refuses, so nothing to click');
+        assert.equal(stageTileView(quiet, 'p', false, NOW).canBring, false, 'still solving: the stage refuses, so nothing to click');
+        // Not solving now as LoungeAccess has it: a finisher, or anybody of a round that ended or waits without a start
+        assert.equal(stageFree(true, 'running'), true);
+        assert.equal(stageFree(false, 'running'), false);
+        assert.equal(stageFree(false, 'scheduled'), false, 'the stage refuses shortly before GO');
+        assert.equal(stageFree(false, 'countdown'), false);
+        assert.equal(stageFree(false, 'ended'), true, 'time is up: everybody may come');
+        assert.equal(stageFree(false, 'waiting'), true);
+        assert.equal(stageFree(false, undefined), false, 'unknown: only a finisher');
 
         const asked = stageTileView(snapshot([guest('p', false, NOW + 90_000)]), 'P', true, NOW);
         assert.deepEqual([asked.status, asked.remainingMs, asked.canWithdraw, asked.canBring, asked.canThank], ['asked', 90_000, true, false, false]);
@@ -800,8 +810,9 @@ const scenarios = {
         assert.equal(stagePollDelay(null, NOW), STAGE_IDLE_POLL_MS);
         assert.equal(stagePollDelay(snapshot([{ participantId: 'p', onStage: false, expiresAtMs: NOW + 5_000 }]), NOW), STAGE_OPEN_POLL_MS);
         assert.equal(stagePollDelay(snapshot([{ participantId: 'p', onStage: false, expiresAtMs: NOW - 5_000 }]), NOW), STAGE_IDLE_POLL_MS);
-        assert.equal(stagePollDelay(snapshot([{ participantId: 'p', onStage: true, expiresAtMs: null }]), NOW), STAGE_OPEN_POLL_MS);
-        assert.equal(STAGE_OPEN_POLL_MS < STAGE_IDLE_POLL_MS, true);
+        assert.equal(stagePollDelay(snapshot([{ participantId: 'p', onStage: true, expiresAtMs: null }]), NOW), STAGE_STANDING_POLL_MS, 'standing: only their leaving changes the tile');
+        assert.equal(stagePollDelay(snapshot([{ participantId: 'p', onStage: true, expiresAtMs: null }, { participantId: 'q', onStage: false, expiresAtMs: NOW + 5_000 }]), NOW), STAGE_OPEN_POLL_MS);
+        assert.equal(STAGE_OPEN_POLL_MS < STAGE_STANDING_POLL_MS && STAGE_STANDING_POLL_MS < STAGE_IDLE_POLL_MS, true);
 
         assert.deepEqual(stageLinkView(null, NOW), { known: false, live: false, onStage: 0, asked: 0 });
         assert.deepEqual(stageLinkView(snapshot([

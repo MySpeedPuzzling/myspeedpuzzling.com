@@ -188,9 +188,11 @@ export function hiddenStudioPollDelay(invites, serverNowMs, present = false) {
 // history: whoever is not in it is neither. So a newer snapshot replaces the older one whole (stageSnapshot()), and one
 // older than what is shown is dropped (newerStage()) - a slow poll never takes back the answer of a click.
 
-// Polling the stage's state from the control room: often while somebody is asked or stands on the stage, rarely
-// otherwise (the state is the stage page's whole read - slides, board, wall)
+// Polling the stage's state from the control room: often while somebody is asked (their answer turns the tile), less while
+// somebody stands on the stage (only their leaving changes it - an interview takes minutes), rarely otherwise (the state
+// is the stage page's whole read - slides, board, wall)
 export const STAGE_OPEN_POLL_MS = 3000;
+export const STAGE_STANDING_POLL_MS = 8000;
 export const STAGE_IDLE_POLL_MS = 15000;
 
 // The scenes in which the phones show the stage's people (stage_layout.js: no scene = no stage, the break shows nobody)
@@ -247,19 +249,39 @@ export function stageIsBusy(stage, serverNowMs) {
 }
 
 export function stagePollDelay(stage, serverNowMs) {
-    return stageIsBusy(stage, serverNowMs) ? STAGE_OPEN_POLL_MS : STAGE_IDLE_POLL_MS;
+    if (!stageIsBusy(stage, serverNowMs)) {
+        return STAGE_IDLE_POLL_MS;
+    }
+
+    for (const guest of stage.guests.values()) {
+        if (!guest.onStage && guest.expiresAtMs !== null && guest.expiresAtMs > serverNowMs) {
+            return STAGE_OPEN_POLL_MS;
+        }
+    }
+
+    return STAGE_STANDING_POLL_MS;
+}
+
+/**
+ * Whether a tile's person may be brought to the stage by the clock and their finish (LoungeAccess's `still_solving` as
+ * the control room sees it): a standing finish, or a round that has ended or waits without a start - from a scheduled
+ * start on (the stage refuses shortly before GO) through the running round only a finisher.
+ */
+export function stageFree(finished, roundScreen) {
+    return finished === true || roundScreen === 'ended' || roundScreen === 'waiting';
 }
 
 /**
  * What a participant's tile offers about the stage - honest to what the stage's rules let:
  * - status: `asked` (waiting for their answer, remainingMs left), `on_stage` (standing on it and shown), `on_stage_hidden`
  *   (standing on it, but the stage shows nobody now - off air, a break), else null;
- * - canBring: a finisher neither asked nor on the stage - somebody still solving never (the server refuses `still_solving`);
+ * - canBring: somebody not solving now (`free`: a finisher, or anybody while the round waits unscheduled or has ended -
+ *   stageFree()), neither asked nor on the stage - somebody still solving never (the server refuses `still_solving`);
  *   full: the stage has its maximum of people already (bring is disabled, "The stage is full");
  * - canWithdraw: asked; canThank: on the stage;
  * - unknown: the stage has not answered yet - nothing is offered.
  */
-export function stageTileView(stage, participantId, finished, serverNowMs) {
+export function stageTileView(stage, participantId, free, serverNowMs) {
     if (stage === null || stage === undefined) {
         return { status: null, remainingMs: null, canBring: false, full: false, canWithdraw: false, canThank: false, unknown: true };
     }
@@ -275,7 +297,7 @@ export function stageTileView(stage, participantId, finished, serverNowMs) {
         }
     }
 
-    const canBring = finished === true && !asked && !onStage;
+    const canBring = free === true && !asked && !onStage;
 
     return {
         status: onStage ? (stage.shown ? 'on_stage' : 'on_stage_hidden') : (asked ? 'asked' : null),

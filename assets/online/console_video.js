@@ -35,7 +35,7 @@ import { formatOnAir, INITIAL_TALK, isCallOpen, isOnAir, spaceTalks, talkReducer
 import { OnAirGuard } from './on_air_guard.js';
 import { askInDialog } from './leave_question.js';
 import { callShortcut, shortcutLabel } from './call_keys.js';
-import { formatRemaining, stageLinkView, stageTileView } from './console_invites.js';
+import { formatRemaining, stageFree, stageLinkView, stageTileView } from './console_invites.js';
 import { RoomLink, stageAct, StageReader, stageRefusal } from './console_room.js';
 import { PEOPLE_MESSAGE, PeopleDirectory, readPeople } from './people.js';
 import { scrollBehavior } from '../reduced_motion.js';
@@ -67,7 +67,7 @@ export class ConsoleVideo {
      * @param {function(): number} options.serverNow
      * @param {function(): void} options.render  draws the grid again (the controller's renderGrid())
      */
-    constructor({ element, grid, config, t, serverNow, render }) {
+    constructor({ element, grid, config, t, serverNow, render, roundScreen = () => null }) {
         this.element = element;
         this.grid = grid;
         this.config = config && typeof config === 'object' ? config : {};
@@ -76,6 +76,8 @@ export class ConsoleVideo {
         this.t = t;
         this.serverNow = serverNow;
         this.render = render;
+        // The round's screen now (round_state.js deriveView(): waiting / scheduled / countdown / running / ended)
+        this.roundScreen = roundScreen;
 
         // Who is who, as the hosts may see it (people.js)
         this.people = new PeopleDirectory({ load: () => readPeople(this.urls.people) });
@@ -1426,7 +1428,7 @@ export class ConsoleVideo {
 
     /**
      * The tile's part about the stage (console_invites.js stageTileView()): its chip - asked with the time left, on the
-     * stage, on it but shown nowhere now - and the one thing to do: "Bring to the stage" (a finisher; disabled while
+     * stage, on it but shown nowhere now - and the one thing to do: "Bring to the stage" (not solving - stageFree(); disabled while
      * the stage is full), "Withdraw" (asked), "Thank you" (on the stage). Drawn anew only when that changes - only the
      * countdown's text moves, never a button under a pointer about to click it.
      */
@@ -1436,7 +1438,7 @@ export class ConsoleVideo {
         }
 
         const serverNow = this.serverNow();
-        const state = stageTileView(this.stage, participantId, view?.finished === true, serverNow);
+        const state = stageTileView(this.stage, participantId, stageFree(view?.finished === true, this.roundScreen()), serverNow);
         const busy = this.busyStage.has(participantId);
         const error = this.stageErrors.get(participantId) ?? null;
         const errorText = error !== null && error.until > Date.now() ? error.text : '';
@@ -1469,7 +1471,7 @@ export class ConsoleVideo {
         }
 
         if (state.full) {
-            nodes.push(this.stageNote(this.t('video_stage_full')));
+            nodes.push(this.stageNote(this.t('video_stage_full'), 'text-muted'));
         }
 
         if (state.canWithdraw) {
@@ -1490,9 +1492,10 @@ export class ConsoleVideo {
         container.hidden = nodes.length === 0;
     }
 
-    stageNote(text) {
+    // A refusal in the error's colour; a reason (the stage is full) muted
+    stageNote(text, look = 'online-studio-error') {
         const note = document.createElement('span');
-        note.className = 'online-studio-error small';
+        note.className = `${look} small`;
         note.textContent = text;
 
         return note;

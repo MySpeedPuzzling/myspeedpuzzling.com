@@ -1550,12 +1550,13 @@ nobody in the event saw them. Jan: the control room brings people to **the parti
   round's day (`stage_day` = `LiveVideoScope::hall($round)->value`, in the console's video value as `stageDay`), so
   every rule is `StageGuestRules`' and a refusal shows the server's own words (`online_stage.guests.refused.*`) on the tile.
 - **The tile says what is true** (`console_invites.js stageTileView()` over the stage state's `guests`):
-  a finisher = Bring (disabled with "The stage is full - thank somebody first." at `maxGuests`); still solving or not
-  started = nothing (the stage refuses `still_solving`); asked = "Asked to the stage - 1:35 left to answer" + Withdraw;
+  somebody not solving = Bring (disabled with "The stage is full - thank somebody first." at `maxGuests`) - `stageFree()`:
+  a finisher, or anybody while the round has ended or waits without a start (LoungeAccess's `still_solving` as the
+  control room sees it; from a scheduled start through the running round only a finisher); asked = "Asked to the stage - 1:35 left to answer" + Withdraw;
   on the stage = "On the stage" + Thank you, or "On the stage - nobody sees it now" while the stage's scene shows no
   people (none, break - `SCENES_WITH_PEOPLE` = host / presentation / results / live, as `stage_layout.js`).
 - **The stage state is read by `StageReader`** (`console_room.js`): `online_stage_state?day=` every 15 s, every 3 s while
-  somebody is asked or on it, only while the page is shown; a snapshot replaces the older one whole and an older answer
+  somebody is asked, every 8 s while somebody stands on it (only their leaving changes a tile), only while the page is shown; a snapshot replaces the older one whole and an older answer
   never takes back a newer one (`newerStage()`); an act's answer (200 or 409 - both carry the state) is applied at once.
 - **"Stage" in the control room's top bar** (`control.html.twig`, `data-online-tool="stage"`, new tab) - for every round;
   with video it carries the state: "Live · On the stage: 2 · Asked: 1" (`stageLinkView()`), red while live. The ways
@@ -1570,8 +1571,9 @@ nobody in the event saw them. Jan: the control room brings people to **the parti
   `OnlineStudioControllersTest` (409 `studio_retired`, ending an invitation of before), `OnlineStudioPageTest` and
   `OnlineTimingMenusTest` (the 302, one tab).
 - Walk (headless Chrome, fake RealtimeKit keys, 1280 + 390): a finisher's tile, a real `ask_guest` refused with
-  `not_in_room` (no hall camera without real video), asked and the Live link from real rows, on the stage and on the
-  stage unseen from a rewritten state answer (a guest standing needs a phone in the hall), `/studio` → the Stage.
+  `not_in_room` (no hall camera without real video), asked and the Live link from real rows, Withdraw on the real server
+  (the row ended, the tile back to Bring), on the stage, on the stage unseen and full from a rewritten state answer (a
+  guest standing needs a phone in the hall), German at 390 px, `/studio` → the Stage.
 
 ## 4. Part F - lounge, chat, tables, moderation
 

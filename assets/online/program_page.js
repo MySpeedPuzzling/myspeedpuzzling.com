@@ -18,6 +18,7 @@ import { ProgramPicture, speakerName } from './broadcast_program.js';
 import { clockText, inExtraTime, OverlayLayer, overlaysOn, stripRows } from './broadcast_overlays.js';
 import { RoomLink } from './console_room.js';
 import { OfficialResultsEvents } from '../official_results_events.js';
+import { uuidv7 } from '../uuid_v7.js';
 
 export const POLL_MS = 10_000;
 export const MIN_BETWEEN_READS_MS = 2000;
@@ -47,7 +48,7 @@ export class ProgramPage {
         schedule = (task, ms) => setTimeout(task, ms),
         cancel = (timer) => clearTimeout(timer),
         random = () => Math.random(),
-        pageId = globalThis.crypto?.randomUUID?.() ?? `p${Math.random().toString(36).slice(2)}`,
+        pageId = uuidv7(),
         createEvents = (options) => new OfficialResultsEvents(options),
         createLink = (options) => new RoomLink(options),
     } = {}) {

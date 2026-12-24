@@ -86,11 +86,12 @@ Its own page (a card that unfolds would be a page inside a page on a phone), top
      **"Yes, this is right"**. The form holds `answers[check_columns] = yes` hidden, so "Save and read the rows
      again" - with or without a change - is the player's word too. It is not listed among the questions.
 2. **Its questions** (only when it has some): one card each - a plain sentence naming the column, the sheet's own
-   examples (`ImportQuestion::$examples`), and one big button per answer. Each button says **how that answer reads
+   examples (`ImportQuestion::$examples`), and its answers one under another. Each answer says **how that answer reads
    the examples**: `45:10 → 0:45:10` against `45:10 → 45:10:00`, `3/4/2023 → 3 April 2023` against `4 March 2023`
    (worked out by the value readers from the example's text; an example the reader can not read from its text alone
    is shown without a reading). The year question offers the mapping's choices and "Another year" with a number
-   field. **No answer is preselected** - a suggestion is never a silent choice.
+   field; a year typed there picks that answer (without the script the server takes it so). **No answer is
+   preselected** - a suggestion is never a silent choice.
 3. **What is this sheet?** - the six kinds.
 4. **What is a row of it?** - a result · a result, and I own the puzzle · a puzzle I own · a puzzle on my wish list ·
    "a column says it for each row" (only where a status column can). Kind and row meaning hang together: whichever

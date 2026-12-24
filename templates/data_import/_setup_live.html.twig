@@ -32,7 +32,7 @@
      {% endif %}
      {% if not working %}hidden{% endif %}>
     <div class="d-flex align-items-center gap-2">
-        <div class="spinner-border spinner-border-sm text-primary flex-shrink-0" aria-hidden="true" data-data-import-setup-target="spinner"></div>
+        <div class="flex-shrink-0" aria-hidden="true" data-data-import-setup-target="spinner">{{ own_icon('wait', 'line', 'bi') }}</div>
         <span class="fs-sm fw-medium" role="status" data-data-import-setup-target="line" data-testid="import-setup-line">{{ (follows_pairing ? 'data_import.puzzles.live.pairing' : 'data_import.columns.live.working')|trans }}</span>
     </div>
     <div class="fs-sm text-muted mt-2" data-data-import-setup-target="stale" hidden>

@@ -43,7 +43,7 @@
                 {% endif %}
             {% elseif looking %}
                 <div class="fs-sm fw-medium d-flex align-items-center gap-2" role="status" data-testid="import-puzzle-looking">
-                    <span class="spinner-border spinner-border-sm text-primary flex-shrink-0" aria-hidden="true" data-import-waiting-spinner></span>
+                    <span class="d-inline-flex flex-shrink-0" aria-hidden="true" data-import-waiting-spinner>{{ own_icon('wait', 'line', 'bi') }}</span>
                     <span data-import-usually-at-once>{{ 'data_import.puzzles.card.looking_again'|trans }}</span>
                     {# Shown by the script when it stops asking: nothing turns for ever #}
                     <span hidden data-import-taking-longer>{{ 'data_import.add_list.taking_longer'|trans }} <a href="{{ path('data_import_puzzles', {importId: import_id}) }}" class="d-inline-flex align-items-center" style="min-height: 44px;">{{ 'data_import.add_list.refresh'|trans }}</a></span>

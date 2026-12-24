@@ -6,7 +6,8 @@ import { Controller } from '@hotwired/stimulus';
  * - "Don't import" on a column's card sets its picker to "Don't import" and folds the card to one line ("Will not be
  *   imported"); "Import it" unfolds it and brings back what the picker said before, if it said anything;
  * - a column whose picker changes loses the error the last save left at it ("… is already this"), and the notice at
- *   the top goes with the last of them - a message never stays next to a choice it is not about any more.
+ *   the top goes with the last of them - a message never stays next to a choice it is not about any more;
+ * - a year typed beside "Another year" picks that answer.
  *
  * The picker is the form's field either way: a folded card still sends its "Don't import". The server checks
  * everything again when the form is saved.
@@ -61,6 +62,14 @@ export default class extends Controller {
         if (card) {
             delete card.dataset.before;
             this.clear(card, picker);
+        }
+    }
+
+    pick(event) {
+        const answer = document.getElementById(event.params.answer);
+
+        if (answer !== null && event.currentTarget.value.trim() !== '') {
+            answer.checked = true;
         }
     }
 

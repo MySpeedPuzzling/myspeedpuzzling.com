@@ -4,7 +4,8 @@
     plain words, and - prominently - a piece count that is not the file's.
 
     Variables: puzzle (ImportCataloguePuzzle), file_pieces (the file's piece count or null), large (a big picture on
-    top, for the chooser - default false: a small one beside the text).
+    top, for the chooser - default false: a small one beside the text), picked (the chooser's answer so far: said
+    above the name).
 #}
 {% set large = large|default(false) %}
 {% set alt = 'puzzle_img_alt'|trans({'%puzzle%': (puzzle.brandName ?? '') ~ ' ' ~ puzzle.name}) %}
@@ -19,6 +20,7 @@
         </span>
     {% endif %}
     <span class="d-block flex-grow-1" style="min-width: 0;">
+        {% if picked|default(false) %}<span class="d-block mb-1">{{ include('_label.html.twig', {kind: 'done', label: 'data_import.puzzles.chooser.chosen'|trans}, with_context = false) }}</span>{% endif %}
         <span class="d-block fw-medium text-break" data-testid="catalogue-puzzle-name">{{ puzzle.name }}</span>
         {{ include('puzzle/_name.html.twig', {name: puzzle.name, alternative_names: puzzle.alternativeNames, class: 'd-block fs-sm text-break'}, with_context = false) }}
         <span class="d-block fs-sm text-muted text-break">

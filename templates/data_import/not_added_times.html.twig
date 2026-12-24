@@ -72,12 +72,17 @@
                             {% if said_stands|default(false) %}
                                 <p class="fs-sm mb-0">{{ 'data_import.once.also_said.stands'|trans({'%number%': also|format_number}) }}</p>
                             {% else %}
-                                <legend class="fs-sm fw-medium float-none w-auto mb-2">{{ 'data_import.once.also_said.line'|trans({'%number%': also|format_number}) }}</legend>
+                                {{ include('form/_label.html.twig', {tag: 'legend', words: 'data_import.once.also_said.line'|trans({'%number%': also|format_number})}, with_context: false) }}
                                 {% for value, key in {add_anyway: 'add', leave_out: 'leave_out'} %}
-                                    <div class="form-check d-flex align-items-center gap-2" style="min-height: 44px;">
-                                        <input class="form-check-input mt-0" type="radio" name="also[said_already_on_profile]" id="import-also-said-{{ key }}" value="{{ value }}" required data-testid="import-group-times-also-{{ key }}">
-                                        <label class="form-check-label fs-sm" for="import-also-said-{{ key }}">{{ ('data_import.once.also_said.' ~ key)|trans({'%number%': also|format_number}) }}</label>
-                                    </div>
+                                    {{ include('form/_choice.html.twig', {
+                                        kind: 'circle',
+                                        id: 'import-also-said-' ~ key,
+                                        name: 'also[said_already_on_profile]',
+                                        value: value,
+                                        required: true,
+                                        words: ('data_import.once.also_said.' ~ key)|trans({'%number%': also|format_number}),
+                                        input_attributes: {'data-testid': 'import-group-times-also-' ~ key},
+                                    }, with_context: false) }}
                                 {% endfor %}
                             {% endif %}
                         </fieldset>

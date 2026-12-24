@@ -9,12 +9,12 @@
             current: 'xp.explainer.title'|trans,
             json_ld: true,
         }) }}
-        <h1 class="mb-3">{{ 'xp.explainer.title'|trans }}</h1>
-        <p class="lead mb-4">{{ 'xp.explainer.intro'|trans }}</p>
+        <h1 class="page-title mb-2">{{ 'xp.explainer.title'|trans }}</h1>
+        <p class="page-intro">{{ 'xp.explainer.intro'|trans }}</p>
 
         <div class="card border-0 shadow-sm mb-4">
             <div class="card-body">
-                <h2 class="h5 mb-3"><i class="bi bi-arrow-up-circle me-2 text-primary"></i>{{ 'xp.explainer.family.heading'|trans }}</h2>
+                <h2 class="part-title mb-3">{{ 'xp.explainer.family.heading'|trans }}</h2>
                 <p>{{ 'xp.explainer.family.body'|trans }} <a href="{{ path('progression_hub', {return: path('xp_explainer'), return_title: 'xp.explainer.title'|trans}) }}" rel="nofollow">{{ 'progression_hub.title'|trans }}</a></p>
                 <p>{{ 'xp.explainer.currencies.never_bought'|trans }}</p>
                 <p class="mb-0">{{ 'xp.explainer.currencies.unlock_nothing'|trans }}</p>
@@ -38,7 +38,7 @@
 
         <div class="card border-0 shadow-sm mb-4">
             <div class="card-body">
-                <h2 class="h5 mb-3"><i class="bi bi-receipt me-2 text-primary"></i>{{ 'xp.explainer.how.heading'|trans }}</h2>
+                <h2 class="part-title mb-3">{{ 'xp.explainer.how.heading'|trans }}</h2>
                 <p>{{ 'xp.explainer.how.intro'|trans }}</p>
 
                 <h3 class="h6 mt-4 mb-2">{{ 'xp.explainer.how.puzzle_heading'|trans }}</h3>
@@ -86,7 +86,7 @@
 
         <div class="card border-0 shadow-sm mb-4">
             <div class="card-body">
-                <h2 class="h5 mb-3"><i class="bi bi-calculator me-2 text-primary"></i>{{ 'xp.explainer.example.heading'|trans }}</h2>
+                <h2 class="part-title mb-3">{{ 'xp.explainer.example.heading'|trans }}</h2>
                 <p>{{ 'xp.explainer.example.body'|trans({
                     '%pieces%': 1000|plain_number,
                     '%tier%': '<span class="text-nowrap">' ~ difficulty_icon(example_tier, false, 20) ~ ' ' ~ example_tier_name|e ~ '</span>',
@@ -117,21 +117,21 @@
 
         <div class="card border-0 shadow-sm mb-4">
             <div class="card-body">
-                <h2 class="h5 mb-3"><i class="bi bi-hourglass-split me-2 text-primary"></i>{{ 'xp.explainer.unrated.heading'|trans }}</h2>
+                <h2 class="part-title mb-3">{{ 'xp.explainer.unrated.heading'|trans }}</h2>
                 <p class="mb-0">{{ 'xp.explainer.unrated.body'|trans }}</p>
             </div>
         </div>
 
         <div class="card border-0 shadow-sm mb-4">
             <div class="card-body">
-                <h2 class="h5 mb-3">{{ own_icon('medal', 'line', 'bi me-2 text-primary') }}{{ 'xp.explainer.separate.heading'|trans }}</h2>
+                <h2 class="part-title mb-3">{{ 'xp.explainer.separate.heading'|trans }}</h2>
                 <p class="mb-0">{{ 'xp.explainer.separate.body'|trans }} <a href="{{ path('badges_overview') }}">{{ 'badges.browse_all'|trans }}</a></p>
             </div>
         </div>
 
         <div class="card border-0 shadow-sm mb-4">
             <div class="card-body">
-                <h2 class="h5 mb-3"><i class="bi bi-graph-up me-2 text-primary"></i>{{ 'xp.explainer.levels.heading'|trans }}</h2>
+                <h2 class="part-title mb-3">{{ 'xp.explainer.levels.heading'|trans }}</h2>
                 <p>{{ 'xp.explainer.levels.summit'|trans({'%xp%': (levels|last)|plain_number}) }}</p>
                 <details>
                     <summary class="fw-semibold py-2">{{ 'xp.explainer.levels.show_all'|trans }}</summary>
@@ -163,14 +163,14 @@
 
         <div class="card border-0 shadow-sm mb-4">
             <div class="card-body">
-                <h2 class="h5 mb-3"><i class="bi bi-arrow-counterclockwise me-2 text-primary"></i>{{ 'xp.explainer.lose.heading'|trans }}</h2>
+                <h2 class="part-title mb-3">{{ 'xp.explainer.lose.heading'|trans }}</h2>
                 <p class="mb-0">{{ 'xp.explainer.lose.body'|trans }}</p>
             </div>
         </div>
 
         <div class="card border-0 shadow-sm mb-4">
             <div class="card-body">
-                <h2 class="h5 mb-3">{{ own_icon('faq', 'line', 'bi me-2 text-primary') }}{{ 'xp.explainer.faq.heading'|trans }}</h2>
+                <h2 class="part-title mb-3">{{ 'xp.explainer.faq.heading'|trans }}</h2>
 
                 <h3 class="h6">{{ 'xp.explainer.faq.old_solves_question'|trans }}</h3>
                 <p>{{ 'xp.explainer.faq.old_solves_answer'|trans }}</p>

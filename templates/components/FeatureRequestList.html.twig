@@ -92,7 +92,7 @@
 
                             <div class="flex-grow-1 min-width-0">
                                 <a href="{{ path('feature_request_detail', {'featureRequestId': fr.id}) }}" class="text-decoration-none text-body">
-                                    <h5 class="mb-1">
+                                    <h2 class="part-title mb-1">
                                         {{ fr.title }}
                                         {% if fr.status.value == 'in_progress' %}
                                             {{ include('_label.html.twig', {kind: 'waiting', label: 'feature_requests.status.in_progress'|trans, class: 'ms-1'}, with_context = false) }}
@@ -104,7 +104,7 @@
                                         {% if is_mine %}
                                             {{ include('_label.html.twig', {kind: 'you', label: 'feature_requests.yours'|trans, class: 'ms-1'}, with_context = false) }}
                                         {% endif %}
-                                    </h5>
+                                    </h2>
                                     <p class="text-muted small mb-0">{{ fr.description|length > 200 ? fr.description|slice(0, 200) ~ '...' : fr.description }}</p>
                                 </a>
                                 {% if fr.adminComment %}

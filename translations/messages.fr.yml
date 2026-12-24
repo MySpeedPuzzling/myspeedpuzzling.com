@@ -4917,7 +4917,6 @@ feature_requests:
     no_votes_remaining: "Vous avez utilisé tous vos votes ce mois-ci. Ils se renouvellent le 1er du mois prochain."
     requests_remaining: "(%count% suggestion(s) restante(s) ce mois-ci)"
     limit_reached: "Vous avez atteint la limite de 3 suggestions ce mois-ci. Revenez le mois prochain !"
-    limit_reached_short: "limite atteinte"
     vote_button: "Voter"
     voted_button: "Voté"
     vote_submitted: "Votre vote a été enregistré !"

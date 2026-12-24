@@ -161,6 +161,7 @@ puzzle's name in a list stops after three lines, and its page says it whole. No 
 own below it, on a computer beside it; icon + word, quiet, at most three, the most used first, the rest behind ⋯. Where the words
 do not fit, the last button becomes round. What else belongs to the name is small: a state (BETA, New, Default) right after it,
 facts (whose, how many, Private / Public) on one line under it; where it wraps, no dot is left alone (`.facts-line`). Always `templates/_page_head.html.twig`.
+A sentence or two under it is `.page-intro`: the size of normal words, never `.lead`, at most about 65 characters in a line.
 
 **The Plain Heading Rule.** A section heading: one size (`heading`), sentence case, no small label above it, no icon beside it, at
 most one quiet thing on its right ("Show all"). No capitals for style. `templates/_part_head.html.twig`.

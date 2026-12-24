@@ -96,6 +96,21 @@ $facts-dot-room: .875rem;
     }
 }
 
+// ---- The sentence or two under it --------------------------------------------------------------------------------------
+
+// Words like the page's own, never bigger than its name (not Bootstrap's thin .lead)
+.page-intro {
+    margin: 0 0 1.5rem;
+    color: $gray-700;
+    font-size: 1rem;
+    text-wrap: pretty;
+
+    // About 65 characters in a line
+    @include media-breakpoint-up($title-wide-from) {
+        max-width: 30em;
+    }
+}
+
 // ---- Its buttons -------------------------------------------------------------------------------------------------------
 
 .page-head-buttons {

@@ -4850,7 +4850,6 @@ feature_requests:
     no_votes_remaining: "今月の投票はすべて使用済みです。翌月1日にリセットされます。"
     requests_remaining: "(今月の残り提案数：%count%件)"
     limit_reached: "今月の提案上限（3件）に達しました。来月またお越しください！"
-    limit_reached_short: "上限に達しました"
     vote_button: "投票"
     voted_button: "投票済み"
     vote_submitted: "投票が記録されました！"

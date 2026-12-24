@@ -5242,7 +5242,6 @@ feature_requests:
     no_votes_remaining: "Tento měsíc jste již použili všechny hlasy. Obnoví se 1. dne příštího měsíce."
     requests_remaining: "(zbývá %count% návrh(ů) tento měsíc)"
     limit_reached: "Dosáhli jste limitu 3 návrhů funkcí tento měsíc. Vraťte se příští měsíc!"
-    limit_reached_short: "limit dosažen"
     vote_button: "Hlasovat"
     voted_button: "Hlasováno"
     vote_submitted: "Váš hlas byl zaznamenán!"

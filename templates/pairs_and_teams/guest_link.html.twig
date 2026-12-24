@@ -11,7 +11,7 @@
 {{ include('_page_head.html.twig', {title: 'pairs_and_teams.guest_link.title'|trans}, with_context = false) }}
 
 {% set claim = link_request.isClaim %}
-<p class="lead fs-6">
+<p class="page-intro">
     {{ (claim ? 'pairs_and_teams.guest_claims.question' : 'pairs_and_teams.guest_link.question')|trans({'%player%': link_request.askerLabel, '%guest%': link_request.guestName}) }}
     <a href="{{ path('player_profile', {playerId: link_request.askerId}) }}">{{ 'pairs_and_teams.guest_link.see_profile'|trans }}</a>
 </p>

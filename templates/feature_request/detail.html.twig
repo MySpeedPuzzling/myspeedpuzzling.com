@@ -48,7 +48,7 @@
                 </div>
 
                 <div class="flex-grow-1">
-                    <h1 class="h4 mb-2">
+                    <h1 class="page-title mb-2">
                         {{ feature_request.title }}
                         {% if feature_request.status.value == 'in_progress' %}
                             {{ include('_label.html.twig', {kind: 'waiting', label: 'feature_requests.status.in_progress'|trans, class: 'ms-1'}, with_context = false) }}
@@ -137,9 +137,9 @@
     </div>
 
     {# Comments Section #}
-    <h2 class="h5 mb-3">
-        {{ own_icon('comment', 'line', 'bi me-2') }}{{ 'feature_requests.comments_title'|trans }}
-        <small class="text-muted">({{ comments|length }})</small>
+    <h2 class="part-title mb-3">
+        {{ 'feature_requests.comments_title'|trans }}
+        {{ include('_label.html.twig', {kind: 'count', label: comments|length}, with_context = false) }}
     </h2>
 
     {# Comment Form #}

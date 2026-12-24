@@ -127,8 +127,8 @@ final class ImportEntryPointsTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSame('/en/unlisted-puzzles', $crawler->filter('[data-testid="my-data-unlisted"]')->attr('href'));
         self::assertSame(self::IMPORT, $crawler->filter('[data-testid="my-data-import"]')->attr('href'));
-        // "Unlisted" is explained where it is met, with the screens' own text
-        self::assertStringContainsString('A puzzle we do not have in our database yet.', $crawler->filter('[data-testid="my-data-explain-unlisted"]')->text());
+        // Behind the ⋯ beside the title; the page of the unlisted puzzles says itself what they are
+        self::assertCount(2, $crawler->filter('.page-head .dropdown-menu a'));
     }
 
     public function testOwnProfileMenuAndLibraryLeadToMyDataAndTheImport(): void

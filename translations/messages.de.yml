@@ -4860,7 +4860,6 @@ feature_requests:
     no_votes_remaining: "Du hast alle Stimmen diesen Monat verwendet. Sie werden am 1. des nächsten Monats zurückgesetzt."
     requests_remaining: "(%count% Vorschlag/Vorschläge diesen Monat übrig)"
     limit_reached: "Du hast das Limit von 3 Feature-Vorschlägen diesen Monat erreicht. Komm nächsten Monat wieder!"
-    limit_reached_short: "Limit erreicht"
     vote_button: "Abstimmen"
     voted_button: "Abgestimmt"
     vote_submitted: "Deine Stimme wurde gezählt!"

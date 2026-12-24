@@ -6,33 +6,16 @@
 {% block content %}
     {{ include('_return_back_button.html.twig') }}
 
-    <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
-        <h1 class="h3 mb-0">
-            {{ own_icon('tip', 'line', 'bi me-2') }}{{ 'feature_requests.title'|trans }}
-        </h1>
-
-        {% if logged_user.profile is not null and logged_user.profile.activeMembership %}
-            {% if requests_created_this_month < 3 %}
-                <a href="{{ path('feature_request_create') }}" class="btn btn-primary btn-sm">
-                    <i class="bi bi-plus-lg me-1"></i>{{ 'feature_requests.create_button'|trans }}
-                </a>
-            {% else %}
-                <button class="btn btn-outline-secondary btn-sm" disabled>
-                    <i class="bi bi-plus-lg me-1"></i>{{ 'feature_requests.create_button'|trans }}
-                    <small class="ms-1 text-muted">({{ 'feature_requests.limit_reached_short'|trans }})</small>
-                </button>
-            {% endif %}
-        {% else %}
-            <button
-                class="btn btn-outline-secondary bg-white btn-sm px-3 fs-sm shadow-custom text-wrap"
-                data-bs-toggle="modal"
-                data-bs-target="#membersExclusiveModal"
-            >
-                <i class="ci-locked me-1"></i>
-                {{ 'feature_requests.create_button'|trans }}
-            </button>
-        {% endif %}
-    </div>
+    {% set is_member = logged_user.profile is not null and logged_user.profile.activeMembership %}
+    {% set limit_reached = is_member and requests_created_this_month >= 3 %}
+    {{ include('_page_head.html.twig', {
+        title: 'feature_requests.title'|trans,
+        facts: [limit_reached ? 'feature_requests.limit_reached'|trans : null],
+        buttons: [{label: 'feature_requests.create_button'|trans, icon: [is_member ? 'plusc' : 'lock']}|merge(
+            not is_member ? {attr: {'data-bs-toggle': 'modal', 'data-bs-target': '#membersExclusiveModal'}}
+            : (limit_reached ? {attr: {disabled: 'disabled'}} : {url: path('feature_request_create')})
+        )],
+    }, with_context = false) }}
 
     {% if not hint_dismissed %}
         {{ include('_notice.html.twig', {

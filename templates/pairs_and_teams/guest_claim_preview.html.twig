@@ -7,7 +7,7 @@
 {% include '_return_back_button.html.twig' with {fallbackUrl: path('guest_claims'), fallbackTitle: 'pairs_and_teams.guest_claims.title'|trans} %}
 
 {{ include('_page_head.html.twig', {title: 'pairs_and_teams.guest_claims.preview_title'|trans({'%guest%': preview.guestName})}, with_context = false) }}
-<p class="lead fs-6">
+<p class="page-intro">
     {{ 'pairs_and_teams.guest_claims.preview_lead'|trans({'%player%': preview.partnerLabel, '%guest%': preview.guestName, '%count%': preview.results|length}) }}
     <a href="{{ path('player_profile', {playerId: preview.partnerId}) }}">{{ 'pairs_and_teams.guest_link.see_profile'|trans }}</a>
 </p>

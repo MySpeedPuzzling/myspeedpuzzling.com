@@ -1,5 +1,5 @@
 // "Show 17 more" under a short list whose other rows wait in the page (templates/_show_rest.html.twig) for
-// tests/ShowMoreScriptTest.php: the three scripts that open one, the real Stimulus in jsdom. Prints the rows shown, the
+// tests/ShowMoreScriptTest.php: the scripts that open one, the real Stimulus in jsdom. Prints the rows shown, the
 // line's words and where the focus is.
 
 import { createRequire, registerHooks } from 'node:module';
@@ -23,6 +23,7 @@ const dom = new JSDOM(`<!doctype html><html><body>
     <div id="people" data-controller="players-spotlight-more"><ol><li id="p1"></li><li id="p2" data-players-spotlight-more-target="extra"></li></ol>${line('players-spotlight-more#reveal')}</div>
     <div id="pairs" data-controller="insights-pairs" data-insights-pairs-first-value="1" data-insights-pairs-step-value="2" data-insights-pairs-more-label-value='${label}' data-insights-pairs-fewer-label-value="Show fewer">
         <ul>${[1, 2, 3, 4].map((n) => `<li id="i${n}" data-insights-pairs-target="row" data-list="pairs"${n > 1 ? ' hidden' : ''}></li>`).join('')}</ul>${line('insights-pairs#more', 'data-insights-pairs-list-param="pairs"')}</div>
+    <details id="fold" class="show-rest-list" data-controller="show-rest"><summary class="show-rest" data-action="click->show-rest#open"><span>Show 2 more</span></summary><ul data-show-rest-target="rows"><li id="f1"></li><li id="f2"></li></ul></details>
 </body></html>`);
 const { window } = dom;
 for (const name of ['window', 'document', 'MutationObserver', 'Element', 'HTMLElement', 'Node', 'Event', 'CustomEvent', 'MouseEvent', 'KeyboardEvent']) {
@@ -31,14 +32,14 @@ for (const name of ['window', 'document', 'MutationObserver', 'Element', 'HTMLEl
 
 const { Application } = await import('@hotwired/stimulus');
 const application = Application.start(window.document.documentElement);
-for (const [name, file] of [['show-more-recent-activity', 'show_more_recent_activity'], ['players-spotlight-more', 'players_spotlight_more'], ['insights-pairs', 'insights_pairs']]) {
+for (const [name, file] of [['show-more-recent-activity', 'show_more_recent_activity'], ['players-spotlight-more', 'players_spotlight_more'], ['insights-pairs', 'insights_pairs'], ['show-rest', 'show_rest']]) {
     application.register(name, (await import(`../assets/controllers/${file}_controller.js`)).default);
 }
 await new Promise((resolve) => { setTimeout(resolve, 20); });
 
 const $ = (selector) => window.document.querySelector(selector);
 const tap = (list, detail) => {
-    $(`#${list} .show-rest`).dispatchEvent(new window.MouseEvent('click', { bubbles: true, detail }));
+    $(`#${list} .show-rest`).dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true, detail }));
 
     return `${window.document.activeElement.id} ${window.document.activeElement.getAttribute('data-show-more-first')}`;
 };
@@ -48,6 +49,7 @@ process.stdout.write(JSON.stringify({
     activity: [tap('activity', 1), $('.ra-list').className],
     people: [tap('people', 0), $('#people').className],
     pairs: [pairs(tap('pairs', 1)), pairs(tap('pairs', 1)), pairs('')],
+    fold: [tap('fold', 0), $('#fold').open],
     fewer: (tap('pairs', 1), pairs('').slice(0, 3)),
 }));
 process.exit(0);

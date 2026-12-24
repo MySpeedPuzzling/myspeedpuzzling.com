@@ -176,15 +176,6 @@ $players-countries-down: #9a4622;
 // "All N countries"
 .players-countries-all {
     margin-top: 1rem;
-
-    > summary {
-        width: fit-content;
-        // Small link text: the darker coral the page's other links use (4.5:1)
-        color: $community-link;
-        font-weight: $font-weight-medium;
-        font-size: .875rem;
-        cursor: pointer;
-    }
 }
 
 .players-countries-table {

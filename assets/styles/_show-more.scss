@@ -107,6 +107,21 @@
     }
 }
 
+// The same line as the <summary> of the waiting rows: gone once they are there
+.show-rest-list > .show-rest {
+    border-bottom: 0; // the last thing in its card: the card's edge ends the list
+    list-style: none;
+    cursor: pointer;
+
+    &::-webkit-details-marker {
+        display: none;
+    }
+}
+
+.show-rest-list[open] > .show-rest {
+    display: none;
+}
+
 .ra-footer {
     margin-top: .5rem;
 

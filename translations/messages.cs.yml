@@ -1809,7 +1809,7 @@ competition_referees:
       "timing_any": "Na čas i relax"
       "timing_timed": "Jen na čas"
       "timing_relax": "Jen relax"
-      "more_brands": "Další značky (%count%)"
+      "more_brands": "Zobrazit další 1 značku|Zobrazit další %count% značky|Zobrazit dalších %count% značek"
     "pieces_short": "%pieces% dílků"
     "pieces_count": "%number% dílek|%number% dílky|%number% dílků"
     "puzzles_count": "%number% puzzle|%number% puzzle|%number% puzzlí"
@@ -1866,17 +1866,14 @@ competition_referees:
       "pieces": "Dílků"
       "no_time": "jen relax"
       "no_solo_time": "bez času jednotlivce"
-      "show_all": "Zobrazit všech %count% velikostí"
     "brands":
       "title": "Značky"
       "count": "%number% značka|%number% značky|%number% značek"
       "new_count": "%number% nová|%number% nové|%number% nových"
-      "show_all": "Zobrazit všech %count% značek"
     "bests":
       "title": "Osobní rekordy %period%"
       "before": "předtím %time%"
       "first": "první složení na čas"
-      "more": "Zobrazit další (%count%)"
       "firsts": "První složení na čas u %number% nové velikosti|První složení na čas u %number% nových velikostí|První složení na čas u %number% nových velikostí"
     "mix":
       "title": "Jak se skládalo"
@@ -8228,7 +8225,6 @@ puzzle_picker:
     results:
         matching: "%shown% z %total% odpovídajících puzzlí"
         pick_another: "Vybrat jiné"
-        show_more: "Zobrazit dalších %count%"
     card:
         you: "Ty:"
         solved_times: "složeno %count%×"
@@ -8369,7 +8365,6 @@ private_profile_viewers:
     add_submit: "Přidat"
     choose_player: "Vyber alespoň jednoho hráče."
     suggestions: "Hráči, které sleduješ:"
-    suggestions_more: "Zobrazit další (%count%)"
     list_title: "Lidé, kteří mě vidí (%count%)"
     empty: "Na seznamu zatím nikdo není"
     remove: "Odebrat"

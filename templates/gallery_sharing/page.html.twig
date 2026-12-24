@@ -77,9 +77,9 @@
                         {% endfor %}
                     </div>
                     {% if suggestions|length > shown_first %}
-                        <details class="mt-2 collection-sharing-more">
-                            <summary class="fs-sm text-primary collection-sharing-target d-inline-flex align-items-center">{{ 'collection_sharing.suggestions_more'|trans({'%count%': suggestions|length - shown_first}) }}</summary>
-                            <div class="d-flex flex-wrap gap-2 mt-2">
+                        <details class="show-rest-list" data-controller="show-rest">
+                            {{ include('_show_rest.html.twig', {count: suggestions|length - shown_first, summary: true}, with_context = false) }}
+                            <div class="d-flex flex-wrap gap-2 mt-2" data-show-rest-target="rows">
                                 {% for suggestion in suggestions|slice(shown_first) %}
                                     {{ include('gallery_sharing/_suggestion.html.twig', {suggestion: suggestion, gallery_id: gallery.galleryId, csrf: csrf}, with_context = false) }}
                                 {% endfor %}

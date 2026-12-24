@@ -1765,7 +1765,7 @@ competition_referees:
       "timing_any": "Mit Zeit und Relax"
       "timing_timed": "Nur mit Zeit"
       "timing_relax": "Nur Relax"
-      "more_brands": "Weitere Marken (%count%)"
+      "more_brands": "1 weitere Marke anzeigen|%count% weitere Marken anzeigen"
     "pieces_short": "%pieces% Teile"
     "pieces_count": "%number% Teil|%number% Teile"
     "puzzles_count": "%number% Puzzle|%number% Puzzles"
@@ -1822,17 +1822,14 @@ competition_referees:
       "pieces": "Teile"
       "no_time": "nur Relax"
       "no_solo_time": "keine Einzelzeit"
-      "show_all": "Alle %count% Größen anzeigen"
     "brands":
       "title": "Marken"
       "count": "%number% Marke|%number% Marken"
       "new_count": "%number% neu|%number% neu"
-      "show_all": "Alle %count% Marken anzeigen"
     "bests":
       "title": "Persönliche Bestzeiten %period%"
       "before": "vorher %time%"
       "first": "erste Lösung mit Zeit"
-      "more": "%count% weitere anzeigen"
       "firsts": "Erste gestoppte Zeit bei %number% neuer Größe|Erste gestoppte Zeiten bei %number% neuen Größen"
     "mix":
       "title": "Wie gepuzzelt wurde"
@@ -8162,7 +8159,6 @@ puzzle_picker:
     results:
         matching: "%shown% von %total% passenden Puzzles"
         pick_another: "Ein anderes"
-        show_more: "%count% weitere zeigen"
     card:
         you: "Du:"
         solved_times: "%count%× gelegt"
@@ -8303,7 +8299,6 @@ private_profile_viewers:
     add_submit: "Hinzufügen"
     choose_player: "Wähle mindestens einen Spieler."
     suggestions: "Spieler, denen du folgst:"
-    suggestions_more: "%count% weitere anzeigen"
     list_title: "Personen, die mich sehen können (%count%)"
     empty: "Noch steht niemand auf der Liste"
     remove: "Entfernen"

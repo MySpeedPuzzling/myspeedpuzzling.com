@@ -27,7 +27,7 @@ final class FoldGuardTest extends TestCase
 
     private const string MENU = 'a menu or a panel behind its own button';
     private const string FORM = 'opens a form or a question before something is changed or removed';
-    private const string SHOW_ALL = 'the rest of a list behind "Show all"';
+    private const string FEED = 'the footer of a Home feed card, a look of its own that was chosen for it';
     private const string ROW = 'a row of a table or a card of its own component';
 
     /** @var array<string, array{int, string}> template => [how many, why it is not a fold] */
@@ -35,9 +35,7 @@ final class FoldGuardTest extends TestCase
         '_event_registration_card.html.twig' => [1, self::FORM],
         '_event_registration_rounds.html.twig' => [1, self::FORM],
         '_footer.html.twig' => [1, self::ROW],
-        'collection_sharing/page.html.twig' => [1, self::SHOW_ALL],
         'competitor_page/page.html.twig' => [1, self::FORM],
-        'components/Players/Countries.html.twig' => [1, self::SHOW_ALL],
         'copy_photos/_photos.html.twig' => [1, self::MENU],
         'data_import/_chooser.html.twig' => [1, self::FORM],
         'data_import/_flow_header.html.twig' => [1, self::MENU],
@@ -45,10 +43,9 @@ final class FoldGuardTest extends TestCase
         'data_import/add_list.html.twig' => [1, self::FORM],
         'data_import/layouts.html.twig' => [1, self::FORM],
         'data_import/sheet.html.twig' => [1, self::FORM],
-        'gallery_sharing/page.html.twig' => [1, self::SHOW_ALL],
-        'home_feed/cards/busy.html.twig' => [1, self::SHOW_ALL],
+        'home_feed/cards/busy.html.twig' => [1, self::FEED],
         'home_feed/cards/more.html.twig' => [1, self::ROW],
-        'home_feed/cards/puzzle_group.html.twig' => [1, self::SHOW_ALL],
+        'home_feed/cards/puzzle_group.html.twig' => [1, self::FEED],
         'league/_phone_row.html.twig' => [1, self::ROW],
         'league/ranking/_table.html.twig' => [1, self::ROW],
         'listing_requests/ask_sheet_modal.html.twig' => [1, self::FORM],
@@ -60,12 +57,9 @@ final class FoldGuardTest extends TestCase
         'pairs_and_teams/_team_card.html.twig' => [1, self::FORM],
         'pairs_and_teams/guest_claims.html.twig' => [1, self::FORM],
         'partner_finder/_listing_action.html.twig' => [2, self::FORM],
-        'player_statistics/_filters_modal.html.twig' => [1, self::SHOW_ALL],
-        'player_statistics/_member_sections.html.twig' => [4, self::SHOW_ALL],
         'records/index.html.twig' => [2, self::MENU],
         'review_results/_suspicious_times.html.twig' => [1, self::FORM],
         'unlisted_puzzles/_add_to_catalogue_form.html.twig' => [1, self::FORM],
-        'xp_explainer.html.twig' => [1, self::SHOW_ALL],
     ];
 
     public function testAPlayersPageHasNoFoldOfItsOwn(): void
@@ -96,7 +90,7 @@ final class FoldGuardTest extends TestCase
 
         $allowed = array_map(static fn (array $entry): int => $entry[0], self::NOT_A_FOLD);
 
-        self::assertSame([], array_diff_assoc($found, $allowed), 'What opens on a tap is _fold.html.twig (DESIGN.md "The Fold Rule"). A menu, a form or "Show all" stands in NOT_A_FOLD with its reason.');
+        self::assertSame([], array_diff_assoc($found, $allowed), 'What opens on a tap is _fold.html.twig (DESIGN.md "The Fold Rule"). A menu or a form stands in NOT_A_FOLD with its reason.');
         self::assertSame([], array_diff_assoc($allowed, $found), 'Not there any more: take it off NOT_A_FOLD.');
         self::assertSame([], $drawnByHand, 'The parts of a fold are written only by _fold.html.twig - embed it.');
     }

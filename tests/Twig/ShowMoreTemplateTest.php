@@ -69,6 +69,25 @@ final class ShowMoreTemplateTest extends KernelTestCase
         self::assertStringContainsString('.rows-in-steps > :nth-child(n + ' . (ShowAll::ROWS_IN_THE_PAGE + 1) . ' of ', (string) file_get_contents($root . '/assets/styles/_show-more.scss'));
     }
 
+    /**
+     * The rest of a short list (templates/_show_rest.html.twig): a button for the list's own script, or the line of a <details>
+     */
+    public function testTheRestOfAShortList(): void
+    {
+        $render = static fn (array $context): string => trim(self::getContainer()->get(Environment::class)->render('_show_rest.html.twig', $context));
+
+        $button = $render(['count' => 7, 'button' => ['data-action' => 'list#more']]);
+        self::assertStringStartsWith('<button class="show-rest" type="button" data-action="list#more">', $button);
+        self::assertSame('Show 7 more', trim(strip_tags($button)));
+
+        $line = $render(['count' => 1, 'summary' => true]);
+        self::assertStringStartsWith('<summary class="show-rest" data-action="click->show-rest#open">', html_entity_decode($line));
+        self::assertStringEndsWith('</summary>', $line);
+        self::assertSame('Show 1 more', trim(strip_tags($line)));
+
+        self::assertSame('Show 9 more brands', trim(strip_tags($render(['count' => 9, 'words' => 'Show 9 more brands', 'summary' => true]))));
+    }
+
     public function testAnAddressMakesItALink(): void
     {
         $html = self::getContainer()->get(Environment::class)->render('_show_more.html.twig', [

@@ -9,6 +9,7 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] The wishlist: how many puzzles are on the marketplace and ship to me, a number "(62)" beside the filter, is gone - look whether the pills or the sheet should have it
 
 ## Design rollout, device walks (`docs/design-system/progress.md`, 2026-12-24)
+- [ ] Home's chips row on a real iPhone, best one with a 120 Hz screen (measured in the simulator only): scroll slowly, fling down and back to the top, pull to refresh - the row stands still, no line above it, and the page does not move sideways
 - [ ] A real photo upload in both apps, on the add form and on the edit form: the bar on the photo's tile and under the box photo moves, the result is saved with its photo
 - [ ] A lost save in both apps, on the add form with a photo picked (turn on airplane mode, tap Save): the message stands right above Save with everything still filled in, and back online the save goes through once
 - [ ] A lost search in both apps (`assets/live_lost_request.js`): turn on airplane mode while a puzzle search waits - one message, never together with the apps' "no connection" page; back online, typing on brings the rows

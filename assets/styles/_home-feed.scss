@@ -19,6 +19,13 @@ $hf-bar-followed: inset 3px 0 0 rgba($primary, .55); // at the side of a card ab
     overflow-x: clip;
 }
 
+// One clip around the sticky chips, never two: below 576 px <main> clips too (app.scss), and with one inside the other iOS
+// places the row up to 2 px off in most frames while the page scrolls - it trembled, a line of the card behind above it
+// (HomeFeedOneClipTest). Home keeps its own: the iPhone panned while <main> alone clipped (2026-12-09)
+main:has(.hf-page) {
+    overflow-x: visible;
+}
+
 // The Puzzled card's wrapper: its blobs are clipped by the card itself (overflow: hidden) and Home's `.hf-page` clips
 // sideways. No `contain: paint` here - it cut the card's shadow at the wrapper's edge (the hard white band under the
 // card on Jan's iPhone); `isolation` keeps its animated layers to themselves

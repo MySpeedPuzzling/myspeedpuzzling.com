@@ -79,6 +79,21 @@ final class CompetitionParticipantsFilterTest extends WebTestCase
         }
     }
 
+    /**
+     * Without rounds the row of filters is not on the page, so nothing there could switch a filter off again
+     */
+    public function testAnEventWithoutRoundsHasNoFilter(): void
+    {
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
+
+        $list = $this->createLiveComponent('CompetitionParticipants', ['competitionId' => CompetitionFixture::COMPETITION_CZECH_NATIONALS_2024, 'firstTryOnly' => true], $this->browser);
+        self::assertCount(0, $list->render()->crawler()->filter('.filter-bar'));
+
+        $component = $list->component();
+        self::assertInstanceOf(CompetitionParticipants::class, $component);
+        self::assertFalse($component->firstTryOnly);
+    }
+
     public function testAWrongAddressShowsTheWholeList(): void
     {
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);

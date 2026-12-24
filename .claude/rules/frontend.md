@@ -159,7 +159,8 @@ address to nobody. Two independent halves:
   in `response:error`; one that asks again after an error (`MultiscanTray`) goes into `LEFT_ALONE`.
 - **Filters above a list** (`docs/design-system/filters.md`): `filters/_bar.html.twig` with `FilterPill`s, the search before it
   (`filters/_search`). In the address, so Back brings them again; a members' filter is dropped in the component for everybody
-  else. No spinner in the row. Pages not moved yet keep theirs.
+  else. No spinner in the row. More than yes/no filters: every field once in `filters/_sheet` (`_part` each; phones and apps a
+  sheet, a computer a panel under the pill), the order beside the count = `filters/_sort`. Pages not moved yet keep theirs.
 - **The end of a list that goes on = `_show_more.html.twig`** (DESIGN.md "The Show More Rule"): hand it how the list grows (a Live
   action, a frame, a link, a script's `data-*`), what is shown and the total if the page knows it; "Show all" needs a
   `showAllRows` action or an address and is offered up to `ShowAll::UP_TO`. `show_more_controller.js` moves the focus and speaks

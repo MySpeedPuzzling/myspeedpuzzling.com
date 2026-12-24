@@ -40,7 +40,6 @@ final class LabelGuardTest extends TestCase
         'competitor_page/_round.html.twig' => [5, 'the state of a round, changed by the live page'],
         'components/ActivityCalendar.html.twig' => [3, 'the colours of the calendar explained'],
         'components/CompetitionParticipants.html.twig' => [2, self::ROUND],
-        'components/PuzzleSearch.html.twig' => [1, self::COUNT],
         'gallery/select.html.twig' => [1, self::COUNT],
         'marketplace/_listing_card.html.twig' => [1, '"Reserved for you" is not decided yet'],
         'marketplace/how_it_works.html.twig' => [6, self::STEP],

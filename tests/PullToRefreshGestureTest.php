@@ -97,7 +97,7 @@ final class PullToRefreshGestureTest extends TestCase
 
     /**
      * Every sheet the site opens counts as an open layer (`overlayOpen`): Bootstrap's `.offcanvas` and the responsive
-     * `.offcanvas-lg` of the puzzle database's filters (a bottom sheet below lg) - dragging its handle or its top must
+     * `.offcanvas-lg` of the filters above a list (a bottom sheet below lg) - dragging its handle or its top must
      * never reload the page
      */
     public function testTheControllerSeesEveryOpenSheet(): void
@@ -111,8 +111,8 @@ final class PullToRefreshGestureTest extends TestCase
             self::assertContains($selector, $selectors);
         }
 
-        $template = (string) file_get_contents(__DIR__ . '/../templates/components/PuzzleSearch.html.twig');
-        self::assertStringContainsString("{{ ps_native ? 'offcanvas' : 'offcanvas-lg' }} offcanvas-bottom", $template, 'The sheet the selector names');
+        $template = (string) file_get_contents(__DIR__ . '/../templates/filters/_sheet.html.twig');
+        self::assertStringContainsString("{{ in_app ? 'offcanvas' : 'offcanvas-lg' }} offcanvas-bottom", $template, 'The sheet the selector names');
     }
 
     /**

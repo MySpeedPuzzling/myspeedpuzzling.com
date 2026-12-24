@@ -7,7 +7,8 @@
 
     Params: id_prefix, pieces_model, min_model, max_model,
             current (canonical param or null), min_value, max_value,
-            presets (list<PiecesRange>, defaults to all of them)
+            presets (list<PiecesRange>, defaults to all of them),
+            own_range (string, optional): words above the from-to fields
 #}
 {% set presets = presets ?? pieces_presets() %}
 <div class="d-flex flex-wrap align-items-center gap-1">
@@ -26,6 +27,7 @@
             <label for="{{ id_prefix }}-{{ param }}" class="form-option-label">{{ preset.label }}</label>
         </div>
     {% endfor %}
+    {% if own_range is defined %}<div class="pieces-filter-own">{{ own_range }}</div>{% endif %}
     <div class="d-flex align-items-center gap-1">
         <input type="text" class="form-control form-control-sm pieces-filter-bound"
                data-controller="digits-only" data-action="input->digits-only#sanitize"

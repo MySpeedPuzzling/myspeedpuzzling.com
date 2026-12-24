@@ -6,8 +6,12 @@
       - id (string): of the field
       - model (string): the Live property it writes, without the debounce
       - value (null|string), placeholder (string)
+      - scanner (null|string): surface of the barcode scanner (_barcode_scanner_report_attributes.html.twig) - its button at the
+        end of the field. Members scan into the field, anybody else gets the members-only window
 #}
-<div class="search-field" data-controller="search-field">
+{%- set scanner = scanner|default(null) -%}
+{%- set can_scan = scanner is not null and logged_user.profile is not null and logged_user.profile.activeMembership -%}
+<div class="search-field{{ scanner is not null ? ' search-field--scan' }}" data-controller="search-field{{ can_scan ? ' barcode-scanner' }}"{% if can_scan %}{{ include('_barcode_scanner_report_attributes.html.twig', {surface: scanner}, with_context = false) }}{% endif %}>
     <i class="bi bi-search search-field-icon" aria-hidden="true"></i>
     <input
         type="search"
@@ -21,9 +25,19 @@
         spellcheck="false"
         enterkeyhint="search"
         data-model="debounce(300)|{{ model }}"
-        data-search-field-target="input"
+        data-search-field-target="input"{{ can_scan ? ' data-barcode-scanner-target="input"' }}
     >
     <button type="button" class="search-field-clear" data-action="search-field#clear" aria-label="{{ 'filters.clear_search'|trans }}">
         <i class="bi bi-x-lg" aria-hidden="true"></i>
     </button>
+    {%- if can_scan %}
+        <button type="button" class="search-field-scan" data-action="click->barcode-scanner#toggle" data-barcode-scanner-target="toggleButton" aria-label="{{ 'accessibility.barcode_scanner'|trans }}">
+            <i class="bi bi-upc-scan" aria-hidden="true"></i>
+        </button>
+        {{ include('_barcode_scanner_viewfinder.html.twig', {class: 'mt-2'}, with_context = false) }}
+    {%- elseif scanner is not null %}
+        <button type="button" class="search-field-scan" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal" aria-label="{{ 'accessibility.barcode_scanner'|trans }}">
+            <i class="bi bi-upc-scan" aria-hidden="true"></i>{{ own_icon('lock', 'line', 'search-field-scan-lock') }}
+        </button>
+    {%- endif %}
 </div>

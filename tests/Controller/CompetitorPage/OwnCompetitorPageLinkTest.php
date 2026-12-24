@@ -36,6 +36,7 @@ final class OwnCompetitorPageLinkTest extends WebTestCase
         self::assertSame(self::OWN_PAGE, $taking->attr('href'));
         self::assertStringContainsString('Your competitor page', $taking->text());
         self::assertSame(self::OWN_PAGE, $page->filter('[data-event-standings] [data-own-competitor-page-link]')->attr('href'));
+        self::assertCount(0, $page->filter('[data-event-standings] .btn-primary'), 'The one solid button is the header\'s');
 
         // The link works
         $browser->request('GET', self::OWN_PAGE);

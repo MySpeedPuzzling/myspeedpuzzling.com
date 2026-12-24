@@ -129,7 +129,7 @@ final class ActionListTest extends WebTestCase
         $browser->disableReboot();
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
         $lists = [
-            '/en/puzzle?period=all' => ['.puzzle-search-sort', 'Most solved'],
+            '/en/puzzle?period=all' => ['.filter-sort', 'Most solved'],
             '/en/player-profile/' . PlayerFixture::PLAYER_WITH_STRIPE => ['.list-tools-sort', 'Fastest'],
             '/en/collection/' . CollectionFixture::COLLECTION_PUBLIC => ['.collection-display', 'Off'],
             '/en/puzzlers' => ['.community-scope-dropdown', 'World'],

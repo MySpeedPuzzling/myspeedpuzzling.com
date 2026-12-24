@@ -80,7 +80,8 @@ final class CompetitionParticipants
         // Both filters also come from the address
         $this->roundsFilter = array_values(array_intersect($this->roundsFilter, array_keys($this->competitionRounds)));
 
-        if ($this->isMember() === false) {
+        // Without rounds the row of filters is not on the page: nothing there could switch it off again
+        if ($this->competitionRounds === [] || $this->isMember() === false) {
             $this->firstTryOnly = false;
         }
 

@@ -58,7 +58,7 @@
         }) }}{% endif %}>
             {% set buttons %}
                 {% if movable %}
-                    <button type="button" class="btn btn-link library-reorder" data-library-order-target="toggle" data-action="library-order#toggle" data-testid="library-reorder">{{ 'collections.library.reorder'|trans }}</button>
+                    <button type="button" class="link-button link-button--quiet library-reorder" data-library-order-target="toggle" data-action="library-order#toggle" data-testid="library-reorder">{{ 'collections.library.reorder'|trans }}</button>
                 {% endif %}
                 {% if isOwnProfile and logged_user.profile.activeMembership %}
                     <a href="{{ path('create_collection') }}" class="btn btn-sm btn-primary library-create" data-turbo="true" data-turbo-frame="modal-frame" data-testid="library-create">

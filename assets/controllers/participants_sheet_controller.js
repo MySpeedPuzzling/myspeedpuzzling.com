@@ -1343,7 +1343,7 @@ export default class extends Controller {
         let html = '';
 
         if (status.state === 'auth') {
-            html = `<div class="alert alert-danger d-flex flex-wrap align-items-center gap-2 mb-2" role="alert"><span class="me-auto"><i class="bi bi-person-lock me-1" aria-hidden="true"></i>${escapeHtml(core.t('banner_auth'))}</span><a class="btn btn-sm btn-danger" href="${escapeHtml(loginUrl)}" target="_blank" rel="noopener">${escapeHtml(core.t('banner_sign_in'))}</a><button type="button" class="btn btn-sm btn-outline-danger" data-sheet-retry>${escapeHtml(core.t('banner_try_again'))}</button></div>`;
+            html = `<div class="alert alert-danger d-flex flex-wrap align-items-center gap-2 mb-2" role="alert"><span class="me-auto"><i class="bi bi-person-lock me-1" aria-hidden="true"></i>${escapeHtml(core.t('banner_auth'))}</span><a class="btn btn-sm btn-danger" href="${escapeHtml(loginUrl)}" target="_blank" rel="noopener">${escapeHtml(core.t('banner_sign_in'))}</a><button type="button" class="btn btn-sm btn-outline-secondary" data-sheet-retry>${escapeHtml(core.t('banner_try_again'))}</button></div>`;
         } else if (status.state === 'forbidden') {
             html = `<div class="alert alert-danger mb-2" role="alert"><i class="bi bi-shield-lock me-1" aria-hidden="true"></i>${escapeHtml(core.t('banner_forbidden'))}</div>`;
         } else if (status.state === 'gone') {

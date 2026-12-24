@@ -610,7 +610,7 @@ export class PersonEditor {
                     <span class="sheet-request-chip">${escapeHtml(text)}</span>
                     <span class="sheet-person-request-actions">
                         <button type="button" class="btn btn-sm btn-outline-secondary btn-hit" data-approve-request="${escapeHtml(request.id)}" data-focus-key="approve-${escapeHtml(request.id)}"><i class="bi bi-check-lg me-1" aria-hidden="true"></i>${escapeHtml(this.t('link_request_approve'))}</button>
-                        <button type="button" class="btn btn-sm btn-delete btn-hit" data-decline-request="${escapeHtml(request.id)}" data-focus-key="decline-${escapeHtml(request.id)}"><i class="bi bi-x-lg me-1" aria-hidden="true"></i>${escapeHtml(this.t('link_request_decline'))}</button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary btn-hit" data-decline-request="${escapeHtml(request.id)}" data-focus-key="decline-${escapeHtml(request.id)}"><i class="bi bi-x-lg me-1" aria-hidden="true"></i>${escapeHtml(this.t('link_request_decline'))}</button>
                     </span>
                 </li>`;
         });
@@ -627,7 +627,7 @@ export class PersonEditor {
         }
 
         const unlink = removed ? '' : ` <button type="button" class="btn btn-sm btn-outline-secondary" data-unlink data-focus-key="unlink">${escapeHtml(this.t('people_profile_unlink'))}</button>`
-            + ` <button type="button" class="btn btn-sm btn-outline-danger" data-not-them data-focus-key="not-them" title="${escapeHtml(this.t('not_this_person_help'))}">${escapeHtml(this.t('not_this_person'))}</button>`;
+            + ` <button type="button" class="btn btn-sm btn-outline-secondary" data-not-them data-focus-key="not-them" title="${escapeHtml(this.t('not_this_person_help'))}">${escapeHtml(this.t('not_this_person'))}</button>`;
         // How the link was made (participant-linking.md §7.1), as in the People grid's profile cell
         const via = linkedViaText(person.linkedVia, (key) => this.t(key));
         const viaHtml = via !== null ? ` <span class="sheet-muted sheet-linked-via">· ${escapeHtml(via)}</span>` : '';
@@ -793,7 +793,7 @@ export class PersonEditor {
                 <button type="button" class="btn btn-outline-secondary" data-restore data-focus-key="restore"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i> ${escapeHtml(this.say('row_restore'))}</button>${error}${this.markerHtml(`person:${person.id}:removed`)}`;
         }
 
-        return `<button type="button" class="btn btn-outline-danger" data-remove data-focus-key="remove"><i class="bi bi-person-x" aria-hidden="true"></i> ${escapeHtml(this.say('row_remove'))}</button>${error}${this.markerHtml(`person:${person.id}:removed`)}`;
+        return `<button type="button" class="btn btn-delete" data-remove data-focus-key="remove"><i class="bi bi-person-x" aria-hidden="true"></i> ${escapeHtml(this.say('row_remove'))}</button>${error}${this.markerHtml(`person:${person.id}:removed`)}`;
     }
 
     // ---------------------------------------------------------------- saving

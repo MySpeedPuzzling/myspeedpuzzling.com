@@ -130,7 +130,7 @@
                     </div>
                     {% if is_member %}
                         <div class="pstats-picker__own">
-                            <button type="button" class="btn btn-link btn-sm p-0" data-filter-opens="period" data-filter-under=".pstats-picker__toggle" data-action="filter-sheet#open statistics-picker#close" aria-haspopup="dialog">
+                            <button type="button" class="link-button link-button--quiet fs-sm" data-filter-opens="period" data-filter-under=".pstats-picker__toggle" data-action="filter-sheet#open statistics-picker#close" aria-haspopup="dialog">
                                 {{ own_icon('cal', 'line', 'bi me-1') }}{{ 'statistics.page.own_dates'|trans }}
                             </button>
                         </div>
@@ -159,7 +159,7 @@
                     <form class="pstats-recap__off" method="post" action="{{ path('show_month_recap_cards_again') }}" data-testid="month-card-off">
                         {{ 'month_recap.off.text'|trans }}
                         <input type="hidden" name="_token" value="{{ csrf_token('month_recap') }}">
-                        <button type="submit" class="btn btn-link btn-sm p-0">{{ 'month_recap.off.again'|trans }}</button>
+                        <button type="submit" class="link-button link-button--quiet">{{ 'month_recap.off.again'|trans }}</button>
                     </form>
                 {% endif %}
             </div>

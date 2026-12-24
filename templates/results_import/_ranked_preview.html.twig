@@ -4,7 +4,7 @@
     the times over the limit, each after a section line; a claimed team gone from the sheet stays there, marked. Variables: item (ResultsImportEvent), ranked (list<PreviewResultRow>)
 #}
 <section data-results-import-ranked>
-    <h2 class="h5 mb-2">{{ 'results_import.preview.results'|trans }}</h2>
+    <h2 class="part-title mb-2">{{ 'results_import.preview.results'|trans }}</h2>
     {% if ranked is empty %}
         <p class="text-muted small">{{ 'results_import_counts.none'|trans }}</p>
     {% else %}

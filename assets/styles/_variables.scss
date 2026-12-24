@@ -541,29 +541,6 @@ $nav-pills-link-hover-color:              $gray-700 !default;
 $nav-pills-link-hover-bg:                 darken($nav-pills-link-bg, 6%) !default;
 
 
-// Media tabs
-$media-tab-media-size:                    3.75rem !default;
-$media-tab-media-bg:                      $white !default;
-$media-tab-media-border-width:            $border-width !default;
-$media-tab-media-border-color:            $border-color !default;
-$media-tab-media-icon-font-size:          1.25rem !default;
-$media-tab-media-icon-color:              $gray-700 !default;
-
-$media-tab-media-hover-border-color:      rgba(var(--#{$prefix}primary-rgb), .35) !default;
-$media-tab-media-icon-hover-color:        var(--#{$prefix}primary) !default;
-
-$media-tab-media-active-bg:               var(--#{$prefix}primary) !default;
-$media-tab-media-active-border-color:     var(--#{$prefix}primary) !default;
-$media-tab-media-icon-active-color:       $white !default;
-$media-tab-media-active-box-shadow:       0 .5rem 1.125rem -.5rem rgba(var(--#{$prefix}primary-rgb), .9) !default;
-$media-tab-title-active-color:            var(--#{$prefix}primary) !default;
-$media-tab-subtitle-active-color:         rgba(var(--#{$prefix}primary-rgb), .65) !default;
-
-$media-tab-media-disabled-bg:             $gray-100 !default;
-$media-tab-media-disabled-color:          $gray-600 !default;
-$media-tab-title-disabled-color:          $gray-600 !default;
-
-
 // Navbar
 
 $navbar-padding-y:                    $spacer * .75 !default;

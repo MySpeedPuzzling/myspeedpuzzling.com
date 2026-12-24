@@ -4,7 +4,7 @@
     Variables: log (ResultsImportLog), event_links (competition id => {name, slug, round_slug, round_category})
 #}
 <section class="card card-body shadow-sm border-success mb-4" id="import-result" data-results-import-result>
-    <h2 class="h5 mb-1">{{ 'results_import.result.heading'|trans }}</h2>
+    <h2 class="part-title mb-1">{{ 'results_import.result.heading'|trans }}</h2>
     <p class="small text-muted mb-3">{{ include('results_import/_log_byline.html.twig', {log: log}) }}</p>
 
     <ul class="list-unstyled mb-0">

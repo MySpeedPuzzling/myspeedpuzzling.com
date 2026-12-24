@@ -25,15 +25,15 @@
     ]}) }}
 
     <div class="results-import pb-4" data-results-import>
-        <h1 class="h2 mb-2">{{ 'results_import.title'|trans }}</h1>
-        <p class="text-muted mb-3">{{ 'results_import.intro'|trans }}</p>
+        <h1 class="page-title mb-1">{{ 'results_import.title'|trans }}</h1>
+        <p class="page-intro mb-3">{{ 'results_import.intro'|trans }}</p>
 
         {% if just_imported %}
             {{ include('results_import/_import_result.html.twig', {log: just_imported}) }}
         {% endif %}
 
         <div class="card card-body shadow-sm mb-3" id="your-sheet" data-results-import-sheet>
-            <h2 class="h6 mb-1">{{ 'results_import.sheet.heading'|trans }}</h2>
+            <h2 class="part-title mb-1">{{ 'results_import.sheet.heading'|trans }}</h2>
             <p class="small mb-2">
                 <a href="https://docs.google.com/spreadsheets/d/{{ spreadsheet_id|url_encode }}/edit" target="_blank" rel="noopener noreferrer" class="text-break" data-results-import-sheet-link>
                     <i class="bi bi-file-earmark-spreadsheet me-1" aria-hidden="true"></i>{{ 'results_import.sheet.open'|trans }}<i class="bi bi-box-arrow-up-right ms-1 small" aria-hidden="true"></i>

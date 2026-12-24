@@ -81,14 +81,6 @@ final class LeftPageReleaseScriptTest extends TestCase
         self::assertSame(1, $facts['shownOnPage']);
     }
 
-    public function testTheTabsTakeTheirHashListenerWithThem(): void
-    {
-        $facts = $this->scenario('tabsListener');
-
-        self::assertSame(1, $facts['whileShown']);
-        self::assertSame(0, $facts['afterLeaving']);
-    }
-
     public function testDatePickersGoWithTheirFieldAndAModalLeavesThePagesPickers(): void
     {
         $facts = $this->scenario('datepickerDestroyed');

@@ -96,7 +96,6 @@ const bootstrap = await import('bootstrap');
 const { installLeftPageRelease, releaseResponsivePictures, EMPTY_PICTURE, TRANSITION_SETTLED_MS } = await import('../assets/left_page_release.js');
 const { default: DynamicModalController } = await import('../assets/controllers/dynamic_modal_controller.js');
 const { default: ToastController } = await import('../assets/controllers/toast_controller.js');
-const { default: TabsController } = await import('../assets/controllers/tabs_controller.js');
 const { default: DatepickerController } = await import('../assets/controllers/datepicker_controller.js');
 const { default: GalleryController } = await import('../assets/controllers/gallery_controller.js');
 
@@ -104,7 +103,6 @@ const { Modal, Dropdown, Collapse, Tab, Toast } = bootstrap;
 const application = Application.start(document.documentElement);
 application.register('dynamic-modal', DynamicModalController);
 application.register('toast', ToastController);
-application.register('tabs', TabsController);
 application.register('datepicker', DatepickerController);
 application.register('gallery', GalleryController);
 
@@ -276,20 +274,6 @@ const scenarios = {
         await settle();
 
         return { listeners, shownOnPage: document.querySelectorAll('#toast-container .floating-message').length };
-    },
-
-    // The profile's tabs: their hashchange listener on window goes with the page
-    async tabsListener() {
-        const markup = '<ul class="nav" data-controller="tabs"><li><a class="nav-link" href="#one">One</a></li></ul><div id="one" class="tab-pane"></div>';
-        await visit(markup);
-        await until(() => count(window, 'hashchange') === 1);
-        const whileShown = count(window, 'hashchange');
-        await visit(markup);
-        await until(() => count(window, 'hashchange') === 1);
-        await visit('<main>Next</main>');
-        await until(() => count(window, 'hashchange') === 0, 1000);
-
-        return { whileShown, afterLeaving: count(window, 'hashchange') };
     },
 
     // flatpickr's window and document listeners go with the page of its field; a modal's own datepicker controller

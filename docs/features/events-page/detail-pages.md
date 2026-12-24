@@ -71,6 +71,9 @@ Events › Riverbend Jigsaw Association › Harbor Jigsaw Nights   (breadcrumb: 
 - **Look**: the site's page title (DESIGN.md "The Page Title Rule"): sizes from `.page-title`, dots between the facts from
   `.facts-line--auto`, the site's own buttons (`btn btn-outline-secondary`, the main one `btn-primary`). They wrap instead of
   going behind ⋯, which is the team's menu here. The organization page uses the same header.
+- **One main button, in the header** ("I'm going!", "Registration", once it is over "Add my time"): "I'm going!" in Taking
+  part, the partner card, the marketplace card, "Add puzzles" of the event's collection and "Competition account connection"
+  are white. Somebody who is going has no main button in the header.
 - **Breadcrumb**: series page "Events"; edition page "Events › {series}"; event page "Events". An item under an
   organization adds it after "Events" (series "Events › {organization}", edition "Events › {organization} › {series}",
   event "Events › {organization}") while the organization is publicly visible - its team also sees it while it is not.

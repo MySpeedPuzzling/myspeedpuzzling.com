@@ -1,11 +1,12 @@
 {#
-    A switch or a tick with its words: the control on the left, the whole line is the target (docs/design-system/forms.md).
-    A switch turns something on, a tick agrees or picks. The apps draw their own switch. For a field written by hand; a
+    A switch, a tick or a circle with its words: the control on the left, the whole line is the target (docs/design-system/forms.md).
+    A switch turns something on, a tick agrees or picks, a circle is one answer of several (each with an id of its own, all in a
+    <fieldset class="field"> with its question). The apps draw their own switch. For a field written by hand; a
     Symfony checkbox gets it from form/fields.html.twig (label_attr class `checkbox-switch` = a switch). A setting that saves
     at once stays a row with its switch on the right (settings/_rows.html.twig).
 
     Inputs:
-      - kind: 'switch' or 'tick' (default)
+      - kind: 'switch', 'circle' or 'tick' (default)
       - words: translated; id: of the field
       - pill: 'first_try', 'unboxed' … = the pill the result gets when this is on (_result_pill.html.twig), before the words. It
         says what the line is about: the same whether it is on or off
@@ -26,7 +27,7 @@
     {%- else -%}
         <input {{ html_attr({
             class: ['form-check-input', choice_error ? 'is-invalid' : '']|filter(name => name),
-            type: 'checkbox',
+            type: choice_kind == 'circle' ? 'radio' : 'checkbox',
             role: choice_kind == 'switch' ? 'switch' : null,
             id: id,
             name: name ?? null,

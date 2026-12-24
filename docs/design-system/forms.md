@@ -55,7 +55,7 @@ Two fields of which one is needed: no marks, a grey sentence above both.
 |---|---|
 | `form/_label.html.twig` | the name: `words`, `for`, `mark`, `aside` (a link at the end of the line, outside the label), `script_words` (a script writes the words) |
 | `form/_help.html.twig`, `form/_error.html.twig` | the sentence below; the field points at its id with `aria-describedby` |
-| `form/_choice.html.twig` | a switch (`kind: 'switch'`) or a tick, the control left, the whole line is the target. The apps get their own switch. Its knob slides, the middle of the first line of words is its middle |
+| `form/_choice.html.twig` | a switch (`kind: 'switch'`), a tick or a circle (`kind: 'circle'`: one answer of several, together in a `<fieldset>` named by its question, a `<legend>` as a rule), the control left, the whole line is the target. The apps get their own switch. Its knob slides, the middle of the first line of words is its middle |
 | `form/_fill_in.html.twig` | "* Please fill in": `show: 'mixed'` |
 | `form/_section.html.twig` | fields that belong together (`{% embed %}`): a thin line between groups on a phone and in a window, the white card on a computer |
 | `form/_player_or_name.html.twig` | "a player code or a name" (lend, borrow, pass on, reserve, sell): the box, below it the player's favourites and the people of their conversations |

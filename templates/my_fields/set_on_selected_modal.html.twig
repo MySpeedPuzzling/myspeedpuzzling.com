@@ -52,14 +52,22 @@
 
                 <fieldset class="field">
                     {{ include('form/_label.html.twig', {tag: 'legend', words: 'collection_tools.set_field.mode_label'|trans}, with_context: false) }}
-                    <div class="form-check d-flex align-items-center gap-2" style="min-height: 44px;">
-                        <input class="form-check-input mt-0" type="radio" name="mode" id="set-field-mode-empty" value="{{ constant('SpeedPuzzling\\Web\\Controller\\Collections\\SetFieldOnSelectedPuzzlesController::ONLY_WHERE_EMPTY') }}"{{ only_where_empty ? ' checked' }}>
-                        <label class="form-check-label" for="set-field-mode-empty">{{ 'collection_tools.set_field.mode_empty'|trans }}</label>
-                    </div>
-                    <div class="form-check d-flex align-items-center gap-2" style="min-height: 44px;">
-                        <input class="form-check-input mt-0" type="radio" name="mode" id="set-field-mode-overwrite" value="{{ constant('SpeedPuzzling\\Web\\Controller\\Collections\\SetFieldOnSelectedPuzzlesController::OVERWRITE') }}"{{ only_where_empty ? '' : ' checked' }}>
-                        <label class="form-check-label" for="set-field-mode-overwrite">{{ 'collection_tools.set_field.mode_overwrite'|trans }}</label>
-                    </div>
+                    {{ include('form/_choice.html.twig', {
+                        kind: 'circle',
+                        id: 'set-field-mode-empty',
+                        name: 'mode',
+                        value: constant('SpeedPuzzling\\Web\\Controller\\Collections\\SetFieldOnSelectedPuzzlesController::ONLY_WHERE_EMPTY'),
+                        checked: only_where_empty,
+                        words: 'collection_tools.set_field.mode_empty'|trans,
+                    }, with_context: false) }}
+                    {{ include('form/_choice.html.twig', {
+                        kind: 'circle',
+                        id: 'set-field-mode-overwrite',
+                        name: 'mode',
+                        value: constant('SpeedPuzzling\\Web\\Controller\\Collections\\SetFieldOnSelectedPuzzlesController::OVERWRITE'),
+                        checked: not only_where_empty,
+                        words: 'collection_tools.set_field.mode_overwrite'|trans,
+                    }, with_context: false) }}
                 </fieldset>
 
                 {# The second button goes back to the fields: the same post without a field and without confirm #}

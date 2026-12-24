@@ -13,11 +13,14 @@
             {% if own and loop.index0 > 0 and own_fields.columns|keys|first == column %}
                 <p class="fs-sm text-muted mt-2 mb-1">{{ 'my_data.columns.own_fields'|trans }}</p>
             {% endif %}
-            <div class="form-check">
-                <input type="hidden" name="columns[]" value="{{ column }}">
-                <input class="form-check-input" type="checkbox" id="my-data-column-{{ loop.index }}" name="shown[]" value="{{ column }}" {{ shown ? 'checked' }}>
-                <label class="form-check-label" for="my-data-column-{{ loop.index }}">{{ own ? own_fields.columns[column] : ('my_data.column.' ~ column)|trans }}</label>
-            </div>
+            <input type="hidden" name="columns[]" value="{{ column }}">
+            {{ include('form/_choice.html.twig', {
+                id: 'my-data-column-' ~ loop.index,
+                name: 'shown[]',
+                value: column,
+                checked: shown,
+                words: own ? own_fields.columns[column] : ('my_data.column.' ~ column)|trans,
+            }, with_context: false) }}
         {% endfor %}
         <button type="submit" class="btn btn-primary btn-sm mt-3">{{ 'my_data.columns.save'|trans }}</button>
     </form>

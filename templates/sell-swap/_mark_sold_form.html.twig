@@ -47,12 +47,16 @@
 {% if asks_how|default(false) and owned_copies > 0 %}
     <fieldset class="field" data-testid="sold-how">
         {{ include('form/_label.html.twig', {tag: 'legend', words: 'previously_owned.dialog.how'|trans}, with_context: false) }}
-        <div class="d-flex gap-3">
+        <div class="d-flex flex-wrap gap-4">
             {% for how in ['sold', 'swapped'] %}
-                <div class="form-check">
-                    <input class="form-check-input" type="radio" name="how" id="sold-how-{{ how }}-{{ item_id }}" value="{{ how }}" {{ loop.first ? 'checked' }}>
-                    <label class="form-check-label" for="sold-how-{{ how }}-{{ item_id }}">{{ ('previously_owned.how.' ~ how)|trans }}</label>
-                </div>
+                {{ include('form/_choice.html.twig', {
+                    kind: 'circle',
+                    id: 'sold-how-' ~ how ~ '-' ~ item_id,
+                    name: 'how',
+                    value: how,
+                    checked: loop.first,
+                    words: ('previously_owned.how.' ~ how)|trans,
+                }, with_context: false) }}
             {% endfor %}
         </div>
     </fieldset>

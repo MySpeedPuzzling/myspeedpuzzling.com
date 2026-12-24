@@ -171,6 +171,8 @@ final class LeaguePuzzlesPagesTest extends WebTestCase
     public function testASharedNightIsOneLineWithOneEnterTimes(): void
     {
         $this->shareWeekFive();
+        // A row written again moves behind the others in the table: the divisions keep the league's order all the same
+        $this->database->executeStatement('UPDATE league_week_round SET make_up = make_up WHERE round_id = :round AND league_division_id <> :relaxed', ['round' => LeagueFixture::round('a', 'competitive', 5), 'relaxed' => self::RELAXED]);
         TestingLogin::asPlayer($this->browser, self::ORGANISER);
 
         $crawler = $this->browser->request('GET', self::MANAGE);

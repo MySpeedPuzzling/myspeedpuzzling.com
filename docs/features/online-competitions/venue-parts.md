@@ -1810,6 +1810,16 @@ off. It gets a **hall for talking** all the same: `OnlineRound::hasHall()` = `vi
   question, a refusal sends nothing, a reload), `StageGuestHandlersTest` (refused without a camera going out, standing
   with one), `ApiVideoTokenControllerTest` (a hall key, no studio), `OnlineParticipantSettingsTest` (`hall` only there),
   `OnlineStageWatchControllerTest`, `OnlineModerationControllerTest`. Camera rounds' tests are untouched.
+- Walked 2026-12-24 with real RealtimeKit (two phones at 390 px, a host and a spectator at 1280 px, the browsers' fake
+  camera): waiting with the Stage live = in the hall, nothing sent, no camera asked (main: "The stage is empty."); solving
+  without "Hear the stage" = no hall; with it = an audio-only subscription, 0 bytes sent; after Done the Lounge offers
+  "Show my camera" (main: "This round has no video, so the lounge is the chat"), its line comes before any `getUserMedia`,
+  "Turn on camera" asks once (video only) and sends 480×360; Bring refused for a finisher without a camera, accepted with
+  one; on air with camera + microphone in the hall and the spectators' meeting; Mute, Leave, a second Bring + Thank you
+  (the Lounge camera stays); the spectator page shows the guest (main: 404 "No live video"); a reload closes the lens,
+  and Bring is refused 66 s later while the Lounge still lists the camera; the camera stays through the round's stop
+  (finished → after); "Turn my camera off" ends the track. Not walked: a refused permission (the harness covers it), a
+  real iPhone or Android.
 
 ### As built: S - Spectators (2026-12-24, branch `online-stage-watch`)
 

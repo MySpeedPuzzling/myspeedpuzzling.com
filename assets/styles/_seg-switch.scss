@@ -160,6 +160,11 @@ $seg-switch-chosen: '.seg-switch-option:is(.active, [aria-pressed="true"], [aria
         line-height: 1.5rem;
     }
 
+    // Both in one switch: the drawing takes exactly the same 24 px line, so the words stay on one height
+    &:has(.bi) .own-icon > svg {
+        display: block;
+    }
+
     &.seg-switch--fit .seg-switch-option {
         padding: .4rem .875rem;
     }

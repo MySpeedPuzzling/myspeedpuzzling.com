@@ -31,6 +31,16 @@ final class OwnIconMeaningsTest extends TestCase
     private const string OLD_GLYPH = '~(?<![\w.-])(?:ci-[a-z][\w-]*|bi-(?:pencil(?:-square)?|search|info-circle|incognito|lock)(?![\w-]))~';
 
     /**
+     * An old glyph that stays where our set has no drawing of its meaning, with the reason: not counted below, so the
+     * count can reach zero. Only for a meaning somebody decided on, never to get a new page through.
+     */
+    private const array GLYPHS_THAT_STAY = [
+        'templates/added_tracking_recap.html.twig' => ['ci-add' => 'the plus of "add another": the plus is the drawing'],
+        'templates/pairs_and_teams/_team_card.html.twig' => ['ci-add' => 'the plus of "add a time": the plus is the drawing'],
+        'templates/result_photos/_form_row.html.twig' => ['ci-add' => 'the plus of "add photos": the plus is the drawing'],
+    ];
+
+    /**
      * File => how many old glyphs it may have at most. Never raise a number and never add a line. Fewer than the number is
      * fine and never fails; whoever moves the icons of a page lowers its number.
      */
@@ -344,7 +354,7 @@ final class OwnIconMeaningsTest extends TestCase
                 'templates/notifications/_event.html.twig' => self::RATING,
                 'templates/my_fields/_inputs.html.twig' => self::RATING,
                 'templates/players/_card.html.twig' => 'the player card changes as a whole in a part of its own',
-                'templates/collections/_make_default_button.html.twig' => 'the default list: choices to be drawn',
+                'templates/collections/_make_default_button.html.twig' => 'the default list, not a favourite: the glyph stays',
                 'templates/gallery/manage.html.twig' => 'the cover photo: choices to be drawn',
                 'templates/methodology/index.html.twig' => 'how first tries count in the rating: choices to be drawn',
             ],
@@ -855,6 +865,12 @@ final class OwnIconMeaningsTest extends TestCase
     {
         self::assertSame(2, self::oldGlyphs('page.html.twig', '<i class="ci-edit"></i> {# ci-trash #} <i class="bi bi-search"></i> <i class="bi bi-lock-fill"></i>'));
 
+        foreach (self::GLYPHS_THAT_STAY as $file => $reasons) {
+            foreach (array_keys($reasons) as $glyph) {
+                self::assertStringContainsString($glyph, self::sources()[$file] ?? '', $file . ' has no ' . $glyph . ' any more: take it out of GLYPHS_THAT_STAY');
+            }
+        }
+
         $tooMany = [];
 
         foreach (self::sources() as $file => $contents) {
@@ -875,7 +891,9 @@ final class OwnIconMeaningsTest extends TestCase
             $contents = (string) preg_replace('~\{#.*?#\}~s', '', $contents);
         }
 
-        return (int) preg_match_all(self::OLD_GLYPH, $contents);
+        preg_match_all(self::OLD_GLYPH, $contents, $glyphs);
+
+        return count(array_filter($glyphs[0], static fn (string $glyph): bool => isset(self::GLYPHS_THAT_STAY[$file][$glyph]) === false));
     }
 
     /**

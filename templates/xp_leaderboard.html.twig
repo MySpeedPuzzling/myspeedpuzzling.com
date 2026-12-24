@@ -101,7 +101,7 @@
 
     {% if login_required %}
         <div class="xp-teaser">
-            <i class="ci-user" aria-hidden="true"></i>
+            <i class="bi bi-person" aria-hidden="true"></i>
             <span>
                 {{ (board ~ '.login_required')|trans }}
                 <a href="{{ path('login', {return: app.request.requestUri}) }}" rel="nofollow">{{ 'menu.sign_in'|trans }}</a>

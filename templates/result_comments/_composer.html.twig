@@ -38,7 +38,7 @@
     </div>
     {% if is_notice %}
         <p class="rc-notice" id="rc-error-{{ tid }}" role="status">
-            <i class="bi bi-hourglass-split" aria-hidden="true"></i>
+            {{ own_icon('wait', 'line', 'bi') }}
             <span>{{ error|trans }}</span>
         </p>
     {% elseif error is not null %}

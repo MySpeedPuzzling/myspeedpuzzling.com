@@ -46,8 +46,7 @@ final class LabelGuardTest extends TestCase
         'puzzle/brand_pieces_hub.html.twig' => [1, self::LINK],
         'puzzle/difficulty_ranking.html.twig' => [2, self::LINK],
         'puzzle/pieces_hub.html.twig' => [1, self::LINK],
-        'puzzle_detail.html.twig' => [2, self::LINK],
-        'puzzle_intelligence/_macros.html.twig' => [4, self::LEVEL],
+        'puzzle_intelligence/_macros.html.twig' => [3, self::LEVEL],
         'puzzles.html.twig' => [2, self::LINK],
     ];
 

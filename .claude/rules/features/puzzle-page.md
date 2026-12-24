@@ -30,6 +30,9 @@ Design of record: `docs/features/puzzle-page.md` - read it first, update both.
 - **One Solo · Pair · Team switch** for the prediction and the times, in `PuzzleTimes` (`insights/estimates.md` "One switch"):
   the card is handed over at mount, stands in `#puzzle-estimate` (`data-live-ignore`) and is never built by a re-render; the
   switch changes it as a form into its frame. Never a second switch on the card.
+- **"Used at" in the Details**: `GetPuzzleSummary`'s lines, then the names of tags with no public event (`tag.competition is
+  null`). Never "every tag without a line": an event that keeps the puzzle secret has none on purpose.
+- Links on the page are dark and underlined; a trait is `puzzle_trait` (grey `_progress`), its figure stays beside its words.
 - The light behind the box is a CSS background, never a second `<img>` (catalogue.md "A puzzle page's Google preview").
 - The difficulty word is for members only; XP without it for everybody else. A free player's lock is the prediction card's.
 - A chip opens a panel or leads to a page; a gallery never stands on the page itself. No statement for the head alone

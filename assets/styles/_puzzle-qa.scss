@@ -17,7 +17,7 @@ $qa-avatar: 28px;
 
 @include media-breakpoint-down(lg) {
     // The toggle names it; the heading stays for screen readers
-    .puzzle-qa-collapse > .puzzle-qa > .puzzle-section-title {
+    .puzzle-qa-collapse > .puzzle-qa > .part-head {
         @include visually-hidden;
     }
 }

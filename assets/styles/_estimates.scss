@@ -398,22 +398,6 @@ $est-mint-text: $success-ink;
     font-variant-numeric: tabular-nums;
 }
 
-.lu-empty {
-    padding: .25rem 0;
-    color: $est-muted;
-    font-size: .875rem;
-
-    &__icon {
-        display: block;
-        margin-bottom: .25rem;
-        color: $gray-400;
-    }
-
-    &__action {
-        font-size: .875rem;
-    }
-}
-
 // A line-up's time on a list line: the two-people icon says it is not the solo time
 .est-line--line-up {
     .est-line__icon--line-up {

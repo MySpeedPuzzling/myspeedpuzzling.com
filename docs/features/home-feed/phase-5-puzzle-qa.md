@@ -242,7 +242,7 @@ block on the 8 px grey band below - Jan's "section header outside, content insid
 the shadow"):
 
 ```
-Tips and questions                                         (h2.puzzle-section-title, id="puzzle-qa")
+Tips and questions                                         (_part_head, id="puzzle-qa-title")
 ┌────────────────────────────────────────────────────────┐
 │ ◯ Anna Nováková                                     ⋯  │  a tip: avatar 32, name its own element (wraps,
 │   Sort the sky by the knob shapes, the blues are       │  never cut), ⋯ in the name line; text in full

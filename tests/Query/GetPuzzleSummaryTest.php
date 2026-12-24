@@ -209,7 +209,7 @@ final class GetPuzzleSummaryTest extends KernelTestCase
         $published = $this->query->forPuzzle(PuzzleFixture::PUZZLE_3000);
         self::assertSame([OrganizationFixture::COMPETITION_DRAFT_NIGHT_NAME, 'Puzzle Meetup Prague'], $this->displayNames($published->usedAt));
         // The night's round, then the series' tag
-        self::assertCount(1, $published->usedAtRounds());
+        self::assertSame([true, false], array_map(static fn (PuzzleUsedAtLine $line): bool => $line->isRound(), $published->usedAt));
     }
 
     public function testEditionOfASeriesLinksToTheEditionPage(): void
@@ -301,7 +301,7 @@ final class GetPuzzleSummaryTest extends KernelTestCase
         // Newest first: jams 12 down to 3, the two oldest are "and 2 more"
         self::assertSame('Lantern Weekly Jam · Jam No. 12', $summary->usedAt[0]->displayName());
         self::assertSame('Lantern Weekly Jam · Jam No. 3', $summary->usedAt[9]->displayName());
-        self::assertCount(PuzzleSummary::USED_AT_ROUNDS_LIMIT, $summary->usedAtRounds());
+        self::assertCount(PuzzleSummary::USED_AT_ROUNDS_LIMIT, $summary->usedAt);
     }
 
     /**

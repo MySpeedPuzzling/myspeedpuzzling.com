@@ -29,6 +29,16 @@ One centred column on every width, `templates/puzzle_detail.html.twig` + `assets
 
 From 992 px the same column stands left of the rankings and the tips and questions are always open, last in it (`order`).
 
+**The Insights panel** (`puzzle/_difficulty_section`, values for members only): the difficulty in its own colour with its words
+beside it, or under it where the line is too short; how sure we are as one quiet line. Then the five traits, each the shared bar
+(`_progress`, the macro `puzzle_trait`): small grey icon, name, its words with the figure behind them, a grey bar, the
+explanation. The figures stay: the explanations speak about them ("Score from 0 to 1").
+
+**The Details**: other names, codes, "Used at" lines (`events-page/high-frequency-series.md` "Puzzle page 'Used at'").
+
+Every link on the page is dark and underlined, never coral. The parts below ("More … puzzles", "About this puzzle") and the tips
+and questions are named by `_part_head`; on a phone the last one's name is only for screen readers, its chip says it.
+
 ## The four switches
 
 `PuzzleStatusToggles` (component + template): solved, wishlist, collection, sell or lend. A circle over its word, off grey, on

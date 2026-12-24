@@ -613,6 +613,10 @@ $times-facts: 20px;
         column-gap: .375rem;
         padding-left: 32px !important;
     }
+
+    .times-date {
+        margin-left: .125rem;
+    }
 }
 
 // --- With room the gaps and the time stand in columns, the facts under the name and the date under the time
@@ -697,7 +701,8 @@ $times-facts: 20px;
             display: flex;
             column-gap: .5rem;
             min-width: 0;
-            max-width: none;
+            // A day with its year is wider than the time it stands under and reaches over here
+            max-width: calc(100% - 1.5rem);
             height: $times-facts;
             padding-left: 36px;
         }
@@ -709,6 +714,8 @@ $times-facts: 20px;
         .times-date {
             grid-row: 2;
             grid-column: 5;
+            // Wider than its column it reaches to the left, else it would fall into the next row
+            flex-wrap: nowrap;
             justify-content: flex-end;
             overflow: visible;
             font-size: .75rem;
@@ -820,11 +827,21 @@ $times-facts: 20px;
 @container times (min-width: #{$times-line}) {
     .times-table {
         --times-gap: .5rem;
-        // As wide as "1:02:33": its words in the head are wider and begin above the date
-        --times-behind-fastest: 2.8rem;
-        --times-date: 3.8rem;
-        // Both pills in English
-        --times-facts: 9.1rem;
+        // As wide as "12:15:05": its words in the head are wider and begin above the date
+        --times-behind-fastest: 3.2rem;
+        // As wide as the longest day with a year: "28. Sept. 2024", a Czech month without a day "červenec 2024". The facts give
+        // the room, the names keep theirs
+        --times-date: 5.3rem;
+        --times-facts: calc(12.5rem - var(--times-date));
+
+        &:lang(en),
+        &:lang(es) {
+            --times-date: 4.8rem;
+        }
+
+        &:lang(ja) {
+            --times-date: 6rem;
+        }
     }
 
     .times-row,
@@ -849,12 +866,11 @@ $times-facts: 20px;
         &.times-row-lines .times-facts {
             grid-row: 1;
             grid-column: 3;
+            max-width: none;
             padding-left: 0;
         }
 
-        // From the left: a day with its year may reach into the empty side of the next column
         .times-date {
-            flex-wrap: nowrap;
             justify-content: flex-start;
             grid-row: 1;
             grid-column: 4;
@@ -919,7 +935,7 @@ $times-facts: 20px;
     }
 
     .times-head .times-behind + .times-gap {
-        margin-left: -2.5rem;
+        margin-left: -2.1rem;
     }
 
     .times-head .times-date {
@@ -937,7 +953,7 @@ $times-facts: 20px;
         --times-behind-fastest: 5.5rem;
         --times-behind-above: 5.5rem;
         --times-time: 4.9rem;
-        --times-facts: 16rem;
+        --times-facts: calc(19.8rem - var(--times-date));
         --times-gap: 1rem;
     }
 

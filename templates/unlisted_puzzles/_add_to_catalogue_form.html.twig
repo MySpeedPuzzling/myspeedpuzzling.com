@@ -47,7 +47,7 @@
 {# … said instead of the form (under the reader's own puzzle too - "It is this one" above needs no new puzzle). Matching stays open #}
 {% if limit_instead_of_form %}
     <div class="grey-tile p-2 mb-3" data-testid="catalogue-limit-reached">
-        <p class="mb-2"><i class="bi bi-calendar-day me-1" aria-hidden="true"></i>{{ 'unlisted_puzzles.catalogue.limit_reached'|trans({'%limit%': limit}) }}</p>
+        <p class="mb-2">{{ own_icon('cal', 'line', 'bi me-1') }}{{ 'unlisted_puzzles.catalogue.limit_reached'|trans({'%limit%': limit}) }}</p>
         <p class="fs-sm text-muted mb-2">{{ 'unlisted_puzzles.catalogue.limit_match'|trans }}</p>
         <a href="{{ path('unlisted_puzzle', {unlistedPuzzleId: puzzle.id}) }}#match" class="btn btn-outline-primary text-wrap d-inline-flex align-items-center" style="min-height: 44px;" data-turbo-frame="_top" data-testid="catalogue-limit-match">
             {{ own_icon('search', 'line', 'bi me-1') }}{{ 'unlisted_puzzles.actions.match'|trans }}

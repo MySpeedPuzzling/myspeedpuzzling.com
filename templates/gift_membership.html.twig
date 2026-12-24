@@ -16,9 +16,9 @@
                 <p class="membership-lead">{{ 'gift_voucher.hero.lead'|trans }}</p>
 
                 <ul class="gift-points list-unstyled">
-                    <li><i class="bi bi-envelope-check" aria-hidden="true"></i>{{ 'gift_voucher.points.instant'|trans }}</li>
+                    <li>{{ own_icon('mail', 'line', 'bi') }}{{ 'gift_voucher.points.instant'|trans }}</li>
                     <li><i class="bi bi-palette" aria-hidden="true"></i>{{ 'gift_voucher.points.colours'|trans }}</li>
-                    <li><i class="bi bi-calendar-check" aria-hidden="true"></i>{{ 'gift_voucher.points.validity'|trans({'%years%': validity_years}) }}</li>
+                    <li>{{ own_icon('cal', 'line', 'bi') }}{{ 'gift_voucher.points.validity'|trans({'%years%': validity_years}) }}</li>
                     <li><i class="bi bi-eye" aria-hidden="true"></i>{{ 'gift_voucher.points.status'|trans }}</li>
                 </ul>
 

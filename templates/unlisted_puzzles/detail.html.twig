@@ -55,7 +55,7 @@
         <div class="card card-body mb-3" data-testid="unlisted-working" data-state="{{ working.state }}">
             {% if working.waitsForTomorrow %}
                 {# Today's guard on results from spreadsheets is used up: the rest is added tomorrow, by itself #}
-                <p class="fw-medium mb-1" data-testid="unlisted-waits-for-tomorrow"><i class="bi bi-calendar-day me-2" aria-hidden="true"></i>{{ 'unlisted_puzzles.pairing.tomorrow'|trans({'%limit%': daily_limit|format_number}) }}</p>
+                <p class="fw-medium mb-1" data-testid="unlisted-waits-for-tomorrow">{{ own_icon('cal', 'line', 'bi me-2') }}{{ 'unlisted_puzzles.pairing.tomorrow'|trans({'%limit%': daily_limit|format_number}) }}</p>
             {% else %}
                 <p class="fw-medium mb-1"><span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>{{ (working.state == 'undoing' ? 'unlisted_puzzles.pairing.undoing' : 'unlisted_puzzles.pairing.running')|trans }}</p>
             {% endif %}

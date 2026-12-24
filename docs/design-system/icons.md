@@ -73,7 +73,7 @@ an icon that has one.
 | Name | The one meaning |
 |---|---|
 | `pieces` | number of pieces |
-| `difficulty` | difficulty as a filter (a chosen level shows its own level icon) |
+| `difficulty` | difficulty: as a filter and in a list of what there is (a chosen level shows its own level icon) |
 | `brand` | brand |
 | `artist` | artist |
 | `condition` | condition of the puzzle |
@@ -130,14 +130,14 @@ an icon that has one.
 | `gift` | referrals |
 | `steps` | how progress works |
 | `sign` | getting started |
-| `book` | guides |
+| `book` | guides, documentation |
 | `faq` | FAQ |
 | `help` | help |
 | `lang` | language, never a flag |
 | `info` | about, information |
 | `shield` | moderation |
 | `wrench` | improve puzzles |
-| `insights` | Insights |
+| `insights` | Insights, a predicted time and why |
 | `next` | What next? |
 | `code` | developers |
 | `say` | speaking up: feedback, announcements (no page of the design shows it yet - ask Jan at its first use) |
@@ -151,7 +151,7 @@ an icon that has one.
 | `gem` | membership |
 | `lock` | members only - never "private" |
 | `crown` | behind the fastest: the gap to it, always with the time (the arrow up beside it is the gap to the time above) |
-| `wait` | waiting, needs verification |
+| `wait` | waiting, needs verification, something that comes by itself (votes next month) |
 | `swap` | swap |
 | `search` | search |
 | `bell` | notifications |

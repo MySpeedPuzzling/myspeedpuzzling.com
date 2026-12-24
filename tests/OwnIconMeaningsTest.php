@@ -499,7 +499,6 @@ final class OwnIconMeaningsTest extends TestCase
                 'templates/home_feed/cards/puzzle_group.html.twig' => 'the fastest time of a group: choices to be drawn',
                 'templates/_admin_menu_items.html.twig' => self::MENU,
                 'templates/native/more.html.twig' => self::MENU,
-                'templates/for-organizers.html.twig' => self::ORGANISER,
                 'templates/compete/' => self::ORGANISER,
                 'templates/event_manage/' => self::ORGANISER,
                 'templates/event_wizard/' => self::ORGANISER,
@@ -522,8 +521,6 @@ final class OwnIconMeaningsTest extends TestCase
             'glyph' => '~\bbi-clock-history\b~',
             'words' => null,
             'allowed' => [
-                'templates/puzzle/_difficulty_section.html.twig' => 'the prediction of a time: changes with the puzzle page',
-                'templates/puzzle_picker/_card.html.twig' => 'no prediction yet: a state, no history',
                 'templates/native/more.html.twig' => self::MENU,
                 'templates/admin/' => 'administration',
                 'templates/compete/' => self::ORGANISER,

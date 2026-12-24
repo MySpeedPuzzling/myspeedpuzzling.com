@@ -74,7 +74,7 @@ final class AlbumFlowTest extends WebTestCase
         self::assertStringContainsString('3 finishes added to the gallery.', (string) $browser->getResponse()->getContent());
         self::assertSame([PuzzleSolvingTimeFixture::TIME_08, PuzzleSolvingTimeFixture::TIME_07, PuzzleSolvingTimeFixture::TIME_06], $this->items($manage));
         self::assertSame(['only_you'], $manage->filter('[data-testid="my-gallery-item-state"]')->each(static fn (Crawler $badge): string => (string) $badge->attr('data-state')));
-        self::assertStringContainsString('3 finishes · 3 photos shown to others', $manage->filter('[data-testid="my-gallery-counts"]')->text());
+        self::assertStringContainsString('3 finishes · 3 photos shown to others', $manage->filter('.page-head-facts')->text());
 
         // Arrange: the full order as JSON - survives a reload
         $token = (string) $manage->filter('[data-controller="photo-gallery-order"]')->attr('data-photo-gallery-order-token-value');
@@ -369,7 +369,7 @@ final class AlbumFlowTest extends WebTestCase
         $browser->submit($page->filter('[data-testid="gallery-form-submit"]')->form());
         self::assertResponseStatusCodeSame(303);
         $manage = $browser->followRedirect();
-        self::assertStringContainsString('2 photos', $manage->filter('[data-testid="my-gallery-counts"]')->text(), 'The warning\'s N is what the link shows');
+        self::assertStringContainsString('2 photos', $manage->filter('.page-head-facts')->text(), 'The warning\'s N is what the link shows');
         self::assertSame([PuzzleSolvingTimeFixture::TIME_37, PuzzleSolvingTimeFixture::TIME_02], $this->itemIds($this->galleryIdOf(self::JANE, 'Hers')));
     }
 

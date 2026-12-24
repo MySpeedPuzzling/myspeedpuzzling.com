@@ -56,16 +56,16 @@
 {% endblock %}
 
 {% block content %}
-    <h1 class="mb-3">{{ 'wjpc_hub.meta.title'|trans }}</h1>
+    <h1 class="page-title mb-2">{{ 'wjpc_hub.meta.title'|trans }}</h1>
 
-    <p class="fs-lg">{{ 'wjpc_hub.intro'|trans }}</p>
+    <p>{{ 'wjpc_hub.intro'|trans }}</p>
 
-    <h2 class="h4 mt-4">{{ 'wjpc_hub.what_is.heading'|trans }}</h2>
+    {{ include('_part_head.html.twig', {title: 'wjpc_hub.what_is.heading'|trans, class: 'mt-4'}, with_context = false) }}
     <p>{{ 'wjpc_hub.what_is.p1'|trans }}</p>
     <p>{{ 'wjpc_hub.what_is.p2'|trans }}</p>
     <p>{{ 'wjpc_hub.what_is.p3'|trans }}</p>
 
-    <h2 class="h4 mt-4">{{ 'wjpc_hub.editions.heading'|trans }}</h2>
+    {{ include('_part_head.html.twig', {title: 'wjpc_hub.editions.heading'|trans, class: 'mt-4'}, with_context = false) }}
 
     {% if editions|length > 0 %}
         <p>{{ 'wjpc_hub.editions.intro'|trans }}</p>
@@ -117,7 +117,7 @@
        hundred puzzles must not push how to take part and the FAQ below out of reach, one tap opens a year. #}
     {% set editions_with_puzzles = editions|filter(edition => edition_puzzles[edition.id] is defined) %}
     {% if editions_with_puzzles|length > 0 %}
-        <h2 class="h4 mt-4" id="wjpc-puzzles">{{ 'wjpc_hub.puzzles.heading'|trans }}</h2>
+        {{ include('_part_head.html.twig', {title: 'wjpc_hub.puzzles.heading'|trans, id: 'wjpc-puzzles', class: 'mt-4'}, with_context = false) }}
         <p>{{ 'wjpc_hub.puzzles.intro'|trans }}</p>
 
         <div class="fold-list">
@@ -175,11 +175,11 @@
         </div>
     {% endif %}
 
-    <h2 class="h4 mt-4">{{ 'wjpc_hub.participate.heading'|trans }}</h2>
+    {{ include('_part_head.html.twig', {title: 'wjpc_hub.participate.heading'|trans, class: 'mt-4'}, with_context = false) }}
     <p>{{ 'wjpc_hub.participate.p1'|trans({'%official_link%': 'https://worldjigsawpuzzle.org?utm_source=myspeedpuzzling'})|raw }}</p>
     <p>{{ 'wjpc_hub.participate.p2'|trans({'%events_link%': path('events')})|raw }}</p>
 
-    <h2 class="h4 mt-4">{{ 'wjpc_hub.msp.heading'|trans }}</h2>
+    {{ include('_part_head.html.twig', {title: 'wjpc_hub.msp.heading'|trans, class: 'mt-4'}, with_context = false) }}
     <p>{{ 'wjpc_hub.msp.p1'|trans }}</p>
     <p>{{ 'wjpc_hub.msp.p2'|trans({
         '%ladder_link%': path('msp_rating_ladder'),
@@ -187,7 +187,7 @@
         '%guide_link%': path('guide_what_is_speed_puzzling'),
     })|raw }}</p>
 
-    <h2 class="h4 mt-4">{{ 'wjpc_hub.faq.heading'|trans }}</h2>
+    {{ include('_part_head.html.twig', {title: 'wjpc_hub.faq.heading'|trans, class: 'mt-4'}, with_context = false) }}
 
     <h3 class="h6 mt-3">{{ 'wjpc_hub.faq.next.question'|trans }}</h3>
     {% if next_edition and next_edition.dateFrom %}

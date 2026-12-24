@@ -7,8 +7,8 @@
 
 {% block content %}
     <div class="onboarding-welcome mx-auto pb-4">
-        <h1 class="h3 mb-1">{{ 'onboarding.finish_profile.title'|trans }}</h1>
-        <p class="text-muted">{{ 'onboarding.finish_profile.intro'|trans }}</p>
+        <h1 class="page-title mb-1">{{ 'onboarding.finish_profile.title'|trans }}</h1>
+        <p class="page-intro">{{ 'onboarding.finish_profile.intro'|trans }}</p>
 
         {% form_theme form 'form/fields.html.twig' %}
         {{ form_start(form, {'action': path('finish_profile')}) }}

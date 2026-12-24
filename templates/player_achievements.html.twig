@@ -17,10 +17,13 @@
 {% block content %}
     <twig:PlayerHeader player="{{ player }}" tab="achievements" />
 
-    <div class="d-flex flex-wrap align-items-baseline justify-content-between gap-2 mb-2">
-        <h2 class="h4 mb-0">{{ 'badges.title'|trans }}</h2>
-        <a href="{{ path('badges_overview', {show: 'all'}) }}" class="fs-sm achievements-browse-link">{{ 'badges.browse_all'|trans }}</a>
-    </div>
+    {# The header's Achievements tab names the page - the title stays for search engines and screen readers #}
+    {{ include('_page_head.html.twig', {title: 'badges.player_page_meta_title'|trans({'%name%': player_name}), title_hidden: true}, with_context = false) }}
+    {{ include('_part_head.html.twig', {
+        title: 'badges.title'|trans,
+        link: {url: path('badges_overview', {show: 'all'}), label: 'badges.browse_all'|trans},
+        class: 'mb-2',
+    }, with_context = false) }}
 
     {% if not player.activeMembership or lists is null %}
         {# Only the owner gets here: achievements are a membership perk #}

@@ -46,7 +46,7 @@ final class LabelGuardTest extends TestCase
         'marketplace/how_it_works.html.twig' => [6, self::STEP],
         'messaging/_conversation_list_item.html.twig' => [1, 'the dot of an unread conversation'],
         'messaging/conversation_detail.html.twig' => [1, self::COUNT],
-        'methodology/index.html.twig' => [10, self::STEP . '; ' . self::LEVEL],
+        'methodology/index.html.twig' => [2, self::LEVEL],
         'moderators/guide.html.twig' => [4, 'examples in the guide'],
         'my_data/_toolbar.html.twig' => [1, self::COUNT],
         'puzzle-report/_propose_changes_form.html.twig' => [3, self::EXAMPLE],

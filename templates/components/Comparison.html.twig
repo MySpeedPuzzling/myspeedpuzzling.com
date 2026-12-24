@@ -12,30 +12,23 @@
     {% if not this.signedIn %}
         <p class="text-muted">{{ 'comparison.signed_out'|trans }}</p>
     {% else %}
-        <div class="cmp-head">
-            <h1 class="h3 mb-0">{{ 'comparison.title'|trans }}</h1>
-
-            <span class="text-primary cmp-head__loading" style="display: none;" data-loading="show" role="status">
-                <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
-                <span class="visually-hidden">{{ 'comparison.loading'|trans }}</span>
-            </span>
-
-            {% if compared_count >= 2 %}
-                <button type="button" class="btn btn-outline-secondary cmp-icon-button ms-auto"
-                    title="{{ 'comparison.share.label'|trans }}"
-                    data-testid="comparison-share"
-                    {{ stimulus_controller('share-link', {
-                        url: this.shareUrl,
-                        title: 'comparison.share.title'|trans,
-                        copiedLabel: 'comparison.share.copied'|trans,
-                    }) }}
-                    {{ stimulus_action('share-link', 'share') }}
-                >
-                    <i class="bi bi-box-arrow-up" aria-hidden="true" {{ stimulus_target('share-link', 'icon') }}></i>
-                    <span class="visually-hidden" aria-live="polite" {{ stimulus_target('share-link', 'label') }}>{{ 'comparison.share.label'|trans }}</span>
-                </button>
-            {% endif %}
-        </div>
+        {# While the page works: a small wheel right after the name #}
+        {% set head_title %}{{ 'comparison.title'|trans }} <span class="text-primary cmp-loading" style="display: none;" data-loading="show" role="status"><span class="spinner-border spinner-border-sm" aria-hidden="true"></span><span class="visually-hidden">{{ 'comparison.loading'|trans }}</span></span>{% endset %}
+        {% set share %}
+            <button type="button" class="btn btn-outline-secondary"
+                data-testid="comparison-share"
+                {{ stimulus_controller('share-link', {
+                    url: this.shareUrl,
+                    title: 'comparison.share.title'|trans,
+                    copiedLabel: 'comparison.share.copied'|trans,
+                }) }}
+                {{ stimulus_action('share-link', 'share') }}
+            >
+                <i class="bi bi-{{ is_android() ? 'share' : 'box-arrow-up' }}" aria-hidden="true" {{ stimulus_target('share-link', 'icon') }}></i>
+                <span aria-live="polite" {{ stimulus_target('share-link', 'label') }}>{{ 'comparison.share.label'|trans }}</span>
+            </button>
+        {% endset %}
+        {{ include('_page_head.html.twig', {title: head_title, buttons: [compared_count >= 2 ? {html: share} : null]}, with_context = false) }}
 
         {% if this.isPreview %}
             {{ include('comparison/_preview_banner.html.twig') }}

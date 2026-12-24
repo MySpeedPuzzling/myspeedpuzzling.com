@@ -555,6 +555,17 @@ $xpl-indigo: #4e54c8;
 
 .xpl-next {
   margin-top: .5rem;
+
+  // The page puts the focus here by itself, so Enter goes on: a line around it says so, the darker coral is for the mouse
+  &:focus-visible {
+    outline: 2px solid $primary;
+    outline-offset: 2px;
+
+    &:not(:hover, :active) {
+      background-color: $primary;
+      border-color: $primary;
+    }
+  }
 }
 
 .xpl-hint {

@@ -30,7 +30,7 @@
                 {% for seller_id, listings in sheet.listingsBySeller %}
                     {% set seller = sheet.seller(listings) %}
                     {% set ships = sheet.shipsToBuyer(listings) %}
-                    <div class="border rounded p-2 mb-3" data-listing-ask-sheet-target="group" data-seller-id="{{ seller_id }}">
+                    <div class="border-top pt-3 mb-3" data-listing-ask-sheet-target="group" data-seller-id="{{ seller_id }}">
                         <div class="d-flex align-items-center gap-2 mb-1">
                             {{ include('_player_avatar.html.twig', {
                                 player_id: seller.sellerId,

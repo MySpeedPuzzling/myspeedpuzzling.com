@@ -192,7 +192,7 @@
             <p class="fs-sm text-muted mb-3">{{ 'unlisted_puzzles.pair.hint'|trans }}</p>
 
             {% if suggested is not null %}
-                <div class="p-2 rounded-2 bg-faded-primary mb-3" data-testid="unlisted-suggestion">
+                <div class="grey-tile p-2 mb-3" data-testid="unlisted-suggestion">
                     <p class="fw-medium mb-2"><i class="bi bi-bookmark-check text-primary me-1" aria-hidden="true"></i>{{ 'unlisted_puzzles.suggested.title'|trans }}</p>
                     {{ _self.pair_form(pair_url, csrf, request_id, suggested, puzzle.piecesCount, 'unlisted-suggestion-yes') }}
                     <form action="{{ path('unlisted_puzzle_refuse_suggestion', {unlistedPuzzleId: puzzle.id}) }}" method="post">

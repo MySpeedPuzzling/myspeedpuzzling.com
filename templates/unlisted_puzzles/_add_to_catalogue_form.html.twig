@@ -23,7 +23,7 @@
 {# The reader already added this very puzzle (a match they took back, or one that could not start): that puzzle first -
    moving the results onto it needs no second puzzle and no photo #}
 {% if own_puzzle is not null %}
-    <div class="p-2 rounded-2 bg-faded-primary mb-3" data-testid="catalogue-own">
+    <div class="grey-tile p-2 mb-3" data-testid="catalogue-own">
         <p class="fw-medium mb-1"><i class="bi bi-check-circle text-primary me-1" aria-hidden="true"></i>{{ 'unlisted_puzzles.catalogue.own_title'|trans }}</p>
         <p class="fs-sm text-muted mb-2">{{ 'unlisted_puzzles.catalogue.own_hint'|trans }}</p>
         <form action="{{ path('unlisted_puzzle_pair', {unlistedPuzzleId: puzzle.id}) }}" method="post" data-turbo-frame="_top">
@@ -46,7 +46,7 @@
 
 {# … said instead of the form (under the reader's own puzzle too - "It is this one" above needs no new puzzle). Matching stays open #}
 {% if limit_instead_of_form %}
-    <div class="p-2 rounded-2 bg-secondary mb-3" data-testid="catalogue-limit-reached">
+    <div class="grey-tile p-2 mb-3" data-testid="catalogue-limit-reached">
         <p class="mb-2"><i class="bi bi-calendar-day me-1" aria-hidden="true"></i>{{ 'unlisted_puzzles.catalogue.limit_reached'|trans({'%limit%': limit}) }}</p>
         <p class="fs-sm text-muted mb-2">{{ 'unlisted_puzzles.catalogue.limit_match'|trans }}</p>
         <a href="{{ path('unlisted_puzzle', {unlistedPuzzleId: puzzle.id}) }}#match" class="btn btn-outline-primary text-wrap d-inline-flex align-items-center" style="min-height: 44px;" data-turbo-frame="_top" data-testid="catalogue-limit-match">
@@ -58,7 +58,7 @@
 {% endif %}
 
 {% if likely is not empty %}
-    <div class="p-2 rounded-2 bg-faded-primary mb-3" data-testid="catalogue-likely">
+    <div class="grey-tile p-2 mb-3" data-testid="catalogue-likely">
         <p class="fw-medium mb-2"><i class="bi bi-bookmark-check text-primary me-1" aria-hidden="true"></i>{{ 'unlisted_puzzles.catalogue.likely'|trans }}</p>
         {% for catalogue in likely %}
             {# Out of the modal: the answer is the unlisted puzzle's page #}
@@ -95,7 +95,7 @@
     {{ form_row(form.ean) }}
     {{ form_row(form.brandCode) }}
 
-    <p class="fs-sm d-flex gap-2 p-2 rounded-2 bg-secondary" data-testid="catalogue-what-happens">
+    <p class="fs-sm d-flex gap-2" data-testid="catalogue-what-happens">
         <i class="bi bi-eye flex-shrink-0" aria-hidden="true"></i>
         <span>{{ 'unlisted_puzzles.catalogue.what_happens'|trans }}</span>
     </p>

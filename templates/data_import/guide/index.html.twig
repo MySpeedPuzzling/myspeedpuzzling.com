@@ -85,7 +85,7 @@
             <p>{{ 'import_guide.steps.check.detail'|trans }}</p>
             <p>{{ 'import_guide.steps.check.once'|trans({'%button%': 'data_import.flow.looks_right'|trans}) }}</p>
             {{ include('data_import/guide/_figure_open.html.twig', {name: 'check', step: 2}, with_context = false) }}
-                <div class="bg-white border rounded-2 p-2 mb-2">
+                <div class="grey-tile p-2 mb-2">
                     <div class="fw-medium mb-1">{{ 'import_guide.steps.check.question'|trans }}</div>
                     <div class="d-flex align-items-center gap-2 py-1"><i class="bi bi-circle text-muted" aria-hidden="true"></i><span>{{ 'import_guide.steps.check.hours'|trans }} <span class="text-muted">→ 3:26:00</span></span></div>
                     <div class="d-flex align-items-center gap-2 py-1"><i class="bi bi-circle text-muted" aria-hidden="true"></i><span>{{ 'import_guide.steps.check.minutes'|trans }} <span class="text-muted">→ 0:03:26</span></span></div>
@@ -101,7 +101,7 @@
             <h2 class="part-title d-flex align-items-center gap-2 mb-2"><span class="guide-step-marker" aria-hidden="true">3</span>{{ 'data_import.flow.step.people'|trans }}</h2>
             <p>{{ 'import_guide.steps.people'|trans }}</p>
             {{ include('data_import/guide/_figure_open.html.twig', {name: 'people', step: 3}, with_context = false) }}
-                <div class="bg-white border rounded-2 p-2">
+                <div class="grey-tile p-2">
                     <div class="d-flex justify-content-between gap-2"><span class="fw-medium">Anna</span><span class="fs-sm text-muted">{{ 'data_import.people.rows'|trans({'%count%': 1}) }}</span></div>
                     <div class="fs-sm fw-medium mt-2">{{ 'data_import.people.who'|trans({'%name%': 'Anna'}) }}</div>
                     <div class="d-flex align-items-center gap-2 py-1"><i class="bi bi-record-circle text-primary" aria-hidden="true"></i><span>{{ 'data_import.people.answer.guest'|trans }}</span></div>

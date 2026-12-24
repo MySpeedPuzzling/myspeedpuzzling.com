@@ -56,7 +56,7 @@
                 <p class="fs-sm text-muted mb-2">{{ 'data_import.undo.kept.hint'|trans }}</p>
                 <div class="d-flex flex-column gap-3">
                     {% for row in kept_edited %}
-                        <div class="border rounded-3 p-2" data-testid="import-undo-kept-row" data-row-id="{{ row.rowId }}">
+                        <div{% if not loop.first %} class="border-top pt-3"{% endif %} data-testid="import-undo-kept-row" data-row-id="{{ row.rowId }}">
                             {{ include('data_import/_add_row.html.twig', {row: row}) }}
                             <div class="d-flex flex-wrap gap-2 mt-2">
                                 {% if row.solvingTimeId is not null %}
@@ -89,7 +89,7 @@
                 <p class="fs-sm text-muted mb-2" data-testid="import-undo-kept-matched">{{ 'data_import.undo.kept.matched'|trans }}</p>
                 <div class="d-flex flex-column gap-3">
                     {% for row in kept_moved %}
-                        <div class="border rounded-3 p-2" data-testid="import-undo-kept-row" data-row-id="{{ row.rowId }}">
+                        <div{% if not loop.first %} class="border-top pt-3"{% endif %} data-testid="import-undo-kept-row" data-row-id="{{ row.rowId }}">
                             {{ include('data_import/_add_row.html.twig', {row: row}) }}
                             <a href="{{ path('unlisted_puzzle', {unlistedPuzzleId: kept_matched[row.rowId]}) }}" class="btn btn-outline-primary btn-sm text-wrap d-inline-flex align-items-center mt-2" style="min-height: 44px;" data-testid="import-undo-kept-matched-link">
                                 {{ 'data_import.undo.kept.matched_link'|trans }}

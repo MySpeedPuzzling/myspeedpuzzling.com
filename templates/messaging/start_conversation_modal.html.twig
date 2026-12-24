@@ -89,7 +89,7 @@
     {% else %}
         {# New conversation form #}
         <div class="modal-body">
-            <div class="d-flex align-items-center mb-3 bg-light rounded">
+            <div class="d-flex align-items-center mb-3">
                 {{ include('messaging/_avatar.html.twig', {avatar: recipient.avatar, size: 40, class: 'me-2'}) }}
                 <div>
                     <strong>{{ player_display_name(recipient.playerName, recipient.code) }}</strong>

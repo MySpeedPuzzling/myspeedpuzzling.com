@@ -9,7 +9,10 @@ use Symfony\Component\Finder\Finder;
 
 /**
  * A card is white with no line around it (DESIGN.md "The One Box Rule"): a coloured frame or a tinted ground says
- * something only by its colour - and stands here with its reason.
+ * something only by its colour - and stands here with its reason. Inside a card nothing is boxed again by hand: the shared
+ * `.grey-tile` holds things that belong together or an example, a list has a line between its rows, one thing has no box.
+ *
+ * It reads the classes in the templates: a box drawn in a style file or by a script is not seen here.
  */
 final class CardFrameGuardTest extends TestCase
 {
@@ -23,28 +26,51 @@ final class CardFrameGuardTest extends TestCase
         'data_import/sheet.html.twig' => [1, self::ERROR],
     ];
 
+    private const string CHOICE = 'an answer to pick: a choice keeps its line';
+    private const string TRIAL = 'the free trial offer, decided together with the membership page';
+    private const string PICTURE = 'a picture or the place of a missing one';
+
+    /** What an event's visitors see: joining, claiming, a competitor's page - drawn with the event pages */
+    private const string EVENT_PAGES = '#^(_event_registration|competition/|competitor_page/)#';
+
+    /** @var array<string, array{int, string}> template => [how many, why it is no grey tile] */
+    private const array BOXED = [
+        '_feedback_screenshots.html.twig' => [1, self::PICTURE],
+        '_solving_time_form.html.twig' => [1, 'the new collection in the add form, decided with the form'],
+        'data_import/_puzzle_tile.html.twig' => [1, self::PICTURE],
+        'data_import/guide/_puzzle.html.twig' => [1, self::PICTURE],
+        'first_try/_conflicts.html.twig' => [2, self::CHOICE],
+        'membership/_free_trial_offer.html.twig' => [1, self::TRIAL],
+        'membership/native_store.html.twig' => [1, self::TRIAL],
+        'messaging/_system_message_bubble.html.twig' => [1, 'a line of the conversation, not decided yet'],
+        'puzzle-report/pending_proposals_modal.html.twig' => [1, self::PICTURE],
+        'unlisted_puzzles/_add_to_catalogue_form.html.twig' => [3, 'two messages that become notices, and the white ground of the puzzle in a coral button'],
+    ];
+
     public function testAPlayersPageHasNoColouredCard(): void
     {
-        $found = [];
+        $this->assertOnlyKnown(
+            self::COLOURED,
+            self::found(self::colouredCards(...)),
+            'A card has no coloured frame and no tinted ground (DESIGN.md "The One Box Rule"): say it in words, with a label or a notice. An error stands in COLOURED with its reason.',
+            'COLOURED',
+        );
+    }
 
-        foreach (new Finder()->files()->in(__DIR__ . '/../templates')->name('*.html.twig')->sortByName() as $file) {
-            $template = $file->getRelativePathname();
+    public function testNothingIsBoxedByHand(): void
+    {
+        $found = array_filter(
+            self::found(self::boxesByHand(...)),
+            static fn (string $template): bool => preg_match(self::EVENT_PAGES, $template) !== 1,
+            ARRAY_FILTER_USE_KEY,
+        );
 
-            if (preg_match(FoldGuardTest::OTHER_PAGES, $template) === 1) {
-                continue;
-            }
-
-            $coloured = self::colouredCards($file->getContents());
-
-            if ($coloured > 0) {
-                $found[$template] = $coloured;
-            }
-        }
-
-        $allowed = array_map(static fn (array $entry): int => $entry[0], self::COLOURED);
-
-        self::assertSame([], array_diff_assoc($found, $allowed), 'A card has no coloured frame and no tinted ground (DESIGN.md "The One Box Rule"): say it in words, with a label or a notice. An error stands in COLOURED with its reason.');
-        self::assertSame([], array_diff_assoc($allowed, $found), 'Not there any more: take it off COLOURED.');
+        $this->assertOnlyKnown(
+            self::BOXED,
+            $found,
+            'No line and no ground of its own around a part of a card (DESIGN.md "The One Box Rule"): class "grey-tile" for things that belong together or an example, a line between the rows of a list, no box around one thing. A choice stands in BOXED with its reason.',
+            'BOXED',
+        );
     }
 
     public function testItSeesEveryWayACardWasColoured(): void
@@ -57,6 +83,66 @@ final class CardFrameGuardTest extends TestCase
         self::assertSame(0, self::colouredCards('<div class="card mb-3 border-0">'));
         self::assertSame(0, self::colouredCards('<div class="card-header border-primary">'));
         self::assertSame(0, self::colouredCards('{# <div class="card border-primary"> #}'));
+    }
+
+    public function testItSeesABoxMadeByHand(): void
+    {
+        self::assertSame(1, self::boxesByHand('<div class="border rounded p-2 mb-2">'));
+        self::assertSame(1, self::boxesByHand('<div data-testid="a > b" class="d-flex bg-light rounded-3">'));
+        self::assertSame(1, self::boxesByHand('<p class="p-2 rounded-2 bg-faded-primary">'));
+        self::assertSame(1, self::boxesByHand('<div class="border rounded p-2 {{ empty ? \'d-none\' }}">'));
+        self::assertSame(1, self::boxesByHand('<pre class="bg-secondary rounded">'));
+
+        self::assertSame(0, self::boxesByHand('<div class="grey-tile p-2">'));
+        self::assertSame(0, self::boxesByHand('<div class="border-top rounded">'));
+        self::assertSame(0, self::boxesByHand('<img class="border rounded" alt="">'));
+        self::assertSame(0, self::boxesByHand('<code class="bg-secondary rounded px-1">'));
+        self::assertSame(0, self::boxesByHand('<span class="border rounded-circle">'));
+        self::assertSame(0, self::boxesByHand('<div class="card border rounded">'));
+        self::assertSame(0, self::boxesByHand('{# <div class="border rounded"> #}'));
+    }
+
+    /**
+     * @param array<string, array{int, string}> $known
+     * @param array<string, int> $found
+     */
+    private function assertOnlyKnown(array $known, array $found, string $message, string $list): void
+    {
+        $allowed = array_map(static fn (array $entry): int => $entry[0], $known);
+
+        self::assertSame([], array_diff_assoc($found, $allowed), $message);
+        self::assertSame([], array_diff_assoc($allowed, $found), 'Not there any more: take it off ' . $list . '.');
+    }
+
+    /**
+     * @param callable(string): int $count
+     * @return array<string, int> template => how many
+     */
+    private static function found(callable $count): array
+    {
+        $found = [];
+
+        foreach (new Finder()->files()->in(__DIR__ . '/../templates')->name('*.html.twig')->sortByName() as $file) {
+            $template = $file->getRelativePathname();
+            $inTemplate = preg_match(FoldGuardTest::OTHER_PAGES, $template) === 1 ? 0 : $count($file->getContents());
+
+            if ($inTemplate > 0) {
+                $found[$template] = $inTemplate;
+            }
+        }
+
+        return $found;
+    }
+
+    /** An element with round corners and a line or a pale ground - not a picture, a button, a field or a word in a sentence */
+    private static function boxesByHand(string $template): int
+    {
+        $markup = (string) preg_replace('/\{#.*?#\}/s', '', $template);
+        preg_match_all('/<(?!img|button|input|code|svg)\w+(?:[^<>"]|"[^"]*")*?\sclass="((?:\{\{.*?\}\}|\{%.*?%\}|[^"{])*)"/s', $markup, $elements);
+
+        return count(array_filter($elements[1], static fn (string $classes): bool => preg_match('/(?<![\w-])rounded(-[1-4])?(?![\w-])/', $classes) === 1
+            && preg_match('/(?<![\w-])(border|bg-(white|body|light|secondary)|bg-faded-\w+|bg-\w+-subtle)(?![\w-])/', $classes) === 1
+            && preg_match('/(?<![\w-])(card|btn|badge|alert|form-control|dropdown-menu)(?![\w-])/', $classes) !== 1));
     }
 
     private static function colouredCards(string $template): int

@@ -21,7 +21,7 @@
 
                 <div class="card-body">
                     {# Puzzle info #}
-                    <div class="d-flex align-items-center mb-4 p-3 bg-light rounded">
+                    <div class="d-flex align-items-center mb-4">
                         {% if puzzle.puzzleImage is not null %}
                             <img src="{{ puzzle.puzzleImage|puzzle_image('puzzle_small') }}"
                                  alt="{{ puzzle.puzzleName }}"

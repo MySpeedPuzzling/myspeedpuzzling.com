@@ -83,7 +83,8 @@ readonly final class OnlineLiveState
     {
         $roundId = $round->id->toString();
         $asOf = $this->clock->now();
-        $clock = RoundClock::fromRound($round, $asOf);
+        // With its extra time (extra-time.md): ended stays the limit, `extraEndsAtMs` says who may still be puzzling
+        $clock = RoundClock::ofOnlineRound($onlineRound, $asOf);
         // A pair/team round: one row per team (join-link.md §3.3)
         $rows = $this->getOnlineLiveParticipants->forRound($roundId, $clock->startedAtMs, $round->category !== RoundCategory::Solo);
 
@@ -246,13 +247,16 @@ readonly final class OnlineLiveState
     }
 
     /**
-     * The round's clock in the shape round_state.js reads (readClock(), adoptRoundClock())
+     * The round's clock in the shape round_state.js reads (readClock(), adoptRoundClock()) - `extraEndsAtMs` only in a round
+     * with extra time (the control room's "Bring to the stage" waits for its end, as the stage's rule does)
      *
      * @return array<string, mixed>
      */
     public static function round(CompetitionRound $round, RoundClock $clock): array
     {
-        return [
+        $extra = $clock->extraEndsAtMs === null ? [] : ['extraEndsAtMs' => $clock->extraEndsAtMs];
+
+        return $extra + [
             'id' => $round->id->toString(),
             'name' => $round->name,
             'minutesLimit' => $clock->minutesLimit,

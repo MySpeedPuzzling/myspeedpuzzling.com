@@ -168,6 +168,33 @@ final class StageGuestHandlersTest extends KernelTestCase
         $this->assertRefused('still_solving', fn () => $this->ask(self::ARTHUR), 'the server refuses to ask somebody solving');
     }
 
+    /**
+     * Extra time (extra-time.md): the round "ended" at its limit, but whoever is not done keeps going until the extra time
+     * ends - still solving for the stage (StageGuestRules::stillSolvingInExtraTime()), as the control room's tile has it
+     */
+    public function testSomebodyPuzzlingInTheExtraTimeIsNotAskedUntilItEnds(): void
+    {
+        // The 60-minute limit passed 2 minutes ago (TestClock 12:00), the clock never stopped
+        $this->connection->executeStatement(
+            "UPDATE competition_round SET stopwatch_status = 'running', stopwatch_started_at = '2026-10-14 10:58:00' WHERE id = :id",
+            ['id' => self::ROUND],
+        );
+
+        // Without extra time the round is over for everybody: asked
+        $this->connection->executeStatement('UPDATE online_round SET extra_minutes = NULL WHERE round_id = :id', ['id' => self::ROUND]);
+        $this->entityManager->clear();
+        $this->dispatch(new EndStageGuest(self::COMPETITION, $this->day->scope, $this->ask(self::OLIVIA)->id->toString(), self::HOST));
+
+        // 5 minutes of extra time: Olivia, not done, keeps going until 12:03
+        $this->connection->executeStatement('UPDATE online_round SET extra_minutes = 5 WHERE round_id = :id', ['id' => self::ROUND]);
+        $this->entityManager->clear();
+        $this->assertRefused('still_solving', fn () => $this->ask(self::OLIVIA), 'still puzzling in the extra time');
+
+        // The extra time over: asked
+        $this->advance('+3 minutes 1 second');
+        self::assertSame(StudioInviteStatus::Invited, $this->ask(self::OLIVIA)->statusAt($this->clock->now()));
+    }
+
     public function testAJoinIsRefusedWhenTheGuestSolvesMeanwhile(): void
     {
         $invite = $this->ask(self::OLIVIA);

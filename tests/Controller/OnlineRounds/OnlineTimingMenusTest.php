@@ -165,29 +165,34 @@ final class OnlineTimingMenusTest extends WebTestCase
     }
 
     /**
-     * The day's "Stage" (what every puzzler's phone shows) has one name wherever it is linked - its tab says the page's own
-     * title, and "Studio" names nothing. The round's old studio ("Public broadcast") is retired: it leads to the Stage
-     * (design/stage-and-broadcast.md §5.3, §10 A3), so the Stage page has no tab to it (the Broadcast's comes with B1).
+     * The day's "Stage" (what every puzzler's phone shows) and the round's "Public broadcast" (the studio spectators
+     * watch) have one name each wherever they are linked - their tabs say the pages' own titles, and "Studio" names
+     * neither (B4). The studio guest ("Invite to the studio") stays the guest's word, inside the broadcast.
      */
-    public function testTheStageHasOneName(): void
+    public function testTheStageAndThePublicBroadcastHaveOneNameEach(): void
     {
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
         $stage = '/en/online-competitions/' . self::COMPETITION . '/stage';
+        $broadcast = '/en/online-rounds/' . self::ROUND . '/studio';
         $tabsOf = static fn (Crawler $crawler): array => $crawler->filter('.online-stage-tabs a')->each(static fn (Crawler $tab): array => [trim($tab->text()), parse_url((string) $tab->attr('href'), PHP_URL_PATH)]);
 
-        $crawler = $browser->request('GET', $stage);
-        self::assertResponseIsSuccessful();
-        self::assertStringStartsWith('Stage - ', trim($crawler->filter('title')->text()));
-        self::assertSame('Stage', trim($crawler->filter('.breadcrumb li')->last()->text()));
-        self::assertSame([['Stage', $stage]], $tabsOf($crawler));
-        self::assertSame('Stage', trim($crawler->filter('.online-stage-tabs a[aria-current="page"]')->text()));
-        self::assertStringNotContainsString('Studio', $crawler->filter('title')->text() . ' ' . $crawler->filter('.breadcrumb')->text());
-        self::assertStringNotContainsString('/studio', (string) $browser->getResponse()->getContent());
+        foreach ([$stage => 'Stage', $broadcast => 'Public broadcast'] as $page => $name) {
+            $crawler = $browser->request('GET', $page);
+            self::assertResponseIsSuccessful($page);
+            self::assertStringStartsWith($name . ' - ', trim($crawler->filter('title')->text()), $page);
+            self::assertSame($name, trim($crawler->filter('.breadcrumb li')->last()->text()), $page);
+            // The two tabs, by the pages' own names, the active one this page
+            self::assertSame([['Stage', $stage], ['Public broadcast', $broadcast]], $tabsOf($crawler), $page);
+            self::assertSame($name, trim($crawler->filter('.online-stage-tabs a[aria-current="page"]')->text()), $page);
+            self::assertSame('Stage and public broadcast', $crawler->filter('.online-stage-tabs')->attr('aria-label'), $page);
+            $head = $crawler->filter('title')->text() . ' ' . $crawler->filter('.breadcrumb')->text() . ' ' . $crawler->filter('.online-stage-tabs')->attr('aria-label');
+            self::assertStringNotContainsString('Studio', $head, $page);
+        }
 
-        // The old "Public broadcast" page: the Stage of its round's day
-        $browser->request('GET', '/en/online-rounds/' . self::ROUND . '/studio');
-        self::assertResponseRedirects($stage . '?round=' . self::ROUND);
+        // Without live video the broadcast says why, under its name
+        self::assertSame('Public broadcast', trim($crawler->filter('h1')->text()));
+        self::assertStringContainsString('then open the public broadcast again', $crawler->filter('[data-online-studio-missing]')->text());
 
         // Every way to the Stage says "Stage": the control room, the lounge's moderation, the event's More
         $crawler = $browser->request('GET', '/en/online-rounds/' . self::ROUND . '/control');

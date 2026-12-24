@@ -7,11 +7,15 @@ namespace SpeedPuzzling\Web\Services\Stage;
 use SpeedPuzzling\Web\Entity\CompetitionParticipant;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Exceptions\StudioInviteRefused;
+use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRoundRepository;
+use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Services\Lounge\LoungeAccess;
 use SpeedPuzzling\Web\Services\Lounge\LoungeDays;
 use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceCamera;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineBoard;
 use SpeedPuzzling\Web\Value\LoungeDay;
+use SpeedPuzzling\Web\Value\RoundClock;
 
 /**
  * Who may be asked to the stage and step onto it (venue-parts.md §3 "People on the stage") - asked by AskToStage and by
@@ -20,6 +24,8 @@ use SpeedPuzzling\Web\Value\LoungeDay;
  *
  * - `closed`, `taken_out`, `still_solving` (LoungeAccess::refusalOf(), and the read rule's window: a scheduled start a
  *   minute or less away - stillSolvingAmong()) - "Somebody still solving cannot be asked; the server refuses";
+ *   in a round with extra time (extra-time.md) an entrant of the round without a standing finish on its board is still
+ *   solving while the extra time runs (stillSolvingInExtraTime()) - "ended" is the limit there, people puzzle on;
  * - `solved_ahead`: their camera stays off until a round they solved in advance has ended (AdvanceCamera);
  * - `not_in_room`: no id in the day's hall (LiveVideoKeys::hallIdentityOf() - a simple timer, no entry, no key yet):
  *   nobody could see or hear them.
@@ -33,6 +39,9 @@ final readonly class StageGuestRules
         private LoungeAccess $loungeAccess,
         private CompetitionParticipantRoundRepository $participantRoundRepository,
         private AdvanceCamera $advanceCamera,
+        private OnlineRoundRepository $onlineRoundRepository,
+        private OnlineBoard $onlineBoard,
+        private ClockInterface $clock,
     ) {
     }
 
@@ -55,7 +64,7 @@ final readonly class StageGuestRules
         $entered = $this->participantRoundRepository->findOfParticipantInRound($participantId, $round->id->toString()) !== null;
         $refusal = $this->loungeAccess->refusalOf($day, $participant, $round, $entered, fresh: true);
 
-        if ($refusal === null && $this->loungeAccess->stillSolvingAmong($day, [$participantId]) !== []) {
+        if ($refusal === null && ($this->loungeAccess->stillSolvingAmong($day, [$participantId]) !== [] || ($entered && $this->stillSolvingInExtraTime($participantId, $round)))) {
             $refusal = 'still_solving';
         }
 
@@ -70,5 +79,29 @@ final readonly class StageGuestRules
         if ($identity === null) {
             throw StudioInviteRefused::because('not_in_room');
         }
+    }
+
+    /**
+     * The round's limit has passed, its extra time still runs, and the board (fresh) holds no row of theirs - no finish
+     * that stands, no official result, no pieces: they keep going (doing nothing is keeping going, OnlineExtraTime)
+     */
+    private function stillSolvingInExtraTime(string $participantId, CompetitionRound $round): bool
+    {
+        $roundId = $round->id->toString();
+        $onlineRound = $this->onlineRoundRepository->ofRound($roundId);
+
+        if ($onlineRound === null || RoundClock::ofOnlineRound($onlineRound, $this->clock->now())->isInExtraTime() === false) {
+            return false;
+        }
+
+        $participantId = strtolower($participantId);
+
+        foreach ($this->onlineBoard->fresh($roundId)['rows'] ?? [] as $row) {
+            if (in_array($participantId, $row['ids'], true)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 }

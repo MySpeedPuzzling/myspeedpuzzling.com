@@ -202,7 +202,7 @@ const SCENES_WITH_PEOPLE = ['host', 'presentation', 'results', 'live'];
  * The stage as the control room needs it, from an `online_stage_state` answer (also a refused act's 409, which carries
  * the state) - null for anything else
  *
- * @returns {null|{serverNowMs: number, live: boolean, shown: boolean, max: number, guests: Map<string, {inviteId: string, participantId: string, onStage: boolean, expiresAtMs: (number|null)}>}}
+ * @returns {null|{serverNowMs: number, live: boolean, shown: boolean, max: number, open: boolean, guests: Map<string, {inviteId: string, participantId: string, onStage: boolean, expiresAtMs: (number|null)}>}}
  */
 export function stageSnapshot(data) {
     if (data === null || typeof data !== 'object' || !Array.isArray(data.guests) || !Number.isFinite(data.serverNowMs)) {
@@ -224,6 +224,8 @@ export function stageSnapshot(data) {
         // The phones show the stage's people now: a scene that has them (the preview's, as every page draws it)
         shown: SCENES_WITH_PEOPLE.includes(data.stage?.scene),
         max: Number.isInteger(data.maxGuests) && data.maxGuests > 0 ? data.maxGuests : 4,
+        // The lounge is open (LoungeDay::isOpenAt(), a host's close) - nobody can be asked while it is not
+        open: data.lounge?.open === true,
         guests,
     };
 }
@@ -263,20 +265,31 @@ export function stagePollDelay(stage, serverNowMs) {
 }
 
 /**
- * Whether a tile's person may be brought to the stage by the clock and their finish (LoungeAccess's `still_solving` as
- * the control room sees it): a standing finish, or a round that has ended or waits without a start - from a scheduled
- * start on (the stage refuses shortly before GO) through the running round only a finisher.
+ * Whether a tile's person may be brought to the stage by the clock and their finish (LoungeAccess's `still_solving` and
+ * StageGuestRules' extra time, as the control room sees them): a standing finish, or a round that waits without a start
+ * or has ended with its extra time over (extra-time.md: "ended" is the limit, who is not done keeps going). From a
+ * scheduled start (the stage refuses shortly before GO) through the running round and its extra time only a finisher.
+ *
+ * @param {boolean} finished
+ * @param {null|{screen?: string, inExtraTime?: boolean}} roundView round_state.js deriveView()
  */
-export function stageFree(finished, roundScreen) {
-    return finished === true || roundScreen === 'ended' || roundScreen === 'waiting';
+export function stageFree(finished, roundView) {
+    if (finished === true) {
+        return true;
+    }
+
+    const screen = roundView?.screen ?? null;
+
+    return screen === 'waiting' || (screen === 'ended' && roundView.inExtraTime !== true);
 }
 
 /**
  * What a participant's tile offers about the stage - honest to what the stage's rules let:
  * - status: `asked` (waiting for their answer, remainingMs left), `on_stage` (standing on it and shown), `on_stage_hidden`
  *   (standing on it, but the stage shows nobody now - off air, a break), else null;
- * - canBring: somebody not solving now (`free`: a finisher, or anybody while the round waits unscheduled or has ended -
- *   stageFree()), neither asked nor on the stage - somebody still solving never (the server refuses `still_solving`);
+ * - canBring: somebody not solving now (`free`: stageFree()) while the lounge is open (the stage's people are the
+ *   lounge's: closed before the day's first start, after a host's "Close the lounge", 2 h after the last end - the server
+ *   refuses `closed`), neither asked nor on the stage - somebody still solving never (the server refuses `still_solving`);
  *   full: the stage has its maximum of people already (bring is disabled, "The stage is full");
  * - canWithdraw: asked; canThank: on the stage;
  * - unknown: the stage has not answered yet - nothing is offered.
@@ -297,7 +310,7 @@ export function stageTileView(stage, participantId, free, serverNowMs) {
         }
     }
 
-    const canBring = free === true && !asked && !onStage;
+    const canBring = free === true && stage.open === true && !asked && !onStage;
 
     return {
         status: onStage ? (stage.shown ? 'on_stage' : 'on_stage_hidden') : (asked ? 'asked' : null),

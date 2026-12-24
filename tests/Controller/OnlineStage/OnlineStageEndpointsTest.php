@@ -70,9 +70,8 @@ final class OnlineStageEndpointsTest extends WebTestCase
         $crawler = $browser->request('GET', self::BASE);
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('no-store', (string) $browser->getResponse()->headers->get('Cache-Control'));
-        // The Stage's own tab only: the old "Public broadcast" (the round's studio) leads here now (stage-and-broadcast.md
-        // §10 A3); B1 brings a Broadcast tab back
-        self::assertSame(['stage'], $crawler->filter('[data-online-stage-tab]')->each(static fn ($tab): string => (string) $tab->attr('data-online-stage-tab')));
+        // Stage first, Public broadcast the second tab
+        self::assertSame(['stage', 'broadcast'], $crawler->filter('[data-online-stage-tab]')->each(static fn ($tab): string => (string) $tab->attr('data-online-stage-tab')));
         self::assertSame('page', $crawler->filter('[data-online-stage-tab="stage"]')->attr('aria-current'));
         // The day's round now: its puzzle card, painted from the state (no read of its own), empty in the markup
         // Beside the preview (the side column), so the scenes, Mute and Off air keep their place on the first screen

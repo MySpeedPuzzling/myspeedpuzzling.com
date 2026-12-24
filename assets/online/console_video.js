@@ -67,7 +67,7 @@ export class ConsoleVideo {
      * @param {function(): number} options.serverNow
      * @param {function(): void} options.render  draws the grid again (the controller's renderGrid())
      */
-    constructor({ element, grid, config, t, serverNow, render, roundScreen = () => null }) {
+    constructor({ element, grid, config, t, serverNow, render, roundView = () => null }) {
         this.element = element;
         this.grid = grid;
         this.config = config && typeof config === 'object' ? config : {};
@@ -76,8 +76,8 @@ export class ConsoleVideo {
         this.t = t;
         this.serverNow = serverNow;
         this.render = render;
-        // The round's screen now (round_state.js deriveView(): waiting / scheduled / countdown / running / ended)
-        this.roundScreen = roundScreen;
+        // The round now (round_state.js deriveView(): its screen, the extra time)
+        this.roundView = roundView;
 
         // Who is who, as the hosts may see it (people.js)
         this.people = new PeopleDirectory({ load: () => readPeople(this.urls.people) });
@@ -1438,7 +1438,7 @@ export class ConsoleVideo {
         }
 
         const serverNow = this.serverNow();
-        const state = stageTileView(this.stage, participantId, stageFree(view?.finished === true, this.roundScreen()), serverNow);
+        const state = stageTileView(this.stage, participantId, stageFree(view?.finished === true, this.roundView()), serverNow);
         const busy = this.busyStage.has(participantId);
         const error = this.stageErrors.get(participantId) ?? null;
         const errorText = error !== null && error.until > Date.now() ? error.text : '';

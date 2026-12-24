@@ -2,8 +2,8 @@
 
 {#
     The hosts' stage of an event day (docs/features/online-competitions/venue-parts.md §3, OnlineStageController): what
-    every compete page of the day shows. Its tab "Stage" (the round's studio, "Public broadcast", is retired - online_studio
-    answers 302 here; the Broadcast tab comes back with B1, design/stage-and-broadcast.md §10). Everything moving is drawn by
+    every compete page of the day shows. Two tabs - "Stage" (this page) and "Public broadcast" (the round's studio,
+    online_studio) - two pages, so one device is in one meeting. Everything moving is drawn by
     assets/controllers/online_stage_controller.js from `online_stage_state`; the preview is drawn by the same pure
     layout the compete pages use (assets/online/stage_layout.js).
     Variables: competition, day (LoungeDay|null), days (array<string, LoungeDay>), video (bool - RealtimeKit live video), topic, lounge_topic
@@ -38,6 +38,7 @@
         {% else %}
             <nav class="online-stage-tabs" aria-label="{{ 'online_stage.tabs.label'|trans }}" data-on-air-new-tab>
                 <a class="online-stage-tab is-active" aria-current="page" href="{{ path('online_stage', {competitionId: competition_id, day: day.scope}) }}" data-online-stage-tab="stage">{{ 'online_stage.tabs.stage'|trans }}</a>
+                <a class="online-stage-tab" href="{{ path('online_studio', {roundId: day.firstRound.id.toString}) }}" data-online-stage-tab="broadcast">{{ 'online_stage.tabs.broadcast'|trans }}</a>
             </nav>
 
             {% if days|length > 1 %}

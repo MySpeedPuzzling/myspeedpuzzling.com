@@ -745,13 +745,16 @@ const scenarios = {
         assert.equal(console_.hintKind(), false, 'a latch shut by the page (a phone in a pocket) is not the host\'s');
     },
     async 'stage: a snapshot of the state replaces the older one whole, an older answer never takes back a newer one'() {
-        const state = (serverNowMs, guests, extra = {}) => ({ serverNowMs, live: true, maxGuests: 4, stage: { scene: 'host' }, guests, ...extra });
+        const state = (serverNowMs, guests, extra = {}) => ({ serverNowMs, live: true, maxGuests: 4, stage: { scene: 'host' }, lounge: { open: true }, guests, ...extra });
         const asked = { inviteId: 'i-1', participantId: 'P-OLIVIA', name: 'Olivia', onStage: false, expiresAtMs: NOW + 100_000 };
         const first = stageSnapshot(state(NOW, [asked, { inviteId: 'x' }, null]));
         assert.deepEqual([...first.guests.keys()], ['p-olivia'], 'by participant, lower case; broken rows left out');
         assert.equal(first.live, true);
         assert.equal(first.shown, true);
         assert.equal(first.max, 4);
+        assert.equal(first.open, true);
+        assert.equal(stageSnapshot(state(NOW, [], { lounge: { open: false } })).open, false, 'a closed lounge: nobody can be asked');
+        assert.equal(stageSnapshot(state(NOW, [], { lounge: undefined })).open, false, 'not said: closed');
         assert.equal(stageSnapshot({ guests: [] }), null, 'no server time: no snapshot');
         assert.equal(stageSnapshot({ error: 'forbidden' }), null);
         assert.equal(stageSnapshot(null), null);
@@ -768,7 +771,7 @@ const scenarios = {
     },
 
     async 'stage: what a tile offers - bring a finisher, withdraw an asked one, thank one on the stage, never while solving'() {
-        const snapshot = (guests, shown = true, max = 4) => ({ serverNowMs: NOW, live: shown, shown, max, guests: new Map(guests.map((g) => [g.participantId, g])) });
+        const snapshot = (guests, shown = true, max = 4, open = true) => ({ serverNowMs: NOW, live: shown, shown, max, open, guests: new Map(guests.map((g) => [g.participantId, g])) });
         const guest = (participantId, onStage, expiresAtMs = null) => ({ inviteId: `i-${participantId}`, participantId, onStage, expiresAtMs });
 
         // Not answered yet: nothing offered (never a button that may be wrong)
@@ -777,14 +780,26 @@ const scenarios = {
         const quiet = snapshot([]);
         assert.equal(stageTileView(quiet, 'p', true, NOW).canBring, true, 'a finisher');
         assert.equal(stageTileView(quiet, 'p', false, NOW).canBring, false, 'still solving: the stage refuses, so nothing to click');
-        // Not solving now as LoungeAccess has it: a finisher, or anybody of a round that ended or waits without a start
-        assert.equal(stageFree(true, 'running'), true);
-        assert.equal(stageFree(false, 'running'), false);
-        assert.equal(stageFree(false, 'scheduled'), false, 'the stage refuses shortly before GO');
-        assert.equal(stageFree(false, 'countdown'), false);
-        assert.equal(stageFree(false, 'ended'), true, 'time is up: everybody may come');
-        assert.equal(stageFree(false, 'waiting'), true);
-        assert.equal(stageFree(false, undefined), false, 'unknown: only a finisher');
+        // The lounge closed (before the day's first start, a host's "Close the lounge", 2 h after the end): the server answers
+        // `closed`, so nothing is offered - a finisher neither
+        assert.equal(stageTileView(snapshot([], true, 4, false), 'p', true, NOW).canBring, false);
+        assert.equal(stageTileView(snapshot([], true, 4, false), 'p', true, NOW).full, false);
+        // Somebody on the stage when it closed keeps Thank you
+        assert.equal(stageTileView(snapshot([guest('p', true)], true, 4, false), 'p', true, NOW).canThank, true);
+
+        // Not solving now as the server has it (LoungeAccess + the extra time, StageGuestRules): a finisher, or anybody of a
+        // round that waits without a start or has ended with its extra time over
+        assert.equal(stageFree(true, { screen: 'running' }), true);
+        assert.equal(stageFree(false, { screen: 'running' }), false);
+        assert.equal(stageFree(false, { screen: 'scheduled' }), false, 'the stage refuses shortly before GO');
+        assert.equal(stageFree(false, { screen: 'countdown' }), false);
+        assert.equal(stageFree(false, { screen: 'ended' }), true, 'time is up: everybody may come');
+        assert.equal(stageFree(false, { screen: 'waiting' }), true);
+        assert.equal(stageFree(false, null), false, 'unknown: only a finisher');
+        // Extra time (extra-time.md): "ended" is the limit, who is not done keeps going until its end
+        assert.equal(stageFree(false, { screen: 'ended', inExtraTime: true }), false, 'still puzzling in the extra time');
+        assert.equal(stageFree(true, { screen: 'ended', inExtraTime: true }), true, 'finished in the extra time');
+        assert.equal(stageFree(false, { screen: 'ended', inExtraTime: false }), true, 'the extra time over');
 
         const asked = stageTileView(snapshot([guest('p', false, NOW + 90_000)]), 'P', true, NOW);
         assert.deepEqual([asked.status, asked.remainingMs, asked.canWithdraw, asked.canBring, asked.canThank], ['asked', 90_000, true, false, false]);
@@ -907,14 +922,14 @@ const scenarios = {
             draw();
             assert.equal(container.hidden, true);
 
-            console_.stageReader.apply({ serverNowMs: NOW, live: true, stage: { scene: 'host' }, maxGuests: 4, guests: [] });
+            console_.stageReader.apply({ serverNowMs: NOW, live: true, stage: { scene: 'host' }, maxGuests: 4, lounge: { open: true }, guests: [] });
             draw();
             assert.equal(container.children.length, 1);
             assert.equal(container.children[0].dataset.consoleAction, 'stage-bring');
             assert.equal(text(container.children[0]), 'video_stage_bring');
 
             // Bring: the stage's own act on the round's day, its answer (the state) shows them asked with the time left
-            answer = { status: 200, body: { serverNowMs: NOW + 1, live: true, stage: { scene: 'host' }, maxGuests: 4, guests: [{ inviteId: 'inv-1', participantId: 'p-olivia', onStage: false, expiresAtMs: NOW + 120_000 }] } };
+            answer = { status: 200, body: { serverNowMs: NOW + 1, live: true, stage: { scene: 'host' }, maxGuests: 4, lounge: { open: true }, guests: [{ inviteId: 'inv-1', participantId: 'p-olivia', onStage: false, expiresAtMs: NOW + 120_000 }] } };
             await console_.bring('p-olivia');
             assert.deepEqual(posts.at(-1), { url: '/stage/act', body: { act: 'ask_guest', day: 'hall:e:2027-02-24', participantId: 'p-olivia' } });
             draw();
@@ -924,18 +939,18 @@ const scenarios = {
             assert.equal(text(container.children[1]), 'video_stage_withdraw');
 
             // Joined: on the stage, Thank you sends the invitation's id
-            console_.stageReader.apply({ serverNowMs: NOW + 5_000, live: true, stage: { scene: 'host' }, maxGuests: 4, guests: [{ inviteId: 'inv-1', participantId: 'p-olivia', onStage: true, expiresAtMs: null }] });
+            console_.stageReader.apply({ serverNowMs: NOW + 5_000, live: true, stage: { scene: 'host' }, maxGuests: 4, lounge: { open: true }, guests: [{ inviteId: 'inv-1', participantId: 'p-olivia', onStage: true, expiresAtMs: null }] });
             draw();
             assert.equal(container.children[0].dataset.stage, 'on_stage');
             assert.equal(text(container.children[1]), 'video_stage_thank_you');
-            answer = { status: 200, body: { serverNowMs: NOW + 6_000, live: true, stage: { scene: 'host' }, maxGuests: 4, guests: [] } };
+            answer = { status: 200, body: { serverNowMs: NOW + 6_000, live: true, stage: { scene: 'host' }, maxGuests: 4, lounge: { open: true }, guests: [] } };
             await console_.endGuest('p-olivia');
             assert.deepEqual(posts.at(-1).body, { act: 'thank_guest', day: 'hall:e:2027-02-24', inviteId: 'inv-1' });
             draw();
             assert.equal(container.children[0].dataset.consoleAction, 'stage-bring', 'thanked: may be brought again');
 
             // Refused by the stage's rules: the server's words on the tile, the state it carried kept
-            answer = { status: 409, body: { serverNowMs: NOW + 7_000, live: true, stage: { scene: 'host' }, maxGuests: 4, guests: [], error: 'not_in_room', message: 'They are not in the venue\'s video now - nobody could see or hear them.' } };
+            answer = { status: 409, body: { serverNowMs: NOW + 7_000, live: true, stage: { scene: 'host' }, maxGuests: 4, lounge: { open: true }, guests: [], error: 'not_in_room', message: 'They are not in the venue\'s video now - nobody could see or hear them.' } };
             await console_.bring('p-olivia');
             draw();
             assert.equal(container.children.at(-1).textContent, 'They are not in the venue\'s video now - nobody could see or hear them.');

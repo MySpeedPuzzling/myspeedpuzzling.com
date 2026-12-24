@@ -296,7 +296,7 @@ changing behaviour; update both when behaviour changes.
 - **Stage and studio** (venue-parts.md §3 "As built: E", "E2" - read first): `online_stage` per event day (typed source
   refs), `stage_layout.js` pure, read `/api/compete/{token}/stage`, hosts' `online_stage` tab; guests: `studio_invite.place`;
   the control room brings people only to the stage (its `ask_guest` / `thank_guest`; the studio invite = 409
-  `studio_retired`, the studio page → the Stage - §3 "As built: Bring to the stage");
+  `studio_retired`, the studio page stays for "Watch live" - §3 "As built: Bring to the stage");
   live `wall` = `LoungeWall` per viewer. Host's mic = the stage's or a call (`h:…call`, always heard): `host_voices.js`.
   Never style `.compete-stage` - the card is `.compete-live-stage`; back with a new peer id = rejoin. A host on air is
   asked before leaving (`on_air_guard.js`); gone unasked = away 25 s. A guest goes on air by a tap only (reload = "Go

@@ -172,7 +172,7 @@ export default class extends Controller {
                     t: (key, params) => this.t(key, params),
                     serverNow: () => this.clock.serverNow(),
                     render: () => this.renderGrid(),
-                    roundScreen: () => this.view().screen,
+                    roundView: () => this.view(),
                 });
                 this.video.start();
                 this.renderGrid();

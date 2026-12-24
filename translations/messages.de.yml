@@ -8384,8 +8384,6 @@ favorite_puzzlers:
   "intro": "Alle, mit denen du gepuzzelt hast, als die Paare und Teams, die ihr gebildet habt. Ein Paar oder Team ist die genaue Gruppe von Personen - dieselben Personen sind immer dasselbe Team."
   "tab_pairs": "Paare"
   "tab_teams": "Teams"
-  "empty_pairs": "Noch keine Paare. Füge eine Zeit mit einem Mitspieler hinzu und das Paar erscheint hier."
-  "empty_teams": "Noch keine Teams. Füge eine Zeit mit zwei oder mehr Mitspielern hinzu und das Team erscheint hier."
   "times_together": "%count%× zusammen"
   "not_used_yet": "Noch keine gemeinsame Zeit"
   "one_offs": "%count%, mit denen du nur einmal gepuzzelt hast"
@@ -8444,7 +8442,8 @@ favorite_puzzlers:
     "saved_too": "%count% davon hast du auch gespeichert|%count% davon hast du auch gespeichert"
     "waiting": "Wartet auf die Bestätigung von %player%"
     "see_results": "Ergebnisse ansehen"
-    "none_found": "In den Ergebnissen der Leute, mit denen du gepuzzelt hast, gibt es keinen Gast mit deinem Namen. Versuch einen anderen Namen, unter dem man dich kennt, oder die Person, die die Ergebnisse gespeichert hat."
+    "none_found": "In den Ergebnissen der Leute, mit denen du gepuzzelt hast, gibt es keinen Gast mit deinem Namen."
+    "none_found_try": "Versuch einen anderen Namen, unter dem man dich kennt, oder die Person, die die Ergebnisse gespeichert hat."
     "search_title": "Nach einem anderen Namen oder einer Person suchen"
     "search_name": "Ein anderer Name, unter dem man dich kennt"
     "search_name_placeholder": "z. B. Anna, Anni B"
@@ -26578,6 +26577,12 @@ nothing_here:
     borrow_received: "Möchte sich jemand ein Puzzle von dir leihen, steht es hier"
     offer_asked: "Hier stehen Puzzles, nach denen du Verkäufer fragst"
     offer_received: "Fragt jemand nach einem Puzzle, das du anbietest, steht es hier"
+    pairs:
+        title: "Hier sind bald deine Paare"
+        text: "Füge eine Zeit mit einem Mitspieler hinzu."
+    teams:
+        title: "Hier sind bald deine Teams"
+        text: "Füge eine Zeit mit zwei oder mehr Mitspielern hinzu."
     gallery: "Hier sind bald deine Fotos"
     finish_photos:
         title: "Hier sind bald Fotos deiner gelegten Puzzles"

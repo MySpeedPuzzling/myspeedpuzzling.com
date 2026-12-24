@@ -10,8 +10,11 @@
 {% block content %}
     <twig:PlayerHeader player="{{ player }}" />
 
-    <div class="alert alert-secondary fs-sm" id="achievements-hidden-note">
-        {{ 'achievements_opt_out.hidden_note'|trans }}
-        <a href="{{ path('settings_features') }}#feature-achievements">{{ 'achievements_opt_out.hidden_change'|trans }}</a>
+    <div id="achievements-hidden-note">
+        {{ include('_status_line.html.twig', {
+            icon: 'hidden',
+            text: 'achievements_opt_out.hidden_note'|trans,
+            link: {url: path('settings_features') ~ '#feature-achievements', label: 'achievements_opt_out.hidden_change'|trans},
+        }, with_context = false) }}
     </div>
 {% endblock %}

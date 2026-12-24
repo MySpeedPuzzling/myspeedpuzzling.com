@@ -67,7 +67,7 @@ final class PairsAndTeamsControllerTest extends WebTestCase
 
         $browser->request('GET', '/en/pairs-and-teams?show=teams');
         $this->assertResponseIsSuccessful();
-        $this->assertSelectorExists('.alert-info');
+        $this->assertSelectorExists('[data-testid="nothing-here"]');
     }
 
     public function testEveryPairLinksToItsPageAndThePageLeadsBack(): void

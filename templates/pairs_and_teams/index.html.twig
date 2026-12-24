@@ -41,7 +41,14 @@
 {% set archived = rows|filter(row => row.archived) %}
 
 {% if rows is empty %}
-    <div class="alert alert-info fs-sm">{{ (show == 'teams' ? 'pairs_and_teams.empty_teams' : 'pairs_and_teams.empty_pairs')|trans }}</div>
+    <div class="mb-4">
+        {{ include('_nothing_here.html.twig', {
+            rows: 'people',
+            title: (show == 'teams' ? 'nothing_here.teams.title' : 'nothing_here.pairs.title')|trans,
+            text: (show == 'teams' ? 'nothing_here.teams.text' : 'nothing_here.pairs.text')|trans,
+            button: {url: path('puzzle_add'), label: 'pairs_and_teams.add_time'|trans},
+        }, with_context = false) }}
+    </div>
 {% endif %}
 
 <div class="pairs-and-teams-list mb-3" data-testid="regular-teams">

@@ -364,10 +364,12 @@
             </div>
         {% endif %}
     {% elseif this.totalCount == 0 %}
-        <p class="mt-2 mb-3 text-muted small">{{ 'puzzle_overview.missing_puzzle_info'|trans }}</p>
-        <div class="alert alert-warning mt-2">
-            {{ 'filters.no_puzzle_matches_filters'|trans }}
-        </div>
+        {{ include('_nothing_here.html.twig', {
+            rows: 'puzzles',
+            short: true,
+            title: 'filters.no_puzzle_matches_filters'|trans,
+            text: 'puzzle_overview.missing_puzzle_info'|trans,
+        }, with_context = false) }}
     {% else %}
         <div id="puzzle-search-results" data-controller="puzzle-load-more">
             {# All time on the starting view: the same chart rows (no movement); a search or a filter: the cards #}

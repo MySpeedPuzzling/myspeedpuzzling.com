@@ -17,12 +17,12 @@
 </p>
 
 {% if link_request.pending %}
-    <div class="alert alert-info fs-sm">
-        {% if claim %}
-            {{ 'pairs_and_teams.guest_claims.explain_to_member'|trans({'%count%': link_request.results|length, '%player%': link_request.askerLabel, '%guest%': link_request.guestName}) }}
-        {% else %}
-            {{ 'pairs_and_teams.guest_link.explain'|trans({'%count%': link_request.results|length}) }}
-        {% endif %}
+    <div class="mb-3">
+        {{ include('_notice.html.twig', {
+            text: claim
+                ? 'pairs_and_teams.guest_claims.explain_to_member'|trans({'%count%': link_request.results|length, '%player%': link_request.askerLabel, '%guest%': link_request.guestName})
+                : 'pairs_and_teams.guest_link.explain'|trans({'%count%': link_request.results|length}),
+        }, with_context = false) }}
     </div>
 
     {{ include('pairs_and_teams/_guest_doubles.html.twig', {doubles: link_request.doubles, own: not claim, partner: link_request.askerLabel, player: link_request.askerLabel}) }}
@@ -40,8 +40,12 @@
         </form>
     </div>
 {% else %}
-    <div class="alert alert-secondary fs-sm" data-testid="guest-link-answered">
-        {{ (link_request.accepted ? 'pairs_and_teams.guest_link.already_accepted' : 'pairs_and_teams.guest_link.already_declined')|trans }}
+    <div class="mb-3">
+        {{ include('_notice.html.twig', {
+            kind: link_request.accepted ? 'done' : 'info',
+            text: (link_request.accepted ? 'pairs_and_teams.guest_link.already_accepted' : 'pairs_and_teams.guest_link.already_declined')|trans,
+            testid: 'guest-link-answered',
+        }, with_context = false) }}
     </div>
 {% endif %}
 

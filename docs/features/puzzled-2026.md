@@ -9,7 +9,7 @@ flag on 2026-12-11 (`docs/features/feature_flags.md` "Retired: `PUZZLED_2026`").
 "Puzzled 2026". No announcement modal: the Hub card announces it (feature_flags.md "Retired:
 `PUZZLED_2026_ANNOUNCEMENT`"). On 1-10 January the month recap's card takes its place on the Hub until it is shared or hidden
 (month-recap.md) - a player without a December recap keeps the Puzzled card; from 11 January it is back for the last
-days before the freeze (15 January the last day). Rule file for sessions: `.claude/rules/features/puzzled.md`.
+days before the freeze (15 January the last day). The cards and the menu row leave after that day ("Entry points"). Rule file for sessions: `.claude/rules/features/puzzled.md`.
 
 ## The gate
 
@@ -660,8 +660,13 @@ a guest went to the sign-in):
 
 All behind `puzzled_visible()` (every signed-in player), but the guest's card:
 
+- **All of them leave after 15 January 2027** (Jan 2026-12-19: the cards and the menu row; `PuzzledFeature::ENTRIES_LAST_DAY`,
+  `areEntriesInSeason()`). The story, its address, shared links and pictures and the frozen facts stay for whoever has the
+  link. **Two different moments:** the facts freeze for everybody at once, 16 January 00:00 UTC (`freezesAt()`); the ways in go
+  by the viewer's own day - a player's time zone, Prague for a guest and for a player who has not said one. So in Auckland
+  the row is gone 13 hours before the freeze, in Los Angeles 8 hours after it.
 - **Menu row** "Puzzled 2026 - your year in puzzles" (`templates/_account_menu_items.html.twig`, icon
-  `bi-calendar-heart`): the web avatar dropdown, the apps' "You" page, an older shell's More page. Never hidden.
+  `bi-calendar-heart`): the web avatar dropdown, the apps' "You" page, an older shell's More page. No × of its own.
 - **Card** `templates/puzzled/_entry_card.html.twig` on the **Hub** (the signed-in Home of web and apps) and on the
   player's **own** profile. A year without a solve yet says "No puzzle finished in 2026 yet? There's still time". The whole card is the year's colour: soft coral, plum and
   indigo blobs drifting slowly like a lava lamp on navy (`_puzzled-entry.scss`; still with reduced motion; dim enough

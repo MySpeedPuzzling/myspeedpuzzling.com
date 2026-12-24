@@ -15,7 +15,7 @@
     {{ include('_return_back_button.html.twig', {fallbackUrl: competition_url, fallbackTitle: competition.name}) }}
 
     <div class="pb-4">
-        <h1 class="h2">{{ 'competition.join.title'|trans({'%competitionName%': competition.name}) }}</h1>
+        <h1 class="page-title">{{ 'competition.join.title'|trans({'%competitionName%': competition.name}) }}</h1>
 
         <div class="p-4 mt-4 shadow mx-auto" style="max-width: 500px;">
             {% if not managed or not_connected_participants is not empty %}

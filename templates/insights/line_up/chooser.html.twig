@@ -15,7 +15,7 @@
 
 {% block content %}
     <div class="lu-chooser lu-chooser--page{{ is_ios() ? ' lu-chooser--ios' }}{{ is_android() ? ' lu-chooser--android' }}" data-testid="line-up-chooser">
-        {%- if is_web() -%}<h1 class="lu-chooser__title">{{ block('title') }}</h1>{%- endif -%}
+        {%- if is_web() -%}<h1 class="page-title mb-2">{{ block('title') }}</h1>{%- endif -%}
         <p class="lu-chooser__puzzle">{{ puzzle.puzzleName }}</p>
         <turbo-frame id="line-up-chooser">
             {%- if people is not null -%}

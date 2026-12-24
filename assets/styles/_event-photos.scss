@@ -1,36 +1,6 @@
 // An event's Photos page and its card on the event pages (docs/features/galleries.md §6.2, §6.3; templates/event_photos/,
 // templates/event_parts/_photos_card.html.twig). The grid itself is the result photos' (.rp-grid, _result-photos.scss).
 
-.ep-head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: .75rem 1rem;
-    margin-bottom: 1rem;
-}
-
-.ep-head-text {
-    flex: 1 1 18rem;
-    min-width: 0;
-}
-
-.ep-title {
-    margin: 0 0 .25rem;
-    font-size: 1.5rem;
-    font-weight: 500;
-}
-
-.ep-lead {
-    margin: 0;
-    font-size: $font-size-sm;
-
-    a {
-        color: $gray-700;
-        text-decoration: none;
-    }
-}
-
 .ep-empty {
     padding: 2.5rem 1rem;
     border: 1px dashed $gray-300;

@@ -9,7 +9,7 @@
 
 {% block content %}
     <div class="container py-3" style="max-width: 640px;">
-        <h1 class="h4 mb-3">{{ title }}</h1>
+        <h1 class="page-title mb-3">{{ title }}</h1>
         {{ include('event_result_claim/_' ~ kind ~ '_body.html.twig', {in_modal: false}) }}
     </div>
 {% endblock %}

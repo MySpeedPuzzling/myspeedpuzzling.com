@@ -125,6 +125,11 @@ final class ArtistPagesControllerTest extends WebTestCase
         self::assertCount(2, $crawler->filter('[id^="puzzle-list-item-"]'));
         self::assertSame('/en/puzzle/artist/clara-brushwood?pieces=500', $crawler->filter('[data-artist-pieces] a[aria-current]')->attr('href'));
 
+        // A piece count without a puzzle: one way back
+        $nothing = $browser->request('GET', '/en/puzzle/artist/clara-brushwood?pieces=1500')->filter('[data-testid="nothing-found"]');
+        self::assertSame('No puzzle fits this filter Clear all', $nothing->filter('.nothing-here-words')->text());
+        self::assertSame(['/en/puzzle/artist/clara-brushwood'], $nothing->filter('a')->extract(['href']));
+
         // Anything but a chip is the whole list
         $crawler = $browser->request('GET', '/en/puzzle/artist/clara-brushwood?pieces=1-99999');
         self::assertCount(3, $crawler->filter('[id^="puzzle-list-item-"]'));
@@ -138,7 +143,7 @@ final class ArtistPagesControllerTest extends WebTestCase
 
         $this->assertResponseIsSuccessful();
         self::assertSame('noindex, follow', $crawler->filter('meta[name="robots"]')->attr('content'));
-        self::assertCount(1, $crawler->filter('[data-artist-no-puzzles]'));
+        self::assertSame('Zatím žádné puzzle v naší databázi neuvádí tohoto autora', $crawler->filter('[data-testid="artist-no-puzzles"] .nothing-here-words')->text());
     }
 
     public function testPagesAndSlugsRedirect(): void

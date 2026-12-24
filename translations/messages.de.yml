@@ -2071,7 +2071,6 @@ xp:
         meta_title: "Mein XP-Verlauf"
         title: "Mein XP-Verlauf"
         subtitle: "Jeder Punkt, sauber verbucht — dein vollständiges XP-Konto."
-        empty: "Noch keine XP — dein erstes Puzzle ändert das."
         note: "Fragst du dich, was hinter einer Zeile steckt?"
         deleted_solve_title: "Gelöschtes Ergebnis"
         relax: "Relax"
@@ -7782,7 +7781,6 @@ email_preferences:
 account_activity:
     title: "Letzte Kontoaktivitäten"
     description: "Die letzten 50 Sicherheitsereignisse in deinem Konto – Anmeldungen, fehlgeschlagene Versuche und Passwortänderungen."
-    no_events: "Noch keine Kontoaktivitäten aufgezeichnet."
     footer_hint: "Du siehst eine Anmeldung, die du nicht kennst? Ändere sofort dein Passwort."
     column_event: "Ereignis"
     column_when: "Wann"
@@ -11346,7 +11344,6 @@ karma:
         your_karma: "dein Karma"
     history:
         breakdown_label: "Dein Karma nach Art"
-        empty: "Noch kein Karma. Füge ein Puzzle mit seiner EAN hinzu oder schlag eine Korrektur vor - jeder angenommene Beitrag ist 1 Karma."
         hidden_change: "In den Einstellungen ändern"
         hidden_note: "Dein Karma ist für andere ausgeblendet: Es steht nicht auf deinem Profil, und du bist nicht auf der Karma-Liste. Deine Beiträge zählen trotzdem."
         how_it_works: "So funktioniert Karma"
@@ -19223,9 +19220,7 @@ artists:
         brands_title: "Erschienen bei"
         all_puzzles: "Puzzles mit Motiven von %name%"
         pieces_label: "Nach Teilezahl filtern"
-        no_puzzles: "Noch kein Puzzle in unserer Datenbank nennt diesen Künstler."
-        no_puzzles_pieces: "Kein Puzzle mit dieser Teilezahl."
-        show_all: "Alle Puzzles anzeigen"
+        no_puzzles: "Noch kein Puzzle in unserer Datenbank nennt diesen Künstler"
         about_pages: "Ist das deine Seite? Über die Künstlerseiten"
     for_artists:
         meta:
@@ -23129,7 +23124,6 @@ result_comments:
   mine:
     title: "Deine Kommentare"
     intro: "Alle Kommentare, die du zu Ergebnissen anderer geschrieben hast. Du kannst jeden hier löschen - auch wenn Kommentare für dich ausgeblendet sind."
-    empty: "Du hast noch keine Kommentare geschrieben."
     on_result: "Zu einem Ergebnis bei %puzzle% (%date%)"
     unavailable: "Zu einem Ergebnis, das du nicht mehr sehen kannst"
     reply: "Deine Antwort"
@@ -23270,7 +23264,6 @@ puzzle_qa:
         asked_intro: "Fragen zu Puzzles, die du gelöst hast, in den letzten 30 Tagen an dich geschickt - auch die, die du verschoben hast. Deine Antworten stehen unter „Was du geschrieben hast“."
         asked_empty: "Aus den letzten 30 Tagen gibt es keine Fragen an dich."
         own_title: "Was du geschrieben hast"
-        empty: "Du hast noch keine Frage gestellt, keine beantwortet und keinen Tipp hinzugefügt."
         open: "Öffnen"
         kind:
             question: "Deine Frage zu"
@@ -26607,6 +26600,21 @@ nothing_here:
         title: "Hier sind bald deine Teams"
         text: "Füge eine Zeit mit zwei oder mehr Mitspielern hinzu."
     gallery: "Hier sind bald deine Fotos"
+    comments:
+        title: "Hier stehen bald deine Kommentare"
+        text: "Schreib einen zu einem Ergebnis von jemand anderem."
+        button: "Neueste Zeiten ansehen"
+    questions:
+        title: "Hier stehen bald deine Fragen und Tipps"
+        text: "Frag etwas oder teile einen Tipp auf der Seite eines Puzzles."
+    xp:
+        title: "Hier stehen bald deine XP"
+        text: "Du bekommst sie für die Puzzles, die du fertig machst."
+    karma:
+        title: "Hier steht bald dein Karma"
+        text: "Füge ein Puzzle mit seiner EAN hinzu oder schlag eine Korrektur vor. Jeder angenommene Beitrag ist 1 Karma."
+    sign_ins: "Hier stehen die Anmeldungen bei deinem Konto"
+    no_more: "Mehr gibt es hier nicht."
     finish_photos:
         title: "Hier sind bald Fotos deiner gelegten Puzzles"
         text: "Füge zuerst einem Ergebnis ein Foto hinzu."

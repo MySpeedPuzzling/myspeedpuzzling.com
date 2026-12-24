@@ -4,13 +4,16 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Controller;
 
+use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\Collection;
 use SpeedPuzzling\Web\Entity\Player;
+use SpeedPuzzling\Web\Query\GetResultComments;
 use SpeedPuzzling\Web\Tests\DataFixtures\FeatureRequestFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\CollectionType;
@@ -107,6 +110,9 @@ final class EmptyListsTest extends WebTestCase
             '/en/sell-swap-requests?tab=received' => [["When somebody asks for a puzzle you offer, it's here"], []],
             '/en/my-photos/select' => [['Photos of your finished puzzles will be here'], ['/en/player-profile/' . $id]],
             '/en/who-can-see-collection/' . $collection => [['Nobody else sees it yet'], []],
+            '/en/my-comments' => [['Your comments will be here'], ['/en/recent-activity']],
+            '/en/my/karma' => [['Your karma will be here'], ['/en/how-karma-works']],
+            '/en/my/xp-history' => [['Your XP will be here'], ['/en/puzzle-add']],
             ] as $page => [$titles, $buttons]
         ) {
             $lists = $browser->request('GET', $page)->filter('.nothing-here');
@@ -115,6 +121,35 @@ final class EmptyListsTest extends WebTestCase
             self::assertSame($titles, $lists->filter('.nothing-here-title')->each(static fn (Crawler $title): string => $title->text()), $page);
             self::assertSame($buttons, $lists->filter('a')->extract(['href']), $page);
         }
+    }
+
+    public function testAResultWithoutXpIsNotAskedForTheFirstResult(): void
+    {
+        $browser = self::createClient();
+        $player = $this->newcomer($browser);
+        $browser->getContainer()->get(Connection::class)->executeStatement(
+            'UPDATE puzzle_solving_time SET player_id = :player WHERE id = :time',
+            ['player' => $player->id->toString(), 'time' => PuzzleSolvingTimeFixture::TIME_01],
+        );
+        TestingLogin::asPlayer($browser, $player->id->toString());
+
+        $list = $this->emptyList($browser, '/en/my/xp-history');
+
+        self::assertSame('Your XP will be here You get it for the puzzles you finish.', $list->filter('.nothing-here-words')->text());
+        self::assertCount(0, $list->filter('a'));
+    }
+
+    public function testALaterPageThatBecameEmptySaysNothingMore(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, $this->newcomer($browser)->id->toString());
+
+        $page = $browser->request('GET', '/en/my-comments?offset=' . GetResultComments::MINE_PAGE);
+
+        self::assertResponseIsSuccessful();
+        self::assertSame('Nothing more here.', $page->filter('[data-testid="no-more"]')->text());
+        self::assertCount(0, $page->filter('.nothing-here'));
+        self::assertCount(1, $page->filter('.page-numbers a[rel~="prev"]'));
     }
 
     /**

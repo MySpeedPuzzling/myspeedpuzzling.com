@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller;
 
+use SpeedPuzzling\Web\Query\CountPlayerSolves;
 use SpeedPuzzling\Web\Query\GetXpHistory;
 use SpeedPuzzling\Web\Query\GetXpProfile;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
@@ -29,6 +30,7 @@ final class XpHistoryController extends AbstractController
         readonly private GetXpProfile $getXpProfile,
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private XpFeatureGate $xpFeatureGate,
+        readonly private CountPlayerSolves $countPlayerSolves,
     ) {
     }
 
@@ -63,6 +65,7 @@ final class XpHistoryController extends AbstractController
             'player' => $profile,
             'xp_profile' => $this->getXpProfile->byPlayerId($profile->playerId),
             'total' => $total,
+            'has_result' => $total > 0 || $this->countPlayerSolves->hasAnyResult($profile->playerId),
             'page' => $page,
             'last_page' => $lastPage,
         ]);

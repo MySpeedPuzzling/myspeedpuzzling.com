@@ -41,20 +41,33 @@ SQL, ['playerId' => $playerId, 'atLeast' => $atLeast])->fetchOne();
     }
 
     /**
+     * Whether the player has any result at all, see hasAnotherResult()
+     */
+    public function hasAnyResult(string $playerId): bool
+    {
+        return $this->hasResultBesides($playerId, null);
+    }
+
+    /**
      * Whether the player has any result besides this one - saved by themselves or by somebody they puzzled with, with a
      * time or without, waiting for verification or not. A row of somebody else's is found by the index on the members.
      */
     public function hasAnotherResult(string $playerId, string $timeId): bool
     {
+        return $this->hasResultBesides($playerId, $timeId);
+    }
+
+    private function hasResultBesides(string $playerId, null|string $timeId): bool
+    {
         return (bool) $this->database->fetchOne(<<<SQL
 SELECT EXISTS (
-    SELECT 1 FROM puzzle_solving_time WHERE player_id = :playerId AND id <> :timeId
+    SELECT 1 FROM puzzle_solving_time WHERE player_id = :playerId AND id IS DISTINCT FROM CAST(:timeId AS UUID)
 ) OR EXISTS (
     SELECT 1
     FROM puzzle_solving_time
     WHERE team IS NOT NULL
         AND (team::jsonb -> 'puzzlers') @> jsonb_build_array(jsonb_build_object('player_id', CAST(:playerId AS UUID)))
-        AND id <> :timeId
+        AND id IS DISTINCT FROM CAST(:timeId AS UUID)
 )
 SQL, ['playerId' => $playerId, 'timeId' => $timeId]);
     }

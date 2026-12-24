@@ -13,8 +13,15 @@
     <div class="container py-3 rc-mine">
         <h1 class="page-title mb-1">{{ 'result_comments.mine.title'|trans }}</h1>
         <p class="page-intro">{{ 'result_comments.mine.intro'|trans }}</p>
-        {% if comments is empty %}
-            <p class="text-muted">{{ 'result_comments.mine.empty'|trans }}</p>
+        {% if comments is empty and page > 1 %}
+            {{ include('_status_line.html.twig', {icon: 'comment', text: 'nothing_here.no_more'|trans, testid: 'no-more'}, with_context = false) }}
+        {% elseif comments is empty %}
+            {{ include('_nothing_here.html.twig', {
+                rows: 'people',
+                title: 'nothing_here.comments.title'|trans,
+                text: 'nothing_here.comments.text'|trans,
+                button: {url: path('recent_activity'), label: 'nothing_here.comments.button'|trans},
+            }, with_context = false) }}
         {% else %}
             <ul class="list-unstyled rc-mine-list">
                 {% for comment in comments %}

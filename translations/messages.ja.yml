@@ -2346,7 +2346,6 @@ xp:
         meta_title: "マイXP履歴"
         title: "マイXP履歴"
         subtitle: "1ポイントまで、すべて記帳済み — あなたの完全なXP台帳です。"
-        empty: "まだXPがありません — 最初の完成がそれを変えます。"
         note: "気になる行がありますか？"
         deleted_solve_title: "削除された記録"
         relax: "リラックス"
@@ -7772,7 +7771,6 @@ email_preferences:
 account_activity:
     title: "最近のアカウントアクティビティ"
     description: "アカウントで発生した直近50件のセキュリティイベント — サインイン、失敗した試行、パスワードの変更です。"
-    no_events: "アカウントアクティビティはまだ記録されていません。"
     footer_hint: "心当たりのないサインインがありますか？すぐにパスワードを変更してください。"
     column_event: "イベント"
     column_when: "日時"
@@ -11410,7 +11408,6 @@ karma:
         title: "カルマは何で獲得したの？"
         total_label: "カルマ"
         breakdown_label: "種類別のカルマ"
-        empty: "まだカルマはありません。EAN付きのパズルを追加するか、パズルの修正を提案してみましょう – 承認された貢献1件につき1カルマです。"
         what_counts: "カウントされるもの"
         undated: "それ以前"
         not_counted: "カウント対象外"
@@ -19187,9 +19184,7 @@ artists:
         brands_title: "発売元"
         all_puzzles: "%name% の絵のパズル"
         pieces_label: "ピース数で絞り込む"
-        no_puzzles: "このアーティストが登録されたパズルはまだありません。"
-        no_puzzles_pieces: "このピース数のパズルはありません。"
-        show_all: "すべてのパズルを表示"
+        no_puzzles: "このアーティストが登録されたパズルはまだありません"
         about_pages: "あなたのページですか？アーティストページについて"
     for_artists:
         meta:
@@ -23093,7 +23088,6 @@ result_comments:
   mine:
     title: "あなたのコメント"
     intro: "他のプレイヤーの結果に書いたすべてのコメントです。コメントを非表示にしている間も、ここから削除できます。"
-    empty: "まだコメントを書いていません。"
     on_result: "%puzzle%の結果へ（%date%）"
     unavailable: "もう見られない結果へ"
     reply: "あなたの返信"
@@ -23234,7 +23228,6 @@ puzzle_qa:
         asked_intro: "完成させたパズルについて、この30日間にあなたへ届いた質問です（後回しにしたものも含みます）。あなたの回答は「あなたが書いたもの」にあります。"
         asked_empty: "この30日間にあなたへの質問はありません。"
         own_title: "あなたが書いたもの"
-        empty: "まだ質問・回答・コツの投稿はありません。"
         open: "開く"
         kind:
             question: "あなたの質問："
@@ -26571,6 +26564,21 @@ nothing_here:
         title: "チームがここに並びます"
         text: "協力者2人以上と一緒のタイムを追加してください。"
     gallery: "写真がここに並びます"
+    comments:
+        title: "コメントがここに並びます"
+        text: "誰かの結果にコメントを書いてみましょう。"
+        button: "最新のタイムを見る"
+    questions:
+        title: "質問とコツがここに並びます"
+        text: "パズルのページで質問したり、コツを共有したりできます。"
+    xp:
+        title: "XPがここに並びます"
+        text: "パズルを完成させるともらえます。"
+    karma:
+        title: "カルマがここに並びます"
+        text: "EAN付きのパズルを追加するか、修正を提案してみましょう。承認されると1件につき1カルマです。"
+    sign_ins: "アカウントへのログインがここに並びます"
+    no_more: "これ以上はありません。"
     finish_photos:
         title: "完成したパズルの写真がここに並びます"
         text: "まず記録に写真を追加してください。"

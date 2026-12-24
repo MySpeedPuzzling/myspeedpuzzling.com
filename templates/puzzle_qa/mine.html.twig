@@ -29,9 +29,13 @@
             <section class="qa-mine-part" aria-labelledby="qa-mine-asked">
                 <h2 class="part-title mt-3 mb-1" id="qa-mine-asked">{{ 'puzzle_qa.mine.asked_title'|trans }}</h2>
                 <p class="qa-mine-sub">{{ 'puzzle_qa.mine.asked_intro'|trans }}</p>
-                <div class="qa-card">
+                <div{% if asked is not empty %} class="qa-card"{% endif %}>
                     {% if asked is empty %}
-                        <p class="qa-empty">{{ 'puzzle_qa.mine.asked_empty'|trans }}</p>
+                        {{ include('_status_line.html.twig', {
+                            icon: 'comment',
+                            text: (asked_page > 1 ? 'nothing_here.no_more' : 'puzzle_qa.mine.asked_empty')|trans,
+                            testid: 'qa-asked-empty',
+                        }, with_context = false) }}
                     {% else %}
                         <ol class="qa-list list-unstyled mb-0">
                             {% for question in asked %}
@@ -78,9 +82,16 @@
         {% if show_own %}
             <section class="qa-mine-part" aria-labelledby="qa-mine-own">
                 <h2 class="part-title mt-3 mb-1" id="qa-mine-own">{{ 'puzzle_qa.mine.own_title'|trans }}</h2>
-                <div class="qa-card">
-                    {% if own is empty %}
-                        <p class="qa-empty">{{ 'puzzle_qa.mine.empty'|trans }}</p>
+                <div{% if own is not empty %} class="qa-card"{% endif %}>
+                    {% if own is empty and own_page > 1 %}
+                        {{ include('_status_line.html.twig', {icon: 'comment', text: 'nothing_here.no_more'|trans, testid: 'no-more'}, with_context = false) }}
+                    {% elseif own is empty %}
+                        {{ include('_nothing_here.html.twig', {
+                            rows: 'people',
+                            title: 'nothing_here.questions.title'|trans,
+                            text: 'nothing_here.questions.text'|trans,
+                            button: {url: path('puzzles'), label: 'nothing_here.look_for_puzzles'|trans, icon: 'pieces'},
+                        }, with_context = false) }}
                     {% else %}
                         <ol class="qa-list list-unstyled mb-0">
                             {% for row in own %}

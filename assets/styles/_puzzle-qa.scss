@@ -350,11 +350,6 @@ $qa-avatar: 28px;
     }
 }
 
-.qa-empty {
-    margin: 0 0 .75rem;
-    color: $gray-700;
-}
-
 // The guest view (docs/features/home-feed/phase-5-puzzle-qa.md "As built: the guest view"): anonymous rows, no avatar
 // column - the same rows with the avatar's space taken out by this one class
 .qa-anon {

@@ -1510,10 +1510,10 @@ competition_referees:
       "empty": "Personne de nouveau ces 14 derniers jours."
       "country_note": "Puzzleurs au profil public ayant au moins un résultat"
     "fastest_world": "Les puzzleurs les plus rapides : le classement"
-    "fastest_country": "Les plus rapides du pays %country% : le classement"
+    "fastest_country": "Classement des plus rapides : %country%"
     "members_only": "(réservé aux membres)"
     "browse_world": "Parcourir tous les puzzleurs"
-    "browse_country": "Parcourir tous les puzzleurs du pays %country%"
+    "browse_country": "Parcourir tous les puzzleurs : %country%"
   "suggestions":
     "title": "Suggestions pour vous"
     "hint": "Avec la raison de chaque suggestion"

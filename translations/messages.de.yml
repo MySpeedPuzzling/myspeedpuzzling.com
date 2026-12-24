@@ -1463,10 +1463,10 @@ competition_referees:
       "empty": "In den letzten 14 Tagen ist niemand Neues dazugekommen."
       "country_note": "Öffentliche Spieler mit mindestens einem Ergebnis"
     "fastest_world": "Schnellste Puzzler: die Rangliste"
-    "fastest_country": "Die Schnellsten aus %country%: die Rangliste"
+    "fastest_country": "Rangliste der Schnellsten: %country%"
     "members_only": "(nur für Mitglieder)"
     "browse_world": "Alle Puzzler ansehen"
-    "browse_country": "Alle Puzzler aus %country% ansehen"
+    "browse_country": "Alle Puzzler ansehen: %country%"
   "suggestions":
     "title": "Vorschläge für dich"
     "hint": "Bei jedem steht, warum"

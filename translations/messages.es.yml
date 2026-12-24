@@ -86,6 +86,15 @@
     "all": "Mostrar todo"
     "came": "Se muestran más"
     "all_came": "Se muestra todo"
+
+"page_numbers":
+    "label": "Páginas"
+    "previous": "Página anterior"
+    "next": "Página siguiente"
+    "page": "Página %page%"
+    "page_of": "Página %page% de %pages%"
+    "first": "Primera"
+    "last": "Última"
 loading_place:
     loading: "Cargando"
     slow: "Está tardando más de lo habitual."
@@ -2071,7 +2080,6 @@ xp:
         title: "Mi historial de XP"
         subtitle: "Cada punto, contabilizado — tu registro completo de XP."
         empty: "Aún no hay XP — tu primera resolución lo cambiará."
-        pagination: "Páginas del historial de XP"
         note: "¿Te intriga alguna línea?"
         deleted_solve_title: "Resolución eliminada"
         relax: "Relax"
@@ -2079,8 +2087,6 @@ xp:
             solo: "En solitario"
             duo: "Pareja"
             team: "Equipo"
-        previous_page: "Página anterior"
-        next_page: "Página siguiente"
     reveal:
         meta_title: "Tu recorrido puzzlero, revelado"
         title: "Todo tu recorrido se acaba de convertir en XP ✨"
@@ -7426,11 +7432,6 @@ official_results:
   "no_match": "Ninguna marca coincide con «%query%»."
   "show_all": "Ver todas las marcas"
 "catalogue":
-  "pagination":
-    "label": "Páginas de la lista de puzzles"
-    "page": "Página %page%"
-    "previous": "Página anterior"
-    "next": "Página siguiente"
   "range": "Puzzles %from%–%to% de %total%, los más armados primero"
   "guide":
     "how_long": "¿Cuánto se tarda en montar un puzzle de %pieces% piezas? (en inglés)"
@@ -11436,9 +11437,6 @@ karma:
         note: "Las sugerencias cuentan cuando un moderador las acepta. Las rechazadas nunca restan karma."
         how_it_works: "Cómo funciona el karma"
         list_link: "Lista de karma"
-        pagination: "Páginas del historial de karma"
-        previous: "Página anterior"
-        next: "Página siguiente"
         hidden_note: "Tu karma está oculto para los demás: no aparece en tu perfil y no estás en la lista de karma. Tus contribuciones siguen contando."
         hidden_change: "Cambiar en los ajustes"
     explainer:
@@ -22066,9 +22064,6 @@ result_photos:
         native_title: "Fotos"
         count: "1 foto|%count% fotos"
         empty: "Aún no hay fotos."
-        pagination: "Páginas de fotos"
-        previous: "Página anterior"
-        next: "Página siguiente"
 # Today in the community (CommunityShowcase, _community_today.html.twig - the apps' guest Home, the web homepage next):
 # "1 271 puzzles finished" + "by 640 puzzlers" on one line; %number% is the formatted count
 community_today:

@@ -164,7 +164,7 @@ final class BrandPuzzlesControllerTest extends WebTestCase
         // Every visible puzzle of the brand, not just the most solved ones - and no pagination for one page
         self::assertCount($count, $crawler->filter('.puzzle-list-item'));
         self::assertStringContainsString(sprintf('Puzzles 1–%d of %d', $count, $count), $crawler->text());
-        self::assertCount(0, $crawler->filter('nav.catalogue-pagination'));
+        self::assertCount(0, $crawler->filter('nav.page-numbers'));
 
         // Stats on page 1, no "View all" button to a ?brand= filter URL
         self::assertStringContainsString('Median solo time', $crawler->text());
@@ -204,7 +204,7 @@ final class BrandPuzzlesControllerTest extends WebTestCase
 
         $this->assertResponseIsSuccessful();
         self::assertCount(48, $crawler->filter('.puzzle-list-item'));
-        self::assertSame('/en/puzzle/brand/ravensburger/page/2', $crawler->filter('nav.catalogue-pagination a[rel="next"]')->attr('href'));
+        self::assertSame('/en/puzzle/brand/ravensburger/page/2', $crawler->filter('nav.page-numbers a[rel="next"]')->attr('href'));
 
         $crawler = $browser->request('GET', '/en/puzzle/brand/ravensburger/page/2');
 
@@ -232,9 +232,9 @@ final class BrandPuzzlesControllerTest extends WebTestCase
         self::assertSame('http://localhost/en/puzzle/brand/ravensburger/page/2', $crawler->filter('link[rel="alternate"][hreflang="x-default"]')->attr('href'));
 
         // Crawlable links back: page 1 is the brand's URL, never /page/1
-        self::assertSame('/en/puzzle/brand/ravensburger', $crawler->filter('nav.catalogue-pagination a[rel="prev"]')->attr('href'));
+        self::assertSame('/en/puzzle/brand/ravensburger', $crawler->filter('nav.page-numbers a[rel="prev"]')->attr('href'));
         self::assertCount(0, $crawler->filter('a[href$="/page/1"]'));
-        self::assertSame('2', $crawler->filter('nav.catalogue-pagination [aria-current="page"]')->text());
+        self::assertSame('Page 2 of 2', $crawler->filter('nav.page-numbers [aria-current="page"]')->text());
     }
 
     public function testLocalizedSecondPage(): void

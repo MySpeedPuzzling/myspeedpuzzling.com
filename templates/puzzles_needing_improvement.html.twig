@@ -187,10 +187,10 @@
         {% endif %}
     {% endif %}
 
-    {{ include('puzzle/_pagination.html.twig', {
-        pagination: pagination,
+    {{ include('_page_numbers.html.twig', {
+        page: pagination.page,
+        pages: pagination.totalPages,
         route: 'puzzles_needing_improvement',
-        page_route: 'puzzles_needing_improvement',
-        route_params: route_params,
-    }) }}
+        parameters: route_params,
+    }, with_context = false) }}
 {% endblock %}

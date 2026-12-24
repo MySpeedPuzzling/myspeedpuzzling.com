@@ -119,17 +119,7 @@
                 add_to_gallery: 'none',
             }) }}
         </div>
-        {% if page.pages > 1 %}
-            <nav class="mt-4" aria-label="{{ 'result_photos.grid.pagination'|trans }}">
-                <ul class="pagination flex-wrap">
-                    {% for p in 1..page.pages %}
-                        <li class="page-item {{ p == page.number ? 'active' }}">
-                            <a class="page-link" href="{{ path('photo_wall', p > 1 ? {page: p} : {}) }}" {% if p == page.number %}aria-current="page"{% endif %}>{{ p }}</a>
-                        </li>
-                    {% endfor %}
-                </ul>
-            </nav>
-        {% endif %}
+        {{ include('_page_numbers.html.twig', {page: page.number, pages: page.pages, route: 'photo_wall'}, with_context = false) }}
     {% else %}
         <p class="text-muted" data-testid="photo-wall-preview-empty">{{ 'photo_wall.preview_empty'|trans }}</p>
     {% endif %}

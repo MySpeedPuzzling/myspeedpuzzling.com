@@ -70,18 +70,7 @@
                 {% endfor %}
             </div>
 
-            {% if pages > 1 %}
-                <nav class="mt-4" aria-label="{{ 'result_photos.grid.pagination'|trans }}">
-                    <ul class="pagination flex-wrap">
-                        {% for p in 1..pages %}
-                            {% set params = gallery is null ? {} : {galleryId: gallery.galleryId} %}
-                            <li class="page-item {{ p == page ? 'active' }}">
-                                <a class="page-link" href="{{ path(gallery is null ? 'photos_select' : 'gallery_pick', p > 1 ? params|merge({page: p}) : params) }}" {% if p == page %}aria-current="page"{% endif %}>{{ p }}</a>
-                            </li>
-                        {% endfor %}
-                    </ul>
-                </nav>
-            {% endif %}
+            {{ include('_page_numbers.html.twig', {page: page, pages: pages, route: gallery is null ? 'photos_select' : 'gallery_pick', parameters: gallery is null ? {} : {galleryId: gallery.galleryId}}, with_context = false) }}
 
             <div class="gallery-select-bar" data-testid="gallery-select-bar">
                 <span class="me-auto"><span class="badge bg-primary rounded-pill me-1" data-photo-gallery-select-target="count">0</span>{{ 'gallery.select.selected'|trans }}</span>

@@ -49,9 +49,11 @@
                     </li>
                 {% endfor %}
             </ul>
-            {% if has_more %}
-                {{ include('_show_more.html.twig', {list: '.rc-mine-item', button: {href: path('result_comments_mine', {offset: next_offset})}}, with_context = false) }}
-            {% endif %}
         {% endif %}
+        {{ include('_page_numbers.html.twig', {
+            page: page,
+            previous: page > 1 ? path('result_comments_mine', {offset: previous_offset ?: null}) : null,
+            next: has_more ? path('result_comments_mine', {offset: next_offset}) : null,
+        }, with_context = false) }}
     </div>
 {% endblock %}

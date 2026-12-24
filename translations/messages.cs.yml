@@ -84,6 +84,15 @@
     "all": "Zobrazit vše"
     "came": "Zobrazeno další"
     "all_came": "Zobrazeno vše"
+
+"page_numbers":
+    "label": "Stránky"
+    "previous": "Předchozí stránka"
+    "next": "Další stránka"
+    "page": "Stránka %page%"
+    "page_of": "Stránka %page% z %pages%"
+    "first": "První"
+    "last": "Poslední"
 loading_place:
     loading: "Načítá se"
     slow: "Trvá to déle než obvykle."
@@ -2105,7 +2114,6 @@ xp:
         title: "Moje XP historie"
         subtitle: "Každý bod má své místo — kompletní přehled tvých XP."
         empty: "Zatím žádné XP — tvoje první složení to změní."
-        pagination: "Stránky XP historie"
         note: "Vrtá ti hlavou některý řádek?"
         deleted_solve_title: "Smazané složení"
         relax: "Relax"
@@ -2113,8 +2121,6 @@ xp:
             solo: "Sólo"
             duo: "Dvojice"
             team: "Tým"
-        previous_page: "Předchozí stránka"
-        next_page: "Další stránka"
     reveal:
         meta_title: "Tvoje puzzle cesta odhalena"
         title: "Celá tvoje cesta se právě proměnila v XP ✨"
@@ -7491,11 +7497,6 @@ official_results:
   "no_match": "Žádná značka neodpovídá „%query%“."
   "show_all": "Zobrazit všechny značky"
 "catalogue":
-  "pagination":
-    "label": "Stránky seznamu puzzlí"
-    "page": "Strana %page%"
-    "previous": "Předchozí strana"
-    "next": "Další strana"
   "range": "Puzzle %from%–%to% z %total%, nejskládanější jako první"
   "guide":
     "how_long": "Jak dlouho se skládá puzzle s %pieces% dílky? (v angličtině)"
@@ -11435,9 +11436,6 @@ karma:
         note: "Návrhy se počítají, jakmile je moderátor přijme. Odmítnuté karmu nikdy neberou."
         how_it_works: "Jak funguje karma"
         list_link: "Žebříček karmy"
-        pagination: "Stránky historie karmy"
-        previous: "Předchozí stránka"
-        next: "Další stránka"
         hidden_note: "Tvoje karma je před ostatními skrytá: není na tvém profilu a nejsi v žebříčku karmy. Tvoje příspěvky se ale počítají dál."
         hidden_change: "Změnit v nastavení"
     explainer:
@@ -22062,9 +22060,6 @@ result_photos:
         native_title: "Fotky"
         count: "1 fotka|%count% fotky|%count% fotek"
         empty: "Zatím tu nejsou žádné fotky."
-        pagination: "Stránky s fotkami"
-        previous: "Předchozí stránka"
-        next: "Další stránka"
 # Today in the community (CommunityShowcase, _community_today.html.twig - the apps' guest Home, the web homepage next):
 # "1 271 puzzles finished" + "by 640 puzzlers" on one line; %number% is the formatted count
 community_today:

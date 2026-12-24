@@ -10,15 +10,14 @@ namespace SpeedPuzzling\Web\Value;
  * Page 1 lives at the page's own URL and pages 2+ at a localised /page/{n} path
  * segment, so every page canonicalises to itself with correct hreflang alternates
  * (base.html.twig builds both from the route parameters). The links are plain
- * <a href> for crawlers: first, last, current ±2 and current ±10.
+ * <a href> for crawlers: previous, next, first and last.
  */
 readonly final class CataloguePagination
 {
     public const int PER_PAGE = 48;
 
-    private const int NEIGHBOURS = 2;
-
-    private const int JUMP = 10;
+    /** From this many pages on "First" and "Last" stand beside the arrows (_page_numbers.html.twig) */
+    public const int JUMPS_FROM = 6;
 
     public int $totalPages;
 
@@ -80,42 +79,5 @@ readonly final class CataloguePagination
     public function lastItem(): int
     {
         return min($this->totalItems, $this->offset() + $this->perPage);
-    }
-
-    /**
-     * Page numbers to link, ascending; null marks a gap between two of them.
-     * A gap of a single page shows that page instead ("1 2 3", not "1 … 3").
-     *
-     * @return list<null|int>
-     */
-    public function links(): array
-    {
-        $pages = [1, $this->totalPages, $this->page - self::JUMP, $this->page + self::JUMP];
-
-        for ($page = $this->page - self::NEIGHBOURS; $page <= $this->page + self::NEIGHBOURS; $page++) {
-            $pages[] = $page;
-        }
-
-        $pages = array_values(array_unique(array_filter(
-            $pages,
-            fn (int $page): bool => $page >= 1 && $page <= $this->totalPages,
-        )));
-        sort($pages);
-
-        $links = [];
-        $previous = null;
-
-        foreach ($pages as $page) {
-            if ($previous !== null && $page - $previous === 2) {
-                $links[] = $previous + 1;
-            } elseif ($previous !== null && $page - $previous > 2) {
-                $links[] = null;
-            }
-
-            $links[] = $page;
-            $previous = $page;
-        }
-
-        return $links;
     }
 }

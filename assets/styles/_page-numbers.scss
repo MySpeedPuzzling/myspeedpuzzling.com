@@ -1,0 +1,116 @@
+// A list cut into pages (_page_numbers.html.twig): "‹ Page 3 of 24 ›", on the catalogue's long lists "First" and "Last" too
+
+.page-numbers {
+    display: grid;
+    grid-template-columns: 48px auto 48px;
+    align-items: center;
+    justify-content: center;
+    column-gap: .5rem;
+    margin: 1.5rem 0;
+}
+
+// An arrow that leads nowhere is not there, its place stays: the words do not jump from page to page
+.page-numbers-step {
+    height: 48px;
+}
+
+.page-numbers-arrow {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    border: 1px solid $gray-300;
+    border-radius: 50%;
+    background: $white;
+    color: $gray-900;
+
+    &:hover {
+        border-color: $gray-400;
+        background: $gray-100;
+        color: $gray-900;
+    }
+
+    &:focus-visible {
+        outline: 2px solid $primary;
+        outline-offset: 2px;
+    }
+}
+
+.page-numbers-here {
+    min-width: 7.5rem;
+    padding: 0 .25rem;
+    color: $gray-900;
+    font-weight: $font-weight-medium;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+}
+
+.page-numbers-jump {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 .5rem;
+    color: $gray-900;
+    font-size: .9375rem;
+    font-weight: $font-weight-medium;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+
+    &:hover {
+        color: $primary-ink;
+    }
+
+    .platform-android & {
+        min-height: 48px;
+    }
+}
+
+// On a phone the two stand in a row of their own under the arrows, each on the side it leads to
+.page-numbers--jumps {
+    @media (max-width: 575.98px) {
+        .page-numbers-first,
+        .page-numbers-last {
+            grid-row: 2;
+            grid-column: 1 / -1;
+        }
+
+        .page-numbers-first {
+            justify-self: start;
+        }
+
+        .page-numbers-last {
+            justify-self: end;
+        }
+    }
+
+    // On a computer in the same line, outside the arrows; their places stay too
+    @media (min-width: 576px) {
+        grid-template-columns: 5.5rem 48px auto 48px 5.5rem;
+
+        // Named one by one: without "First" the rest must not move up into its place
+        .page-numbers-step:first-child {
+            grid-column: 2;
+        }
+
+        .page-numbers-here {
+            grid-column: 3;
+        }
+
+        .page-numbers-here + .page-numbers-step {
+            grid-column: 4;
+        }
+
+        .page-numbers-first {
+            grid-row: 1;
+            grid-column: 1;
+            justify-self: end;
+        }
+
+        .page-numbers-last {
+            grid-row: 1;
+            grid-column: 5;
+            justify-self: start;
+        }
+    }
+}

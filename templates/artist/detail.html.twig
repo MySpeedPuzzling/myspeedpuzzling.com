@@ -69,7 +69,7 @@
             {
                 "@type": "ListItem",
                 "position": 4,
-                "name": {{ 'catalogue.pagination.page'|trans({'%page%': pagination.page})|json_ld }}
+                "name": {{ 'page_numbers.page'|trans({'%page%': pagination.page})|json_ld }}
             }
             {% endif %}
         ]
@@ -106,7 +106,7 @@
                 {label: 'puzzle_detail.breadcrumb.database'|trans, url: path('puzzles')},
                 {label: 'artists.directory.breadcrumb'|trans, url: path('artists')},
                 {label: artist.name, url: path('artist_detail', {slug: artist.slug})},
-                {label: 'catalogue.pagination.page'|trans({'%page%': pagination.page})},
+                {label: 'page_numbers.page'|trans({'%page%': pagination.page})},
             ]
         }) }}
         <a class="small mb-2" href="{{ path('artists') }}">{{ 'artists.directory.all_link'|trans }}</a>
@@ -247,12 +247,14 @@
             <p class="text-muted">{{ 'artists.detail.no_puzzles_pieces'|trans }} <a href="{{ path('artist_detail', {slug: artist.slug}) }}">{{ 'artists.detail.show_all'|trans }}</a></p>
         {% endif %}
 
-        {{ include('puzzle/_pagination.html.twig', {
-            pagination: pagination,
+        {{ include('_page_numbers.html.twig', {
+            page: pagination.page,
+            pages: pagination.totalPages,
             route: 'artist_detail',
             page_route: 'artist_detail_page',
-            route_params: active_pieces is null ? {slug: artist.slug} : {slug: artist.slug, pieces: active_pieces},
-        }) }}
+            parameters: active_pieces is null ? {slug: artist.slug} : {slug: artist.slug, pieces: active_pieces},
+            jumps: true,
+        }, with_context = false) }}
     {% else %}
         <p class="text-muted" data-artist-no-puzzles>{{ 'artists.detail.no_puzzles'|trans }}</p>
     {% endif %}

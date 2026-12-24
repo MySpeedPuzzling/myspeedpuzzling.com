@@ -59,8 +59,12 @@ final class MyPuzzleQaController extends AbstractController
             'show_asked' => $showAsked,
             'continued' => $offset > 0 || $askedOffset > 0,
             'own' => array_slice($own, 0, GetPuzzleQa::MINE_PAGE),
+            'own_page' => intdiv($offset, GetPuzzleQa::MINE_PAGE) + 1,
+            'own_previous' => max(0, $offset - GetPuzzleQa::MINE_PAGE),
             'own_next' => count($own) > GetPuzzleQa::MINE_PAGE ? $offset + GetPuzzleQa::MINE_PAGE : null,
             'asked' => array_slice($asked, 0, GetQuestionsForYou::RECENT_PAGE),
+            'asked_page' => intdiv($askedOffset, GetQuestionsForYou::RECENT_PAGE) + 1,
+            'asked_previous' => max(0, $askedOffset - GetQuestionsForYou::RECENT_PAGE),
             'asked_next' => count($asked) > GetQuestionsForYou::RECENT_PAGE ? $askedOffset + GetQuestionsForYou::RECENT_PAGE : null,
         ]));
     }

@@ -35,7 +35,7 @@ final class OneNoticeOnOwnProfileTest extends WebTestCase
         'e-mail does not arrive' => '[data-email-undeliverable]',
         'results to check' => '[data-testid="review-results-banner"]',
         'confirm your e-mail' => '[data-email-unverified]',
-        'country' => '.players-nudge',
+        'country' => '[data-testid="add-country"]',
         'time zone' => '[data-testid="add-time-zone"]',
         'the month' => '[data-testid="month-card-profile"]',
         'Puzzled' => '[data-testid="puzzled-entry-profile"]',

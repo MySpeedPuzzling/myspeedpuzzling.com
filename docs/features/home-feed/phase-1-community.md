@@ -36,7 +36,7 @@ site and the apps are light only; the build adds no `prefers-color-scheme`.
 | # | Section | Today | Phase 1 |
 |---|---------|-------|---------|
 | 1 | Header | H1 "Speed Puzzlers", search field, scope chips + "Another country…" select (3 lines) | **One line**: H1 "Community" + scope picker (Android: a chip row under the title); then search per platform |
-| 2 | Country nudge | "Add your country" (`Players:CountryNudge`) | unchanged, under the header |
+| 2 | Country nudge | "Add your country" (`Players:CountryNudge`) | a notice since 2026-12-24, under the header |
 | 3 | Period switch | - | **Week · Month · Nov · All time** (new), above both 4 and 5 on every platform |
 | 4 | Fact strips | Spotlight numbers | **Fact cards** per scope × period; "Upcoming events →" as a link line under the strip |
 | 5 | Most active | Spotlight "Most active this month" + `Players:ThisWeek` | **One list** per period: 5 rows + "See all" (full list, with Solo/All) |

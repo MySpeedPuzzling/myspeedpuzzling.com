@@ -225,13 +225,13 @@ final class PlayerTimezoneTest extends WebTestCase
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
 
         $crawler = $browser->request('GET', '/en/player-profile/' . PlayerFixture::PLAYER_REGULAR);
-        self::assertCount(1, $crawler->filter('.players-nudge'));
+        self::assertCount(1, $crawler->filter('[data-testid="add-country"]'));
         self::assertCount(0, $crawler->filter('[data-testid="add-time-zone"]'), 'One ask at a time');
 
         $browser->request('POST', '/en/dismiss-hint', ['type' => 'players_country_nudge']);
 
         $crawler = $browser->request('GET', '/en/player-profile/' . PlayerFixture::PLAYER_REGULAR);
-        self::assertCount(0, $crawler->filter('.players-nudge'));
+        self::assertCount(0, $crawler->filter('[data-testid="add-country"]'));
         self::assertCount(1, $crawler->filter('[data-testid="add-time-zone"]'));
     }
 

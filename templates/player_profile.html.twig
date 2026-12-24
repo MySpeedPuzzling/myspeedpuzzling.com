@@ -58,7 +58,7 @@
             {{ include('onboarding/_getting_started_card.html.twig', {progress: getting_started, folded: false}) }}
         </div>
     {% elseif own_notice == 'AddCountry' %}
-        <twig:Players:CountryNudge class="mb-3" />
+        <twig:Players:CountryNudge />
     {% elseif own_notice == 'AddTimeZone' %}
         {# docs/features/player-timezone.md #}
         {{ include('_notice.html.twig', {

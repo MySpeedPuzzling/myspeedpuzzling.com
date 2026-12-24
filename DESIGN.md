@@ -267,6 +267,7 @@ dark blue. The title is 1.25rem medium in `ink`, the × 44px to hit (Android 48)
 - From 576px: a card in the middle, 16px corners, 1.5rem inside.
 - The buttons of a window are always in view: in one that can be taller than the screen they stand in the `.modal-footer` and only
   the fields scroll. That is for windows; on a page the end of a form is never a bar that stays (docs/design-system/forms.md).
+  A form folded away in a `<details data-holds-the-form>` takes the buttons with it until it is opened.
 - Where only the content scrolls, a line shows under the title as soon as something lies under it, and one above the buttons.
 - A window's own stylesheet sets no corners, shadow or place of its own.
 

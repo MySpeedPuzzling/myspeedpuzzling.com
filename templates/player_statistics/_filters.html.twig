@@ -1,0 +1,115 @@
+{#
+    The members' filters of the statistics page (docs/design-system/filters.md): every one that can narrow this period, with
+    how many results each choice has over the same (the period, every scope, before any filter -
+    PlayerStatisticsReport::$optionCounts). The page behind the sheet changes with every choice. "Your own dates" is a period,
+    not a filter: no pill, the period's picker opens it.
+
+    Inputs: report, pills (list<FilterPill>), own_counts (list<OwnFieldCountLine>), from, to (null|string, Y-m-d), today (string, Y-m-d)
+#}
+{% set filters = report.filters %}
+{% set counts = report.optionCounts %}
+{% set pill_keys = pills|map(pill => pill.key) %}
+{% set chosen = {} %}
+{% for pill in pills|filter(pill => pill.isOn) %}
+    {% set words = pill.isName ? pill.label : pill.label|trans(pill.parameters) %}
+    {% set chosen = chosen|merge({(pill.key): chosen[pill.key] is defined ? chosen[pill.key] ~ ', ' ~ words : words}) %}
+{% endfor %}
+
+{% set parts %}
+    {# A chosen size or brand the period does not have stays in its list, with a 0: `+` keeps the left one of two equal keys #}
+    {% if 'pieces' in pill_keys %}
+        {% set field %}
+            {{ include('filters/_choices.html.twig', {
+                id_prefix: 'statistics-pieces',
+                model: 'pieces',
+                multiple: true,
+                current: filters.pieces,
+                choices: report.sizeOptions|reduce((all, option) => all + {(option.pieces): option.pieces|plain_number}, {}) + filters.pieces|reduce((all, pieces) => all + {(pieces): pieces|plain_number}, {}),
+                counts: report.sizeOptions|reduce((all, option) => all + {(option.pieces): option.solves}, {}) + filters.pieces|reduce((all, pieces) => all + {(pieces): 0}, {}),
+            }, with_context = false) }}
+        {% endset %}
+        {{ include('filters/_part.html.twig', {key: 'pieces', icon: 'pieces', label: 'puzzle_search.filters.pieces'|trans, field: field}, with_context = false) }}
+    {% endif %}
+
+    {% for key, part in {
+        where: {icon: 'event', choices: ['events', 'home'], current: filters.where},
+        timing: {icon: 'time', choices: ['timed', 'relax'], current: filters.timing},
+    }|filter((part, key) => key in pill_keys) %}
+        {% set field %}
+            {{ include('filters/_choices.html.twig', {
+                id_prefix: 'statistics-' ~ key,
+                model: key,
+                current: part.current ?? '',
+                choices: part.choices|reduce((all, value) => all|merge({(value): ('statistics.page.filter.' ~ key ~ '_' ~ value)|trans}), {}),
+                counts: counts,
+            }, with_context = false) }}
+        {% endset %}
+        {{ include('filters/_part.html.twig', {key: key, icon: part.icon, label: ('statistics.page.filter.' ~ key)|trans, field: field}, with_context = false) }}
+    {% endfor %}
+
+    {% set field %}
+        {# Kept away from re-renders (the picker hides the field and adds its own inputs - the device's picker on a phone); Live
+           never removes an ignored element, so a wrapper keyed by the values goes when they change #}
+        <div class="date-picker-keyed" id="pstats-dates-{{ from ?: 'none' }}-{{ to ?: 'none' }}"><div class="filter-dates" data-live-ignore data-controller="datepicker">
+            {% for model, date in {from: {words: 'statistics.page.date_from', value: from}, to: {words: 'statistics.page.date_to', value: to}} %}
+                <label class="form-label fs-sm mb-0">{{ date.words|trans }}
+                    <input type="text" data-model="on(change)|{{ model }}" class="form-control date-picker" value="{{ date.value }}" autocomplete="off" data-datepicker-options="{{ {dateFormat: 'Y-m-d', altInput: true, altInputClass: 'form-control', minDate: constant('SpeedPuzzling\\Web\\Component\\PlayerStatistics::MINIMUM_YEAR') ~ '-01-01', maxDate: today}|json_encode }}">
+                </label>
+            {% endfor %}
+        </div></div>
+        <p class="filter-part-hint mt-2 mb-0">{{ 'statistics.page.own_dates_help'|trans }}</p>
+    {% endset %}
+    {{ include('filters/_part.html.twig', {key: 'period', icon: 'period', label: 'statistics.page.own_dates'|trans, field: field}, with_context = false) }}
+
+    {% if 'brand' in pill_keys %}
+        {# Many brands: the most solved and every chosen one, the rest behind "Show 9 more brands" #}
+        {% set many = report.brandOptions|length > 20 %}
+        {% set first = report.brandOptions|filter((option, index) => not many or index < 12 or option.name in filters.brands) %}
+        {% set rest = many ? report.brandOptions|filter((option, index) => index >= 12 and option.name not in filters.brands) : [] %}
+        {% set brands = {id_prefix: 'statistics-brand', model: 'brands', multiple: true, current: filters.brands} %}
+        {% set field %}
+            {{ include('filters/_choices.html.twig', brands|merge({
+                choices: first|reduce((all, option) => all + {(option.name): option.name}, {}) + filters.brands|reduce((all, brand) => all + {(brand): brand}, {}),
+                counts: first|reduce((all, option) => all + {(option.name): option.solves}, {}) + filters.brands|reduce((all, brand) => all + {(brand): 0}, {}),
+            }), with_context = false) }}
+            {% if rest is not empty %}
+                <details class="show-rest-list" data-controller="show-rest">
+                    {{ include('_show_rest.html.twig', {count: rest|length, words: 'statistics.page.filter.more_brands'|trans({'%count%': rest|length}), summary: true}, with_context = false) }}
+                    <div class="mt-2" data-show-rest-target="rows">
+                        {{ include('filters/_choices.html.twig', brands|merge({
+                            choices: rest|reduce((all, option) => all + {(option.name): option.name}, {}),
+                            counts: rest|reduce((all, option) => all + {(option.name): option.solves}, {}),
+                        }), with_context = false) }}
+                    </div>
+                </details>
+            {% endif %}
+        {% endset %}
+        {{ include('filters/_part.html.twig', {key: 'brand', icon: 'brand', label: 'forms.brand'|trans, line: true, chosen: chosen.brand|default(null), field: field}, with_context = false) }}
+    {% endif %}
+
+    {# The owner's own fields (docs/features/own-field-filters.md F6): empty for everybody else #}
+    {% if 'own' in pill_keys %}
+        {% set field %}
+            {{ include('filters/_own_fields.html.twig', {
+                id_prefix: 'statistics-own',
+                testid: 'statistics-own-filter',
+                lines: own_counts|map(line => {id: line.field.id, label: line.field.label, chips: line.chips}),
+            }, with_context = false) }}
+        {% endset %}
+        {{ include('filters/_part.html.twig', {key: 'own', icon: 'data', label: 'own_field_filter.heading'|trans, line: true, chosen: chosen.own|default(null), field: field}, with_context = false) }}
+    {% endif %}
+
+    {% for key, switch in {
+        first_tries: {icon: 'first', label: 'only_first_tries_filter', model: 'firstTries', on: filters.onlyFirstTries},
+        unboxed: {icon: 'unboxed', label: 'only_unboxed_filter', model: 'unboxed', on: filters.onlyUnboxed},
+    }|filter((switch, key) => key in pill_keys) %}
+        {{ include('filters/_part.html.twig', {key: key, icon: switch.icon, label: switch.label|trans, switch: {id: 'statistics-' ~ key, model: switch.model, value: '1', on: switch.on}}, with_context = false) }}
+    {% endfor %}
+{% endset %}
+{{ include('filters/_sheet.html.twig', {
+    id: 'statistics-filters',
+    parts: parts,
+    show: 'filters.show_results'|trans({'%count%': report.totals.solves}),
+    clear: 'clearFilters',
+    is_filtered: chosen is not empty,
+}, with_context = false) }}

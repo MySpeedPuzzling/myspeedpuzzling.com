@@ -12,6 +12,15 @@ const PANEL_GAP = 8;
 // What the site's header covers while a page is scrolled, and a little air
 const HEADER_ROOM = 140;
 
+// Which filter a pill of the row is about: several chosen values of one are pills with the same key
+const pillKey = (pill) => (pill.matches('[data-filter-opens]') ? pill : pill.querySelector('[data-filter-opens]'))?.dataset.filterOpens ?? pill.id;
+
+const dropEmptyStyle = (element) => {
+    if (element.getAttribute('style') === '') {
+        element.removeAttribute('style');
+    }
+};
+
 /**
  * Undoes Bootstrap's ScrollBarHelper.hide() (body overflow hidden, the scrollbar's width as padding on the body and the
  * fixed bars) the way its reset() does: each style back from the `data-bs-*` copy it kept. Not while a modal or another
@@ -57,7 +66,8 @@ function releaseScrollLock(except) {
  *
  * On a computer (from `lg`, web) the same element is a small panel under the pill (`is-panel-open`), without Bootstrap: no
  * backdrop, no scroll lock. A picker opened from its own pill has the cursor at once. Escape, a click outside, the pill
- * again and focus going elsewhere close it. It stays where it opened, although a chosen pill moves to the front of the row.
+ * again and focus going elsewhere close it. The panel hangs under its pill, so the pills keep their places while one is open;
+ * what was chosen moves to the front once it is closed.
  *
  * A pill's × or "Clear all" empties a filter on the server; the TomSelect pickers sit in data-live-ignore and would keep
  * showing the old pick - after every render a picker whose <select> Live emptied is cleared too (silently: no change
@@ -84,6 +94,8 @@ export default class extends Controller {
         this.quiet = null;
         // A × or "Clear all" was pressed: with it gone the focus would fall out of the page
         this.pressedInRow = false;
+        // The keys of the row's pills in the order the panel found them, null while the row may order itself
+        this.places = null;
         this.chosen = this.chosenPills();
 
         this.sheet.addEventListener('show.bs.offcanvas', this.onShow);
@@ -120,6 +132,7 @@ export default class extends Controller {
         }
 
         this.closePanel(false);
+        document.removeEventListener('click', this.freePlaces);
         this.quietFocusOff();
         this.endDrag();
         this.unwatchClose();
@@ -184,7 +197,9 @@ export default class extends Controller {
             return;
         }
 
-        this.openPanel(key, event.currentTarget);
+        // A button in a menu that closes with the press: the panel hangs under what opened the menu
+        const under = event.currentTarget.dataset.filterUnder;
+        this.openPanel(key, (under && this.element.querySelector(under)) || event.currentTarget);
     }
 
     close(event) {
@@ -326,16 +341,15 @@ export default class extends Controller {
     openPanel(key, pill) {
         const only = this.showPart(key);
         const sheet = this.sheet;
-        const place = this.element.getBoundingClientRect();
         const box = (pill.closest('.filter-pill') ?? pill).getBoundingClientRect();
 
         this.opener = key;
+        this.places ??= [...new Set(this.pills().map(pillKey))];
         sheet.classList.add('is-panel-open');
         sheet.setAttribute('role', 'dialog');
         // As high as the screen below the pill, but never less than a few filters: then the page moves up (intoView())
         sheet.style.setProperty('--filter-panel-room', `${Math.max(320, Math.round(window.innerHeight - box.bottom - PANEL_GAP * 3))}px`);
-        sheet.style.top = `${Math.round(box.bottom - place.top + PANEL_GAP)}px`;
-        sheet.style.left = `${Math.round(Math.max(0, Math.min(box.left - place.left, place.width - sheet.offsetWidth)))}px`;
+        this.hang(box);
         this.syncExpanded();
 
         document.addEventListener('pointerdown', this.onOutside, true);
@@ -349,6 +363,57 @@ export default class extends Controller {
         this.intoView(sheet, box);
     }
 
+    // The panel under its pill
+    hang(box) {
+        const place = this.element.getBoundingClientRect();
+        this.sheet.style.top = `${Math.round(box.bottom - place.top + PANEL_GAP)}px`;
+        this.sheet.style.left = `${Math.round(Math.max(0, Math.min(box.left - place.left, place.width - this.sheet.offsetWidth)))}px`;
+    }
+
+    pills() {
+        return this.hasBarTarget ? [...this.barTarget.querySelectorAll(':scope > .filter-pill')] : [];
+    }
+
+    /**
+     * The row was drawn again under an open panel, what was chosen first: every pill goes back to its place, and the panel
+     * after its pill where a longer name moved it to the next line
+     */
+    keepPlaces() {
+        if (this.places === null || this.opener === null) {
+            return;
+        }
+
+        const last = this.places.length;
+
+        [...this.barTarget.children].forEach((child) => {
+            const place = child.matches('.filter-pill') ? this.places.indexOf(pillKey(child)) : -1;
+            child.style.order = place === -1 ? last : place;
+        });
+
+        const pill = this.openerElement(this.opener)?.closest('.filter-pill');
+
+        if (pill && pillKey(pill) === this.opener && this.sheet.classList.contains('is-panel-open')) {
+            this.hang(pill.getBoundingClientRect());
+        }
+    }
+
+    freePlaces = () => {
+        document.removeEventListener('click', this.freePlaces);
+
+        if (this.opener !== null) {
+            return;
+        }
+
+        this.places = null;
+
+        if (this.hasBarTarget) {
+            [...this.barTarget.children].forEach((child) => {
+                child.style.removeProperty('order');
+                dropEmptyStyle(child);
+            });
+        }
+    };
+
     // Filters low on the screen (under a profile's head): as far up as the panel needs, its pill never under the header
     intoView(sheet, pill) {
         const missing = Math.ceil(sheet.getBoundingClientRect().bottom + PANEL_GAP * 2 - window.innerHeight);
@@ -359,7 +424,7 @@ export default class extends Controller {
         }
     }
 
-    closePanel(focus = true) {
+    closePanel(focus = true, pressed = false) {
         const sheet = this.sheet;
 
         if (!sheet.classList.contains('is-panel-open')) {
@@ -376,8 +441,15 @@ export default class extends Controller {
         sheet.style.removeProperty('--filter-panel-room');
         sheet.style.removeProperty('top');
         sheet.style.removeProperty('left');
-        this.dropEmptyStyle();
+        dropEmptyStyle(sheet);
         this.syncExpanded();
+
+        if (pressed) {
+            // Closed by a press on something: nothing may move away under the finger before it is a click
+            document.addEventListener('click', this.freePlaces);
+        } else {
+            this.freePlaces();
+        }
 
         if (focus) {
             this.focusOpener(key);
@@ -402,7 +474,7 @@ export default class extends Controller {
             return;
         }
 
-        this.closePanel(false);
+        this.closePanel(false, event.type === 'pointerdown');
     };
 
     onEscape = (event) => {
@@ -457,12 +529,6 @@ export default class extends Controller {
 
     chosenPills() {
         return this.hasBarTarget ? [...this.barTarget.querySelectorAll('.filter-pill--chosen')].map((pill) => pill.id).join(' ') : '';
-    }
-
-    dropEmptyStyle() {
-        if (this.sheet.getAttribute('style') === '') {
-            this.sheet.removeAttribute('style');
-        }
     }
 
     onShow = () => {
@@ -552,7 +618,7 @@ export default class extends Controller {
             sheet.style.removeProperty('--filter-sheet-viewport');
         }
 
-        this.dropEmptyStyle();
+        dropEmptyStyle(sheet);
     }
 
     revealPicker(picker) {
@@ -639,6 +705,7 @@ export default class extends Controller {
      */
     redrawn() {
         this.syncExpanded();
+        this.keepPlaces();
 
         const chosen = this.chosenPills();
 
@@ -766,6 +833,6 @@ export default class extends Controller {
         this.sheet.classList.remove('is-dragging');
         // Springs back (or slides out with hide()) through the sheet's own transition
         this.sheet.style.removeProperty('transform');
-        this.dropEmptyStyle();
+        dropEmptyStyle(this.sheet);
     }
 }

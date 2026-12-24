@@ -376,6 +376,24 @@
     white-space: nowrap;
 }
 
+// The narrowest phones: no room for the order's name beside the count and "Clear all", so the icon stands alone (a screen reader
+// says the name)
+@media (max-width: 359.98px) {
+    .filter-row-end > .dropdown {
+        min-width: 44px;
+    }
+
+    .filter-sort-button {
+        justify-content: flex-end;
+        width: 100%;
+        padding: 0;
+    }
+
+    .filter-sort-words {
+        @include visually-hidden;
+    }
+}
+
 // ---- The sheet from the bottom, and the panel under a pill ----
 
 // The same dim as the modals' backdrop (in the iOS app both darken the area under the glass bars alike)
@@ -602,6 +620,15 @@
     .filter-part.is-only > .filter-line,
     .filter-part.is-only > .filter-part-name {
         display: none;
+    }
+
+    // Alone it is no line of the list any more: as close to the sheet's title as every other filter
+    .filter-part.is-only {
+        margin-top: 0;
+    }
+
+    .is-only > .filter-line-field {
+        padding-block: 0;
     }
 }
 

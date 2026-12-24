@@ -1,0 +1,21 @@
+{#
+    The owner's own fields inside their part of the sheet (_part.html.twig, docs/features/own-field-filters.md): each field with its
+    values, several can be chosen. Only for the owner - the page passes no lines to anybody else.
+
+    Inputs:
+      - id_prefix (string), testid (string)
+      - lines (list<{id, label, chips: list<{token, label, active, count?}>}>): `count` where the page counts them
+#}
+{% for line in lines %}
+    <fieldset class="filter-own-field" data-testid="{{ testid }}-field" data-field="{{ line.id }}">
+        <legend>{{ line.label }}</legend>
+        <div class="d-flex flex-wrap align-items-center">
+            {% for chip in line.chips %}
+                <div class="form-check form-option form-check-inline mb-0" data-testid="{{ testid }}-chip" data-action="change->live#action" data-live-action-param="toggleOwn" data-live-field-param="{{ line.id }}" data-live-token-param="{{ chip.token }}">
+                    <input type="checkbox" class="form-check-input" id="{{ id_prefix }}-{{ line.id }}-{{ loop.index }}"{{ chip.active ? ' checked' }}>
+                    <label class="form-option-label gap-1" for="{{ id_prefix }}-{{ line.id }}-{{ loop.index }}">{{ chip.label }}{% if chip.count is defined %} <span class="text-muted small">{{ chip.count|locale_number }}</span>{% endif %}</label>
+                </div>
+            {% endfor %}
+        </div>
+    </fieldset>
+{% endfor %}

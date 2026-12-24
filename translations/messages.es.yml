@@ -883,7 +883,6 @@ loading_place:
   "delete_button": "Eliminar — ¡nunca pasó!"
   "delete_modal_confirm": "¿Realmente eliminar?"
   "delete_xp_warning": "Perderás los %xp% XP ganados con esta resolución."
-  "back_to": "Volver a %title%"
 "error":
   "generic":
     "title": "Algo se rompió"
@@ -999,7 +998,6 @@ loading_place:
   "change_email_saved": "Tu dirección de correo electrónico se ha cambiado. Revisa la nueva bandeja de entrada para encontrar el enlace de confirmación."
   "change_email_taken": "Esta dirección de correo electrónico ya pertenece a otra cuenta."
   "change_email_failed": "No hemos podido cambiar tu dirección de correo electrónico. Inténtalo de nuevo en un momento."
-  "back": "Volver a inicio de sesión y seguridad"
   "danger_zone":
     "sent": "Hemos enviado un enlace de confirmación a %email%. Es válido durante una hora: revisa tu bandeja de entrada (y la carpeta de spam)."
     "too_many_requests": "Has pedido varios enlaces seguidos. Revisa tu bandeja de entrada (y la carpeta de spam) y espera un momento antes de pedir otro."
@@ -4400,7 +4398,6 @@ badges:
     "change_request": "Solicitud de Cambio"
     "merge_request": "Solicitud de Fusión"
 "puzzle_report":
-  "back_to_puzzle": "Volver al puzzle"
   "dropdown":
     "suggest_change": "Sugerir un cambio"
     "suggest_change_description": "¿Datos faltantes/incorrectos o duplicado?"
@@ -23131,7 +23128,8 @@ result_comments:
   entry_label: "Comentarios: %count%"
   unread: "%count% nuevo|%count% nuevos"
   entry_label_unread: "%label%, %unread%"
-  back_to_result: "Volver al resultado"
+  back_to_result: "Volver al %title%"
+  back_to_result_name: "resultado"
   mine:
     title: "Tus comentarios"
     intro: "Todos los comentarios que escribiste en resultados de otros. Puedes eliminar cualquiera aquí, también mientras tienes los comentarios ocultos."
@@ -23313,7 +23311,6 @@ puzzle_qa:
     helped: "Ayudó a %name%"
     helped_masked: "Ayudó a quien preguntó"
     has_helpful_answer: "Tiene una respuesta útil"
-    back_to_puzzle: "Volver al puzzle"
     solved_it: "Lo completó"
     edited: "editado"
     question_deleted: "Pregunta eliminada"

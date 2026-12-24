@@ -6,16 +6,7 @@
 
 {% block content %}
     {% if return_url|default(null) %}
-        <p class="web-back mt-3">
-            <a href="{{ return_url }}" class="text-decoration-none" data-turbo="false">
-                <i class="bi bi-arrow-left"></i>
-                {% if return_title|default(null) %}
-                    {{ 'edit_time.back_to'|trans({'%title%': return_title}) }}
-                {% else %}
-                    {{ 'forms.back'|trans }}
-                {% endif %}
-            </a>
-        </p>
+        {{ include('_back_button.html.twig', {url: return_url, title: return_title|default(null), attr: {'data-turbo': 'false'}}, with_context = false) }}
     {% endif %}
 
     <h1 class="page-title mb-3">{{ 'edit_time.title'|trans }}</h1>

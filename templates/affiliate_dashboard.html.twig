@@ -5,7 +5,7 @@
 {% block content %}
     {{ include('_return_back_button.html.twig') }}
 
-    <h1 class="page-title mb-3">{{ 'referral.dashboard.title'|trans }}</h1>
+    {{ include('_page_head.html.twig', {title: 'referral.dashboard.title'|trans}, with_context = false) }}
 
     {% if logged_user.profile.referralProgramJoinedAt is null %}
         <div class="row">
@@ -174,20 +174,11 @@
                 <div class="card">
                     <div class="card-body">
                         <h2 class="part-title mb-3">{{ 'referral.dashboard.how_it_works_title'|trans }}</h2>
-                        <ul class="list-unstyled mb-0">
-                            <li class="d-flex gap-2 mb-2">
-                                <span class="badge bg-primary rounded-circle d-flex align-items-center justify-content-center flex-shrink-0" style="width: 24px; height: 24px;">1</span>
-                                <small>{{ 'referral.dashboard.how_it_works_step1'|trans }}</small>
-                            </li>
-                            <li class="d-flex gap-2 mb-2">
-                                <span class="badge bg-primary rounded-circle d-flex align-items-center justify-content-center flex-shrink-0" style="width: 24px; height: 24px;">2</span>
-                                <small>{{ 'referral.dashboard.how_it_works_step2'|trans }}</small>
-                            </li>
-                            <li class="d-flex gap-2">
-                                <span class="badge bg-primary rounded-circle d-flex align-items-center justify-content-center flex-shrink-0" style="width: 24px; height: 24px;">3</span>
-                                <small>{{ 'referral.dashboard.how_it_works_step3'|trans }}</small>
-                            </li>
-                        </ul>
+                        <ol class="guide-steps mb-0">
+                            <li>{{ 'referral.dashboard.how_it_works_step1'|trans }}</li>
+                            <li>{{ 'referral.dashboard.how_it_works_step2'|trans }}</li>
+                            <li>{{ 'referral.dashboard.how_it_works_step3'|trans }}</li>
+                        </ol>
                     </div>
                 </div>
             </div>

@@ -5,9 +5,7 @@
 
 {% block content %}
     <div class="pb-4">
-        <p class="web-back mb-2">
-            <a href="{{ path('settings_developers') }}" class="fs-sm"><i class="bi bi-arrow-left me-1"></i>{{ 'api_usage.back_to_profile'|trans }}</a>
-        </p>
+        {{ include('_back_button.html.twig', {url: path('settings_developers'), title: 'api_usage.back_to_profile'|trans}, with_context = false) }}
         <h1 class="page-title mb-2">{{ 'api_usage.title'|trans }}</h1>
         <p class="text-muted fs-sm">{{ 'api_usage.description'|trans }}</p>
 
@@ -59,8 +57,8 @@
                     <p class="text-muted mb-0">{{ 'api_usage.no_requests'|trans }}</p>
                 </div>
             {% else %}
-                <div class="card card-body mb-3">
-                    <h2 class="part-title mb-2">{{ 'api_usage.per_day'|trans }}</h2>
+                {{ include('_part_head.html.twig', {title: 'api_usage.per_day'|trans, class: 'mt-4'}, with_context = false) }}
+                <div class="card card-body mb-4">
                     <div style="height: 260px">
                         {{ render_chart(chart) }}
                     </div>
@@ -80,8 +78,8 @@
                         <tbody role="rowgroup">
                             {% for operation in operations %}
                                 <tr role="row">
-                                    {# An address is long: it breaks, only the numbers stay on one line #}
-                                    <td role="cell" class="text-wrap"><code class="text-break">{{ operation.operation }}</code></td>
+                                    {# An address is long: it breaks, after a "/" if it can; only the numbers stay on one line #}
+                                    <td role="cell" class="text-wrap"><code class="text-break">{{ operation.operation|e|replace({'/': '/<wbr>'})|raw }}</code></td>
                                     <td role="cell" class="fw-medium">{{ operation.requests|plain_number }}</td>
                                     <td role="cell" data-label="{{ 'api_usage.failed'|trans }}">
                                         {{- operation.failed|plain_number }}

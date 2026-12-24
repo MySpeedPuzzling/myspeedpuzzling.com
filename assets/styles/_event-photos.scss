@@ -1,32 +1,6 @@
 // An event's Photos page and its card on the event pages (docs/features/galleries.md §6.2, §6.3; templates/event_photos/,
 // templates/event_parts/_photos_card.html.twig). The grid itself is the result photos' (.rp-grid, _result-photos.scss).
 
-.ep-empty {
-    padding: 2.5rem 1rem;
-    border: 1px dashed $gray-300;
-    border-radius: $border-radius-lg;
-    text-align: center;
-}
-
-.ep-empty-icon {
-    display: block;
-    margin-bottom: .5rem;
-    color: $gray-400;
-    font-size: 2rem;
-}
-
-.ep-empty-title {
-    margin-bottom: .25rem;
-    font-weight: 500;
-}
-
-.ep-empty-text {
-    max-width: 32rem;
-    margin: 0 auto;
-    color: $gray-600;
-    font-size: $font-size-sm;
-}
-
 // The team's square per finish: the number of its photos and the "Hidden from the event" mark on it
 .ep-team-item .rp-tile {
     position: relative;

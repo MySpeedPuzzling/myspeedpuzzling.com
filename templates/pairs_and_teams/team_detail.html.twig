@@ -81,8 +81,8 @@
         {% endif %}
 
         {% if stats.best is not empty %}
-            <div class="card card-body mt-3">
-                <h3 class="part-title mb-2">{{ 'puzzling_team.stats_best'|trans }}</h3>
+            {{ include('_part_head.html.twig', {title: 'puzzling_team.stats_best'|trans, level: 3, class: 'mt-4'}, with_context = false) }}
+            <div class="card card-body">
                 <ul class="list-unstyled fs-sm mb-0">
                     {% for pieces, best in stats.best %}
                         <li>
@@ -130,7 +130,7 @@
                             {% if time.suspicious %}
                                 {{ include('_result_pill.html.twig', {kind: 'verification', testid: 'suspicious-badge'}) }}<br>
                             {% endif %}
-                            <span class="text-muted">{{ result_date(time.solvedAt, time.datePrecision) }}</span>
+                            <span class="text-muted">{{ result_date(time.solvedAt, time.datePrecision, 'medium') }}</span>
                         </td>
                     </tr>
                 {% endfor %}

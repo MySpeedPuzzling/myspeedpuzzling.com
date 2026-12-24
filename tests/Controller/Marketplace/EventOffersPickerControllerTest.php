@@ -206,8 +206,8 @@ final class EventOffersPickerControllerTest extends WebTestCase
         $crawler = $browser->request('GET', self::FAIR_PICKER);
 
         $this->assertResponseIsSuccessful();
-        self::assertStringContainsString('You have no published offers yet.', $crawler->filter('.event-offers-picker-empty')->text());
-        self::assertCount(1, $crawler->filter('.event-offers-picker-empty a[href="/en/sell-swap-list/' . PlayerFixture::PLAYER_ADMIN . '"]'));
+        self::assertStringContainsString('You have no published offers yet.', $crawler->filter('[data-testid="event-offers-picker-empty"]')->text());
+        self::assertCount(1, $crawler->filter('[data-testid="event-offers-picker-empty"] a[href="/en/sell-swap-list/' . PlayerFixture::PLAYER_ADMIN . '"]'));
         self::assertCount(0, $crawler->filter('input[name="listings[]"]'));
     }
 

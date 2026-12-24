@@ -112,21 +112,20 @@
             {# ============ Day detail ============ #}
             {% if this.selectedDay is not null %}
                 {% set selectedDate = date(this.selectedDay) %}
-                <div class="card mt-3">
+                {% set clear_selection %}
+                    <button
+                        type="button"
+                        class="btn btn-sm btn-icon btn-outline-secondary btn-hit"
+                        data-action="live#action"
+                        data-live-action-param="clearSelection"
+                    >
+                        <i class="bi bi-x-lg"></i>
+                        <span class="visually-hidden">{{ 'activity_calendar.clear_selection'|trans }}</span>
+                    </button>
+                {% endset %}
+                {{ include('_part_head.html.twig', {title: selectedDate|format_datetime('full', 'none'), level: 3, aside: clear_selection, class: 'mt-4'}, with_context = false) }}
+                <div class="card">
                     <div class="card-body">
-                        <div class="d-flex align-items-center justify-content-between mb-3">
-                            <h3 class="part-title">{{ selectedDate|format_datetime('full', 'none') }}</h3>
-                            <button
-                                type="button"
-                                class="btn btn-sm btn-icon btn-outline-secondary btn-hit"
-                                data-action="live#action"
-                                data-live-action-param="clearSelection"
-                            >
-                                <i class="bi bi-x-lg"></i>
-                                <span class="visually-hidden">{{ 'activity_calendar.clear_selection'|trans }}</span>
-                            </button>
-                        </div>
-
                         {% if this.selectedDaySolvings is empty %}
                             {{ include('_status_line.html.twig', {icon: 'cal', text: 'activity_calendar.no_solvings_on_day'|trans, testid: 'calendar-day-empty', class: 'mb-0'}, with_context = false) }}
                         {% else %}
@@ -201,10 +200,9 @@
                     ])}, with_context = false) }}
                 {% endif %}
 
+                {{ include('_part_head.html.twig', {title: 'activity_calendar.day_of_week_heatmap'|trans, note: 'activity_calendar.day_of_week_hint'|trans, level: 3}, with_context = false) }}
                 <div class="card mb-3">
                     <div class="card-body">
-                        <h3 class="part-title mb-2">{{ 'activity_calendar.day_of_week_heatmap'|trans }}</h3>
-                        <p class="small text-muted mb-2">{{ 'activity_calendar.day_of_week_hint'|trans }}</p>
                         <div class="d-flex align-items-stretch gap-1">
                             {% for dowKey, count in this.dowBuckets %}
                                 {% set dowShort = ['monday_short', 'tuesday_short', 'wednesday_short', 'thursday_short', 'friday_short', 'saturday_short', 'sunday_short'][dowKey] %}
@@ -221,10 +219,9 @@
                     </div>
                 </div>
 
+                {{ include('_part_head.html.twig', {title: 'activity_calendar.hour_of_day_chart'|trans, note: 'activity_calendar.hour_of_day_hint'|trans, level: 3}, with_context = false) }}
                 <div class="card">
                     <div class="card-body">
-                        <h3 class="part-title mb-2">{{ 'activity_calendar.hour_of_day_chart'|trans }}</h3>
-                        <p class="small text-muted mb-2">{{ 'activity_calendar.hour_of_day_hint'|trans }}</p>
                         <div style="position: relative; height: 280px;">
                             {{ render_chart(this.hourOfDayChart) }}
                         </div>

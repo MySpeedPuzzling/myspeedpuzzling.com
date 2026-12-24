@@ -11,11 +11,7 @@
 {% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
 
 {% block content %}
-<div class="web-back mb-2">
-    <a href="{{ path('my_data_puzzle_row', {itemId: item_id}) }}" class="btn btn-outline-secondary btn-back py-1 px-2" style="font-size: 0.75rem;">
-        <i class="bi bi-chevron-left me-1" aria-hidden="true"></i> <small class="text-muted">{{ 'back_to'|trans }}</small> {{ section.puzzleName }}
-    </a>
-</div>
+{{ include('_back_button.html.twig', {url: path('my_data_puzzle_row', {itemId: item_id}), title: section.puzzleName}, with_context = false) }}
 
 <div class="mx-auto" style="max-width: 720px;">
     <h1 class="page-title mb-3">{{ section.puzzleName }}</h1>

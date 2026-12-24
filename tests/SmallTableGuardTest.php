@@ -16,7 +16,6 @@ final class SmallTableGuardTest extends TestCase
 {
     /** @var array<string, int> template => parts in the old look: fewer is welcome, then lower the number */
     private const array OLD_LOOK = [
-        'account_recent_activity.html.twig' => 1,
         'components/Admin/EmailAuditLogList.html.twig' => 1,
         'components/CompetitionParticipants.html.twig' => 4,
         'components/LadderTable.html.twig' => 2,

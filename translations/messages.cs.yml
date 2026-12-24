@@ -922,7 +922,6 @@ comparison:
   "meta":
     "title": "Upravit čas"
   "title": "Upravit čas"
-  "back_to": "Zpět na %title%"
   "delete_button": "Smazat — nikdy se to nestalo!"
   "delete_modal_confirm": "Opravdu smazat?"
   "delete_xp_warning": "Přijdeš o %xp% XP získaných za toto složení."
@@ -1328,7 +1327,6 @@ competition_referees:
   "change_email_saved": "Vaše e-mailová adresa je změněná. V nové schránce najdete potvrzovací odkaz."
   "change_email_taken": "Tato e-mailová adresa už patří jinému účtu."
   "change_email_failed": "E-mailovou adresu se nepodařilo změnit. Zkuste to prosím za chvíli znovu."
-  "back": "Zpět na přihlášení a zabezpečení"
   "danger_zone":
     "sent": "Potvrzovací odkaz jsme poslali na %email%. Platí jednu hodinu — podívejte se do schránky (i do spamu)."
     "too_many_requests": "Požádali jste o několik odkazů za sebou. Zkontrolujte prosím schránku (i spam) a chvíli počkejte, než požádáte o další."
@@ -4465,7 +4463,6 @@ recap_progress:
     "change_request": "Žádost o změnu"
     "merge_request": "Žádost o sloučení"
 "puzzle_report":
-  "back_to_puzzle": "Zpět na puzzle"
   "dropdown":
     "suggest_change": "Navrhnout změnu"
     "suggest_change_description": "Chybějící/nesprávné údaje nebo duplikát?"
@@ -23128,7 +23125,8 @@ result_comments:
   entry_label: "Komentáře: %count%"
   unread: "%count% nový|%count% nové|%count% nových"
   entry_label_unread: "%label%, %unread%"
-  back_to_result: "Zpět na výsledek"
+  back_to_result: "Zpět na %title%"
+  back_to_result_name: "výsledek"
   mine:
     title: "Tvoje komentáře"
     intro: "Všechny komentáře, které jsi napsal(a) k výsledkům ostatních. Kterýkoli tu můžeš smazat - i když máš komentáře skryté."
@@ -23310,7 +23308,6 @@ puzzle_qa:
     helped: "%name% označil(a) jako užitečné"
     helped_masked: "Pomohlo tazateli"
     has_helpful_answer: "Má užitečnou odpověď"
-    back_to_puzzle: "Zpět na puzzle"
     solved_it: "Složil(a) ho"
     edited: "upraveno"
     question_deleted: "Otázka byla smazána"

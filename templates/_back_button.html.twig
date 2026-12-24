@@ -1,0 +1,25 @@
+{#
+    Back in words: a small white button "‹ Back to Events", the words quiet and the name dark. The one look of it on every
+    page (_return_back_button.html.twig and _page_crumbs.html.twig work out the address and print this). Never in the
+    apps, they have a native Back (.claude/rules/frontend.md).
+
+        {{ include('_back_button.html.twig', {url: …, title: …}, with_context = false) }}
+
+      url     a checked address: a path(), or what safe_return_url() let through
+      title   the name of the page it goes to; without one it says a plain "Back"
+      words   the sentence around the name, with %title% in it, where "Back to %title%" does not fit a common noun
+              ("Zurück zum Ergebnis"); by default page_crumbs.back_to
+      class   of the wrapper, "mb-2" by default
+      attr    {name: value} of the link, for scripts and tests
+#}
+{%- set name = title|default('')|trim -%}
+{%- set around = (words ?? 'page_crumbs.back_to'|trans)|split('%title%') -%}
+{%- set before = around|first|trim -%}
+{%- set after = around|length > 1 ? around|last|trim : '' -%}
+{%- set wrapper = class ?? 'mb-2' -%}
+<div class="web-back{{ wrapper ? ' ' ~ wrapper }}">
+        <a href="{{ url }}" class="btn btn-outline-secondary btn-back py-1 px-2" style="font-size: 0.75rem;"{% for key, value in attr|default({}) %} {{ key }}="{{ value }}"{% endfor %}>
+            <i class="bi bi-chevron-left me-1" aria-hidden="true"></i> {% if name == '' %}{{ 'page_crumbs.back'|trans }}{% else %}{% if before %}<small class="text-muted">{{ before }}</small> {% endif %}{{ name }}{% if after %} <small class="text-muted">{{ after }}</small>{% endif %}{% endif %}
+
+        </a>
+    </div>

@@ -936,7 +936,6 @@ edit_time:
     meta:
         title: "Edit time"
     title: "Edit time"
-    back_to: "Back to %title%"
     delete_button: "Delete — never happened!"
     delete_modal_confirm: "Really delete?"
     delete_xp_warning: "You will lose %xp% XP earned by this solve."
@@ -1769,7 +1768,6 @@ edit_profile:
     change_email_saved: "Your email address is changed. Check the new inbox for a confirmation link."
     change_email_taken: "This email address already belongs to another account."
     change_email_failed: "We could not change your email address. Please try again in a moment."
-    back: "Back to sign-in and security"
     danger_zone:
         sent: "We've sent a confirmation link to %email%. It's valid for one hour — check your inbox (and the spam folder)."
         too_many_requests: "You've asked for a few links in a row. Please check your inbox (and the spam folder) and wait a moment before asking for another."
@@ -4856,7 +4854,6 @@ image_editor:
 
 puzzle_report:
     title: "Suggest Puzzle Changes"
-    back_to_puzzle: "Back to puzzle"
     dropdown:
         suggest_change: "Suggest a change"
         suggest_change_description: "Missing/incorrect data or duplicate?"
@@ -23388,7 +23385,8 @@ result_comments:
     entry_label: "Comments, %count%"
     unread: "%count% new|%count% new"
     entry_label_unread: "%label%, %unread%"
-    back_to_result: "Back to the result"
+    back_to_result: "Back to the %title%"
+    back_to_result_name: "result"
     mine:
         title: "Your comments"
         intro: "Every comment you wrote on other players' results. You can delete any of them here - also while comments are hidden for you."
@@ -23570,7 +23568,6 @@ puzzle_qa:
     helped: "Helped %name%"
     helped_masked: "Helped the asker"
     has_helpful_answer: "Has a helpful answer"
-    back_to_puzzle: "Back to the puzzle"
     solved_it: "Solved it"
     edited: "edited"
     question_deleted: "Question deleted"

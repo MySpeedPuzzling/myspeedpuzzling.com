@@ -17,7 +17,7 @@
 <section class="ep-upload{{ community ? '' : ' ep-upload--team' }}" data-testid="event-photos-upload{{ community ? '-community' }}" aria-labelledby="ep-upload-title">
     <h2 class="ep-upload-title" id="ep-upload-title">{{ (community ? 'event_photos.community.upload_title' : 'event_photos.upload.title')|trans }}</h2>
     {% if community and uploader_is_private|default(false) %}
-        <p class="small text-muted" data-testid="event-photos-private-note"><i class="bi bi-incognito me-1" aria-hidden="true"></i>{{ 'event_photos.community.private_note'|trans }}</p>
+        <p class="small text-muted" data-testid="event-photos-private-note">{{ own_icon('hidden', 'line', 'bi me-1') }}{{ 'event_photos.community.private_note'|trans }}</p>
     {% endif %}
     {% if direct_photo_uploads %}
         <div data-controller="event-photos-upload"

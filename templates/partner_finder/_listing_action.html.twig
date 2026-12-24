@@ -11,7 +11,7 @@
         </p>
         <div class="pf-own-actions">
             <a class="btn btn-outline-secondary btn-sm" href="{{ path('partner_listing_form', {competitionId: competition_id}) }}" data-turbo-frame="modal-frame" rel="nofollow">
-                <i class="bi bi-pencil me-1" aria-hidden="true"></i>{{ 'partner_finder.listing.edit'|trans }}
+                {{ own_icon('edit', 'line', 'bi me-1') }}{{ 'partner_finder.listing.edit'|trans }}
             </a>
             {%- set found_label = (row.needed is not null and row.needed > 1 ? 'partner_finder.listing.found_one' : 'partner_finder.listing.found')|trans -%}
             {% if row.teamUpCandidates is empty %}

@@ -89,7 +89,7 @@
                 {% if not row.rankingOptedOut %}
                     {% if not viewer_is_member %}
                         <button type="button" class="players-card-chip players-card-chip-locked" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal" title="{{ 'player_header.tier_locked_title'|trans }}">
-                            <i class="ci-locked" aria-hidden="true"></i> {{ 'players.card.tier_locked'|trans }}
+                            {{ own_icon('lock', 'line', 'bi') }} {{ 'players.card.tier_locked'|trans }}
                         </button>
                     {% elseif row.skillTier is not null %}
                         {% set tier = row.skillTier.name|lower %}

@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Tests\Controller;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\OwnIconFinder;
 use SpeedPuzzling\Web\Tests\QueryCountAssertions;
 use SpeedPuzzling\Web\Tests\SpotlightSeeding;
 use SpeedPuzzling\Web\Tests\TestingLogin;
@@ -77,7 +78,7 @@ final class CommunityFactsTest extends WebTestCase
 
         self::assertSelectorTextContains('.community-people-column[data-list="newest"]', 'Public players with at least one result');
         // The country leaderboard is for members: a guest gets the lock and the members modal
-        self::assertSelectorExists('.community-people-foot a[href="/en/ladder/solo/500-pieces/country/cz"][data-bs-target="#membersExclusiveModal"] .ci-locked');
+        self::assertCount(1, OwnIconFinder::find($crawler->filter('.community-people-foot a[href="/en/ladder/solo/500-pieces/country/cz"][data-bs-target="#membersExclusiveModal"]'), 'lock'));
     }
 
     public function testAMemberGoesStraightToTheCountryLeaderboard(): void
@@ -112,7 +113,9 @@ final class CommunityFactsTest extends WebTestCase
             self::assertStringContainsString('Fewer than 5 puzzlers from Czechia', $panel->text(), $period);
         }
 
-        $html = (string) $browser->getResponse()->getContent();
+        // Only the page's own time in the head is left out: a second like 1798123427 has "1234" in it by chance
+        $html = (string) preg_replace('~(<meta name="msp-rendered-at" content=")\d+(")~', '$1$2', (string) $browser->getResponse()->getContent(), 1, $times);
+        self::assertSame(1, $times);
         foreach (['987,654', '987654', '876,543', '876543', '2,126', '1,234', '1234', '#7'] as $number) {
             self::assertStringNotContainsString($number, $html, $number);
         }

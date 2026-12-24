@@ -10,7 +10,7 @@
             <input type="hidden" name="scope" value="{{ scope }}">
         {% endif %}
         <label class="players-search-field">
-            <i class="ci-search players-search-icon" aria-hidden="true"></i>
+            {{ own_icon('search', 'line', 'bi players-search-icon') }}
             <span class="visually-hidden">{{ 'players.search.label'|trans }}</span>
             <input
                 type="search"

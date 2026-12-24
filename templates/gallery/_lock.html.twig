@@ -8,7 +8,7 @@
     Variables: lock (GalleryLock, locked), albums (int)
 #}
 <div class="gallery-lock d-flex flex-wrap align-items-center gap-2 fs-sm" data-testid="gallery-lock">
-    <i class="bi bi-lock text-muted" aria-hidden="true"></i>
+    {{ own_icon('lock', 'line', 'bi text-muted') }}
     <span class="me-auto">
         {%- if lock.value == 'lapsed' -%}
             {{ 'gallery.lock.lapsed'|trans({'%count%': albums, '%free%': constant('SpeedPuzzling\\Web\\Value\\GalleryLimits::FREE')}) }}

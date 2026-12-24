@@ -106,7 +106,7 @@
                     {% else %}
                         <div class="d-flex gap-2">
                             <a href="{{ path('feature_request_edit', {'featureRequestId': feature_request.id}) }}" class="btn btn-outline-primary btn-sm">
-                                <i class="bi bi-pencil me-1"></i>{{ 'feature_requests.edit_button'|trans }}
+                                {{ own_icon('edit', 'line', 'bi me-1') }}{{ 'feature_requests.edit_button'|trans }}
                             </a>
                             <form method="post" action="{{ path('feature_request_delete', {'featureRequestId': feature_request.id}) }}" data-turbo-confirm="{{ 'feature_requests.delete_confirm_message'|trans }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'delete'|trans }}">
                                 <button type="submit" class="btn btn-outline-danger btn-sm">
@@ -152,7 +152,7 @@
                         data-bs-toggle="modal"
                         data-bs-target="#membersExclusiveModal"
                     >
-                        <i class="ci-locked me-1"></i>
+                        {{ own_icon('lock', 'line', 'bi me-1') }}
                         {{ 'feature_requests.comment_members_only'|trans }}
                     </button>
                 </div>

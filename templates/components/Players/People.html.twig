@@ -78,7 +78,7 @@
             {# The country leaderboard is for members: the lock says so up front and the tap opens the members modal #}
             <a href="{{ path('ladder_solo_500_pieces_country', {countryCode: country.name}) }}" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal">
                 {{- 'players.spotlight.fastest_country'|trans({'%country%': country.localizedName(app.request.locale)}) }}
-                <i class="ci-locked" aria-hidden="true"></i><span class="visually-hidden">{{ 'players.spotlight.members_only'|trans }}</span>
+                {{ own_icon('lock', 'line', 'bi') }}<span class="visually-hidden">{{ 'players.spotlight.members_only'|trans }}</span>
             </a>
         {% endif %}
 

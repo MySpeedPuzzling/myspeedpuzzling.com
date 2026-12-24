@@ -90,7 +90,7 @@
                 <h2 class="stopwatch-title-heading" data-stopwatch-target="nameDisplay">
                     <button type="button" class="stopwatch-title" data-action="stopwatch#editName"{% if active_stopwatch is null %} tabindex="-1"{% endif %}>
                         <span class="stopwatch-title-text" data-stopwatch-target="titleText">{{ stopwatch_title }}</span>
-                        <i class="ci-edit stopwatch-title-icon" aria-hidden="true"></i>
+                        {{ own_icon('edit', 'line', 'bi stopwatch-title-icon') }}
                         <span class="visually-hidden">{{ 'stopwatch.rename_suffix'|trans }}</span>
                     </button>
                 </h2>
@@ -114,7 +114,7 @@
                             {{ include('_puzzle_icon.html.twig', {class: 'me-1'}) }}{{ 'stopwatch.puzzle.pick_short'|trans }}
                         </button>
                         <button type="button" class="stopwatch-puzzle-ask stopwatch-hit{{ stopwatch_status != 'paused' ? ' d-none' : '' }}" data-stopwatch-target="puzzleAsk" data-action="stopwatch#openPuzzlePicker">
-                            {{ include('_puzzle_icon.html.twig') }}<span>{{ 'stopwatch.puzzle.ask'|trans }}</span><i class="ci-arrow-right" aria-hidden="true"></i>
+                            {{ include('_puzzle_icon.html.twig') }}<span>{{ 'stopwatch.puzzle.ask'|trans }}</span><i class="bi bi-chevron-right" aria-hidden="true"></i>
                         </button>
                     {% endif %}
                 </div>
@@ -140,7 +140,7 @@
                         data-stopwatch-target="startBtn"
                         data-action="stopwatch#start"
                     >
-                        <i class="ci-play me-1"></i> {{ 'stopwatch.start'|trans }}
+                        <i class="bi bi-play me-1" aria-hidden="true"></i> {{ 'stopwatch.start'|trans }}
                     </button>
 
                     <button type="button"
@@ -148,21 +148,21 @@
                         data-stopwatch-target="pauseBtn"
                         data-action="stopwatch#pause"
                     >
-                        <i class="ci-time me-1"></i> {{ 'stopwatch.stop'|trans }}
+                        {{ own_icon('time', 'line', 'bi me-1') }} {{ 'stopwatch.stop'|trans }}
                     </button>
 
                     {# After Stop (R4-7, polish.md "Night 2026-12-04" - the apps first, the web since 2026-12-06): saving the time
                        is the big first action, Continue the second, Reset a quiet text button - in the apps it asks first #}
                     <div class="stopwatch-paused-actions {{ active_stopwatch is null or active_stopwatch.status.value != 'paused' ? 'd-none' : '' }}" data-stopwatch-target="finishBtn">
                         <a href="{{ active_stopwatch is not null ? path('finish_stopwatch', {stopwatchId: active_stopwatch.stopwatchId}) : '#' }}" class="btn btn-primary btn-lg" data-stopwatch-target="finishLink" data-action="stopwatch#finish" data-turbo-prefetch="false">
-                            <i class="ci-check me-1"></i> {{ 'stopwatch.finish'|trans }}
+                            <i class="bi bi-check-lg me-1" aria-hidden="true"></i> {{ 'stopwatch.finish'|trans }}
                         </a>
                         <button type="button"
                             class="btn btn-outline-accent btn-lg {{ active_stopwatch is null or active_stopwatch.status.value != 'paused' ? 'd-none' : '' }}"
                             data-stopwatch-target="resumeBtn"
                             data-action="stopwatch#resume"
                         >
-                            <i class="ci-play me-1"></i> {{ 'stopwatch.continue'|trans }}
+                            <i class="bi bi-play me-1" aria-hidden="true"></i> {{ 'stopwatch.continue'|trans }}
                         </button>
                         <button type="button"
                             class="btn btn-link text-danger stopwatch-reset-link"
@@ -171,7 +171,7 @@
                             data-stopwatch-confirm-param="{{ 'stopwatch.delete_confirm'|trans }}"
                             {%- endif %}
                         >
-                            <i class="ci-reload me-1"></i> {{ 'stopwatch.reset'|trans }}
+                            <i class="bi bi-arrow-clockwise me-1" aria-hidden="true"></i> {{ 'stopwatch.reset'|trans }}
                         </button>
                     </div>
                 </div>
@@ -251,7 +251,7 @@
                                 {# One more puzzle side by side: the list's last row #}
                                 <li class="list-group-item p-0">
                                     <a href="{{ path('stopwatch', {new: 1}) }}" class="stopwatch-shelf-new">
-                                        <span class="stopwatch-shelf-new-icon" aria-hidden="true"><i class="ci-add"></i></span>{{ 'stopwatch.shelf.new'|trans }}
+                                        <span class="stopwatch-shelf-new-icon" aria-hidden="true"><i class="bi bi-plus-lg"></i></span>{{ 'stopwatch.shelf.new'|trans }}
                                     </a>
                                 </li>
                             {% endif %}
@@ -289,7 +289,7 @@
                 <div class="modal-content">
                     {% if is_android() %}
                         <div class="modal-header stopwatch-m3-bar">
-                            <button type="button" class="stopwatch-m3-close" data-bs-dismiss="modal" aria-label="{{ 'forms.cancel'|trans }}"><i class="ci-close" aria-hidden="true"></i></button>
+                            <button type="button" class="stopwatch-m3-close" data-bs-dismiss="modal" aria-label="{{ 'forms.cancel'|trans }}"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
                             <h2 class="modal-title h5 mb-0" id="stopwatch-puzzle-picker-title">{{ 'stopwatch.puzzle.ask'|trans }}</h2>
                         </div>
                     {% else %}
@@ -376,7 +376,7 @@
                 data-stopwatch-url-param="{{ path('stopwatch', {stopwatchId: stopwatch.stopwatchId}) }}"
                 aria-label="{{ 'stopwatch.shelf.continue_label'|trans({'%title%': row_title}) }}"
             >
-                <i class="ci-play" aria-hidden="true"></i>
+                <i class="bi bi-play" aria-hidden="true"></i>
             </button>
             <button type="button"
                 class="btn btn-outline-danger stopwatch-round-btn{{ running ? '' : ' d-none' }}"
@@ -385,7 +385,7 @@
                 data-stopwatch-stopwatch-id-param="{{ stopwatch.stopwatchId }}"
                 aria-label="{{ 'stopwatch.shelf.stop_label'|trans({'%title%': row_title}) }}"
             >
-                <i class="ci-time" aria-hidden="true"></i>
+                {{ own_icon('time', 'line', 'bi') }}
             </button>
             <button type="button"
                 class="btn stopwatch-round-btn stopwatch-shelf-delete"
@@ -394,7 +394,7 @@
                 aria-label="{{ 'stopwatch.shelf.delete_label'|trans({'%title%': row_title}) }}"
                 title="{{ 'stopwatch.shelf.delete_label'|trans({'%title%': row_title}) }}"
             >
-                <i class="ci-trash" aria-hidden="true"></i>
+                <i class="bi bi-trash" aria-hidden="true"></i>
             </button>
         </span>
     </li>

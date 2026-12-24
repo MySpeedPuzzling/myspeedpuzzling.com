@@ -124,6 +124,8 @@ final class PartnerFinderPagesTest extends WebTestCase
         $crawler = $browser->submit($form);
         self::assertResponseStatusCodeSame(422);
         self::assertSelectorTextContains('body', 'Pick what you are looking for.');
+        self::assertStringContainsString('Pick what you are looking for.', self::lookingForFieldset($crawler)->filter('.invalid-feedback')->text());
+        self::assertCount(1, self::lookingForFieldset($crawler)->filter('.field-star'), 'the one answer nobody may leave out');
         self::assertSame($listingId, self::field($crawler->selectButton('List me')->form(), 'partner_listing_form[listingId]')->getValue());
 
         $form = $crawler->selectButton('List me')->form();

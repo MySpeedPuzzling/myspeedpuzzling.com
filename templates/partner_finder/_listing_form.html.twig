@@ -51,20 +51,21 @@
                     noResults: 'partner_finder.form.co_members_no_results'|trans,
                     full: 'partner_finder.form.co_members_full'|trans,
                 }|json_encode }}">
+                {% set numbers_help = team_size and form.groupSize.vars.errors|length == 0 and form.needed.vars.errors|length == 0 %}
                 <div class="field">
                     <div class="pf-numbers">
                         <div>
                             {{ form_label(form.groupSize) }}
-                            {{ form_widget(form.groupSize, {attr: {class: 'pf-number', 'aria-describedby': _self.wrong(form.groupSize)|trim ?: false, 'data-partner-co-members-target': 'size', 'data-action': 'input->partner-co-members#limit'}}) }}
+                            {{ form_widget(form.groupSize, {attr: {class: 'pf-number', 'aria-describedby': _self.wrong(form.groupSize)|trim ?: false, 'aria-invalid': form.groupSize.vars.errors|length > 0 ? 'true' : false, 'data-partner-co-members-target': 'size', 'data-action': 'input->partner-co-members#limit'}}) }}
                         </div>
                         <div>
                             {{ form_label(form.needed) }}
-                            {{ form_widget(form.needed, {attr: {class: 'pf-number', 'aria-describedby': _self.wrong(form.needed)|trim ?: (team_size ? 'pf-team-size-help' : false)}}) }}
+                            {{ form_widget(form.needed, {attr: {class: 'pf-number', 'aria-describedby': _self.wrong(form.needed)|trim ?: (numbers_help ? 'pf-team-size-help' : false), 'aria-invalid': form.needed.vars.errors|length > 0 ? 'true' : false}}) }}
                         </div>
                     </div>
                     {{ form_errors(form.groupSize) }}
                     {{ form_errors(form.needed) }}
-                    {% if team_size and form.groupSize.vars.errors|length == 0 and form.needed.vars.errors|length == 0 %}
+                    {% if numbers_help %}
                         {{ include('form/_help.html.twig', {words: 'partner_finder.form.team_size_help'|trans({'%size%': team_size}), id: 'pf-team-size-help'}, with_context: false) }}
                     {% endif %}
                 </div>
@@ -145,6 +146,7 @@
             {{ form_widget(form.customStrengths, {attr: {
                 placeholder: 'partner_finder.form.custom_strengths_placeholder'|trans,
                 'aria-describedby': [_self.wrong(form.customStrengths)|trim, 'pf-custom-help']|filter(name => name)|join(' '),
+                'aria-invalid': form.customStrengths.vars.errors|length > 0 ? 'true' : false,
                 'data-partner-strengths-target': 'field',
             }}) }}
             <div class="pf-custom-chips" data-partner-strengths-target="chips" hidden></div>
@@ -171,6 +173,7 @@
         {{ form_widget(form.note, {attr: {
             placeholder: 'partner_finder.form.note_placeholder'|trans,
             'aria-describedby': _self.wrong(form.note)|trim ?: false,
+            'aria-invalid': form.note.vars.errors|length > 0 ? 'true' : false,
             'data-partner-listing-form-target': 'note',
             'data-action': 'input->partner-listing-form#count',
         }}) }}

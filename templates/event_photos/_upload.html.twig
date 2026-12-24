@@ -57,7 +57,7 @@
                         words: (community ? 'event_photos.community.rights' : 'event_photos.upload.rights')|trans,
                         input_attributes: {'data-event-photos-upload-target': 'rights', 'data-action': 'change->event-photos-upload#rightsChanged', 'data-testid': 'event-photos-rights'},
                     }, with_context: false) }}
-                    <p class="ep-upload-rights-error small text-danger mb-0" data-event-photos-upload-target="rightsError" hidden>{{ 'event_photos.upload.rights_needed'|trans }}</p>
+                    <div data-event-photos-upload-target="rightsError" hidden>{{ include('form/_error.html.twig', {words: 'event_photos.upload.rights_needed'|trans}, with_context: false) }}</div>
                 </div>
             {% endif %}
             <label class="ep-dropzone" data-event-photos-upload-target="dropzone" data-action="dragover->event-photos-upload#dragOver dragleave->event-photos-upload#dragLeave drop->event-photos-upload#drop">

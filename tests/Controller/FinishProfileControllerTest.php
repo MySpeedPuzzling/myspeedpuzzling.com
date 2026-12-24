@@ -29,6 +29,8 @@ final class FinishProfileControllerTest extends WebTestCase
 
         $crawler = $browser->request('GET', '/en/finish-profile');
         self::assertResponseIsSuccessful();
+        self::assertSame('You can leave anything empty', $crawler->filter('.field-legend')->text());
+        self::assertCount(0, $crawler->filter('.field-star, .field-optional'));
 
         $form = $crawler->selectButton('Save')->form();
         $browser->submit($form, [

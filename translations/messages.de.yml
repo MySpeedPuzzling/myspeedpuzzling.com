@@ -3828,7 +3828,7 @@ badges:
   remove_confirm_button: "Entfernen"
   "remove": "Entfernen"
   "confirm_remove": "Möchtest du dieses Puzzle wirklich aus der Sammlung entfernen?"
-  "items_count": "%count% Puzzles"
+  "items_count": "%count% Puzzle|%count% Puzzles"
   "added_on": "Hinzugefügt am %date%"
   "back_to_library": "Puzzle-Bibliothek"
   "select_collection_help": "Wähle eine Sammlung oder lass das Feld leer, dann kommt es in deine Standard-Puzzle-Sammlung"
@@ -3928,7 +3928,6 @@ badges:
     "updated": "Die Sichtbarkeit der ungelösten Puzzles wurde erfolgreich aktualisiert."
   "form":
     "visibility_help": "Die öffentliche Liste ungelöster Puzzles ist für alle Benutzer sichtbar, privat nur für dich."
-  "items_count": "%count% Puzzles"
   "meta":
     "title": "Ungelöste Puzzles"
   "name": "Ungelöste Puzzles"
@@ -3943,7 +3942,6 @@ badges:
   "title_other": "Wunschliste von %name%"
   "description": "Puzzles, die du bekommen möchtest"
   "description_other": "Puzzles, die %name% bekommen möchte"
-  "items_count": "%count% Puzzles"
   "edit":
     "title": "Sichtbarkeit der Wunschliste bearbeiten"
     "meta":
@@ -3978,7 +3976,6 @@ badges:
   "title": "Verkauf/Tausch-Liste"
   "title_other": "Verkauf/Tausch-Liste von %name%"
   "description_other": "Puzzles, die %name% verkauft oder tauscht"
-  "items_count": "%count% Puzzles"
   "edit_settings":
     "title": "Verkauf/Tausch-Listen-Einstellungen bearbeiten"
     "meta":
@@ -4204,7 +4201,6 @@ badges:
   "title_other": "Gelöste Puzzles von %name%"
   "description": "Alle Puzzles, die du gelöst hast"
   "description_other": "Alle Puzzles, die %name% gelöst hat"
-  "items_count": "%count% Puzzles"
   "edit":
     "title": "Sichtbarkeit gelöster Puzzles bearbeiten"
     "meta":

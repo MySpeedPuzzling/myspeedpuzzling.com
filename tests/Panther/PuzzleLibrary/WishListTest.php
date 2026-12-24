@@ -34,7 +34,7 @@ final class WishListTest extends AbstractPantherTestCase
 
         // Get initial count
         $initialCount = $client->getCrawler()->filter('#wishlist-count')->text();
-        self::assertEquals('3', $initialCount, 'Initial wishlist count should be 3');
+        self::assertEquals('3 puzzles', $initialCount, 'Initial wishlist count should be 3');
 
         // Find the puzzle card for PUZZLE_9000 (WISHLIST_04 - has auto-remove enabled)
         $puzzleCardSelector = '#library-wishlist-' . PuzzleFixture::PUZZLE_9000;
@@ -60,7 +60,7 @@ final class WishListTest extends AbstractPantherTestCase
 
         // Verify the count is updated
         $newCount = $client->getCrawler()->filter('#wishlist-count')->text();
-        self::assertEquals('2', $newCount, 'Wishlist count should decrease to 2 after removing');
+        self::assertEquals('2 puzzles', $newCount, 'Wishlist count should decrease to 2 after removing');
     }
 
     public function testOwnerCanAddItemToCollectionViaTurboStream(): void
@@ -86,7 +86,7 @@ final class WishListTest extends AbstractPantherTestCase
 
         // Get initial count
         $initialCount = $client->getCrawler()->filter('#wishlist-count')->text();
-        self::assertEquals('3', $initialCount, 'Initial wishlist count should be 3');
+        self::assertEquals('3 puzzles', $initialCount, 'Initial wishlist count should be 3');
 
         // Find the puzzle card for PUZZLE_9000 (WISHLIST_04 - has auto-remove enabled)
         $puzzleCardSelector = '#library-wishlist-' . PuzzleFixture::PUZZLE_9000;
@@ -125,7 +125,7 @@ final class WishListTest extends AbstractPantherTestCase
 
         // Verify the count is updated
         $newCount = $client->getCrawler()->filter('#wishlist-count')->text();
-        self::assertEquals('2', $newCount, 'Wishlist count should decrease to 2 after adding to collection');
+        self::assertEquals('2 puzzles', $newCount, 'Wishlist count should decrease to 2 after adding to collection');
     }
 
     public function testOwnerCanBorrowPuzzleViaTurboStream(): void
@@ -151,7 +151,7 @@ final class WishListTest extends AbstractPantherTestCase
 
         // Get initial count
         $initialCount = $client->getCrawler()->filter('#wishlist-count')->text();
-        self::assertEquals('3', $initialCount, 'Initial wishlist count should be 3');
+        self::assertEquals('3 puzzles', $initialCount, 'Initial wishlist count should be 3');
 
         // Find the puzzle card for PUZZLE_9000 (WISHLIST_04 - has auto-remove enabled)
         $puzzleCardSelector = '#library-wishlist-' . PuzzleFixture::PUZZLE_9000;
@@ -195,7 +195,7 @@ final class WishListTest extends AbstractPantherTestCase
 
         // Verify the count is updated
         $newCount = $client->getCrawler()->filter('#wishlist-count')->text();
-        self::assertEquals('2', $newCount, 'Wishlist count should decrease to 2 after borrowing');
+        self::assertEquals('2 puzzles', $newCount, 'Wishlist count should decrease to 2 after borrowing');
     }
 
     public function testPuzzleWithoutAutoRemoveStaysInWishlistAfterAddingToCollection(): void
@@ -221,7 +221,7 @@ final class WishListTest extends AbstractPantherTestCase
 
         // Get initial count
         $initialCount = $client->getCrawler()->filter('#wishlist-count')->text();
-        self::assertEquals('3', $initialCount, 'Initial wishlist count should be 3');
+        self::assertEquals('3 puzzles', $initialCount, 'Initial wishlist count should be 3');
 
         // Find the puzzle card for PUZZLE_3000 (WISHLIST_05 - has auto-remove DISABLED)
         $puzzleCardSelector = '#library-wishlist-' . PuzzleFixture::PUZZLE_3000;
@@ -257,7 +257,7 @@ final class WishListTest extends AbstractPantherTestCase
         // Since PUZZLE_3000 has removeOnCollectionAdd: false, it should stay in wishlist
         // The count should remain 3
         $countAfterAdd = $client->getCrawler()->filter('#wishlist-count')->text();
-        self::assertEquals('3', $countAfterAdd, 'Wishlist count should remain 3 because auto-remove is disabled');
+        self::assertEquals('3 puzzles', $countAfterAdd, 'Wishlist count should remain 3 because auto-remove is disabled');
 
         // Verify the card is still in the list
         self::assertSelectorExists($puzzleCardSelector);

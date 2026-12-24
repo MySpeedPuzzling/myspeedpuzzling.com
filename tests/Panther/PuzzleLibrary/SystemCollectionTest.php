@@ -56,7 +56,7 @@ final class SystemCollectionTest extends AbstractPantherTestCase
 
         // Verify the count is updated
         $newCount = $client->getCrawler()->filter('#collection-count')->text();
-        self::assertEquals($expectedCount, $newCount, 'Collection count should decrease after removing item');
+        self::assertEquals($expectedCount, (int) $newCount, 'Collection count should decrease after removing item');
     }
 
     public function testOwnerCanMoveItemFromSystemCollectionToNamedCollection(): void
@@ -117,7 +117,7 @@ final class SystemCollectionTest extends AbstractPantherTestCase
         self::assertSelectorNotExists($puzzleCardSelector);
 
         $newCount = $client->getCrawler()->filter('#collection-count')->text();
-        self::assertEquals($expectedCount, $newCount, 'Collection count should decrease after moving item');
+        self::assertEquals($expectedCount, (int) $newCount, 'Collection count should decrease after moving item');
     }
 
     public function testOwnerCanRemoveFromOtherCollectionWithoutAffectingCurrent(): void

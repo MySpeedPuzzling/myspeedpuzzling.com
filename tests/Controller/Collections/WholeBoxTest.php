@@ -248,7 +248,7 @@ final class WholeBoxTest extends WebTestCase
         // Every puzzle keeps its own card behind it, right after the box for the first of them
         self::assertEqualsCanonicalizing([self::IN_1, self::IN_2], $page->filter('.collection-in-box')->each(static fn (Crawler $item): null|string => $item->attr('data-puzzle-id')));
         self::assertStringContainsString('collection-in-box', (string) $card->nextAll()->first()->attr('class'));
-        self::assertSame($page->filter('#collection-count')->text(), (string) $page->filter('[data-collection-filter-target="item"]')->count());
+        self::assertSame($page->filter('[data-collection-filter-target="item"]')->count() . ' puzzles', $page->filter('#collection-count')->text());
 
         // Another player: the same card, nothing to select, the ticks are their own
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);

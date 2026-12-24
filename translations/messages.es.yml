@@ -3814,7 +3814,7 @@ badges:
     "people_help": "Nadie más ve la colección y nadie recibe un aviso cuando lo añades."
     "people_placeholder": "Busca por nombre o #código"
     "preview_name": "Nueva colección"
-  "items_count": "%count% puzzles"
+  "items_count": "%count% puzzle|%count% puzzles"
   "membership_required":
     "help_text": "¿Quieres organizar puzzles en múltiples colecciones?"
     "message": "¡Crea colecciones ilimitadas para organizar tus puzzles con la membresía!"
@@ -3929,7 +3929,6 @@ badges:
     "updated": "La visibilidad de los puzzles sin resolver se actualizó correctamente."
   "form":
     "visibility_help": "La lista pública de puzzles sin resolver es visible para todos los usuarios, la privada solo para ti."
-  "items_count": "%count% puzzles"
   "meta":
     "title": "Puzzles sin resolver"
   "name": "Puzzles sin resolver"
@@ -3944,7 +3943,6 @@ badges:
   "title_other": "Lista de Deseos de %name%"
   "description": "Puzzles que quieres conseguir"
   "description_other": "Puzzles que %name% quiere conseguir"
-  "items_count": "%count% puzzles"
   "edit":
     "title": "Editar Visibilidad de Lista de Deseos"
     "meta":
@@ -3980,7 +3978,6 @@ badges:
   "title_other": "Lista de Venta/Intercambio de %name%"
   "description_other": "Puzzles que %name% está vendiendo o intercambiando"
   "not_in_collection": "Añadir a la colección primero"
-  "items_count": "%count% puzzles"
   "edit_settings":
     "title": "Editar Configuración de Lista de Venta/Intercambio"
     "meta":
@@ -4214,7 +4211,6 @@ badges:
   "title_other": "Puzzles Resueltos de %name%"
   "description": "Todos los puzzles que has completado"
   "description_other": "Todos los puzzles que %name% ha completado"
-  "items_count": "%count% puzzles"
   "private": "Esta lista de puzzles resueltos es privada"
   "edit":
     "title": "Editar visibilidad de puzzles resueltos"

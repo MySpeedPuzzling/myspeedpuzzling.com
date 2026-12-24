@@ -32,7 +32,7 @@
 
 {# Update the count #}
 <turbo-stream action="update" target="unsolved-count">
-    <template>{{ remaining_count }}</template>
+    <template>{{ 'collections.items_count'|trans({'%count%': remaining_count}) }}</template>
 </turbo-stream>
 
 {# Show empty state if no items remaining #}

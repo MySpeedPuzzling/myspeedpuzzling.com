@@ -4442,7 +4442,7 @@ collections:
     remove_confirm_button: "Remove"
     remove: "Remove"
     confirm_remove: "Are you sure you want to remove this puzzle from the collection?"
-    items_count: "%count% puzzles"
+    items_count: "%count% puzzle|%count% puzzles"
     added_on: "Added on %date%"
     back_to_library: "Puzzle Library"
     select_collection_help: "Choose a collection or leave empty to add to your default Puzzle Collection"
@@ -4552,7 +4552,6 @@ unsolved_puzzles:
     title_other: "Unsolved Puzzles of %name%"
     description: "Puzzles in your collection, but haven't solved yet"
     description_other: "Puzzles %name% owns but hasn't solved yet"
-    items_count: "%count% puzzles"
     edit:
         title: "Edit Unsolved Puzzles Visibility"
         meta:
@@ -4572,7 +4571,6 @@ solved_puzzles:
     title_other: "Solved Puzzles of %name%"
     description: "All puzzles you have completed"
     description_other: "All puzzles %name% has completed"
-    items_count: "%count% puzzles"
     edit:
         title: "Edit Solved Puzzles Visibility"
         meta:
@@ -4592,7 +4590,6 @@ wish_list:
     title_other: "Wish List of %name%"
     description: "Puzzles you want to get"
     description_other: "Puzzles %name% wants to get"
-    items_count: "%count% puzzles"
     edit:
         title: "Edit Wish List Visibility"
         meta:
@@ -4628,7 +4625,6 @@ sell_swap_list:
     title: "Sell/Swap List"
     title_other: "Sell/Swap List of %name%"
     description_other: "Puzzles %name% is selling or swapping"
-    items_count: "%count% puzzles"
     settings_alert:
         title:
             currency: "Set your currency"

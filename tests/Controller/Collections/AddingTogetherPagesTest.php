@@ -189,7 +189,7 @@ final class AddingTogetherPagesTest extends WebTestCase
 
         $browser->request('POST', self::REMOVE_URL, ['_token' => $token, 'puzzleId' => PuzzleFixture::PUZZLE_500_02], server: ['HTTP_ACCEPT' => self::STREAM]);
         self::assertResponseIsSuccessful();
-        self::assertMatchesRegularExpression('~target="collection-count">\s*<template>2</template>~', (string) $browser->getResponse()->getContent());
+        self::assertMatchesRegularExpression('~target="collection-count">\s*<template>2 puzzles</template>~', (string) $browser->getResponse()->getContent());
 
         $database->update('collection_viewer', ['level' => 'see'], ['collection_id' => self::LIST]);
         foreach ([self::REMOVE_URL => PuzzleFixture::PUZZLE_1000_05, self::ADD_URL => self::NEW] as $url => $puzzleId) {

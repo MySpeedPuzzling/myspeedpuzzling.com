@@ -3884,7 +3884,7 @@ competition_referees:
     "people_help": "Personne d'autre ne voit la collection, et personne n'est prévenu quand vous l'ajoutez."
     "people_placeholder": "Cherchez par nom ou #code"
     "preview_name": "Nouvelle collection"
-  "items_count": "%count% puzzles"
+  "items_count": "%count% puzzle|%count% puzzles"
   "membership_required":
     "help_text": "Vous voulez organiser les puzzles en plusieurs collections ?"
     "message": "Créez des collections illimitées pour organiser vos puzzles avec l'adhésion !"
@@ -3999,7 +3999,6 @@ competition_referees:
     "updated": "La visibilité des puzzles non résolus a été mise à jour avec succès."
   "form":
     "visibility_help": "La liste publique des puzzles non résolus est visible par tous les utilisateurs, la liste privée uniquement par vous."
-  "items_count": "%count% puzzles"
   "meta":
     "title": "Puzzles non résolus"
   "name": "Puzzles non résolus"
@@ -4014,7 +4013,6 @@ competition_referees:
   "title_other": "Liste de souhaits de %name%"
   "description": "Puzzles que vous souhaitez obtenir"
   "description_other": "Puzzles que %name% souhaite obtenir"
-  "items_count": "%count% puzzles"
   "edit":
     "title": "Modifier la visibilité de la liste de souhaits"
     "meta":
@@ -4049,7 +4047,6 @@ competition_referees:
   "title": "Liste Vente/Échange"
   "title_other": "Liste Vente/Échange de %name%"
   "description_other": "Puzzles que %name% vend ou échange"
-  "items_count": "%count% puzzles"
   "not_in_collection": "Ajouter d'abord à la collection"
   "edit_settings":
     "title": "Modifier les paramètres de la liste vente/échange"
@@ -4284,7 +4281,6 @@ competition_referees:
   "title_other": "Puzzles Résolus de %name%"
   "description": "Tous les puzzles que vous avez complétés"
   "description_other": "Tous les puzzles que %name% a complétés"
-  "items_count": "%count% puzzles"
   "edit":
     "title": "Modifier la visibilité des puzzles résolus"
     "meta":

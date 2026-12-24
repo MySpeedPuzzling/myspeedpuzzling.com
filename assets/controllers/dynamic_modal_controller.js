@@ -49,6 +49,10 @@ const TITLE_ID = 'dynamic-modal-title';
  * The element must carry data-modal-size (even empty), or these attributes are never read.
  * - data-modal-fullscreen: a full-screen dialog (Material 3 - the Android app's gallery forms, set under is_android())
  *
+ * A window over this one ("Please verify your time" inside the frame, the photo editor at the end of <body>): its Bootstrap
+ * events and its Escape travel up to here, and they are not ours. Closing it leaves this window open with everything typed
+ * in it.
+ *
  * Back button / back gesture (data-modal-history on the same element): the open modal gets a history entry
  * of its own, so "back" closes it instead of leaving the page. Turbo's history is paused meanwhile - Turbo
  * answers every pop with a restoration visit, which app.js turns into a full page load. Closing the modal
@@ -75,6 +79,10 @@ export default class extends Controller {
     // so a request made meanwhile is queued and replayed when the transition ends
     transition = null;
     queued = null;
+
+    // The window that opened over this one, and whether the Escape on its way is for it
+    above = null;
+    escapeIsAbove = false;
 
     // The history entry of the open modal (data-modal-history)
     historyEntry = false;
@@ -111,6 +119,9 @@ export default class extends Controller {
         // Close modal on Escape key (Bootstrap only sees it when focus is inside the modal)
         document.addEventListener('keydown', this.handleKeydown);
 
+        document.addEventListener('show.bs.modal', this.handleShowAbove);
+        document.addEventListener('keydown', this.handleKeydownAbove, true);
+
         // Listen for programmatic close events
         document.addEventListener('modal:close', this.handleClose);
 
@@ -141,6 +152,9 @@ export default class extends Controller {
         this.frameTarget.removeEventListener('turbo:frame-missing', this.handleFrameMissing);
         this.observer?.disconnect();
         document.removeEventListener('keydown', this.handleKeydown);
+        document.removeEventListener('show.bs.modal', this.handleShowAbove);
+        document.removeEventListener('keydown', this.handleKeydownAbove, true);
+        this.above = null;
         document.removeEventListener('modal:close', this.handleClose);
         document.removeEventListener('click', this.handleDocumentClick, true);
         this.element.removeEventListener('show.bs.modal', this.handleShow);
@@ -323,7 +337,7 @@ export default class extends Controller {
 
     handleKeydown = (event) => {
         // A photo viewer open above the modal (`html.lg-on`, photo_viewer_controller.js) takes Esc for itself
-        if (event.key === 'Escape' && this.isOpen() && !document.documentElement.classList.contains('lg-on')) {
+        if (event.key === 'Escape' && !this.escapeIsAbove && this.isOpen() && !document.documentElement.classList.contains('lg-on')) {
             this.close();
         }
     };
@@ -332,11 +346,60 @@ export default class extends Controller {
         this.close();
     };
 
-    handleShow = () => {
-        this.transition = 'showing';
+    handleShowAbove = (event) => {
+        if (event.target !== this.element && this.isOpen()) {
+            this.above = event.target;
+            // On the window itself: a new answer may have taken it out of the page by the time it is hidden
+            this.above.addEventListener('hidden.bs.modal', this.handleHiddenAbove);
+        }
     };
 
-    handleShown = () => {
+    handleHiddenAbove = (event) => {
+        event.currentTarget.removeEventListener('hidden.bs.modal', this.handleHiddenAbove);
+
+        if (event.target !== this.above) {
+            return;
+        }
+
+        this.above = null;
+
+        if (!this.isOpen()) {
+            return;
+        }
+
+        // Bootstrap takes the class off with any window, and the focus went with the button that was pressed
+        document.body.classList.add('modal-open');
+        const active = document.activeElement;
+        if (active === null || active === document.body || event.target.contains(active)) {
+            this.focusDialog();
+        }
+    };
+
+    // Before anybody else hears the key: by the time it comes up here the window above is already closing
+    handleKeydownAbove = (event) => {
+        if (event.key === 'Escape' && this.isWindowAbove()) {
+            this.escapeIsAbove = true;
+            setTimeout(() => {
+                this.escapeIsAbove = false;
+            });
+        }
+    };
+
+    isWindowAbove() {
+        return this.above !== null && this.above.isConnected && this.above.style.display !== 'none';
+    }
+
+    handleShow = (event) => {
+        if (event.target === this.element) {
+            this.transition = 'showing';
+        }
+    };
+
+    handleShown = (event) => {
+        if (event.target !== this.element) {
+            return;
+        }
+
         this.transition = null;
 
         if (this.queued === 'close') {
@@ -349,11 +412,25 @@ export default class extends Controller {
         this.focusDialog();
     };
 
-    handleHide = () => {
+    handleHide = (event) => {
+        if (event.target !== this.element) {
+            return;
+        }
+
+        // Bootstrap's own Escape on this window
+        if (this.escapeIsAbove) {
+            event.preventDefault();
+            return;
+        }
+
         this.transition = 'hiding';
     };
 
-    handleHidden = () => {
+    handleHidden = (event) => {
+        if (event.target !== this.element) {
+            return;
+        }
+
         this.transition = null;
         document.body.classList.remove('modal-open');
 

@@ -11,7 +11,7 @@
       - player_id (null|string): whose medal the sheet shows (the owner's page), null on the catalogue
 #}
 <section class="achievements-next" aria-labelledby="achievements-next-title">
-    <h2 class="achievements-next-title" id="achievements-next-title">{{ title }}</h2>
+    <h2 class="part-title achievements-next-title" id="achievements-next-title">{{ title }}</h2>
     <ul class="achievements-next-list">
         {% for row in rows %}
             {%- set name = row.type.translationKey()|trans -%}

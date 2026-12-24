@@ -38,14 +38,19 @@
 {% block content %}
     {{ include('_return_back_button.html.twig', {fallbackUrl: path('my_galleries'), fallbackTitle: 'gallery.my.title'|trans}) }}
 
-    <div class="d-flex flex-wrap align-items-start gap-2 mb-1">
-        <h1 class="h3 mb-0 me-auto text-break" data-testid="my-gallery-title">{{ gallery.title }}</h1>
-        <a class="btn btn-outline-secondary btn-sm" href="{{ path('gallery_edit', {galleryId: gallery.galleryId}) }}" data-turbo-frame="modal-frame" data-testid="my-gallery-edit"><i class="bi bi-pencil me-1" aria-hidden="true"></i>{{ 'gallery.manage.edit'|trans }}</a>
-    </div>
+    {{ include('_page_head.html.twig', {
+        title: gallery.title,
+        facts: ['gallery.my.finishes'|trans({'%count%': items|length}), 'gallery.manage.shown_photos'|trans({'%count%': shown_photos})],
+        buttons: [{
+            label: 'gallery.manage.edit'|trans,
+            icon: 'bi-pencil',
+            url: path('gallery_edit', {galleryId: gallery.galleryId}),
+            attr: {'data-turbo-frame': 'modal-frame', 'data-testid': 'my-gallery-edit'},
+        }],
+    }, with_context = false) }}
     {% if gallery.description %}
-        <p class="mb-1 text-break" data-testid="my-gallery-description">{{ gallery.description|nl2br }}</p>
+        <p class="text-break" data-testid="my-gallery-description">{{ gallery.description|nl2br }}</p>
     {% endif %}
-    <p class="text-muted fs-sm mb-3" data-testid="my-gallery-counts">{{ 'gallery.my.finishes'|trans({'%count%': items|length}) }} · {{ 'gallery.manage.shown_photos'|trans({'%count%': shown_photos}) }}</p>
 
     {% if gallery.hiddenByModerators %}
         {{ include('_notice.html.twig', {kind: 'problem', text: 'gallery.manage.hidden_by_moderators'|trans, testid: 'my-gallery-hidden'}, with_context = false) }}
@@ -160,7 +165,7 @@
     </div>
 
     <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
-        <h2 class="h5 mb-0 me-auto">{{ 'gallery.manage.items_title'|trans }}</h2>
+        <h2 class="part-title me-auto">{{ 'gallery.manage.items_title'|trans }}</h2>
         {% if items is not empty %}
             <a class="btn btn-primary btn-sm" href="{{ path('gallery_pick', {galleryId: gallery.galleryId}) }}" data-testid="my-gallery-add-photos"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{{ 'gallery.manage.add_photos'|trans }}</a>
         {% endif %}

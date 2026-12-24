@@ -16,14 +16,14 @@
 
     <div class="guide-steps mx-auto pb-4">
         <header class="mb-4">
-            <h1 class="h2 mb-1">{{ 'onboarding.guide.title'|trans }}</h1>
-            <p class="fs-lg text-muted mb-2">{{ 'onboarding.guide.lead'|trans }}</p>
+            <h1 class="page-title mb-1">{{ 'onboarding.guide.title'|trans }}</h1>
+            <p class="page-intro mb-2">{{ 'onboarding.guide.lead'|trans }}</p>
             <p class="fs-sm text-muted mb-0"><i class="bi bi-bookmark me-1"></i>{{ 'onboarding.find_later'|trans }}</p>
         </header>
 
         {# One column on a phone, two on a desktop - the numbers keep the reading order #}
         <div class="guide-steps-grid">
-        {% embed 'onboarding/_guide_step.html.twig' with {number: 1, anchor: 'track', icon: 'time', key: 'track', done: progress is not null and progress.hasLoggedPuzzle} %}
+        {% embed 'onboarding/_guide_step.html.twig' with {number: 1, anchor: 'track', key: 'track', done: progress is not null and progress.hasLoggedPuzzle} %}
             {% block actions %}
             <div class="d-grid gap-2">
                 <a class="btn btn-primary" rel="nofollow" href="{{ path('puzzle_add') }}">{{ 'onboarding.guide.track.button_finished'|trans }}</a>
@@ -44,7 +44,7 @@
             {% endblock %}
         {% endembed %}
 
-        {% embed 'onboarding/_guide_step.html.twig' with {number: 2, anchor: 'profile', icon: 'ci-user-circle', key: 'profile', done: progress is not null and progress.hasFinishedProfile} %}
+        {% embed 'onboarding/_guide_step.html.twig' with {number: 2, anchor: 'profile', key: 'profile', done: progress is not null and progress.hasFinishedProfile} %}
             {% block actions %}
             <div class="d-grid gap-2">
                 <a class="btn btn-outline-primary" rel="nofollow" href="{{ path(signed_in ? 'finish_profile' : 'register') }}">{{ 'onboarding.guide.profile.button'|trans }}</a>
@@ -66,7 +66,7 @@
             {% endblock %}
         {% endembed %}
 
-        {% embed 'onboarding/_guide_step.html.twig' with {number: 3, anchor: 'library', icon: 'list', key: 'library', done: progress is not null and progress.hasPuzzleInLibrary} %}
+        {% embed 'onboarding/_guide_step.html.twig' with {number: 3, anchor: 'library', key: 'library', done: progress is not null and progress.hasPuzzleInLibrary} %}
             {% block actions %}
             <div class="d-grid gap-2">
                 <a class="btn btn-outline-primary" rel="nofollow" href="{{ path('puzzle_add') }}?mode=collection">{{ 'onboarding.guide.library.button_add'|trans }}</a>
@@ -87,7 +87,7 @@
             {% endblock %}
         {% endembed %}
 
-        {% embed 'onboarding/_guide_step.html.twig' with {number: 4, anchor: 'statistics', icon: 'stats', key: 'statistics', done: progress is not null and progress.hasSeenStatistics} %}
+        {% embed 'onboarding/_guide_step.html.twig' with {number: 4, anchor: 'statistics', key: 'statistics', done: progress is not null and progress.hasSeenStatistics} %}
             {% block actions %}
             <div class="d-grid gap-2">
                 <a class="btn btn-outline-primary" rel="nofollow" href="{{ signed_in ? path('player_statistics', {'playerId': logged_user.profile.playerId}) : path('register') }}"
@@ -96,7 +96,7 @@
             {% endblock %}
         {% endembed %}
 
-        {% embed 'onboarding/_guide_step.html.twig' with {number: 5, anchor: 'compare', icon: 'place', key: 'compare', done: progress is not null and progress.hasSeenLeaderboard} %}
+        {% embed 'onboarding/_guide_step.html.twig' with {number: 5, anchor: 'compare', key: 'compare', done: progress is not null and progress.hasSeenLeaderboard} %}
             {% block actions %}
             <div class="d-grid gap-2">
                 <a class="btn btn-outline-primary" href="{{ path('msp_rating_ladder') }}"
@@ -115,7 +115,7 @@
             {% endblock %}
         {% endembed %}
 
-        {% embed 'onboarding/_guide_step.html.twig' with {number: 6, anchor: 'favorites', icon: 'fav', key: 'favorites', done: progress is not null and progress.hasFavoritePlayer} %}
+        {% embed 'onboarding/_guide_step.html.twig' with {number: 6, anchor: 'favorites', key: 'favorites', done: progress is not null and progress.hasFavoritePlayer} %}
             {% block actions %}
             <div class="d-grid gap-2">
                 <a class="btn btn-outline-primary" href="{{ path('players') }}">{{ 'onboarding.guide.favorites.button'|trans }}</a>
@@ -126,7 +126,7 @@
         {# An item in its own right, not a seventh step: the other way to begin, for somebody whose history is in a
            spreadsheet or another app (docs/features/data-import/entry-points.md). Its own texts, so no number and no tick #}
         <section class="guide-step" id="import">
-            <h2 class="guide-step-head h5">
+            <h2 class="part-title guide-step-head">
                 <span class="guide-step-marker" aria-hidden="true">{{ own_icon('import', 'line', 'bi') }}</span>
                 <span>{{ 'import_guide.newcomer.title'|trans }}</span>
             </h2>
@@ -144,7 +144,7 @@
         </div>
 
         <section id="more" class="mt-4">
-            <h2 class="h5 mb-3">{{ 'onboarding.guide.ready.title'|trans }}</h2>
+            <h2 class="part-title mb-3">{{ 'onboarding.guide.ready.title'|trans }}</h2>
 
             <div class="guide-tiles">
                 {# How progress works leads while the progression system is new (behind its launch switch) #}

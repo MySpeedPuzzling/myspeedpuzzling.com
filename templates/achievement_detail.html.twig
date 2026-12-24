@@ -59,7 +59,7 @@
         {{ badge_art(type, hero_tier, 96, attrs = {class: 'flex-shrink-0', loading: 'eager', fetchpriority: 'high'}) }}
 
         <div>
-            <h1 class="h3 mb-1">{{ type_label }}</h1>
+            <h1 class="page-title mb-1">{{ type_label }}</h1>
             <p class="text-body-secondary mb-0">{{ ('badges.description.' ~ type.value)|trans }}</p>
             {% if viewer_medal is not null %}
                 <p class="achievement-hero-mine">

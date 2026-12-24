@@ -91,7 +91,7 @@ final class ProfileGalleriesParityTest extends WebTestCase
             $this->as($browser, $viewer);
             $page = $browser->request('GET', '/en/gallery/' . $token);
             self::assertResponseIsSuccessful($label);
-            $pageCount = (int) preg_replace('~\D~', '', (string) preg_replace('~^.*·~', '', $page->filter('[data-testid="gallery-counts"]')->text()));
+            $pageCount = (int) preg_replace('~\D~', '', (string) preg_replace('~^.*·~', '', $page->filter('.page-head-facts')->text()));
 
             $card = $browser->request('GET', '/en/player-profile/' . self::JOHN . '/galleries')->filter('[data-testid="gallery-card"]');
             self::assertCount(1, $card, $label);

@@ -5,8 +5,9 @@
 {% block title %}{{ 'stopwatch.meta.title'|trans }}{% endblock %}
 
 {% block content %}
-    {# The apps' bar shows no title (native-chrome.md "Top bar"): the page names itself #}
-    {% if native_bridge_component('top-bar') %}<h1 class="h3 mb-3">{{ 'menu.stopwatch'|trans }}</h1>{% endif %}
+    {# The apps' bar shows no title (native-chrome.md "Top bar"): the page names itself. On the web the menu does, the name is
+       there for screen readers and search #}
+    {{ include('_page_head.html.twig', {title: 'menu.stopwatch'|trans, title_hidden: not native_bridge_component('top-bar')}, with_context = false) }}
     <div
         class="stopwatch-page"
         data-controller="stopwatch"
@@ -238,7 +239,7 @@
 
         {% if other_stopwatches|length > 0 or active_stopwatch is not null %}
             <section class="stopwatch-shelf mt-5" data-stopwatch-target="otherStopwatches" aria-labelledby="stopwatch-shelf-title">
-                <h2 class="h5 mb-3" id="stopwatch-shelf-title">{{ (other_stopwatches|length > 0 ? 'stopwatch.shelf.title' : 'stopwatch.shelf.title_empty')|trans }}</h2>
+                <h2 class="part-title mb-3" id="stopwatch-shelf-title">{{ (other_stopwatches|length > 0 ? 'stopwatch.shelf.title' : 'stopwatch.shelf.title_empty')|trans }}</h2>
 
                 {% if recent_stopwatches|length > 0 or active_stopwatch is not null %}
                     <div class="card shadow-sm">

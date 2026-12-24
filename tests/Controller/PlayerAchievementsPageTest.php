@@ -123,6 +123,7 @@ final class PlayerAchievementsPageTest extends WebTestCase
         self::assertGreaterThanOrEqual(1, $steps->count());
         self::assertLessThanOrEqual(3, $steps->count());
         self::assertSelectorTextContains('.achievements-next-title', 'Closest next steps');
+        self::assertCount(1, $browser->getCrawler()->filter('h1'), 'The page has a name of its own');
         self::assertStringContainsString('&player=' . PlayerFixture::PLAYER_WITH_STRIPE, (string) $steps->first()->attr('href'));
         self::assertCount(1, $steps->first()->filter('img.badge-art-locked[width="40"]'));
         // Only these bars fill when seen; the shelf's are static

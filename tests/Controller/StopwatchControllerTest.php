@@ -67,6 +67,7 @@ final class StopwatchControllerTest extends WebTestCase
 
         $browser->request('GET', '/en/stopwatch/' . StopwatchFixture::STOPWATCH_PAUSED);
         $this->assertResponseIsSuccessful();
+        self::assertCount(1, $browser->getCrawler()->filter('h1'), 'The page has a name of its own, on the web only for screen readers and search');
     }
 
     public function testKeyboardHintNamesSpaceAndEnter(): void

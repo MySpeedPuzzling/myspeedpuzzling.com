@@ -50,36 +50,36 @@
 
 {% block content %}
     <div class="gallery-page" data-testid="gallery-page">
-        <div class="d-flex flex-wrap align-items-start gap-3 mb-3">
-            <div class="d-flex align-items-center gap-2 me-auto">
-                {{ include('_player_avatar.html.twig', {
-                    player_id: owner_masked ? null : gallery.ownerId,
-                    name: owner_name,
-                    avatar: gallery.ownerAvatar,
-                    country_code: null,
-                    size: 'lg',
-                }, with_context = false) }}
-                <div>
-                    <h1 class="h3 mb-0">{{ gallery_title }}</h1>
-                    <p class="text-muted fs-sm mb-0" data-testid="gallery-counts">
-                        {%- if owner_masked -%}
-                            {{ 'gallery.page.by'|trans({'%player%': owner_name}) }}
-                        {%- else -%}
-                            {{ 'gallery.page.by_before'|trans }} <a href="{{ path('player_profile', {playerId: gallery.ownerId}) }}"{{ player_card(gallery.ownerId, hidden: owner_masked) }}>{{ owner_name }}</a>
-                        {%- endif %} · {{ 'gallery.page.photos'|trans({'%count%': photos.count}) }}
-                    </p>
-                </div>
-            </div>
-            {% if can_share %}
-                {{ include('_share_link_button.html.twig', {
-                    url: share_url,
-                    title: gallery_title,
-                    label: 'gallery.page.share'|trans,
-                    class: 'btn btn-primary btn-sm',
-                    copied_label: 'photo_wall.copied'|trans,
-                }, with_context = false) }}
-            {% endif %}
-        </div>
+        {% set owner %}
+            {%- set avatar = include('_player_avatar.html.twig', {
+                player_id: owner_masked ? null : gallery.ownerId,
+                name: owner_name,
+                avatar: gallery.ownerAvatar,
+                country_code: null,
+                size: 'sm',
+            }, with_context = false) -%}
+            <span class="d-inline-flex align-items-center gap-1">{{ avatar }}<span>
+            {%- if owner_masked -%}
+                {{ 'gallery.page.by'|trans({'%player%': owner_name}) }}
+            {%- else -%}
+                {{ 'gallery.page.by_before'|trans }} <a href="{{ path('player_profile', {playerId: gallery.ownerId}) }}"{{ player_card(gallery.ownerId, hidden: owner_masked) }}>{{ owner_name }}</a>
+            {%- endif -%}
+            </span></span>
+        {% endset %}
+        {% set share %}
+            {{ include('_share_link_button.html.twig', {
+                url: share_url,
+                title: gallery_title,
+                label: 'gallery.page.share'|trans,
+                class: 'btn btn-outline-secondary',
+                copied_label: 'photo_wall.copied'|trans,
+            }, with_context = false) }}
+        {% endset %}
+        {{ include('_page_head.html.twig', {
+            title: gallery_title,
+            facts: [owner, 'gallery.page.photos'|trans({'%count%': photos.count})],
+            buttons: [can_share ? {html: share} : null],
+        }, with_context = false) }}
 
         {% if is_owner %}{{ include('gallery/_owner_line.html.twig', {gallery: gallery, readiness: readiness, manage_url: is_wall ? path('photo_wall') : path('my_gallery', {galleryId: gallery.galleryId})}, with_context = false) }}{% endif %}
 

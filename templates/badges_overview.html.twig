@@ -16,10 +16,8 @@
         json_ld: true,
     }) }}
 
-    <header class="mb-3">
-        <h1 class="h3 mb-1">{{ 'badges.overview_title'|trans }}</h1>
-        <p class="text-body-secondary mb-0">{{ 'badges.overview_subtitle'|trans }}</p>
-    </header>
+    <h1 class="page-title mb-1">{{ 'badges.overview_title'|trans }}</h1>
+    <p class="page-intro">{{ 'badges.overview_subtitle'|trans }}</p>
 
     {# How achievements work - on top, open until the reader hides it; the summary line opens it again #}
     {% embed '_fold.html.twig' with {fold: {

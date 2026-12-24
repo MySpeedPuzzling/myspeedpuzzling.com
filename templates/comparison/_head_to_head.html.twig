@@ -7,7 +7,7 @@
     {% set label_b = this.labelOf(h2h.b) %}
     <section class="card cmp-card cmp-h2h" aria-labelledby="comparison-h2h-title" data-testid="comparison-head-to-head">
         <div class="cmp-card__head">
-            <h2 class="cmp-card__title" id="comparison-h2h-title">{{ 'comparison.h2h.title'|trans }}</h2>
+            <h2 class="part-title" id="comparison-h2h-title">{{ 'comparison.h2h.title'|trans }}</h2>
             <span class="cmp-card__hint">{{ include('comparison/_criteria_summary.html.twig', {criteria: this.criteria}) }}</span>
         </div>
 

@@ -178,15 +178,18 @@
             {% endif %}
         </turbo-frame>
     {% else %}
-        <div class="players-directory-empty">
-            {% if criteria.hasFilters %}
-                <p class="mb-2">{{ 'players.directory.empty_filtered'|trans }}</p>
-                <a href="{{ this.clearFiltersUrl }}" rel="nofollow"{% if is_native_app() %} data-turbo-action="replace"{% endif %}>{{ 'players.directory.clear_filters'|trans }}</a>
-            {% elseif criteria.scope.country is not null %}
-                <p class="mb-0">{{ 'players_per_country.empty'|trans({'%country%': criteria.scope.country.value}) }}</p>
-            {% else %}
-                <p class="mb-0">{{ 'players.directory.empty'|trans }}</p>
-            {% endif %}
-        </div>
+        {% if criteria.hasFilters %}
+            {{ include('_nothing_found.html.twig', {
+                rows: 'people',
+                fits: 'people',
+                filters: criteria.filtersCount,
+                clear: {url: this.clearFiltersUrl, attributes: {rel: 'nofollow', 'data-turbo-action': is_native_app() ? 'replace' : null}},
+            }, with_context = false) }}
+        {% else %}
+            {{ include('_nothing_here.html.twig', {
+                rows: 'people',
+                title: criteria.scope.country is not null ? 'players_per_country.empty'|trans({'%country%': criteria.scope.country.value}) : 'players.directory.empty'|trans,
+            }, with_context = false) }}
+        {% endif %}
     {% endif %}
 </section>

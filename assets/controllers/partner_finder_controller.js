@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { sayNothingFound } from '../nothing_found.js';
 
 /*
  * The partner finder page (docs/features/partner-finder.md, "Part A as built"): filters and sorts the rows the server
@@ -78,6 +79,7 @@ export default class extends Controller {
         });
 
         if (this.hasNoMatchTarget) {
+            sayNothingFound(this.noMatchTarget, { filters: (this.kind === 'all' ? 0 : 1) + (country === '' ? 0 : 1) + (this.strength === null ? 0 : 1) });
             this.noMatchTarget.hidden = shown > 0 || this.rowTargets.length === 0;
         }
     }

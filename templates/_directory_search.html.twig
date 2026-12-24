@@ -1,8 +1,8 @@
 {# The search box of the A–Z directories (artists, brands) and its line under it - directory_search_controller.js
    narrows the list while typing, so the element with `data-controller="directory-search"` must wrap this and the list.
    Without JavaScript it is a plain GET form (?q=, the server hides what does not match).
-   Expects: action, query, label, placeholder, button, no_match (its text with "%query%" kept), show_all #}
-<form method="get" action="{{ action }}" class="d-flex gap-2 mb-2" role="search" style="max-width: 30rem;" data-action="submit->directory-search#submit">
+   Expects: action, query, matching, label, placeholder, button, show_all, rows (the drawing of _nothing_here.html.twig) #}
+<form method="get" action="{{ action }}" class="d-flex gap-2 mb-3" role="search" style="max-width: 30rem;" data-action="submit->directory-search#submit">
     <input
         type="search"
         name="q"
@@ -22,7 +22,18 @@
     <button type="submit" class="btn btn-outline-primary" data-directory-search-target="submit">{{ button }}</button>
 </form>
 
-<p class="small mb-3" aria-live="polite">
-    <span class="text-muted me-1" data-directory-search-no-match data-directory-search-target="noMatch" data-template="{{ no_match }}"{{ query is not empty and matching is empty ? '' : ' hidden' }}>{{ no_match|replace({'%query%': query}) }}</span>
-    <a href="{{ action }}" data-directory-search-target="showAll" data-action="directory-search#showAll"{{ query is not empty ? '' : ' hidden' }}>{{ show_all }}</a>
+{% set nothing = query is not empty and matching is empty %}
+<p class="small mb-3" data-directory-search-target="showAll"{{ query is not empty and not nothing ? '' : ' hidden' }}>
+    <a href="{{ action }}" data-action="directory-search#showAll">{{ show_all }}</a>
 </p>
+<div role="status" data-directory-search-no-match data-directory-search-target="noMatch"{{ nothing ? '' : ' hidden' }}>
+    {{ include('_nothing_here.html.twig', {
+        rows: rows,
+        short: true,
+        title: 'nothing_here.found.title'|trans({'%query%': query}),
+        title_attributes: {'data-nothing-found': ['nothing_here.found.title'|trans({'%query%': '%query%'})]|json_encode},
+        text: 'nothing_here.found.hint'|trans,
+        button: {url: action, label: show_all, attributes: {'data-action': 'directory-search#showAll'}},
+        test_id: 'nothing-found',
+    }, with_context = false) }}
+</div>

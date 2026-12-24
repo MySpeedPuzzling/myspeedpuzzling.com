@@ -662,12 +662,6 @@ $result-row-ppm: 1200px;
     }
 }
 
-// Nothing to list: what the list says instead of its rows
-.result-rows-empty {
-    padding: 2rem 1rem;
-    text-align: center;
-}
-
 .result-rows {
     @include list-edge-to-edge('.result-row');
 

@@ -338,7 +338,6 @@ loading_place:
   event: "Événement"
   any: "Tous"
   own_range: "Ou votre propre plage"
-  "nothing_found": "Aucun puzzle trouvé"
   "only_available": "Seulement disponibles à l'emprunt"
   "only_with_time": "Seulement avec temps saisi"
   "no_puzzle_matches_filters": "Aucun puzzle ne correspond aux filtres spécifiés"
@@ -395,7 +394,6 @@ loading_place:
     "description": "Parcourez des milliers de puzzles par marque, nombre de pièces et difficulté. Découvrez les vrais temps d'assemblage de puzzleurs du monde entier et suivez vos propres résultats."
   "title": "Base de données de puzzles"
   "title_short": "Catalogue de puzzles"
-  "missing_puzzle_info": "Si vous ne trouvez pas un puzzle ici, cela signifie que personne ne l'a encore résolu et qu'il n'est pas dans notre base de données. De nouveaux puzzles peuvent être saisis lors de l'ajout de temps."
   "browse":
     "by_brand": "Parcourir par marque"
     "by_size": "Parcourir par nombre de pièces"
@@ -1221,7 +1219,6 @@ competition_referees:
 "profile":
   "add_to_favorites": "Ajouter aux favoris"
   "remove_from_favorites": "Retirer des favoris"
-  "no_puzzles_solved": "Aucun puzzle résolu ? Lancez-vous et voyez comment vous vous débrouillez ! Nous croyons en vous !"
   "not_filled": "Non renseigné"
   "avatar": "Avatar"
   "about_me": "À propos de moi"
@@ -1471,7 +1468,7 @@ competition_referees:
     "label": "Rechercher des puzzleurs"
     "placeholder": "Rechercher par nom ou #code"
     "too_short": "Saisissez au moins deux lettres du nom, ou le #code."
-    "no_match": "Aucun puzzleur ne correspond à « %query% ». Essayez une partie du nom ou le #code."
+    "no_match_hint": "Essayez une partie du nom ou le #code."
     "found": "%count% puzzleur trouvé|%count% puzzleurs trouvés"
     "more": "Voici les %count% meilleures correspondances - saisissez davantage du nom pour affiner."
     "puzzles": "%count% puzzle|%count% puzzles"
@@ -1608,8 +1605,6 @@ competition_referees:
       "solo": "solo, %period%"
     "limit_reached": "Voici les %shown% premiers. Les filtres ci-dessus permettent d'affiner la liste."
     "empty": "Aucun puzzleur n'a encore de profil public."
-    "empty_filtered": "Personne ne correspond encore à tous ces filtres."
-    "clear_filters": "Effacer les filtres"
     "back": "Retour à la Communauté"
     "back_country": "Joueurs du pays %country%"
   "nudge":
@@ -7483,7 +7478,6 @@ edition:
   "search_label": "Chercher une marque par son nom"
   "search_placeholder": "Nom de la marque"
   "search_button": "Chercher"
-  "no_match": "Aucune marque ne correspond à « %query% »."
   "show_all": "Voir toutes les marques"
 "catalogue":
   "range": "Puzzles %from% à %to% sur %total%, les plus assemblés d'abord"
@@ -14186,8 +14180,6 @@ partner_finder:
         empty_title: "Personne n’a encore publié d’annonce"
         empty_text: "Publiez la vôtre : le prochain puzzleur qui cherche un partenaire ici vous verra en premier."
         empty_text_listed: "Votre annonce est la première ici. Les puzzleurs qui cherchent un partenaire la verront."
-        no_match: "Personne ne correspond à ces filtres."
-        reset_filters: "Afficher tout le monde"
         capped: "Affichage des %count% annonces les plus récentes sur %total%."
         filters: "Filtrer les annonces"
         filter_kind: "Type d’annonce"
@@ -19182,7 +19174,6 @@ artists:
         search_label: "Chercher un artiste par son nom"
         search_placeholder: "Nom de l'artiste"
         search_button: "Chercher"
-        no_match: "Aucun artiste ne correspond à « %query% »."
         show_all: "Voir tous les artistes"
         empty: "Aucun artiste pour l'instant – un artiste apparaît ici dès qu'un puzzle le mentionne."
         letters: "Artistes par initiale"
@@ -26599,6 +26590,17 @@ nothing_here:
         text: "Ajoutez les personnes qui doivent le voir."
     others:
         puzzles: "Pas encore de puzzles ici."
+    fits:
+        puzzles: "[0,1]Aucun puzzle ne correspond à ce filtre|{2}Aucun puzzle ne correspond aux deux filtres|]2,Inf[Aucun puzzle ne correspond aux %count% filtres"
+        people: "[0,1]Personne ne correspond à ce filtre|{2}Personne ne correspond aux deux filtres|]2,Inf[Personne ne correspond aux %count% filtres"
+        requests: "[0,1]Aucune suggestion ne correspond à ce filtre|{2}Aucune suggestion ne correspond aux deux filtres|]2,Inf[Aucune suggestion ne correspond aux %count% filtres"
+    found:
+        title: "Aucun résultat pour « %query% »"
+        with_filters: "[0,1]Aucun résultat pour « %query% » avec ce filtre|]1,Inf[Aucun résultat pour « %query% » avec ces filtres"
+        hint: "Essayez avec un mot du nom."
+        hint_scan: "Essayez avec un mot du nom ou scannez le code-barres de la boîte."
+        scan: "Scanner le code-barres"
+        add_puzzle: "L'ajouter comme nouveau puzzle"
     look_for_puzzles: "Chercher des puzzles"
     from_spreadsheet: "Les importer d'un tableur"
 

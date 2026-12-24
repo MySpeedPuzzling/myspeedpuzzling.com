@@ -12,6 +12,7 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Android Back with a window over a window (the time question over the edit form): it closes only the upper one, the form keeps what was typed
 - [ ] The spreadsheet import on a phone in both apps: lines between the rows and grey examples on "What will be added", the rows that wait and the undo page
 - [ ] Scanning several boxes, a new puzzle: the row after its photo was taken (picture, turn, take again) on a small phone
+- [ ] "Scan the barcode" under a puzzle search that found nothing, in both apps as a member: the app's own scanner opens, the code goes into the search field
 
 ## Coloured frames (`CardFrameGuardTest`, 2026-12-24)
 - [ ] The import's message over the screen (`data_import/_answer_said_message`): decided with the notices

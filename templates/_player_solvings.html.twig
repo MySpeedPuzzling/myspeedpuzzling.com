@@ -8,18 +8,25 @@
 {%- set solved_social = result_social_for(this.shownTimeIds) -%}
 {%- set solved_social_return = path('player_profile', {playerId: this.playerId}) %}
 {%- set with_place = category == 'solo' %}
+{% if solved_puzzles is empty %}
+    <div class="result-rows-empty">
+        {% if this.searchQuery is not empty or this.activeFiltersCount > 0 %}
+            {{ include('_nothing_found.html.twig', {
+                rows: 'results',
+                filters: this.activeFiltersCount,
+                query: this.searchQuery,
+                clear: {attributes: {'data-action': 'live#action', 'data-live-action-param': 'resetFilters'}},
+                clear_search: {
+                    label: 'filters.clear_search'|trans,
+                    attributes: {'data-controller': 'search-field', 'data-search-field-for-value': 'solved-puzzles-search', 'data-action': 'search-field#clear'},
+                },
+            }, with_context = false) }}
+        {% else %}
+            {{ include('_nothing_here.html.twig', {rows: 'results', short: true, title: 'nothing_here.others.puzzles'|trans}, with_context = false) }}
+        {% endif %}
+    </div>
+{% else %}
 <div class="result-rows">
-    {% if solved_puzzles is empty %}
-        <div class="result-rows-empty">
-            {% set filtered = this.activeFiltersCount > 0 %}
-            <p class="mb-0">{{ (this.searchQuery is not empty or filtered ? 'filters.nothing_found' : 'profile.no_puzzles_solved')|trans }}</p>
-            {% if this.searchQuery is not empty %}
-                <button type="button" class="btn btn-outline-secondary btn-sm mt-3" data-controller="search-field" data-search-field-for-value="solved-puzzles-search" data-action="search-field#clear">{{ 'filters.clear_search'|trans }}</button>
-            {% elseif filtered %}
-                <button type="button" class="btn btn-outline-secondary btn-sm mt-3" data-action="live#action" data-live-action-param="resetFilters">{{ 'filters.reset'|trans }}</button>
-            {% endif %}
-        </div>
-    {% else %}
     <table class="result-table">
         {{ include('result/_list_head.html.twig', {with_place: with_place}, with_context = false) }}
         <tbody>
@@ -46,5 +53,5 @@
             {% endfor %}
         </tbody>
     </table>
-    {% endif %}
 </div>
+{% endif %}

@@ -417,6 +417,53 @@ final class PuzzleSearchTest extends WebTestCase
         self::assertCount(0, $crawler->filter('[data-barcode-scanner-target="wrapper"]'));
     }
 
+    public function testNothingFoundOffersTheNextStep(): void
+    {
+        $client = self::createClient();
+        $member = $this->nothingFound($client, PlayerFixture::PLAYER_WITH_STRIPE, ['search' => 'Zyxwvut']);
+
+        self::assertSame('Nothing found for “Zyxwvut”', $member->filter('.nothing-here-title')->text());
+        self::assertSame('Scan the barcode', $member->filter('button.btn-primary[data-action="press#press"]')->text());
+        self::assertSame('.puzzle-search [data-barcode-scanner-target="toggleButton"]', $member->filter('button.btn-primary')->attr('data-press-for-value'));
+        self::assertSame(['/en/puzzle-add'], $member->filter('a.nothing-here-quiet')->extract(['href']));
+
+        // A code is on the box already: it comes along to the form
+        $code = $this->nothingFound($client, null, ['search' => '4099999999999']);
+        self::assertSame(['/en/puzzle-add?ean=4099999999999'], $code->filter('a')->extract(['href']));
+        self::assertCount(0, $code->filter('button'));
+
+        // As printed on the box, with gaps - but never two numbers of pieces, or a brand's code with a letter
+        foreach (['4 099999 999999' => '?ean=4099999999999', '978-99-99999-99-9' => '?ean=9789999999999', '7001-7002' => '', '99999-9999-X' => ''] as $typed => $query) {
+            self::assertSame(['/en/puzzle-add' . $query], $this->nothingFound($client, null, ['search' => $typed])->filter('a')->extract(['href']), $typed);
+        }
+
+        $filtered = $this->nothingFound($client, null, ['pieces' => '7001-7002', 'search' => 'Zyxwvut']);
+        self::assertSame('Nothing found for “Zyxwvut” with this filter', $filtered->filter('.nothing-here-title')->text());
+        self::assertSame('Clear all', $filtered->filter('button[data-live-action-param="clearFilters"]')->text());
+
+        // The bar's own "Clear all" goes while the empty place has one; the sheet keeps its own
+        $page = new Crawler($this->search($client, null, ['pieces' => '7001-7002'])->refresh()->render()->toString());
+        self::assertCount(1, $page->filter('.filter-pill-remove'));
+        self::assertCount(1, $page->filter('.filter-clear'), 'only the one of the sheet');
+        self::assertCount(1, $page->filter('.nothing-here [data-live-action-param="clearFilters"]'));
+
+        self::assertSame('No puzzle fits this filter', $this->nothingFound($client, null, ['pieces' => '7001-7002'])->filter('.nothing-here-title')->text());
+
+        // Not a member: no scanner to press
+        self::ensureKernelShutdown();
+        $other = $this->nothingFound(self::createClient(), PlayerFixture::PLAYER_REGULAR, ['search' => 'Zyxwvut']);
+        self::assertSame(['/en/puzzle-add'], $other->filter('a.btn-primary')->extract(['href']));
+        self::assertCount(0, $other->filter('button'));
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     */
+    private function nothingFound(KernelBrowser $client, null|string $playerId, array $data): Crawler
+    {
+        return new Crawler($this->search($client, $playerId, $data)->refresh()->render()->toString())->filter('.nothing-here');
+    }
+
     public function testTheAppsGetTheSheetAtEveryWidth(): void
     {
         $client = self::createClient();

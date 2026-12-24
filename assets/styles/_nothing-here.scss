@@ -112,17 +112,23 @@ $nothing-here-frame: #c3ccd8;
     align-items: center;
     justify-content: center;
     gap: .5rem;
+    width: 100%;
     min-height: 44px;
     margin-top: .875rem;
     line-height: 1.2;
     white-space: normal;
 }
 
+// A link, or a button that does something on this page
 .nothing-here-quiet {
     display: grid;
     place-items: center;
+    width: 100%;
     min-height: 44px;
     margin-top: .125rem;
+    padding: 0;
+    border: 0;
+    background: none;
     color: $gray-700;
     font-size: .9375rem;
     text-decoration: underline;

@@ -1,0 +1,38 @@
+{#
+    What a list says when a filter or a search leaves nothing of it (DESIGN.md "The Nothing Here Rule"): one faint row, so the
+    button stays above the keyboard, the sentence and the way out. A list with nothing in it at all is _nothing_here.html.twig.
+
+    rows: see _nothing_here.html.twig
+    fits: 'puzzles'|'people'|'requests' - whom the filters suit: "No puzzle fits both filters"
+    filters: int - how many are on (a member's filter only while the viewer is one)
+    in_browser: null|int - a list filtered by a script: how many filters it has at most; the script writes the sentence
+        (assets/nothing_found.js)
+    query: null|string - what was typed
+    hint: null|string - after a search; without it "Try one word of the name."
+    clear: null|{url} or {attributes} - "Clear all": the filters only, as in the bar above the list; what was typed stays
+    clear_search: null|{url, label} or {attributes, label} - the way out of a search
+    more: null|{url, label} or {attributes, label} - one more way after a search, underlined
+    test_id: null|string
+#}
+{%- set filters = filters|default(0) -%}
+{%- set query = query|default('')|trim -%}
+{%- set searched = query != '' -%}
+{%- set filtered = filters > 0 or in_browser|default(null) is not null -%}
+{%- set clear = filtered and clear|default(null) ? {label: 'puzzle_search.filters.clear_all'|trans}|merge(clear) : null -%}
+{%- set clear_search = searched ? clear_search|default(null) : null -%}
+{%- set sentences = [] -%}
+{%- for count in 1..in_browser|default(1) -%}
+    {%- set sentences = sentences|merge([('nothing_here.fits.' ~ fits|default('puzzles'))|trans({'%count%': count})]) -%}
+{%- endfor -%}
+{{- include('_nothing_here.html.twig', {
+    rows: rows,
+    short: true,
+    title: searched
+        ? (filtered ? 'nothing_here.found.with_filters' : 'nothing_here.found.title')|trans({'%query%': query, '%count%': max(1, filters)})
+        : (in_browser|default(null) is null ? ('nothing_here.fits.' ~ fits|default('puzzles'))|trans({'%count%': max(1, filters)}) : sentences|first),
+    title_attributes: in_browser|default(null) is null ? {} : {'data-nothing-found': sentences|json_encode},
+    text: searched and not filtered ? hint|default('nothing_here.found.hint'|trans) : null,
+    button: clear ?? clear_search,
+    quiet: clear is null ? (searched ? more|default(null) : null) : clear_search,
+    test_id: test_id|default('nothing-found'),
+}, with_context = false) -}}

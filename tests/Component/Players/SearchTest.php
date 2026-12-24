@@ -71,7 +71,7 @@ final class SearchTest extends WebTestCase
 
         $crawler = $this->search($browser, 'Zyxwvut');
         self::assertCount(0, $crawler->filter('.players-search-result'));
-        self::assertSame('No puzzler matches “Zyxwvut”. Try a part of the name or the #code.', trim($crawler->filter('.players-search-message')->text()));
+        self::assertSame('Nothing found for “Zyxwvut” Try a part of the name or the #code.', $crawler->filter('.players-search-status .nothing-here-words')->text());
     }
 
     public function testAPrivatePlayerIsFoundByTheExactCodeOnlyAndMasked(): void

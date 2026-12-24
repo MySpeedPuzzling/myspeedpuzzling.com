@@ -8385,8 +8385,6 @@ favorite_puzzlers:
   "intro": "Todas las personas con las que has armado puzzles, como las parejas y equipos que formaste. Una pareja o equipo es el grupo exacto de personas - las mismas personas son siempre el mismo equipo."
   "tab_pairs": "Parejas"
   "tab_teams": "Equipos"
-  "empty_pairs": "Aún no hay parejas. Añade un tiempo con un co-puzzlero y la pareja aparecerá aquí."
-  "empty_teams": "Aún no hay equipos. Añade un tiempo con dos o más co-puzzleros y el equipo aparecerá aquí."
   "times_together": "%count%× juntos"
   "not_used_yet": "Aún sin tiempos juntos"
   "one_offs": "%count% con los que armaste solo una vez"
@@ -8445,7 +8443,8 @@ favorite_puzzlers:
     "saved_too": "%count% también los guardaste tú|%count% también los guardaste tú"
     "waiting": "Esperando la confirmación de %player%"
     "see_results": "Ver los resultados"
-    "none_found": "No hay ningún invitado con tu nombre en los resultados de las personas con las que montaste puzles. Prueba otro nombre con el que te conozcan, o la persona que guardó los resultados."
+    "none_found": "No hay ningún invitado con tu nombre en los resultados de las personas con las que montaste puzles."
+    "none_found_try": "Prueba otro nombre con el que te conozcan, o la persona que guardó los resultados."
     "search_title": "Buscar otro nombre o persona"
     "search_name": "Otro nombre con el que te conocen"
     "search_name_placeholder": "p. ej. Ana, Anita B"
@@ -26581,6 +26580,12 @@ nothing_here:
     borrow_received: "Cuando alguien te pida prestado un puzzle, estará aquí"
     offer_asked: "Aquí estarán los puzzles que pidas a los vendedores"
     offer_received: "Cuando alguien te pida un puzzle que ofreces, estará aquí"
+    pairs:
+        title: "Aquí estarán tus parejas"
+        text: "Añade un tiempo con un co-puzzlero."
+    teams:
+        title: "Aquí estarán tus equipos"
+        text: "Añade un tiempo con dos o más co-puzzleros."
     gallery: "Aquí estarán tus fotos"
     finish_photos:
         title: "Aquí estarán las fotos de tus puzzles terminados"

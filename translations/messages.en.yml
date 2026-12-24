@@ -8883,8 +8883,6 @@ pairs_and_teams:
     intro: "Everybody you puzzled with, as the pairs and teams you formed. A pair or team is the exact group of people - the same people are always the same team."
     tab_pairs: "Pairs"
     tab_teams: "Teams"
-    empty_pairs: "No pairs yet. Add a time with one co-puzzler and the pair appears here."
-    empty_teams: "No teams yet. Add a time with two or more co-puzzlers and the team appears here."
     times_together: "%count%× together"
     not_used_yet: "No time together yet"
     one_offs: "%count% you puzzled with only once"
@@ -8943,7 +8941,8 @@ pairs_and_teams:
         saved_too: "you saved %count% of them too|you saved %count% of them too"
         waiting: "Waiting for %player% to confirm"
         see_results: "See the results"
-        none_found: "No guest with your name in the results of the people you puzzled with. Try another name you go by, or the person who saved the results."
+        none_found: "No guest with your name in the results of the people you puzzled with."
+        none_found_try: "Try another name you go by, or the person who saved the results."
         search_title: "Look for another name or person"
         search_name: "Another name you go by"
         search_name_placeholder: "e.g. Anna, Annie B"
@@ -26842,6 +26841,12 @@ nothing_here:
     borrow_received: "When somebody asks to borrow a puzzle of yours, it's here"
     offer_asked: "Puzzles you ask sellers for will be here"
     offer_received: "When somebody asks for a puzzle you offer, it's here"
+    pairs:
+        title: "Your pairs will be here"
+        text: "Add a time with one co-puzzler."
+    teams:
+        title: "Your teams will be here"
+        text: "Add a time with two or more co-puzzlers."
     gallery: "Your photos will be here"
     finish_photos:
         title: "Photos of your finished puzzles will be here"

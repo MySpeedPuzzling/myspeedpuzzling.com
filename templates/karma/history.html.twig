@@ -28,9 +28,12 @@
     </header>
 
     {% if player.karmaOptedOut %}
-        <div class="alert alert-secondary fs-sm" id="karma-hidden-note">
-            {{ 'karma.history.hidden_note'|trans }}
-            <a href="{{ path('settings_features') }}#feature-karma">{{ 'karma.history.hidden_change'|trans }}</a>
+        <div id="karma-hidden-note">
+            {{ include('_status_line.html.twig', {
+                icon: 'hidden',
+                text: 'karma.history.hidden_note'|trans,
+                link: {url: path('settings_features') ~ '#feature-karma', label: 'karma.history.hidden_change'|trans},
+            }, with_context = false) }}
         </div>
     {% endif %}
 

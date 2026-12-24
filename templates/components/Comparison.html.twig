@@ -46,8 +46,12 @@
         {{ include('comparison/_line_up.html.twig') }}
 
         {% if this.notice %}
-            <div class="alert alert-info cmp-notice" role="status" data-testid="comparison-notice">
-                {{ this.notice|trans(this.noticeParameters) }}
+            <div class="mt-2 mb-3" role="status">
+                {{ include('_notice.html.twig', {
+                    kind: {'comparison.notice.preview_added': 'done', 'comparison.notice.preview_added_full': 'done', 'comparison.notice.clear_failed': 'problem'}[this.notice]|default('info'),
+                    text: this.notice|trans(this.noticeParameters),
+                    testid: 'comparison-notice',
+                }, with_context = false) }}
             </div>
         {% endif %}
 

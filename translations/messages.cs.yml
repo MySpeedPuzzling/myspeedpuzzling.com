@@ -8450,8 +8450,6 @@ favorite_puzzlers:
   "intro": "Všichni, se kterými skládáš, jako dvojice a týmy, které spolu tvoříte. Dvojice nebo tým je přesná skupina lidí - stejní lidé jsou vždy stejný tým."
   "tab_pairs": "Dvojice"
   "tab_teams": "Týmy"
-  "empty_pairs": "Zatím žádné dvojice. Přidej čas s jedním spolupuzzlerem a dvojice se objeví tady."
-  "empty_teams": "Zatím žádné týmy. Přidej čas se dvěma nebo více spolupuzzlery a tým se objeví tady."
   "times_together": "%count%× spolu"
   "not_used_yet": "Zatím žádný společný čas"
   "one_offs": "%count%, se kterými jste skládali jen jednou"
@@ -8510,7 +8508,8 @@ favorite_puzzlers:
     "saved_too": "%count% z nich máš uložený i ty|%count% z nich máš uložené i ty|%count% z nich máš uložených i ty"
     "waiting": "Čeká se na potvrzení: %player%"
     "see_results": "Zobrazit výsledky"
-    "none_found": "Ve výsledcích lidí, se kterými jsi skládal(a), není host s tvým jménem. Zkus jiné jméno, kterým ti říkají, nebo člověka, který výsledky uložil."
+    "none_found": "Ve výsledcích lidí, se kterými jsi skládal(a), není host s tvým jménem."
+    "none_found_try": "Zkus jiné jméno, kterým ti říkají, nebo člověka, který výsledky uložil."
     "search_title": "Hledat jiné jméno nebo člověka"
     "search_name": "Jiné jméno, kterým ti říkají"
     "search_name_placeholder": "např. Anna, Anička B"
@@ -26578,6 +26577,12 @@ nothing_here:
     borrow_received: "Když si někdo bude chtít půjčit tvoje puzzle, bude to tady"
     offer_asked: "Tady budou puzzle, o která požádáš prodejce"
     offer_received: "Když někdo požádá o puzzle z tvé nabídky, bude to tady"
+    pairs:
+        title: "Tady budou tvoje dvojice"
+        text: "Přidej čas s jedním spolupuzzlerem."
+    teams:
+        title: "Tady budou tvoje týmy"
+        text: "Přidej čas se dvěma nebo více spolupuzzlery."
     gallery: "Tady budou tvoje fotky"
     finish_photos:
         title: "Tady budou fotky tvých složených puzzle"

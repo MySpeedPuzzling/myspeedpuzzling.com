@@ -48,7 +48,6 @@
              data-page-sections-list-owner-id-value="{{ owner.id }}"
              data-page-sections-list-token-value="{{ token }}"
              data-page-sections-list-failed-message-value="{{ 'page_sections.reorder_failed'|trans }}">
-            <div class="alert alert-danger m-3 d-none" role="alert" data-page-sections-list-target="error"></div>
             <ul class="mng-list" data-page-sections-list-target="list">
                 {% for section in own_sections %}
                     {% set kind = ('page_sections.type.' ~ section.type.value)|trans %}

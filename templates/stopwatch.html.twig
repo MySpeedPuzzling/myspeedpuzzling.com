@@ -60,7 +60,7 @@
 
         {# Puzzle banner #}
         {% if secret_puzzle_notice|default(null) is not null %}
-            <div class="alert alert-warning mb-2" role="status" data-secret-puzzle-notice>{{ secret_puzzle_notice }}</div>
+            <div class="mb-3" role="status" data-secret-puzzle-notice>{{ include('_notice.html.twig', {kind: 'waiting', icon: 'hidden', text: secret_puzzle_notice}, with_context = false) }}</div>
         {% endif %}
 
         {# The stopwatch's title (docs/features/stopwatch.md): its own name, else its puzzle's, else the day it started - a tap renames it #}

@@ -12,15 +12,18 @@
     <a href="{{ path('player_profile', {playerId: preview.partnerId}) }}">{{ 'pairs_and_teams.guest_link.see_profile'|trans }}</a>
 </p>
 
-<div class="alert alert-info fs-sm" data-testid="guest-claim-confirm-note">
-    <i class="bi bi-info-circle me-1"></i>{{ 'pairs_and_teams.guest_claims.confirm_note'|trans({'%player%': preview.partnerLabel}) }}
+{# One notice: what will happen, or - once asked - that the other one has not answered yet #}
+<div class="mb-3">
+    {% if preview.pending %}
+        {{ include('_notice.html.twig', {kind: 'waiting', icon: 'wait', text: 'pairs_and_teams.guest_claims.waiting'|trans({'%player%': preview.partnerLabel}), testid: 'guest-claim-pending'}, with_context = false) }}
+    {% else %}
+        {{ include('_notice.html.twig', {text: 'pairs_and_teams.guest_claims.confirm_note'|trans({'%player%': preview.partnerLabel}), testid: 'guest-claim-confirm-note'}, with_context = false) }}
+    {% endif %}
 </div>
 
 {{ include('pairs_and_teams/_guest_doubles.html.twig', {doubles: preview.doubles, own: true, partner: preview.partnerLabel, player: ''}) }}
 
-{% if preview.pending %}
-    <div class="alert alert-secondary fs-sm">{{ 'pairs_and_teams.guest_claims.waiting'|trans({'%player%': preview.partnerLabel}) }}</div>
-{% else %}
+{% if not preview.pending %}
     <form action="{{ path('guest_claim_ask', {partnerId: preview.partnerId}) }}" method="post" class="d-flex flex-wrap gap-2 mb-4">
         <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\PairsAndTeams\\PairsAndTeamsController::CSRF_TOKEN_ID')) }}">
         <input type="hidden" name="guest" value="{{ preview.guestKey }}">

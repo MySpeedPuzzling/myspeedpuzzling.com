@@ -8442,8 +8442,6 @@ favorite_puzzlers:
   "intro": "Toutes les personnes avec qui vous avez fait des puzzles, sous forme des duos et équipes que vous avez formés. Un duo ou une équipe, c'est le groupe exact de personnes - les mêmes personnes forment toujours la même équipe."
   "tab_pairs": "Duos"
   "tab_teams": "Équipes"
-  "empty_pairs": "Pas encore de duo. Ajoutez un temps avec un co-puzzleur et le duo apparaîtra ici."
-  "empty_teams": "Pas encore d'équipe. Ajoutez un temps avec deux co-puzzleurs ou plus et l'équipe apparaîtra ici."
   "times_together": "%count%× ensemble"
   "not_used_yet": "Pas encore de temps ensemble"
   "one_offs": "%count% avec qui vous n'avez fait qu'un seul puzzle"
@@ -8502,7 +8500,8 @@ favorite_puzzlers:
     "saved_too": "tu en as aussi enregistré %count%|tu en as aussi enregistré %count%"
     "waiting": "En attente de la confirmation de %player%"
     "see_results": "Voir les résultats"
-    "none_found": "Aucun invité à ton nom dans les résultats des personnes avec qui tu as fait des puzzles. Essaie un autre nom sous lequel on te connaît, ou la personne qui a enregistré les résultats."
+    "none_found": "Aucun invité à ton nom dans les résultats des personnes avec qui tu as fait des puzzles."
+    "none_found_try": "Essaie un autre nom sous lequel on te connaît, ou la personne qui a enregistré les résultats."
     "search_title": "Chercher un autre nom ou une personne"
     "search_name": "Un autre nom sous lequel on te connaît"
     "search_name_placeholder": "ex. Anne, Annie B"
@@ -26574,6 +26573,12 @@ nothing_here:
     borrow_received: "Quand quelqu'un veut emprunter un de vos puzzles, c'est ici"
     offer_asked: "Les puzzles que vous demandez aux vendeurs seront ici"
     offer_received: "Quand quelqu'un demande un puzzle que vous proposez, c'est ici"
+    pairs:
+        title: "Vos duos seront ici"
+        text: "Ajoutez un temps avec un co-puzzleur."
+    teams:
+        title: "Vos équipes seront ici"
+        text: "Ajoutez un temps avec deux co-puzzleurs ou plus."
     gallery: "Vos photos seront ici"
     finish_photos:
         title: "Les photos de vos puzzles terminés seront ici"

@@ -37,7 +37,9 @@
 {% endif %}
 
 {% if person_unknown %}
-    <div class="alert alert-warning fs-sm">{{ 'pairs_and_teams.guests.flash.link_unknown_code'|trans }}</div>
+    <div class="mb-3" role="alert">
+        {{ include('_notice.html.twig', {kind: 'problem', text: 'pairs_and_teams.guests.flash.link_unknown_code'|trans, testid: 'guest-claims-unknown-code'}, with_context = false) }}
+    </div>
 {% endif %}
 
 <div data-testid="guest-claims-candidates">
@@ -65,7 +67,12 @@
             </div>
         </div>
     {% else %}
-        <div class="alert alert-info fs-sm">{{ 'pairs_and_teams.guest_claims.none_found'|trans }}</div>
+        {{ include('_nothing_here.html.twig', {
+            rows: 'people',
+            short: true,
+            title: 'pairs_and_teams.guest_claims.none_found'|trans,
+            text: 'pairs_and_teams.guest_claims.none_found_try'|trans,
+        }, with_context = false) }}
     {% endfor %}
 </div>
 

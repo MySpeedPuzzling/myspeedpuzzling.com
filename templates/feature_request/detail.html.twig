@@ -70,18 +70,23 @@
                             </a>
                         </div>
                     {% endif %}
-
-                    {% if feature_request.adminComment %}
-                        <div class="alert alert-light border mt-3 mb-0">
-                            <div class="d-flex align-items-center mb-1">
-                                <i class="bi bi-megaphone me-2"></i>
-                                <strong>{{ 'feature_requests.admin_response'|trans }}</strong>
-                            </div>
-                            <div style="white-space: pre-line;">{{ feature_request.adminComment }}</div>
-                        </div>
-                    {% endif %}
                 </div>
             </div>
+
+            {# Under the votes and the words, not beside them: on a narrow phone a word or two would fit on a line #}
+            {% if feature_request.adminComment %}
+                <div class="mt-3">
+                    {% embed '_notice.html.twig' with {
+                        icon: 'bi-megaphone',
+                        inside: true,
+                        title: 'feature_requests.admin_response'|trans,
+                        comment: feature_request.adminComment,
+                        testid: 'admin-response',
+                    } only %}
+                        {% block body %}<p style="white-space: pre-line;">{{ comment }}</p>{% endblock %}
+                    {% endembed %}
+                </div>
+            {% endif %}
 
             <div class="d-flex align-items-center gap-2 small text-muted mt-3 pt-3 border-top">
                 {{ include('messaging/_avatar.html.twig', {avatar: feature_request.authorAvatar, size: 24}) }}

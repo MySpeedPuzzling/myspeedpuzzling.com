@@ -587,16 +587,18 @@
             {% endif %}
 
             {% if not puzzle.puzzleApproved %}
-                <div class="alert-warning alert small my-1" data-nosnippet>
-                    {{ 'puzzle_waiting_for_approval'|trans }}
-                    {# Straight to its review - which does not exist while a competition keeps the puzzle secret (PuzzleSecrecy) #}
-                    {% if is_granted('PUZZLE_MODERATION_ACCESS') and is_shareable and not is_image_hidden %}
-                        <div class="mt-1">
-                            <a class="btn btn-primary py-1 px-2" style="font-size: 0.75rem;" rel="nofollow" href="{{ path('admin_puzzle_approval_detail', {puzzleId: puzzle.puzzleId, return: app.request.requestUri, return_title: puzzle.puzzleName}) }}">
-                                <i class="bi bi-search me-1" aria-hidden="true"></i> {{ 'puzzle_detail.moderation.review_approval'|trans }}
-                            </a>
-                        </div>
-                    {% endif %}
+                {# The button goes straight to its review - which does not exist while a competition keeps the puzzle secret (PuzzleSecrecy) #}
+                <div class="mt-2 mb-3" data-nosnippet>
+                    {{ include('_notice.html.twig', {
+                        kind: 'waiting',
+                        icon: 'wait',
+                        text: 'puzzle_waiting_for_approval'|trans,
+                        button: is_granted('PUZZLE_MODERATION_ACCESS') and is_shareable and not is_image_hidden ? {
+                            url: path('admin_puzzle_approval_detail', {puzzleId: puzzle.puzzleId, return: app.request.requestUri, return_title: puzzle.puzzleName}),
+                            label: 'puzzle_detail.moderation.review_approval'|trans,
+                            attributes: {rel: 'nofollow'},
+                        } : null,
+                    }, with_context = false) }}
                 </div>
             {% endif %}
         </aside>

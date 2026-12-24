@@ -69,7 +69,11 @@ final class CompetitionRefereesPageTest extends WebTestCase
         self::assertSame('noindex, nofollow', $response->headers->get('X-Robots-Tag'));
         self::assertSame(
             'http://localhost/en/live-results/event/' . OfficialResultsFixture::COMPETITION_RESULTS_CUP,
-            $crawler->filter('[data-controller="clipboard"] input')->attr('value'),
+            $crawler->filter('[data-controller~="copy-link"] input')->attr('value'),
+        );
+        self::assertSame(
+            'http://localhost/en/live-results/event/' . OfficialResultsFixture::COMPETITION_RESULTS_CUP,
+            $crawler->filter('[data-controller~="copy-link"]')->attr('data-copy-link-url-value'),
         );
         self::assertSelectorExists('img[src="/en/manage-event-referees/' . OfficialResultsFixture::COMPETITION_RESULTS_CUP . '/qr-code.svg"]');
         self::assertSelectorNotExists('[data-referee]');

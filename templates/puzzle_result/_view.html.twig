@@ -1,0 +1,34 @@
+{#
+    A result detail whole: ⋯ and × in the corner, the puzzle, then _body.html.twig. In the window everything scrolls but the
+    corner's buttons, on a phone with the puzzle's name on one line beside them (`pr-name-line`, _puzzle-result.scss).
+
+    Inputs: result, in_modal (bool) and what PuzzleResultDetailController gives.
+#}
+{%- set viewer_id = logged_user.profile is not null ? logged_user.profile.playerId : null -%}
+{%- set opened = result.focusAttempt -%}
+{%- set rx = opened is null ? null : (reaction_counts|default({}))[opened.timeId|lower]|default(null) -%}
+{%- set social = rx is not null and not opened.suspicious and not opened.isUnfinished and opened.trackedByPlayerId is not null and not rx.secret -%}
+{%- set own = opened is not null and viewer_id is not null and (opened.trackedByPlayerId == viewer_id or viewer_id in opened.memberPlayerIds) -%}
+{%- set editable = opened is not null and opened.isEditableBy(viewer_id) -%}
+{%- set menu %}
+    {%- if opened is not null -%}
+        {#- An own result's Share, Edit and Photo stand under it as buttons -#}
+        {{ include('puzzle_result/_menu.html.twig', {
+            result: result, attempt: opened, in_modal: in_modal,
+            link: social and not own,
+            gallery: editable and opened.finishedPuzzlePhoto is not null,
+            report: opened.comment is not null and opened.comment != '' and viewer_id is not null and not editable,
+        }, with_context = false) }}
+    {%- endif -%}
+{% endset -%}
+<div class="modal-body pr-body{{ menu|trim is not empty ? ' has-menu' }}">
+    {% if menu|trim is not empty or in_modal %}
+        <div class="pr-window-buttons">
+            {{ menu }}
+            {% if in_modal %}<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'puzzle_result.close'|trans }}"></button>{% endif %}
+        </div>
+    {% endif %}
+    {{ include('puzzle_result/_puzzle.html.twig', {heading: in_modal ? 'h5' : 'h1'}) }}
+    {% if in_modal %}<div class="pr-name-line" aria-hidden="true"><span>{{ result.puzzleName }}</span></div>{% endif %}
+    {{ include('puzzle_result/_body.html.twig', {result_in_modal: in_modal}) }}
+</div>

@@ -8,10 +8,11 @@ const keyOf = (file) => [file.name, file.size, file.lastModified].join('|');
 /**
  * "Add your photo" on the result page (templates/result_page/_hero.html.twig, docs/features/result-page.md): the phone's
  * own picker opens right there, the photo is on the page at once and joins the result behind it. The button is a link to
- * the edit form, so without this script the photo is added there as before.
+ * the edit form, so without this script the photo is added there as before. The result detail's "Photo" is the same button;
+ * there the photo joins the row of photos (`strip`).
  */
 export default class extends Controller {
-    static targets = ['button', 'label', 'file', 'camera', 'take', 'picture'];
+    static targets = ['button', 'label', 'file', 'camera', 'take', 'picture', 'strip'];
 
     static values = {
         url: String,
@@ -202,6 +203,12 @@ export default class extends Controller {
 
     /** The result's first photo takes the place of the puzzle's box, as it will on the next visit */
     show(photo) {
+        if (this.alive && this.hasStripTarget) {
+            this.addToStrip(photo);
+
+            return;
+        }
+
         if (!this.alive || this.hasPhotoValue || !this.hasPictureTarget) {
             return;
         }
@@ -221,6 +228,22 @@ export default class extends Controller {
         this.element.classList.remove('is-plain');
         this.element.querySelectorAll('[data-result-hero-target="copy"]').forEach((copy) => { copy.src = image.src; });
         this.element.querySelectorAll('.rp-print').forEach((print) => print.classList.add('is-photo'));
+    }
+
+    /** On the result detail: one more small photo in the row, which the photo viewer opens like the others */
+    addToStrip(photo) {
+        this.hasPhotoValue = true;
+        const url = URL.createObjectURL(photo);
+        const link = document.createElement('a');
+        link.className = 'gallery-item gallery-item-inline-block rounded-2 pr-photo';
+        link.href = url;
+        Object.assign(link.dataset, { photoViewerTarget: 'item', action: 'photo-viewer#open', thumb: url, alt: this.textsValue.alt });
+        const image = document.createElement('img');
+        image.className = 'rounded-2';
+        image.alt = this.textsValue.alt;
+        image.src = url;
+        link.append(image);
+        this.stripTarget.append(link);
     }
 
     busy(sending) {

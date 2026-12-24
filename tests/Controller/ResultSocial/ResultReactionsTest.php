@@ -142,23 +142,21 @@ final class ResultReactionsTest extends WebTestCase
     }
 
     /**
-     * The result detail's footer (phase-3-reactions-share.md "The post's footer"): applause on every attempt that gets
-     * it, the opened attempt's footer ends in ⋯ with the share items; the date stays on each attempt's first line (Jan:
-     * "put the time back up") - the footer is actions only
+     * The result detail (docs/features/puzzle-result-detail.md): applause at the end of every line that gets it, one ⋯
+     * in the head for the opened attempt with the share link, the date first on each line
      */
-    public function testTheDetailFooterCarriesApplauseAndShare(): void
+    public function testTheDetailCarriesApplauseOnEveryLineAndShareInTheHead(): void
     {
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_PRIVATE);
 
         $crawler = $this->browser->request('GET', '/en/result/' . self::TIME);
         self::assertResponseIsSuccessful();
 
-        self::assertGreaterThan(1, $crawler->filter('.pr-attempt .post-footer .rx-row')->count(), 'One attempt only - the test needs two.');
+        self::assertGreaterThan(1, $crawler->filter('.pr-attempt .pr-attempt-end .rx-row')->count(), 'One attempt only - the test needs two.');
         // Share is in the opened attempt's ⋯ (Jan: "move the share under the 3 dots")
-        self::assertCount(1, $crawler->filter('.pr-attempt[aria-current] .post-footer .post-more [data-controller="share-link"]'));
-        self::assertCount(1, $crawler->filter('.pr-attempt .post-more'));
+        self::assertCount(1, $crawler->filter('.pr-window-buttons .pr-menu [data-controller="share-link"]'));
+        self::assertCount(0, $crawler->filter('.pr-attempt .pr-menu'), 'Another player\'s line has nothing more to offer.');
         self::assertCount($crawler->filter('.pr-attempt')->count(), $crawler->filter('.pr-attempt-line .pr-attempt-date'));
-        self::assertCount(0, $crawler->filter('.post-footer time'));
         self::assertStringContainsString('Applaud ', (string) $crawler->filter('.rx-' . self::TIME . ' .rx-clap')->attr('aria-label'));
     }
 

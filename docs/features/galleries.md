@@ -619,7 +619,7 @@ Every state change is a POST; `StateChangingGetRoutesTest` stays green. The sing
 ### 6.4 Add to gallery
 
 - **From the viewer.** `photo_viewer_controller.js` gets per-item values: `data-result-url`, `data-report-url`, `data-add-url` on each item target, falling back to the element values. The ⋯ / ⋮ menu gains "Add to gallery" only when the viewer may edit that result. It opens `gallery_add_to/{resultId}` in `modal-frame`. Share stays out of the viewer menu.
-- **From the result** (`puzzle_result/_body.html.twig`, editable results with a photo): a button "Add to gallery", the same modal.
+- **From the result** (`puzzle_result/_menu.html.twig`, editable results with a photo): "Add to gallery" behind its ⋯, the same modal.
 - **From the grid** (bulk): "Select" on the own `player_photos` and in `my_galleries` opens `photos_select`, a page of the owner's finishes in selection mode (`photo_gallery_select_controller.js`: checkboxes, a sticky bar "N selected · Add to gallery"). It also lists private finishes, marked "Only you". `gallery_pick` is the same page with the target gallery fixed. Both are their own screens, so Back (system, swipe or the browser's) leaves the selection, the native way to cancel it; no overlay marker is needed.
 - **The modal:**
   - lists the player's galleries (with a check where the result already is) and "New gallery";
@@ -1713,7 +1713,7 @@ Visibility in G2 is "Only me" or "Anyone with the link" (chosen people and the p
   draws the album's title (G1's `GetGalleryCard`, unchanged).
 - Add to gallery: the viewer's menu (`photo_viewer_controller.js`: "Add to gallery" between Open the result and
   Report; per item `data-result-url` / `data-report-url` / `data-add-url` win over the element's values, an item's
-  empty one hides that entry, an item with none hides "⋯"), the result (`puzzle_result/_body.html.twig`), the own grid's
+  empty one hides that entry, an item with none hides "⋯"), the result (`puzzle_result/_menu.html.twig`), the own grid's
   "Select" (`result_photos/grid.html.twig`). A modal that saved answers `gallery/_saved_stream.html.twig`: the modal
   closes and the page refreshes with the flash, or - New gallery - the new gallery opens (a `visit` stream action in
   `assets/turbo-stream-actions.js`, own paths only).

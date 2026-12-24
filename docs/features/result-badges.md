@@ -56,12 +56,14 @@ best the lightning.
   other facts have no frame, attempts are "5×".
 - `_leaderboard_time_badges.html.twig` - recent activity, profile results (`_player_solvings`), the result detail. 1st try
   is the first pill of the row - no longer under the date in the time column (`_time_date_line.html.twig` is the date
-  only). The profile's rank (`_rank_chip.html.twig` with `as_fact: true`) and prediction go in through `facts`, after
+  only). The profile's rank (`_rank_chip.html.twig`) and prediction go in through `facts`, after
   the pills.
 - Relax / relay in the time slot of recent activity, profile results and the pair/team page; Relax's ×N and the camera
   in "Solved in relax mode".
 - The feed's fact line (`home_feed/_facts.html.twig`): pills first (1st try, Unboxed), then the facts as text; its Relax
   in place of the time (`home_feed/_time.html.twig`).
+- The switches of the forms that ask for them (`form/_choice.html.twig`, `docs/design-system/forms.md`): add and edit a result, a
+  hidden result, the first try of a My data row. The pill stands before the words, at the feed's size.
 - Notifications, "Review your results" (`review_results/_set`, the first-try conflicts `first_try/_conflicts`), My activity, Compare (`comparison/_cell_meta`), the
   pair/team page.
 - A team's name on event results and standings (`round_results/*`, `standing/*`, `event_parts/_results_preview`) is the

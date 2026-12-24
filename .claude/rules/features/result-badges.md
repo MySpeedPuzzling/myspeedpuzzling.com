@@ -36,7 +36,7 @@ Design of record: `docs/features/result-badges.md` (Jan, 2026-12-09, variant D).
 - **Needs verification** = grey, dashed, `bi-hourglass-split` - never the orange of Unboxed, never "suspicious".
 - **Ranking rows** (`_leaderboard_time_badges.html.twig`: puzzle page, times boards, recent activity, profile results,
   result detail): 1st try is the row's first pill, no longer under the date (`_time_date_line` = the date only). The
-  profile's rank (`_rank_chip.html.twig` with `as_fact: true`) and prediction go in through `facts` - a `{% set %}`
+  profile's rank (`_rank_chip.html.twig`) and prediction go in through `facts` - a `{% set %}`
   block, printed as is (never `|trim` it: that turns it into escaped text).
 - Team names on event results and standings are the same grey pill (`result-pill-neutral result-pill-wraps`);
   `standing_embed.scss` imports `_result-pills.scss`.

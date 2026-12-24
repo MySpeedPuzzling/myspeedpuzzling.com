@@ -1,245 +1,197 @@
 {#
-    Result detail: every result of one player - or one exact pair/team - on one puzzle (docs/features/puzzle-result-detail.md).
-    Shared by the modal (_modal.html.twig) and the full page (detail.html.twig): the members' chart and every attempt.
-    Above it the puzzle (_puzzle.html.twig) and whose results with the best time (_head.html.twig) - pinned in the
-    modal header, so only this part scrolls.
+    Result detail: every result of one player - or one exact pair/team - on one puzzle (docs/features/puzzle-result-detail.md),
+    under the puzzle and whose results these are (_puzzle.html.twig). The window (_modal.html.twig) and the full page
+    (detail.html.twig) share it.
+
+    One attempt has no list: its day, words and buttons stand right under the time. Several: a chart from three timed ones
+    and a line for each. On a wide screen the time and the comments stand left, the chart and the attempts right (_puzzle-result.scss).
 
     Inputs:
       - result: PuzzleResultDetail
+      - result_in_modal (bool, optional), max_photos (int) and what PuzzleResultDetailController gives
 
-    Mobile first: nothing here may make the modal scroll sideways at 320 px - long names truncate or wrap.
     Links that leave the result carry data-turbo-frame="_top", so they navigate the page instead of the modal frame.
 #}
 {%- set viewer_id = logged_user.profile is not null ? logged_user.profile.playerId : null -%}
-{%- set is_member = logged_user.profile is not null and logged_user.profile.activeMembership -%}
-{%- set best = result.bestAttempt -%}
-{%- set standing = result.standing -%}
-{%- set members_count = result.membersCount -%}
+{%- set in_modal = result_in_modal|default(false) -%}
+{%- set own = viewer_id is not null and viewer_id in (result.players ?? [result.player])|map(p => p.playerId) -%}
+{%- set one = result.attempts|length == 1 -%}
 {%- set timed_attempts = result.timedAttempts -%}
-{#- Read by the included _leaderboard_player / _competition_badge: their links must leave the modal frame -#}
+{%- set applause_shown = reactions_shown() -%}
+{#- Read by the included _competition_badge: its link must leave the modal frame -#}
 {%- set links_turbo_frame = '_top' -%}
 
-<div class="puzzle-result" style="min-width: 0;">
-    {# 4. Progress chart - members only #}
-    {# In a card like the chart on the puzzle page (the component's non-bare mode) #}
-    {% if timed_attempts|length >= 2 %}
+<div class="pr-top">
+    {{ include('puzzle_result/_head.html.twig', {result: result, own: own}, with_context = false) }}
+</div>
+
+<div class="pr-main">
+    {% if timed_attempts|length >= 3 %}
         <div class="pr-chart">
-            {% if is_member %}
+            {% if logged_user.profile is not null and logged_user.profile.activeMembership %}
                 <twig:Chart:PlayerPuzzleTimesChart
                     :results="timed_attempts"
-                    :height="150"
-                    :medianTime="standing is not null ? standing.medianTime : null"
-                    :fastestTime="standing is not null ? standing.leaderTime : null"
+                    :height="132"
+                    :shortDates="true"
+                    :medianTime="result.standing is not null ? result.standing.medianTime : null"
+                    :fastestTime="result.standing is not null ? result.standing.leaderTime : null"
                 />
             {% else %}
                 {# A link, not the members-only modal: no Bootstrap modal on top of this one #}
-                <div class="my-3">
-                    {{ include('members_only/_glass.html.twig', {feature: 'result_tries', size: 'low', in_modal: true, testid: 'result-chart-locked'}, with_context = false) }}
-                </div>
+                {{ include('members_only/_glass.html.twig', {feature: 'result_tries', size: 'low', in_modal: true, testid: 'result-chart-locked'}, with_context = false) }}
             {% endif %}
         </div>
     {% endif %}
 
-    {# 5. Every attempt, newest first - numbered in the order they were solved (#1 = the first) #}
-    {% set attempts_count = result.attempts|length %}
+    {% if not one %}
+        <div class="pr-attempts-head">
+            <h2 class="pr-heading">{{ 'puzzle_result.attempts'|trans({'%count%': result.attempts|length}) }}</h2>
+            {% if result.attempts|filter(a => a.deltaToPrevious is not null) is not empty %}<span>{{ 'puzzle_result.compared'|trans }}</span>{% endif %}
+        </div>
+    {% endif %}
+
+    {# Newest first #}
     <ul class="pr-attempts list-unstyled mb-0">
         {% for attempt in result.attempts %}
-            {% set is_focus = attempt.timeId == result.focusTimeId %}
-            <li class="pr-attempt"{% if is_focus %} aria-current="true"{% endif %}>
-                {#- The attempt's footer (phase-3-reactions-share.md "The post's footer"): its date stays on the first line
-                    (Jan 2026-12-09: "put the time back up"), the footer under the pills is actions only -#}
-                {% set rx = (reaction_counts|default({}))[attempt.timeId|lower]|default(null) %}
-                {% set rx_reactable = rx is not null and not attempt.suspicious and attempt.piecesPlaced is null and attempt.trackedByPlayerId is not null and not rx.secret %}
-                {#- The opened attempt's edit lives in its footer - only when it has one -#}
-                {% set edit_in_footer = is_focus and rx_reactable and attempt.isEditableBy(viewer_id) %}
-                {% set attempt_meta %}
+            {% set opened = attempt.timeId == result.focusTimeId %}
+            {% set rx = (reaction_counts|default({}))[attempt.timeId|lower]|default(null) %}
+            {#- Applause, comments and Share: a finished result that is somebody's and shown to all -#}
+            {% set social = rx is not null and not attempt.suspicious and not attempt.isUnfinished and attempt.trackedByPlayerId is not null and not rx.secret %}
+            {% set own_attempt = viewer_id is not null and (attempt.trackedByPlayerId == viewer_id or viewer_id in attempt.memberPlayerIds) %}
+            {% set editable = attempt.isEditableBy(viewer_id) %}
+            {% set applause %}
+                {%- if social and applause_shown %}{{ include('puzzle_result/_applause.html.twig', {result: result, attempt: attempt, counts: rx, mode: viewer_id is null ? 'guest' : (own_attempt ? 'own' : 'react')}, with_context = false) }}{% endif -%}
+            {% endset %}
 
-                {% if attempt.time is not null %}
-                    <div class="pr-attempt-meta">
-                        <span>
-                            PPM <span class="tabular-nums">{{ ppm(attempt.time, result.piecesCount) }}</span>
-                            {% if result.isGroup %}
-                                <span class="text-nowrap">({{ members_count }}× <span class="tabular-nums">{{ ppm(attempt.time, result.piecesCount, members_count) }}</span>)</span>
-                            {% endif %}
-                        </span>
+            {#- The opened attempt's thread stands below; of another attempt its number only, which opens that attempt -#}
+            {% set rc = (comment_summaries|default({}))[attempt.timeId|lower]|default(null) %}
+            {% set comments %}
+                {%- if social and not opened and rc is not null and rc.threadShown and rc.count > 0 -%}
+                    {{ include('result_social/_comments_entry.html.twig', {time_id: attempt.timeId, url: path('puzzle_result_detail', {timeId: attempt.timeId, focus: 'comments'}), count: rc.count, unread: rc.unread, in_modal: is_web()}, with_context = false) }}
+                {%- endif -%}
+            {% endset %}
 
-                        {# Two fixed slots, so every row lines up: the change against the previous attempt (left), the gap to
-                           the best (right) - an empty slot stays when a row has no value #}
-                        <span class="pr-deltas">
-                            <span class="pr-delta"{% if attempt.deltaToPrevious is not null %} title="{{ 'puzzle_result.change_to_previous'|trans }}"{% endif %}>
-                                {%- if attempt.deltaToPrevious is not null -%}
-                                    <i class="bi bi-arrow-return-left"></i>
-                                    {%- if attempt.deltaToPrevious < 0 -%}
-                                        <span class="text-success tabular-nums">-{{ attempt.deltaToPrevious|gapTime|slice(1) }}</span>
-                                    {%- elseif attempt.deltaToPrevious > 0 -%}
-                                        <span class="text-danger tabular-nums">{{ attempt.deltaToPrevious|gapTime }}</span>
-                                    {%- else -%}
-                                        <span class="tabular-nums">{{ 0|gapTime }}</span>
-                                    {%- endif -%}
-                                {%- endif -%}
-                            </span>
-                            <span class="pr-delta"{% if attempt.gapToBest is not null %} title="{{ 'puzzle_result.gap_to_best'|trans }}"{% endif %}>
-                                {%- if attempt.gapToBest is not null -%}
-                                    {{ own_icon('best', 'line', 'bi') }}<span class="text-danger tabular-nums">{{ attempt.gapToBest|gapTime }}</span>
-                                {%- endif -%}
-                            </span>
-                    </div>
-                {% elseif attempt.isUnfinished and attempt.timeLimitSeconds is not null %}
-                    {#- Pieces placed within the time limit (UnfinishedPace) - its pace, never compared with a time -#}
-                    <div class="pr-attempt-meta">
-                        <span>{{ include('_unfinished_result_ppm.html.twig', {placed: attempt.piecesPlaced, limit_seconds: attempt.timeLimitSeconds, people: result.isGroup ? members_count : 1}) }}</span>
-                        <span>{{ include('_unfinished_result_estimate.html.twig', {placed: attempt.piecesPlaced, total: result.piecesCount, limit_seconds: attempt.timeLimitSeconds, finished_later: attempt.finishedLaterSeconds}) }}</span>
-                    </div>
-                {% endif %}
-                {% endset %}
+            {% set photos_left = (max_photos|default(0)) - (attempt.finishedPuzzlePhoto is null ? 0 : 1 + attempt.extraPhotos|length) %}
+            {% set adds_photo = opened and editable and photos_left > 0 %}
+            {% set photo_attributes %}
+                data-controller="result-photo"
+                data-result-photo-url-value="{{ path('result_picture_photo', {timeId: attempt.timeId}) }}"
+                data-result-photo-token-value="{{ csrf_token('result_picture') }}"
+                data-result-photo-room-value="{{ photos_left }}"
+                data-result-photo-has-photo-value="{{ attempt.finishedPuzzlePhoto is not null ? 'true' : 'false' }}"
+                data-result-photo-texts-value="{{ {
+                    first: 'puzzle_result.photo'|trans, more: 'puzzle_result.photo'|trans, adding: 'result_page.photo.adding'|trans,
+                    added: 'puzzle_result.photo_added'|trans,
+                    partial: 'result_page.photo.partial'|trans, full: 'result_page.photo.full'|trans({'%max%': max_photos}),
+                    failed: 'result_page.photo.failed'|trans, unreadable: 'result_picture.photo.failed'|trans, alt: 'puzzle_result.finished_photo'|trans,
+                }|json_encode }}"
+            {% endset %}
+
+            <li class="pr-attempt{{ one ? ' is-only' }}{{ attempt.isBest and not one ? ' is-best' }}"{% if opened %} aria-current="true"{% endif %}{% if adds_photo %} {{ photo_attributes }}{% endif %}>
                 <div class="pr-attempt-line">
-                    <span class="pr-attempt-date">
-                        {{- result_date(attempt.finishedAt ?? attempt.trackedAt, attempt.finishedAt is null ? null : attempt.datePrecision) -}}
-                        <span class="pr-attempt-number" title="{{ 'puzzle_result.attempt_number'|trans({'%number%': attempts_count - loop.index0}) }}">#{{ attempts_count - loop.index0 }}</span>
-                    </span>
-
-                    <span class="text-nowrap">
-                        {% if attempt.time is not null %}
-                            {% if attempt.isBest %}
-                                <span class="me-1" role="img" title="{{ 'puzzle_result.personal_best'|trans }}" aria-label="{{ 'puzzle_result.personal_best'|trans }}">{{ own_icon('best', 'line', 'bi text-primary') }}</span>
-                            {% endif %}
-                            <span class="pr-attempt-time">{{ attempt.time|puzzlingTime }}</span>
-                        {% elseif attempt.isUnfinished %}
-                            {{ include('_unfinished_result_badge.html.twig', {placed: attempt.piecesPlaced, total: result.piecesCount, finished_later: attempt.finishedLaterSeconds}) }}
-                        {% else %}
-                            {{ include('_result_pill.html.twig', {kind: 'relax'}, with_context = false) }}
-                        {% endif %}
-
-                        {% if attempt.isEditableBy(viewer_id) and not edit_in_footer %}
-                            {{ include('_edit_time_button.html.twig', {timeId: attempt.timeId, context: 'puzzle-detail'}) }}
-                        {% endif %}
-                    </span>
-                </div>
-                {{ attempt_meta }}
-
-                {{ include('_leaderboard_time_badges.html.twig', {time: attempt}) }}
-
-                {% if rx_reactable %}
-                    {#- The attempt's footer (phase-3-reactions-share.md "The post's footer"): applause on every attempt that gets
-                        it, the opened attempt also comments (the phase-4 hook), share (the viewer's own
-                        result: the share sheet, everybody else the link) and edit for whoever may change it - the existing edit form in the
-                        site modal. "Who applauded" opens inline under it -#}
-                    {% set rx_own = viewer_id is not null and (attempt.trackedByPlayerId == viewer_id or viewer_id in attempt.memberPlayerIds) %}
-                    {% set attempt_names = result.isGroup
-                        ? (result.players ?? [])|filter(m => m.playerId is not null and not m.isPrivate)|map(m => player_display_name(m.playerName, m.playerCode))
-                        : (result.player.isPrivate ? [] : [player_display_name(result.player.playerName, result.player.playerCode)]) %}
-                    {#- Comments (phase-4-comments.md): the opened attempt's bubble jumps to its thread below the
-                        attempts, another attempt's opens its own detail - only once it has comments the viewer is shown -#}
-                    {% set rc_attempt = (comment_summaries|default({}))[attempt.timeId|lower]|default(null) %}
-                    {% set rc_url = rc_attempt is null or not rc_attempt.threadShown ? null
-                        : (is_focus ? '#comments-' ~ attempt.timeId|lower : (rc_attempt.count > 0 ? path('puzzle_result_detail', {timeId: attempt.timeId, focus: 'comments'}) : null)) %}
-                    {#- Applause only while shown to the viewer (not opted out) -#}
-                    {% set rx_shown = rx_reactable and reactions_shown() %}
-                    {{ include('result_social/_post_footer.html.twig', {
-                        time_id: attempt.timeId,
-                        counts: rx_shown ? rx : null,
-                        mode: viewer_id is null ? 'guest' : (rx_own ? 'own' : 'react'),
-                        inline: true,
-                        label: attempt_names is not empty ? 'reactions.applaud_finish'|trans({'%name%': attempt_names|join(', ')}) : null,
-                        comments_url: rc_url,
-                        comments_count: rc_attempt is not null ? rc_attempt.count : null,
-                        comments_unread: rc_attempt is not null ? rc_attempt.unread : null,
-                        share: is_focus and rx_reactable,
-                        own: rx_own,
-                        puzzle_name: result.puzzleName,
-                        puzzle_pieces: result.piecesCount,
-                        puzzle_brand: result.manufacturerName,
-                        puzzle_image: result.puzzleImage,
-                        in_modal: result_in_modal|default(false),
-                        edit_url: edit_in_footer ? path('edit_time', {timeId: attempt.timeId, context: 'puzzle-detail'}) : null,
-                    }) }}
-                    {#- "Applauded by Anna and 3 others" (phase-3-reactions-share.md "Applauded by") - the wrapper always, so the
-                        react answer and the counts refresh have it to morph; opens the list below like the count -#}
-                    {% if rx_shown %}{{ include('result_social/_applauded_by.html.twig', {time_id: attempt.timeId, by: rx.applaudedBy}) }}<turbo-frame id="rx-who-{{ attempt.timeId|lower }}"></turbo-frame>{% endif %}
-                {% endif %}
-
-                {#- A "Link my results" link waiting for its event's approval - only ever set for whoever may change the time -#}
-                {% if attempt.waitingEventName is not null and attempt.isEditableBy(viewer_id) %}
-                    <p class="fs-xs text-muted mb-0 mt-1" data-waiting-event-link>{{ own_icon('wait', 'line', 'bi me-1') }}{{ 'event_wizard_backfill.link.waiting_for'|trans({'%event%': attempt.waitingEventName}) }}</p>
-                {% endif %}
-
-                {#- Several rounds of its event hold its puzzle and the player chose none - only ever set for whoever may change the time -#}
-                {% if attempt.roundChoices is not empty %}
-                    {% set current_round = attempt.currentRoundChoice %}
-                    <form method="post" action="{{ path('choose_solving_time_round', {timeId: attempt.timeId}) }}" class="mt-1" data-round-choice>
-                        {% if round_choice_refusal|default(null) is not null and attempt.timeId == result.focusTimeId %}
-                            <p class="fs-xs text-danger mb-1" role="alert" data-round-choice-refused>{{ round_choice_refusal|trans }}</p>
-                        {% endif %}
-                        <label class="fs-xs text-muted d-block mb-1" for="round-choice-{{ attempt.timeId }}"><i class="bi bi-question-circle me-1" aria-hidden="true"></i>{{ current_round is not null ? 'shared_round.change'|trans({'%round%': current_round}) : 'shared_round.not_identified'|trans }}</label>
-                        <div class="d-flex gap-1" style="min-width: 0;">
-                            <select class="form-select form-select-sm" name="round_id" id="round-choice-{{ attempt.timeId }}" required style="min-width: 0;">
-                                {% for choice in attempt.roundChoices %}
-                                    <option value="{{ choice.id }}"{% if choice.current %} selected{% endif %}>{{ choice.name }}</option>
-                                {% endfor %}
-                            </select>
-                            <input type="hidden" name="back" value="{{ path('puzzle_result_detail', {timeId: result.focusTimeId}) }}">
-                            <input type="hidden" name="_token" value="{{ csrf_token('choose_solving_time_round_' ~ attempt.timeId) }}">
-                            <button type="submit" class="btn btn-sm btn-outline-primary text-nowrap">{{ 'shared_round.choose'|trans }}</button>
+                    <div class="pr-attempt-what">
+                        <span class="pr-attempt-date">{{ result_date(attempt.finishedAt ?? attempt.trackedAt, attempt.finishedAt is null ? null : attempt.datePrecision, 'compact') }}</span>
+                        <div class="pr-attempt-pills">
+                            {%- if attempt.isBest and not one %}{{ include('_label.html.twig', {label: 'puzzle_result.best'|trans, icon: 'best', class: 'pr-best-mark', attributes: {title: 'puzzle_result.personal_best'|trans}}, with_context = false) }}{% endif -%}
+                            {{- include('_leaderboard_time_badges.html.twig', {time: attempt}) -}}
+                            {%- if one and attempt.time is null and not attempt.isUnfinished %}{{ include('_result_pill.html.twig', {kind: 'relax'}, with_context = false) }}{% endif -%}
+                            {%- if not own_attempt %}{{ comments }}{% endif -%}
                         </div>
-                    </form>
-                {% endif %}
+                    </div>
 
-                {% if attempt.comment %}
-                    <p class="fs-xs text-muted fst-italic text-break mb-0 mt-1">{{ attempt.comment }}</p>
-                    {# Somebody else's words: report them (docs/features/content-reports.md) - the report form takes the modal #}
-                    {% if viewer_id is not null and not attempt.isEditableBy(viewer_id) %}
-                        <a class="fs-xs text-muted" href="{{ path('report_content', {type: 'result', subjectId: attempt.timeId}) }}" data-turbo-frame="modal-frame" rel="nofollow" data-testid="report-result">
-                            <i class="bi bi-flag me-1" aria-hidden="true"></i>{{ 'content_report.action.result'|trans }}
-                        </a>
+                    <span class="pr-attempt-pace">
+                        {%- if attempt.time is not null -%}
+                            {{ include('puzzle_result/_pace.html.twig', {result: result, time: attempt.time}, with_context = false) }}
+                        {%- elseif attempt.isUnfinished and attempt.timeLimitSeconds is not null -%}
+                            {#- Pieces placed within the time limit (UnfinishedPace) - its pace, never compared with a time -#}
+                            {{ include('_unfinished_result_ppm.html.twig', {placed: attempt.piecesPlaced, limit_seconds: attempt.timeLimitSeconds, people: result.isGroup ? result.membersCount : 1}) }}
+                        {%- endif -%}
+                    </span>
+
+                    {% if not one or attempt.isUnfinished %}
+                        <div class="pr-attempt-result">
+                            {% if attempt.time is not null %}
+                                <span class="pr-attempt-time">{{ attempt.time|puzzlingTime }}</span>
+                            {% elseif attempt.isUnfinished %}
+                                {{ include('_unfinished_result_badge.html.twig', {placed: attempt.piecesPlaced, total: result.piecesCount, finished_later: attempt.finishedLaterSeconds, stacked: true}, with_context = false) }}
+                                {% if attempt.timeLimitSeconds is not null %}<small>{{ include('_unfinished_result_estimate.html.twig', {placed: attempt.piecesPlaced, total: result.piecesCount, limit_seconds: attempt.timeLimitSeconds, finished_later: attempt.finishedLaterSeconds}) }}</small>{% endif %}
+                            {% else %}
+                                {{ include('_result_pill.html.twig', {kind: 'relax'}, with_context = false) }}
+                            {% endif %}
+                            {% if attempt.deltaToPrevious is not null %}
+                                <small class="pr-delta{{ attempt.deltaToPrevious < 0 ? ' is-faster' : (attempt.deltaToPrevious > 0 ? ' is-slower') }}">{{ ('puzzle_result.delta.' ~ (attempt.deltaToPrevious < 0 ? 'faster' : (attempt.deltaToPrevious > 0 ? 'slower' : 'same')))|trans({'%time%': attempt.deltaToPrevious|abs|plainTime}) }}</small>
+                            {% endif %}
+                        </div>
                     {% endif %}
-                {% endif %}
 
-                {# The viewer's own fields on an attempt they are on - theirs alone (docs/features/custom-fields.md) #}
-                {% if own_field_values|default(null) is not null and viewer_id is not null and (attempt.trackedByPlayerId == viewer_id or viewer_id in attempt.memberPlayerIds) %}
-                    {{ include('my_fields/_result_block.html.twig', {own_field_values: own_field_values, time_id: attempt.timeId, result_in_modal: result_in_modal|default(false)}) }}
-                {% endif %}
+                    {% if not one %}
+                        <div class="pr-attempt-end">
+                            {%- if own_attempt -%}
+                                {%- if not opened %}{{ include('puzzle_result/_menu.html.twig', {result: result, attempt: attempt, in_modal: in_modal, share: social, edit: editable, gallery: editable and attempt.finishedPuzzlePhoto is not null}, with_context = false) }}{% endif -%}
+                            {%- else -%}
+                                {{- applause -}}
+                            {%- endif -%}
+                        </div>
+                    {% endif %}
+                </div>
 
-                {# The photos (docs/features/result-photos.md): the query gives them to whoever may edit the time, and
-                   to others when its player shows them and nobody of it is masked for them #}
-                {% if attempt.finishedPuzzlePhoto is not null %}
-                    {{ include('result_photos/_viewer.html.twig', {
-                        photos: [attempt.finishedPuzzlePhoto]|merge(attempt.extraPhotos),
-                        time_id: attempt.timeId,
-                        alt: 'puzzle_result.finished_photo'|trans,
-                        variant: 'strip',
-                        open_result: false,
-                        can_report: viewer_id is not null and not attempt.isEditableBy(viewer_id),
-                        can_add: viewer_id is not null and attempt.isEditableBy(viewer_id),
-                    }) }}
-                {% endif %}{% if attempt.finishedPuzzlePhoto is not null and viewer_id is not null and attempt.isEditableBy(viewer_id) %}<a class="btn btn-outline-primary btn-sm mt-2" href="{{ path('gallery_add_to', {results: attempt.timeId}) }}" data-turbo-frame="modal-frame" rel="nofollow" data-testid="result-add-to-gallery"><i class="bi bi-plus-square me-1" aria-hidden="true"></i>{{ 'gallery.add_to.action'|trans }}</a>{% endif %}
+                {{ include('puzzle_result/_attempt_more.html.twig', {
+                    editable: editable,
+                    own: own_attempt,
+                    report: viewer_id is not null and not editable and not opened,
+                    own_field_values: own_field_values|default(null),
+                    round_choice_refusal: round_choice_refusal|default(null),
+                    result_in_modal: in_modal,
+                }) }}
+
+                {% if one and not own_attempt and applause|trim is not empty %}
+                    <div class="pr-applaud">{{ applause }}{{ include('result_social/_applauded_by.html.twig', {time_id: attempt.timeId, by: rx.applaudedBy}, with_context = false) }}</div>
+                {% elseif own_attempt and (applause ~ comments)|trim is not empty %}
+                    <div class="pr-own-social">{{ applause }}{{ comments }}{% if (one or opened) and applause|trim is not empty %}{{ include('result_social/_applauded_by.html.twig', {time_id: attempt.timeId, by: rx.applaudedBy}, with_context = false) }}{% endif %}</div>
+                {% elseif opened and applause|trim is not empty %}
+                    <div class="pr-applauded">{{ include('result_social/_applauded_by.html.twig', {time_id: attempt.timeId, by: rx.applaudedBy}, with_context = false) }}</div>
+                {% endif %}
+                {#- "Who applauded" opens here, under the attempt -#}
+                {% if applause|trim is not empty %}<turbo-frame id="rx-who-{{ attempt.timeId|lower }}"></turbo-frame>{% endif %}
+
+                {% if opened and own_attempt %}
+                    {{ include('puzzle_result/_own_buttons.html.twig', {attempt: attempt, in_modal: in_modal, share: social, editable: editable, adds_photo: adds_photo}, with_context = false) }}
+                {% endif %}
             </li>
         {% endfor %}
     </ul>
-
-    {#- The opened attempt's comments (docs/features/home-feed/phase-4-comments.md D-thread-place): after
-        the attempt list, so several attempts stay together. A guest gets the count and a sign-in line -#}
-    {% set rc_focus = (comment_summaries|default({}))[result.focusTimeId|lower]|default(null) %}
-    {% if rc_focus is not null and rc_focus.threadShown %}
-        {% set focus_attempt = result.attempts|filter(a => a.timeId == result.focusTimeId)|first %}
-        {#- The result's owners as every stream answer reads them (ReactableResult::isOwnedBy: the tracker or a registered
-            member) - never isEditableBy(), which is false for an imported event result -#}
-        {% set rc_owner = viewer_id is not null and focus_attempt and (focus_attempt.trackedByPlayerId == viewer_id or viewer_id in focus_attempt.memberPlayerIds) %}
-        {{ include('result_comments/_thread.html.twig', {
-            time_id: result.focusTimeId,
-            summary: rc_focus,
-            thread: comment_thread|default(null),
-            can_write: viewer_id is not null and focus_attempt and not focus_attempt.suspicious,
-            is_owner: rc_owner,
-            focus: comment_focus|default(null),
-        }) }}
-    {% endif %}
-
-    {# Your own solo results: why they went the way they did lives on your Insights page (docs/features/insights/page.md) #}
-    {% if not result.isGroup and viewer_id is not null and result.player.playerId == viewer_id %}
-        <p class="pr-see-why mb-0 mt-2">
-            <a href="{{ insights_see_why_url() }}" data-turbo-frame="_top" data-testid="result-see-why">
-                {{ own_icon('insights', 'line', 'bi me-1') }}{{ 'insights.see_why'|trans }}
-            </a>
-        </p>
-    {% endif %}
 </div>
+
+{#- The opened attempt's comments (docs/features/home-feed/phase-4-comments.md D-thread-place): after the attempt list, so
+    several attempts stay together. A guest gets the count and a sign-in line -#}
+{% set opened_attempt = result.focusAttempt %}
+{% set rc_opened = (comment_summaries|default({}))[result.focusTimeId|lower]|default(null) %}
+{#- The owner as every stream answer reads it (ReactableResult::isOwnedBy), never isEditableBy(): false for an imported result -#}
+{% set opened_own = opened_attempt is not null and viewer_id is not null and (opened_attempt.trackedByPlayerId == viewer_id or viewer_id in opened_attempt.memberPlayerIds) %}
+{% set shows_thread = opened_attempt is not null and rc_opened is not null and rc_opened.threadShown %}
+{#- Why your own solo results went the way they did lives on your Insights page (docs/features/insights/page.md) -#}
+{% set shows_why = own and not result.isGroup %}
+{% if shows_thread or shows_why %}
+    <div class="pr-talk">
+        {% if shows_thread %}
+            {% set opened_day = null %}
+            {% if not one %}
+                {% set opened_day = result_date(opened_attempt.finishedAt ?? opened_attempt.trackedAt, opened_attempt.finishedAt is null ? null : opened_attempt.datePrecision, 'compact') %}
+                {#- "on 8 Dec", but not "on 2019" -#}
+                {% set opened_day = opened_attempt.finishedAt is null or opened_attempt.datePrecision.value == 'day' ? 'result_comments.on_day'|trans({'%date%': opened_day}) : '· ' ~ opened_day %}
+            {% endif %}
+            {{ include('result_comments/_thread.html.twig', {
+                time_id: result.focusTimeId,
+                day: opened_day,
+                summary: rc_opened,
+                thread: comment_thread|default(null),
+                can_write: viewer_id is not null and not opened_attempt.suspicious,
+                is_owner: opened_own,
+                focus: comment_focus|default(null),
+            }) }}
+        {% endif %}
+        {% if shows_why %}
+            <p class="pr-see-why mb-0"><a href="{{ insights_see_why_url() }}" data-turbo-frame="_top" data-testid="result-see-why">{{ own_icon('insights', 'line', 'bi me-1') }}{{ 'insights.see_why'|trans }}</a></p>
+        {% endif %}
+    </div>
+{% endif %}

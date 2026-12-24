@@ -410,19 +410,33 @@ puzzle_overview:
         by_size: "Browse by piece count"
 
 puzzle_result:
-    title: "Results on this puzzle"
     meta_title: "Results on %puzzle%"
     close: "Close"
     team_page: "Team page"
     best_time: "Best time"
-    attempt_number: "Attempt no. %number%"
     chart:
         fastest: "Fastest"
         median: "Median"
     personal_best: "Personal best"
-    change_to_previous: "Change against the previous attempt"
-    gap_to_best: "Behind the personal best"
     finished_photo: "Photo of the finished puzzle"
+    time: "Time"
+    place: "Place"
+    to_place: "%time% to place %place%"
+    to_fastest: "%time% to the fastest"
+    sentence:
+        faster_than_first: "<b>%time% faster</b> than the first time"
+        faster_than_median: "<b>%time% faster</b> than the median (%median%)"
+        first_time: "<b>The first time is in.</b> Next time there is one to beat!"
+        first_time_of_others: "<b>The first time is in.</b>"
+    attempts: "1 attempt|%count% attempts"
+    compared: "compared with the one before"
+    best: "Best"
+    delta:
+        faster: "%time% faster"
+        slower: "%time% slower"
+        same: "the same time"
+    photo: "Photo"
+    photo_added: "Added to your result."
 
 puzzle_row:
     # %time% is "48:20"
@@ -7876,7 +7890,6 @@ referral:
         suspended_title: "Account suspended"
         suspended_description: "Your Referral Program account has been suspended. Please contact us for more information."
         your_referral_link: "Your referral link"
-        copy_link: "Copy"
         your_code: "Your code"
         supporters: "Supporters"
         total_earned: "Total earned"
@@ -23454,6 +23467,7 @@ gift_voucher:
             question: "Can I get a refund?"
             answer: "A voucher that has not been redeemed yet can be refunded - just write to us. The voucher then stops working."
 result_comments:
+    on_day: "on %date%"
     heading: "Comments"
     sign_in: "Sign in to read and write comments"
     show_earlier: "Show 1 earlier comment|Show %count% earlier comments"

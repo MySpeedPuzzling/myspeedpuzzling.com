@@ -47,7 +47,7 @@ final class ResultCommentsUnreadTest extends WebTestCase
         TestingLogin::asPlayer($this->browser, self::OWNER);
         $crawler = $this->browser->request('GET', self::DETAIL);
         self::assertResponseIsSuccessful();
-        $entry = $this->entry($crawler);
+        $entry = $this->entry();
         self::assertSame('2', trim($entry->filter('.rc-entry-n-' . self::TIME)->text()));
         self::assertSame('2 new', trim($entry->filter('.rc-entry-unread-' . self::TIME)->text()));
         self::assertSame('Comments, 2, 2 new', $entry->attr('aria-label'));
@@ -70,7 +70,7 @@ final class ResultCommentsUnreadTest extends WebTestCase
         self::assertSame(0, $this->unreadBellRows(self::OWNER), 'the bell and the mark agree');
 
         $crawler = $this->browser->request('GET', self::DETAIL);
-        $entry = $this->entry($crawler);
+        $entry = $this->entry();
         self::assertSame('', trim($entry->filter('.rc-entry-unread-' . self::TIME)->text()));
         self::assertSame('Comments, 2', $entry->attr('aria-label'));
         self::assertNull($crawler->filter('#comments-' . self::TIME)->attr('data-result-comments-seen-url-value'), 'nothing new: no beacon');
@@ -82,8 +82,7 @@ final class ResultCommentsUnreadTest extends WebTestCase
 
         // A later comment by somebody else is new again
         $this->seedComment(PlayerFixture::PLAYER_WITH_STRIPE, 'Later words', 1);
-        $crawler = $this->browser->request('GET', self::DETAIL);
-        self::assertSame('1 new', trim($this->entry($crawler)->filter('.rc-entry-unread-' . self::TIME)->text()));
+        self::assertSame('1 new', trim($this->entry()->filter('.rc-entry-unread-' . self::TIME)->text()));
     }
 
     public function testWritingIsReadingAndAReplyIsNewToTheCommenter(): void
@@ -95,8 +94,7 @@ final class ResultCommentsUnreadTest extends WebTestCase
         // The stream answer clears this result's "N new" on the page
         self::assertStringContainsString('targets=".rc-entry-unread-' . self::TIME . '"', (string) $this->browser->getResponse()->getContent());
 
-        $crawler = $this->browser->request('GET', self::DETAIL);
-        self::assertSame('', trim($this->entry($crawler)->filter('.rc-entry-unread-' . self::TIME)->text()), 'own comments are never new');
+        self::assertSame('', trim($this->entry()->filter('.rc-entry-unread-' . self::TIME)->text()), 'own comments are never new');
 
         // The owner answers later: new to the commenter (the frozen clock: their comment and mark go 10 minutes back)
         $this->database()->executeStatement(
@@ -108,14 +106,12 @@ final class ResultCommentsUnreadTest extends WebTestCase
             ['player' => PlayerFixture::PLAYER_REGULAR],
         );
         $this->seedComment(self::OWNER, 'Thank you', -5);
-        $crawler = $this->browser->request('GET', self::DETAIL);
-        self::assertSame('1 new', trim($this->entry($crawler)->filter('.rc-entry-unread-' . self::TIME)->text()));
+        self::assertSame('1 new', trim($this->entry()->filter('.rc-entry-unread-' . self::TIME)->text()));
 
         // Writing again reads it
         $this->comment('You are welcome');
         self::assertResponseIsSuccessful();
-        $crawler = $this->browser->request('GET', self::DETAIL);
-        self::assertSame('', trim($this->entry($crawler)->filter('.rc-entry-unread-' . self::TIME)->text()));
+        self::assertSame('', trim($this->entry()->filter('.rc-entry-unread-' . self::TIME)->text()));
     }
 
     public function testNobodyElseGetsAMarkAndTheBeaconWritesNothingForThem(): void
@@ -127,8 +123,8 @@ final class ResultCommentsUnreadTest extends WebTestCase
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
         $crawler = $this->browser->request('GET', self::DETAIL);
         self::assertResponseIsSuccessful();
-        self::assertSame('1', trim($this->entry($crawler)->filter('.rc-entry-n-' . self::TIME)->text()));
-        self::assertSame('', trim($this->entry($crawler)->filter('.rc-entry-unread-' . self::TIME)->text()));
+        self::assertSame('1', trim($this->entry()->filter('.rc-entry-n-' . self::TIME)->text()));
+        self::assertSame('', trim($this->entry()->filter('.rc-entry-unread-' . self::TIME)->text()));
         self::assertNull($crawler->filter('#comments-' . self::TIME)->attr('data-result-comments-seen-url-value'));
 
         $this->seen();
@@ -157,9 +153,8 @@ final class ResultCommentsUnreadTest extends WebTestCase
         $this->seedComment(PlayerFixture::PLAYER_REGULAR, 'Visible words', -3);
 
         TestingLogin::asPlayer($this->browser, self::OWNER);
-        $crawler = $this->browser->request('GET', self::DETAIL);
-        self::assertSame('1', trim($this->entry($crawler)->filter('.rc-entry-n-' . self::TIME)->text()));
-        self::assertSame('1 new', trim($this->entry($crawler)->filter('.rc-entry-unread-' . self::TIME)->text()));
+        self::assertSame('1', trim($this->entry()->filter('.rc-entry-n-' . self::TIME)->text()));
+        self::assertSame('1 new', trim($this->entry()->filter('.rc-entry-unread-' . self::TIME)->text()));
     }
 
     public function testAnInvalidTokenWritesNothing(): void
@@ -188,10 +183,12 @@ final class ResultCommentsUnreadTest extends WebTestCase
         $this->browser->request('POST', self::SEEN, ['_token' => 'csrf-token'], server: ['HTTP_ORIGIN' => 'http://localhost']);
     }
 
-    // The opened attempt's comments entry in its footer
-    private function entry(Crawler $crawler): Crawler
+    // The result's comments entry on its owner's profile - on the result itself the thread stands open
+    private function entry(): Crawler
     {
-        $entry = $crawler->filter('a.post-comments[data-rc-time="' . self::TIME . '"]');
+        $crawler = $this->browser->request('GET', '/en/player-profile/' . self::OWNER);
+        self::assertResponseIsSuccessful();
+        $entry = $crawler->filter('#sc-activity-' . self::TIME . ' a.post-comments[data-rc-time="' . self::TIME . '"]');
         self::assertCount(1, $entry);
 
         return $entry;

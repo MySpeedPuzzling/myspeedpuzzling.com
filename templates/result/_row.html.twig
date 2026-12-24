@@ -117,7 +117,7 @@
             {%- if own -%}<span class="result-row-you-pill">{{ 'result_row.you'|trans }}</span>{%- endif -%}
             {% set row_facts %}
                 {%- if rank|default(null) is not null -%}
-                    <span class="result-row-phone result-row-rank">{{ include('_rank_chip.html.twig', {rank: rank.rank, total: rank.totalPlayers, as_fact: true}) }}</span>
+                    <span class="result-row-phone result-row-rank">{{ include('_rank_chip.html.twig', {rank: rank.rank, total: rank.totalPlayers}) }}</span>
                 {%- endif -%}
                 {%- if prediction_percent is not null -%}
                     <span class="pr-chip pr-chip-prediction{{ prediction_percent < 0 ? ' pr-chip-prediction-ahead' }}" data-testid="prediction-chip">

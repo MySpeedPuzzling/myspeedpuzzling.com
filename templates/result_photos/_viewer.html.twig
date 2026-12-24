@@ -15,7 +15,7 @@
 #}
 {%- set viewer_platform = is_ios() ? 'ios' : (is_android() ? 'android' : 'web') -%}
 <div class="{{ variant == 'strip' ? 'pr-photos' : 'result-row-photos' }}"
-     data-controller="photo-viewer"
+     data-controller="photo-viewer"{% if can_add|default(false) and variant == 'strip' %} data-result-photo-target="strip"{% endif %}
      data-photo-viewer-platform-value="{{ viewer_platform }}"
      data-photo-viewer-result-url-value="{{ open_result ? path('puzzle_result_detail', {timeId: time_id}) : '' }}"
      data-photo-viewer-report-url-value="{{ can_report ? path('report_content', {type: 'result', subjectId: time_id}) : '' }}"

@@ -191,6 +191,14 @@ final class InsightsControllerTest extends WebTestCase
         self::assertCount(0, $page->filter('.ins-lock'), 'no locks for a member');
         self::assertStringContainsString('0 % is your own usual', $page->filter('[data-testid="insights-habits-baseline"]')->text());
         self::assertCount(1, $page->filter('#insights-filters-modal'));
+
+        // Live never removes an ignored element: without a wrapper that goes with its key, every filter left one more old part
+        $frames = $page->filter('turbo-frame[data-live-ignore][id^="insights-frame-"]');
+        self::assertCount(6, $frames);
+        self::assertSame(
+            $frames->each(static fn (Crawler $frame): string => $frame->attr('id') . '-place'),
+            $frames->each(static fn (Crawler $frame): string => (string) $frame->ancestors()->first()->attr('id')),
+        );
         self::assertContains('all', $page->filter('#insights-when option')->each(static fn (Crawler $option): string => (string) $option->attr('value')));
     }
 

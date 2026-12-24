@@ -4,7 +4,7 @@
     chips' anchors exist before it loads. `data-live-ignore`: the Insights live component's re-renders leave a loaded
     frame alone while its id stays the same; a filter the part reads changes the id (InsightsLazyPart::frameId()), the
     component then puts this placeholder back with the new src and Turbo loads it again. Links inside go to the whole
-    page (target="_top"). Grey shapes under the heads and "Try again" after a failed load: _loading.html.twig.
+    page (target="_top"). Live never removes an ignored element: the plain wrapper with the same key goes, and the old frame with it. Grey shapes under the heads and "Try again" after a failed load: _loading.html.twig.
 
     Variables: part (InsightsLazyPart value), criteria (InsightsCriteria)
 #}
@@ -17,6 +17,7 @@
     'insights-pairs': {key: 'pairs'},
     'insights-improvement': {key: 'improvement'},
 } %}
+<div class="ins-part" id="{{ frame.id }}-place">
 <turbo-frame id="{{ frame.id }}" src="{{ frame.src }}" loading="lazy" target="_top" data-live-ignore data-testid="insights-frame-{{ part }}"
     data-controller="loading-place">
     {% for anchor in frame.anchors %}
@@ -41,3 +42,4 @@
         </section>
     {% endfor %}
 </turbo-frame>
+</div>

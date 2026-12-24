@@ -101,7 +101,7 @@
 
     {{ include('data_import/_setup_live.html.twig', {import_id: import.importId, working: summary.working, revision: revision}) }}
 
-    <turbo-frame id="import-sheets-live" data-import-live target="_top">
+    <turbo-frame class="d-block" id="import-sheets-live" data-import-live target="_top">
         <ul class="list-unstyled {{ not_imported is empty ? 'mb-3' : 'mb-0' }}" data-testid="import-check-sheets" data-ready="{{ summary.ready }}" data-look="{{ summary.look }}" data-waiting="{{ summary.waiting }}" data-left-out="{{ summary.left_out }}">
             {% for sheet in sheets %}
                 {% set state = sheet.state %}

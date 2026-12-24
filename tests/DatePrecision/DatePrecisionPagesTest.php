@@ -70,13 +70,15 @@ final class DatePrecisionPagesTest extends WebTestCase
         self::assertStringNotContainsString('Jan 1, 2019', $page);
 
         // The result detail
-        foreach ([3600 => 'Mar 2021', 3700 => '2019', 3800 => '15.03.2021'] as $seconds => $shown) {
+        foreach ([3600 => 'Mar 2021', 3700 => '2019', 3800 => 'Mar 15, 2021'] as $seconds => $shown) {
             $this->browser->request('GET', '/en/result/' . $timeIds[$seconds]);
             self::assertResponseIsSuccessful();
             $detail = (string) $this->browser->getResponse()->getContent();
             self::assertStringContainsString($shown, $detail, (string) $seconds);
             self::assertStringNotContainsString('01.03.2021', $detail);
             self::assertStringNotContainsString('01.01.2019', $detail);
+            self::assertStringNotContainsString('Mar 1, 2021', $detail);
+            self::assertStringNotContainsString('Jan 1, 2019', $detail);
         }
 
         // API v1: `finished_at` keeps its value, `date_precision` says what it is - an added field

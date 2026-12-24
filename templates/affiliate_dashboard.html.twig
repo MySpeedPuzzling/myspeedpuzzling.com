@@ -43,30 +43,11 @@
                     <div class="card-body">
                         <h2 class="part-title mb-3">{{ 'referral.dashboard.your_referral_link'|trans }}</h2>
 
-                        <div data-controller="clipboard">
-                            <div class="input-group">
-                                <input
-                                    {{ stimulus_target('clipboard', 'input') }}
-                                    value="{{ referralUrl }}"
-                                    class="form-control field-readonly"
-                                    type="text"
-                                    readonly
-                                    data-action="click->clipboard#selectInputContent focus->clipboard#selectInputContent"
-                                >
-                                {% if is_web() %}
-                                <button {{ stimulus_action('clipboard', 'copyToClipboard', 'click') }}
-                                        class="btn btn-primary"
-                                        type="button">
-                                    <i {{ stimulus_target('clipboard', 'buttonIcon') }} class="bi bi-box-arrow-up"></i>
-                                    {{ 'referral.dashboard.copy_link'|trans }}
-                                </button>
-                                {% endif %}
-                            </div>
-                            {# The apps: the system share sheet (it has Copy too) under the full-width link #}
-                            {% if is_native_app() %}
-                                {{ include('_share_link_button.html.twig', {url: referralUrl, title: 'MySpeedPuzzling', label: 'player_header.share'|trans, class: 'btn btn-primary w-100 mt-2'}, with_context = false) }}
-                            {% endif %}
-                        </div>
+                        {{ include('_referral_link.html.twig', {url: referralUrl, label: 'referral.dashboard.your_referral_link'|trans, label_hidden: true, button_class: 'btn-primary'}, with_context: false) }}
+                        {# The apps: the system share sheet (it has Copy too) under the full-width link #}
+                        {% if is_native_app() %}
+                            {{ include('_share_link_button.html.twig', {url: referralUrl, title: 'MySpeedPuzzling', label: 'player_header.share'|trans, class: 'btn btn-primary w-100 mt-2'}, with_context = false) }}
+                        {% endif %}
 
                         <div class="d-flex align-items-center gap-2 mt-3">
                             <span class="text-muted small">{{ 'referral.dashboard.your_code'|trans }}:</span>

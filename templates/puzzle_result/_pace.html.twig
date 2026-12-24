@@ -1,0 +1,3 @@
+{#- "16.1 PPM", of a pair or team with each one's own: "23.3 PPM (2× 11.6)". Inputs: result (PuzzleResultDetail), time -#}
+<span class="tabular-nums text-nowrap" data-testid="result-pace">{{ ppm(time, result.piecesCount)|format_number({min_fraction_digit: 1, max_fraction_digit: 1}) }} PPM</span>
+{%- if result.isGroup %} <span class="tabular-nums text-nowrap">({{ result.membersCount }}× {{ ppm(time, result.piecesCount, result.membersCount)|format_number({min_fraction_digit: 1, max_fraction_digit: 1}) }})</span>{% endif -%}

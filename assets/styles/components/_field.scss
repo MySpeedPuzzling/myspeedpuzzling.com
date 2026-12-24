@@ -301,6 +301,14 @@ a.field-label-aside {
     display: inline;
   }
 
+  // The pill the result gets, a size up like in the feed; with the space after it .375rem to the words
+  .result-pill {
+    margin-right: .125rem;
+    padding: 2px 8px;
+    font-size: .75rem;
+    vertical-align: baseline;
+  }
+
   > .form-check-input:disabled ~ .field-choice-words .form-check-label {
     cursor: default;
     color: $text-soft;
@@ -319,10 +327,8 @@ a.field-label-aside {
   border-left: 2px solid $input-disabled-border-color;
 }
 
-$switch-slide: .2s ease-out;
-
 .field-choice--switch > .form-check-input {
-  @include transition(background-position $switch-slide, background-color $switch-slide);
+  @include transition($form-switch-transition);
   width: 46px;
   height: 28px;
   margin-top: -2px;

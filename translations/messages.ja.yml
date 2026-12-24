@@ -7390,7 +7390,6 @@ official_results:
     "suspended_title": "アカウント停止中"
     "suspended_description": "紹介プログラムのアカウントが停止されています。詳細はお問い合わせください。"
     "your_referral_link": "あなたの紹介リンク"
-    "copy_link": "コピー"
     "your_code": "あなたのコード"
     "supporters": "サポーター"
     "total_earned": "合計獲得額"
@@ -11369,19 +11368,33 @@ live_refresh:
     failed: "更新できませんでした。まもなく再試行します。クリックすると今すぐ再試行します。"
 
 puzzle_result:
-    title: "このパズルの結果"
     meta_title: "%puzzle%の結果"
     close: "閉じる"
     team_page: "チームページ"
     best_time: "ベストタイム"
-    attempt_number: "%number%回目"
     chart:
         fastest: "最速"
         median: "中央値"
     personal_best: "自己ベスト"
-    change_to_previous: "前回からの変化"
-    gap_to_best: "自己ベストとの差"
     finished_photo: "完成したパズルの写真"
+    time: "タイム"
+    place: "順位"
+    to_place: "%place%位まで%time%"
+    to_fastest: "最速まで%time%"
+    sentence:
+        faster_than_first: "初回より<b>%time%速い</b>"
+        faster_than_median: "中央値（%median%）より<b>%time%速い</b>"
+        first_time: "<b>最初のタイムが入りました。</b>次はこのタイムに挑戦！"
+        first_time_of_others: "<b>最初のタイムが入りました。</b>"
+    attempts: "%count%回"
+    compared: "前回との比較"
+    best: "ベスト"
+    delta:
+        faster: "%time%速い"
+        slower: "%time%遅い"
+        same: "同じタイム"
+    photo: "写真"
+    photo_added: "結果に追加しました。"
 
 recap_progress:
     title: "あなたの成長"
@@ -23158,6 +23171,7 @@ gift_voucher:
             question: "返金はできますか？"
             answer: "未使用のギフト券は返金できます。お気軽にご連絡ください。返金後、そのギフト券は使えなくなります。"
 result_comments:
+  on_day: "（%date%）"
   heading: "コメント"
   sign_in: "ログインしてコメントを読む・書く"
   show_earlier: "以前のコメントを%count%件表示"

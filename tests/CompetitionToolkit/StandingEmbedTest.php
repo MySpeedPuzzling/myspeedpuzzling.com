@@ -175,6 +175,7 @@ final class StandingEmbedTest extends WebTestCase
         self::assertStringContainsString('width="100%"', $snippet);
         self::assertStringContainsString('height="600"', $snippet);
         self::assertStringContainsString('title="Overall solo"', $snippet);
+        self::assertSame($snippet, $box->filter('[data-controller~="copy-link"]')->attr('data-copy-link-url-value'), 'The button copies the code shown');
         self::assertSame('http://localhost/embed/standing/' . strtolower($published), $box->filter('[data-standing-embed-preview]')->attr('href'));
 
         // Nothing to embed before it is published

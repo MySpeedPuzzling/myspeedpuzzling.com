@@ -1208,7 +1208,8 @@ site modal, `edit_time` with `context: puzzle-detail` - the form and its handler
 refreshes the page) is in the footer at every width - without the timestamp there, four icons and their counts take
 ~175 of the 212 px the text column has at 320 px.
 
-**Result detail** (`puzzle_result/_body.html.twig`): every attempt that gets applause has the footer under its pills -
+**Result detail** (until 2026-12-24; since then the hands at the end of an attempt's line, the word "Applaud" as a button
+with one attempt, Share / Edit / Photo as buttons: `docs/features/puzzle-result-detail.md` "Layout") (`puzzle_result/_body.html.twig`): every attempt that gets applause has the footer under its pills -
 applause, and on the opened attempt also comments (the hook renders nothing on the detail until phase 4: there is no
 thread to open), share and edit. The date stays on the attempt's first line as before (the same reason as the feed's
 time). The opened attempt's ✎ is in its footer; older attempts keep their inline ✎. The separate "Share" button is gone.

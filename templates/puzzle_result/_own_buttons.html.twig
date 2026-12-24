@@ -1,0 +1,15 @@
+{#
+    What the viewer can do with the attempt the detail was opened from: share it, change it, add a photo right here
+    (result_photo_controller.js, as on the result page; without the script the button opens the edit form).
+    Inputs: attempt, in_modal, share (bool), editable (bool), adds_photo (bool).
+#}
+{% if share or editable %}
+<div class="pr-buttons" data-testid="result-own-buttons">
+    {% if share %}{{ include('result_social/_share_button.html.twig', {time_id: attempt.timeId, variant: 'outlined', from_detail: in_modal}, with_context = false) }}{% endif %}
+    {% if editable %}<a class="btn btn-outline-secondary" href="{{ path('edit_time', {timeId: attempt.timeId, context: 'puzzle-detail'}) }}" data-turbo-frame="modal-frame" data-testid="result-edit">{{ own_icon('edit', 'line', 'bi') }}{{ 'forms.edit'|trans }}</a>{% endif %}
+    {% if adds_photo %}
+        <a class="btn btn-outline-secondary pr-photo-button" href="{{ path('edit_time', {timeId: attempt.timeId, context: 'puzzle-detail'}) }}" data-turbo-frame="modal-frame" rel="nofollow" data-result-photo-target="button" data-action="result-photo#choose" data-testid="result-photo-add">{{ own_icon('photo', 'line', 'bi') }}<span data-result-photo-target="label" aria-live="polite">{{ 'puzzle_result.photo'|trans }}</span></a>
+        <input type="file"{{ is_native_app() and is_android() ? '' : ' accept="image/*"'|raw }} multiple hidden aria-label="{{ 'result_page.add_photo'|trans }}" data-result-photo-target="file" data-action="change->result-photo#add">
+    {% endif %}
+</div>
+{% endif %}

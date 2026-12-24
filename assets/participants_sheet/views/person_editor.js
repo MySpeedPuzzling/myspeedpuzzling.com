@@ -464,8 +464,8 @@ export class PersonEditor {
             html = `<div class="sheet-person-mark sheet-person-mark-conflict" role="alert">
                     <span><i class="bi bi-people" aria-hidden="true"></i> ${escapeHtml(this.say('editor_changed_meanwhile', { value: current ?? this.t('value_empty') }))}</span>
                     <span class="sheet-person-mark-actions">
-                        <button type="button" class="btn btn-sm btn-outline-danger" data-meanwhile-keep="${escapeHtml(key)}">${escapeHtml(this.t('problem_keep_mine'))}</button>
-                        <button type="button" class="btn btn-sm btn-outline-secondary" data-meanwhile-theirs="${escapeHtml(key)}">${escapeHtml(this.t('problem_use_theirs'))}</button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary btn-hit" data-meanwhile-keep="${escapeHtml(key)}">${escapeHtml(this.t('problem_keep_mine'))}</button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary btn-hit" data-meanwhile-theirs="${escapeHtml(key)}">${escapeHtml(this.t('problem_use_theirs'))}</button>
                     </span>
                 </div>`;
         }
@@ -499,8 +499,8 @@ export class PersonEditor {
         let buttons = '';
 
         if (mark.problemId && mark.state === 'conflict') {
-            buttons = `<button type="button" class="btn btn-sm btn-outline-danger" data-problem-keep="${escapeHtml(mark.problemId)}" data-focus-key="keep-${escapeHtml(key)}">${escapeHtml(this.t('problem_keep_mine'))}</button>
-                <button type="button" class="btn btn-sm btn-outline-secondary" data-problem-theirs="${escapeHtml(mark.problemId)}" data-focus-key="theirs-${escapeHtml(key)}">${escapeHtml(this.t('problem_use_theirs'))}</button>`;
+            buttons = `<button type="button" class="btn btn-sm btn-outline-secondary btn-hit" data-problem-keep="${escapeHtml(mark.problemId)}" data-focus-key="keep-${escapeHtml(key)}">${escapeHtml(this.t('problem_keep_mine'))}</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary btn-hit" data-problem-theirs="${escapeHtml(mark.problemId)}" data-focus-key="theirs-${escapeHtml(key)}">${escapeHtml(this.t('problem_use_theirs'))}</button>`;
         } else if (mark.problemId && mark.state === 'refused') {
             buttons = `<button type="button" class="btn btn-sm btn-outline-secondary" data-problem-theirs="${escapeHtml(mark.problemId)}" data-focus-key="ok-${escapeHtml(key)}">${escapeHtml(this.t('problem_dismiss'))}</button>`;
         }
@@ -604,8 +604,8 @@ export class PersonEditor {
             return `<li class="sheet-person-request" data-link-request="${escapeHtml(request.id)}">
                     <span class="sheet-request-chip">${escapeHtml(text)}</span>
                     <span class="sheet-person-request-actions">
-                        <button type="button" class="btn btn-sm btn-outline-secondary" data-approve-request="${escapeHtml(request.id)}" data-focus-key="approve-${escapeHtml(request.id)}"><i class="bi bi-check-lg me-1" aria-hidden="true"></i>${escapeHtml(this.t('link_request_approve'))}</button>
-                        <button type="button" class="btn btn-sm btn-outline-danger" data-decline-request="${escapeHtml(request.id)}" data-focus-key="decline-${escapeHtml(request.id)}"><i class="bi bi-x-lg me-1" aria-hidden="true"></i>${escapeHtml(this.t('link_request_decline'))}</button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary btn-hit" data-approve-request="${escapeHtml(request.id)}" data-focus-key="approve-${escapeHtml(request.id)}"><i class="bi bi-check-lg me-1" aria-hidden="true"></i>${escapeHtml(this.t('link_request_approve'))}</button>
+                        <button type="button" class="btn btn-sm btn-delete btn-hit" data-decline-request="${escapeHtml(request.id)}" data-focus-key="decline-${escapeHtml(request.id)}"><i class="bi bi-x-lg me-1" aria-hidden="true"></i>${escapeHtml(this.t('link_request_decline'))}</button>
                     </span>
                 </li>`;
         });

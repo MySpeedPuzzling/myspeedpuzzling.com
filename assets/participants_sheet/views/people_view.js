@@ -57,6 +57,7 @@ import {
 } from '../sheet_changes.js';
 import { readBoolean, trimCell } from '../tsv.js';
 import { ask } from '../../question.js';
+import { markTapped } from '../../tapped.js';
 import { foldSearchText } from '../../search_fold.js';
 import { nameKey, parsePlace, roundTableText } from '../sheet_model.js';
 import {
@@ -3191,6 +3192,8 @@ export class PeopleView {
         };
         document.addEventListener('pointerdown', outside, true);
         this.menu = { element: menu, outside };
+        // The first line is marked only for the keyboard
+        markTapped(menu);
         buttons[0]?.focus();
     }
 

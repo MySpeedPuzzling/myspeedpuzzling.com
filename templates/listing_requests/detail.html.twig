@@ -74,10 +74,14 @@
                                         {% endfor %}
                                     </div>
                                     {% if item.listingId is not null %}
-                                        <div class="form-check mt-1">
-                                            <input type="checkbox" class="form-check-input" id="remove-{{ item.itemId }}" form="listing-request-answer-form" name="removeFromList[]" value="{{ item.itemId }}" checked>
-                                            <label class="form-check-label fs-xs text-muted" for="remove-{{ item.itemId }}">{{ 'listing_request.answer.remove_from_list'|trans }}</label>
-                                        </div>
+                                        {{ include('form/_choice.html.twig', {
+                                            id: 'remove-' ~ item.itemId,
+                                            name: 'removeFromList[]',
+                                            value: item.itemId,
+                                            checked: true,
+                                            words: 'listing_request.answer.remove_from_list'|trans,
+                                            input_attributes: {form: 'listing-request-answer-form'},
+                                        }, with_context: false) }}
                                     {% endif %}
                                 {% else %}
                                     <div class="mt-1 d-flex flex-wrap align-items-center gap-2">

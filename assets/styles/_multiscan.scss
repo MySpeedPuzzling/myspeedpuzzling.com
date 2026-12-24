@@ -191,12 +191,22 @@ $multiscan-top-corners: $card-inner-border-radius $card-inner-border-radius 0 0;
     }
 
     .multiscan-action-toggle {
+        flex-shrink: 1; // a button keeps its width otherwise and pushes Apply off a small phone
         min-width: 0;
         color: $gray-800;
     }
 
     .multiscan-apply {
         white-space: nowrap;
+    }
+
+    // Year, month and day beside each other: the words need the room more than the sides do
+    @media (max-width: 575.98px) {
+        .form-select {
+            padding-right: 1.75rem;
+            padding-left: .625rem;
+            background-position: right .5rem center;
+        }
     }
 }
 
@@ -317,15 +327,7 @@ $multiscan-top-corners: $card-inner-border-radius $card-inner-border-radius 0 0;
     display: flex;
 }
 
-.multiscan-action-bar .ts-wrapper .ts-control {
-    min-height: 31px;
-    padding: 3px 8px;
-    font-size: 0.875rem;
-}
-
 .multiscan-action-bar .ts-dropdown {
-    font-size: 0.875rem;
-
     .optgroup-header {
         font-size: 0.75rem;
         text-transform: uppercase;

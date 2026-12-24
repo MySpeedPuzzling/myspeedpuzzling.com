@@ -6,7 +6,7 @@
 
 import assert from 'node:assert/strict';
 import { clockText, inExtraTime, offAirFrame, OverlayLayer, overlaysOn, STRIP_ROWS, stripRows } from '../assets/online/broadcast_overlays.js';
-import { programStage, speakerName } from '../assets/online/broadcast_program.js';
+import { pendingUntilLoaded, programStage, speakerName } from '../assets/online/broadcast_program.js';
 import { stageLayout } from '../assets/online/stage_layout.js';
 
 function fakeDocument() {
@@ -111,6 +111,22 @@ const scenarios = {
         assert.equal(offAirFrame({ live: false, wanted: ['soon'], offAir: null, soon: 'Soon' }), null);
         assert.equal(offAirFrame({ live: true, wanted: ['soon'], offAir, soon: 'Soon' }), null);
         assert.deepEqual(offAirFrame({ live: false, wanted: ['soon', 'logo'], offAir, soon: 'Soon' }), { soon: 'Soon', name: 'Online Test Cup', logo: null });
+    },
+
+    'a slide on the program: an empty alt, hidden until its picture loaded - never a broken picture or its words'() {
+        const listeners = {};
+        const loading = { alt: 'Slide', complete: false, naturalWidth: 0, dataset: {}, addEventListener: (name, fn) => { listeners[name] = fn; } };
+        pendingUntilLoaded(loading);
+        assert.equal(loading.alt, '');
+        assert.equal(loading.dataset.pending, '', 'hidden while it loads');
+        listeners.load();
+        assert.equal('pending' in loading.dataset, false, 'shown once loaded');
+
+        // Already loaded (from the cache): shown at once; a failed one stays hidden (no load event)
+        const cached = { alt: '', complete: true, naturalWidth: 1920, dataset: {}, addEventListener: () => {} };
+        assert.equal('pending' in pendingUntilLoaded(cached).dataset, false);
+        const failed = { alt: '', complete: true, naturalWidth: 0, dataset: {}, addEventListener: () => {} };
+        assert.equal(pendingUntilLoaded(failed).dataset.pending, '');
     },
 
     'the strip has the first places only'() {

@@ -2656,6 +2656,11 @@ body:has(.online-stage-bar:not([hidden])) {
     background: $gray-900;
     text-align: center;
 
+    // Its own display would beat the shared `[hidden]` rule (same specificity, later): on air it must go
+    &[hidden] {
+        display: none;
+    }
+
     img {
         display: block;
         max-width: 8rem;

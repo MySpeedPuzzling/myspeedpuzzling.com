@@ -1936,7 +1936,9 @@ Design of record: `stage-and-broadcast.md` §4.2 (handoff notes). Built in three
   results or wall, only `offAir {name, logo}`; `OverlayLayer` (`offAirFrame()`) draws "Starting soon" while that overlay
   is on, else the event's logo, the event's name under both - never the slide, Results or a camera the director left on.
   The director's preview keeps showing the chosen scene (it passes no `offAir`); `/people` names nobody off air. Harness
-  scenario "the program off air", `OnlineProgramEndpointsTest::testOffAirTheProgramShowsOnlyTheNeutralFrame`. The name
+  scenario "the program off air", `OnlineProgramEndpointsTest::testOffAirTheProgramShowsOnlyTheNeutralFrame`. A slide on
+  the program has an empty alt and stays hidden until its picture loaded (`pendingUntilLoaded()`, `onAir`): a failing or
+  loading slide leaves the calm background, never a broken icon or its words. The name
   pill's tile rule is a class there (`is-named`), not `:has()`.
 - **The Live wall on the program** = `LoungeWall::forProgram()` with `GetBroadcastWallConsents`: only a participant of
   the round whose `consent.given` carries `broadcast: true` and was both received and stamped on the phone after the

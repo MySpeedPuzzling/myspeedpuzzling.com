@@ -68,3 +68,8 @@
 .online-program[data-gone] .online-program-scaler {
     display: none;
 }
+
+// A slide on the program shows only once loaded (broadcast_program.js pendingUntilLoaded()) - never a broken picture
+.online-program-frame img[data-pending] {
+    visibility: hidden;
+}

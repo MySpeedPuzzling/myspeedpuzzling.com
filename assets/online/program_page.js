@@ -91,7 +91,7 @@ export class ProgramPage {
         const overlays = this.root.querySelector('[data-program-overlays]');
         this.soundsBox = this.root.querySelector('[data-program-sounds]');
         this.people = new PeopleDirectory({ load: () => readPeople(this.urls.people) });
-        this.picture = new ProgramPicture({ box: preview, t: (key) => this.t(key), people: this.people, onDrawn: () => this.drawOverlays() });
+        this.picture = new ProgramPicture({ box: preview, t: (key) => this.t(key), people: this.people, onDrawn: () => this.drawOverlays(), onAir: true });
         this.overlayLayer = new OverlayLayer(overlays, (key) => this.t(key));
         this.offPeople = this.people.onChange(() => {
             this.picture.renderPreview();

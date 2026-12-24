@@ -294,11 +294,11 @@
                 <div class="container">
                     {% if is_web() %}
                     <a class="navbar-brand d-none d-lg-block order-lg-1" href="{{ path('homepage') }}">
-                        <img width="50" height="44" src="{{ asset('img/speedpuzzling-logo.svg') }}" alt="MySpeedPuzzling.com"/>
+                        {% if santa_hat() %}<img class="santa-hat" src="{{ asset('img/santa-hat.svg') }}" alt="" width="34" height="23">{% endif %}<img width="50" height="44" src="{{ asset('img/speedpuzzling-logo.svg') }}" alt="MySpeedPuzzling.com"/>
                     </a>
 
                     <a class="navbar-brand d-lg-none me-2" href="{{ path('homepage') }}">
-                        <img width="50" height="44" src="{{ asset('img/speedpuzzling-logo.svg') }}" alt="MySpeedPuzzling.com"/>
+                        {% if santa_hat() %}<img class="santa-hat" src="{{ asset('img/santa-hat.svg') }}" alt="" width="34" height="23">{% endif %}<img width="50" height="44" src="{{ asset('img/speedpuzzling-logo.svg') }}" alt="MySpeedPuzzling.com"/>
                     </a>
                     {% endif %}
 

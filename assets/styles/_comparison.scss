@@ -737,6 +737,13 @@ $cmp-bleed: 1rem;
     border-radius: 10px;
     box-shadow: none;
 
+    // The card stretches what is in it: on a computer the button is as wide as its words
+    @include media-breakpoint-up(md) {
+        > .btn {
+            align-self: center;
+        }
+    }
+
     &__icon {
         font-size: 2rem;
         color: $primary;

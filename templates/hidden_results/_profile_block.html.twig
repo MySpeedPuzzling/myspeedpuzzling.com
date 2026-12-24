@@ -69,7 +69,7 @@
                         <a href="{{ path('hidden_result_edit', {hiddenResultId: row.id}) }}" class="btn btn-sm btn-outline-secondary" data-testid="hidden-result-edit-link">{{ 'hidden_results.block.edit'|trans }}</a>
                         <form method="post" action="{{ path('hidden_result_delete', {hiddenResultId: row.id}) }}" data-turbo-confirm="{{ 'hidden_results.block.delete_confirm'|trans }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'hidden_results.block.delete'|trans }}">
                             <input type="hidden" name="_token" value="{{ csrf_token('hidden_results') }}">
-                            <button type="submit" class="btn btn-sm btn-outline-danger">{{ 'hidden_results.block.delete'|trans }}</button>
+                            <button type="submit" class="btn btn-sm btn-delete">{{ 'hidden_results.block.delete'|trans }}</button>
                         </form>
                     </div>
                 {% endif %}

@@ -71,7 +71,7 @@
                         <p class="small text-muted">{{ 'artists.edit.leave.description'|trans }}</p>
                         <form method="post" action="{{ path('artist_page_leave', {artistId: artist.id}) }}" data-turbo-confirm="{{ 'artists.edit.leave.confirm'|trans }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'artists.edit.leave.button'|trans }}">
                             <input type="hidden" name="_token" value="{{ csrf_token('artist-page-leave-' ~ artist.id) }}">
-                            <button type="submit" class="btn btn-sm btn-outline-danger">{{ 'artists.edit.leave.button'|trans }}</button>
+                            <button type="submit" class="btn btn-sm btn-delete">{{ 'artists.edit.leave.button'|trans }}</button>
                         </form>
                     </div>
                 </section>

@@ -20,7 +20,7 @@
                         <span class="ns-row-help"><a href="{{ path('api_usage', {show: 'app-' ~ consent.clientIdentifier}) }}">{{ 'api_usage.requests_last_30_days'|trans({'%count%': api_usage.connectedApp(consent.clientIdentifier)}) }}</a></span>
                         <span class="ns-row-scopes">{% for scope in consent.scopes %}<code>{{ scope }}</code>{% endfor %}</span>
                     </span>
-                    <button type="submit" class="btn btn-outline-danger ns-btn">{{ 'edit_profile.revoke_access'|trans }}</button>
+                    <button type="submit" class="btn btn-delete ns-btn">{{ 'edit_profile.revoke_access'|trans }}</button>
                 </form>
             {% else %}
                 <div class="ns-row ns-row-static"><span class="ns-row-main"><span class="ns-row-label">{{ 'settings.security.no_apps'|trans }}</span></span></div>

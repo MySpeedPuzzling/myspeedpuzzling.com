@@ -252,8 +252,8 @@ participants                          (the CompetitionParticipants component, un
 - **More puzzles of this event**: the full puzzle cards (`_puzzle_item.html.twig`: solved count, your time, badges,
   the add/stopwatch/collection dropdown) for puzzles **not** shown in a round. With no rounds this is the only puzzle
   list ("Competition puzzles", or the "no puzzles yet" text on the event page).
-- **Taking part** (`#taking-part`): `_event_attendance.html.twig` unchanged (I'm going / You're going + Change + Leave,
-  or the registration card with `id="registration"`), plus "Add my time" on the event page as today. "Open my
+- **Taking part** (`#taking-part`): `_event_attendance.html.twig` (I'm going / You're going + Change + Leave, once it
+  is over "You were on the list." + Change, or the registration card with `id="registration"`), plus "Add my time" on the event page as today. "Open my
   competition page" and "Your competitor page" are white; only while the header has no solid button ("✓ You're going!",
   before and during the event) the first one there is stays solid. While an online round of the competitor is open -
   check-in, countdown, running, extra time, the lounge after it (`CompetitorsOpenRound`) - "Open my competition page" is

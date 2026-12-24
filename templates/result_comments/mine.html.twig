@@ -49,7 +49,7 @@
                                     <input type="hidden" name="_token" value="{{ csrf_token('result_comments') }}">
                                     <input type="hidden" name="from" value="mine">
                                     <input type="hidden" name="return" value="{{ app.request.requestUri }}">
-                                    <button type="submit" class="btn btn-outline-danger btn-sm">{{ 'result_comments.delete'|trans }}</button>
+                                    <button type="submit" class="btn btn-delete btn-sm">{{ 'result_comments.delete'|trans }}</button>
                                 </form>
                             </div>
                         {% endif %}

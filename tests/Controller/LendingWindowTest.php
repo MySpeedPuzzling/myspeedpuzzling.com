@@ -37,7 +37,7 @@ final class LendingWindowTest extends WebTestCase
 
         $crawler = $browser->submit($crawler->filter('#modal-frame form')->form(), [$field => 'A'], self::WINDOW);
         self::assertResponseStatusCodeSame(422);
-        self::assertCount(1, $crawler->filter('.field .invalid-feedback'));
+        self::assertSame($missing, $crawler->filter('.field .invalid-feedback')->text(), 'one letter is no name');
         self::assertSame('A', $crawler->filter(sprintf('input[name="%s"]', $field))->attr('value'));
         self::assertSame('collection-detail', $crawler->filter('input[name="context"]')->attr('value'));
         self::assertSame('__system_collection__', $crawler->filter('input[name="collection_id"]')->attr('value'));

@@ -29,6 +29,11 @@ $loading-slow: 10s;
     &.ls-asked-again .ls-shapes { animation-delay: 0s; }
 }
 
+// A window somebody opened (the bell, a player's card): the shapes stand in it from the start
+.ls-now .ls-shapes {
+    visibility: visible;
+}
+
 .ls-bar,
 .ls-block,
 .ls-face {

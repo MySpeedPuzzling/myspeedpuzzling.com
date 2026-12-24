@@ -24,6 +24,7 @@ const shapes = '<div class="ls" data-loading-place-target="shapes"><div class="l
 const dom = new JSDOM(`<!doctype html><html><body>
     <turbo-frame id="frame" src="/part" data-controller="loading-place"><section aria-busy="true"><h2>One</h2> ${shapes}</section> <h2>Two</h2> ${shapes}</turbo-frame>
     <turbo-frame id="filled" src="/filled" data-controller="loading-place"><p>Content</p></turbo-frame>
+    <turbo-frame id="again" src="/bell" data-controller="loading-place"></turbo-frame>
     <div id="script" data-controller="loading-place">${shapes}</div>
     <div id="live" data-controller="live"><div id="place" data-controller="loading-place" data-loading-place-live-value="true" aria-busy="true">${shapes}</div></div>
 </body></html>`);
@@ -79,5 +80,23 @@ out.again = { frame: words('frame'), script: words('script'), live: words('live'
 hooks['render:started']();
 hooks['render:finished']();
 out.rendered = { words: words('live'), focus: window.document.activeElement.id };
+
+// A frame its script fills and loads: the shapes come after the controller, the script takes `src` away after a failure
+const again = $('again');
+const state = () => [words('again'), again.getAttribute('src')];
+let calls = 0;
+again.addEventListener('loading-place:again', () => { calls += 1; });
+again.innerHTML = shapes;
+await settle();
+missing('again');
+again.removeAttribute('src');
+out.taken = [state()];
+again.dispatchEvent(new window.CustomEvent('loading-place:waiting'));
+out.taken.push(state());
+await settle();
+missing('again');
+await settle();
+again.querySelector('.ls-again').click();
+out.taken.push(state(), calls);
 process.stdout.write(JSON.stringify(out));
 process.exit(0);

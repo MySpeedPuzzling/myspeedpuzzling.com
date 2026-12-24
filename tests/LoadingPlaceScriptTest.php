@@ -39,6 +39,8 @@ final class LoadingPlaceScriptTest extends TestCase
             ],
             // Right before the content comes the shapes go (the library would keep them beside it), the focus does not
             'rendered' => ['words' => '', 'focus' => 'live'],
+            // Never src="null": the script that took the address away is asked instead
+            'taken' => [[$words, null], ['shapes', null], ['shapes', null], 1],
         ], json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR));
     }
 }

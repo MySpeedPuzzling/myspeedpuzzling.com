@@ -10,7 +10,9 @@ import { getComponent } from '@symfony/ux-live-component';
  * - a Turbo Frame: `turbo:frame-missing` (an error page, or an expired session's sign-in page: prevented, so Turbo never
  *   pastes "Content missing") and `turbo:fetch-request-error` (no connection). Again = the shapes and `src` anew;
  * - inside a deferred Live component (`live` value): its first render failed. Again = the render;
- * - a box a script fills: the script dispatches `loading-place:failed` on it, hears `loading-place:again` and loads again.
+ * - a box a script fills, or a frame whose `src` a script takes away after a failure: the script dispatches
+ *   `loading-place:failed` on it, hears `loading-place:again` and loads again. One that loads again by itself (the bell at
+ *   its next opening) says `loading-place:waiting`: the words give way to the shapes.
  *
  * A place that is filled already is left alone: whoever failed then says it in its own way.
  */
@@ -21,7 +23,7 @@ export default class extends Controller {
 
     connect() {
         this.frame = this.element.tagName === 'TURBO-FRAME';
-        this.placeholder = this.hasShapesTarget ? this.element.innerHTML : null;
+        this.placeholder = null;
         this.missing = (event) => {
             if (event.target === this.element && this.hasShapesTarget) {
                 event.preventDefault();
@@ -29,9 +31,11 @@ export default class extends Controller {
             }
         };
         this.failed = this.failed.bind(this);
+        this.wait = this.wait.bind(this);
         this.element.addEventListener('turbo:frame-missing', this.missing);
         this.element.addEventListener('turbo:fetch-request-error', this.failed);
         this.element.addEventListener('loading-place:failed', this.failed);
+        this.element.addEventListener('loading-place:waiting', this.wait);
 
         if (this.liveValue) {
             this.watchComponent();
@@ -42,12 +46,21 @@ export default class extends Controller {
         this.element.removeEventListener('turbo:frame-missing', this.missing);
         this.element.removeEventListener('turbo:fetch-request-error', this.failed);
         this.element.removeEventListener('loading-place:failed', this.failed);
+        this.element.removeEventListener('loading-place:waiting', this.wait);
         this.component?.off('response:error', this.refused);
         this.component?.off('render:started', this.arrived);
         this.component = null;
     }
 
+    // As late as possible: a script may put the shapes in after this controller was connected
+    keepShapes() {
+        if (this.hasShapesTarget) {
+            this.placeholder = this.element.innerHTML;
+        }
+    }
+
     failed() {
+        this.keepShapes();
         // The first place says it aloud, the others of the same frame only show it
         this.shapesTargets.forEach((shapes, index) => {
             const words = shapes.querySelector('template').content.firstElementChild.cloneNode(true);
@@ -67,17 +80,22 @@ export default class extends Controller {
         });
     }
 
-    retry() {
+    wait() {
         // A page kept for Back may hold only the words: they stay until the answer comes
-        if (this.placeholder !== null) {
+        if (this.placeholder !== null && this.element.querySelector('.ls-words') !== null) {
             this.element.innerHTML = this.placeholder;
         }
+    }
 
+    retry() {
+        this.keepShapes();
+        this.wait();
         this.element.classList.add('ls-asked-again');
         // The tapped button is gone: the focus stays in this place (a `display: contents` frame cannot hold it)
         this.holdFocus(window.getComputedStyle(this.element).display === 'contents' ? this.element.parentElement : this.element);
 
-        if (this.frame) {
+        if (this.frame && this.element.hasAttribute('src')) {
+            // A request still on its way is cancelled by this, so two answers never race
             const src = this.element.getAttribute('src');
             this.element.removeAttribute('src');
             this.element.setAttribute('src', src);

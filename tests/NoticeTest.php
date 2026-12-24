@@ -73,7 +73,6 @@ final class NoticeTest extends WebTestCase
         'claim_voucher.html.twig',
         'collection_sharing/page.html.twig',
         'collections/add.html.twig',
-        'collections/detail.html.twig',
         'collections/modal.html.twig',
         'collections/move.html.twig',
         'collections/move_modal.html.twig',
@@ -213,17 +212,13 @@ final class NoticeTest extends WebTestCase
         'sell-swap/_edit_settings_modal.html.twig',
         'sell-swap/_mark_sold_form.html.twig',
         'sell-swap/add_item.html.twig',
-        'sell-swap/detail.html.twig',
         'sell-swap/edit_settings.html.twig',
         'sell-swap/modal.html.twig',
         'sign_in_link.html.twig',
         'sign_in_link_sent.html.twig',
-        'solved_puzzles/detail.html.twig',
         'stopwatch.html.twig',
         'suspicious_time/_form_notice.html.twig',
         'two_factor/manage.html.twig',
-        'unsolved_puzzles/detail.html.twig',
-        'wishlist/detail.html.twig',
     ];
 
     /**

@@ -28,9 +28,9 @@ $comparison-launcher-ease: cubic-bezier(.2, .8, .2, 1);
     height: $comparison-launcher-height;
     border: 1px solid $gray-300;
     border-radius: 999px;
-    background: #fff;
+    background: $white;
     box-shadow: $shadow-pill;
-    color: #373f50;
+    color: $gray-800;
     font-size: .9375rem;
     font-weight: 500;
     line-height: 1;
@@ -127,7 +127,7 @@ $comparison-launcher-ease: cubic-bezier(.2, .8, .2, 1);
     -webkit-tap-highlight-color: transparent;
 
     &:hover {
-        color: #373f50;
+        color: $gray-800;
     }
 
     &:focus-visible {
@@ -228,7 +228,7 @@ $comparison-launcher-hit: 48px;
     height: 22px;
     border-radius: 50%;
     box-shadow: $ring-white;
-    background: #fff;
+    background: $white;
 
     & + & {
         margin-left: -6px;
@@ -268,7 +268,7 @@ $comparison-launcher-hit: 48px;
     padding: 0 .375rem;
     border-radius: 999px;
     background: $comparison-launcher-count-bg;
-    color: #fff;
+    color: $white;
     font-size: .75rem;
     font-weight: 600;
 }

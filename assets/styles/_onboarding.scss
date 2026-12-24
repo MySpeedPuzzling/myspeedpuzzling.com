@@ -172,7 +172,7 @@
     background: rgba($primary, .12);
 
     &.is-done {
-        color: #fff;
+        color: $white;
         background: $success;
     }
 }

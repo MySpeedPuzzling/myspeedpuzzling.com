@@ -5,11 +5,11 @@
 // never does. Estimated vs measured is never colour alone: dashed outline + "?" + "estimated" in the accessible name.
 //
 
-$est-ink: #2b3445;
+$est-ink: $gray-900;
 $est-muted: $text-soft;
-$est-ref: #4e54c8;
-$est-grid: #e3e9ef;
-$est-mint: #42d697;
+$est-ref: $accent;
+$est-grid: $gray-300;
+$est-mint: $success;
 $est-mint-text: #116b48;
 
 // --- Tier chip ----------------------------------------------------------------------------------------------------------
@@ -361,7 +361,7 @@ $est-mint-text: #116b48;
     justify-content: center;
     width: 24px;
     height: 24px;
-    border: 2px solid #fff;
+    border: 2px solid $white;
     border-radius: 50%;
     background: $gray-200;
     color: $est-ink;
@@ -452,7 +452,7 @@ $est-mint-text: #116b48;
     // iOS: the inset grouped list of a sheet (HIG)
     &--ios .lu-list {
         border-radius: .75rem;
-        background: #fff;
+        background: $white;
         box-shadow: $shadow-card;
     }
 }
@@ -597,7 +597,7 @@ $est-mint-text: #116b48;
 
 .lu-people {
     // What stays behind the button at the bottom: the sheet's white on the web, the page's own in the apps
-    --lu-surface: #fff;
+    --lu-surface: #{$white};
 
     &__back {
         display: inline-flex;
@@ -675,7 +675,7 @@ $est-mint-text: #116b48;
 }
 
 .lu-chooser--page .lu-people {
-    --lu-surface: var(--#{$prefix}body-bg, #fff);
+    --lu-surface: var(--#{$prefix}body-bg, #{$white});
 }
 
 // The web's line-up sheet: Bootstrap's bottom sheet below 576 px (.est-sheet), a popover anchored to its trigger above
@@ -778,7 +778,7 @@ $est-mint-text: #116b48;
     padding: .25rem .625rem;
     border: 1px solid $est-grid;
     border-radius: 999px;
-    background: #fff;
+    background: $white;
     color: $est-ink;
     font-size: .8125rem;
     text-decoration: none;
@@ -815,7 +815,7 @@ $est-mint-text: #116b48;
         height: 13px;
         border-radius: 50%;
         background: $est-ink;
-        color: #fff;
+        color: $white;
         font-size: 9px;
         font-weight: 700;
         line-height: 13px;

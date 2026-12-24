@@ -56,7 +56,7 @@
     border: 1px solid $border-color;
     border-radius: .5rem;
     padding: .75rem;
-    background: #fff;
+    background: $white;
 
     &.is-current {
         border-color: $primary;

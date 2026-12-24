@@ -70,7 +70,7 @@
             height: 5px;
             margin: .65rem auto 0;
             border-radius: 9px;
-            background: #cfd7e2;
+            background: $edge;
         }
     }
 }
@@ -487,7 +487,7 @@
 }
 
 .players-card-chip-tier {
-    background: color-mix(in srgb, var(--chip-color) 14%, #fff);
+    background: color-mix(in srgb, var(--chip-color) 14%, $white);
     color: $gray-800;
 
     .rank-icon {

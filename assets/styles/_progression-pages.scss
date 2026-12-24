@@ -31,12 +31,12 @@ $progression-muted: $text-soft;
     text-decoration: none;
 
     & + & {
-        border-top: 1px solid #e3e9ef;
+        border-top: 1px solid $gray-300;
     }
 
     &:hover,
     &:focus-visible {
-        background: #f6f9fc;
+        background: $gray-100;
         color: inherit;
     }
 }
@@ -84,9 +84,9 @@ $progression-muted: $text-soft;
     margin-top: 1.5rem;
     padding: .875rem 1rem;
     border-radius: .75rem;
-    background: #f6f9fc;
+    background: $gray-100;
     font-size: .875rem;
-    color: #4b566b;
+    color: $gray-700;
 }
 
 // A "?" next to a progression chip or heading: a 44 px tap target around a small icon
@@ -128,7 +128,7 @@ $progression-muted: $text-soft;
     color: $progression-muted;
 
     strong {
-        color: #373f50;
+        color: $gray-800;
     }
 }
 
@@ -143,16 +143,16 @@ $progression-muted: $text-soft;
         align-items: center;
         min-height: 44px;
         padding: 0 1rem;
-        border: 1px solid #dae1e7;
+        border: 1px solid $gray-400;
         border-radius: 999px;
-        color: #373f50;
+        color: $gray-800;
         font-size: .875rem;
         text-decoration: none;
 
         &.active {
-            border-color: #373f50;
-            background: #373f50;
-            color: #fff;
+            border-color: $gray-800;
+            background: $gray-800;
+            color: $white;
         }
     }
 }
@@ -205,7 +205,7 @@ $progression-muted: $text-soft;
 .xp-history-lines {
     margin: .5rem 0 0;
     padding: .5rem 0 0;
-    border-top: 1px dashed #e3e9ef;
+    border-top: 1px dashed $gray-300;
     list-style: none;
     font-size: .875rem;
 
@@ -245,5 +245,5 @@ $progression-muted: $text-soft;
     position: sticky;
     top: var(--header-height, 97px);
     z-index: $zindex-sticky - 20;
-    background: #fff;
+    background: $white;
 }

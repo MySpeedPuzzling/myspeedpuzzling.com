@@ -190,14 +190,14 @@
     padding-top: .125rem;
 
     i {
-        background: rgba(43, 52, 69, .28);
+        background: rgba($gray-900, .28);
         border-radius: 50%;
         height: 6px;
         width: 6px;
     }
 
     .is-on {
-        background: #fe696a;
+        background: $primary;
     }
 }
 
@@ -343,7 +343,7 @@
     }
 
     b {
-        background: #fe696a;
+        background: $primary;
         border-radius: 50%;
         color: #2a1015;
         display: grid;
@@ -364,14 +364,14 @@
 }
 
 .mre-sheet-foot {
-    background: #fff;
+    background: $white;
     bottom: 0;
     margin: .75rem -1.125rem 0;
     padding: .75rem 1.125rem calc(.875rem + env(safe-area-inset-bottom, 0px));
     position: sticky;
 
     .btn {
-        color: #fff;
+        color: $white;
         min-height: 3rem;
         width: 100%;
     }

@@ -393,8 +393,8 @@ a.lb-event-link:focus-visible {
     bottom: 2px;
     padding: 0 4px;
     border-radius: 6px;
-    background: rgba(0, 0, 0, .6);
-    color: #fff;
+    background: rgba($black, .6);
+    color: $white;
     font-size: 10px;
     font-weight: 600;
     line-height: 16px;
@@ -767,7 +767,7 @@ a.lb-event-link:focus-visible {
 // The viewer's own attempts in one slim block under the numbers
 .lb-mine {
     margin-top: .5rem;
-    color: #4b566b;
+    color: $gray-700;
 }
 
 // The parts get the whole width - "All my times" sits under them, so "Latest time … (date)" never breaks for it
@@ -849,7 +849,7 @@ $lb-chart-switch-width: 68px; // two buttons sharing a border (measured 63-67 px
 
         &.active,
         &.active:hover {
-            color: #fff;
+            color: $white;
             background-color: $primary;
             border-color: $primary;
         }
@@ -923,7 +923,7 @@ $lb-chart-switch-width: 68px; // two buttons sharing a border (measured 63-67 px
     border: 1px solid var(--#{$prefix}border-color, $lb-line-colour);
     // Not a full pill: on a phone a chip may take two lines
     border-radius: .75rem;
-    background: var(--#{$prefix}body-bg, #fff);
+    background: var(--#{$prefix}body-bg, $white);
 
     &.is-done {
         border-color: #b5e2c6;

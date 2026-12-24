@@ -9,8 +9,8 @@
     bottom: 6px;
     padding: 1px 7px;
     border-radius: 999px;
-    background: rgba(0, 0, 0, .6);
-    color: #fff;
+    background: rgba($black, .6);
+    color: $white;
     font-size: .75rem;
     font-weight: 600;
     line-height: 1.5;
@@ -249,7 +249,7 @@
     margin-top: 1rem;
     padding: .75rem 1rem calc(.75rem + env(safe-area-inset-bottom));
     border-top: 1px solid $gray-200;
-    background: rgba(255, 255, 255, .96);
+    background: rgba($white, .96);
     box-shadow: 0 -.25rem 1rem rgba(0, 0, 0, .08);
 
     // The count gives way first, then the button

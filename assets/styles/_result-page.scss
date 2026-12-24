@@ -782,7 +782,7 @@
 }
 
 .rp-try__bar s,
-.rp-tries__key s { background: repeating-linear-gradient(115deg, rgba(#42d697, .65) 0 2px, rgba(#42d697, .16) 2px 6px); }
+.rp-tries__key s { background: repeating-linear-gradient(115deg, rgba($success, .65) 0 2px, rgba($success, .16) 2px 6px); }
 
 .rp-try__time {
   color: $dark;

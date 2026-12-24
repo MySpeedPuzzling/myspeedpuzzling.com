@@ -4,7 +4,7 @@
 // white), the wash only ever behind dark text.
 
 $pfg-ink: $gray-900;
-$pfg-soft-ink: #5b6478;
+$pfg-soft-ink: $text-soft;
 $pfg-line: $gray-300;
 $pfg-coral-ink: $primary-ink;
 $pfg-coral-wash: mix($primary, $white, 9%);

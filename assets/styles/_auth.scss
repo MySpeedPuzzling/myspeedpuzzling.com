@@ -307,7 +307,7 @@
 // outrank them - and the site's own envelope, not a brand logo.
 .btn-email-signin {
     --#{$prefix}btn-color: #1f1f1f;
-    --#{$prefix}btn-bg: #fff;
+    --#{$prefix}btn-bg: #{$white};
     --#{$prefix}btn-border-color: #747775;
     --#{$prefix}btn-hover-color: #1f1f1f;
     --#{$prefix}btn-hover-bg: #eee;

@@ -3,7 +3,7 @@
 // Greens on the fast side, quiet greys after the box - never red. The site is light only.
 
 $rb-ring: #1a8a5b; // 4.3:1 on white
-$rb-ink: #2b3445;
+$rb-ink: $gray-900;
 $rb-mint-text: #116b48;
 
 .range-bar {
@@ -40,7 +40,7 @@ $rb-mint-text: #116b48;
         width: calc(var(--share) * 1%);
         height: var(--track);
         place-items: center;
-        border-right: 2px solid #fff;
+        border-right: 2px solid $white;
         color: #0b3b28;
         font-size: .78125rem;
         font-weight: 500;
@@ -48,7 +48,7 @@ $rb-mint-text: #116b48;
         white-space: nowrap;
 
         &--wow {
-            background: #42d697;
+            background: $success;
         }
 
         &--great {
@@ -96,7 +96,7 @@ $rb-mint-text: #116b48;
         height: var(--box);
         border: 2px solid $rb-ring;
         border-radius: 25px;
-        background: #fff;
+        background: $white;
         // The white gap, all around the box
         box-shadow: $ring-white;
         color: $rb-ink;
@@ -171,7 +171,7 @@ $rb-mint-text: #116b48;
         transform: translateX(calc(-14px - var(--x) * (100% - 28px) / 100));
         border-radius: 10px;
         background: var(--flag);
-        color: #fff;
+        color: $white;
         font-size: .75rem;
         line-height: 16px;
         white-space: nowrap;
@@ -232,7 +232,7 @@ $rb-mint-text: #116b48;
     padding: 0 8px;
     border: 1.5px solid $rb-ring;
     border-radius: 99px;
-    background: #fff;
+    background: $white;
     color: $rb-ink;
     font-size: .8125rem;
     font-weight: 600;

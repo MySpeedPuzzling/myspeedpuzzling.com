@@ -317,7 +317,7 @@ $home-subline: #1f2430;
     color: $white;
     background-color: $primary;
     background-image: radial-gradient(ellipse 90% 70% at 15% -10%, rgba($white, .16) 0%, rgba($white, 0) 60%),
-        linear-gradient(150deg, #ff7d6f 0%, #fe696a 40%, #ea5468 78%, #d84e73 100%);
+        linear-gradient(150deg, #ff7d6f 0%, $primary 40%, #ea5468 78%, #d84e73 100%);
 
     h2 {
         margin: 0;
@@ -564,7 +564,7 @@ main:has(.home-closing) ~ .site-footer {
     gap: .25rem;
     max-width: calc(100% - 2rem);
     padding: .375rem .625rem .375rem 1.25rem;
-    background: #fff;
+    background: $white;
     border: 1px solid rgba($primary, .25);
     border-radius: 50rem;
     box-shadow: $shadow-pill;

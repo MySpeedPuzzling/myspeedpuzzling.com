@@ -301,7 +301,7 @@ $lg-tabs-max: 13;
     padding: .25rem .9375rem;
     border: 1px solid $lg-line;
     border-radius: 1.25rem;
-    background: #fff;
+    background: $white;
     color: $lg-ink;
     font-size: .9375rem;
     font-weight: 600;
@@ -320,7 +320,7 @@ $lg-tabs-max: 13;
     &[aria-current] {
         border-color: $lg-ink;
         background: $lg-ink;
-        color: #fff;
+        color: $white;
     }
 }
 
@@ -387,7 +387,7 @@ $lg-tabs-max: 13;
 
     > thead > tr > th {
         background: $lg-coral !important;
-        color: #fff !important;
+        color: $white !important;
         font-size: .8125rem;
         font-weight: 600;
 
@@ -727,7 +727,7 @@ html.native-app .lg-board {
     > :not(caption) > * > * {
         padding-top: .375rem;
         padding-bottom: .375rem;
-        background-color: #fff;
+        background-color: $white;
         vertical-align: middle;
     }
 
@@ -1019,7 +1019,7 @@ html.native-app .lg-board {
 .lg-rows > .lg-row {
     margin: 0;
     border-bottom: 1px solid $lg-line;
-    background: #fff;
+    background: $white;
 
     &.lg-first-unplaced {
         border-top: 2px solid $lg-line;
@@ -1500,11 +1500,11 @@ summary.lg-row-line {
 
     .lg-facts {
         background: transparent;
-        border-color: rgba(255, 255, 255, .14);
+        border-color: rgba($white, .14);
     }
 
     .lg-part {
-        border-color: rgba(255, 255, 255, .24);
+        border-color: rgba($white, .24);
         background: transparent;
         color: #e9ecf2;
 
@@ -1528,7 +1528,7 @@ summary.lg-row-line {
     .lg-week-ranking {
         > tbody > tr > *,
         > tbody > tr:nth-of-type(even) > * {
-            border-color: rgba(255, 255, 255, .14);
+            border-color: rgba($white, .14);
             background: transparent;
             color: #e9ecf2;
         }
@@ -1545,7 +1545,7 @@ summary.lg-row-line {
     }
 
     .lg-tabs {
-        border-color: rgba(255, 255, 255, .14);
+        border-color: rgba($white, .14);
     }
 
     .lg-tab {
@@ -1596,7 +1596,7 @@ summary.lg-row-line {
         > :not(caption) > * > * {
             background-color: #1d2128;
             color: #e9ecf2;
-            border-color: rgba(255, 255, 255, .14);
+            border-color: rgba($white, .14);
         }
 
         > tbody > tr:nth-of-type(even) > * {
@@ -1619,7 +1619,7 @@ summary.lg-row-line {
             background: #2a2f38;
 
             &:not(.text-muted) {
-                color: #fff !important;
+                color: $white !important;
             }
         }
 
@@ -1628,7 +1628,7 @@ summary.lg-row-line {
         }
 
         .lg-podium-end > * {
-            border-bottom-color: rgba(255, 255, 255, .3);
+            border-bottom-color: rgba($white, .3);
         }
 
         .lg-col-team {
@@ -1640,7 +1640,7 @@ summary.lg-row-line {
         }
 
         .lg-first-unplaced > * {
-            border-top-color: rgba(255, 255, 255, .24);
+            border-top-color: rgba($white, .24);
         }
     }
 
@@ -1649,7 +1649,7 @@ summary.lg-row-line {
     .lg-row-item > span,
     .lg-unplaced-list,
     .lg-unplaced-list > .lg-unplaced-row {
-        border-color: rgba(255, 255, 255, .14);
+        border-color: rgba($white, .14);
         background: transparent;
     }
 
@@ -1700,12 +1700,12 @@ summary.lg-row-line {
     }
 
     .lg-col-team::after {
-        background: linear-gradient(to right, rgba(0, 0, 0, .45), rgba(0, 0, 0, 0));
+        background: linear-gradient(to right, rgba($black, .45), rgba($black, 0));
     }
 
     .lg-col-total::before,
     .lg-col-behind::before {
-        background: linear-gradient(to left, rgba(0, 0, 0, .45), rgba(0, 0, 0, 0));
+        background: linear-gradient(to left, rgba($black, .45), rgba($black, 0));
     }
 
     .lg-points {
@@ -1714,7 +1714,7 @@ summary.lg-row-line {
         table,
         th,
         td {
-            border-color: rgba(255, 255, 255, .14);
+            border-color: rgba($white, .14);
             background-color: transparent;
             color: #e9ecf2;
         }
@@ -1722,7 +1722,7 @@ summary.lg-row-line {
         .is-current,
         .is-current > * {
             background-color: #4a2a2e;
-            color: #fff;
+            color: $white;
         }
     }
 }

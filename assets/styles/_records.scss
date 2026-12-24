@@ -41,10 +41,10 @@
     gap: .375rem;
     min-height: 36px;
     padding: 0 .75rem;
-    border: 1px solid #dae1e7;
+    border: 1px solid $gray-400;
     border-radius: 999px;
-    background: #fff;
-    color: #373f50;
+    background: $white;
+    color: $gray-800;
     font-size: .875rem;
     font-weight: 500;
     line-height: 1;
@@ -53,7 +53,7 @@
     cursor: pointer;
 
     &:hover {
-        border-color: #373f50;
+        border-color: $gray-800;
         color: #111;
     }
 
@@ -63,9 +63,9 @@
     }
 
     &.active {
-        border-color: #373f50;
-        background: #373f50;
-        color: #fff;
+        border-color: $gray-800;
+        background: $gray-800;
+        color: $white;
     }
 
     @include media-breakpoint-up(md) {
@@ -75,7 +75,7 @@
 }
 
 .records-chip-locked {
-    color: #7d879c;
+    color: $gray-600;
     border-style: dashed;
 
     .ci-locked {
@@ -91,15 +91,15 @@
     cursor: text;
 
     &.active .records-chip-input {
-        color: #fff;
+        color: $white;
 
         &::placeholder {
-            color: rgba(255, 255, 255, .7);
+            color: rgba($white, .7);
         }
     }
 
     &.active .records-chip-go {
-        color: #fff;
+        color: $white;
     }
 }
 
@@ -131,7 +131,7 @@
     border: 0;
     border-radius: 50%;
     background: transparent;
-    color: #373f50;
+    color: $gray-800;
     font-size: 1.25rem;
 }
 
@@ -191,7 +191,7 @@
 }
 
 .records-locked-note {
-    color: #7d879c;
+    color: $gray-600;
 }
 
 // The piece counts: one line scrolling sideways on phones (scroll_tabs_controller.js fades the edge that hides more),
@@ -240,7 +240,7 @@
     padding: 0 .75rem;
     border-radius: 10px;
     background: $gray-200;
-    color: #373f50;
+    color: $gray-800;
     font-size: .875rem;
     cursor: pointer;
 

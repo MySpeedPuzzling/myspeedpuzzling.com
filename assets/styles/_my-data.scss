@@ -163,7 +163,7 @@
         padding: .375rem .5rem;
         border: 1px solid tint-color($danger, 60%);
         border-radius: .375rem;
-        background: var(--#{$prefix}body-bg, #fff);
+        background: var(--#{$prefix}body-bg, $white);
         box-shadow: 0 .25rem .75rem rgba(0, 0, 0, .15);
         font-size: .75rem;
         font-weight: 400;

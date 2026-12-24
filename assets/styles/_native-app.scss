@@ -27,7 +27,7 @@ html.native-app {
     // and iOS 17-18 draw the same as before.
     .modal-backdrop,
     .offcanvas-backdrop {
-        $native-backdrop: rgba(0, 0, 0, .5);
+        $native-backdrop: rgba($black, .5);
         top: 2px;
         background-color: $native-backdrop;
         box-shadow: 0 -2px 0 0 $native-backdrop;
@@ -132,13 +132,13 @@ html.native-app {
     a.card:active,
     .result-row:active,
     .puzzle-list-item:has(a[href]:not(.btn):active) {
-        background-color: rgba(43, 52, 69, .07);
+        background-color: rgba($gray-900, .07);
         transition: none;
     }
 
     // Table rows that open a page (row_link_controller.js): Bootstrap 5.2 paints cells with an inset shadow
     [data-controller~="row-link"]:active > td {
-        --#{$prefix}table-accent-bg: rgba(43, 52, 69, .07);
+        --#{$prefix}table-accent-bg: #{rgba($gray-900, .07)};
         transition: none;
     }
 

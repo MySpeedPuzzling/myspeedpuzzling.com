@@ -10,7 +10,7 @@
 ] %}
 
 <div
-    class="getting-started mt-3{{ progress.complete ? ' card shadow-sm' }}"
+    class="getting-started mt-3{{ progress.complete ? ' card' }}"
     {{ stimulus_controller('dismiss-hint', {
         url: path('dismiss_hint'),
         type: 'getting_started_checklist',

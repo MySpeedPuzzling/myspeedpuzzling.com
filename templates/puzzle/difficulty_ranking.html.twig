@@ -110,7 +110,7 @@
             <ol class="list-unstyled mb-3" id="difficulty-ranking">
                 {% for entry in ranking.entries %}
                     {% set puzzle_url = path('puzzle_detail', {puzzleId: entry.puzzleId}) %}
-                    <li class="card card-body shadow-sm p-2 mb-2">
+                    <li class="card card-body p-2 mb-2">
                         <div class="d-flex align-items-center gap-2">
                             <span class="difficulty-rank fw-bold fs-5 text-center text-nowrap flex-shrink-0" style="width: 2.25rem; font-variant-numeric: tabular-nums;">{{ loop.index }}</span>
 
@@ -166,7 +166,7 @@
 
         <aside class="col-lg-4">
             {% if not ranking.withDifficulty %}
-                <div class="card border-0 shadow-sm bg-secondary mb-4">
+                <div class="card border-0 bg-secondary mb-4">
                     <div class="card-body text-center py-4">
                         <svg class="diff-icon mb-2" width="32" height="32" style="color: var(--diff-locked)" aria-hidden="true"><use href="/difficulty-icons-sprite.svg#diff-locked"/></svg>
                         <h2 class="part-title mb-2">{{ 'difficulty_ranking.members_cta.title'|trans(trans_parameters) }}</h2>

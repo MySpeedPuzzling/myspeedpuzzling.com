@@ -138,7 +138,7 @@
                             {# The whole sheet: asked once more, by name and number, before anything is saved #}
                             <details data-testid="import-add-list-sheet-leave-out">
                                 <summary class="fs-sm d-inline-flex align-items-center text-muted" style="min-height: 44px; cursor: pointer;">{{ 'data_import.add_list.sheet.leave_out'|trans }}</summary>
-                                <form action="{{ change_url }}" method="post" class="card card-body shadow-sm p-2 mb-2" data-turbo-frame="import-add-list">
+                                <form action="{{ change_url }}" method="post" class="card card-body p-2 mb-2" data-turbo-frame="import-add-list">
                                     <input type="hidden" name="_token" value="{{ csrf }}">
                                     <input type="hidden" name="sheet" value="{{ item.sheetId }}">
                                     <input type="hidden" name="version" value="{{ sheet_line.mappingVersion }}">

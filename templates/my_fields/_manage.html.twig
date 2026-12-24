@@ -30,7 +30,7 @@
     {% else %}
         <div class="d-flex flex-column gap-2 mb-4">
             {% for field in active_fields %}
-                <div class="card card-body shadow-sm p-3" data-testid="custom-field">
+                <div class="card card-body p-3" data-testid="custom-field">
                     <div class="d-flex align-items-start justify-content-between gap-2">
                         <div style="min-width: 0;">
                             <div class="fw-semibold text-break">{{ my_field_label(field) }}</div>
@@ -96,7 +96,7 @@
     {% set ready_made_more = in_panel ? ready_made|filter(standard => not standard.forResults) : [] %}
 
     {% if ready_made_first is not empty %}
-        <div class="card card-body shadow-sm mb-4">
+        <div class="card card-body mb-4">
             <h2 class="h5">{{ 'my_fields.ready_made.title'|trans }}</h2>
             <p class="fs-sm text-muted">{{ 'my_fields.ready_made.intro'|trans }}</p>
 
@@ -108,7 +108,7 @@
         </div>
     {% endif %}
 
-    <div class="card card-body shadow-sm mb-4">
+    <div class="card card-body mb-4">
         <h2 class="h5">{{ 'my_fields.add_own.title'|trans }}</h2>
 
         {% form_theme form 'form/fields.html.twig' %}
@@ -159,7 +159,7 @@
         <h2 class="h5">{{ 'my_fields.archived_title'|trans({'%count%': archived_fields|length}) }}</h2>
         <div class="d-flex flex-column gap-2 mb-4">
             {% for field in archived_fields %}
-                <div class="card card-body shadow-sm p-3 d-flex flex-row align-items-center justify-content-between gap-2" data-testid="archived-custom-field">
+                <div class="card card-body p-3 d-flex flex-row align-items-center justify-content-between gap-2" data-testid="archived-custom-field">
                     <div style="min-width: 0;">
                         <div class="fw-semibold text-break text-muted">{{ my_field_label(field) }}</div>
                         <div class="fs-sm text-muted">{{ ('my_fields.type.' ~ field.type.value)|trans }}</div>

@@ -40,7 +40,7 @@
             when no event arrives, by asking every few seconds (data_import_progress_controller.js). When nothing
             moves any more the page is loaded again - with the sheets, or with why the file was not read.
         #}
-        <div class="card card-body shadow-sm mb-3" data-testid="import-reading"
+        <div class="card card-body mb-3" data-testid="import-reading"
              data-controller="data-import-progress"
              data-data-import-progress-import-id-value="{{ import.importId }}"
              data-data-import-progress-url-value="{{ path('data_import_progress', {importId: import.importId}) }}"

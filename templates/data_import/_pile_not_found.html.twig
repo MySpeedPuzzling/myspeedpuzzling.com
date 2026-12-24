@@ -25,14 +25,14 @@
             <input type="hidden" name="revision" value="{{ live.revision }}">
             <fieldset class="mb-3">
                 <legend class="h6">{{ 'data_import.puzzles.bulk.not_found.question'|trans }}</legend>
-                <label class="card card-body shadow-sm mb-2 d-flex flex-row align-items-start gap-3" style="cursor: pointer; min-height: 44px;">
+                <label class="card card-body mb-2 d-flex flex-row align-items-start gap-3" style="cursor: pointer; min-height: 44px;">
                     <input type="radio" class="form-check-input flex-shrink-0 mt-1" name="choice" value="unlisted" checked data-testid="import-pile-keep">
                     <span>
                         <span class="d-block fw-semibold">{{ 'data_import.puzzles.bulk.not_found.keep'|trans }}</span>
                         <span class="d-block fs-sm text-muted">{{ 'data_import.puzzles.bulk.not_found.keep_text'|trans }}</span>
                     </span>
                 </label>
-                <label class="card card-body shadow-sm mb-0 d-flex flex-row align-items-start gap-3" style="cursor: pointer; min-height: 44px;">
+                <label class="card card-body mb-0 d-flex flex-row align-items-start gap-3" style="cursor: pointer; min-height: 44px;">
                     <input type="radio" class="form-check-input flex-shrink-0 mt-1" name="choice" value="left_out" data-testid="import-pile-leave">
                     <span>
                         <span class="d-block fw-semibold">{{ 'data_import.puzzles.bulk.not_found.leave'|trans }}</span>

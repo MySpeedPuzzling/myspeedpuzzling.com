@@ -24,7 +24,7 @@
     {{ include('data_import/_explain.html.twig', {text: 'data_import.explain.undo'|trans, more: 'data_import.explain.undo_more'|trans, testid: 'import-explain-undo'}, with_context = false) }}
 
     {% if row is not null %}
-        <div class="card card-body shadow-sm mb-3 p-3">
+        <div class="card card-body mb-3 p-3">
             {{ include('data_import/_add_row.html.twig', {row: row}) }}
         </div>
     {% endif %}
@@ -32,7 +32,7 @@
     {% if counts.added == 0 %}
         <p class="text-muted" data-testid="import-undo-nothing">{{ 'data_import.undo.flash.nothing'|trans }}</p>
     {% else %}
-        <div class="card card-body shadow-sm mb-3" data-testid="import-undo-removes"
+        <div class="card card-body mb-3" data-testid="import-undo-removes"
              data-results="{{ counts.results }}" data-owned="{{ counts.collectionItems }}" data-wish-list="{{ counts.wishListItems }}">
             <h2 class="part-title mb-2">{{ 'data_import.undo.confirm.removes'|trans }}</h2>
             <ul class="list-unstyled mb-0">
@@ -44,7 +44,7 @@
             </ul>
         </div>
 
-        <div class="card card-body shadow-sm mb-3 fs-sm" data-testid="import-undo-keeps">
+        <div class="card card-body mb-3 fs-sm" data-testid="import-undo-keeps">
             <h2 class="part-title mb-2">{{ 'data_import.undo.confirm.keeps'|trans }}</h2>
             <p class="mb-1"><i class="bi bi-shield-check me-1 text-success" aria-hidden="true"></i>{{ 'data_import.undo.confirm.keeps_edited'|trans }}</p>
             <p class="mb-1"><i class="bi bi-shield-check me-1 text-success" aria-hidden="true"></i>{{ 'data_import.undo.confirm.keeps_moved'|trans }}</p>

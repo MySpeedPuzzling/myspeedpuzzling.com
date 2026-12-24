@@ -104,19 +104,19 @@
     {% if is_first_page %}
         <div class="row g-2 mb-2">
             <div class="col-4">
-                <div class="card card-body shadow p-2 text-center h-100">
+                <div class="card card-body p-2 text-center h-100">
                     <div class="fs-4 fw-bold">{{ stats.puzzlesCount }}</div>
                     <small class="text-muted">{{ 'brand_hub.stats.puzzles'|trans }}</small>
                 </div>
             </div>
             <div class="col-4">
-                <div class="card card-body shadow p-2 text-center h-100">
+                <div class="card card-body p-2 text-center h-100">
                     <div class="fs-4 fw-bold">{{ stats.solvesCount }}</div>
                     <small class="text-muted">{{ 'brand_hub.stats.solves'|trans }}</small>
                 </div>
             </div>
             <div class="col-4">
-                <div class="card card-body shadow p-2 text-center h-100">
+                <div class="card card-body p-2 text-center h-100">
                     <div class="fs-4 fw-bold">{{ stats.medianSeconds is not null ? stats.medianSeconds|compactTime : '–' }}</div>
                     <small class="text-muted">{{ 'brand_hub.stats.median_time'|trans }}</small>
                 </div>

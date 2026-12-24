@@ -47,6 +47,32 @@ final class CardFrameGuardTest extends TestCase
         'unlisted_puzzles/_add_to_catalogue_form.html.twig' => [1, 'the white ground of the puzzle in a coral button'],
     ];
 
+    /** @var array<string, int> template => cards that still carry a shadow class: only more than that fails, fewer is welcome */
+    private const array SHADOWED = [
+        '_copuzzler_picker.html.twig' => 1,
+        '_event_claim_card.html.twig' => 1,
+        '_event_registration_card.html.twig' => 1,
+        '_solving_time_form.html.twig' => 2,
+        'copy_photos/page.html.twig' => 1,
+        'first_try/_conflicts.html.twig' => 1,
+        'hidden_results/_profile_block.html.twig' => 1,
+        'hidden_results/change_time.html.twig' => 1,
+        'hidden_results/edit.html.twig' => 1,
+        'listing_requests/detail.html.twig' => 1,
+        'listing_requests/index.html.twig' => 1,
+        'marketplace/how_it_works.html.twig' => 7,
+        'organization_collection/_lent_off_the_list.html.twig' => 1,
+        'organization_collection/attach.html.twig' => 1,
+        'organization_collection/manage.html.twig' => 3,
+        'participant_claim/page.html.twig' => 1,
+        'partner_finder/request_reply.html.twig' => 1,
+        'round_results/_puzzle_card.html.twig' => 1,
+        'sell-swap/detail.html.twig' => 1,
+        'sell-swap/edit_item.html.twig' => 1,
+        'sell-swap/edit_settings.html.twig' => 1,
+        'sell-swap/history.html.twig' => 1,
+    ];
+
     public function testAPlayersPageHasNoColouredCard(): void
     {
         $this->assertOnlyKnown(
@@ -71,6 +97,29 @@ final class CardFrameGuardTest extends TestCase
             'No line and no ground of its own around a part of a card (DESIGN.md "The One Box Rule"): class "grey-tile" for things that belong together or an example, a line between the rows of a list, no box around one thing. A choice stands in BOXED with its reason.',
             'BOXED',
         );
+    }
+
+    public function testACardHasItsShadowWithoutAClass(): void
+    {
+        $more = array_filter(
+            self::found(self::shadowedCards(...)),
+            static fn (int $count, string $template): bool => $count > (self::SHADOWED[$template] ?? 0),
+            ARRAY_FILTER_USE_BOTH,
+        );
+
+        self::assertSame([], $more, 'Every .card has the site\'s shadow already: leave out shadow, shadow-sm, shadow-lg and shadow-custom. A card inside a card lies flat.');
+    }
+
+    public function testItSeesAShadowClassOnACard(): void
+    {
+        self::assertSame(1, self::shadowedCards('<div class="card shadow-sm mb-3">'));
+        self::assertSame(1, self::shadowedCards('<div class="mt-3{{ done ? \' card shadow\' }}">'));
+        self::assertSame(1, self::shadowedCards("{{ include('_x.html.twig', {class: 'card card-body shadow-lg'}) }}"));
+
+        self::assertSame(0, self::shadowedCards('<div class="card mb-3">'));
+        self::assertSame(0, self::shadowedCards('<div class="card shadow-none">'));
+        self::assertSame(0, self::shadowedCards('<div class="card"><span class="fi fi-cz shadow-custom"></span></div>'));
+        self::assertSame(0, self::shadowedCards('{# <div class="card shadow"> #}'));
     }
 
     public function testItSeesEveryWayACardWasColoured(): void
@@ -148,6 +197,20 @@ final class CardFrameGuardTest extends TestCase
         return count($whiteCards) + count(array_filter($elements[1], static fn (string $classes): bool => preg_match('/(?<![\w-])rounded(-[1-4])?(?![\w-])/', $classes) === 1
             && preg_match('/(?<![\w-])(border|bg-(white|body|light|secondary)|bg-faded-\w+|bg-\w+-subtle)(?![\w-])/', $classes) === 1
             && preg_match('/(?<![\w-])(card|btn|badge|alert|form-control|dropdown-menu)(?![\w-])/', $classes) !== 1));
+    }
+
+    /** A shadow class beside `card`, in class="…" or in a Twig `class: '…'` */
+    private static function shadowedCards(string $template): int
+    {
+        $markup = (string) preg_replace('/\{#.*?#\}/s', '', $template);
+        preg_match_all('/\sclass="([^"]*)"|(?<![\w-])class: ?\'([^\']*)\'/', $markup, $elements, PREG_SET_ORDER);
+
+        return count(array_filter($elements, static function (array $element): bool {
+            $classes = ($element[1] ?? '') . ' ' . ($element[2] ?? '');
+
+            return preg_match('/(?<![\w-])card(?![\w-])/', $classes) === 1
+                && preg_match('/(?<![\w-])shadow(-sm|-lg|-custom)?(?![\w-])/', $classes) === 1;
+        }));
     }
 
     private static function colouredCards(string $template): int

@@ -3,7 +3,7 @@
 
 <div class="mb-5" data-testid="guests">
     {% for guest in guests %}
-        <div class="card card-body shadow-sm mb-2 pairs-and-teams-guest" data-guest-key="{{ guest.key }}">
+        <div class="card card-body mb-2 pairs-and-teams-guest" data-guest-key="{{ guest.key }}">
             <div class="d-flex flex-wrap align-items-center gap-2">
                 <div class="flex-grow-1" style="min-width: 0;">
                     <div class="fw-semibold text-break" data-testid="guest-name"><i class="ci-user text-muted me-1"></i>{{ guest.label }}</div>

@@ -14,7 +14,7 @@
     {% set answer_url = path('data_import_rows_answer', {importId: import_id}) %}
     {% set list_url = path('data_import_to_fix', page > 1 ? {importId: import_id, page: page} : {importId: import_id}) %}
     {% set sentence = ('data_import.columns.problem.' ~ group.code)|trans %}
-    <div class="card shadow-sm mb-3{{ error is not null ? ' border-danger' : '' }}" id="group-{{ group.key }}" style="scroll-margin-top: 90px;"
+    <div class="card mb-3{{ error is not null ? ' border-danger' : '' }}" id="group-{{ group.key }}" style="scroll-margin-top: 90px;"
          data-testid="import-to-fix-group" data-code="{{ group.code }}" data-field="{{ group.field }}" data-rows="{{ group.rows }}">
         <div class="card-body">
             {% if notice is not null %}

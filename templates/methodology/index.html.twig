@@ -31,7 +31,7 @@
     {# Quick overview cards #}
     <div class="row g-3 mb-4">
         <div class="col-md-4">
-            <div class="card shadow-sm h-100 border-0">
+            <div class="card h-100 border-0">
                 <div class="card-body text-center">
                     <i class="bi bi-bar-chart fs-1 text-primary mb-2 d-block"></i>
                     <h2 class="h6">{{ 'puzzle_intelligence.difficulty.title'|trans }}</h2>
@@ -40,7 +40,7 @@
             </div>
         </div>
         <div class="col-md-4">
-            <div class="card shadow-sm h-100 border-0">
+            <div class="card h-100 border-0">
                 <div class="card-body text-center">
                     <i class="bi bi-trophy fs-1 text-warning mb-2 d-block"></i>
                     <h2 class="h6">{{ 'puzzle_intelligence.skill.title'|trans }}</h2>
@@ -49,7 +49,7 @@
             </div>
         </div>
         <div class="col-md-4">
-            <div class="card shadow-sm h-100 border-0">
+            <div class="card h-100 border-0">
                 <div class="card-body text-center">
                     <i class="bi bi-lightning fs-1 text-danger mb-2 d-block"></i>
                     <h2 class="h6">{{ 'puzzle_intelligence.elo.title'|trans }}</h2>
@@ -61,7 +61,7 @@
 
     {# The numbers in the names stay: the texts point at them ("section 5") #}
     {# Section 1: Player Baseline #}
-    <div class="card shadow-sm mb-3 border-0">
+    <div class="card mb-3 border-0">
         <div class="card-body">
             {{ include('_part_head.html.twig', {title: '1. ' ~ 'puzzle_intelligence.methodology.section_baseline_title'|trans}, with_context = false) }}
             <p>{{ 'puzzle_intelligence.methodology.section_baseline_desc'|trans|raw }}</p>
@@ -102,7 +102,7 @@
     </div>
 
     {# Section 2: Puzzle Difficulty #}
-    <div class="card shadow-sm mb-3 border-0">
+    <div class="card mb-3 border-0">
         <div class="card-body">
             {{ include('_part_head.html.twig', {title: '2. ' ~ 'puzzle_intelligence.methodology.section_difficulty_title'|trans}, with_context = false) }}
             <p>{{ 'puzzle_intelligence.methodology.section_difficulty_desc'|trans|raw }}</p>
@@ -166,7 +166,7 @@ puzzle_difficulty = median(all qualifying indices)
     </div>
 
     {# Section 3: Player Skill - "How progress works" links its skill tier card here #}
-    <div class="card shadow-sm mb-3 border-0 methodology-anchor" id="skill-tier">
+    <div class="card mb-3 border-0 methodology-anchor" id="skill-tier">
         <div class="card-body">
             {{ include('_part_head.html.twig', {title: '3. ' ~ 'puzzle_intelligence.methodology.section_skill_title'|trans}, with_context = false) }}
             <p>{{ 'puzzle_intelligence.methodology.section_skill_desc'|trans|raw }}</p>
@@ -254,7 +254,7 @@ skill_score = weighted_median(weighted_percentiles, age_weights)
     </div>
 
     {# Section 4: MSP Rating - "How progress works" links its MSP Rating card here #}
-    <div class="card shadow-sm mb-3 border-0 methodology-anchor" id="msp-rating">
+    <div class="card mb-3 border-0 methodology-anchor" id="msp-rating">
         <div class="card-body">
             {{ include('_part_head.html.twig', {title: '4. ' ~ 'puzzle_intelligence.methodology.section_elo_title'|trans}, with_context = false) }}
             <p>{{ 'puzzle_intelligence.methodology.section_elo_desc'|trans|raw }}</p>
@@ -356,7 +356,7 @@ rating = 0.75 &times; fa_portfolio + 0.25 &times; bt_portfolio
     </div>
 
     {# Section 5: Time Prediction #}
-    <div class="card shadow-sm mb-3 border-0">
+    <div class="card mb-3 border-0">
         <div class="card-body">
             {{ include('_part_head.html.twig', {title: '5. ' ~ 'puzzle_intelligence.methodology.section_prediction_title'|trans}, with_context = false) }}
 
@@ -435,7 +435,7 @@ rating = 0.75 &times; fa_portfolio + 0.25 &times; bt_portfolio
     </div>
 
     {# Section 6: Puzzle Personality #}
-    <div class="card shadow-sm mb-3 border-0">
+    <div class="card mb-3 border-0">
         <div class="card-body">
             {{ include('_part_head.html.twig', {title: '6. ' ~ 'puzzle_intelligence.methodology.section_personality_title'|trans}, with_context = false) }}
 
@@ -463,7 +463,7 @@ rating = 0.75 &times; fa_portfolio + 0.25 &times; bt_portfolio
     </div>
 
     {# Section 7: Confidence + Data Quality #}
-    <div class="card shadow-sm mb-3 border-0">
+    <div class="card mb-3 border-0">
         <div class="card-body">
             {{ include('_part_head.html.twig', {title: '7. ' ~ 'puzzle_intelligence.difficulty.confidence_label'|trans ~ ' & ' ~ 'puzzle_intelligence.methodology.section_data_quality_title'|trans}, with_context = false) }}
 
@@ -522,7 +522,7 @@ rating = 0.75 &times; fa_portfolio + 0.25 &times; bt_portfolio
     </div>
 
     {# Section 8: Opting Out #}
-    <div class="card shadow-sm mb-3 border-0">
+    <div class="card mb-3 border-0">
         <div class="card-body">
             {{ include('_part_head.html.twig', {title: '8. ' ~ 'puzzle_intelligence.methodology.section_opt_out_title'|trans}, with_context = false) }}
             <p class="fs-sm">{{ 'puzzle_intelligence.methodology.section_opt_out_desc'|trans({'%url%': path('settings_features') ~ '#feature-ranking'})|raw }}</p>

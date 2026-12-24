@@ -4,7 +4,7 @@
 {% set empty_shelf = criteria.isAuthenticated and criteria.isDefault and criteria.source.value == 'mine' %}
 <div class="row justify-content-center">
     <div class="col-12 col-md-8 col-lg-6">
-        <div class="card card-body shadow p-4 text-center">
+        <div class="card card-body p-4 text-center">
             {{ own_icon('next', 'line', 'bi fs-1 text-muted d-block mb-2') }}
             {% if empty_shelf %}
                 <h2 class="h5">{{ 'puzzle_picker.empty.collection_title'|trans }}</h2>

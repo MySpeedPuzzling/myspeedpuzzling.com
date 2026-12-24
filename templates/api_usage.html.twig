@@ -24,7 +24,7 @@
         </div>
 
         {% if options is empty %}
-            <div class="card card-body shadow my-3">
+            <div class="card card-body my-3">
                 <p class="text-muted mb-0">{{ 'api_usage.nothing_to_show'|trans }}</p>
             </div>
         {% else %}
@@ -49,13 +49,13 @@
 
             <div class="row g-3 mb-3">
                 <div class="col-6 col-md-3">
-                    <div class="card card-body shadow-sm h-100">
+                    <div class="card card-body h-100">
                         <div class="h4 mb-1">{{ totals.requests|plain_number }}</div>
                         <div class="fs-sm text-muted">{{ 'api_usage.requests'|trans }}</div>
                     </div>
                 </div>
                 <div class="col-6 col-md-3">
-                    <div class="card card-body shadow-sm h-100">
+                    <div class="card card-body h-100">
                         <div class="h4 mb-1">
                             {{ totals.failed|plain_number }}
                             {% if totals.failedPercent is not null %}<small class="text-muted fs-sm">({{ totals.failedPercent }} %)</small>{% endif %}
@@ -64,13 +64,13 @@
                     </div>
                 </div>
                 <div class="col-6 col-md-3">
-                    <div class="card card-body shadow-sm h-100">
+                    <div class="card card-body h-100">
                         <div class="h4 mb-1">{{ totals.peakRequestsPerMinute ?? '-' }}</div>
                         <div class="fs-sm text-muted">{{ 'api_usage.peak_per_minute'|trans }}</div>
                     </div>
                 </div>
                 <div class="col-6 col-md-3">
-                    <div class="card card-body shadow-sm h-100">
+                    <div class="card card-body h-100">
                         <div class="h4 mb-1">{{ totals.lastRequestAt is not null ? totals.lastRequestAt|format_datetime('short', 'short') : '-' }}</div>
                         <div class="fs-sm text-muted">{{ 'api_usage.last_request'|trans }}</div>
                     </div>
@@ -78,18 +78,18 @@
             </div>
 
             {% if totals.requests == 0 %}
-                <div class="card card-body shadow-sm my-3">
+                <div class="card card-body my-3">
                     <p class="text-muted mb-0">{{ 'api_usage.no_requests'|trans }}</p>
                 </div>
             {% else %}
-                <div class="card card-body shadow-sm mb-3">
+                <div class="card card-body mb-3">
                     <h3 class="h6">{{ 'api_usage.per_day'|trans }}</h3>
                     <div style="height: 260px">
                         {{ render_chart(chart) }}
                     </div>
                 </div>
 
-                <div class="card shadow-sm">
+                <div class="card">
                     <div class="card-body pb-0">
                         <h3 class="h6">{{ 'api_usage.per_request_type'|trans }}</h3>
                     </div>

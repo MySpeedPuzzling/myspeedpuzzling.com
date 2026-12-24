@@ -19,7 +19,7 @@
 
 <div class="mx-auto" style="max-width: 720px;" data-testid="import-add-times-page" data-import-flow-screen="add_times">
     <turbo-frame id="import-add-times">
-        <div class="card card-body shadow-sm mb-3" data-testid="import-add-times" data-unusual="{{ unusual|length }}" data-checked="{{ checked }}">
+        <div class="card card-body mb-3" data-testid="import-add-times" data-unusual="{{ unusual|length }}" data-checked="{{ checked }}">
             <h2 class="part-title mb-1">{{ 'data_import.add.times.title'|trans }}</h2>
             {% if stands|default(false) %}
                 {# "These times are right" stands for the whole file: what it covers this time is still said before

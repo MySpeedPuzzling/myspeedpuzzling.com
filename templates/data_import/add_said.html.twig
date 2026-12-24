@@ -26,7 +26,7 @@
     {% endif %}
     <turbo-frame id="import-add-said">
         {% if asks %}
-            <div class="card card-body shadow-sm mb-3" data-testid="import-add-said" data-said="{{ check.said }}" data-not-found="{{ check.notFound }}" data-all-checked="{{ check.allChecked ? 1 : 0 }}" data-stands="{{ stands ? 1 : 0 }}">
+            <div class="card card-body mb-3" data-testid="import-add-said" data-said="{{ check.said }}" data-not-found="{{ check.notFound }}" data-all-checked="{{ check.allChecked ? 1 : 0 }}" data-stands="{{ stands ? 1 : 0 }}">
                 <h2 class="part-title mb-1">{{ 'data_import.once.said.heading'|trans }}</h2>
                 {% if stands %}
                     {# The answer stands for the file: what it covers this time is still said, with the way to change it #}

@@ -28,7 +28,7 @@
 {% set puzzle = set.puzzle %}
 {% set own_copies = set.countTrackedBy(player_id) %}
 
-<div class="card card-body shadow-sm mb-3" data-testid="duplicate-set">
+<div class="card card-body mb-3" data-testid="duplicate-set">
     <div class="d-flex align-items-center gap-2 mb-2">
         {% if puzzle.image is not null %}
             <img class="rounded-2" style="width: 56px; height: 56px; object-fit: cover;" alt="{{ 'puzzle_img_alt'|trans({'%puzzle%': puzzle.manufacturerName ~ ' ' ~ puzzle.name}) }}" src="{{ puzzle.image|thumbnail('puzzle_small') }}">

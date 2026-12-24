@@ -6,7 +6,7 @@
 
 {% block content %}
 <div class="container py-4">
-    <div class="card mx-auto shadow-sm" style="max-width: 500px;">
+    <div class="card mx-auto" style="max-width: 500px;">
         <div class="card-body">
             <h1 class="page-title mb-3">{{ 'borrow_request.ask_action'|trans }}</h1>
             {{ include('borrow_requests/_ask_owner_form.html.twig', {in_modal: false}) }}

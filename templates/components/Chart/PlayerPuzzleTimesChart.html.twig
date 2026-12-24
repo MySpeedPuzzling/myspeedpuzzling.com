@@ -12,7 +12,7 @@
             </button>
         </div>
     {% else %}
-        <div class="card card-body p-2 my-3 shadow">
+        <div class="card card-body p-2 my-3">
             <div style="height: {{ this.height }}px;" data-controller="time-chart" class="position-relative">
                 {{ render_chart(computed.chart) }}
 

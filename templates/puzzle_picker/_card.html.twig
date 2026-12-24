@@ -4,7 +4,7 @@
 {% from 'puzzle_intelligence/_macros.html.twig' import difficulty_icon %}
 {% set puzzle_full_name = (suggestion.manufacturerName is not null ? suggestion.manufacturerName ~ ' ' : '') ~ suggestion.puzzleName %}
 {% set is_authenticated = criteria.isAuthenticated %}
-<div class="card card-body shadow p-3 puzzle-picker-card">
+<div class="card card-body p-3 puzzle-picker-card">
     <div class="d-flex">
         <div class="flex-shrink-0 me-3" style="width: 90px;">
             <a href="{{ path('puzzle_detail', {puzzleId: suggestion.puzzleId}) }}">

@@ -94,7 +94,7 @@
             </div>
             <div class="row g-4 justify-content-center text-center">
                 <div class="col-md-4">
-                    <div class="card border-0 shadow-sm h-100">
+                    <div class="card border-0 h-100">
                         <div class="card-body p-4">
                             <div class="display-6 fw-bold text-primary mb-2 tabular-nums">{{ global_statistics.solvedPuzzlesCount|plain_number }}</div>
                             <p class="text-muted mb-0">{{ 'puzzle_tracker_app.community.times_logged'|trans }}</p>
@@ -102,7 +102,7 @@
                     </div>
                 </div>
                 <div class="col-md-4">
-                    <div class="card border-0 shadow-sm h-100">
+                    <div class="card border-0 h-100">
                         <div class="card-body p-4">
                             <div class="display-6 fw-bold text-primary mb-2 tabular-nums">{{ global_statistics.totalPieces|plain_number }}</div>
                             <p class="text-muted mb-0">{{ 'puzzle_tracker_app.community.pieces_assembled'|trans }}</p>
@@ -110,7 +110,7 @@
                     </div>
                 </div>
                 <div class="col-md-4">
-                    <div class="card border-0 shadow-sm h-100">
+                    <div class="card border-0 h-100">
                         <div class="card-body p-4">
                             <div class="display-6 fw-bold text-primary mb-2 tabular-nums">{{ (global_statistics.totalSeconds // 3600)|plain_number }}</div>
                             <p class="text-muted mb-0">{{ 'puzzle_tracker_app.community.hours_puzzling'|trans }}</p>
@@ -130,7 +130,7 @@
             </div>
             <div class="row g-4">
                 <div class="col-md-6">
-                    <div class="card border-0 shadow-sm h-100">
+                    <div class="card border-0 h-100">
                         <div class="card-body p-4">
                             <div class="mb-3">
                                 {{ own_icon('relax', 'line', 'bi fs-1 text-primary') }}
@@ -148,7 +148,7 @@
                     </div>
                 </div>
                 <div class="col-md-6">
-                    <div class="card border-0 shadow-sm h-100">
+                    <div class="card border-0 h-100">
                         <div class="card-body p-4">
                             <div class="mb-3">
                                 <i class="bi bi-lightning fs-1 text-primary"></i>
@@ -178,7 +178,7 @@
             </div>
             <div class="row g-4">
                 <div class="col-md-6 col-lg-4">
-                    <div class="card border-0 shadow-sm h-100">
+                    <div class="card border-0 h-100">
                         <div class="card-body p-4">
                             {{ own_icon('time', 'line', 'bi fs-3 text-primary mb-3 d-block') }}
                             <h3 class="h6">{{ 'puzzle_tracker_app.features.stopwatch.title'|trans }}</h3>
@@ -187,7 +187,7 @@
                     </div>
                 </div>
                 <div class="col-md-6 col-lg-4">
-                    <div class="card border-0 shadow-sm h-100">
+                    <div class="card border-0 h-100">
                         <div class="card-body p-4">
                             {{ own_icon('period', 'line', 'bi fs-3 text-primary mb-3 d-block') }}
                             <h3 class="h6">{{ 'puzzle_tracker_app.features.time_log.title'|trans }}</h3>
@@ -196,7 +196,7 @@
                     </div>
                 </div>
                 <div class="col-md-6 col-lg-4">
-                    <div class="card border-0 shadow-sm h-100">
+                    <div class="card border-0 h-100">
                         <div class="card-body p-4">
                             {{ own_icon('list', 'line', 'bi fs-3 text-primary mb-3 d-block') }}
                             <h3 class="h6">{{ 'puzzle_tracker_app.features.puzzle_library.title'|trans }}</h3>
@@ -205,7 +205,7 @@
                     </div>
                 </div>
                 <div class="col-md-6 col-lg-4">
-                    <div class="card border-0 shadow-sm h-100">
+                    <div class="card border-0 h-100">
                         <div class="card-body p-4">
                             {{ own_icon('stats', 'line', 'bi fs-3 text-primary mb-3 d-block') }}
                             <h3 class="h6">{{ 'puzzle_tracker_app.features.statistics.title'|trans }}</h3>
@@ -214,7 +214,7 @@
                     </div>
                 </div>
                 <div class="col-md-6 col-lg-4">
-                    <div class="card border-0 shadow-sm h-100">
+                    <div class="card border-0 h-100">
                         <div class="card-body p-4">
                             {{ own_icon('place', 'line', 'bi fs-3 text-primary mb-3 d-block') }}
                             <h3 class="h6">{{ 'puzzle_tracker_app.features.leaderboards.title'|trans }}</h3>
@@ -223,7 +223,7 @@
                     </div>
                 </div>
                 <div class="col-md-6 col-lg-4">
-                    <div class="card border-0 shadow-sm h-100">
+                    <div class="card border-0 h-100">
                         <div class="card-body p-4">
                             {{ own_icon('offer', 'line', 'bi fs-3 text-primary mb-3 d-block') }}
                             <h3 class="h6">{{ 'puzzle_tracker_app.features.marketplace.title'|trans }}</h3>
@@ -232,7 +232,7 @@
                     </div>
                 </div>
                 <div class="col-md-6 col-lg-4">
-                    <div class="card border-0 shadow-sm h-100">
+                    <div class="card border-0 h-100">
                         <div class="card-body p-4">
                             {{ own_icon('wish', 'line', 'bi fs-3 text-primary mb-3 d-block') }}
                             <h3 class="h6">{{ 'puzzle_tracker_app.features.wishlists.title'|trans }}</h3>
@@ -241,7 +241,7 @@
                     </div>
                 </div>
                 <div class="col-md-6 col-lg-4">
-                    <div class="card border-0 shadow-sm h-100">
+                    <div class="card border-0 h-100">
                         <div class="card-body p-4">
                             <i class="bi bi-arrow-left-right fs-3 text-primary mb-3 d-block"></i>
                             <h3 class="h6">{{ 'puzzle_tracker_app.features.lending.title'|trans }}</h3>
@@ -250,7 +250,7 @@
                     </div>
                 </div>
                 <div class="col-md-6 col-lg-4">
-                    <div class="card border-0 shadow-sm h-100">
+                    <div class="card border-0 h-100">
                         <div class="card-body p-4">
                             {{ own_icon('team', 'line', 'bi fs-3 text-primary mb-3 d-block') }}
                             <h3 class="h6">{{ 'puzzle_tracker_app.features.social.title'|trans }}</h3>
@@ -259,7 +259,7 @@
                     </div>
                 </div>
                 <div class="col-md-6 col-lg-4">
-                    <div class="card border-0 shadow-sm h-100">
+                    <div class="card border-0 h-100">
                         <div class="card-body p-4">
                             {{ own_icon('chat', 'line', 'bi fs-3 text-primary mb-3 d-block') }}
                             <h3 class="h6">{{ 'puzzle_tracker_app.features.messaging.title'|trans }}</h3>
@@ -268,7 +268,7 @@
                     </div>
                 </div>
                 <div class="col-md-6 col-lg-4">
-                    <div class="card border-0 shadow-sm h-100">
+                    <div class="card border-0 h-100">
                         <div class="card-body p-4">
                             {{ own_icon('event', 'line', 'bi fs-3 text-primary mb-3 d-block') }}
                             <h3 class="h6">{{ 'puzzle_tracker_app.features.competitions.title'|trans }}</h3>
@@ -277,7 +277,7 @@
                     </div>
                 </div>
                 <div class="col-md-6 col-lg-4">
-                    <div class="card border-0 shadow-sm h-100">
+                    <div class="card border-0 h-100">
                         <div class="card-body p-4">
                             {{ own_icon('medal', 'line', 'bi fs-3 text-primary mb-3 d-block') }}
                             <h3 class="h6">{{ 'puzzle_tracker_app.features.badges.title'|trans }}</h3>
@@ -321,7 +321,7 @@
             <div class="row g-4 justify-content-center">
                 {% for link in explore_links %}
                     <div class="col-sm-6 col-lg-4">
-                        <a href="{{ link.url }}" class="card border-0 shadow-sm h-100 text-decoration-none">
+                        <a href="{{ link.url }}" class="card border-0 h-100 text-decoration-none">
                             <div class="card-body p-4">
                                 {{ include('_icon_named.html.twig', {name: link.icon, class: 'fs-3 text-primary mb-3 d-block'}, with_context = false) }}
                                 <h3 class="h6">{{ ('puzzle_tracker_app.explore.' ~ link.key ~ '.title')|trans }}</h3>

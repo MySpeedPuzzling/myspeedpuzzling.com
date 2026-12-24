@@ -65,7 +65,7 @@
         </div>
     {% endif %}
 
-    <div class="card shadow-sm mb-3">
+    <div class="card mb-3">
         <div class="card-header d-flex align-items-center justify-content-between py-2 px-3">
             <span class="fw-medium">
                 {{ include('_puzzle_icon.html.twig', {class: 'me-1'}) }}{{ 'multiscan.tray.title'|trans }}
@@ -233,7 +233,7 @@
     {% set scanned = this.scannedCount %}
     {% set nothing = this.nothingEligibleReason %}
     {% set system_id = constant('SpeedPuzzling\\Web\\Entity\\Collection::SYSTEM_ID') %}
-    <div class="multiscan-action-bar card shadow-lg" data-native-keyboard-dock>
+    <div class="multiscan-action-bar card" data-native-keyboard-dock>
         <div class="card-body p-2">
             <div class="d-flex gap-2 align-items-stretch">
                 <button type="button"
@@ -401,7 +401,7 @@
 
     {# ---- action sheet: every action with how many scanned puzzles it fits; the radios carry the model ---- #}
     <div class="multiscan-sheet-backdrop {% if not this.actionSheetOpen %}d-none{% endif %}" data-action="click->live#action" data-live-action-param="toggleActionSheet"></div>
-    <div class="multiscan-sheet multiscan-action-sheet card shadow-lg {% if not this.actionSheetOpen %}d-none{% endif %}" id="multiscan-action-sheet" role="dialog" aria-modal="true" aria-labelledby="multiscan-action-sheet-title">
+    <div class="multiscan-sheet multiscan-action-sheet card {% if not this.actionSheetOpen %}d-none{% endif %}" id="multiscan-action-sheet" role="dialog" aria-modal="true" aria-labelledby="multiscan-action-sheet-title">
         <div class="card-header d-flex align-items-center justify-content-between gap-2 py-2 px-3">
             <div class="fw-medium" id="multiscan-action-sheet-title">
                 {% if scanned > 0 %}
@@ -450,7 +450,7 @@
     {% if this.confirmingSkips %}
         {% set blocked = this.blockedRows %}
         <div class="multiscan-sheet-backdrop" data-action="click->live#action" data-live-action-param="cancelSkips"></div>
-        <div class="multiscan-sheet multiscan-confirm-sheet card shadow-lg" role="dialog" aria-modal="true" aria-labelledby="multiscan-confirm-title">
+        <div class="multiscan-sheet multiscan-confirm-sheet card" role="dialog" aria-modal="true" aria-labelledby="multiscan-confirm-title">
             <div class="card-header py-2 px-3">
                 <div class="fw-medium" id="multiscan-confirm-title">{{ 'multiscan.confirm.title'|trans({'%count%': eligibleCount, '%total%': scanned}) }}</div>
             </div>
@@ -477,7 +477,7 @@
     {% if this.resolvingEan %}
         {% set results = this.resolveResults %}
         <div class="multiscan-sheet-backdrop" data-action="click->live#action" data-live-action-param="closeResolve"></div>
-        <div class="multiscan-sheet card shadow-lg" role="dialog" aria-modal="true" aria-labelledby="multiscan-sheet-title">
+        <div class="multiscan-sheet card" role="dialog" aria-modal="true" aria-labelledby="multiscan-sheet-title">
             <div class="card-header d-flex align-items-start justify-content-between gap-2 py-2 px-3">
                 <div>
                     {% set rejected_puzzles = this.rejectedIds is empty ? [] : this.rejectedPuzzles %}

@@ -8687,11 +8687,11 @@ multiscan:
     tray:
         title: "スキャン済み"
         clear: "すべてクリア"
-        clear_done: "完了分をクリア (%count%)"
+        clear_done: "完了分をクリア"
         clear_confirm: "スキャンした %count% 件をリストからすべて消しますか？ライブラリは変わりません。"
         empty: "箱のバーコードにカメラを向けてください。"
         empty_hint: "スキャンした箱はすべてここに並びます。山を読み終えたら、下で全部に対して何をするか選んでください。"
-        unresolved: "未特定 (%count%)"
+        unresolved: "未特定"
     chip:
         in_library: "ライブラリにあり"
         on_wishlist: "ウィッシュリストにあり"

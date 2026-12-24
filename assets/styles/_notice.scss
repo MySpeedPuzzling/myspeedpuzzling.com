@@ -41,6 +41,11 @@
             align-self: flex-start;
         }
 
+        // The × stays with the first lines beside a list too, however long that is
+        &:has(> .notice-main > .notice-words > ul) > .notice-close {
+            align-self: flex-start;
+        }
+
         // So can a card with a list, with a tick of its own ("Yes, let go of my paid registration") or with a second paragraph
         &:has(> .notice-main > .notice-words > :is(ul, .field-choice, .notice-title + p + p)) > .notice-icon {
             align-self: flex-start;

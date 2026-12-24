@@ -50,7 +50,7 @@
     <div class="card-body p-2 multiscan-input-row d-none" data-multiscan-target="typedRow">
         {{ include('form/_label.html.twig', {words: 'multiscan.scanner.type_placeholder'|trans, for: 'multiscan-typed-ean'}, with_context: false) }}
         <div class="input-group">
-            <span class="input-group-text"><i class="bi-upc"></i></span>
+            <span class="input-group-text"><i class="bi bi-upc-scan" aria-hidden="true"></i></span>
             <input type="text"
                    id="multiscan-typed-ean"
                    class="form-control"

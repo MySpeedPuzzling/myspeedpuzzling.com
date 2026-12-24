@@ -2,6 +2,7 @@ import { Controller } from '@hotwired/stimulus';
 import { getComponent } from '@symfony/ux-live-component';
 import { say } from '../floating_message.js';
 import { compressedOrOriginal, shouldCompress } from '../image_compression.js';
+import { createNotice } from '../notice.js';
 import { PhotoUpload, reportPhotoUpload } from '../photo_upload.js';
 import { readPhotoMetadata } from '../photo_metadata.js';
 import { probePhoto } from '../photo_readability.js';
@@ -536,14 +537,14 @@ export default class extends Controller {
                 let note = box.querySelector('[data-multiscan-photo-unreadable]');
 
                 if (!note) {
-                    note = document.createElement('div');
-                    note.className = 'alert alert-warning small py-2 px-3 mt-2 mb-0';
+                    note = createNotice('problem', '');
+                    note.classList.add('mt-2');
                     note.setAttribute('role', 'alert');
                     box.append(note);
                 }
 
                 note.setAttribute('data-multiscan-photo-unreadable', ean);
-                note.textContent = this.photoUnreadableMessageValue;
+                note.querySelector('.notice-words > p').textContent = this.photoUnreadableMessageValue;
             }
 
             reportPhotoUpload(this.reportUrlValue, {

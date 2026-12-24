@@ -187,7 +187,8 @@ On Home and on the own profile: one notice, and in its season one card under it 
   A hint about one field or choice stays at that field.
 - One that is a part of the page with a name of its own (Marketplace and partners on an event's page) gives its title a level
   (`heading`) and has more words, never a colour or a frame of its own.
-- Only a tip or an offer can be closed (×). The others go away when it is done.
+- Only a tip or an offer can be closed (×). The others go away when it is done. One exception (`close`): what the page said about
+  the last step where one goes on working in the same place without a reload ("Scan many boxes").
 - How a page stands right now ("Only the people you chose see this page.") is no notice but a quiet line under its name, with at
   most one underlined way to change it: `_status_line.html.twig`.
 

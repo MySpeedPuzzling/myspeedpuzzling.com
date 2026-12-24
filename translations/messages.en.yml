@@ -9206,11 +9206,11 @@ multiscan:
     tray:
         title: "Scanned"
         clear: "Clear all"
-        clear_done: "Clear done (%count%)"
+        clear_done: "Clear done"
         clear_confirm: "Clear all %count% scans from the list? Nothing in your library changes."
         empty: "Point the camera at the barcode on a box."
         empty_hint: "Every box lands here. When the pile is done, pick what to do with all of them below."
-        unresolved: "Not resolved yet (%count%)"
+        unresolved: "Not resolved yet"
     chip:
         in_library: "In your library"
         on_wishlist: "On your wishlist"

@@ -8697,11 +8697,11 @@ multiscan:
     tray:
         title: "Gescannt"
         clear: "Alle entfernen"
-        clear_done: "Erledigte entfernen (%count%)"
+        clear_done: "Erledigte entfernen"
         clear_confirm: "Alle %count% Scans aus der Liste entfernen? In deiner Bibliothek ändert sich nichts."
         empty: "Halte die Kamera auf den Barcode einer Schachtel."
         empty_hint: "Jede Schachtel landet hier. Wenn der Stapel durch ist, wähle unten, was mit allen passieren soll."
-        unresolved: "Noch nicht zugeordnet (%count%)"
+        unresolved: "Noch nicht zugeordnet"
     chip:
         in_library: "In deiner Bibliothek"
         on_wishlist: "Auf deiner Wunschliste"

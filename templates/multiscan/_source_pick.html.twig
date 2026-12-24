@@ -1,8 +1,8 @@
 {# Move: which of the collections holding the puzzle it leaves. row: MultiscanRow #}
 {% if row.sourceOptions is not empty %}
-    <div class="d-flex flex-wrap gap-1 mt-1 multiscan-source-pick">
+    <div class="d-flex flex-wrap gap-2 mt-2 multiscan-source-pick">
         {% for option in row.sourceOptions %}
-            <button type="button" class="btn btn-outline-primary btn-sm py-0 px-2"
+            <button type="button" class="btn btn-outline-secondary btn-sm"
                     data-action="live#action" data-live-action-param="pickSource"
                     data-live-puzzle-id-param="{{ row.puzzle.puzzleId }}" data-live-collection-id-param="{{ option.id }}">
                 {{ option.name ?? 'collections.system_name'|trans }}

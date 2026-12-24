@@ -21,7 +21,7 @@
         flex-wrap: nowrap;
         align-items: center;
         // Also while it is open and empty: the list in a filter's panel stands right under it
-        min-height: calc(#{$input-height} - 2px - .75rem);
+        min-height: calc(#{$input-height} - 2px);
         padding-top: .375rem;
         padding-bottom: .375rem;
         padding-left: .75rem;

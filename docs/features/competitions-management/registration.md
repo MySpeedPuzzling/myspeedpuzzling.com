@@ -284,8 +284,9 @@ could end one asks through it; the card's "Cancel registration" says that it is 
   `RoundChoiceSettings` inside `ChangeCompetitionRegistrationSettings`.
 - **`choose_registration_rounds`** (`/en/choose-rounds/{competitionId}`): upcoming rounds by month, the first two open, but one with more than 20 rounds
   (`RoundChoice::MOST_UNFOLDED`) folded - its header has the number of rounds and of ticked ones, and a month with something
-  ticked is always open -, chips by
-  place when the rounds have more than one (the place of a published league's night, `league_week_round.place`). The place
+  ticked is always open -, a pill per
+  place when the rounds have more than one (the place of a published league's night, `league_week_round.place`). A form that
+  comes back refused still shows the place chosen before (kept in the tab's `sessionStorage`, nothing more is sent). The place
   filter never hides a round that is ticked or being given back, and never changes the months' numbers. A round given back
   is crossed out ("Giving up"). Two **ticked** rounds with the same start say so quietly, only when both times are known. The
   only round there is comes ticked. The bar at the bottom says what the button will do ("1 place · 2 waitlists", "You give up:
@@ -293,7 +294,7 @@ could end one asks through it; the card's "Cancel registration" says that it is 
   the page showed as theirs); the difference is the add and the give-back list. What is said of a round ("You have a place",
   "Waitlist #2", "Full - waitlist") and "3 ticked" are the site's labels (`_label.html.twig`). Under the bar while it sticks
   the page's colour covers the gap to the edge (`.rr-bar-ground`, right before every `.rr-bar`). The message afterwards says where they stand
-  ("Saved. You have a place in 3 rounds and wait for 2."). Works without JavaScript (every month open to a click, no chips).
+  ("Saved. You have a place in 3 rounds and wait for 2."). Works without JavaScript (every month open to a click, no places).
 - **The event's card**: "24 rounds to choose from" + "Choose your rounds"; once registered, "Your rounds" with each state,
   "To pay: …" above the payment instructions, past rounds folded into "5 earlier rounds", "Change rounds". Somebody without a
   round (registered before the switch) reads "You are in no round yet. Choose the ones you want to play."

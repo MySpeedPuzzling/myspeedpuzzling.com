@@ -52,6 +52,30 @@ html:has(.import-saved-notice) {
 }
 
 // The tick of a row of "What will be added" is a button that saves at once: it draws the site's tick (_field.scss)
+.import-tick-button {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
+
+    &--android {
+        min-width: 48px;
+        min-height: 48px;
+    }
+}
+
+// ... and what stands under the row's words, in line with them (the button and its gap)
+.import-tick-under {
+    padding-left: 48px;
+
+    &--android {
+        padding-left: 52px;
+    }
+}
+
 .import-tick {
     display: block;
     width: 24px;

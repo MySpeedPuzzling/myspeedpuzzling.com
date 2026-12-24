@@ -48,6 +48,11 @@
             {{ include('data_import/_sheet_partner.html.twig', {sheet_partner: sheet_partner}) }}
         {% endif %}
 
+        {% if question.type in ['year', 'undated_solves'] %}
+            {# Enter in the year box presses the form's first button: it has to be the typed year's, not the first answer #}
+            <button type="submit" name="answers[{{ question.id }}]" value="other" class="visually-hidden" tabindex="-1" aria-hidden="true"></button>
+        {% endif %}
+
         {# An answer is a button: the tap saves it. Nothing is chosen for the player #}
         <div class="d-grid gap-2 mt-3">
             {% for choice in question.choices %}

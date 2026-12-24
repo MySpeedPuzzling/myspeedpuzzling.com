@@ -154,7 +154,7 @@
                             input_attributes: {autocomplete: 'off'},
                         }, with_context: false) }}
                         <div class="field-inside">
-                            <input type="number" inputmode="numeric" min="1950" max="2100" step="1" name="year_other[{{ question.id }}]" value="{{ question.year_other }}"
+                            <input type="number" inputmode="numeric" min="1950" max="2100" step="1" name="year_other[{{ question.id }}]" value="{{ question.year_other }}" data-action="input->data-import-columns#pick" data-data-import-columns-answer-param="answer-{{ loop.index }}-other"
                                    class="form-control{{ question.error ? ' is-invalid' : '' }}"
                                    aria-label="{{ 'data_import.columns.sheet.year_other'|trans }}" placeholder="2024" data-testid="import-question-year">
                         </div>

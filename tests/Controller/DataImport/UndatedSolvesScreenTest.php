@@ -51,17 +51,25 @@ final class UndatedSolvesScreenTest extends WebTestCase
         self::assertSame('undated_solves', $question->attr('data-type'));
         self::assertSame(['collection_only'], $question->filter('[data-testid="import-check-answer"]')->extract(['data-value']));
         self::assertSame('year_other[undated_solves]', $question->filter('[data-testid="import-check-year"]')->attr('name'));
+        // Enter in the year box presses the form's first button: the year's, never the first answer
+        self::assertSame(['answers[undated_solves]', 'other'], $question->filter('button[type="submit"]')->first()->extract(['name', 'value'])[0]);
 
         // The sheet's own page, with a year that is none: refused, and what was typed is still there
         $sheetId = $this->one('SELECT id FROM data_import_sheet WHERE import_id = :id', $importId);
         $url = '/en/import/' . $importId . '/sheets/' . $sheetId;
         $token = $this->browser->request('GET', $url)->filter('form[data-testid="import-sheet-form"] input[name="_token"]')->attr('value');
-        $answer = static fn (string $year): array => ['_token' => $token, 'version' => '1', 'answers' => ['undated_solves' => 'other'], 'year_other' => ['undated_solves' => $year]];
-        $page = $this->browser->request('POST', $url, $answer('19'));
-        self::assertResponseStatusCodeSame(422);
-        self::assertSame('19', $page->filter('[data-testid="import-question-year"]')->attr('value'));
+        $answer = static fn (string $year, array $answers): array => ['_token' => $token, 'version' => '1', 'answers' => $answers, 'year_other' => ['undated_solves' => $year]];
 
-        $this->browser->request('POST', $url, $answer('2023'));
+        // - whether "Another year" was picked or the year only typed (no script)
+        foreach ([['undated_solves' => 'other'], []] as $answers) {
+            $page = $this->browser->request('POST', $url, $answer('19', $answers));
+            self::assertResponseStatusCodeSame(422);
+            self::assertSame('19', $page->filter('[data-testid="import-question-year"]')->attr('value'));
+            self::assertSame(['other'], $page->filter('[data-testid="import-question"] input[type="radio"][checked]')->extract(['value']));
+        }
+
+        // A year that was only typed is the answer
+        $this->browser->request('POST', $url, $answer('2023', []));
         self::assertResponseRedirects();
         $this->workImportsQueue();
         self::assertSame(['2023', '2024-03-03'], $this->dates($importId));
@@ -72,6 +80,12 @@ final class UndatedSolvesScreenTest extends WebTestCase
         $this->workImportsQueue();
         self::assertSame([null, null], $this->dates($importId));
         self::assertSame('undated_solves', $this->one("SELECT mapping -> 'questions' -> 0 ->> 'type' FROM data_import_sheet WHERE import_id = :id", $importId));
+
+        // Another answer that was picked wins over a year left in the box
+        $this->browser->request('POST', $url, ['version' => '3'] + $answer('2021', ['undated_solves' => 'collection_only']));
+        self::assertResponseRedirects();
+        $this->workImportsQueue();
+        self::assertSame([null, null], $this->dates($importId));
     }
 
     private function one(string $sql, string $importId): string

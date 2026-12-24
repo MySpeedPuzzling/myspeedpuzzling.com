@@ -85,7 +85,7 @@ final readonly class ImportSheetScreen
 
         $options = self::optionsOf($sheet);
         $submittedColumns = $submitted?->all('columns') ?? [];
-        $submittedAnswers = $submitted?->all('answers') ?? [];
+        $submittedAnswers = $submitted === null ? [] : self::submittedAnswers($submitted);
         $sure = [];
         $open = [];
         $names = [];
@@ -179,6 +179,28 @@ final readonly class ImportSheetScreen
     }
 
     /**
+     * The answer picked for every question. A year typed while nothing is picked is the answer "Another year": the
+     * page picks it by itself (data_import_columns_controller.js), without a script the year would be lost unsaid.
+     *
+     * @param InputBag<string> $form
+     *
+     * @return array<mixed>
+     */
+    private static function submittedAnswers(InputBag $form): array
+    {
+        $answers = $form->all('answers');
+        $years = $form->all()['year_other'] ?? null;
+
+        foreach (is_array($years) ? array_keys($years) : [] as $questionId) {
+            if (($answers[$questionId] ?? '') === '' && self::otherYear($form, (string) $questionId) !== '') {
+                $answers[$questionId] = 'other';
+            }
+        }
+
+        return $answers;
+    }
+
+    /**
      * What the form says, as ConfirmImportMapping takes it.
      *
      * @param InputBag<string> $form
@@ -266,7 +288,7 @@ final readonly class ImportSheetScreen
 
         $answers = [];
 
-        foreach ($form->all('answers') as $id => $answer) {
+        foreach (self::submittedAnswers($form) as $id => $answer) {
             if (is_string($answer) === false || $answer === '') {
                 continue;
             }

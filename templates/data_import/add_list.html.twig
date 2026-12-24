@@ -21,8 +21,8 @@
    (data_import_times_frame_controller.js) until the row is ready; it never vanishes from under the finger #}
 {% macro coming(row) %}
     <div class="card card-body p-2" id="row-{{ row.rowId }}" data-testid="import-add-list-row" data-row-id="{{ row.rowId }}" data-state="coming-back" data-import-coming-back>
-        <div class="d-flex align-items-start gap-2">
-            <span class="d-inline-flex align-items-center justify-content-center flex-shrink-0" style="min-width: 44px; min-height: 44px;"><span class="d-inline-flex flex-shrink-0" aria-hidden="true" data-import-waiting-spinner>{{ own_icon('wait', 'line', 'bi') }}</span></span>
+        <div class="d-flex align-items-start gap-1">
+            <span class="import-tick-button{{ is_android() ? ' import-tick-button--android' }}"><span class="d-inline-flex flex-shrink-0" aria-hidden="true" data-import-waiting-spinner>{{ own_icon('wait', 'line', 'bi') }}</span></span>
             <div class="flex-grow-1" style="min-width: 0;">
                 {{ include('data_import/_add_row.html.twig', {row: row}) }}
                 <div class="fs-sm fw-medium mt-1" role="status" data-testid="import-add-list-coming-back">
@@ -166,7 +166,7 @@
                         <input type="hidden" name="page" value="{{ page }}">
                         {% for name, value in filters %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
                         {% if item.notImported %}
-                            <button type="submit" name="action" value="put_back" class="btn p-0 flex-shrink-0 d-inline-flex align-items-center justify-content-center" style="min-width: 44px; min-height: 44px;"
+                            <button type="submit" name="action" value="put_back" class="btn import-tick-button{{ is_android() ? ' import-tick-button--android' }}"
                                     role="checkbox" aria-checked="false" aria-label="{{ 'data_import.add_list.row.put_back'|trans }}" title="{{ 'data_import.add_list.row.put_back'|trans }}" data-testid="import-add-list-tick">
                                 <span class="import-tick" aria-hidden="true"></span>
                             </button>
@@ -183,7 +183,7 @@
                                 </div>
                             </div>
                         {% else %}
-                            <button type="submit" name="action" value="leave_out" class="btn p-0 flex-shrink-0 d-inline-flex align-items-center justify-content-center" style="min-width: 44px; min-height: 44px;"
+                            <button type="submit" name="action" value="leave_out" class="btn import-tick-button{{ is_android() ? ' import-tick-button--android' }}"
                                     role="checkbox" aria-checked="true" aria-label="{{ 'data_import.add_list.row.leave_out'|trans }}" title="{{ 'data_import.add_list.row.leave_out'|trans }}" data-testid="import-add-list-leave-out">
                                 <span class="import-tick" aria-hidden="true"></span>
                             </button>
@@ -200,7 +200,7 @@
                             </div>
                         {% endif %}
                     </form>
-                    <div class="d-flex flex-wrap align-items-center gap-3 ps-5">
+                    <div class="d-flex flex-wrap align-items-center gap-3 import-tick-under{{ is_android() ? ' import-tick-under--android' }}">
                         <a href="{{ path('data_import_row', {importId: import.importId, rowId: item.row.rowId, return: app.request.requestUri ~ '#row-' ~ item.row.rowId}) }}" class="fs-xs d-inline-flex align-items-center" style="min-height: 44px;" data-testid="import-add-list-open" rel="nofollow">{{ 'data_import.add_list.row.open'|trans }}</a>
                         {% if not item.notImported and item.row.said.period is not null %}
                             {{ include('data_import/_explain.html.twig', {text: 'data_import.explain.month_only'|trans, fold: true, summary: 'data_import.explain.month_only_summary'|trans, testid: 'import-explain-month-only'}, with_context = false) }}

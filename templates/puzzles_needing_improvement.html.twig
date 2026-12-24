@@ -14,12 +14,7 @@
     ]}) }}
 
     <h1 class="page-title mb-2">{{ 'puzzles_needing_improvement.title'|trans }}</h1>
-    <p class="mb-2">{{ 'puzzles_needing_improvement.intro'|trans }}</p>
-    <p class="text-muted fs-sm mb-3">
-        {{ 'puzzles_needing_improvement.how_it_works'|trans }}
-        <a href="{{ path('karma_explainer') }}">{{ 'puzzles_needing_improvement.karma_link'|trans }}</a>
-        {{ 'puzzles_needing_improvement.order_explained'|trans }}
-    </p>
+    <p class="page-intro">{{ 'puzzles_needing_improvement.intro'|trans }}</p>
 
     {# The filters as pills, all of them once in the sheet (docs/design-system/filters.md) #}
     {% set pills_on = filter_pills|filter(pill => pill.isOn) %}
@@ -110,83 +105,98 @@
         {# .gallery: the picture opens big in the lightbox (gallery_controller.js, as on the puzzle page) - whether it is
            too small or not the puzzle is judged on the picture, not on the thumbnail; the arrows walk the page's
            pictures. The name stays the way to the puzzle page. puzzle_large never enlarges: a small picture shows small #}
-        <ul class="card list-group list-group-flush mb-3 gallery">
+        <div class="row puzzle-rows gallery mb-3" role="list">
             {% for puzzle in puzzles %}
-                <li class="list-group-item d-flex align-items-start gap-2 gap-sm-3 px-2 py-2">
-                    {% if puzzle.puzzleImage is not null %}
-                        <a href="{{ puzzle.puzzleImage|thumbnail('puzzle_large') }}" class="gallery-item flex-shrink-0" style="cursor: zoom-in;"
-                           aria-label="{{ 'puzzles_needing_improvement.open_picture'|trans }}">
-                            {{ include('_puzzle_row_image.html.twig', {image: puzzle.puzzleImage, alt: puzzle.puzzleName, position: loop.index, ratio: null}) }}
-                        </a>
-                    {% else %}
-                        <div class="flex-shrink-0">
-                            {{ include('_puzzle_row_image.html.twig', {image: puzzle.puzzleImage, alt: puzzle.puzzleName, position: loop.index, ratio: null}) }}
-                        </div>
-                    {% endif %}
+                <div class="col-12 col-lg-6" role="listitem">
+                    <div class="puzzle-row">
+                        <div class="puzzle-row-cover"><div>
+                            {{ include('puzzle/_row_picture.html.twig', {
+                                puzzle_id: puzzle.puzzleId,
+                                name: puzzle.puzzleName,
+                                brand: puzzle.manufacturerName,
+                                image: puzzle.puzzleImage,
+                                ratio: puzzle.puzzleImageRatio,
+                                statuses: null,
+                                with_difficulty: false,
+                                zoom: puzzle.puzzleImage is null ? null : {url: puzzle.puzzleImage|thumbnail('puzzle_large'), label: 'puzzles_needing_improvement.open_picture'|trans},
+                                position: loop.index,
+                            }, with_context = false) }}
+                        </div></div>
 
-                    <div class="flex-grow-1 min-w-0">
-                        {# Two lines of the name instead of one cut short - phones left "Curious Ca…" before #}
-                        <a href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}" class="fw-semibold" style="display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere;">{{ puzzle.puzzleName }}</a>
-                        <small class="text-muted d-block">
-                            {{ include('_pieces_brand.html.twig', {pieces: puzzle.piecesCount, brand: puzzle.manufacturerName ?? ''}) }}
-                            {% if puzzle.solvedTimesCount > 0 %}· {{ 'puzzle_solved_times'|trans({'%count%': puzzle.solvedTimesCount}) }}{% endif %}
-                        </small>
-                        {# Every badge of the row; the proposal form's answer turns the ones it covers into "suggested"
-                           (puzzle-report/_stream.html.twig, mark_improvement_row) #}
-                        <div class="d-flex flex-wrap gap-1 mt-1" id="improvement-badges-{{ puzzle.puzzleId }}">
-                            {% if puzzle.eanMissing %}
-                                {{ include('puzzle-report/_improvement_badge.html.twig', {puzzle_id: puzzle.puzzleId, need: 'ean', proposed: show_proposed and puzzle.eanProposed}, with_context = false) }}
-                            {% endif %}
-                            {% if puzzle.wrongPicture %}
-                                {{ include('puzzle-report/_improvement_badge.html.twig', {puzzle_id: puzzle.puzzleId, need: 'wrong_picture', proposed: show_proposed and puzzle.imageProposed}, with_context = false) }}
-                            {% elseif puzzle.imageNeedsImprovement %}
-                                {{ include('puzzle-report/_improvement_badge.html.twig', {puzzle_id: puzzle.puzzleId, need: 'image', proposed: show_proposed and puzzle.imageProposed, image_width: puzzle.imageWidth, image_height: puzzle.imageHeight, image_part_of_photo: puzzle.imagePartOfPhoto}, with_context = false) }}
-                            {% endif %}
-                            <span class="d-none" id="improvement-proposed-{{ puzzle.puzzleId }}"></span>
+                        <div class="puzzle-row-body puzzle-row-body-sided">
+                            <a class="puzzle-row-name" href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}" title="{{ puzzle.puzzleName }}">{{ puzzle.puzzleName }}</a>
+
+                            <div class="puzzle-row-meta facts-line facts-line--auto">
+                                <span class="puzzle-row-pieces">{{ 'pieces_count'|trans({'%count%': puzzle.piecesCount})|raw }}</span>
+                                {% if puzzle.manufacturerName is not null %}<span>{{ puzzle.manufacturerName }}</span>{% endif %}
+                            </div>
+
+                            <div class="puzzle-row-facts">
+                                {{- include('puzzle/_row_facts.html.twig', {my_time: null, usual_time: null, solved_times: puzzle.solvedTimesCount}, with_context = false) -}}
+                            </div>
+
+                            <div class="puzzle-row-more">
+                                {# Every badge of the row; the proposal form's answer turns the ones it covers into "suggested"
+                                   (puzzle-report/_stream.html.twig, mark_improvement_row) #}
+                                <div class="puzzle-row-badges" id="improvement-badges-{{ puzzle.puzzleId }}">
+                                    {% if puzzle.eanMissing %}
+                                        {{ include('puzzle-report/_improvement_badge.html.twig', {puzzle_id: puzzle.puzzleId, need: 'ean', proposed: show_proposed and puzzle.eanProposed}, with_context = false) }}
+                                    {% endif %}
+                                    {% if puzzle.wrongPicture %}
+                                        {{ include('puzzle-report/_improvement_badge.html.twig', {puzzle_id: puzzle.puzzleId, need: 'wrong_picture', proposed: show_proposed and puzzle.imageProposed}, with_context = false) }}
+                                    {% elseif puzzle.imageNeedsImprovement %}
+                                        {{ include('puzzle-report/_improvement_badge.html.twig', {puzzle_id: puzzle.puzzleId, need: 'image', proposed: show_proposed and puzzle.imageProposed, image_width: puzzle.imageWidth, image_height: puzzle.imageHeight, image_part_of_photo: puzzle.imagePartOfPhoto}, with_context = false) }}
+                                    {% endif %}
+                                    <span class="d-none" id="improvement-proposed-{{ puzzle.puzzleId }}"></span>
+                                </div>
+                                {# Moderators only (wrongPicture and resolutionToCheck are never true for others): the model often
+                                   takes a photographed artwork (food, flowers, pins) for "not a puzzle", and a book or a screen
+                                   inside the artwork for the whole of it - a look at the big picture settles it #}
+                                {% if (puzzle.wrongPicture or puzzle.resolutionToCheck) and not (show_proposed and puzzle.imageProposed) %}
+                                    <form method="post" action="{{ path('admin_confirm_puzzle_picture', {puzzleId: puzzle.puzzleId}) }}" class="mt-2" id="improvement-picture-fine-{{ puzzle.puzzleId }}">
+                                        <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\Admin\\ConfirmPuzzlePictureController::CSRF_TOKEN_ID')) }}">
+                                        <input type="hidden" name="check" value="{{ puzzle.wrongPicture ? 'shows-puzzle' : 'good-resolution' }}">
+                                        <input type="hidden" name="return" value="{{ app.request.requestUri }}">
+                                        <button type="submit" class="btn btn-sm btn-outline-primary btn-hit">
+                                            <i class="bi bi-check2 me-1" aria-hidden="true"></i>{{ 'puzzles_needing_improvement.picture_is_fine'|trans }}
+                                        </button>
+                                    </form>
+                                {% endif %}
+                            </div>
+
+                            {# Circles until 1200 px, then with their words: a card of two columns has no room for them before #}
+                            <div class="puzzle-row-side">
+                                {# The box in hand: scan its barcode straight onto the puzzle (no review while it has none) #}
+                                {% if offer_scan and puzzle.eanMissing and not puzzle.eanProposed %}
+                                    <button type="button" class="btn btn-icon-until-xl btn-outline-primary btn-hit"
+                                            id="improvement-scan-{{ puzzle.puzzleId }}"
+                                            data-puzzle-id="{{ puzzle.puzzleId }}"
+                                            data-puzzle-name="{{ puzzle.puzzleName }}"
+                                            title="{{ 'puzzles_needing_improvement.scan.button'|trans }}"
+                                            {{ stimulus_action('improvement-scan', 'open') }}>
+                                        <i class="bi bi-upc-scan" aria-hidden="true"></i>
+                                        <span class="d-none d-xl-inline ms-1">{{ 'puzzles_needing_improvement.scan.button'|trans }}</span>
+                                        <span class="visually-hidden d-xl-none">{{ 'puzzles_needing_improvement.scan.button'|trans }}</span>
+                                    </button>
+                                {% endif %}
+
+                                {# Always there - with a suggestion already waiting, the form shows it (pending proposals) #}
+                                <a class="btn btn-icon-until-xl btn-outline-primary btn-hit"
+                                   id="improvement-action-{{ puzzle.puzzleId }}"
+                                   href="{{ path('puzzle_suggest_change', {puzzleId: puzzle.puzzleId}) }}"
+                                   rel="nofollow"
+                                   title="{{ 'puzzle_report.dropdown.suggest_change'|trans }}"
+                                   {% if logged_user.profile is not null %}data-turbo-frame="modal-frame"{% endif %}>
+                                    {{ own_icon('edit', 'line', 'bi') }}
+                                    <span class="d-none d-xl-inline ms-1">{{ 'puzzle_report.dropdown.suggest_change'|trans }}</span>
+                                    <span class="visually-hidden d-xl-none">{{ 'puzzle_report.dropdown.suggest_change'|trans }}</span>
+                                </a>
+                            </div>
                         </div>
-                        {# Moderators only (wrongPicture and resolutionToCheck are never true for others): the model often
-                           takes a photographed artwork (food, flowers, pins) for "not a puzzle", and a book or a screen
-                           inside the artwork for the whole of it - a look at the big picture settles it #}
-                        {% if (puzzle.wrongPicture or puzzle.resolutionToCheck) and not (show_proposed and puzzle.imageProposed) %}
-                            <form method="post" action="{{ path('admin_confirm_puzzle_picture', {puzzleId: puzzle.puzzleId}) }}" class="mt-1" id="improvement-picture-fine-{{ puzzle.puzzleId }}">
-                                <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\Admin\\ConfirmPuzzlePictureController::CSRF_TOKEN_ID')) }}">
-                                <input type="hidden" name="check" value="{{ puzzle.wrongPicture ? 'shows-puzzle' : 'good-resolution' }}">
-                                <input type="hidden" name="return" value="{{ app.request.requestUri }}">
-                                <button type="submit" class="btn btn-xs btn-outline-secondary btn-hit">
-                                    <i class="bi bi-check2 me-1" aria-hidden="true"></i>{{ 'puzzles_needing_improvement.picture_is_fine'|trans }}
-                                </button>
-                            </form>
-                        {% endif %}
                     </div>
-
-                    {# The box in hand: scan its barcode straight onto the puzzle (no review while it has none) #}
-                    {% if offer_scan and puzzle.eanMissing and not puzzle.eanProposed %}
-                        <button type="button" class="btn btn-sm btn-icon-until-lg btn-outline-primary flex-shrink-0"
-                                id="improvement-scan-{{ puzzle.puzzleId }}"
-                                data-puzzle-id="{{ puzzle.puzzleId }}"
-                                data-puzzle-name="{{ puzzle.puzzleName }}"
-                                title="{{ 'puzzles_needing_improvement.scan.button'|trans }}"
-                                {{ stimulus_action('improvement-scan', 'open') }}>
-                            <i class="bi bi-upc-scan" aria-hidden="true"></i>
-                            <span class="d-none d-lg-inline ms-1">{{ 'puzzles_needing_improvement.scan.button'|trans }}</span>
-                            <span class="visually-hidden d-lg-none">{{ 'puzzles_needing_improvement.scan.button'|trans }}</span>
-                        </button>
-                    {% endif %}
-
-                    {# Always there - with a suggestion already waiting, the form shows it (pending proposals) #}
-                    <a class="btn btn-sm btn-icon-until-lg btn-outline-primary flex-shrink-0"
-                       id="improvement-action-{{ puzzle.puzzleId }}"
-                       href="{{ path('puzzle_suggest_change', {puzzleId: puzzle.puzzleId}) }}"
-                       rel="nofollow"
-                       title="{{ 'puzzle_report.dropdown.suggest_change'|trans }}"
-                       {% if logged_user.profile is not null %}data-turbo-frame="modal-frame"{% endif %}>
-                        {{ own_icon('edit', 'line', 'bi') }}
-                        <span class="d-none d-lg-inline ms-1">{{ 'puzzle_report.dropdown.suggest_change'|trans }}</span>
-                        <span class="visually-hidden d-lg-none">{{ 'puzzle_report.dropdown.suggest_change'|trans }}</span>
-                    </a>
-                </li>
+                </div>
             {% endfor %}
-        </ul>
+        </div>
 
         {% if offer_scan %}
             {# The add form's scanner modal (_solving_time_form.html.twig): full screen in the apps, where the shell's
@@ -225,4 +235,10 @@
         route: 'puzzles_needing_improvement',
         parameters: route_params,
     }, with_context = false) }}
+
+    <p class="page-intro text-muted fs-sm mt-4">
+        {{ 'puzzles_needing_improvement.how_it_works'|trans }}
+        <a href="{{ path('karma_explainer') }}">{{ 'puzzles_needing_improvement.karma_link'|trans }}</a>
+        {{ 'puzzles_needing_improvement.order_explained'|trans }}
+    </p>
 {% endblock %}

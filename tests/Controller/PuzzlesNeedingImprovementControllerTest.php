@@ -94,7 +94,7 @@ final class PuzzlesNeedingImprovementControllerTest extends WebTestCase
         $this->assertResponseIsSuccessful();
         self::assertCount(1, $crawler->filter('#improvement-missing-wrong-picture[checked]'));
         self::assertCount(1, $crawler->filter('#improvement-wrong-picture-' . PuzzleFixture::PUZZLE_1500_01));
-        self::assertCount(1, $crawler->filter('.list-group-item'));
+        self::assertCount(1, $crawler->filter('.puzzle-row'));
     }
 
     public function testTheFiltersStaySelected(): void
@@ -208,8 +208,8 @@ final class PuzzlesNeedingImprovementControllerTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/puzzles-needing-improvement?missing=image');
 
         $this->assertResponseIsSuccessful();
-        self::assertCount(1, $crawler->filter('ul.gallery'));
-        $picture = $crawler->filter('ul.gallery a.gallery-item[href*="improve-300.jpg"]');
+        self::assertCount(1, $crawler->filter('.puzzle-rows.gallery'));
+        $picture = $crawler->filter('.puzzle-rows.gallery a.gallery-item[href*="improve-300.jpg"]');
         self::assertCount(1, $picture);
         self::assertStringContainsString('preset:puzzle_large', (string) $picture->attr('href'));
         self::assertCount(1, $crawler->filter('a[href="/en/puzzle/' . PuzzleFixture::PUZZLE_300 . '"]'));
@@ -242,7 +242,7 @@ final class PuzzlesNeedingImprovementControllerTest extends WebTestCase
         self::assertStringContainsString('action="remove" target="improvement-picture-fine-' . PuzzleFixture::PUZZLE_1500_01 . '"', $stream);
 
         $crawler = $browser->request('GET', $list);
-        self::assertCount(0, $crawler->filter('.list-group-item'));
+        self::assertCount(0, $crawler->filter('.puzzle-row'));
     }
 
     public function testAModeratorMarksASmallLookingPictureFineInPlace(): void
@@ -287,7 +287,7 @@ final class PuzzlesNeedingImprovementControllerTest extends WebTestCase
         ]);
 
         $this->assertResponseRedirects($list, 303);
-        self::assertCount(0, $browser->request('GET', $list)->filter('.list-group-item'));
+        self::assertCount(0, $browser->request('GET', $list)->filter('.puzzle-row'));
     }
 
     public function testOnlyModeratorsMarkAPictureFine(): void

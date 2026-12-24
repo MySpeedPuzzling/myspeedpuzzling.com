@@ -10,6 +10,8 @@ readonly final class PuzzleNeedingImprovement
         public string $puzzleId,
         public string $puzzleName,
         public null|string $puzzleImage,
+        /** The picture in its own shape: whether it shows the puzzle is judged on the whole of it */
+        public null|float $puzzleImageRatio,
         public int $piecesCount,
         public null|string $manufacturerName,
         public int $solvedTimesCount,

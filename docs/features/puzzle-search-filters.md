@@ -107,6 +107,8 @@ narrowed computer window gets 18 px, because half of its scrollbar lies over eac
   bottom right the difficulty (`_difficulty_corner.html.twig`, members only, "not rated yet" included).
 - **Small rows** (`.puzzle-row-small`, `small` of `_row_picture`): a list of one's own data to look through (My data on a phone). The
   picture 56 px, at most two lines of the name, no marks (`statuses: null`).
+- **A picture to look at** (`zoom` of `_row_picture`): a tap opens it big in the lightbox instead of the puzzle, the name leads there
+  (Puzzles needing improvement).
 - **The viewer's mark**: a coral tick on a puzzle they solved (also in a pair, a team or without a time), else a filled heart on
   one they wish for. Always the **viewer's** statuses. The pills Solved and Wishlist say the same, so `.puzzle-row`
   hides them (`data-status` in `puzzle/_badges.html.twig`); a puzzle both solved and wished for shows the tick and keeps

@@ -39,6 +39,20 @@
     }
 }
 
+// `zoom` of puzzle/_row_picture: a tap opens the picture big. Only the hook of the lightbox, not the look of a gallery's tile
+.puzzle-row-picture.gallery-item {
+    display: flex;
+    overflow: visible;
+    cursor: zoom-in;
+    -webkit-mask-image: none;
+    mask-image: none;
+
+    &::before,
+    &::after {
+        content: none;
+    }
+}
+
 // Many rows to look through (My data): a smaller picture (`small` of puzzle/_row_picture), two lines of the name
 .puzzle-row.puzzle-row-small {
     --puzzle-row-picture: 56px;
@@ -172,6 +186,13 @@
     flex-direction: column;
     align-items: flex-end;
     gap: .5rem;
+
+    // Circles to touch in the row's own width; with their words they are small buttons, the name comes first
+    > .btn-icon-until-xl {
+        @include media-breakpoint-up(xl) {
+            @include button-size($btn-padding-y-sm, $btn-padding-x-sm, $btn-font-size-sm, $btn-border-radius-sm);
+        }
+    }
 }
 
 .puzzle-row-name {

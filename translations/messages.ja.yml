@@ -511,7 +511,10 @@ loading_place:
   "meta":
     "title": "パズル追加"
   "title": "追加..."
-  "chosen_puzzle": "選択されたパズル:"
+  "part":
+    "result": "結果"
+    "who": "誰が完成させましたか？"
+    "more": "その他"
   "choose_puzzle": "パズルを選択"
   "puzzle_needed": "リストからパズルを選択するか、新しいものを追加する必要があります"
   "change_puzzle": "選択変更"
@@ -632,6 +635,7 @@ loading_place:
   "brand_keep_typed": "「%typed%」のままにする"
   "brand_use_suggested": "ブランド「%brand%」を使う"
   "pieces_count": "ピース数"
+  "pieces_required": "ピース数を入力してください"
   "puzzle_box_photo": "絵またはパズルボックスの写真"
   "date_finished": "完成日"
   "do_not_remember_date": "日付を覚えていません"
@@ -639,6 +643,7 @@ loading_place:
   "puzzle_identification_number": "ブランドコード"
   "puzzle_photo_is_required": "解決されたパズル、モチーフ、またはボックスの写真が必要です"
   "puzzle_photo_help": "パズルを正しく識別・割り当てできるよう、解決されたパズル、モチーフ、またはボックスの写真を添付してください。"
+  "puzzle_photo_either": "完成したパズルの写真でも大丈夫です。"
   "puzzle_photo": "パズルの写真"
   "identification_number": "ブランドコード"
   "puzzle_choose_placeholder": "検索または新しいパズル名を入力"
@@ -8338,7 +8343,7 @@ favorite_puzzlers:
   "search_failed": "現在検索を利用できません。ゲストを追加するか、#で始まるプレイヤーコードを入力することはできます。"
   "no_results": "見つかりませんでした。名前を入力してゲストを追加できます。"
   "add_guest": "ゲストとして追加（アカウントなし）"
-  "name_it": "このペア／チームに名前を付ける（任意）"
+  "name_it": "このペア／チームに名前を付ける"
   "name_label": "名前"
   "name_help": "結果の横に表示され、誰でも見ることができます。メンバーなら誰でも後から変更できます。"
   "leaving_time": "あなたはこのタイムのメンバーではなくなります。"
@@ -16737,7 +16742,7 @@ unfinished_result:
         over_limit: "%time% は %round% の制限時間 %minutes% 分を超えています。完成する前に時間切れになった場合は「制限時間内に完成できなかった」をオンにしてください。入力した時間は合計時間として残ります。"
         pieces_placed: "時間切れの時点で置いたピース数"
         pieces_left: "残り %count% ピース"
-        time_total: "合計時間（後で完成させた場合、任意）"
+        time_total: "合計時間（後で完成させた場合）"
         time_total_help: "時間切れで終了した場合は空欄のままにしてください。"
         pieces_required: "時間切れの時点で何ピース置きましたか？"
         pieces_all: "%count% ピースすべてを置いた場合は完成です。「制限時間内に完成できなかった」をオフにして、時間を入力してください。"
@@ -19137,7 +19142,7 @@ artists:
     # The add-result form's artist picker of a new puzzle (docs/features/artists/README.md "P3") and its flashes
     add_form:
         label: "アーティスト"
-        help: "任意 - 絵を描いた人やデザインした人。箱に書かれていることが多いです。"
+        help: "絵を描いた人やデザインした人。箱に書かれていることが多いです。"
         some_not_saved: "パズルはこれらのアーティストなしで保存されました: %artists%。"
         not_saved: "パズルはアーティストなしで保存されました。アーティストを追加できませんでした。"
     footer:

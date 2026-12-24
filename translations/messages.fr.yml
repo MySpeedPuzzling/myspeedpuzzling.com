@@ -542,7 +542,10 @@ loading_place:
   "meta":
     "title": "Ajouter puzzle"
   "title": "Ajouter..."
-  "chosen_puzzle": "Puzzle sélectionné :"
+  "part":
+    "result": "Résultat"
+    "who": "Qui a fait ce puzzle ?"
+    "more": "Plus"
   "choose_puzzle": "Choisir un puzzle"
   "puzzle_needed": "Vous devez sélectionner un puzzle dans la liste ou en ajouter un nouveau"
   "change_puzzle": "Changer la sélection"
@@ -663,6 +666,7 @@ loading_place:
   "brand_keep_typed": "Garder « %typed% »"
   "brand_use_suggested": "Utiliser la marque %brand%"
   "pieces_count": "Nombre de pièces"
+  "pieces_required": "Veuillez indiquer le nombre de pièces"
   "puzzle_box_photo": "Photo de l'image ou de la boîte du puzzle"
   "date_finished": "Date de terminaison"
   "do_not_remember_date": "Je ne me souviens pas de la date"
@@ -675,6 +679,7 @@ loading_place:
   "identification_number": "Code de marque"
   "puzzle_photo_is_required": "Une photo du puzzle résolu, du motif ou de la boîte est obligatoire"
   "puzzle_photo_help": "Veuillez joindre une photo du puzzle résolu, du motif ou de la boîte pour que nous puissions correctement identifier et attribuer le puzzle."
+  "puzzle_photo_either": "Une photo du puzzle terminé suffit aussi."
   "puzzle_choose_placeholder": "Rechercher ou saisir le nom du nouveau puzzle"
   "puzzle_choose_brand_placeholder": "Choisir d'abord la marque"
   "only_with_results": "Seulement les puzzles avec temps saisi"
@@ -8406,7 +8411,7 @@ favorite_puzzlers:
   "search_failed": "La recherche est indisponible pour le moment - vous pouvez tout de même ajouter un invité ou saisir un code joueur commençant par #."
   "no_results": "Aucun résultat. Saisissez un nom pour ajouter un invité."
   "add_guest": "Ajouter comme invité (sans compte)"
-  "name_it": "Nommer ce duo / cette équipe (facultatif)"
+  "name_it": "Nommer ce duo / cette équipe"
   "name_label": "Nom"
   "name_help": "Visible par tous à côté de vos résultats. N'importe quel membre peut le modifier plus tard."
   "leaving_time": "Vous ne ferez plus partie de ce temps."
@@ -16741,7 +16746,7 @@ unfinished_result:
         over_limit: "%time% dépasse la limite de %minutes% min de %round%. Si le temps s'est écoulé avant que vous finissiez, activez « Je n'ai pas fini dans le temps imparti » : votre temps est gardé comme temps total."
         pieces_placed: "Pièces posées quand le temps s'est écoulé"
         pieces_left: "encore %count% pièces"
-        time_total: "Temps total, si vous l'avez fini ensuite (facultatif)"
+        time_total: "Temps total, si vous l'avez fini ensuite"
         time_total_help: "Laissez vide si vous vous êtes arrêté(e) quand le temps s'est écoulé."
         pieces_required: "Combien de pièces avez-vous posées quand le temps s'est écoulé ?"
         pieces_all: "Les %count% pièces posées, c'est un puzzle fini : désactivez « Je n'ai pas fini dans le temps imparti » et saisissez votre temps."
@@ -19169,7 +19174,7 @@ artists:
     # The add-result form's artist picker of a new puzzle (docs/features/artists/README.md "P3") and its flashes
     add_form:
         label: "Artiste"
-        help: "Facultatif - qui a peint ou conçu l'image, souvent indiqué sur la boîte."
+        help: "Qui a peint ou conçu l'image, souvent indiqué sur la boîte."
         some_not_saved: "Le puzzle est enregistré sans ces artistes : %artists%."
         not_saved: "Le puzzle est enregistré sans ses artistes - ils n'ont pas pu être ajoutés."
     footer:

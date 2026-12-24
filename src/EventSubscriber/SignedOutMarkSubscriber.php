@@ -8,6 +8,8 @@ use DateTimeImmutable;
 use SpeedPuzzling\Web\Services\PlatformDetector;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\HttpFoundation\Cookie;
+use Symfony\Component\HttpKernel\Event\ResponseEvent;
+use Symfony\Component\HttpKernel\KernelEvents;
 use Symfony\Component\Security\Http\Event\LogoutEvent;
 
 /**
@@ -24,33 +26,42 @@ final readonly class SignedOutMarkSubscriber implements EventSubscriberInterface
 
     private const string KEPT_FOR = '+30 days';
 
+    private const string SIGNED_OUT = '_signed_out_here';
+
     /**
-     * @return array<string, array{0: string, 1: int}>
+     * @return array<string, string>
      */
     public static function getSubscribedEvents(): array
     {
-        // After Symfony's DefaultLogoutListener (64) has set the redirect response
+        // On the answer the request ends with, not on the sign-out's own redirect: deleting the account signs out too and
+        // then answers with a page of its own (ConfirmAccountDeletionController)
         return [
-            LogoutEvent::class => ['onLogout', -64],
+            LogoutEvent::class => 'onLogout',
+            KernelEvents::RESPONSE => 'onKernelResponse',
         ];
     }
 
     public function onLogout(LogoutEvent $event): void
     {
-        $response = $event->getResponse();
+        $event->getRequest()->attributes->set(self::SIGNED_OUT, true);
+    }
 
-        if ($response === null || PlatformDetector::fromRequest($event->getRequest())->isNativeApp()) {
+    public function onKernelResponse(ResponseEvent $event): void
+    {
+        $request = $event->getRequest();
+
+        if ($request->attributes->has(self::SIGNED_OUT) === false || PlatformDetector::fromRequest($request)->isNativeApp()) {
             return;
         }
 
         // @phpstan-ignore clock.systemTime (compared with `msp-rendered-at`, which is real time too, and its expiry by the browser)
         $now = new DateTimeImmutable();
 
-        $response->headers->setCookie(new Cookie(
+        $event->getResponse()->headers->setCookie(new Cookie(
             self::COOKIE_NAME,
             $now->format('U'),
             $now->modify(self::KEPT_FOR),
-            secure: $event->getRequest()->isSecure(),
+            secure: $request->isSecure(),
             httpOnly: false,
             sameSite: Cookie::SAMESITE_LAX,
         ));

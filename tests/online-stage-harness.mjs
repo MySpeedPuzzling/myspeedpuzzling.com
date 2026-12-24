@@ -20,6 +20,7 @@ import { LEVEL_EVERY_MS, SPEAKING_FOR_MS, VoiceActivity } from '../assets/online
 import { othersOnAir, startLine, startWord } from '../assets/online/stage_start.js';
 import { streamAnalysers } from '../assets/online/lounge_sound.js';
 import { joinPublicRoom, standingOnStage } from '../assets/online/stage_public_room.js';
+import { callView } from '../assets/online/stage_call.js';
 
 // ---- fakes
 
@@ -88,6 +89,7 @@ function fakeElement(doc, tag) {
             throw new Error('innerHTML is never used: ' + value);
         },
         setAttribute: (name, value) => { attributes[name] = String(value); },
+        removeAttribute: (name) => { delete attributes[name]; },
         getAttribute(name) {
             return name === 'src' ? (this.src ?? null) : (attributes[name] ?? null);
         },
@@ -390,6 +392,52 @@ const scenarios = {
         const alone = stageLayout({ stage: deepFreeze(stage({ speaker: null, cameras: [], spotlight: [{ kind: 'participant', id: 'x', video: 'p:olivia' }] })), video: IN_HALL });
         assert.ok(alone.tiles.some((tile) => tile.video === 'p:olivia') || alone.main?.video === 'p:olivia', 'the guest has a picture');
         assert.deepEqual(alone.videos.cameras, ['p:olivia']);
+    },
+
+    // §12.2/§12.3 (sandbox walk): a guest was a small picture under the logo, or outside the box on the hosts' preview
+    'the call (stage_call.js): with a guest on the Stage everybody is an equal tile - hosts first, then the guests; a slide or no guest keeps the layout': () => {
+        const guest = { kind: 'participant', id: 'x', video: 'p:olivia' };
+        const alone = callView(stageLayout({ stage: deepFreeze(stage({ layout: 'call', speaker: null, cameras: [], spotlight: [guest] })), video: IN_HALL }));
+        assert.deepEqual(alone.main, { kind: 'call', people: [{ key: 'participant:p:olivia', video: 'p:olivia', guest: true }] }, 'a guest alone: no logo, no host needed');
+        assert.deepEqual([alone.tiles, alone.videos], [[], { cameras: ['p:olivia'], screen: null }]);
+        const one = callView(stageLayout({ stage: deepFreeze(stage({ layout: 'call', spotlight: [guest] })), video: IN_HALL }));
+        assert.deepEqual(one.main.people.map((person) => person.video), ['h:anna', 'p:olivia']);
+        const pair = callView(stageLayout({ stage: deepFreeze(stage({ layout: 'call', cameras: [CO_HOST, HOST], spotlight: [guest, { kind: 'participant', id: 'y', video: 'p:pia' }] })), video: IN_HALL }));
+        assert.deepEqual(pair.main.people.map((person) => person.video), ['h:anna', 'h:ben', 'p:olivia', 'p:pia']);
+        assert.equal(callView(stageLayout({ stage: deepFreeze(stage({ layout: 'call' })), video: IN_HALL })), null, 'no guest: the host big as before');
+        assert.equal(callView(stageLayout({ stage: deepFreeze(stage({ layout: 'presentation', scene: 'presentation', slide: { id: 's', url: '/s.png' }, spotlight: [guest] })), video: IN_HALL })), null, 'a slide: the presentation');
+        assert.equal(callView(stageLayout({ stage: deepFreeze(stage({ layout: null, spotlight: [guest] })), video: IN_HALL })), null, 'the Broadcast is not a call');
+    },
+
+    'the panel: a guest on the Stage draws the call with its results beside it - the board read, no "be right back"': async () => {
+        const answer = { stage: stage({ layout: 'call', speaker: null, cameras: [], spotlight: [{ kind: 'participant', id: 'x', video: 'p:olivia' }] }), voices: ['p:olivia'] };
+        const { panel, element, video, log } = await mounted({ answers: [answer], boards: [{ rows: [] }] });
+        const card = element.find(byClass('compete-live-stage'));
+        assert.equal(card.dataset.main, 'call');
+        assert.equal(element.find(byClass('compete-live-stage__live')).dataset.hosts, '1');
+        assert.deepEqual(video.last().cameras, ['p:olivia']);
+        assert.deepEqual(video.last().voices, ['p:olivia'], 'the answer\'s voices are what the page plays');
+        assert.ok(log.boards >= 1, 'the results beside the call');
+        assert.equal(element.find((node) => node.textContent === 'stage_host_away' || node.textContent === 'stage_break'), null);
+        panel.unmount();
+    },
+
+    'a pair\'s phone without a part in the video: "Watch the stage here" by one tap, never by itself; it ends with the panel': async () => {
+        const video = fakeVideo({ status: { inHall: false, unreachable: false, videoRole: false } });
+        const watched = [];
+        video.watchStage = (on) => watched.push(on);
+        const { panel, element } = await mounted({ video });
+        const offer = element.find(byClass('compete-live-stage__watch'));
+        assert.equal(offer.hidden, false, 'offered while the stage is live');
+        assert.deepEqual(watched, [], 'never by itself');
+        offer.find((node) => node.tagName === 'button' && node.textContent === 'stage_watch_here').fire('click');
+        assert.deepEqual(watched, [true]);
+        panel.unmount();
+        assert.deepEqual(watched, [true, false], 'the stage gone: the phone leaves the hall again');
+
+        const camera = await mounted({});
+        assert.equal(camera.element.find(byClass('compete-live-stage__watch')).hidden, true, 'a page with its part in the video: nothing offered');
+        camera.panel.unmount();
     },
 
     'a guest\'s own place: asked until answered or said "Not now", on the stage by the server\'s list': () => {
@@ -1239,8 +1287,8 @@ const scenarios = {
 
     // Walk of E2 (2026-12-20): the read the page had before its Join still offered the invitation, so the camera the Join
     // turned on went off in the same second - the guest stood on the stage without a picture
-    'a guest\'s invitation is said over an open window; Join: the camera stays on over a read from before it, goes off once a read no longer lists them': async () => {
-        const invited = { stage: stage(), me: { invite: 'inv-1' } };
+    'a guest\'s invitation is its own window with the truth, over an open window; Join: the camera stays on over a read from before it, goes off once a read no longer lists them': async () => {
+        const invited = { stage: stage(), me: { invite: 'inv-1', audience: 23 } };
         const joined = { stage: { status: 'joined' } };
         const on = { stage: stage({ guests: ['abc'] }), me: { invite: null } };
         const off = { stage: stage({ guests: [] }), me: { invite: null } };
@@ -1252,15 +1300,21 @@ const scenarios = {
 
             return { kind: 'ok', data: { done: true } };
         };
-        // The result's window is open over the page (it opens after Done): the invitation is said over it, once
+        // The result's window is open over the page (it opens after Done): the invitation is a window of its own above it
         setup.element.ownerDocument.querySelector = (selector) => (selector === 'dialog[open]' ? {} : null);
         const notices = [];
         setup.context.notify = (text) => notices.push(text);
+        setup.context.tc = (key, count) => `${key}:${count}`;
+        setup.context.t = (key, params = {}) => [key, ...Object.values(params)].join('|');
         setup.panel.mount(setup.element, setup.context);
         await setup.timers.advance(0);
-        const join = setup.element.find((node) => node.tagName === 'button' && node.textContent === 'stage_join');
-        assert.ok(join, 'the invitation is offered');
-        assert.deepEqual(notices, ['stage_invited_notice']);
+        const prompt = setup.element.find((node) => node.className === 'compete-stage-prompt');
+        assert.ok(prompt, 'the invitation\'s own window');
+        assert.ok(prompt.open === true || prompt.getAttribute('open') !== null, 'shown');
+        const join = prompt.find((node) => node.tagName === 'button' && node.textContent === 'stage_join');
+        assert.ok(join, 'the invitation is offered in it');
+        assert.ok(prompt.find((node) => node.textContent === 'stage_truth|stage_watching:23'), 'the truth: everybody watching sees and hears them, and how many');
+        assert.deepEqual(notices, [], 'no floating message besides');
 
         join.fire('click');
         await setup.timers.advance(0);
@@ -1272,7 +1326,8 @@ const scenarios = {
 
         await setup.timers.advance(POLL_MS);
         assert.deepEqual(camera, ['on', 'off'], 'off the stage: the camera the stage turned on goes off');
-        assert.deepEqual(notices, ['stage_invited_notice'], 'said once per invitation');
+        assert.ok(prompt.open !== true && prompt.getAttribute('open') === null, 'the window closed with the Join');
+        assert.deepEqual(notices, []);
         setup.panel.unmount();
     },
 

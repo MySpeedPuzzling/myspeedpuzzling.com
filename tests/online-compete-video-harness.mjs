@@ -1720,6 +1720,45 @@ const scenarios = {
         assert.equal(server.requests.filter((request) => request.tableId === 't-2').length, 1, 'no retry of a table key');
     },
 
+    // §12 walk: a guest brought up with the Lounge closed stood on the stage without picture or voice - the stage now
+    // holds them itself, by its own read (stage_panel.js `standing`), never by an answer from before the join
+    async 'a guest standing on the stage: camera and microphone go out by the stage\'s read after the join, the Lounge closed; its voices are told to the session'() {
+        const { video, rooms, timers } = runtime();
+        const camera = new FakeTrack();
+        video.apply({ ...HALL_CAMERA, camera, publish: false });
+        await settle();
+        const [session] = rooms.sessions;
+        const told = [];
+        session.setVoices = (list) => told.push([...list]);
+        // Out now = its last publish not unpublished since (the session's calls, in order)
+        const out = (source) => {
+            const tracks = session.calls.filter(([name, , kind]) => name === 'publish' && kind === source).map(([, track]) => track);
+
+            return tracks.some((track) => session.calls.filter(([name, one]) => (name === 'publish' || name === 'unpublish') && one === track).at(-1)?.[0] === 'publish');
+        };
+        const box = new FakeElement('div');
+        const voices = ['h:stagehost0001', 'p:me'];
+        // The Lounge is closed: it lists nobody's voice, shows nobody's camera
+        video.lounge({ voices: ['h:*'], hear: true, speak: false, cameras: ['h:*'], showCamera: false, cameraAsOfMs: timers.now() });
+        await settle();
+
+        video.stage({ cameras: ['h:stagehost0001'], screen: null, live: true, container: box, voices, standing: true, standingAsOfMs: timers.now() - 1 });
+        await settle();
+        assert.deepEqual([out('camera'), out('microphone')], [false, false], 'a read from before the join publishes nothing');
+
+        await timers.advance(1_000);
+        video.stage({ cameras: ['h:stagehost0001'], screen: null, live: true, container: box, voices, standing: true, standingAsOfMs: timers.now() });
+        await settle();
+        assert.deepEqual([out('camera'), out('microphone')], [true, true], 'standing there: seen and heard');
+        assert.ok(voices.every((identity) => (told.at(-1) ?? []).includes(identity)), `the stage's voices reach the session: ${JSON.stringify(told)}`);
+
+        // Off the stage (Leave, a host's Thank you): the next read says so - both go
+        video.stage({ cameras: ['h:stagehost0001'], screen: null, live: true, container: box, voices: ['h:stagehost0001'], standing: false, standingAsOfMs: timers.now() });
+        await settle();
+        assert.deepEqual([out('camera'), out('microphone')], [false, false]);
+        video.stage({});
+    },
+
     async 'the lounge\'s microphone: published for a venue read after the join, after a rejoin unpublished until a fresh read says so'() {
         const { video, rooms, timers, microphones } = runtime();
         let joined = 0;

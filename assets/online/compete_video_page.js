@@ -94,6 +94,10 @@ export class CompeteVideoPage {
         // running (the server shows it to the lounge)
         this.loungeOwnsCameras = false;
         this.loungeHoldsCamera = false;
+        // ... and the stage's, while this person stands on it (stage())
+        this.stageHoldsCamera = false;
+        // "Watch the stage here" was tapped on this page (watchStage())
+        this.stageWatch = false;
 
         // Names and countries of the cameras and voices (people.js) - whom the player may see, as our server says
         this.ownsPeople = people === null;
@@ -164,9 +168,15 @@ export class CompeteVideoPage {
             cameraLive: ['live', 'muted'].includes(input.cameraStatus),
         });
 
+        // "Watch the stage here" (stage_panel.js, a pair's phone that only follows the one that competes): in the hall as a
+        // screen, for the stage alone - only after the tap, never by itself
+        if (this.hall.room === null && this.stageWatch === true && videoOn(input.state) && input.state?.entry && !input.preview && !input.linkDead) {
+            this.hall = { room: 'screen', publish: false, stageOnly: true };
+        }
+
         // The lounge's camera (F2) keeps it running past the round's window - published only by the runtime's own rule
         return videoHoldsCamera({ hall: this.hall, inStudio, screen: input.screen, view: input.view, serverNowMs: input.serverNowMs })
-            || (this.loungeHoldsCamera && this.hall.room === 'camera');
+            || ((this.loungeHoldsCamera || this.stageHoldsCamera === true) && this.hall.room === 'camera');
     }
 
     /**
@@ -196,7 +206,8 @@ export class CompeteVideoPage {
             // Switch camera during the round: the publication waits for the other camera (replaceTrack), never goes
             holdCamera: input.cameraSwitching === true,
             strip: strip.tiles,
-            hostVideo: hall.room === 'screen',
+            // A second screen shows the hosts' cameras; a phone watching the stage only (watchStage()) shows the stage alone
+            hostVideo: hall.room === 'screen' && hall.stageOnly !== true,
             studio: studioWanted(this.studio),
             voiceVolume: voiceVolume(input.view, input.serverNowMs),
         });
@@ -322,9 +333,29 @@ export class CompeteVideoPage {
      * The stage (venue-parts.md §3, stage_panel.js): which hosts' cameras and screen it shows in `container`, whether
      * its hosts are heard (compete_video_runtime.js stage()); the Live scene's puzzle cameras in `puzzleContainer`
      */
-    stage({ cameras = [], screen = null, live = false, container = null, puzzles = [], puzzleContainer = null } = {}) {
-        this.video.stage?.({ cameras, screen, live, container, puzzles, puzzleContainer });
+    stage({ cameras = [], screen = null, live = false, container = null, puzzles = [], puzzleContainer = null, voices = null, standing = false, standingAsOfMs = null } = {}) {
+        // Standing on the stage keeps the camera running, as the lounge's camera does (plan()) - published by the runtime's rule
+        this.stageHoldsCamera = standing === true && container !== null;
+        this.video.stage?.({ cameras, screen, live, container, puzzles, puzzleContainer, voices, standing, standingAsOfMs });
         this.requestRender();
+    }
+
+    /**
+     * "Watch the stage here" (§4.1, a pair's partner phone): this page joins the hall as a screen for the stage only -
+     * after the tap, until the stage panel goes (false). Nothing of the page's own role changes.
+     */
+    watchStage(on) {
+        if (this.stageWatch === (on === true)) {
+            return;
+        }
+
+        this.stageWatch = on === true;
+        this.requestRender();
+    }
+
+    /** Whether "Watch the stage here" is on (the stage panel asks) */
+    watchesStage() {
+        return this.stageWatch === true;
     }
 
     retryVideo() {

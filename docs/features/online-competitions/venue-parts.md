@@ -1681,8 +1681,48 @@ The seams the three tracks build on; nobody edits the shared files below after A
 
 ### As built: A - Stage
 
-(Stub: PR A1 + A2 write here - the stage window of guests, `voices`, `audience`, the page's call layout, "Hear the
-stage", "Listen to the Lounge".)
+Built 2026-12-24 (branch `online-stage-track`; the fixes of the sandbox walk §12 of the stage-and-broadcast design).
+
+- **A guest stands without a host and with the Lounge closed.** The stage window is `StageGuests::isWithinWindow()`:
+  from the lounge day's `opensAt` up to (not including) `closesAt()`. `StageGuestRules` lets Ask and Join through a
+  closed Lounge inside that window (still refused: `taken_out`, `still_solving`, the day over). The Lounge's own
+  switches leave the stage alone: Mute everyone and Close the Lounge skip the voices of guests standing on the Stage
+  (`ChangeOnlineLoungeHandler::standingGuests()`). A single Mute (`StopLiveVideoVoice`) and Thank you still take them
+  off.
+- **`voices`** (beside `stage` in `GET /api/compete/{token}/stage`, also in the hosts' state): the hall ids of
+  everybody on the Stage now, the hosts' video ids and the spotlight's guests, `[]` off air. A host the viewer blocked
+  keeps the voice (hosts keep the one-way rule, design §9.1), a blocked guest is left out like their picture. The
+  pages play exactly this list for the stage (`host_voices.js` takes a list; `true`/`false` = an answer of before);
+  the runtime adds it to `setVoices()` and the stage's cameras to `setCameras()`, so a guest is heard and seen with
+  the Lounge closed or not listing them.
+- **Standing there**: the stage panel hands the runtime `standing` + `standingAsOfMs` (the read that said so started
+  after the hall's join - `standsNow()`, the same rule as the lounge's camera and microphone); the camera device then
+  publishes camera and microphone for the stage, and `compete_video_page.js` keeps the camera running
+  (`stageHoldsCamera`).
+- **`audience`** (`StageAudience`): who read the Stage in the last 45 s (presence key `stage-audience:{event}:{day}`,
+  every Stage read and every "Hear the stage" read, `?hear=1`, beats). The guest's `me.audience` (only invited or
+  standing) and the hosts' counts line "… · 23 watching" (`compete.stage.watching`, plural in 6 locales). A presence
+  error counts 0, logged at info.
+- **The prompt tells the truth** (§4.1): the invitation is its own non-modal `<dialog class="compete-stage-prompt">`
+  above the result's window (z-index 1075 over 1070): "The hosts ask you to the stage." + "Everyone watching sees and
+  hears you · 23 watching", Join / Not now; Escape and Android's Back = Not now. iPhone app: a bottom sheet; Android:
+  a centred dialog. Standing: the inline line "You're on the stage… · 23 watching" + Leave, with side margins.
+- **The call** (`assets/online/stage_call.js`, pure, used by the stage panel and the hosts' preview): a guest on the
+  Stage and no slide or shared screen = everybody as equal tiles (hosts first, then guests; one column for one person,
+  two otherwise), the live results beside it on a computer and under it on a phone (`[data-main="call"]`). Without a
+  guest the layout stays (`stage_layout.js`). The hosts' preview draws the same call inside "What everybody sees",
+  each tile named (a guest by `people.person()`); an empty Stage shows the event's logo above "The stage is empty".
+- **"Hear the stage"** (`lounge_talk_panel.js`, the solver's switch, key `msp:compete:hear-talk` as before): reads
+  `…/stage?hear=1`, which tells somebody still solving `live` + `voices` only, and plays those voices - never the
+  Lounge, never a picture, never a microphone. The Lounge (`…/venue`) is not read while solving any more.
+- **"Listen to the Lounge"** (hosts, `lounge_sound.js`): off by default, a new key `msp:stage:listen-lounge` (the old
+  one turned on by itself when the host joined with sound); joining never turns it on. People on the Stage are always
+  heard (`setStageVoices()`), and the switch's line counts the Lounge only.
+- **"Watch the stage here"** (a pair's partner phone, which has no part in the video): one tap joins the hall as a
+  screen for the Stage alone (`compete_video_page.js` `watchStage()`, no host videos), never by itself; it leaves
+  when the stage panel goes.
+- Not built here: the public line ("The stage is public…") waits for S's switch; the control room's stable tile
+  order (§12.6) is a follow-up of the control room; the extra-time mark on the Stage's results follows #1328.
 
 ### As built: S - Spectators (2026-12-24, branch `online-stage-watch`)
 

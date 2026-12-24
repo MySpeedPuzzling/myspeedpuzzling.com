@@ -407,6 +407,149 @@
     }
 }
 
+// The Stage as a call (stage_call.js): everybody on it as equal tiles, the live results under them - beside them on a
+// computer (the Live scene's grid, without its puzzle cameras)
+.compete-live-stage[data-main="call"] {
+    max-width: 72rem;
+}
+
+.compete-live-stage[data-main="call"] .compete-live-stage__main {
+    aspect-ratio: auto;
+    display: block;
+    background: var(--compete-surface);
+    overflow: visible;
+}
+
+.compete-live-stage[data-main="call"] .compete-live-stage__live[data-hosts="1"] > .compete-live-stage__video {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+@media (max-width: 575.98px) {
+    .compete-live-stage[data-main="call"] .compete-live-stage__live > .compete-live-stage__video {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .compete-live-stage[data-main="call"] .compete-live-stage__live[data-hosts="1"] > .compete-live-stage__video {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+// "Watch the stage here" on a pair's phone that only follows: a line and one button under the logo
+.compete-live-stage__watch {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+    margin-top: 0.5rem;
+
+    &[hidden] {
+        display: none;
+    }
+}
+
+.compete-live-stage__watch-words {
+    flex: 1 1 12rem;
+    margin: 0;
+    color: var(--compete-muted);
+}
+
+// The person's own line while they stand on the stage: the card's width and side room, never edge to edge (§12.5)
+.compete-live-stage__guest {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+    width: calc(100% - 2rem);
+    max-width: 34rem;
+    margin: 0.75rem auto 0;
+    padding: 0.75rem 1rem;
+    border-radius: 0.875rem;
+    background: var(--compete-info-bg);
+    color: var(--compete-text);
+
+    &[hidden] {
+        display: none;
+    }
+}
+
+.compete-live-stage__guest-words {
+    flex: 1 1 14rem;
+    margin: 0;
+}
+
+// The invitation (§4.1): a window of its own above the result's (z-index 1070) and under a host's notice. The web's card
+// at the bottom of the screen; the iPhone app's bottom sheet; Android's dialog in the middle
+.compete-stage-prompt {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 1075;
+    width: calc(100% - 2rem);
+    max-width: 28rem;
+    margin: 0 auto calc(env(safe-area-inset-bottom, 0px) + 1rem);
+    padding: 1rem 1.125rem;
+    border: 1px solid var(--compete-border);
+    border-radius: 0.875rem;
+    background: var(--compete-surface);
+    box-shadow: 0 8px 28px rgba(17, 21, 29, 0.28);
+    color: var(--compete-text);
+    overflow-wrap: anywhere;
+
+    &:not([open]) {
+        display: none;
+    }
+}
+
+.compete-stage-prompt__title {
+    margin: 0 0 0.25rem;
+    font-weight: 700;
+}
+
+.compete-stage-prompt__truth {
+    margin: 0 0 0.75rem;
+    color: var(--compete-muted);
+
+    &[hidden] {
+        display: none;
+    }
+}
+
+.compete-stage-prompt__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+
+    .btn {
+        flex: 1 1 8rem;
+    }
+}
+
+html.native-app:not(.platform-android) .compete-stage-prompt {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 1.25rem 1.25rem calc(env(safe-area-inset-bottom, 0px) + 1rem);
+    border: 0;
+    border-radius: 1rem 1rem 0 0;
+}
+
+html.native-app.platform-android .compete-stage-prompt {
+    inset: 0;
+    margin: auto;
+    height: fit-content;
+    max-width: 22.5rem;
+    border: 0;
+    border-radius: 1.75rem;
+    padding: 1.5rem;
+
+    .compete-stage-prompt__actions {
+        justify-content: flex-end;
+
+        .btn {
+            flex: 0 0 auto;
+        }
+    }
+}
+
 // The lobby: the stage above the clock (§3) - elsewhere under the screen like every panel
 .compete[data-screen='waiting'] .compete-main > [data-compete-panel='stage'] {
     order: -1;

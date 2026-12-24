@@ -260,7 +260,7 @@ changing behaviour; update both when behaviour changes.
   `setVoices()`; own Microphone and Let speak = one rule `LiveVideoKeys::hallIdentityOf()`). Chat =
   `online_message` channel `lounge` (≤ 500, paced), blocked writers left out by `GetLoungeMessages::forViewer()`, names
   only from `people`; Reports → `content_report`; Block = `compete_lounge_block`. Panel `lounge_panel.js` (textContent,
-  non-modal `<dialog>`), `lounge_talk_panel.js` ("Hear the talk" while solving, key `hearTalk`).
+  non-modal `<dialog>`), `lounge_talk_panel.js` ("Hear the stage" while solving, key `hearTalk`: the stage's voices only).
   Hosts: `online_moderation` (+ `/list`, `/act`; forms post `act`, never `action`; redraw: `formControlKeyOf()`), take out / ban. Hosts hear it by `heard` ≤ 15 s old: `lounge_sound.js`.
 - **Lounge F2 cameras, F3 tables** (venue-parts.md §4 "As built: F2"/"F3"; tables: one read rule `LoungeTables`): the server decides as for voices (`ShowLoungeCamera`, venue `cameras` / `seen`), shown only while its person may be in the lounge NOW (`stillSolvingAmong()`, scheduled ≤ 60 s counts);
   the answer drives tiles (`video` refs), the strip only `people.strip`; camera device only, by its heartbeat's connection (unknown = hidden), Off kept on the server; page-enforced.
@@ -311,7 +311,13 @@ changing behaviour; update both when behaviour changes.
   joining is on air, `StageOnAir::forStage()`; `scene` stays in the old words, new `layout` call / presentation). Switches
   `online_stage_settings` (card on Online timing); public meeting `stage:{event}:{day}`, never `askable()`; `k:` =
   commentator seat. Seams: B's scenes `stage_scenes_host.js` + `_scenes.html.twig`, S's `stage_public_room.js`.
-  - Stage (A): (stub - A1/A2)
+  - Stage (A) (venue-parts.md §3 "As built: A - Stage"): a guest stands without a host and with the Lounge closed
+    (`StageGuests::isWithinWindow()`; the Lounge's Mute everyone / Close skip them); the answer's `voices` = the only
+    stage voices a page plays (`host_voices.js` list), `standing` publishes camera + mic by a read after the join
+    (`standsNow()`); `audience` = `StageAudience` (45 s); prompt = own `<dialog>` above the result's; call layout =
+    `stage_call.js` (panel + hosts' preview); "Hear the stage" reads `…/stage?hear=1`, never the Lounge; hosts'
+    "Listen to the Lounge" off (`msp:stage:listen-lounge`), stage voices always heard; "Watch the stage here" =
+    `watchStage()`.
   - Spectators (S): (stub - S)
   - Broadcast (B) (§3 "As built: B"): director `online_broadcast` (+ `/state`, `/act`; off = one notice, acts 409
     `broadcast_off`; `online_studio` stays until B2). Its hosts/guests = the Stage's minus `overlays.hidden`

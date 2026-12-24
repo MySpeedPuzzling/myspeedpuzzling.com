@@ -870,16 +870,26 @@ export class ParticipantVideo {
 
         // Who may be heard - the server's decision (LiveVideoVoices), handed to the session: it reports no microphone of
         // anybody else (realtimekit_session.js voiceAllowed())
-        if (Array.isArray(this.plan.voices) && !sameList(hall.voices, this.plan.voices) && typeof session.setVoices === 'function') {
-            hall.voices = [...this.plan.voices];
+        // ... and the stage's voices with them: a guest standing there is heard on every page that has the stage, with the
+        // Lounge closed or never read (its list alone, or every host's like the key's - `h:*`)
+        const stageVoices = this.stageVoices();
+        const voices = Array.isArray(stageVoices) && (stageVoices.length > 0 || hall.voices !== null || Array.isArray(this.plan.voices))
+            ? union(this.plan.voices ?? ['h:*'], stageVoices)
+            : this.plan.voices;
+
+        if (Array.isArray(voices) && !sameList(hall.voices, voices) && typeof session.setVoices === 'function') {
+            hall.voices = [...voices];
             session.setVoices(hall.voices);
         }
 
         this.syncLoungeMicrophone(hall);
 
-        // Whose camera may be seen (F2) - the lounge's list; null on every other page (not filtered)
-        if (!sameList(hall.cameras, this.plan.cameras) && typeof session.setCameras === 'function') {
-            hall.cameras = Array.isArray(this.plan.cameras) ? [...this.plan.cameras] : null;
+        // Whose camera may be seen (F2) - the lounge's list, with the stage's cameras (a guest the Lounge does not show any
+        // more stands on the stage); null on every other page (not filtered)
+        const cameras = Array.isArray(this.plan.cameras) ? union(this.plan.cameras, this.stageContainer === null ? [] : (this.plan.stage?.cameras ?? [])) : null;
+
+        if (!sameList(hall.cameras, cameras) && typeof session.setCameras === 'function') {
+            hall.cameras = cameras === null ? null : [...cameras];
             session.setCameras(hall.cameras);
         }
 
@@ -1015,7 +1025,7 @@ export class ParticipantVideo {
         const loungeWanted = new Map((this.plan.loungeTiles ?? []).map((tile) => [tile.identity, tile]));
 
         const stage = this.plan.stage;
-        const voices = hostVoices(hall.people.moderators, stage?.live === true);
+        const voices = hostVoices(hall.people.moderators, this.stageVoices());
 
         for (const moderator of hall.people.moderators) {
             if (moderator.microphone && !voices.has(moderator)) {
@@ -1108,10 +1118,13 @@ export class ParticipantVideo {
         const heard = new Set();
 
         for (const person of hall.people.voices ?? []) {
-            // A guest on the stage is heard with the stage on air, as its hosts (a voice the server lists all the same)
-            const onAir = this.plan.stage?.live === true && this.isOnStage(person.identity);
+            // A guest on the stage is heard with the stage, as its hosts - by the stage's own list ("Hear the stage" while
+            // solving too: no picture needed), never by the lounge's switch. A server of before: on the stage on air
+            const stageVoices = this.stageVoices();
+            const onAir = Array.isArray(stageVoices) ? stageVoices.includes(person.identity) : stageVoices === true && this.isOnStage(person.identity);
+            const inLounge = this.plan.hear && Array.isArray(this.plan.voices) && mayBeHeardIn(person.identity, this.plan.voices);
 
-            if ((!this.plan.hear && !onAir) || !Array.isArray(this.plan.voices) || !mayBeHeardIn(person.identity, this.plan.voices)) {
+            if (!onAir && !inLounge) {
                 continue;
             }
 
@@ -1469,11 +1482,13 @@ export class ParticipantVideo {
      * rejoin starts without it, whatever the last answer said, until a fresh read (as speaksNow())
      */
     showsCameraNow(hall) {
-        return this.plan.showCamera
+        return (this.plan.showCamera
             && hall.role === 'camera'
             && hall.joinedAtMs !== null
             && Number.isFinite(this.plan.cameraAsOfMs)
-            && this.plan.cameraAsOfMs >= hall.joinedAtMs;
+            && this.plan.cameraAsOfMs >= hall.joinedAtMs)
+            // On the stage: out for it, whatever the lounge's switch (closed, or never opened on this page)
+            || this.standsNow(hall);
     }
 
     /**
@@ -1487,11 +1502,12 @@ export class ParticipantVideo {
      * lost connection) starts unpublished, whatever the last answer said, until a fresh read (venue-parts.md §4)
      */
     speaksNow(hall) {
-        return this.plan.speak
+        return (this.plan.speak
             && hall.role === 'camera'
             && hall.joinedAtMs !== null
             && Number.isFinite(this.plan.speakAsOfMs)
-            && this.plan.speakAsOfMs >= hall.joinedAtMs;
+            && this.plan.speakAsOfMs >= hall.joinedAtMs)
+            || this.standsNow(hall);
     }
 
     /** The lounge's microphone open now: the server lets this person speak, the page is shown, not held after a long while away */
@@ -1761,7 +1777,7 @@ export class ParticipantVideo {
 
         hall.volume = volume;
 
-        for (const [moderator, { silent }] of hostVoices(hall.people.moderators, this.plan.stage?.live === true)) {
+        for (const [moderator, { silent }] of hostVoices(hall.people.moderators, this.stageVoices())) {
             try {
                 moderator.microphone.track?.setVolume?.(silent ? 0 : volume);
             } catch (e) {
@@ -1775,18 +1791,29 @@ export class ParticipantVideo {
     /**
      * The stage (venue-parts.md §3, stage_panel.js): the hosts' cameras and the shared screen it shows - hall identities -
      * as tiles in `container` (the tile's `data-tile` says whose), and `live` = the server says it is on air for this person:
-     * only then its hosts are heard (host_voices.js). Without a container (solving): the voices alone. Tiles of a
-     * container left are dropped. Called with nothing: the stage is gone from this page.
+     * only then its voices are heard - `voices`, the answer's list of the hosts and guests on it (host_voices.js; a guest's
+     * microphone with the Lounge closed too, the session told it). Without a container (solving, "Hear the stage"): the
+     * voices alone. `standing` (as of a read started at `standingAsOfMs`): this person stands on it - the camera device
+     * publishes camera and microphone for it (standsNow()). Tiles of a container left are dropped. Called with nothing:
+     * the stage is gone from this page.
      */
-    stage({ cameras = [], screen = null, live = false, container = null, puzzles = [], puzzleContainer = null } = {}) {
+    stage({ cameras = [], screen = null, live = false, container = null, puzzles = [], puzzleContainer = null, voices = null, standing = false, standingAsOfMs = null } = {}) {
         // The Live scene's puzzle cameras (venue-parts.md §3 "As built: Live"): only with both boxes - a page without the
         // stage (solving) receives none
         const puzzlesBox = container === null ? null : puzzleContainer;
+        const stands = container !== null && standing === true && Number.isFinite(standingAsOfMs);
         const next = container === null && live !== true ? null : {
             cameras: container === null ? [] : cameras.filter((identity) => typeof identity === 'string'),
             screen: container !== null && typeof screen === 'string' ? screen : null,
             live: live === true,
             puzzles: puzzlesBox === null || !Array.isArray(puzzles) ? [] : puzzles.filter((identity) => typeof identity === 'string'),
+            // The stage's voices (the answer's `voices`, venue-parts.md §3 "As built: A - Stage"): the only stage
+            // microphones played - hosts and guests alike, whatever the lounge says. null = a server of before: every host
+            voices: live === true && Array.isArray(voices) ? voices.filter((identity) => typeof identity === 'string') : null,
+            // This person stands on the stage (as of a read started at standingAsOfMs): their camera and microphone go
+            // out for it, with the Lounge closed too (standsNow())
+            standing: stands,
+            standingAsOfMs: stands ? standingAsOfMs : null,
         };
 
         const moved = container !== this.stageContainer;
@@ -1810,6 +1837,32 @@ export class ParticipantVideo {
         if (moved || puzzlesMoved) {
             this.syncHall();
         }
+    }
+
+    /**
+     * Whose stage microphones are played (host_voices.js): the answer's `voices` while the stage is live, every host for
+     * an answer without them (a server of before), nobody off air or before the first answer
+     */
+    stageVoices() {
+        const stage = this.plan.stage;
+
+        if (stage?.live !== true) {
+            return false;
+        }
+
+        return Array.isArray(stage.voices) ? stage.voices : true;
+    }
+
+    /**
+     * Whether this device goes out for the stage now: the person stands on it, this device holds the camera role, and the
+     * stage read that said so started after the hall was joined (as speaksNow())
+     */
+    standsNow(hall) {
+        return this.plan.stage?.standing === true
+            && hall.role === 'camera'
+            && hall.joinedAtMs !== null
+            && Number.isFinite(this.plan.stage.standingAsOfMs)
+            && this.plan.stage.standingAsOfMs >= hall.joinedAtMs;
     }
 
     /** Does the stage show this camera now - a host's, or a guest's (People on the stage)? */
@@ -2307,7 +2360,7 @@ export class ParticipantVideo {
             hallRole: this.hall.role,
             quality: this.hall.quality,
             publishing: this.hall.published !== null,
-            speaking: speakingHosts(this.hall.people.moderators, this.plan.stage?.live === true),
+            speaking: speakingHosts(this.hall.people.moderators, this.stageVoices()),
             moderators: this.hall.people.moderators.length,
             cameras: this.hall.people.cameras.length,
             // No names yet, or the read fails with none known: never "0 other participants" then
@@ -2386,7 +2439,17 @@ function sameStage(a, b) {
         return a === b;
     }
 
-    return sameList(a.cameras, b.cameras) && a.screen === b.screen && a.live === b.live && sameList(a.puzzles ?? [], b.puzzles ?? []);
+    return sameList(a.cameras, b.cameras) && a.screen === b.screen && a.live === b.live && sameList(a.puzzles ?? [], b.puzzles ?? [])
+        && sameList(a.voices ?? null, b.voices ?? null) && a.standing === b.standing && a.standingAsOfMs === b.standingAsOfMs;
+}
+
+/** Both lists in one, each id once - null when neither is a list */
+function union(a, b) {
+    if (!Array.isArray(a) && !Array.isArray(b)) {
+        return null;
+    }
+
+    return [...new Set([...(a ?? []), ...(b ?? [])])];
 }
 
 function subscribe(publication) {

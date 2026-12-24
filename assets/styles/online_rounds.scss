@@ -1940,6 +1940,46 @@ $online-danger: #b92740;
     aspect-ratio: 16 / 9;
 }
 
+// A guest on the Stage (stage_call.js): everybody as equal named tiles inside the box, the results under them
+.online-stage-preview-main.is-call {
+    display: block;
+    aspect-ratio: auto;
+    max-width: none;
+    max-height: none;
+}
+
+.online-stage-preview-call {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.25rem;
+    width: 100%;
+    max-width: 40rem;
+    margin-inline: auto;
+    padding: 0.25rem;
+}
+
+.online-stage-preview-call[data-people="1"] {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 32rem;
+}
+
+.online-stage-preview-call .online-stage-preview-host {
+    aspect-ratio: 16 / 9;
+}
+
+.online-stage-preview-call-results {
+    padding: 0.5rem 1rem 0.75rem;
+}
+
+// Nobody on the Stage: the event's logo above the line "The stage is empty"
+.online-stage-preview-logo {
+    display: block;
+    max-width: 10rem;
+    max-height: 6rem;
+    margin: 1rem auto 0;
+    object-fit: contain;
+}
+
 // Live in the preview: as a computer shows it - the hosts and the puzzle cameras (up to 3 × 3), the results beside them
 .online-stage-live {
     display: grid;

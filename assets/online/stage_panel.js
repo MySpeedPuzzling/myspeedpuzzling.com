@@ -23,6 +23,11 @@
  *   wall: who finished leaves it) and the board again, paced like every signal; so does the round's clock changing
  *   (the round ended: nobody solves), and so does a time limit running out (one read END_READ_AFTER_MS after
  *   `round.endsAtMs` - nothing in the state changes then). No poll of its own. A device that only films asks for none.
+ * - **People on the stage** (venue-parts.md §3 "As built: A - Stage"): a host's invitation is a window of its own above
+ *   the result's (`.compete-stage-prompt`), telling the truth from the server - "Everyone watching sees and hears you ·
+ *   23 watching" (`me.audience`). Standing there, this page hands the runtime `standing` (as of the read that said so):
+ *   the camera device goes out for the stage with the Lounge closed too. The answer's `voices` are the only stage
+ *   voices the page plays.
  * - Typed text (names) is set as textContent only. No DOM at import; reading and timers are injected
  *   (tests/online-stage-harness.mjs).
  */
@@ -30,6 +35,7 @@
 import { register } from './panels.js';
 import { PacedReader } from './paced_reader.js';
 import { initialsOf, LIVE_PUZZLES_COMPUTER, LIVE_PUZZLES_PHONE, stageLayout } from './stage_layout.js';
+import { callView } from './stage_call.js';
 import { drawStageResults, newestRow, stageResults } from './stage_results.js';
 import { standingOnStage } from './stage_public_room.js';
 
@@ -158,7 +164,17 @@ export async function readStage(url, { fetch: request = (...args) => globalThis.
     }
 }
 
-export function createStagePanel({ fetch: request, readerOptions = {}, timers = { set: (task, ms) => setTimeout(task, ms), clear: (timer) => clearTimeout(timer) }, wide = wideByDefault } = {}) {
+export function createStagePanel({ fetch: request, readerOptions = {}, timers = { set: (task, ms) => setTimeout(task, ms), clear: (timer) => clearTimeout(timer) }, wide = wideByDefault, now = null } = {}) {
+    // The page's clock, the one the video's join is told by (Date.now() - compete_video_runtime.js), or the harness's
+    const clockNow = () => {
+        try {
+            return (now ?? readerOptions.now ?? Date.now)();
+        } catch (e) {
+            return Date.now();
+        }
+    };
+    // When the read behind each answer started (the answer object → ms)
+    const readStartedAtMs = new WeakMap();
     let context = null;
     let element = null;
     let parts = null;
@@ -179,6 +195,8 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
     let seenRows = null;
     let boards = 0;
     let boardAsked = false;
+    // The Stage shows as a call now (stage_call.js): its results beside it, read like the results scene's
+    let callShown = false;
     let offPeople = null;
     let people = null;
     let shown = false;
@@ -189,8 +207,6 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
     let cameraForStage = false;
     // The invitation this page joined, until a read of after the Join comes (it lists them, or it no longer offers it)
     let joinedInvite = null;
-    // Invitations already said over an open window (the result's) on this page
-    const noticed = new Set();
     let answering = false;
 
     const make = (tag, className = '') => {
@@ -203,11 +219,19 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
         return node;
     };
 
-    const t = (key) => {
+    const t = (key, params = {}) => {
         try {
-            return context?.t?.(key) ?? key;
+            return context?.t?.(key, params) ?? key;
         } catch (e) {
             return key;
+        }
+    };
+
+    const tc = (key, count) => {
+        try {
+            return context?.tc?.(key, count) ?? String(count);
+        } catch (e) {
+            return String(count);
         }
     };
 
@@ -258,7 +282,10 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
         const line = make('p', 'compete-live-stage__line');
         line.setAttribute('role', 'status');
         line.hidden = true;
-        card.append(main, tiles, caption, line);
+        // "Watch the stage here" on a phone without a part in the video (draw())
+        const watch = make('div', 'compete-live-stage__watch');
+        watch.hidden = true;
+        card.append(main, tiles, caption, line, watch);
 
         // The person's own place on the stage - outside the card: an invitation comes while the stage is off air too
         const guest = make('div', 'compete-live-stage__guest');
@@ -267,7 +294,27 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
         const guestWords = make('p', 'compete-live-stage__guest-words');
         const guestActions = make('div', 'compete-live-stage__guest-actions');
         guest.append(guestWords, guestActions);
-        element.replaceChildren(card, guest);
+
+        // The invitation (§4.1 "The prompt tells the truth"): its own window, above the result's (non-modal like it - the
+        // hosts' notice stays above both; Android's Back closes `dialog[open]` first, native_overlay_controller.js). An
+        // iPhone's bottom sheet, Android's dialog, the web's card - _compete-stage.scss
+        const prompt = make('dialog', 'compete-stage-prompt');
+        prompt.setAttribute('aria-labelledby', 'compete-stage-prompt-title');
+        const promptTitle = make('p', 'compete-stage-prompt__title');
+        promptTitle.id = 'compete-stage-prompt-title';
+        const promptTruth = make('p', 'compete-stage-prompt__truth');
+        const promptActions = make('div', 'compete-stage-prompt__actions');
+        prompt.append(promptTitle, promptTruth, promptActions);
+        // Closed by the person (Escape, Android's Back): "Not now" for this page - the invitation lapses by itself
+        prompt.addEventListener('cancel', (event) => {
+            event.preventDefault();
+            const inviteId = parts?.promptInvite ?? null;
+
+            if (inviteId !== null && !answering) {
+                answer(inviteId, 'decline');
+            }
+        });
+        element.replaceChildren(card, guest, prompt);
 
         // The page's video puts the stage's tiles here (compete_video_page.js stage()) - one box, moved, never rebuilt
         const videoBox = make('div', 'compete-live-stage__video');
@@ -277,7 +324,7 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
         puzzleBox.setAttribute('aria-label', t('stage_live_puzzles'));
         const liveResults = make('section', 'compete-live-stage__live-results');
 
-        return { card, main, tiles, caption, line, videoBox, live, puzzleBox, liveResults, mainKey: null, resultsKey: null, guest, guestWords, guestActions, guestKey: null };
+        return { card, main, tiles, caption, line, watch, videoBox, live, puzzleBox, liveResults, mainKey: null, resultsKey: null, guest, guestWords, guestActions, guestKey: null, prompt, promptTitle, promptTruth, promptActions, promptInvite: null };
     };
 
     const button = (label, className, onClick) => {
@@ -360,41 +407,76 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
             camera('off');
         }
 
-        const key = JSON.stringify([place?.kind ?? null, place?.inviteId ?? null, answering]);
+        const audience = Number.isFinite(lastRead?.me?.audience) ? Math.max(0, Math.round(lastRead.me.audience)) : null;
+        const key = JSON.stringify([place?.kind ?? null, place?.inviteId ?? null, answering, audience]);
 
         if (key === parts.guestKey) {
             return;
         }
 
         parts.guestKey = key;
-        parts.guest.hidden = place === null;
-        parts.guest.dataset.place = place?.kind ?? '';
+        // The truth, from the server (§4.1): everybody watching sees and hears them - and how many that is now
+        const truth = audience === null ? '' : t('stage_truth', { watching: tc('stage_watching', audience) });
 
-        if (place === null) {
+        if (place?.kind === 'asked') {
+            parts.promptInvite = place.inviteId;
+            parts.promptTitle.textContent = t('stage_invited');
+            parts.promptTruth.textContent = truth;
+            parts.promptTruth.hidden = truth === '';
+            const join = button(t('stage_join'), 'btn-primary', () => answer(place.inviteId, 'join'));
+            const later = button(t('stage_not_now'), 'btn-outline-secondary', () => answer(place.inviteId, 'decline'));
+            join.disabled = answering;
+            later.disabled = answering;
+            parts.promptActions.replaceChildren(join, later);
+            openPrompt();
+        } else {
+            parts.promptInvite = null;
+            closePrompt();
+        }
+
+        // The inline line: only while they stand on the stage (an invitation is the window above)
+        parts.guest.hidden = place?.kind !== 'on';
+        parts.guest.dataset.place = place?.kind === 'on' ? 'on' : '';
+
+        if (place?.kind !== 'on') {
             parts.guestWords.textContent = '';
             parts.guestActions.replaceChildren();
 
             return;
         }
 
-        if (place.kind === 'asked') {
-            parts.guestWords.textContent = t('stage_invited');
-            const join = button(t('stage_join'), 'btn-primary', () => answer(place.inviteId, 'join'));
-            const later = button(t('stage_not_now'), 'btn-outline-secondary', () => answer(place.inviteId, 'decline'));
-            join.disabled = answering;
-            later.disabled = answering;
-            parts.guestActions.replaceChildren(join, later);
+        parts.guestWords.textContent = audience === null ? t('stage_on_stage') : `${t('stage_on_stage')} · ${tc('stage_watching', audience)}`;
+        const leave = button(t('stage_leave'), 'btn-outline-danger', () => answer('', 'leave'));
+        leave.disabled = answering;
+        parts.guestActions.replaceChildren(leave);
+    };
 
-            // Walk of E2: the result's window opens over the page after Done and hides Join - said over it, once
-            if (!noticed.has(place.inviteId) && element?.ownerDocument?.querySelector?.('dialog[open]')) {
-                noticed.add(place.inviteId);
-                context?.notify?.(t('stage_invited_notice'), 'info');
-            }
-        } else {
-            parts.guestWords.textContent = t('stage_on_stage');
-            const leave = button(t('stage_leave'), 'btn-outline-danger', () => answer('', 'leave'));
-            leave.disabled = answering;
-            parts.guestActions.replaceChildren(leave);
+    // The invitation's window: shown over whatever is open (the result's window too - its own z-index above it)
+    const openPrompt = () => {
+        const prompt = parts?.prompt;
+
+        if (!prompt || prompt.open === true) {
+            return;
+        }
+
+        try {
+            prompt.show();
+        } catch (e) {
+            prompt.setAttribute('open', '');
+        }
+    };
+
+    const closePrompt = () => {
+        const prompt = parts?.prompt;
+
+        if (!prompt || (prompt.open !== true && (prompt.getAttribute?.('open') ?? null) === null)) {
+            return;
+        }
+
+        try {
+            prompt.close();
+        } catch (e) {
+            prompt.removeAttribute('open');
         }
     };
 
@@ -461,17 +543,24 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
             // Live only: whose camera the hall has now - a puzzle camera that is not there takes no place in the grid
             ...(isLive ? { cameras: hallCameras(page) } : {}),
         };
-        const layout = stageLayout({
+        const drawn = stageLayout({
             stage,
             video: videoState,
             // `people` gives a video id only to a viewer who may watch that person - nobody else's picture is asked for
             wall: isLive ? wall.map((ref) => ({ kind: ref.kind, video: people?.personById?.(ref.id)?.video ?? null })) : [],
             puzzleSlots: safeWide() ? LIVE_PUZZLES_COMPUTER : LIVE_PUZZLES_PHONE,
         });
+        // Somebody stands on the Stage: everybody on it as equal tiles of one call, the live results beside (stage_call.js)
+        const layout = callView(drawn) ?? drawn;
+        const isCall = layout.main?.kind === 'call';
+        callShown = isCall;
         // A device that only films shows no stage: nothing of the wall is asked for there either
         const puzzles = filmingOnly() ? [] : layout.puzzles.map((tile) => tile.video);
 
-        // The page's video receives what the layout shows - and whether the hosts are heard, even when nothing shows
+        // The page's video receives what the layout shows - and whose voices are heard, even when nothing shows; standing on
+        // the stage, this device goes out for it (as of the read that said so)
+        const standing = !filmingOnly() && guestPlace(lastRead, context?.participantId ?? null)?.kind === 'on';
+
         try {
             page?.stage?.({
                 cameras: layout.videos.cameras,
@@ -480,6 +569,9 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
                 container: parts.videoBox,
                 puzzles,
                 puzzleContainer: puzzles.length > 0 ? parts.puzzleBox : null,
+                voices: Array.isArray(lastRead?.voices) ? lastRead.voices : null,
+                standing,
+                standingAsOfMs: standing ? (readStartedAtMs.get(lastRead) ?? null) : null,
             });
         } catch (e) {
             // The video never breaks the stage
@@ -497,7 +589,7 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
 
         parts.card.hidden = !shown;
         parts.card.dataset.scene = layout.scene ?? '';
-        parts.card.dataset.main = layout.main?.kind === 'video' && layout.main.screen === true ? 'screen' : (pair ? 'pair' : '');
+        parts.card.dataset.main = layout.main?.kind === 'video' && layout.main.screen === true ? 'screen' : (pair ? 'pair' : (isCall ? 'call' : ''));
 
         if (!shown) {
             return;
@@ -512,7 +604,7 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
             parts.resultsKey = null;
             const kind = layout.main?.kind ?? 'logo';
 
-            if (kind === 'live') {
+            if (kind === 'live' || kind === 'call') {
                 // One structure for the whole scene: the hosts' box and the puzzle box stay (their videos keep playing)
                 if (parts.videoBox.parentNode !== parts.live || parts.puzzleBox.parentNode !== parts.live) {
                     parts.live.replaceChildren(parts.videoBox, parts.puzzleBox, parts.liveResults);
@@ -569,14 +661,14 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
             }
         }
 
-        if (layout.main?.kind === 'live') {
+        if (layout.main?.kind === 'live' || isCall) {
             drawLive(layout);
         } else {
             parts.videoBox.hidden = false;
         }
 
         // The small cameras stand in the video box too (the page's video puts its tiles there) - only the box moves
-        if (layout.main?.kind === 'live') {
+        if (layout.main?.kind === 'live' || isCall) {
             parts.tiles.replaceChildren();
         } else if (layout.main?.kind !== 'video' && layout.tiles.length > 0) {
             if (parts.videoBox.parentNode !== parts.tiles) {
@@ -595,8 +687,26 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
         parts.line.hidden = layout.line === null && !away;
         parts.line.textContent = layout.line !== null ? t('stage_video_down') : (away ? t('stage_host_away') : '');
 
-        // The results scene (and Live) reads the board once it shows
-        if ((layout.scene === 'results' || layout.scene === 'live') && !boardAsked) {
+        // A pair's phone that only follows the one that competes (no part in the video): the stage there by one tap
+        // (§4.1) - never by itself; the hall as a screen for the stage alone (compete_video_page.js watchStage())
+        const watchOffered = videoState?.noPart === true && stage?.live === true && typeof page?.watchStage === 'function';
+        parts.watch.hidden = !watchOffered;
+
+        if (watchOffered && parts.watch.children.length === 0) {
+            const words = make('p', 'compete-live-stage__watch-words');
+            words.textContent = t('stage_watch_here_line');
+            const watch = button(t('stage_watch_here'), 'btn-primary', () => {
+                try {
+                    video()?.watchStage?.(true);
+                } catch (e) {
+                    // The next draw offers it again
+                }
+            });
+            parts.watch.replaceChildren(words, watch);
+        }
+
+        // The results scene (and Live, and the call beside its results) reads the board once it shows
+        if ((layout.scene === 'results' || layout.scene === 'live' || isCall) && !boardAsked) {
             boardAsked = true;
             readBoard();
         }
@@ -620,11 +730,12 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
         }
     };
 
-    // The Live scene: the boxes say what they hold (the page's CSS lays them out), the results under or beside them
+    // The Live scene and the call: the boxes say what they hold (the page's CSS lays them out), the results under or beside them
     const drawLive = (layout) => {
-        parts.live.dataset.hosts = String(layout.tiles.length);
+        const cameras = layout.main?.kind === 'call' ? layout.main.people.length : layout.tiles.length;
+        parts.live.dataset.hosts = String(cameras);
         parts.live.dataset.puzzles = String(layout.puzzles.length);
-        parts.videoBox.hidden = layout.tiles.length === 0;
+        parts.videoBox.hidden = cameras === 0;
         parts.puzzleBox.hidden = layout.puzzles.length === 0;
 
         const rows = stageResults(board, (id) => people?.personById?.(id) ?? null);
@@ -709,13 +820,24 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
             seenRows = null;
             boards = 0;
             boardAsked = false;
+            callShown = false;
             parts = build();
             parts.card.hidden = true;
             watchTiles(true);
             people = typeof context.people === 'function' ? context.people() : null;
             offPeople = people?.onChange?.(() => draw()) ?? null;
             reader = new PacedReader({
-                load: () => readStage(url(), request === undefined ? {} : { fetch: request }),
+                load: async () => {
+                    // When the read started: the video goes out for the stage only by a read after its join (standsNow())
+                    const startedAtMs = clockNow();
+                    const read = await readStage(url(), request === undefined ? {} : { fetch: request });
+
+                    if (read !== null) {
+                        readStartedAtMs.set(read, startedAtMs);
+                    }
+
+                    return read;
+                },
                 onAnswer: (read) => {
                     if (read !== null) {
                         stage = read.stage ?? null;
@@ -732,7 +854,7 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
                     arm();
 
                     if (read !== null) {
-                        if (stage?.scene !== 'results' && stage?.scene !== 'live') {
+                        if (stage?.scene !== 'results' && stage?.scene !== 'live' && !callShown) {
                             boardAsked = false;
                         }
 
@@ -801,7 +923,7 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
         received(data) {
             if (data?.type === STAGE_MESSAGE) {
                 reader?.signal();
-            } else if (data?.type === 'online.board' && (stage?.scene === 'results' || stage?.scene === 'live')) {
+            } else if (data?.type === 'online.board' && (stage?.scene === 'results' || stage?.scene === 'live' || callShown)) {
                 boardAsked = false;
                 reader?.signal();
             } else if (data?.type === 'online.board' && refused === 'still_solving') {
@@ -835,10 +957,14 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
 
             try {
                 video()?.stage?.({});
+                // "Watch the stage here" ends with the stage: the phone leaves the hall again
+                video()?.watchStage?.(false);
             } catch (e) {
                 // Gone already
             }
 
+            // The invitation's window goes with the panel (never left open over the next screen)
+            closePrompt();
             element?.replaceChildren();
             element = null;
             parts = null;

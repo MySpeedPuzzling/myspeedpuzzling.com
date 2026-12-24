@@ -26050,7 +26050,7 @@ online_stage:
     lounge:
         title: "Poslouchat salonek"
         tap: "Klepni a uslyšíš"
-        off: "Vypnuto - slyšíš scénu, ne salonek."
+        off: "Vypnuto - slyšíte scénu, ne salonek."
         blocked: "Zapnuto - prohlížeč zvuk pustí, až klepneš."
         hosts_blocked: "Prohlížeč ostatní pořadatele pustí, až klepneš."
         elsewhere: "Salonek hraje v jiném tvém okně."

@@ -84,8 +84,9 @@ A setting that saves at once is not a form: it stays a row with its switch on th
 
 Its buttons are the family's (44px, 48 on Android, round ends).
 
-In a tall window whose fields scroll it stands in the `.modal-footer` and always shows ("Your copy", a new gallery); outside the
-`<form>` the main button gets `main_attributes: {form: …}`. In a short window it is the last thing in the `.modal-body`.
+On a page nothing stays: the end comes after the last field, never a bar over the page. A window is the other case: its buttons are
+always in view, so where the fields can be taller than the screen (an offer, "Your copy", a new gallery) the end stands in the
+`.modal-footer`; outside the `<form>` the main button gets `main_attributes: {form: …}`. In a short window it is the last thing in the `.modal-body`.
 While a keyboard leaves a window with such a foot at most 26rem, the buttons stand in one row there too (`low-window`, a container query on
 the window: the iPhone app and browsers lower the window, not the page).
 

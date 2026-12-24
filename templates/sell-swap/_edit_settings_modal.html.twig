@@ -1,21 +1,22 @@
 {% form_theme form 'form/fields.html.twig' %}
 <turbo-frame id="modal-frame">
-    <div data-modal-size="modal-lg">
+    <div data-modal-size="modal-lg" data-modal-scrollable>
         <div class="modal-header">
             <h5 class="modal-title">{{ 'sell_swap_list.settings.title'|trans }}</h5>
-            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'forms.close'|trans }}"></button>
         </div>
         <div class="modal-body">
             {{ form_start(form, {
                 action: path('edit_sell_swap_list_settings', {playerId: player.playerId, 'return': cancelUrl}),
-                attr: {'data-turbo': 'false'}
+                attr: {'data-turbo': 'false', id: 'offer-settings'}
             }) }}
 
             {{ include('sell-swap/_settings_fields.html.twig', {form: form}, with_context: false) }}
 
-            {{ include('form/_end.html.twig', {main: 'forms.save'|trans, cancel: {attributes: {'data-bs-dismiss': 'modal'}}, form: form}, with_context: false) }}
-
             {{ form_end(form) }}
+        </div>
+        <div class="modal-footer">
+            {{ include('form/_end.html.twig', {main: 'forms.save'|trans, main_attributes: {form: 'offer-settings'}, cancel: {attributes: {'data-bs-dismiss': 'modal'}}, form: form}, with_context: false) }}
         </div>
     </div>
 </turbo-frame>

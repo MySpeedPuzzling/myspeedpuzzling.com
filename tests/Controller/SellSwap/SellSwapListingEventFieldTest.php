@@ -69,6 +69,29 @@ final class SellSwapListingEventFieldTest extends WebTestCase
         self::assertSame('_top', $crawler->filter('.marketplace-events-form a[href="/en/events"]')->attr('data-turbo-frame'));
     }
 
+    /**
+     * The buttons stand in the window's foot, outside the <form>: a form that loses its id leaves a button that does nothing.
+     */
+    public function testTheButtonInTheFootOfAnOfferWindowSendsItsForm(): void
+    {
+        $browser = $this->signedInAsSellerA();
+        $windows = [
+            self::ADD_URL => 'add_to_sell_swap_list_form[price]',
+            self::EDIT_URL => 'add_to_sell_swap_list_form[price]',
+            '/en/edit-sell-swap-list/' . PlayerFixture::PLAYER_WITH_STRIPE => 'edit_sell_swap_list_settings_form[shippingInfo]',
+            '/en/sell-swap/' . SellSwapListItemFixture::SELLSWAP_01 . '/mark-sold' => 'mark_as_sold_swapped_form[buyerInput]',
+        ];
+
+        foreach ($windows as $url => $field) {
+            $window = $browser->request('GET', $url, server: ['HTTP_TURBO_FRAME' => 'modal-frame']);
+
+            self::assertCount(1, $window->filter('.form-end'), $url);
+            $form = $window->filter('[data-modal-scrollable] .modal-footer .form-end-main')->form();
+            self::assertSame($url, parse_url($form->getUri(), PHP_URL_PATH));
+            self::assertTrue($form->has($field), $url);
+        }
+    }
+
     public function testSellerGoingNowhereGetsTheReminderOnly(): void
     {
         $browser = $this->signedInAsSellerA();

@@ -61,7 +61,6 @@ final class HomeFeedMomentTest extends WebTestCase
             ['#1 of 2,000', '1:40 faster than the old record', 'Personal best on 500 pieces by 1:00', 'Puzzle #500'],
             str_replace(self::pieces($database, $puzzles[0]) . ' pieces', '500 pieces', $card->filter('.hf-facts .result-fact')->each(static fn (Crawler $fact): string => trim($fact->text()))),
         );
-        self::assertCount(1, $card->filter('.hf-pace'));
         self::assertCount(1, $card->filter('a.hf-card-link'));
         self::assertCount(1, $card->filter('.post-footer'));
 
@@ -75,17 +74,18 @@ final class HomeFeedMomentTest extends WebTestCase
 
         $card = $crawler->filter('article.is-moment#' . $cards['best']);
         self::assertSame('Personal best', trim($card->filter('.hf-moment-title')->text()));
-        self::assertCount(0, $card->filter('.hf-pace'), 'A dot in the slower half is no praise');
         self::assertCount(0, $card->filter('.hf-own-time'));
         self::assertStringNotContainsString('Personal best', $card->filter('.hf-facts')->text());
         self::assertStringContainsString('45 s faster than before on', $card->filter('.hf-facts')->text());
 
-        // Without a picture there is nothing to light up: a quiet row that says the same in its facts
-        $row = $crawler->filter('#hf-list > article.hf-card-finish.hf-card-row#' . $cards['noPicture']);
-        self::assertCount(1, $row);
-        self::assertStringContainsString('Puzzle record', $row->filter('.hf-facts')->text());
-        self::assertSame('500 puzzles finished', trim($row->filter('.hf-milestone')->text()));
-        self::assertSame('No picture', $row->filter('.hf-line-no-picture')->attr('aria-label'));
+        // Without a picture the same words stand on a low card, with no place kept for a picture
+        $low = $crawler->filter('#hf-list > article.is-moment#' . $cards['noPicture']);
+        self::assertSame('Fastest time on this puzzle', trim($low->filter('.hf-moment-title')->text()));
+        self::assertStringContainsString('Puzzle #500', $low->filter('.hf-facts')->text());
+        self::assertCount(0, $low->filter('.hf-moment-stage, .hf-line-no-picture'));
+
+        // The picture's place is kept in its own shape before it has loaded
+        self::assertSame('--hf-moment-ratio: 1.5', $crawler->filter('#' . $cards['record'] . ' .hf-moment-stage')->attr('style'));
 
         // Only the first cards of Home itself load at once, a page read while scrolling never
         self::assertSame('eager', $crawler->filter('#' . $cards['record'] . ' img.hf-moment-picture')->attr('loading'));

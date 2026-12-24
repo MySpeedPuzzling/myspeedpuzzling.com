@@ -8701,11 +8701,11 @@ multiscan:
     tray:
         title: "Escaneados"
         clear: "Vaciar todo"
-        clear_done: "Quitar los hechos (%count%)"
+        clear_done: "Quitar los hechos"
         clear_confirm: "¿Quitar de la lista los %count% escaneos? En tu biblioteca no cambia nada."
         empty: "Apunta la cámara al código de barras de una caja."
         empty_hint: "Cada caja aparece aquí. Cuando termines con el montón, elige abajo qué hacer con todas."
-        unresolved: "Sin identificar todavía (%count%)"
+        unresolved: "Sin identificar todavía"
     chip:
         in_library: "En tu biblioteca"
         on_wishlist: "En tu lista de deseos"

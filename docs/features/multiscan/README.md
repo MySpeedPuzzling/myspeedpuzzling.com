@@ -97,7 +97,7 @@ would commit immediately, and lending sends a notification that cannot be unsent
 - **Done rows make room** (2026-12-09, a player's inventory feedback: the 50-row limit made her clear the tray by hand):
   the rows an Apply took - applied or already there - are *done* (LiveProp `doneKeys`, kept in the browser's copy too).
   They stay for the next action, but a scan into a full tray drops the oldest done row instead of saying "full"
-  (never an unresolved row or one not applied yet, never the row the sheet works on), and "Clear done (N)" in the
+  (never an unresolved row or one not applied yet, never the row the sheet works on), and "Clear done N" in the
   tray's header removes them. A row whose puzzle changes is no longer done. **"Clear all"** is a small trash icon
   that asks first ("Clear all N scans from the list? Nothing in your library changes." Cancel / Clear all) - one tap
   never empties a pile.

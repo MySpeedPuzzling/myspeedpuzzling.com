@@ -263,7 +263,7 @@ final class MultiscanTrayTest extends WebTestCase
         $tray->call('closeResolve');
         $html = $tray->render()->toString();
         self::assertStringContainsString('data-multiscan-sheet-open="0"', $html);
-        self::assertStringContainsString('Not resolved yet (1)', $html);
+        self::assertStringContainsString('Not resolved yet <span class="part-count">1</span>', $html);
         self::assertStringContainsString('data-multiscan-unknown-count="1"', $html);
     }
 
@@ -696,7 +696,7 @@ final class MultiscanTrayTest extends WebTestCase
         $tray->call('apply');
 
         self::assertCount(2, self::component($tray)->doneKeys);
-        self::assertStringContainsString('Clear done (2)', $tray->render()->toString());
+        self::assertStringContainsString('Clear done <span class="part-count">2</span>', $tray->render()->toString());
 
         $tray->call('clearDone');
         self::assertSame(['unknown'], array_column(self::rows($tray), 'state'), 'what still waits stays');

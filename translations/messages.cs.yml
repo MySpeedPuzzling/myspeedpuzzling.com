@@ -8780,11 +8780,11 @@ multiscan:
     tray:
         title: "Naskenováno"
         clear: "Vymazat vše"
-        clear_done: "Odebrat hotové (%count%)"
+        clear_done: "Odebrat hotové"
         clear_confirm: "Odebrat ze seznamu všech %count% naskenovaných? V tvé knihovně se nic nezmění."
         empty: "Namiř kameru na čárový kód na krabici."
         empty_hint: "Každá krabice se objeví tady. Až bude hromada hotová, vyber dole, co s nimi všemi udělat."
-        unresolved: "Zatím nerozpoznáno (%count%)"
+        unresolved: "Zatím nerozpoznáno"
     chip:
         in_library: "V tvé knihovně"
         on_wishlist: "Na tvém seznamu přání"

@@ -1394,7 +1394,6 @@ for_developers:
     scope_auth_code_only: "auth code only"
     endpoints_title: "Available Endpoints"
     endpoints_subtitle: "Which endpoints you can use depends on your authentication method."
-    table_endpoint: "Endpoint"
     table_section_me: "Your own data (/me)"
     table_section_players: "Other players' public data"
     table_section_puzzles: "Puzzle catalog"

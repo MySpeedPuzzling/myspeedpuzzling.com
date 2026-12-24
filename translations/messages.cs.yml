@@ -1077,7 +1077,6 @@ comparison:
   "scope_auth_code_only": "pouze auth code"
   "endpoints_title": "Dostupné endpointy"
   "endpoints_subtitle": "Které endpointy můžeš používat, závisí na tvojí metodě autentizace."
-  "table_endpoint": "Endpoint"
   "table_section_me": "Tvoje vlastní data (/me)"
   "table_section_players": "Veřejná data ostatních hráčů"
   "table_section_puzzles": "Katalog puzzlí"

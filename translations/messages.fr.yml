@@ -1066,7 +1066,6 @@ loading_place:
   "scope_auth_code_only": "auth code uniquement"
   "endpoints_title": "Endpoints disponibles"
   "endpoints_subtitle": "Les endpoints que vous pouvez utiliser dépendent de votre méthode d'authentification."
-  "table_endpoint": "Endpoint"
   "table_section_me": "Vos propres données (/me)"
   "table_section_players": "Données publiques des autres joueurs"
   "table_section_puzzles": "Catalogue de puzzles"

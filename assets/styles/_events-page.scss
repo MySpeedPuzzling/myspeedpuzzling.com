@@ -86,8 +86,8 @@
     &:focus {
         outline: none;
         background: $white;
-        border-color: $primary;
-        box-shadow: 0 0 0 3px rgba($primary, .25);
+        border-color: $input-focus-border-color;
+        box-shadow: $input-focus-box-shadow;
     }
 }
 

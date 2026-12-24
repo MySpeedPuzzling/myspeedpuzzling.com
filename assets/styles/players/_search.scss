@@ -26,8 +26,8 @@
     cursor: text;
 
     &:focus-within {
-        border-color: rgba($primary, .6);
-        box-shadow: 0 0 0 .2rem rgba($primary, .15);
+        border-color: $input-focus-border-color;
+        box-shadow: $input-focus-box-shadow;
     }
 }
 

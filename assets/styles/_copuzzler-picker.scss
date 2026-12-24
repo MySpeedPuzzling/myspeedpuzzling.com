@@ -266,8 +266,8 @@
   }
 
   .ts-wrapper.focus .ts-control {
-    border-color: $primary !important;
+    border-color: $input-focus-border-color !important;
     background-color: $white;
-    box-shadow: 0 0 0 .2rem rgba($primary, .15);
+    box-shadow: $input-focus-box-shadow;
   }
 }

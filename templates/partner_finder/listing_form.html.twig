@@ -15,10 +15,7 @@
 
         {{ form_start(form, {action: form_action, attr: {novalidate: 'novalidate'}}) }}
             {{ include('partner_finder/_listing_form.html.twig') }}
-            <div class="pf-form-actions">
-                <button type="submit" class="btn btn-primary">{{ (editing ? 'partner_finder.form.submit_edit' : 'partner_finder.form.submit')|trans }}</button>
-                <a class="btn btn-outline-secondary" href="{{ finder_url }}">{{ 'forms.cancel'|trans }}</a>
-            </div>
+            {{ include('form/_end.html.twig', {main: (editing ? 'partner_finder.form.submit_edit' : 'partner_finder.form.submit')|trans, cancel: {href: finder_url}}, with_context: false) }}
         {{ form_end(form) }}
     </div>
 {% endblock %}

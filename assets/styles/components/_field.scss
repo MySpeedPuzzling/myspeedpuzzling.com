@@ -475,7 +475,8 @@ a.field-label-aside {
   font-weight: $font-weight-medium;
 }
 
-@include media-breakpoint-up(md) {
+// One row: the main button on the right, the way out beside it, deleting alone on the left
+@mixin form-end-row {
   .form-end {
     flex-flow: row-reverse wrap;
     align-items: center;
@@ -500,6 +501,24 @@ a.field-label-aside {
 
     .btn {
       width: auto;
+    }
+  }
+}
+
+@include media-breakpoint-up(md) {
+  @include form-end-row;
+}
+
+// A window that is low because of the keyboard, on any phone (the container is in _window.scss): one row leaves the fields more
+@container low-window (max-height: 26rem) {
+  @include form-end-row;
+
+  .form-end {
+    gap: .5rem;
+
+    > .btn {
+      --#{$prefix}btn-padding-x: .875rem;
+      min-width: 0;
     }
   }
 }

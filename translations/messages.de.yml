@@ -16562,6 +16562,7 @@ previously_owned:
     delete:
         button: "Eintrag löschen"
         confirm: "Der Eintrag, deine Felder und die Fotos dieses Exemplars werden endgültig gelöscht. Dein Verkauft/Getauscht-Verlauf behält seine Zeile."
+        question: "Diesen Eintrag löschen?"
         done: "Der Eintrag ist gelöscht."
         expired: "Die Seite war zu lange geöffnet - bitte versuche es noch einmal."
         submit: "Endgültig löschen"

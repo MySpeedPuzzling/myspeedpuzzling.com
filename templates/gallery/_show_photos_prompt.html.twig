@@ -8,25 +8,22 @@
     Variables: gallery_id, readiness (GalleryShareReadiness), in_modal (bool: a dialog with ×), in_frame (bool: the
     answer goes through `modal-frame`, which closes and refreshes the page), csrf
 #}
-<div class="modal-header">
-    <h5 class="modal-title" id="gallery-show-photos-title">{{ 'gallery.show_photos.title'|trans }}</h5>
-    {% if in_modal|default(true) %}<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'forms.close'|trans }}"></button>{% endif %}
+{% set in_modal = in_modal ?? true %}
+<div class="{{ in_modal ? 'modal-header' : 'card-header' }}">
+    <h5 class="{{ in_modal ? 'modal-title' : 'mb-0' }}" id="gallery-show-photos-title">{{ 'gallery.show_photos.title'|trans }}</h5>
+    {% if in_modal %}<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'forms.close'|trans }}"></button>{% endif %}
 </div>
-<div class="modal-body" data-testid="gallery-show-photos">
+<div class="{{ in_modal ? 'modal-body' : 'card-body' }}" data-testid="gallery-show-photos">
     <p class="fw-medium mb-2" data-testid="gallery-show-photos-counts">{{ 'gallery.show_photos.photos'|trans({'%count%': readiness.switchablePhotos}) }} · {{ 'gallery.show_photos.finishes'|trans({'%count%': readiness.switchableFinishes()}) }}</p>
     <p class="mb-2">{{ 'gallery.show_photos.everywhere'|trans }}</p>
     {% if readiness.othersDecide %}<p class="fs-sm text-muted mb-1" data-testid="gallery-show-photos-others">{{ 'gallery.show_photos.others_decide'|trans }}</p>{% endif %}
     {% if readiness.waiting %}<p class="fs-sm text-muted mb-1" data-testid="gallery-show-photos-waiting">{{ 'gallery.show_photos.waiting'|trans }}</p>{% endif %}
-</div>
-<div class="modal-footer flex-wrap">
     <form method="post" action="{{ path('gallery_show_photos', {galleryId: gallery_id}) }}"{% if in_frame|default(false) %} data-turbo-frame="modal-frame"{% endif %}>
         <input type="hidden" name="_token" value="{{ csrf }}">
-        <input type="hidden" name="decision" value="keep">
-        <button type="submit" class="btn btn-outline-secondary" data-testid="gallery-show-photos-keep">{{ 'gallery.show_photos.keep'|trans }}</button>
-    </form>
-    <form method="post" action="{{ path('gallery_show_photos', {galleryId: gallery_id}) }}"{% if in_frame|default(false) %} data-turbo-frame="modal-frame"{% endif %}>
-        <input type="hidden" name="_token" value="{{ csrf }}">
-        <input type="hidden" name="decision" value="show">
-        <button type="submit" class="btn btn-primary" data-testid="gallery-show-photos-show">{{ 'gallery.show_photos.show'|trans }}</button>
+        {{ include('form/_end.html.twig', {
+            main: 'gallery.show_photos.show'|trans,
+            main_attributes: {name: 'decision', value: 'show', 'data-testid': 'gallery-show-photos-show'},
+            cancel: {words: 'gallery.show_photos.keep'|trans, attributes: {type: 'submit', name: 'decision', value: 'keep', 'data-testid': 'gallery-show-photos-keep'}},
+        }, with_context: false) }}
     </form>
 </div>

@@ -26,6 +26,7 @@ final class DestructiveActionsAskFirstTest extends TestCase
         'feature_request_delete' => 'the suggestion and its comments',
         'collection_remove' => 'the collection item with its comment, copies, field values and copy photos',
         'sellswap_remove' => 'the listing with its price, condition and photos; open requests are closed',
+        'previously_owned_delete' => 'the entry of a puzzle that left home, its field values and photos',
         'sellswap_mark_sold_to_player' => 'the listing leaves the list as sold',
         'imported_results_leave' => 'the player leaves every result the importer added - only the importer can add them back',
     ];

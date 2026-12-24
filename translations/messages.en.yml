@@ -16808,6 +16808,7 @@ previously_owned:
     delete:
         button: "Delete entry"
         confirm: "The entry, your fields and the photos of this copy are deleted for good. Your sold/swapped history keeps its line."
+        question: "Delete this entry?"
         done: "The entry is deleted."
         expired: "The page was open too long - please try again."
         submit: "Delete for good"

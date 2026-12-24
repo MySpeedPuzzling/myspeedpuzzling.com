@@ -828,24 +828,3 @@
         }
     }
 }
-
-.previously-owned-delete {
-    > summary {
-        list-style: none;
-        min-height: 44px;
-        display: inline-flex;
-        align-items: center;
-
-        &::-webkit-details-marker {
-            display: none;
-        }
-    }
-
-    &[open] > summary {
-        display: none;
-    }
-
-    .previously-owned-delete-confirm {
-        max-width: 22rem;
-    }
-}

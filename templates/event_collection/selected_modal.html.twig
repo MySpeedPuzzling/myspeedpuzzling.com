@@ -22,8 +22,11 @@
                 </fieldset>
                 <p class="text-muted small">{{ 'event_collection.selected.help'|trans }}</p>
                 {% if is_private %}{{ include('event_collection/_private_note.html.twig', {collection: collections|length == 1 ? collections|first : null}, with_context: false) }}{% endif %}
-                <button type="submit" class="btn btn-primary" data-loading-text="{{ 'forms.saving'|trans }}">{{ 'event_collection.selected.submit'|trans({'%count%': selection.puzzleIds|length}) }}</button>
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{{ 'forms.cancel'|trans }}</button>
+                {{ include('form/_end.html.twig', {
+                    main: 'event_collection.selected.submit'|trans({'%count%': selection.puzzleIds|length}),
+                    main_attributes: {'data-loading-text': 'forms.saving'|trans},
+                    cancel: {attributes: {'data-bs-dismiss': 'modal'}},
+                }, with_context: false) }}
             </form>
         {% endif %}
     </div>

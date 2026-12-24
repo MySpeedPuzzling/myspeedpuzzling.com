@@ -209,10 +209,7 @@
                             {{ include('form/_label.html.twig', {words: 'messaging.report_reason'|trans, for: 'reportReason'}, with_context: false) }}
                             <textarea name="reason" id="reportReason" class="form-control" rows="3" maxlength="500" required placeholder="{{ 'messaging.report_reason_placeholder'|trans }}"></textarea>
                         </div>
-                    </div>
-                    <div class="modal-footer">
-                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{{ 'messaging.cancel'|trans }}</button>
-                        <button type="submit" class="btn btn-danger">{{ 'messaging.report_submit'|trans }}</button>
+                        {{ include('form/_end.html.twig', {main: 'messaging.report_submit'|trans, cancel: {words: 'messaging.cancel'|trans, attributes: {'data-bs-dismiss': 'modal'}}}, with_context: false) }}
                     </div>
                 </form>
             </div>

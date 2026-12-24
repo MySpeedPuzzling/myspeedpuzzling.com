@@ -92,6 +92,19 @@
     padding-top: .75rem;
 }
 
+// Knows its height, for the end of a form in its foot (_field.scss `low-window`). With a keyboard the window gets lower on its
+// own: Android shrinks the page, the iPhone app sets the height (_native-app.scss), a browser gets it from window_keyboard.js
+.modal-dialog-scrollable:has(.modal-footer > .form-end) {
+    container: low-window / size;
+}
+
+// The end of a form (form/_end.html.twig) in a foot that stays while the fields scroll
+.modal-footer > .form-end {
+    flex: 1 1 100%;
+    min-width: 0;
+    margin-top: calc(var(--#{$prefix}modal-footer-gap) * .5);
+}
+
 // Only the body scrolls: a line under the title as soon as something lies under it, and one above the buttons
 .modal-dialog-scrollable {
     .modal-body {

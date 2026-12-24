@@ -41,8 +41,12 @@
                 </div>
                 {% if not fullscreen %}
                     <div class="modal-footer">
-                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">{{ 'forms.cancel'|trans }}</button>
-                        <button type="submit" class="btn btn-primary"{% if must_confirm %} name="privateOwnerConfirmed" value="1"{% endif %} data-testid="gallery-form-submit">{{ submit_label }}</button>
+                        {{ include('form/_end.html.twig', {
+                            main: submit_label,
+                            main_attributes: {'data-testid': 'gallery-form-submit'}|merge(must_confirm ? {name: 'privateOwnerConfirmed', value: '1'} : {}),
+                            cancel: {attributes: {'data-bs-dismiss': 'modal'}},
+                            form: form,
+                        }, with_context: false) }}
                     </div>
                 {% endif %}
             {{ form_end(form) }}

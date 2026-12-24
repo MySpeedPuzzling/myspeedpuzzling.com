@@ -62,7 +62,6 @@ final class FoldGuardTest extends TestCase
         'partner_finder/_listing_action.html.twig' => [2, self::FORM],
         'player_statistics/_filters_modal.html.twig' => [1, self::SHOW_ALL],
         'player_statistics/_member_sections.html.twig' => [4, self::SHOW_ALL],
-        'previously_owned/_delete.html.twig' => [1, self::FORM],
         'records/index.html.twig' => [2, self::MENU],
         'review_results/_suspicious_times.html.twig' => [1, self::FORM],
         'unlisted_puzzles/_add_to_catalogue_form.html.twig' => [1, self::FORM],

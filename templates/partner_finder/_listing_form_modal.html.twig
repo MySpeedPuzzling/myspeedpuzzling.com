@@ -17,8 +17,7 @@
                 {{ include('partner_finder/_listing_form.html.twig') }}
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">{{ 'forms.cancel'|trans }}</button>
-                <button type="submit" class="btn btn-primary">{{ (editing ? 'partner_finder.form.submit_edit' : 'partner_finder.form.submit')|trans }}</button>
+                {{ include('form/_end.html.twig', {main: (editing ? 'partner_finder.form.submit_edit' : 'partner_finder.form.submit')|trans, cancel: {attributes: {'data-bs-dismiss': 'modal'}}}, with_context: false) }}
             </div>
         {{ form_end(form) }}
     </div>

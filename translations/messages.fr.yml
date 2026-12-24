@@ -16557,6 +16557,7 @@ previously_owned:
     delete:
         button: "Supprimer l'entrée"
         confirm: "L'entrée, tes champs et les photos de cet exemplaire sont supprimés définitivement. Ton historique des ventes/échanges garde sa ligne."
+        question: "Supprimer cette entrée ?"
         done: "L'entrée est supprimée."
         expired: "La page est restée ouverte trop longtemps - réessaie."
         submit: "Supprimer définitivement"

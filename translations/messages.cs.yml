@@ -16561,6 +16561,7 @@ previously_owned:
     delete:
         button: "Smazat záznam"
         confirm: "Záznam, tvoje pole a fotky tohoto kusu se nadobro smažou. V historii prodaných/vyměněných jeho řádek zůstane."
+        question: "Smazat tento záznam?"
         done: "Záznam je smazaný."
         expired: "Stránka byla otevřená moc dlouho - zkus to prosím znovu."
         submit: "Nadobro smazat"

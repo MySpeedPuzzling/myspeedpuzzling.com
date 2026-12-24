@@ -1,8 +1,9 @@
 {#
     Save / Cancel of the "Your copy" window (_puzzle_row_modal.html.twig), pinned in its footer: Save belongs to the sheet's form
-    by its `form` attribute. The page ends with form/_end.html.twig instead.
+    by its `form` attribute. The page has the same end inside its form.
 #}
-<button type="button" class="btn btn-secondary" data-bs-dismiss="modal" style="min-height: 44px;">{{ 'forms.cancel'|trans }}</button>
-<button type="submit" form="your-copy-form" class="btn btn-primary text-wrap" style="min-height: 44px;" data-testid="my-data-row-save">
-    <i class="bi bi-check-lg me-1" aria-hidden="true"></i>{{ 'forms.save'|trans }}
-</button>
+{{ include('form/_end.html.twig', {
+    main: 'forms.save'|trans,
+    main_attributes: {form: 'your-copy-form', 'data-testid': 'my-data-row-save'},
+    cancel: {attributes: {'data-bs-dismiss': 'modal'}},
+}, with_context: false) }}

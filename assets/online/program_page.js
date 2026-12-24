@@ -60,6 +60,7 @@ export class ProgramPage {
         onSession = () => {},
         onLost = () => {},
         onGone = () => {},
+        ownTrack = () => null,
     } = {}) {
         this.root = root;
         this.request = request;
@@ -73,6 +74,7 @@ export class ProgramPage {
         this.credentials = credentials;
         this.csrfToken = csrfToken;
         this.hooks = { onState, onSession, onLost, onGone };
+        this.ownTrack = ownTrack;
         this.urls = readJson(root, 'data-urls') ?? {};
         this.topics = readJson(root, 'data-topics') ?? [];
         this.hub = root.getAttribute('data-hub') ?? '';
@@ -104,7 +106,7 @@ export class ProgramPage {
         this.soundsBox = this.root.querySelector('[data-program-sounds]');
         // The commentator seats on air are named by their labels (the state's `seats`)
         this.people = withSeatNames(new PeopleDirectory({ load: () => readPeople(this.urls.people) }));
-        this.picture = new ProgramPicture({ box: preview, t: (key) => this.t(key), people: this.people, onDrawn: () => this.drawOverlays(), onAir: true });
+        this.picture = new ProgramPicture({ box: preview, t: (key) => this.t(key), people: this.people, onDrawn: () => this.drawOverlays(), onAir: true, ownTrack: this.ownTrack });
         this.overlayLayer = new OverlayLayer(overlays, (key) => this.t(key));
         this.offPeople = this.people.onChange(() => {
             this.picture.renderPreview();

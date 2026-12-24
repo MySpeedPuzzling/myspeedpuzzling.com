@@ -163,6 +163,9 @@ final class OnlineBroadcastSeatEndpointsTest extends WebTestCase
 
         $program = $this->programOf($browser);
         self::assertContains($video, (array) $program['voices']);
+        // Commentators alone (nobody of the Stage on air): the Host scene shows the seat, never the break
+        self::assertSame('host', self::at($program, 'stage', 'scene'));
+        self::assertSame($video, self::at($program, 'stage', 'speaker', 'video'));
         self::assertSame([['video' => $video, 'name' => '<b>Anna</b>']], $program['seats']);
 
         // Never on the Stage: neither its voices nor its picture

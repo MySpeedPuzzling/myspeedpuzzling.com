@@ -87,7 +87,6 @@
     aspect-ratio: 16 / 9;
     overflow: hidden;
     border-radius: .75rem;
-    background: #111;
     box-shadow: 0 .125rem .5rem rgba(0, 0, 0, .15);
 }
 
@@ -100,5 +99,5 @@
     margin-top: 1rem;
     padding: 1rem;
     border-radius: .75rem;
-    background: var(--#{$prefix}gray-100, #f8f9fa);
+    background: $gray-100;
 }

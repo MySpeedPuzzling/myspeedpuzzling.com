@@ -32,7 +32,7 @@
             <p class="mb-0"><span class="online-stage-badge" data-seat-badge>{{ 'online_broadcast.seats.status_off'|trans }}</span></p>
         </header>
 
-        <div class="online-seat-picture mb-3">
+        <div class="online-seat-picture mb-3" data-seat-picture>
             <div class="online-broadcast-frame online-program-frame online-seat-frame">
                 <div class="online-stage-preview" data-program-picture></div>
                 <div class="online-broadcast-overlays" data-program-overlays aria-hidden="true"></div>
@@ -53,7 +53,7 @@
             <button type="button" class="btn btn-outline-secondary" data-seat-camera hidden>{{ 'online_broadcast.seats.camera_off'|trans }}</button>
             <button type="button" class="btn btn-outline-secondary" data-seat-leave hidden>{{ 'online_broadcast.seats.leave'|trans }}</button>
         </div>
-        <p class="small text-body-secondary mb-0">{{ 'online_broadcast.seats.headphones'|trans }}</p>
+        <p class="small text-body-secondary mb-0" data-seat-headphones>{{ 'online_broadcast.seats.headphones'|trans }}</p>
 
         <div class="online-seat-gone" data-seat-gone hidden>
             <h2 class="h5">{{ 'online_broadcast.seats.gone_title'|trans }}</h2>

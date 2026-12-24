@@ -2011,6 +2011,10 @@ Design of record: `stage-and-broadcast.md` §4.2 (handoff notes). Built in three
   id left out of `voices`; **key** = `LiveVideoKeys::commentator()` (hall, `k:`). **The microphone is muted while the
   seat is off air** (`me.onAir` = on air and the broadcast live); off air the seat sees the calm frame and hears
   nobody, like the program. Removed or off: camera and microphone stop, "This commentator seat is closed".
+- **Commentators alone** (nobody of the Stage on air): the Host scene shows the seats (the first one speaks) instead of
+  the break it falls back to without a host (`OnlineStageView`, Broadcast only). A seat on air that has not joined is an
+  empty tile with its name - the director takes it off air. The seat's page draws its own camera from the track itself
+  (`ProgramPicture` `ownTrack`; the room never sends a page its own).
 - **Names**: `ProgramState` `seats` [{video, name}] of the seats on air; `seat_names.js` `withSeatNames()` lets the
   program, the seat and the director name a `k:` tile by its label (text only). A seat never reaches the Stage
   (`StageActPolicy`; `OnlineBroadcastSeatEndpointsTest`).

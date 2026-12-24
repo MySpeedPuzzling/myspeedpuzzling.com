@@ -38,7 +38,10 @@ export class SeatPage {
         this.publisher = new HostPublisher({
             media: this.media,
             session: () => this.session,
-            onChange: () => this.render(),
+            onChange: () => {
+                this.render();
+                this.program?.picture?.renderPreview();
+            },
             onError: (key) => this.showError(key),
         });
         this.program = this.createProgram(this.root, {
@@ -48,6 +51,8 @@ export class SeatPage {
             onSession: (session) => this.connected(session),
             onLost: () => this.lost(),
             onGone: () => this.ended(),
+            // Its own camera on its own page from the track itself (the room never sends a page its own)
+            ownTrack: (identity, kind) => (kind === 'camera' && identity === this.state?.me?.video && this.publisher.cameraIsOn() ? this.publisher.track('camera') : null),
         });
         this.on('[data-seat-join]', () => this.join());
         this.on('[data-seat-mute]', () => this.toggleMute());
@@ -109,6 +114,7 @@ export class SeatPage {
         }
 
         this.joined = true;
+        this.program.picture?.renderPreview();
         // The click allows sound: the voices that already wait play now
         this.root.querySelectorAll('[data-program-sounds] audio').forEach((audio) => audio.play?.()?.catch?.(() => {}));
         this.render();
@@ -129,6 +135,7 @@ export class SeatPage {
     async toggleCamera() {
         await this.publisher.camera(!this.publisher.cameraIsOn());
         this.render();
+        this.program.picture?.renderPreview();
     }
 
     async leave() {
@@ -199,10 +206,13 @@ export class SeatPage {
             gone.hidden = !this.gone;
         }
 
-        const help = this.root.querySelector('[data-seat-help]');
+        // Closed: only the words that say so - no picture, no status, no advice for a seat that is gone
+        for (const selector of ['[data-seat-help]', '[data-seat-picture]', '[data-seat-headphones]', '[data-seat-badge]']) {
+            const element = this.root.querySelector(selector);
 
-        if (help !== null) {
-            help.hidden = this.gone;
+            if (element !== null) {
+                element.hidden = this.gone;
+            }
         }
     }
 }

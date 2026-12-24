@@ -104,8 +104,8 @@ $loading-slow: 10s;
     right: -.5rem;
     bottom: -.5rem;
     left: -.5rem;
-    // Two whole rows of people, so no edge of a shape looks out above the words
-    min-height: min(6.25rem, 100% + .5rem);
+    // Two whole rows of people (px like theirs), so no edge of a shape looks out above the words
+    min-height: min(100px, 100% + .5rem);
 }
 
 // A long list that did not load keeps room, so the foot of the page does not jump up

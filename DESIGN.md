@@ -337,7 +337,7 @@ is tall enough for a finger, in `ink` with a `text` icon.
 - What deletes or removes comes last, after a divider, in `coral-ink`, and asks first. No other line has a colour of its own, no icon either: one that is on is filled in the same grey.
 - *One of many* (the order of a list, the country, whose estimates): no icons, a coral tick before the chosen line, its words in
   medium; a flag stands at the end. A field ("Another country…") is the last line, on a phone the list stands on the keyboard.
-- Organiser pages (`.mng-menu-list`) have this look, but their lists open beside the button on a phone too. The events page's ⋯ comes from the bottom.
+- Until March 2027 the lists of the organiser pages (`.mng-menu-list`) have this look but open beside the button on a phone too (`docs/TODO.md`). The events page's ⋯ comes from the bottom.
 - The button for what can be done with a thing is ⋯, in grey. Where one thing is chosen it says in words what is chosen, with a small arrow.
 - For members only: a lock at the end. A second line under the words and "New" at the end are the only other things in a line.
 

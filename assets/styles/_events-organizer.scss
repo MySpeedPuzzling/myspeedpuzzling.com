@@ -238,6 +238,11 @@ $evo-coral-ink: $primary-ink;
         border-bottom: 0;
         background: $white;
     }
+
+    // Beside its button the name stands in the row next to it
+    .ev-menu-layer:not(.is-sheet) & {
+        @include visually-hidden;
+    }
 }
 
 .ev-menu-name {

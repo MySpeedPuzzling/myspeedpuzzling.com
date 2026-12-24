@@ -1,6 +1,11 @@
-{# "Add to the catalogue" opened from the list: the site's modal (docs/features/data-import/unlisted-puzzles.md) #}
+{#
+    "Add to the catalogue" opened from the list: the site's modal (docs/features/data-import/unlisted-puzzles.md). As high as
+    what is in it; only with the form folded away (the puzzle the reader added before) it is tall from the start on a phone:
+    a window that grows on the tap would pull the line away from the finger and put the buttons there
+#}
+{% set form_offered = not limit_reached or form_open %}
 <turbo-frame id="modal-frame">
-    <div data-modal-size="" data-modal-scrollable data-modal-sheet>
+    <div data-modal-size="" data-modal-scrollable {{ own_puzzle is not null and form_offered ? 'data-modal-sheet' }}>
         <div class="modal-header">
             <h5 class="modal-title text-break">{{ 'unlisted_puzzles.catalogue.title'|trans }}</h5>
             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'forms.close'|trans }}"></button>
@@ -11,7 +16,7 @@
         </div>
         {# None at today's limit, where the form is not offered. While the form is folded away under the puzzle the reader
            added themselves, _window.scss hides them #}
-        {% if not limit_reached or form_open %}
+        {% if form_offered %}
             <div class="modal-footer">
                 {{ include('unlisted_puzzles/_add_to_catalogue_end.html.twig', {form: form, puzzle: puzzle, is_modal: true}, with_context: false) }}
             </div>

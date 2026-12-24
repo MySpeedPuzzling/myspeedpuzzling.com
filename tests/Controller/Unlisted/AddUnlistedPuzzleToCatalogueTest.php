@@ -77,6 +77,7 @@ final class AddUnlistedPuzzleToCatalogueTest extends WebTestCase
         self::assertNotNull($form->attr('id'));
         self::assertSame($form->attr('id'), $crawler->filter('.modal-footer [data-testid="catalogue-submit"]')->attr('form'));
         self::assertCount(1, $crawler->filter('[data-testid="catalogue-submit"]'));
+        self::assertCount(0, $crawler->filter('[data-modal-sheet]'), 'As high as what is in it');
         // The modal's content only - never the whole page inside the frame
         self::assertStringNotContainsString('<html', (string) $this->browser->getResponse()->getContent());
 
@@ -266,6 +267,8 @@ final class AddUnlistedPuzzleToCatalogueTest extends WebTestCase
             self::assertCount(0, $crawler->filter('[data-testid="catalogue-likely-puzzle"][data-puzzle-id="' . $puzzleId . '"]'));
             // The window's foot goes with this fold (_window.scss)
             self::assertCount(1, $crawler->filter('details[data-testid="catalogue-form-fold"][data-holds-the-form]:not([open]) [data-testid="catalogue-form"]'));
+            // Tall from the start: growing on the tap would pull the line away from the finger
+            self::assertCount($server === [] ? 0 : 1, $crawler->filter('turbo-frame#modal-frame > [data-modal-sheet]'));
             // It is theirs: said as such, never as "the brand differs"
             self::assertSame('own_added', $crawler->filter('[data-testid="catalogue-own-puzzle"] [data-testid="catalogue-puzzle"]')->attr('data-how'));
             self::assertStringContainsString('You added it to the catalogue.', self::spaced($crawler->filter('[data-testid="catalogue-own-puzzle"]')->text()));
@@ -422,7 +425,7 @@ final class AddUnlistedPuzzleToCatalogueTest extends WebTestCase
             $crawler = $this->browser->request('GET', $address, server: $server);
             self::assertResponseIsSuccessful();
             self::assertStringContainsString('You have added 10 new puzzles in the last 24 hours', self::spaced($crawler->filter('[data-testid="catalogue-limit-reached"]')->text()));
-            self::assertCount(0, $crawler->filter('[data-testid="catalogue-form"], input[type="file"]'));
+            self::assertCount(0, $crawler->filter('[data-testid="catalogue-form"], input[type="file"], .modal-footer, [data-modal-sheet]'));
             self::assertSame(['/en/unlisted-puzzles/' . $ids['Zq Limit Caracal Bridge'] . '#match', '_top'], [$crawler->filter('[data-testid="catalogue-limit-match"]')->attr('href'), $crawler->filter('[data-testid="catalogue-limit-match"]')->attr('data-turbo-frame')]);
         }
 

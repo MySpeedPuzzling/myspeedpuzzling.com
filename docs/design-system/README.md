@@ -224,7 +224,9 @@ Facts and numbers stand in the **small table** (`assets/styles/_small-table.scss
   stays one table, so a screen reader hears every cell once: `role` on the table, its row groups, rows, heads and cells, because
   the folded ones give up their table boxes. Four short columns still fit a 320 px phone without it.
 - `small-table-tight` for many short lines, `small-table-lit` on the row the page is about.
-- Nothing scrolls sideways, but My data's table inside its card: one's own data in many columns, the names stay in sight. On a phone the card runs from edge to edge.
+- Nothing scrolls sideways. On a phone the card runs from edge to edge.
+- The one exception is My data on a computer: one's own data in many columns slides sideways inside its card. The row of column
+  names stays at the top; the first column slides away with the others.
 
 Who solved it and how fast is the list of times (`docs/features/list-of-times.md`).
 

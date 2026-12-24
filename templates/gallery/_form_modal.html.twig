@@ -5,9 +5,11 @@
     dynamic_modal_controller.js) with × and Save in its top bar; system Back closes it first
     (native_overlay_controller.js sees `.modal.show`).
 
-    Variables: form, form_action, editing, gallery_title, lock, albums, results_count, must_confirm, owner_is_private
+    Variables: form, form_action, editing, gallery_title, lock, albums, results_count, shown_photos,
+    must_confirm, owner_is_private
 #}
-{% set fullscreen = is_android() %}
+{# At the cap there are no fields: the lock's few lines are a low window on Android too #}
+{% set fullscreen = is_android() and not lock.isLocked() %}
 {% set submit_label = must_confirm ? 'gallery.private_warning.confirm'|trans : (editing ? 'gallery.form.save'|trans : 'gallery.form.create'|trans) %}
 <turbo-frame id="modal-frame">
     <div data-modal-size="" data-modal-scrollable {{ fullscreen ? 'data-modal-fullscreen' }} data-testid="gallery-form-modal">
@@ -34,6 +36,7 @@
                     {% endif %}
                 </div>
                 <div class="modal-body">
+                    {{ include('gallery/_private_warning.html.twig', {must_confirm: must_confirm, shown_photos: shown_photos|default(0)}, with_context: false) }}
                     {% if results_count > 0 %}
                         <p class="fs-sm text-muted">{{ 'gallery.form.with_results'|trans({'%count%': results_count}) }}</p>
                     {% endif %}

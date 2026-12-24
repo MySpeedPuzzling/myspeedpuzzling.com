@@ -21,6 +21,7 @@
                 {{ include('gallery/_lock.html.twig', {lock: lock, albums: albums}) }}
             {% else %}
                 {{ form_start(form, {action: form_action, attr: {novalidate: 'novalidate'}}) }}
+                    {{ include('gallery/_private_warning.html.twig', {must_confirm: must_confirm, shown_photos: shown_photos|default(0)}, with_context: false) }}
                     {% if results_count > 0 %}
                         <p class="fs-sm text-muted">{{ 'gallery.form.with_results'|trans({'%count%': results_count}) }}</p>
                     {% endif %}

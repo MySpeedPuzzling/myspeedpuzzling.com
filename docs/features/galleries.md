@@ -1700,7 +1700,8 @@ Visibility in G2 is "Only me" or "Anyone with the link" (chosen people and the p
   photos; Edit; Delete), `gallery_pick` and `photos_select` (6 locales; `gallery/select.html.twig`, checks on every
   tile, "Only you" on private finishes, "In the gallery" on items, a sticky bar), `gallery_new` / `gallery_edit`
   (`modal-frame` or a full page; iOS and a phone's web: as high as its fields; Android: `data-modal-fullscreen` → Bootstrap
-  `.modal-fullscreen` with × and Save in its top bar), `gallery_add_to` (the "Add to gallery" modal: albums with a check
+  `.modal-fullscreen` with × and Save in its top bar, at the cap a low window; the private owner's warning is the
+  first thing above the fields, `gallery/_private_warning.html.twig`), `gallery_add_to` (the "Add to gallery" modal: albums with a check
   where the picked finishes are, "New gallery" carrying them, or the lock) and the POSTs `gallery_add_items`,
   `gallery_visibility`, `gallery_delete`, `gallery_reset_link`, `gallery_remove_item`, `gallery_cover`,
   `gallery_reorder` (JSON). Every owner route goes through `Services\Gallery\GalleryOwnerRequest` (flag, CSRF token

@@ -84,6 +84,11 @@
     "all": "Alle anzeigen"
     "came": "Weitere werden angezeigt"
     "all_came": "Alles wird angezeigt"
+loading_place:
+    loading: "Wird geladen"
+    slow: "Das dauert länger als sonst."
+    failed: "Das wurde nicht geladen."
+    again: "Noch einmal versuchen"
 "show_less": "Weniger anzeigen"
 "page_head":
   "show_all": "Alle anzeigen"
@@ -14012,8 +14017,6 @@ insights:
             note: "Ein Punkt pro Tag mit Rating: der letzte Wert des Tages. Es gilt der Zeitraum deiner Filter."
         note: "Dein Tempo = deine typische Zeit beim ersten Versuch bei einer Teilezahl, aktualisiert mit jedem zählenden ersten Versuch. Die Kurve umfasst deine ganze Geschichte."
     frames:
-        error: "Dieser Teil konnte nicht geladen werden."
-        retry: "Erneut versuchen"
         chart:
             now: "Jetzt"
             today: "Heute"
@@ -23649,7 +23652,6 @@ result_page:
         people: "Du und die Leute, denen du folgst"
         you: "Du"
         all: "Alle %count% Ergebnisse"
-        loading: "Zeiten bei diesem Puzzle werden geladen"
     month:
         # The month's newest puzzle is its fifth: %nth% = "5th", %count% = 5
         nth: "%nth% Puzzle"

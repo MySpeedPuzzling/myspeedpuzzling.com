@@ -2,7 +2,6 @@
 // Dashed frames stand still on purpose - filled grey shapes mean "still loading"
 
 $nothing-here-frame: #c3ccd8;
-$nothing-here-bar: #e9edf2;
 
 .nothing-here {
     container-type: inline-size;
@@ -47,7 +46,7 @@ $nothing-here-bar: #e9edf2;
         height: 10px;
         margin: .45rem 0;
         border-radius: 5px;
-        background: $nothing-here-bar;
+        background: $shape-bar;
 
         + b {
             width: 50%;
@@ -60,7 +59,7 @@ $nothing-here-bar: #e9edf2;
         width: 62px;
         height: 12px;
         border-radius: 6px;
-        background: $nothing-here-bar;
+        background: $shape-bar;
     }
 
     > div:nth-child(even) b {

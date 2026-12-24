@@ -134,6 +134,9 @@ address to nobody. Two independent halves:
 - **A list with nothing in it** (DESIGN.md "The Nothing Here Rule") is `_nothing_here.html.twig`: the kind of its rows (`puzzles`, `results`, `people`, `events`, `offers`, `photos`; by the width of its place, not the screen), a sentence,
   a button; its texts under `nothing_here.*`. The owner's list gets the button, anybody else's only the sentence. A Turbo
   stream that empties a list renders the same partial as the page.
+- **A part that comes after the page = `_loading.html.twig` + `loading-place`** (DESIGN.md "The Loading Rule"): a lazy frame, a
+  deferred Live component (`data-loading-place-live-value`), a box a script fills. Nothing for 1 s, then grey shapes in the real
+  rows' boxes, after 10 s and on a failure "Try again". Never a spinner of its own.
 - **The end of a list that goes on = `_show_more.html.twig`** (DESIGN.md "The Show More Rule"): hand it how the list grows (a Live
   action, a frame, a link, a script's `data-*`), what is shown and the total if the page knows it; "Show all" needs a
   `showAllRows` action or an address and is offered up to `ShowAll::UP_TO`. `show_more_controller.js` moves the focus and speaks

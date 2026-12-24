@@ -86,6 +86,11 @@
     "all": "すべて表示"
     "came": "続きを表示しました"
     "all_came": "すべて表示しました"
+loading_place:
+    loading: "読み込み中"
+    slow: "いつもより時間がかかっています。"
+    failed: "読み込めませんでした。"
+    again: "もう一度試す"
 "show_less": "閉じる"
 "page_head":
   "show_all": "すべて表示"
@@ -14003,8 +14008,6 @@ insights:
             note: "レーティングのある日ごとに1点（その日の最後の値）。フィルターの期間が適用されます。"
         note: "ペース＝あるピース数での初回のいつものタイム。対象になる初回のたびに更新されます。曲線は全期間をカバーします。"
     frames:
-        error: "この部分を読み込めませんでした。"
-        retry: "もう一度試す"
         chart:
             now: "今"
             today: "今日"
@@ -23613,7 +23616,6 @@ result_page:
         people: "あなたとフォロー中の人"
         you: "あなた"
         all: "%count%件の結果をすべて見る"
-        loading: "このパズルの記録を読み込み中"
     month:
         # The month's newest puzzle is its fifth: %nth% = "5th", %count% = 5
         nth: "%count%個目のパズル"

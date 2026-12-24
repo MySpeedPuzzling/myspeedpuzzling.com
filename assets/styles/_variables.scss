@@ -67,6 +67,8 @@ $progress-fill:         #6b768c !default;
 
 // The line around a white button, a shade darker than a card's border so the button is seen on white (DESIGN.md "edge")
 $edge:                  #cfd7e2 !default;
+// The bars that stand for a row: grey while it loads (_loading.scss), in a list that is empty (_nothing-here.scss)
+$shape-bar:             #e9edf2 !default;
 
 // The soft lift of a white card, always our dark blue (DESIGN.md "Elevation & Depth"): a card, a big moment, the chosen
 // plate of a one-of-a-few switch

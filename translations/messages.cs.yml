@@ -84,6 +84,11 @@
     "all": "Zobrazit vše"
     "came": "Zobrazeno další"
     "all_came": "Zobrazeno vše"
+loading_place:
+    loading: "Načítá se"
+    slow: "Trvá to déle než obvykle."
+    failed: "Tohle se nenačetlo."
+    again: "Zkusit znovu"
 "show_less": "Skrýt"
 "page_head":
   "show_all": "Zobrazit vše"
@@ -14011,8 +14016,6 @@ insights:
             note: "Jeden bod za každý den s ratingem: poslední hodnota dne. Platí období z vašich filtrů."
         note: "Vaše tempo = váš typický čas prvního pokusu u daného počtu dílků, upravený každým započítaným prvním pokusem. Křivka pokrývá celou vaši historii."
     frames:
-        error: "Tuto část se nepodařilo načíst."
-        retry: "Zkusit znovu"
         chart:
             now: "Teď"
             today: "Dnes"
@@ -23649,7 +23652,6 @@ result_page:
         people: "Ty a lidé, které sleduješ"
         you: "Ty"
         all: "Všechny výsledky (%count%)"
-        loading: "Načítáme časy na těchto puzzlích"
     month:
         # The month's newest puzzle is its fifth: %nth% = "5th", %count% = 5
         nth: "%nth% puzzle"

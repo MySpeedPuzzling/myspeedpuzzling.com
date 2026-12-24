@@ -263,6 +263,15 @@ not said, and never counted for this. In code: `_show_more.html.twig`, however t
 - On a phone as wide as the page, 48 px high; on a computer as wide as its words, in the middle.
 - After a tap the focus stands on the first new row and nothing scrolls. Leaderboards keep today's button until Jan picks their list.
 
+**The Loading Rule.** A part that comes after its page keeps its room and shows nothing for the first second. Then still grey shapes
+stand in the real rows' places, never a spinner and never a made-up chart. After ten seconds the last row gives way to "This takes
+longer than usual. Try again". A failed load says "This did not load. Try again" at once. In code: `_loading.html.twig` +
+`loading_place_controller.js`; the times are `$loading-wait` and `$loading-slow` in `_loading.scss`, for a button's "Saving…" too.
+
+- The shapes are the real rows' own boxes with `ls-bar`, `ls-block` and `ls-face` in them, so nothing jumps. Headings stay above them.
+- A screen reader hears one "Loading" and the words after a failure. "Try again" is a button, 44 px (48 px on Android).
+- A page from the cache and Back show the content, not the shapes.
+
 **The Question Rule.** Before something is gone the website asks in its own small window: the question as the title, what happens
 as the text, the button says what it does ("Delete", "Block", never "OK"), Cancel beside it. The apps ask with the system's box.
 

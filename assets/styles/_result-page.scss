@@ -521,9 +521,26 @@
 
 // As tall as a usual board, so what is below does not jump
 .rp-placeholder {
+  display: flex;
+  flex-direction: column;
   height: 26rem;
-  border-radius: 1.25rem;
-  background: $gray-100;
+
+  .rp-box { flex: 1; }
+
+  // Inside the card, over the people
+  .ls-shapes:has(> &) ~ .ls-slow {
+    right: 1px;
+    bottom: 1px;
+    left: 1px;
+    min-height: 9rem;
+    border-radius: 0 0 1.25rem 1.25rem;
+  }
+
+  > .ls-bar:first-child { height: 1rem; margin-top: .375rem; }
+
+  > .ls-bar + .ls-bar { margin-top: .625rem; }
+
+  .ls-block { height: 9rem; margin-bottom: .75rem; }
 }
 
 .rp-section__title {
@@ -982,7 +999,20 @@
   &:hover { color: $body-color; }
 }
 
-.rp-stat--loading { background: $gray-100; box-shadow: none; }
+// The month before it comes
+#result-month .ls {
+  height: 100%;
+
+  .ls-shapes { height: 100%; }
+
+  .ls-slow { display: none; }
+
+  .ls-bar:first-child { width: 70%; height: 1rem; margin-top: .25rem; }
+
+  .ls-bar + .ls-bar { width: 54%; margin-top: .625rem; }
+
+  .ls-block { width: 100%; height: 3.5rem; margin-top: auto; }
+}
 
 .rp-stat__title,
 .rp-tiles :is(.recap-level, .recap-row-pending) .recap-row-title > :first-child {

@@ -12,15 +12,37 @@
 
 .ins-loading-box {
     display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: .5rem;
+    flex-direction: column;
+    gap: .625rem;
     min-height: 140px;
     margin-top: .875rem;
-    border-radius: .5rem;
-    background: $ins-surface-2;
-    font-size: .8125rem;
-    color: $ins-muted;
+
+    > .ls-bar { width: 80%; }
+
+    > .ls-bar + .ls-bar { width: 52%; }
+
+    // A chart's room, never made-up bars
+    > .ls-block { flex: 1; }
+
+    &--picks { min-height: 566px; }
+
+    .ls-person { min-height: 78px; }
+
+    .ls-person + .ls-person { margin-top: -.625rem; }
+
+    .ls-person .ls-block { flex: none; width: 48px; height: 48px; }
+
+    // The words take the chart's place, the lines stay
+    .ls-shapes:has(> &) ~ .ls-slow {
+        top: 2.5rem;
+    }
+
+    // Under the third pick
+    .ls-shapes:has(> &--picks) ~ .ls-slow {
+        top: 290px;
+        align-content: flex-start;
+        padding-top: 1.5rem;
+    }
 }
 
 // --- Shared bits ---------------------------------------------------------------------------------------------------------
@@ -510,15 +532,22 @@ a.ins-srow {
     display: contents;
 }
 
-.ins-finding.is-loading {
-    pointer-events: none;
+.ins-findings__frame .ls,
+.ins-findings__frame .ls-shapes {
+    display: contents;
 }
 
-.ins-finding__skeleton {
-    display: block;
-    height: 2.5rem;
-    border-radius: .25rem;
-    background: linear-gradient(90deg, $ins-surface-2, $ins-grid, $ins-surface-2);
+// Two cards of the grid have no room of their own for these words; a failed load says so in a card
+.ins-findings__frame .ls-slow {
+    display: none;
+}
+
+.ins-finding.is-loading {
+    pointer-events: none;
+
+    .ls-bar { width: 45%; margin: .25rem 0; }
+
+    .ls-block { height: 2.5rem; }
 }
 
 // --- Shelf picks -----------------------------------------------------------------------------------------------------------
@@ -531,21 +560,5 @@ a.ins-srow {
     &:hover {
         color: $ins-ink;
         text-decoration: underline;
-    }
-}
-
-// --- A frame that could not load (insights_frame_controller.js) --------------------------------------------------------
-
-.ins-frame-error {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: center;
-    gap: .5rem .75rem;
-    color: $ins-ink-2;
-    text-align: center;
-
-    .btn {
-        white-space: normal;
     }
 }

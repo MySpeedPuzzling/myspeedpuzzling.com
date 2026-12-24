@@ -1,0 +1,26 @@
+{#-
+    What stands where a part of a page comes later (DESIGN.md "The Loading Rule"): nothing in the first second - the room is
+    kept -, then grey shapes of what is coming, after 10 seconds words with "Try again". Put it inside the place that loads:
+    a turbo-frame, a deferred Live component or a box a script fills, with `data-controller="loading-place"` on the place
+    (loading_place_controller.js: a failed load says "This did not load. Try again"). The styles are _loading.scss.
+
+    shapes: null|html - the shapes, built from the boxes of the real thing: `ls-bar` (a line of text; its width inline),
+      `ls-block` (a picture, a chart, a button), `ls-face` (a person). Never a picture of data
+    kind: null|'person' - ready shapes: `count` rows of a face with a name
+    count: int - how many rows
+    says: bool - false for a second place of one frame: a screen reader hears one "Loading"
+-#}
+<div class="ls" data-loading-place-target="shapes">
+    {% if says ?? true %}<span class="visually-hidden">{{ 'loading_place.loading'|trans }}</span>{% endif %}
+    <div class="ls-shapes" aria-hidden="true">
+        {%- if shapes ?? null is not null -%}
+            {{- shapes -}}
+        {%- else -%}
+            {%- for i in 1..(count ?? 3) -%}
+                <div class="ls-person"><i class="ls-face"></i><span><i class="ls-bar" style="width: {{ [58, 44, 66][loop.index0 % 3] }}%"></i><i class="ls-bar" style="width: {{ [36, 36, 28][loop.index0 % 3] }}%"></i></span></div>
+            {%- endfor -%}
+        {%- endif -%}
+    </div>
+    <p class="ls-words ls-slow">{{ 'loading_place.slow'|trans }} <button type="button" class="ls-again" data-action="loading-place#retry">{{ 'loading_place.again'|trans }}</button></p>
+    <template><p class="ls-words" role="alert">{{ 'loading_place.failed'|trans }} <button type="button" class="ls-again" data-action="loading-place#retry">{{ 'loading_place.again'|trans }}</button></p></template>
+</div>

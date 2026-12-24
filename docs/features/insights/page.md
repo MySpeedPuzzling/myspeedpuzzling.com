@@ -188,7 +188,7 @@ and a cache hit = the key only). Measured 2026-10-19 in the test env (one-off co
   `GetPlayerRatingRanking::sqlRankOf()` as one more column - the first response stays 10 statements). The "Try next"
   and "MSP rating" finding cards need the shelf picks and the rating model, so they are the `top` frame: inside the
   findings grid (`display: contents`, so it loads eagerly - a lazy frame without a box never comes into view), two
-  skeleton cards while it loads, built from the cache entries the `shelf` and `rating` frames share (whichever loads
+  cards of grey shapes while it loads, built from the cache entries the `shelf` and `rating` frames share (whichever loads
   first builds them; afterwards each costs only the key). Opted out of rankings: the tile shows the rating and says
   neutrally that there is no place; private: no rating. The rating over time (improvement frame) shows the rating
   only - the snapshot's stored place follows another rule than today's ladder and the opt-out - and nothing for a
@@ -204,9 +204,9 @@ and a cache hit = the key only). Measured 2026-10-19 in the test env (one-off co
   filters from the URL - only the part's keys, a free player's members-only values dropped (`InsightsCriteria`).
 - A frame URL opened without the `Turbo-Frame` header (a new tab) redirects to its section of the page.
 - **A frame that fails to load** (`turbo:fetch-request-error`; `turbo:frame-missing` = an answer without the frame, e.g.
-  an expired session's redirect to sign in - prevented, so Turbo never pastes "Content missing") shows "Couldn't load
-  this part" with "Try again" in place of its loading boxes, keeping the sections' heads (`insights_frame_controller.js`,
-  eager; the top row gets one card in the findings grid). "Try again" puts the placeholder back and sets `src` anew.
+  an expired session's redirect to sign in - prevented, so Turbo never pastes "Content missing") says "This did not
+  load. Try again" in place of its grey shapes, keeping the sections' heads (`loading_place_controller.js`, DESIGN.md
+  "The Loading Rule"). "Try again" puts the shapes back and sets `src` anew.
 - The rating part's cache context includes the player's own privacy and ranking opt-out (on the profile row), so the
   section never lags the tile after a switch.
 - `InsightsFrames` builds each part through `InsightsCache` (parts `frame_rating`, `frame_resolve`, `frame_pairs`,

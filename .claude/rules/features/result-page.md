@@ -17,7 +17,8 @@ paths:
 Design of record: `docs/features/result-page.md`.
 
 - The first answer holds the whole result (picture address, time, words, Share); anything slow or able to fail is a
-  frame after it (`result-board`, `result-month`) with `optional-frame`, which hides itself on an error.
+  frame after it. `result-board` waits with grey shapes and says "This did not load. Try again" (`loading-place`);
+  `result-month` is one small tile and leaves quietly on an error (`optional-frame`).
 - **Every fact once, where its picture is** (Jan 2026-12-16): the prediction, then the player's tries, then the board; no row of
   facts on the first screen, one short line under a heading at most (`RecapGoodNews::isToldBelow()` drops a good fact a
   section below tells). Table in the doc.

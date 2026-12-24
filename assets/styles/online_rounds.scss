@@ -2549,8 +2549,8 @@ body:has(.online-stage-bar:not([hidden])) {
     max-width: 60%;
     padding: 0.25rem 0.75rem;
     border-radius: 2rem;
-    background: rgba(15, 20, 30, 0.78);
-    color: #fff;
+    background: rgba($gray-900, .8);
+    color: $white;
     font-weight: 600;
     overflow-wrap: anywhere;
 }
@@ -2640,8 +2640,8 @@ body:has(.online-stage-bar:not([hidden])) {
     gap: 0.75rem;
     padding: 0.5rem 0.75rem;
     border-radius: 0.5rem;
-    background: #fff;
-    box-shadow: 0 1px 2px rgba(43, 52, 69, 0.06), 0 4px 14px rgba(43, 52, 69, 0.08);
+    background: $white;
+    box-shadow: $shadow-card;
 }
 
 // ---------------------------------------------------------------- a solve recorded in advance (venue-parts.md §7)

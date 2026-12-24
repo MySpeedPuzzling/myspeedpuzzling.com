@@ -25,7 +25,7 @@
                     <h3 class="mng-card-title">{{ row_name }}</h3>
                     <div class="tables-ways">
                         <button type="button" class="btn btn-sm btn-outline-secondary" data-action="live#action" data-live-action-param="addTable" data-live-row-id-param="{{ row.id }}">{{ 'competition.tables.add_table'|trans }}</button>
-                        <button type="button" class="tables-icon" data-action="live#action" data-live-action-param="deleteRow" data-live-row-id-param="{{ row.id }}" data-question="{{ 'competition.tables.confirm_delete_row'|trans({'%name%': row_name}) }}" onclick="confirm(this.dataset.question) || event.stopImmediatePropagation()" aria-label="{{ 'competition.tables.delete'|trans({'%name%': row_name}) }}" title="{{ 'competition.tables.delete'|trans({'%name%': row_name}) }}"><i class="bi bi-trash" aria-hidden="true"></i></button>
+                        <button type="button" class="tables-icon" data-action="live#action" data-live-action-param="deleteRow" data-live-row-id-param="{{ row.id }}" data-turbo-confirm="{{ 'competition.tables.confirm_delete_row'|trans({'%name%': row_name}) }}" data-native-confirm-button="{{ 'forms.delete'|trans }}" data-native-confirm-style="destructive" onclick="window.askFirstOnClick ? askFirstOnClick(event) : confirm(this.dataset.turboConfirm) || event.stopImmediatePropagation()" aria-label="{{ 'competition.tables.delete'|trans({'%name%': row_name}) }}" title="{{ 'competition.tables.delete'|trans({'%name%': row_name}) }}"><i class="bi bi-trash" aria-hidden="true"></i></button>
                     </div>
                 </div>
                 <div class="tables-grid">
@@ -33,7 +33,7 @@
                             <div class="tables-table">
                                 <div class="tables-table-head">
                                     <strong>{{ table.label }}</strong>
-                                    <button type="button" class="tables-icon" data-action="live#action" data-live-action-param="deleteTable" data-live-table-id-param="{{ table.id }}" data-question="{{ 'competition.tables.confirm_delete_table'|trans({'%name%': table.label}) }}" onclick="confirm(this.dataset.question) || event.stopImmediatePropagation()" aria-label="{{ 'competition.tables.delete'|trans({'%name%': table.label}) }}" title="{{ 'competition.tables.delete'|trans({'%name%': table.label}) }}"><i class="bi bi-trash" aria-hidden="true"></i></button>
+                                    <button type="button" class="tables-icon" data-action="live#action" data-live-action-param="deleteTable" data-live-table-id-param="{{ table.id }}" data-turbo-confirm="{{ 'competition.tables.confirm_delete_table'|trans({'%name%': table.label}) }}" data-native-confirm-button="{{ 'forms.delete'|trans }}" data-native-confirm-style="destructive" onclick="window.askFirstOnClick ? askFirstOnClick(event) : confirm(this.dataset.turboConfirm) || event.stopImmediatePropagation()" aria-label="{{ 'competition.tables.delete'|trans({'%name%': table.label}) }}" title="{{ 'competition.tables.delete'|trans({'%name%': table.label}) }}"><i class="bi bi-trash" aria-hidden="true"></i></button>
                                 </div>
                                 <ul class="tables-spots">
                                     {% for spot in table.spots %}

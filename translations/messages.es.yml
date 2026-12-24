@@ -19128,6 +19128,7 @@ participant_linking:
         not_this_person: "No es esta persona"
         not_this_person_help: "Desvincular, y ya no podrá vincular este nombre por su cuenta"
         not_this_person_confirm: "%player% ya no podrá vincular este nombre por su cuenta."
+        not_this_person_question: "¿Desvincular el perfil de %name%? Esa persona ya no podrá vincular este nombre por su cuenta."
         undo_irreversible: "%action% no se puede deshacer: queda en el historial de la persona. Aún puedes vincular el perfil a mano en la columna Perfil."
         action_approve: "Aprobar"
         action_decline: "Rechazar"

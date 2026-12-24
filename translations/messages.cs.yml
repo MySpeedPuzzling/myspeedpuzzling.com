@@ -19124,6 +19124,7 @@ participant_linking:
         not_this_person: "To není on/ona"
         not_this_person_help: "Odpojit – a sám/sama už toto jméno znovu propojit nemůže"
         not_this_person_confirm: "%player% už nebude moci toto jméno sám/sama znovu propojit."
+        not_this_person_question: "Odpojit profil od jména %name%? K tomuto jménu už ho půjde znovu propojit jen tady v tabulce."
         undo_irreversible: "%action% nelze vrátit zpět – zůstává v záznamu osoby. Profil můžete stále propojit ručně ve sloupci Profil."
         action_approve: "Schválit"
         action_decline: "Zamítnout"

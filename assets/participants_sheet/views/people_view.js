@@ -56,6 +56,7 @@ import {
     setInRound,
 } from '../sheet_changes.js';
 import { readBoolean, trimCell } from '../tsv.js';
+import { ask } from '../../question.js';
 import { foldSearchText } from '../../search_fold.js';
 import { nameKey, parsePlace, roundTableText } from '../sheet_model.js';
 import {
@@ -223,6 +224,23 @@ export function personSearchText(person) {
     }
 
     return text;
+}
+
+/** "Decline … as …?" - for the grid and the person editor (`view` = the one that asks) */
+export function askDecline(view, request, opener = null) {
+    return ask(view.t('link_request_decline_confirm', { player: requestedBy(request), name: view.model.person(request.participantId)?.name ?? '' }), {
+        yes: view.t('link_request_decline'),
+        danger: true,
+        opener,
+    });
+}
+
+export function askNotThisPerson(view, personId, opener = null) {
+    return ask(view.t('not_this_person_question', { name: view.model.person(personId)?.name ?? '' }), {
+        yes: view.t('people_profile_unlink'),
+        danger: true,
+        opener,
+    });
 }
 
 /** The search: every word typed must be found ("kim ex", "#abc12", an external id). */
@@ -1684,35 +1702,43 @@ export class PeopleView {
     }
 
     /** Decline a pending link request (§5.3) - asked first: it is never undone. */
-    declineLinkRequest(requestId) {
-        const request = this.model.request(requestId);
+    async declineLinkRequest(requestId) {
+        const pending = () => {
+            const request = this.model.request(requestId);
 
-        if (request === null || request.status !== 'pending') {
+            return request?.status === 'pending' ? request : null;
+        };
+
+        // A pick in the grid asks: its list closes first
+        await null;
+
+        if (pending() === null || !await askDecline(this, pending()) || pending() === null) {
             return;
         }
 
-        if (!window.confirm(this.t('link_request_decline_confirm', { player: requestedBy(request), name: this.model.person(request.participantId)?.name ?? '' }))) {
-            return;
-        }
-
-        this.context.act(declineRequest(this.model, request, this.options()));
+        this.context.act(declineRequest(this.model, pending(), this.options()));
     }
 
     /** "Not this person" (D11): the unlink as a refused pair - asked first. */
-    notThisPerson(personId, options = this.options()) {
-        const person = this.model.person(personId);
+    async notThisPerson(personId, options = this.options()) {
+        const player = this.model.person(personId)?.player ?? null;
 
-        if (person?.player === null || person?.player === undefined) {
-            return undefined;
+        if (player === null) {
+            return;
         }
 
-        const who = person.player.visible === true ? (person.player.name ?? `#${String(person.player.code ?? '').toUpperCase()}`) : this.t('people_profile_hidden');
+        await null;
 
-        if (!window.confirm(this.t('not_this_person_confirm', { player: who }))) {
-            return undefined;
+        // Linked to somebody else while the question was open: that one was not asked about
+        if (!await askNotThisPerson(this, personId) || (this.model.person(personId)?.player ?? null)?.id !== player.id) {
+            return;
         }
 
-        return this.perform(linkProfile(this.model, personId, null, { ...options, notThem: true }));
+        const refused = this.perform(linkProfile(this.model, personId, null, { ...options, notThem: true }));
+
+        if (refused?.error) {
+            this.notify(refused.error, { kind: 'warning' });
+        }
     }
 
     teamCell(person, round) {
@@ -2064,7 +2090,9 @@ export class PeopleView {
             }
 
             if (option?.value === NOT_THEM) {
-                return this.notThisPerson(row, options);
+                this.notThisPerson(row, options);
+
+                return undefined;
             }
 
             if (typeof option?.value === 'string' && option.value.startsWith(APPROVE_PREFIX)) {
@@ -2957,7 +2985,7 @@ export class PeopleView {
     async renewClaimLink(personId) {
         const name = this.model.person(personId)?.name ?? '';
 
-        if (!window.confirm(this.say('claim_renew_confirm', { name }))) {
+        if (!await ask(this.say('claim_renew_confirm', { name }), { yes: this.say('claim_renew'), danger: true })) {
             return;
         }
 

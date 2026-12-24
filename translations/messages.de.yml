@@ -19125,6 +19125,7 @@ participant_linking:
         not_this_person: "Nicht diese Person"
         not_this_person_help: "Trennen – und die Person kann diesen Namen nicht mehr selbst verknüpfen"
         not_this_person_confirm: "%player% kann diesen Namen nicht mehr selbst verknüpfen."
+        not_this_person_question: "Die Profilverknüpfung von %name% lösen? Die Person kann diesen Namen nicht mehr selbst verknüpfen."
         undo_irreversible: "%action% lässt sich nicht rückgängig machen – es bleibt im Verlauf der Person. Sie können das Profil weiterhin von Hand in der Spalte Profil verknüpfen."
         action_approve: "Bestätigen"
         action_decline: "Ablehnen"

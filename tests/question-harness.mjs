@@ -16,6 +16,7 @@ const page = (title) => `<!DOCTYPE html><html><head><title>${title}</title></hea
     <form id="delete" action="/delete" method="post" data-turbo-confirm="Delete “What?” from the list? Its photos go with it." ${RED}><button>x</button></form>
     <form id="onbutton" action="/discard" method="post"><button name="a" value="b" data-turbo-confirm="Discard it?" data-native-confirm-button="Discard">x</button></form>
     <form id="plain" action="/plain" method="post" data-turbo-confirm="Organiser?"><button>x</button></form>
+    <p id="live"><button data-turbo-confirm="Delete Row A?" ${RED}>x</button></p>
     <form id="off" action="/off" method="post" data-turbo="false" data-turbo-confirm="Leave?" data-native-confirm-button="Leave"><button>x</button></form>
     <dialog id="question"><div>
         <h2 data-question-title></h2><p data-question-text></p><p data-question-failed hidden>failed</p>
@@ -66,7 +67,7 @@ globalThis.fetch = window.fetch = async (url, options = {}) => {
 };
 
 const turbo = await import(pathToFileURL(path.join(path.dirname(require.resolve('@hotwired/turbo/package.json')), 'dist/turbo.es2017-esm.js')).href);
-const { ask, askFirst, installQuestion, splitQuestion, DOUBLE_CLICK_MS, SLOW_MS } = await import('../assets/question.js');
+const { ask, askFirst, askFirstOnClick, installQuestion, splitQuestion, DOUBLE_CLICK_MS, SLOW_MS } = await import('../assets/question.js');
 installQuestion(turbo);
 
 const browser = { asked: [], answer: false };
@@ -307,6 +308,35 @@ const scenarios = {
         press(part('yes'));
         await clock.advance(DOUBLE_CLICK_MS);
         assert.deepEqual([answers, isOpen()], [[false, true], false], 'one question at a time');
+    },
+    async 'a button a script listens to waits for the answer, then is pressed once'() {
+        await open();
+        const button = $('#live button');
+        let pressed = 0;
+        button.addEventListener('click', askFirstOnClick);
+        button.addEventListener('click', () => { pressed++; });
+        await send('live');
+        assert.deepEqual([pressed, isOpen(), document.activeElement === part('no')], [0, true, true]);
+        press(part('no'));
+        await clock.advance(DOUBLE_CLICK_MS);
+        await send('live');
+        press(part('yes'), 1);
+        press(part('yes'), 2);
+        await clock.advance(DOUBLE_CLICK_MS);
+        assert.deepEqual([pressed, isOpen()], [1, false]);
+        await send('live');
+        button.remove();
+        press(part('yes'));
+        await clock.advance(DOUBLE_CLICK_MS);
+        assert.equal(pressed, 1, 'gone meanwhile: nothing to press');
+        await open();
+        window.isNativeApp = true;
+        browser.answer = true;
+        const inApp = $('#live button');
+        inApp.addEventListener('click', askFirstOnClick);
+        inApp.addEventListener('click', () => { pressed++; });
+        await send('live');
+        assert.deepEqual([browser.asked, pressed, isOpen()], [['Delete Row A?'], 2, false]);
     },
     async 'the apps keep the system\'s box and its text to the letter'() {
         await open();

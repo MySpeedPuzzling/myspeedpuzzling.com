@@ -13,10 +13,10 @@
 {% block content %}
     {{ include('_page_crumbs.html.twig', {levels: [{name: 'events.title'|trans, url: path('events')}, {name: competition.name, url: competition_url}]}) }}
 
-    <div class="pb-4">
-        <h1 class="page-title">{{ page_title }}</h1>
+    <div class="rr-page pb-4">
+        {{ include('_page_head.html.twig', {title: page_title}, with_context: false) }}
 
-        <div class="p-4 mt-4 shadow mx-auto" style="max-width: 500px;">
+        <div class="card"><div class="card-body p-4">
             {% if not managed or not_connected_participants is not empty %}
             <p class="mb-3">{{ 'competition.join.picker_description'|trans }}</p>
             {% if same_name_count|default(0) > 1 and profile.playerName is not null %}
@@ -94,6 +94,6 @@
                     </button>
                 </form>
             {% endif %}
-        </div>
+        </div></div>
     </div>
 {% endblock %}

@@ -6,7 +6,7 @@
 // The cells give up their table boxes (the roles stand in the markup).
 
 $times-wide: 560px;
-$times-line: 780px;
+$times-line: 835px;
 $times-name: 22px;
 $times-facts: 20px;
 
@@ -85,10 +85,33 @@ $times-facts: 20px;
 .times-table {
     --times-side: max(var(--list-edge-room, #{$list-edge-room}), env(safe-area-inset-left), env(safe-area-inset-right));
     --times-place: calc(max(var(--times-digits, 2), 2) * .56rem + .1rem);
+    // In columns, by language. The date: the longest day with a year ("28. Sept. 2024"), a Czech month without a day ("červenec 2024").
+    // The facts: "1st try", applause and comments in one line where the language is short enough, else on two. The names have the
+    // rest: 22 letters fit
+    --times-date: 5.3rem;
+    --times-first-try: 8.85rem;
+    --times-above: 4.5rem;
     display: block;
     color: $body-color;
     font-size: .75rem;
     font-variant-numeric: tabular-nums;
+
+    &:lang(en) {
+        --times-date: 4.8rem;
+        --times-first-try: 8.7rem;
+        --times-above: 4.7rem;
+    }
+
+    &:lang(es) {
+        --times-date: 4.8rem;
+        --times-first-try: 9.05rem;
+        --times-above: 4.7rem;
+    }
+
+    &:lang(ja) {
+        --times-date: 6rem;
+        --times-first-try: 7.9rem;
+    }
 
     > thead,
     > tbody {
@@ -346,6 +369,8 @@ $times-facts: 20px;
     .times-row &:empty,
     &.is-same {
         @include visually-hidden;
+        // At the row's start: behind the last number it would reach over the edge of the screen
+        left: 0;
     }
 
     .is-own & .bi {
@@ -829,19 +854,8 @@ $times-facts: 20px;
         --times-gap: .5rem;
         // As wide as "12:15:05": its words in the head are wider and begin above the date
         --times-behind-fastest: 3.2rem;
-        // As wide as the longest day with a year: "28. Sept. 2024", a Czech month without a day "červenec 2024". The facts give
-        // the room, the names keep theirs
-        --times-date: 5.3rem;
-        --times-facts: calc(12.5rem - var(--times-date));
-
-        &:lang(en),
-        &:lang(es) {
-            --times-date: 4.8rem;
-        }
-
-        &:lang(ja) {
-            --times-date: 6rem;
-        }
+        --times-behind-above: var(--times-above);
+        --times-facts: var(--times-first-try);
     }
 
     .times-row,
@@ -882,14 +896,21 @@ $times-facts: 20px;
             margin-top: 0;
         }
 
-        // 1st try and Unboxed may take two lines in a longer language
+        // What does not fit beside "1st try" stands under it: applause and comments are never left out for a pill
         .times-facts {
+            flex-wrap: wrap;
+            row-gap: .125rem;
             height: auto;
         }
 
         .times-pills {
             flex-wrap: wrap;
             max-width: 100%;
+        }
+
+        // The empty edge of the last button reaches into the gap between the columns
+        .times-rest:has(> .social-compact:first-child) {
+            margin-right: -8px;
         }
 
         // A team: two side by side where both names fit whole, with the facts under them
@@ -947,7 +968,7 @@ $times-facts: 20px;
 }
 
 // The whole page to itself
-@container times (min-width: 1000px) {
+@container times (min-width: 1100px) {
     .times-table {
         --times-side: 1.25rem;
         --times-behind-fastest: 5.5rem;

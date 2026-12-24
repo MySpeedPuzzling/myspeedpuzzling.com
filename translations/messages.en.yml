@@ -23291,6 +23291,12 @@ recap_prediction:
             message_pair:
                 "1": "Two heads, one table."
                 "2": "The last piece has two witnesses."
+christmas_2026:
+    title: "Merry Christmas, puzzlers!"
+    thanks: "Thank you for an amazing year and for being here with us."
+    design: "We have a puzzle of our own on the table: the new design of MySpeedPuzzling, and it's going in piece by piece. We saved it for 24 December, hoping most of you would have your hands full of cookies, not pieces."
+    patience: "So if something looks different or a bit out of place, please be patient with us. No piece is lost under the sofa, it just isn't in its spot yet."
+    button: "Back to puzzling"
 gift_voucher:
     promo:
         title: "The perfect gift for a puzzler doesn't exist…"

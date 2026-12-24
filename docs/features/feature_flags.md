@@ -56,7 +56,7 @@ the flag is harmless - nothing reads it.
 
 Removed 2026-12-10, Jan: the gift voucher announcement modal (docs/features/gift-vouchers.md "Announcement modal")
 was released to everyone on production the same day, so the switch (`off` | `admins` | `everyone`) went:
-`GiftVoucherAnnouncementRule` now asks only the season (15 Nov - 24 Dec, `GiftVoucherSeason::isBeforeChristmas()`);
+`GiftVoucherAnnouncementRule` now asks only the season (15 Nov - 20 Dec since 2026-12-14, `GiftVoucherSeason::isBeforeChristmas()`);
 the `giftVoucherAnnouncement` parameter and the `$giftVoucherAnnouncementMode` binding are gone. The env var left in
 lily's compose files does nothing. It replaced `GIFT_PROMO` (the lava-lamp promo card on Home, the own profile and the
 membership page, #730), removed earlier that day together with the card.

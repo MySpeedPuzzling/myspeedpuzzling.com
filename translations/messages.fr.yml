@@ -23027,6 +23027,12 @@ recap_prediction:
             message_pair:
                 "1": "Deux têtes, une table."
                 "2": "La dernière pièce a deux témoins."
+christmas_2026:
+    title: "Joyeux Noël à tous les puzzleurs !"
+    thanks: "Merci pour cette année incroyable et merci d'être avec nous."
+    design: "Nous aussi, nous avons un puzzle sur la table : le nouveau design de MySpeedPuzzling, que nous assemblons pièce par pièce. Nous l'avons gardé pour le 24 décembre en espérant que la plupart d'entre vous auraient les mains pleines de chocolats plutôt que de pièces."
+    patience: "Alors si quelque chose a changé ou ne semble pas tout à fait à sa place, merci de votre patience. Aucune pièce n'est perdue sous le canapé, elle n'a simplement pas encore trouvé sa place."
+    button: "Retour aux puzzles"
 gift_voucher:
     promo:
         title: "Le cadeau parfait pour un puzzleur n'existe pas…"

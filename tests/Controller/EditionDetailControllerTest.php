@@ -107,7 +107,7 @@ final class EditionDetailControllerTest extends WebTestCase
         $browser->followRedirect();
 
         $this->assertResponseIsSuccessful();
-        $this->assertSelectorTextContains('span.btn-success', "You're going!");
+        $this->assertSelectorTextContains('[data-testid="you-are-going"]', "You're going!");
         $this->assertSelectorExists(self::leaveFormSelector(CompetitionSeriesFixture::EDITION_EJJ_69));
         // Nobody on the organizer's list to switch to - no "Change", and "I'm going" is gone
         $this->assertSelectorNotExists(self::joinLinkSelector(CompetitionSeriesFixture::EDITION_EJJ_69));

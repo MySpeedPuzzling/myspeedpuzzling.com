@@ -9,6 +9,39 @@
 }
 
 // The puzzle - in the modal header, or above the body on the full page
+// "Remove from my profile", "Not on our team: …": quiet beside the time, two lines close to each other. The first reaches
+// into the free room above, the last into the room below: 36 px to hit each
+.pr-claim-actions .link-button {
+    display: inline-flex;
+    align-items: center;
+    min-height: 28px;
+    color: $text-soft;
+    font-size: .75rem;
+
+    &:hover {
+        color: $gray-900;
+    }
+
+    &::before {
+        top: 0;
+        height: 100%;
+        transform: translateX(-50%);
+    }
+
+    &:first-child::before {
+        top: -8px;
+        height: calc(100% + 8px);
+    }
+
+    &:last-child::before {
+        height: calc(100% + 8px);
+    }
+
+    &:only-child::before {
+        height: calc(100% + 16px);
+    }
+}
+
 .pr-puzzle {
     display: flex;
     align-items: center;

@@ -22,11 +22,18 @@ $facts-dot-room: .875rem;
     }
 }
 
-.facts-dot {
+// Every dot looks the same, whatever colour or weight the fact beside it has
+%facts-dot {
     position: absolute;
     left: 0;
     width: $facts-dot-room;
+    color: $text-soft;
+    font-weight: 400;
     text-align: center;
+}
+
+.facts-dot {
+    @extend %facts-dot;
 }
 
 // Facts that come from several files and carry no dot of their own: the line draws them. More room above and below, a link's
@@ -35,10 +42,7 @@ $facts-dot-room: .875rem;
     clip-path: inset(-1rem -1rem -1rem #{$facts-dot-room * .85});
 
     > *:not(:first-child)::before {
-        position: absolute;
-        left: 0;
-        width: $facts-dot-room;
-        text-align: center;
+        @extend %facts-dot;
         content: "·";
     }
 }

@@ -57,13 +57,13 @@
                         <p class="text-muted mb-2 small">{{ 'messaging.accept_disclaimer'|trans }}</p>
                         <div class="d-flex justify-content-center gap-2">
                             <form action="{{ path('accept_conversation', {conversationId: conversation.id}) }}" method="post">
-                                <button type="submit" class="btn btn-sm btn-success">
+                                <button type="submit" class="btn btn-sm btn-primary btn-hit">
                                     <i class="bi bi-check-lg me-1"></i> {{ 'messaging.accept'|trans }}
                                 </button>
                             </form>
                             {% if conversation.status.value == 'pending' %}
                                 <form action="{{ path('ignore_conversation', {conversationId: conversation.id}) }}" method="post">
-                                    <button type="submit" class="btn btn-sm btn-outline-secondary">
+                                    <button type="submit" class="btn btn-sm btn-outline-secondary btn-hit">
                                         {{ own_icon('hidden', 'line', 'bi me-1') }} {{ 'messaging.ignore'|trans }}
                                     </button>
                                 </form>

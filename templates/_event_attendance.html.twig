@@ -34,9 +34,7 @@
 {% if attendance.registration is not null %}
     {{ include('_event_registration_card.html.twig', {competition_id: competition_id, attendance: attendance, registration: attendance.registration}) }}
 {% elseif attendance.isGoing %}
-    <span class="btn btn-sm btn-success disabled me-2">
-        <i class="bi bi-check-lg me-1"></i>{{ 'competition.join.you_are_going'|trans }}
-    </span>
+    {{ include('_label.html.twig', {kind: 'you', icon: 'bi-check-lg', label: 'competition.join.you_are_going'|trans, class: 'me-2', attributes: {'data-testid': 'you-are-going'}}, with_context = false) }}
     {% if attendance.canChangeParticipant %}
         <a href="{{ path('join_competition', {'competitionId': competition_id}) }}" class="btn btn-sm btn-outline-secondary me-1">
             {{ 'competition.join.change'|trans }}

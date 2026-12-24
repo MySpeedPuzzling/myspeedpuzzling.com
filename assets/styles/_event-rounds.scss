@@ -448,7 +448,7 @@ a.ev-round-puzzle-name {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        min-height: 44px;
+        min-height: var(--btn-circle, 44px); // 48 in the Android app
     }
 
     .ev-registration-card {

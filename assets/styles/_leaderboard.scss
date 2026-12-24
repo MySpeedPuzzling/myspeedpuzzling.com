@@ -784,6 +784,7 @@ $lb-part-gap: 1.1em;
 
 .lb-parts {
     overflow: hidden;
+    overflow: clip visible; // sideways only: the pencil's 44 px to hit reach over the line
     min-width: 0;
 }
 

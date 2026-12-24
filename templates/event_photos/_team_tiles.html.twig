@@ -57,7 +57,7 @@
         <form method="post" action="{{ path(result.hiddenFromEvent ? 'event_result_photos_unhide' : 'event_result_photos_hide', {competitionId: competition_id, resultId: result.timeId}) }}" class="ep-team-action" data-turbo-action="replace">
             <input type="hidden" name="_token" value="{{ token }}">
             <input type="hidden" name="return" value="{{ back }}">
-            <button type="submit" class="btn btn-link btn-sm p-0 {{ result.hiddenFromEvent ? '' : 'text-danger' }}" data-testid="event-photos-{{ result.hiddenFromEvent ? 'show' : 'hide' }}">
+            <button type="submit" class="link-button link-button--quiet" data-testid="event-photos-{{ result.hiddenFromEvent ? 'show' : 'hide' }}">
                 <i class="bi bi-{{ result.hiddenFromEvent ? 'eye' : 'eye-slash' }} me-1" aria-hidden="true"></i>{{ (result.hiddenFromEvent ? 'event_photos.community.show_again' : 'event_photos.community.hide')|trans }}
             </button>
         </form>

@@ -571,11 +571,6 @@ SQL,
         return (int) $match[1];
     }
 
-    private static function squash(string $text): string
-    {
-        return trim((string) preg_replace('/\s+/', ' ', $text));
-    }
-
     /**
      * @param array<string, mixed> $data
      */

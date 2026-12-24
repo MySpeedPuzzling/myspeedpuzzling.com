@@ -39,7 +39,7 @@
             kind: 'waiting',
             icon: 'wait',
             text: 'data_import.add.ready.adding'|trans,
-            button: {url: path('data_import_batch', {importId: import.importId, batchId: add.runningBatchId}), label: 'data_import.add.ready.follow'|trans, attributes: {'data-testid': 'import-add-follow'}},
+            button: {url: path('data_import_batch', {importId: import.importId, batchId: add.runningBatchId}), label: 'data_import.add.ready.follow'|trans, primary: true, attributes: {'data-testid': 'import-add-follow'}},
             testid: 'import-add-running',
         }, with_context = false) }}
     {% endif %}

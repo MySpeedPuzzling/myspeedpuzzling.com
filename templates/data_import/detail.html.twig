@@ -31,7 +31,7 @@
         <form action="{{ path('data_import_upload_finish', {importId: import.importId}) }}" method="post" data-testid="import-not-finished">
             <input type="hidden" name="_token" value="{{ csrf }}">
             {% embed '_notice.html.twig' with {kind: 'waiting', text: 'data_import.detail.not_finished'|trans} only %}
-                {% block actions %}<button type="submit" class="btn btn-outline-secondary" data-testid="finish-upload">{{ 'data_import.detail.finish'|trans }}</button>{% endblock %}
+                {% block actions %}<button type="submit" class="btn btn-primary" data-testid="finish-upload">{{ 'data_import.detail.finish'|trans }}</button>{% endblock %}
             {% endembed %}
         </form>
     {% elseif status == 'fetching' or status == 'uploaded' or status == 'reading' %}
@@ -80,7 +80,7 @@
                     {% if not_shared %}<p>{{ 'data_import.google.share_hint'|trans }} <span class="fw-semibold">{{ 'data_import.google.share_steps'|trans }}</span></p>{% endif %}
                 {% endblock %}
                 {% block actions %}
-                    <form action="{{ path('data_import_fetch_again', {importId: import_id}) }}" method="post"><input type="hidden" name="_token" value="{{ csrf }}"><button type="submit" class="btn btn-outline-secondary" data-testid="fetch-again">{{ 'data_import.read_failed.try_again'|trans }}</button></form>
+                    <form action="{{ path('data_import_fetch_again', {importId: import_id}) }}" method="post"><input type="hidden" name="_token" value="{{ csrf }}"><button type="submit" class="btn btn-primary" data-testid="fetch-again">{{ 'data_import.read_failed.try_again'|trans }}</button></form>
                     <a href="{{ path('data_import_new') }}" class="notice-link">{{ 'data_import.fetch_failed.upload_instead'|trans }}</a>
                 {% endblock %}
             {% endembed %}
@@ -89,8 +89,8 @@
         <div data-testid="import-read-failed" data-reason="{{ import.readFailure }}">
             {% embed '_notice.html.twig' with {kind: 'problem', title: 'data_import.read_failed.title'|trans, text: ('data_import.read_failed.' ~ import.readFailure)|trans(limits), import_id: import.importId, csrf: csrf, file_kept: import.fileKept} only %}
                 {% block actions %}
-                    {% if file_kept %}<form action="{{ path('data_import_read_again', {importId: import_id}) }}" method="post"><input type="hidden" name="_token" value="{{ csrf }}"><button type="submit" class="btn btn-outline-secondary" data-testid="read-again">{{ 'data_import.read_failed.try_again'|trans }}</button></form>{% endif %}
-                    <a href="{{ path('data_import_new') }}" class="{{ file_kept ? 'notice-link' : 'btn btn-outline-secondary' }}">{{ 'data_import.read_failed.upload_again'|trans }}</a>
+                    {% if file_kept %}<form action="{{ path('data_import_read_again', {importId: import_id}) }}" method="post"><input type="hidden" name="_token" value="{{ csrf }}"><button type="submit" class="btn btn-primary" data-testid="read-again">{{ 'data_import.read_failed.try_again'|trans }}</button></form>{% endif %}
+                    <a href="{{ path('data_import_new') }}" class="{{ file_kept ? 'notice-link' : 'btn btn-primary' }}">{{ 'data_import.read_failed.upload_again'|trans }}</a>
                 {% endblock %}
             {% endembed %}
         </div>

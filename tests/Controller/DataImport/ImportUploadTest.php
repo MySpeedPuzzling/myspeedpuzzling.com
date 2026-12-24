@@ -427,7 +427,7 @@ final class ImportUploadTest extends WebTestCase
         $this->assertResponseRedirects('/en/import/' . $importId);
         $crawler = $browser->followRedirect();
         self::assertStringContainsString('The file did not arrive', (string) $browser->getResponse()->getContent());
-        self::assertCount(1, $crawler->filter('[data-testid="finish-upload"]'));
+        self::assertSame(['finish-upload'], $crawler->filter('#main-content .btn-primary')->extract(['data-testid']), 'The one step of the screen is the one coral button.');
 
         $browser->request('POST', '/en/import/' . $importId . '/finish', ['_token' => 'not-the-token']);
         $this->assertResponseStatusCodeSame(403);

@@ -286,6 +286,7 @@ final class ImportReadingTest extends WebTestCase
         self::assertSame($reason, $failed->attr('data-reason'));
         self::assertStringContainsString($said, $failed->text());
         self::assertCount(1, $failed->filter('button[data-testid="read-again"]'));
+        self::assertSame(['read-again'], $crawler->filter('#main-content .btn-primary')->extract(['data-testid']), 'The one step of the screen is the one coral button.');
         self::assertCount(1, $crawler->filter('button[data-testid="discard-import"]'));
     }
 

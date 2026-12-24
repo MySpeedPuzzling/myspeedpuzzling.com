@@ -19,8 +19,7 @@
     {{ include('_breadcrumb.html.twig', {items: [
         {label: 'events_organizer.organize.title'|trans, url: path('organized_events')},
         {label: 'organization_page.form.add_title'|trans},
-    ]}) }}
-    {% if safe_return_url(app.request.query.get('return')) %}{{ include('_return_back_button.html.twig') }}{% endif %}
+    ], way_back: true}) }}
 
     <div class="mng pb-4" data-controller="organizer-landing" data-organizer-landing-target-value="{{ landing }}">
         {{ include('organizer/_header.html.twig', {title: 'organization_page.form.add_title'|trans}, with_context: false) }}

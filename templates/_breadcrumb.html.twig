@@ -2,13 +2,21 @@
 {# Last item is the active page (no link). #}
 {# compact: true - phones get one "‹ parent" line instead of a trail that wraps and repeats the H1 below it, the apps
    nothing (their bar has Back); tablets and desktops keep the trail. The A–Z directories (brands, artists) use it. #}
+{# way_back: true - a page that can be opened from elsewhere: with a valid `?return=` the round Back stands in front of the trail and
+   leads there (never "Back to …" in words beside a trail); on the phone's one line that line leads there instead of to the parent. #}
 {% set compact = compact|default(false) %}
+{% set return_url = way_back|default(false) ? safe_return_url(app.request.query.get('return')) : null %}
+{% set return_title = return_url is null ? '' : app.request.query.get('return_title')|default('')|trim|slice(0, 80) %}
 {% if items|length > 0 and not (compact and is_native_app()) %}
     {% if compact and items|length > 1 %}
-        {% set parent = items[items|length - 2] %}
-        <a class="breadcrumb-back d-md-none" href="{{ parent.url }}"><i class="bi bi-chevron-left" aria-hidden="true"></i>{{ parent.label }}</a>
+        {% set parent = return_url is null ? items[items|length - 2] : {url: return_url, label: return_title ?: 'page_crumbs.back'|trans} %}
+        <a class="breadcrumb-back d-md-none" href="{{ parent.url }}"{% if return_url is not null %} {{ stimulus_controller('page-back') }} {{ stimulus_action('page-back', 'back') }}{% endif %}><i class="bi bi-chevron-left" aria-hidden="true"></i>{{ parent.label }}</a>
     {% endif %}
-    <nav aria-label="breadcrumb" class="mb-2{{ compact ? ' d-none d-md-block' }}">
+    {% if return_url is not null %}
+        <div class="page-crumbs{{ compact ? ' d-none d-md-flex' }}">
+        {{ include('_back_round.html.twig', {url: return_url, title: return_title, came: true}, with_context = false) }}
+    {% endif %}
+    <nav aria-label="breadcrumb" class="{{ return_url is null ? 'mb-2' ~ (compact ? ' d-none d-md-block') : 'min-w-0' }}">
         <ol class="breadcrumb mb-0" style="font-size: 0.8rem;">
             {% for item in items %}
                 {% if loop.last %}
@@ -19,4 +27,5 @@
             {% endfor %}
         </ol>
     </nav>
+    {% if return_url is not null %}</div>{% endif %}
 {% endif %}

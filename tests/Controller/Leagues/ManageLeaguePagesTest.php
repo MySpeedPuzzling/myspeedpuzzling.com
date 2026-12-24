@@ -1049,7 +1049,7 @@ SQL,
 
         // The way back, by the button and after the save
         $form = $this->browser->click($change->link());
-        self::assertSame(self::PAIRS . '/settings#managed-by', $form->filter('.web-back a')->attr('href'));
+        self::assertSame(self::PAIRS . '/settings#managed-by', $form->filter('a.web-back')->attr('href'));
         $this->browser->submit($form->filter('form.mng-form')->form());
         self::assertResponseRedirects(self::PAIRS . '/settings#managed-by');
 
@@ -1204,7 +1204,7 @@ SQL,
         self::assertStringContainsString('return=', $create);
         $form = $this->browser->request('GET', $create);
         self::assertSelectorExists('select[name$="[category]"] option[value="duo"][selected], input[name$="[category]"][value="duo"][checked]');
-        self::assertCount(1, $form->filter('.web-back a[href*="/weeks"]'));
+        self::assertCount(1, $form->filter('a.web-back[href*="/weeks"]'));
     }
 
     public function testAPublishedLeagueUnderAHiddenHomeSaysItIsNotPublicYet(): void

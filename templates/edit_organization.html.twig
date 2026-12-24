@@ -24,8 +24,7 @@
         {label: 'events_organizer.organize.title'|trans, url: path('organized_events')},
         {label: organization.name, url: path('organization_detail', {slug: organization.slug})},
         {label: 'organization_page.form.edit_title'|trans},
-    ]}) }}
-    {% if safe_return_url(app.request.query.get('return')) %}{{ include('_return_back_button.html.twig') }}{% endif %}
+    ], way_back: true}) }}
 
     <div class="mng pb-4" data-controller="organizer-confirm organizer-landing" data-organizer-landing-target-value="{{ landing }}">
         {% embed 'organizer/_header.html.twig' with {

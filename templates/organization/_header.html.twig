@@ -17,8 +17,6 @@
     name_attributes: {'data-organization-id': organization.id},
     header_class: 'ev-org-header',
     description: null,
-    return_fallback_url: path('organizations'),
-    return_fallback_title: 'organization.directory_title'|trans,
 } %}
     {% block facts %}
         {%- if organization.kind %}<span class="ev-detail-fact" data-org-kind>{{ organization.kind.translationKey|trans }}</span>{% endif -%}

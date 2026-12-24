@@ -592,6 +592,8 @@ final class RankingPagesTest extends WebTestCase
         self::assertIsString($slug);
         $this->organiser();
         $crawler = $this->get('/en/leagues/' . $slug);
+        self::assertCount(2, $crawler->filter('.page-crumbs-trail a'));
+        self::assertSame($crawler->filter('.page-crumbs-trail a')->last()->extract(['href']), $crawler->filter('.web-back')->extract(['href']), 'one Back, the round one beside the trail');
 
         self::assertStringContainsString('this ranking is not published yet', $crawler->filter('[data-league-preview-banner]')->text());
         self::assertCount(1, $crawler->filter('[data-ranking-hidden-names]'));

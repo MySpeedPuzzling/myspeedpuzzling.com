@@ -40,18 +40,14 @@
     {# Clamped to three lines; "More" opens the rest without JavaScript (a checkbox) - only when it is long #}
     {% set long_description = head.description and (head.description|length > 220 or head.description|split("\n")|length > 3) %}
 
-    {{ include('_return_back_button.html.twig', {fallbackUrl: home_url, fallbackTitle: head.home.name}) }}
+    {{ include('_page_crumbs.html.twig', {levels: [
+        {name: 'league_public.crumb_events'|trans, url: path('events')},
+        {name: head.home.name, url: home_url},
+    ]}, with_context = false) }}
 
     {# Without a long text beside it the facts are one quiet line under the title, not a box next to nothing #}
     <div class="lg-head{{ long_description ? '' : ' lg-head--short' }}">
         <div class="lg-head-main">
-            <nav aria-label="breadcrumb">
-                <ol class="breadcrumb small mb-1" data-league-crumb>
-                    <li class="breadcrumb-item"><a href="{{ path('events') }}">{{ 'league_public.crumb_events'|trans }}</a></li>
-                    <li class="breadcrumb-item"><a href="{{ home_url }}" data-league-home>{{ head.home.name }}</a></li>
-                </ol>
-            </nav>
-
             <h1 class="page-title mb-2" data-league-title>
                 {{ head.name }}
                 {# the category only when the league's own name does not say it already (like the event standing page) #}

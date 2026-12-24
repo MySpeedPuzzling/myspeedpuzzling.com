@@ -19,6 +19,12 @@
         min-width: 0;
         margin-bottom: 0;
     }
+
+    // The event pages' own trail
+    > .ev-crumbs {
+        min-width: 0;
+        margin-bottom: 0;
+    }
 }
 
 // 36 px circle, 44 px target
@@ -81,6 +87,12 @@
     li:first-child:not(:last-child) {
         flex-shrink: 1000;
         min-width: 4.5em;
+    }
+
+    // "Events" is narrower than that: its own width, else a hole stands before the "›"
+    li.page-crumbs-short:first-child {
+        flex-shrink: 0;
+        min-width: 0;
     }
 
     li + li::before {

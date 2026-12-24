@@ -30,9 +30,8 @@
         |merge(edits_series ? [{label: head.seriesName, url: path('manage_competition_series', {seriesId: head.seriesId})}] : [])
         |merge(active == 'overview' or not may_edit ? [{label: event_name}] : [{label: event_name, url: event_home}]|merge(crumbs|default([]))|merge([{label: page_title}])),
         compact: short_crumbs|default(false),
+        way_back: true,
     }) }}
-    {# Opened from another page (the events page's ⋯ menu, a league…): the way back there #}
-    {% if safe_return_url(app.request.query.get('return')) %}{{ include('_return_back_button.html.twig') }}{% endif %}
 
     <div class="mng pb-4{{ compact|default(false) ? ' mng--compact' }}" data-event-manage data-controller="organizer-confirm organizer-landing" data-organizer-landing-target-value="{{ landing|default(app.flashes(constant('SpeedPuzzling\\Web\\Controller\\Leagues\\ManageLeagueWeeksController::LANDING_FLASH'))|first) }}">
         {% set badge = event_badge(head) %}

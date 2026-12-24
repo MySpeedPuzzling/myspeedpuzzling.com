@@ -182,6 +182,8 @@ that would otherwise be forgotten. Newest section on top.
 - [x] Until B1 the hosts' Stage page has no Live (puzzle wall), Results, Break, Go live / Off air - B1 brought them back on the Broadcast's director page `online_broadcast` (2026-12-24, §3 "As built: B")
 - [x] "Allow spectators" on the Online timing card does what it says: "Watch the stage" (2026-12-24, venue-parts.md §3 "As built: S")
 - [x] The Stage page's second tab says "Broadcast" and links `online_broadcast`, shown only while the switch is on; `online_studio` is a 302 to it (2026-12-24, §3 "As built: B" B2)
+- [ ] The venue's and the moderation pages say "Back to ..." in words beside a trail (`online_moderation/page`, `online_venue/attendance`,
+  `event_door`, `settings`): only the round Back in front of the trail (`_breadcrumb.html.twig` `way_back: true`), not before March 2027
 - [ ] Cleanup after "Watch the stage" (§3 "As built: S"), not before 28 Feb 2027: remove the studio's old watch page
   (`online_rounds/watch.html.twig`, `watch_texts`, `watch_unavailable`, `online_watch_controller.js`,
   `OnlineWatchController::youtubeLink()`), `OnlineWatchTokenController` (404 `watch_moved`) and point the compete page's

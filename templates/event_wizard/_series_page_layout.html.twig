@@ -7,11 +7,9 @@
 {% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
 
 {% block wizard_crumbs %}
-    {%- set manage_url = path('manage_competition_series', {seriesId: series.id}) -%}
     {{ include('_breadcrumb.html.twig', {items: [
         {label: 'events_organizer.organize.title'|trans, url: path('organized_events')},
-        {label: series.name, url: manage_url},
+        {label: series.name, url: path('manage_competition_series', {seriesId: series.id})},
         {label: 'event_wizard_series.next_dates.title'|trans},
-    ]}) }}
-    {{ include('_return_back_button.html.twig', {fallbackUrl: manage_url, fallbackTitle: 'series.manage'|trans}) }}
+    ], way_back: true}) }}
 {% endblock %}

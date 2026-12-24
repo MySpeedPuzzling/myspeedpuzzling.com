@@ -23,7 +23,8 @@ colors:
   warning-ink: "#aa4d0e"
   info-tint: "#e8f2ff"
   warning-tint: "#fff1e6"
-  success-ink: "#16875a"
+  danger-ink: "#b92740"
+  success-ink: "#17714a"
   success-tint: "#e7f7f0"
   danger: "#f34770"
 typography:

@@ -2583,7 +2583,6 @@ badges:
   "meta":
     "title": "WJPC 2024"
   "title": "WJPC 2024"
-  "intro": "¡El evento de Speed Puzzling del año está aquí! Te estamos trayendo algunas estadísticas para que puedas conocer contra quién estarás compitiendo. Todas las estadísticas presentadas son rompecabezas de 500 piezas de los últimos 3 meses solamente, para asegurar que sean lo más relevantes posible. Si has resuelto el mismo rompecabezas múltiples veces, ¡tomamos solo el más rápido! Conecta tu perfil con tu cuenta WJPC en <a href=\"%link%\">los ajustes</a>. Solo para competidores en la categoría individual."
   "connected_participants": "Participantes conectados"
   "not_connected_participants": "Participantes"
   "puzzle_solved": "Rompecabezas resueltos"
@@ -2591,12 +2590,6 @@ badges:
   "fastest": "Mejor"
   "no_participant_matches_filters": "Ningún participante coincide con la consulta de búsqueda"
   "filter_by_name": "Buscar por nombre"
-"competition_connection":
-  "meta":
-    "title": "Conexión de cuenta %competitionName%"
-  "title": "Conexión de cuenta %competitionName%"
-  "back_to_competition": "Volver a la competencia"
-  "description": "Conecta tu cuenta de competencia con el perfil de MySpeedPuzzling y descubre cómo te encuentras contra otros participantes. Para hacer las estadísticas relevantes, solo tomamos rompecabezas de 500 piezas de los últimos 3 meses en las estadísticas. ¡Si has resuelto el mismo rompecabezas múltiples veces, tomamos solo el más rápido!"
 "added_time_recap":
   title: "¡Puzzle terminado!"
   "add_time": "Añadir nuevo tiempo"
@@ -2620,7 +2613,6 @@ badges:
     "difficulty": "Dificultad"
     "need_more_solvers": "Se necesitan más resolutores para calcular la dificultad de este puzzle."
 "global_search":
-  "info": "¡Bienvenida nueva búsqueda! Busca por nombre del puzzle, ean o código. Busca jugador por nombre o código. Por favor déjanos saber tus comentarios."
   "no_player_found": "No se encontró jugador :-("
   "no_puzzle_found": "No se encontró puzzle :-("
   "show_all_puzzles": "Ver %count% resultado|Ver los %count% resultados"
@@ -8475,7 +8467,7 @@ favorite_puzzlers:
     "title": "¿Eres tú?"
     "question": "%player% dice que eres «%guest%», un invitado sin cuenta en los resultados que armasteis juntos."
     "see_profile": "Ver su perfil"
-    "explain": "Si lo confirmas, estos %count% resultados pasan a formar parte de tu historial y «el invitado» pasas a ser tú. Si no eres tú, recházalo: nada cambia y nadie se entera."
+    "explain": "Si lo confirmas, este resultado pasa a formar parte de tu historial y «el invitado» pasas a ser tú. Si no eres tú, recházalo: nada cambia y nadie se entera.|Si lo confirmas, estos %count% resultados pasan a formar parte de tu historial y «el invitado» pasas a ser tú. Si no eres tú, recházalo: nada cambia y nadie se entera."
     "accept": "Sí, soy yo"
     "decline": "No, no soy yo"
     "already_accepted": "Ya lo confirmaste. Los resultados forman parte de tu historial."

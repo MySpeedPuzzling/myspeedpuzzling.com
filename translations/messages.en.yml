@@ -3087,7 +3087,6 @@ wjpc2024:
     meta:
         title: "WJPC 2024"
     title: "WJPC 2024"
-    intro: "The Speed Puzzling event of the year is here! We are bringing you some statistics so you can get to know who you will be competing against. All statistics presented are 500-piece puzzles from last 3 months only, to ensure they are as relevant as possible. If you have solved the same puzzle multiple times, we take only the fastest! Connect your profile with your WJPC account in <a href=\"%link%\">your settings</a>. Only for competitors in the individual category."
     connected_participants: "Connected participants"
     not_connected_participants: "Participants"
     puzzle_solved: "Puzzle solved"
@@ -3096,12 +3095,6 @@ wjpc2024:
     no_participant_matches_filters: "No participant matches search query"
     filter_by_name: "Search by name"
 
-competition_connection:
-    meta:
-        title: "%competitionName% account connection"
-    title: "%competitionName% account connection"
-    back_to_competition: "Back to the competition"
-    description: "Connect your competition account with MySpeedPuzzling profile and find out how you stand against other participants. To make statistics relevant, we only take 500-piece puzzles from last 3 months into the statistics. If you have solved the same puzzle multiple times, we take only the fastest!"
 
 added_time_recap:
     title: "Puzzle done!"
@@ -3167,7 +3160,6 @@ recap_progress:
         skill_soon: "Your skill tier shows up within 15 minutes"
 
 global_search:
-    info: "Welcome new search! Search by puzzle name, ean or code. Search player by name or code. Please let us know your feedback."
     no_player_found: "No player found :-("
     no_puzzle_found: "No puzzle found :-("
     show_all_puzzles: "Show %count% result|Show all %count% results"
@@ -8973,7 +8965,7 @@ pairs_and_teams:
         title: "Is this you?"
         question: "%player% says you are “%guest%” - a guest without an account in the results you solved together."
         see_profile: "See their profile"
-        explain: "If you confirm, these %count% results become part of your own history and “the guest” becomes you in them. If it is not you, decline - nothing changes and nobody is told."
+        explain: "If you confirm, this result becomes part of your own history and “the guest” becomes you in it. If it is not you, decline - nothing changes and nobody is told.|If you confirm, these %count% results become part of your own history and “the guest” becomes you in them. If it is not you, decline - nothing changes and nobody is told."
         accept: "Yes, that is me"
         decline: "No, that is not me"
         already_accepted: "You confirmed this. The results are part of your history."

@@ -64,6 +64,7 @@ final class FinishProfileControllerTest extends WebTestCase
 
         self::assertResponseStatusCodeSame(422);
         self::assertSelectorTextContains('main', 'Please try another one.');
+        self::assertSelectorTextContains('.form-end-wrong', 'One field needs another look.');
         self::assertNotSame('Renamed Puzzler', $browser->getContainer()->get(PlayerRepository::class)->get(PlayerFixture::PLAYER_REGULAR)->name);
     }
 

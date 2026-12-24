@@ -425,7 +425,10 @@ final class AddUnlistedPuzzleToCatalogueTest extends WebTestCase
             $crawler = $this->browser->request('GET', $address, server: $server);
             self::assertResponseIsSuccessful();
             self::assertStringContainsString('You have added 10 new puzzles in the last 24 hours', self::spaced($crawler->filter('[data-testid="catalogue-limit-reached"]')->text()));
-            self::assertCount(0, $crawler->filter('[data-testid="catalogue-form"], input[type="file"], .modal-footer, [data-modal-sheet]'));
+            // Of the page only its content: base.html.twig brings the members-only window with a foot of its own
+            $content = $crawler->filter($server === [] ? 'main' : 'turbo-frame#modal-frame');
+            self::assertCount(1, $content->filter('[data-testid="catalogue-limit-reached"]'));
+            self::assertCount(0, $content->filter('[data-testid="catalogue-form"], input[type="file"], .modal-footer, [data-modal-sheet]'));
             self::assertSame(['/en/unlisted-puzzles/' . $ids['Zq Limit Caracal Bridge'] . '#match', '_top'], [$crawler->filter('[data-testid="catalogue-limit-match"]')->attr('href'), $crawler->filter('[data-testid="catalogue-limit-match"]')->attr('data-turbo-frame')]);
         }
 

@@ -1,5 +1,9 @@
 {% set team = row.team %}
-{% set member_names = row.members|map(member => member.label)|join(', ') %}
+{# The people of an imported event team nobody has claimed yet have no name: "Anna, +2", with nobody known "4 puzzlers" - as
+   on the team's own page (_members.html.twig) and in the event's results (_anonymous_puzzlers.html.twig) #}
+{% set member_names = row.members is empty
+    ? 'puzzling_team.anonymous_puzzlers'|trans({'%count%': team.size})
+    : row.members|map(member => member.label)|join(', ') ~ (team.whole ? '' : ', +' ~ team.unclaimedCount) %}
 {# The team page's back button returns to this list (docs/features/return-url.md) #}
 {% set team_page = path('puzzling_team_detail', {
     teamId: team.teamId,
@@ -33,9 +37,11 @@
                     <i class="bi bi-list-ol me-1"></i>{{ 'pairs_and_teams.results'|trans }}
                 </a>
             {% endif %}
+            {% if team.whole %}
             <a class="btn btn-sm btn-outline-primary" href="{{ path('puzzle_add', {team: team.teamId}) }}">
                 <i class="ci-add me-1"></i>{{ 'pairs_and_teams.add_time'|trans }}
             </a>
+            {% endif %}
 
             {% if team.timesCount > 0 %}
                 {# Cannot be deleted (it has results) - but this member can keep it out of their shortcuts #}

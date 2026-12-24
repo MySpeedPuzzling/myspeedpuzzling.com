@@ -23,6 +23,8 @@ import { DOUBLE_CLICK_MS } from '../question.js';
  *  - Everybody the suggestions know stays known: what the player archived (`archived` pairs/teams) is only left
  *    out of what is offered - a team still names all its members, the search still finds everybody. An archived
  *    pair's person is not offered in Pair mode, nor in Team mode unless a favorite.
+ *  - Only somebody with a name (or a #code) can be picked. A team with an unclaimed spot of an imported result has a
+ *    member the suggestions do not know: it is not offered, it would be saved without that person.
  */
 export default class extends Controller {
     static targets = [
@@ -937,7 +939,8 @@ export default class extends Controller {
         const candidates = this.suggestions.teams
             .filter(team => team.size >= 3 && !team.archived)
             .filter(team => selectedKeys.every(key => team.members.includes(key)))
-            .filter(team => team.members.length > selectedKeys.length);
+            .filter(team => team.members.length > selectedKeys.length)
+            .filter(team => team.members.every(key => key === this.tracker?.key || this.known.has(key)));
 
         candidates.sort((a, b) => this.byRecentThenCount(a, b, { last: team => team.last, count: team => team.count, score: team => team.score }));
 
@@ -957,8 +960,8 @@ export default class extends Controller {
         this.teamsLabelTarget.textContent = nothingPicked ? texts.yourTeams : texts.completeTeam;
 
         const options = shown.map(team => {
-            // Every member, always: the suggestions know all of them (see the rules on top)
-            const missing = team.members.filter(key => !selectedKeys.includes(key)).map(key => this.known.get(key)).filter(Boolean);
+            // Every member, always (see the rules on top)
+            const missing = team.members.filter(key => !selectedKeys.includes(key)).map(key => this.known.get(key));
             const button = document.createElement('button');
             button.type = 'button';
             button.className = 'copuzzler-option copuzzler-option--team';

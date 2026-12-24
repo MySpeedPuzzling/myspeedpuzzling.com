@@ -1,6 +1,8 @@
 {% extends 'base.html.twig' %}
 
-{% set member_names = team.members|map(member => member.isPrivate ? 'secret_puzzler_name'|trans : (member.playerName ?? member.guestName ?? player_display_name(null, member.playerCode)))|join(', ') %}
+{# The people of an imported event team nobody has claimed yet: "+2", "4 puzzlers" with nobody known - as on the Pairs & teams cards #}
+{% set known_members = team.members|filter(member => not member.anonymous) %}
+{% set member_names = known_members is empty ? 'puzzling_team.anonymous_puzzlers'|trans({'%count%': team.size}) : known_members|map(member => member.isPrivate ? 'secret_puzzler_name'|trans : (member.playerName ?? member.guestName ?? player_display_name(null, member.playerCode)))|join(', ') ~ (team.whole ? '' : ', +' ~ team.unclaimedCount) %}
 {% set page_title = team.name ?? member_names %}
 
 {% block title %}{{ page_title }} – {{ (team.isPair ? 'puzzling_team.pair' : 'puzzling_team.team')|trans }}{% endblock %}
@@ -34,7 +36,7 @@
 {{ include('_page_head.html.twig', {
     title: page_title,
     buttons: is_member ? [
-        {label: 'pairs_and_teams.add_time'|trans, icon: ['plusc'], url: path('puzzle_add', {team: team.teamId})},
+        team.whole ? {label: 'pairs_and_teams.add_time'|trans, icon: ['plusc'], url: path('puzzle_add', {team: team.teamId})} : null,
         {label: (team.name is null ? 'pairs_and_teams.name_it' : 'pairs_and_teams.rename')|trans, icon: ['edit'], url: path('pairs_and_teams', {show: team.isPair ? 'pairs' : 'teams'})},
         can_pick_puzzle ? {label: 'puzzling_team.pick_puzzle'|trans, icon: ['next'], url: path('puzzle_picker', {solving: team.teamId}), attr: {'data-testid': 'team-pick-puzzle'}} : null,
     ] : [compare|trim is not empty ? {html: compare, label: 'comparison_entry.add'|trans} : null],

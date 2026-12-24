@@ -136,7 +136,6 @@ loading_place:
 "puzzle_waiting_for_approval": "最近追加されたパズルで、管理者の確認を待っています。少し時間がかかることがありますが、できる限り対応しています。ご辛抱をお願いします。"
 "puzzle_img_alt": "%puzzle% - パズル画像"
 "back_to_top": "トップに戻る"
-"total_found": "合計発見数: %count%"
 "loading": "読み込み中"
 "any": "すべて"
 "all_pieces": "すべて"
@@ -313,7 +312,6 @@ loading_place:
   "show_results": "{0}結果がありません|]0,Inf[%count%件の結果を表示"
   "filter_by": "フィルター条件"
   "pieces_placeholder": "- ピース数 -"
-  "manufacturer_placeholder": "- メーカー -"
   "less_than": "%count%未満"
   "more_than": "%count%以上"
   "text_search_placeholder": "パズル名またはコード..."
@@ -324,7 +322,6 @@ loading_place:
   own_range: "範囲を自分で指定"
   "only_available": "貸出可能のみ"
   "only_with_time": "タイム入力済みのみ"
-  "no_puzzle_matches_filters": "指定されたフィルターに一致するパズルがありません"
   "only_relax": "リラックスパズルのみ"
   "date_range": "期間"
   "date_from": "開始日"
@@ -3995,10 +3992,6 @@ badges:
       "title": "売買・交換リスト設定を編集"
     "submit": "変更を保存"
     "title": "売買・交換リスト設定を編集"
-  "filter":
-    "all_types": "すべてのタイプ"
-    "max_price": "最高価格"
-    "min_price": "最低価格"
   "flash":
     "added": "パズルが売買・交換リストに追加されました。"
     "item_updated": "売買・交換リストのアイテムが正常に更新されました。"
@@ -10696,7 +10689,6 @@ participants_sheet_people:
 # (docs/features/collections/home-collection/README.md "Owner tools")
 collection_tools:
     filter:
-        all: "すべて"
         at_home: "手元にある"
         by_my_fields: "マイ項目で絞り込む"
         lent_label: "手元にある／貸し出し中"

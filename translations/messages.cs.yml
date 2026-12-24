@@ -134,7 +134,6 @@ loading_place:
 "puzzle_waiting_for_approval": "Nově přidané puzzle čeká na kontrolu administrátorem. Může to chvíli trvat, ale děláme, co můžeme - děkujeme za trpělivost."
 "puzzle_img_alt": "%puzzle% - obrázek puzzlí"
 "back_to_top": "Zpět nahoru"
-"total_found": "Celkem nalezeno: %count%"
 "loading": "Načítám"
 "any": "Libovolný"
 "all_pieces": "Vše"
@@ -332,7 +331,6 @@ live_refresh:
   "show_results": "{0}Žádné výsledky k zobrazení|{1}Zobrazit 1 výsledek|[2,4]Zobrazit %count% výsledky|]4,Inf[Zobrazit %count% výsledků"
   "filter_by": "Filtrovat podle"
   "pieces_placeholder": "- Dílků -"
-  "manufacturer_placeholder": "- Výrobce -"
   "less_than": "Méně než %count%"
   "more_than": "Více než %count%"
   "text_search_placeholder": "Název puzzlí nebo kód..."
@@ -343,7 +341,6 @@ live_refresh:
   own_range: "Nebo vlastní rozsah"
   "only_available": "Pouze k zapůjčení"
   "only_with_time": "Pouze se zadaným časem"
-  "no_puzzle_matches_filters": "Žádné puzzle neodpovídají zadaným filtrům"
   "only_relax": "Pouze relax skládání"
   "date_range": "Období"
   "date_from": "Od"
@@ -4227,10 +4224,6 @@ recap_progress:
     "submit": "Uložit změny"
     "meta":
       "title": "Upravit položku k prodeji/výměně"
-  "filter":
-    "all_types": "Všechny typy"
-    "min_price": "Min. cena"
-    "max_price": "Max. cena"
   "mark_sold":
     "title": "Označit jako prodáno/vyměněno"
     "button": "Označit jako prodáno/vyměněno"
@@ -10784,7 +10777,6 @@ participants_sheet_people:
 
 collection_tools:
     filter:
-        all: "Vše"
         at_home: "Doma"
         by_my_fields: "Filtrovat podle mých polí"
         lent_label: "Doma, nebo půjčené"

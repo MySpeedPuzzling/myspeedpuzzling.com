@@ -52,8 +52,8 @@ final class CollectionOwnerSolvesTest extends WebTestCase
         // Only her chips - a guest has no solves of their own
         self::assertCount(3, $crawler->filter('[data-collection-filter-target="ownerSolvedChip"]'));
         self::assertCount(0, $crawler->filter('[data-collection-filter-target="solvedChip"]'));
-        self::assertSame('Solved by ' . PlayerFixture::PLAYER_WITH_STRIPE_NAME, trim($crawler->filter('label[for="collection-owner-solved-1"]')->text()));
-        self::assertSame('Not solved by ' . PlayerFixture::PLAYER_WITH_STRIPE_NAME, trim($crawler->filter('label[for="collection-owner-solved-0"]')->text()));
+        self::assertSame('Solved by ' . PlayerFixture::PLAYER_WITH_STRIPE_NAME, trim($crawler->filter('label[for="list-owner_solved-1"]')->text()));
+        self::assertSame('Not solved by ' . PlayerFixture::PLAYER_WITH_STRIPE_NAME, trim($crawler->filter('label[for="list-owner_solved-0"]')->text()));
         self::assertCount(3, $crawler->filter('[data-collection-filter-target="ownerSolvedChip"][data-url-param="owner_solved"]'));
         self::assertCount(0, $crawler->filter('.collection-share-solved'));
     }
@@ -74,7 +74,7 @@ final class CollectionOwnerSolvesTest extends WebTestCase
         self::assertCount(3, $crawler->filter('[data-collection-filter-target="solvedChip"]'));
         self::assertCount(3, $crawler->filter('[data-collection-filter-target="ownerSolvedChip"]'));
         // The link's parameter checks her chips, never the visitor's own
-        self::assertCount(0, $crawler->filter('[data-collection-filter-target="solvedChip"][data-url-param]'));
+        self::assertCount(3, $crawler->filter('[data-collection-filter-target="solvedChip"][data-url-param="solved"]'));
 
         // Every chip's label clicks its own radio
         $ids = $crawler->filter('input[type="radio"]')->each(static fn (Crawler $radio): string => (string) $radio->attr('id'));
@@ -129,7 +129,7 @@ final class CollectionOwnerSolvesTest extends WebTestCase
         self::assertResponseIsSuccessful();
 
         // Her main collection holds 5 puzzles: the filter bar
-        self::assertCount(1, $crawler->filter('[data-collection-filter-target="sortSelect"]'));
+        self::assertCount(1, $crawler->filter('.filter-place'));
         self::assertSame('http://localhost' . self::MAIN_PAGE . '?owner_solved=1', $crawler->filter('.collection-share-solved')->attr('data-share-link-url-value'));
     }
 

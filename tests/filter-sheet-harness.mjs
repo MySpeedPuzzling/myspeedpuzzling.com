@@ -107,6 +107,23 @@ const scenarios = {
         }
     },
 
+    async 'a panel that ends below the screen moves the page up, its pill never under the header'() {
+        const moves = [];
+        window.scrollBy = ({ top }) => moves.push(top);
+        const at = (element, top, bottom) => { element.getBoundingClientRect = () => ({ top, bottom, left: 0, right: 100, width: 100, height: bottom - top }); };
+
+        for (const [pillTop, panelBottom] of [[300, 700], [700, 1068], [200, 1068]]) {
+            await mount();
+            at($('#filter-country'), pillTop, pillTop + 36);
+            at($('#sheet'), pillTop + 44, panelBottom);
+            tap($('#filter-country'));
+        }
+
+        const gap = moves[0] - (1068 - window.innerHeight);
+        assert.equal(gap > 0 && gap < 30, true);
+        assert.deepEqual(moves.slice(1), [60]);
+    },
+
     async 'a tap inside the panel leaves it open'() {
         await mount();
         tap($('#filter-country'));

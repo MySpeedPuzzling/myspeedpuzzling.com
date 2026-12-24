@@ -4,7 +4,15 @@
         page's address: aria-current says it is on, a link is no button and does not listen to the space bar
       - one that opens its part of the sheet: a button while nothing is chosen; then the words open it again and the × beside
         them takes the choice away - two buttons side by side in one frame, never one inside the other
+
+    `script`: a list filtered in the browser (_bar.html.twig). One that is off carries its key for list_filter_pills.js, and
+    `hidden` while it has nothing to filter
 #}
+{%- set script = script|default(null) -%}
+{%- set idle = script is not null and not pill.isOn -%}
+{%- set idle_attributes -%}
+    {%- if idle %} data-filter-pill="{{ pill.key }}"{{ hidden|default(false) ? ' data-offered="no" hidden' }}{% endif -%}
+{%- endset -%}
 {%- set words = pill.isName ? pill.label : pill.label|trans(pill.parameters) -%}
 {%- if pill.toggleUrl is not null -%}
 <a id="filter-{{ pill.key }}" class="filter-pill" href="{{ pill.toggleUrl }}" rel="nofollow"{{ pill.isOn ? ' aria-current="true"' }}>
@@ -18,16 +26,22 @@
     id="filter-{{ pill.key }}"
     class="filter-pill"
     aria-pressed="{{ pill.isOn ? 'true' : 'false' }}"
+    {% if script is not null -%}
+    data-filter-key-of="{{ pill.key }}"
+    data-action="{{ script }}#toggleFilter"
+    data-{{ script }}-filter-param="{{ pill.key }}"
+    {%- else -%}
     data-action="live#action"
     data-live-action-param="{{ action }}"
     data-live-filter-param="{{ pill.key }}"
+    {%- endif %}{{ idle_attributes }}
 >
     {{ own_icon(pill.icon, pill.isOn ? 'on' : 'off') }}
     <span>{{ words }}</span>
     {%- if pill.isOn %}<i class="bi bi-x-lg filter-pill-x" aria-hidden="true"></i>{% endif -%}
 </button>
 {%- elseif not pill.isOn -%}
-<button type="button" id="filter-{{ pill.key }}" class="filter-pill" data-filter-opens="{{ pill.key }}" data-action="filter-sheet#open" aria-haspopup="dialog" aria-expanded="false" aria-controls="{{ sheet }}">
+<button type="button" id="filter-{{ pill.key }}" class="filter-pill" data-filter-opens="{{ pill.key }}" data-action="filter-sheet#open" aria-haspopup="dialog" aria-expanded="false" aria-controls="{{ sheet }}"{{ idle_attributes }}>
     {{ own_icon(pill.icon, 'off') }}
     <span>{{ words }}</span>
 </button>
@@ -48,7 +62,7 @@
             <i class="bi bi-x-lg filter-pill-x" aria-hidden="true"></i>
         </a>
     {% else %}
-        <button type="button" class="filter-pill-remove" data-action="live#action" data-live-action-param="{{ remove }}" data-live-filter-param="{{ pill.key }}"{% if pill.value is not null %} data-live-value-param="{{ pill.value }}"{% endif %} aria-label="{{ 'puzzle_search.chips.remove'|trans({'%filter%': words}) }}">
+        <button type="button" class="filter-pill-remove" {% if script is not null %}data-action="{{ script }}#removeFilter" data-{{ script }}-filter-param="{{ pill.key }}"{% if pill.value is not null %} data-{{ script }}-value-param="{{ pill.value }}"{% endif %}{% else %}data-action="live#action" data-live-action-param="{{ remove }}" data-live-filter-param="{{ pill.key }}"{% if pill.value is not null %} data-live-value-param="{{ pill.value }}"{% endif %}{% endif %} aria-label="{{ 'puzzle_search.chips.remove'|trans({'%filter%': words}) }}">
             <i class="bi bi-x-lg filter-pill-x" aria-hidden="true"></i>
         </button>
     {% endif %}

@@ -38,7 +38,7 @@ Measured on the dev copy of prod data (2026-10-18): see "Performance" below.
 |---|---|
 | `/{_locale}/puzzle` (`PuzzleSearch`) | SQL (`SearchPuzzle`, `:minPieces`/`:maxPieces`), one URL param `pieces` |
 | Profile results (`PlayerSolvedPuzzles`) | PHP over the loaded results; only chips the player has results for (+ the active one) |
-| Collections, wishlist, solved, unsolved, sell/swap | client-side, `collection_filter_controller.js` + `_pieces_filter_client.html.twig` |
+| Collections, wishlist, solved, unsolved, sell/swap | client-side, `collection_filter_controller.js` + `_pieces_filter_client.html.twig`, only while the list has two sizes or more |
 | Marketplace (`MarketplaceListing`) | SQL, URL params `piecesMin`/`piecesMax` stay; chips just set them |
 
 The puzzle picker and API v1 parse through `PiecesRange` too (their UI/params unchanged).

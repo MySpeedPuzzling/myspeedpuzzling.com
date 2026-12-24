@@ -24,7 +24,8 @@ together in one `<div data-controller="filter-sheet" class="filter-place">`.
 - **A phone, and the apps at every width:** a sheet from the bottom, "Clear all" and "Show 25 puzzles" at its foot. ×, Escape,
   the page behind it, a pull down and Android's Back close it. No keyboard comes up by itself.
 - **A computer (from 992 px):** a small panel under the pill. It stays where it opened while the chosen pill moves to the
-  front. The cursor stands in the field of a single opened filter. Escape or a click beside it closes it.
+  front. The cursor stands in the field of a single opened filter. Escape or a click beside it closes it. So does a click on
+  another pill, a × or "Clear all"; a pill with choices of its own moves it there. Escape closes an open list of names first.
 - A short filter lies open, a long one (`line: true`) is a line with what is chosen; a tap opens its field under it.
 - One of a few choices (`_choices.html.twig`) lies open like the numbers of pieces; "Any" takes it away.
 - A yes/no filter is a line with a switch (`switch: {id, model, on}`, in a form

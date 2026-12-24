@@ -64,8 +64,11 @@ function releaseScrollLock(except) {
 export default class extends Controller {
     static targets = ['sheet', 'bar', 'title', 'handle'];
 
-    connect() {
-        this.offcanvas = Offcanvas.getOrCreateInstance(this.sheetTarget);
+    // Not connect(): a list with nothing to filter, or whose filters are for members, has a row without a sheet, and a Live
+    // render can bring the sheet later (another tab of a puzzle's times)
+    sheetTargetConnected(sheet) {
+        this.sheet = sheet;
+        this.offcanvas = Offcanvas.getOrCreateInstance(this.sheet);
         this.allTitle = this.titleTarget.textContent;
         this.wide = window.matchMedia(WIDE);
         this.closeWatcher = null;
@@ -81,11 +84,11 @@ export default class extends Controller {
         this.pressedInRow = false;
         this.chosen = this.chosenPills();
 
-        this.sheetTarget.addEventListener('show.bs.offcanvas', this.onShow);
-        this.sheetTarget.addEventListener('hidden.bs.offcanvas', this.onHidden);
-        this.sheetTarget.addEventListener('pointerdown', this.onSheetPointer, true);
-        this.sheetTarget.addEventListener('keydown', this.onSheetKey, true);
-        this.sheetTarget.addEventListener('focusin', this.onSheetFocus);
+        this.sheet.addEventListener('show.bs.offcanvas', this.onShow);
+        this.sheet.addEventListener('hidden.bs.offcanvas', this.onHidden);
+        this.sheet.addEventListener('pointerdown', this.onSheetPointer, true);
+        this.sheet.addEventListener('keydown', this.onSheetKey, true);
+        this.sheet.addEventListener('focusin', this.onSheetFocus);
         this.wide.addEventListener('change', this.onWidth);
         this.element.addEventListener('click', this.onPress, true);
         window.visualViewport?.addEventListener('resize', this.onViewport);
@@ -98,12 +101,12 @@ export default class extends Controller {
         this.watchRenders();
     }
 
-    disconnect() {
-        this.sheetTarget.removeEventListener('show.bs.offcanvas', this.onShow);
-        this.sheetTarget.removeEventListener('hidden.bs.offcanvas', this.onHidden);
-        this.sheetTarget.removeEventListener('pointerdown', this.onSheetPointer, true);
-        this.sheetTarget.removeEventListener('keydown', this.onSheetKey, true);
-        this.sheetTarget.removeEventListener('focusin', this.onSheetFocus);
+    sheetTargetDisconnected() {
+        this.sheet.removeEventListener('show.bs.offcanvas', this.onShow);
+        this.sheet.removeEventListener('hidden.bs.offcanvas', this.onHidden);
+        this.sheet.removeEventListener('pointerdown', this.onSheetPointer, true);
+        this.sheet.removeEventListener('keydown', this.onSheetKey, true);
+        this.sheet.removeEventListener('focusin', this.onSheetFocus);
         this.wide.removeEventListener('change', this.onWidth);
         this.element.removeEventListener('click', this.onPress, true);
         window.visualViewport?.removeEventListener('resize', this.onViewport);
@@ -132,7 +135,7 @@ export default class extends Controller {
      */
     disposeSheet() {
         const offcanvas = this.offcanvas;
-        const sheet = this.sheetTarget;
+        const sheet = this.sheet;
         this.offcanvas = null;
 
         if (!offcanvas) {
@@ -207,7 +210,7 @@ export default class extends Controller {
      * A choice under one pill needs no second tap: it sends the form. With every filter open it waits for the button
      */
     sendAlone(event) {
-        if (this.sheetTarget.classList.contains('is-one-part') && event.target.closest('[data-filter-waits]') === null) {
+        if (this.sheet.classList.contains('is-one-part') && event.target.closest('[data-filter-waits]') === null) {
             event.currentTarget.requestSubmit();
         }
     }
@@ -222,7 +225,7 @@ export default class extends Controller {
             return;
         }
 
-        if (this.sheetTarget.classList.contains('is-one-part') && !part.classList.contains('is-only')) {
+        if (this.sheet.classList.contains('is-one-part') && !part.classList.contains('is-only')) {
             this.showPart('');
         }
 
@@ -243,7 +246,7 @@ export default class extends Controller {
         };
 
         if (this.isSheet()) {
-            this.sheetTarget.addEventListener('hidden.bs.offcanvas', show, { once: true });
+            this.sheet.addEventListener('hidden.bs.offcanvas', show, { once: true });
             this.offcanvas?.hide();
         } else {
             this.closePanel();
@@ -276,8 +279,8 @@ export default class extends Controller {
             only = mine ? part : only;
         });
 
-        this.sheetTarget.querySelectorAll('.filter-line[aria-expanded]').forEach((line) => line.setAttribute('aria-expanded', 'false'));
-        this.sheetTarget.classList.toggle('is-one-part', only !== null);
+        this.sheet.querySelectorAll('.filter-line[aria-expanded]').forEach((line) => line.setAttribute('aria-expanded', 'false'));
+        this.sheet.classList.toggle('is-one-part', only !== null);
         this.titleTarget.textContent = only === null ? this.allTitle : only.dataset.filterName;
         this.bodyElement().scrollTop = 0;
 
@@ -285,11 +288,11 @@ export default class extends Controller {
     }
 
     parts() {
-        return [...this.sheetTarget.querySelectorAll('[data-filter-part]')];
+        return [...this.sheet.querySelectorAll('[data-filter-part]')];
     }
 
     bodyElement() {
-        return this.sheetTarget.querySelector('.filter-sheet-body');
+        return this.sheet.querySelector('.filter-sheet-body');
     }
 
     focusPicker(part) {
@@ -308,7 +311,7 @@ export default class extends Controller {
 
     openPanel(key, pill) {
         const only = this.showPart(key);
-        const sheet = this.sheetTarget;
+        const sheet = this.sheet;
         const place = this.element.getBoundingClientRect();
         const box = (pill.closest('.filter-pill') ?? pill).getBoundingClientRect();
 
@@ -331,7 +334,7 @@ export default class extends Controller {
     }
 
     closePanel(focus = true) {
-        const sheet = this.sheetTarget;
+        const sheet = this.sheet;
 
         if (!sheet.classList.contains('is-panel-open')) {
             return;
@@ -358,7 +361,7 @@ export default class extends Controller {
     onOutside = (event) => {
         const target = event.target;
 
-        if (!(target instanceof Element) || this.sheetTarget.contains(target)) {
+        if (!(target instanceof Element) || this.sheet.contains(target)) {
             return;
         }
 
@@ -367,8 +370,9 @@ export default class extends Controller {
             return;
         }
 
-        // The row itself: a pill opens its own part, a × takes a choice away - the panel stays or moves with the click
-        if (this.hasBarTarget && this.barTarget.contains(target)) {
+        // A pill with a part of its own: its click closes the panel or moves it there. Any other tap in the row (a yes or no
+        // pill, a ×, "Clear all") changes the list, so it closes the panel like a tap beside it
+        if (this.hasBarTarget && this.barTarget.contains(target) && target.closest('[data-filter-opens]') !== null) {
             return;
         }
 
@@ -430,8 +434,8 @@ export default class extends Controller {
     }
 
     dropEmptyStyle() {
-        if (this.sheetTarget.getAttribute('style') === '') {
-            this.sheetTarget.removeAttribute('style');
+        if (this.sheet.getAttribute('style') === '') {
+            this.sheet.removeAttribute('style');
         }
     }
 
@@ -500,13 +504,13 @@ export default class extends Controller {
 
         const active = document.activeElement;
         const picker = active instanceof Element ? active.closest('.ts-wrapper') : null;
-        if (picker !== null && this.sheetTarget.contains(picker) && this.isSheet()) {
+        if (picker !== null && this.sheet.contains(picker) && this.isSheet()) {
             this.revealPicker(picker);
         }
     };
 
     fitAboveKeyboard() {
-        const sheet = this.sheetTarget;
+        const sheet = this.sheet;
         const viewport = window.visualViewport;
         const open = sheet.classList.contains('show') && this.isSheet();
         const inset = open && viewport ? Math.max(0, Math.round(window.innerHeight - viewport.height - viewport.offsetTop)) : 0;
@@ -581,8 +585,8 @@ export default class extends Controller {
      * Not where another one is marked: tapped while an earlier answer was on its way, it goes out with the next request
      */
     markAny() {
-        this.sheetTarget.querySelectorAll('input[type="radio"][value=""]').forEach((radio) => {
-            const marked = this.sheetTarget.querySelector(`input[type="radio"][name="${CSS.escape(radio.name)}"]:checked`);
+        this.sheet.querySelectorAll('input[type="radio"][value=""]').forEach((radio) => {
+            const marked = this.sheet.querySelector(`input[type="radio"][name="${CSS.escape(radio.name)}"]:checked`);
 
             if (radio.defaultChecked && marked === null) {
                 radio.checked = true;
@@ -591,7 +595,7 @@ export default class extends Controller {
     }
 
     onRendered = () => {
-        this.sheetTarget.querySelectorAll('select.tomselected').forEach((select) => {
+        this.sheet.querySelectorAll('select.tomselected').forEach((select) => {
             const tomSelect = select.tomselect;
 
             if (tomSelect && select.value === '' && tomSelect.getValue() !== '') {
@@ -649,7 +653,7 @@ export default class extends Controller {
     // ---- A pull down on the handle / title area closes it (pointer events) ----
 
     isSheet() {
-        return window.getComputedStyle(this.sheetTarget).position === 'fixed';
+        return window.getComputedStyle(this.sheet).position === 'fixed';
     }
 
     onDown = (event) => {
@@ -663,7 +667,7 @@ export default class extends Controller {
         }
 
         this.drag = { pointerId: event.pointerId, startY: event.clientY, lastY: event.clientY, lastTime: event.timeStamp, velocity: 0 };
-        this.sheetTarget.classList.add('is-dragging');
+        this.sheet.classList.add('is-dragging');
 
         try {
             this.handleTarget.setPointerCapture(event.pointerId);
@@ -690,7 +694,7 @@ export default class extends Controller {
         this.drag.lastTime = event.timeStamp;
 
         const offset = Math.max(0, event.clientY - this.drag.startY);
-        this.sheetTarget.style.transform = `translateY(${offset}px)`;
+        this.sheet.style.transform = `translateY(${offset}px)`;
     };
 
     onUp = (event) => {
@@ -724,9 +728,9 @@ export default class extends Controller {
         }
 
         this.drag = null;
-        this.sheetTarget.classList.remove('is-dragging');
+        this.sheet.classList.remove('is-dragging');
         // Springs back (or slides out with hide()) through the sheet's own transition
-        this.sheetTarget.style.removeProperty('transform');
+        this.sheet.style.removeProperty('transform');
         this.dropEmptyStyle();
     }
 }

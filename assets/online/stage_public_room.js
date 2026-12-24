@@ -9,7 +9,10 @@
  *   the host is in the public meeting while the event allows spectators (`online_stage_public_key`: 409
  *   `spectators_off` = not now, asked again every RECHECK_MS);
  * - a compete page (compete_video_runtime.js `hallJoined()`): `role: 'guest'` - only while the stage answer lists this
- *   person as standing (standingOnStage(), told by stage_panel.js); everybody else never joins it.
+ *   person as standing (standingOnStage(), told by stage_panel.js on every draw and `false` when the panel goes - their
+ *   round's countdown and start are no screens of it); everybody else never joins it. A hidden page (`pagehide`) leaves
+ *   at once, on both roles. The server does not rely on any of this: StageMeetingRemoval takes a guest out of the
+ *   meeting wherever standing ends, and the key is refused to anybody not standing at that moment.
  *
  * **Mirroring, not a second publisher.** The hall session is the page's one publisher: what the page publishes there
  * (camera, microphone, a host's shared screen), replaces or unpublishes, and every mute or unmute of those publications,
@@ -254,7 +257,7 @@ export function joinPublicRoom({
             return null;
         }
 
-        return publicRoom({ role, hall, ask, request, join, timers });
+        return publicRoom({ role, hall, ask, request, join, timers, view: doc?.defaultView ?? null });
     } catch (e) {
         console.warn('The public stage could not be prepared - the hall goes on without it', e);
 
@@ -262,12 +265,15 @@ export function joinPublicRoom({
     }
 }
 
-function publicRoom({ role, hall, ask, request, join, timers }) {
+function publicRoom({ role, hall, ask, request, join, timers, view }) {
     let left = false;
     let session = null;
     let joining = false;
     let retryTimer = null;
     let wanted = role === 'host';
+    // The page is hidden (pagehide): out of the public meeting until it is shown again
+    let hidden = false;
+    const unwanted = () => left || !wanted || hidden;
     // The public session's publication of each hall track
     const sent = new Map();
     // One change at a time, in order: a publish never overtakes the unpublish before it
@@ -340,7 +346,7 @@ function publicRoom({ role, hall, ask, request, join, timers }) {
         timers.clear(retryTimer);
         retryTimer = null;
 
-        if (left || !wanted) {
+        if (unwanted()) {
             return;
         }
 
@@ -351,7 +357,7 @@ function publicRoom({ role, hall, ask, request, join, timers }) {
     };
 
     const enter = async () => {
-        if (left || !wanted || joining || session !== null) {
+        if (unwanted() || joining || session !== null) {
             return;
         }
 
@@ -369,7 +375,7 @@ function publicRoom({ role, hall, ask, request, join, timers }) {
 
             const key = response.ok ? keyOptions(data) : null;
 
-            if (key === null || left || !wanted) {
+            if (key === null || unwanted()) {
                 scheduleRetry();
 
                 return;
@@ -377,7 +383,7 @@ function publicRoom({ role, hall, ask, request, join, timers }) {
 
             const next = await join({ ...key, people: nobody, showsCameras: () => false });
 
-            if (left || !wanted) {
+            if (unwanted()) {
                 next.leave?.()?.catch?.(() => {});
 
                 return;
@@ -427,11 +433,36 @@ function publicRoom({ role, hall, ask, request, join, timers }) {
 
             left = true;
             timers.clear(retryTimer);
+            retryTimer = null;
             guestRooms.delete(room);
+            view?.removeEventListener?.('pagehide', onHide);
+            view?.removeEventListener?.('pageshow', onShow);
             mirror.restore();
             drop();
         },
     };
+
+    // A page hidden (closed, another address, kept in the back/forward cache) is out of the public meeting at once - never
+    // a camera left publishing to spectators from a page nobody sees; shown again from that cache = asked again if wanted
+    const onHide = () => {
+        hidden = true;
+        timers.clear(retryTimer);
+        retryTimer = null;
+        drop();
+    };
+    const onShow = () => {
+        if (!hidden) {
+            return;
+        }
+
+        hidden = false;
+
+        if (!left && wanted) {
+            enter();
+        }
+    };
+    view?.addEventListener?.('pagehide', onHide);
+    view?.addEventListener?.('pageshow', onShow);
 
     if (role === 'guest') {
         guestRooms.add(room);

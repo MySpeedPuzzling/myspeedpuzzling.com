@@ -394,6 +394,35 @@ const scenarios = {
         room.leave();
     },
 
+    'a hidden page (pagehide) is out of the stage meeting at once; shown again while standing: back in': async () => {
+        standingOnStage(false);
+        const { hall } = fakeHall();
+        const { join, sessions } = fakeJoin();
+        const { request, asked } = requests(response(200, { ...KEY, identity: 'p:guest' }));
+        const doc = guestDoc();
+        const timers = fakeTimers();
+        const room = joinPublicRoom({ role: 'guest', hall, doc, request, join, timers });
+        standingOnStage(true);
+        await settle();
+        assert.equal(sessions.length, 1);
+
+        doc.defaultView.dispatchEvent(new doc.defaultView.Event('pagehide'));
+        await settle();
+        assert.equal(sessions[0].left, true, 'a page nobody sees publishes to nobody');
+        assert.deepEqual(timers.pending(), [], 'and asks for no key while hidden');
+        await timers.advance(RECHECK_MS);
+        assert.equal(asked.length, 1);
+
+        doc.defaultView.dispatchEvent(new doc.defaultView.Event('pageshow'));
+        await settle();
+        assert.equal(asked.length, 2, 'shown again from the back/forward cache: asked again');
+        assert.equal(sessions.length, 2);
+        standingOnStage(false);
+        await settle();
+        room.leave();
+        assert.equal(sessions[1].left, true);
+    },
+
     'leaving gives the hall its own methods back; a failing stage never reaches the hall': async () => {
         const { hall, proto, calls } = fakeHall();
         const failing = async () => { throw new Error('the media server says no'); };

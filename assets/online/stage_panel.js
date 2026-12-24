@@ -829,6 +829,9 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
             offPeople?.();
             offPeople = null;
             watchTiles(false);
+            // The panel's end ends the standing too: at the round's countdown/start (SCREENS), the guest's own puzzle
+            // camera must never keep mirroring into the spectators' meeting (stage_public_room.js)
+            standingOnStage(false);
 
             try {
                 video()?.stage?.({});

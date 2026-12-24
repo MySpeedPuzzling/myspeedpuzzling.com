@@ -15,7 +15,7 @@
             <div class="ns-row-head">
                 <label class="ns-row-label" for="{{ id }}">{{ label }}</label>
                 {% if o.more|default(null) %}
-                    <button type="button" class="ns-info" aria-label="{{ 'settings.more_about'|trans({'%setting%': label}) }}" aria-expanded="false" aria-controls="{{ id }}-more" data-action="settings-page#toggleMore"><i class="bi bi-info-circle" aria-hidden="true"></i></button>
+                    <button type="button" class="ns-info" aria-label="{{ 'settings.more_about'|trans({'%setting%': label}) }}" aria-expanded="false" aria-controls="{{ id }}-more" data-action="settings-page#toggleMore">{{ own_icon('info', 'line', 'bi') }}</button>
                 {% endif %}
             </div>
             {% if o.help|default(null) %}<label class="ns-row-help" for="{{ id }}">{{ o.help }}</label>{% endif %}

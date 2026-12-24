@@ -28,7 +28,7 @@
             </div>
             <div class="modal-footer">
                 {% if offers_trial %}
-                    {% set main %}<i class="ci-gift" aria-hidden="true"></i>{{ 'free_trial.modal.button'|trans({'%days%': trial_days}) }}{% endset %}
+                    {% set main %}<i class="bi bi-gift" aria-hidden="true"></i>{{ 'free_trial.modal.button'|trans({'%days%': trial_days}) }}{% endset %}
                     {{ include('form/_end.html.twig', {main: main, main_attributes: {form: 'members-only-trial'}, second: {words: 'free_trial.modal.secondary'|trans, href: path('membership')}, cancel: close, class: 'form-end-column'}, with_context: false) }}
                 {% elseif player and sells_membership() %}
                     {% set main %}{{ own_icon('gem') }}{{ 'membership.modal.cta'|trans }}{% endset %}

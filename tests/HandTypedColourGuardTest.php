@@ -156,7 +156,7 @@ final class HandTypedColourGuardTest extends TestCase
         'assets/displays/sample_data.js' => 2,
         'assets/displays/schema.js' => 6,
         'assets/styles/_live-event-pill.scss' => 17,
-        'assets/styles/_online-stage-watch.scss' => 3, // #1405 open, then the real number
+        'assets/styles/_online-stage-watch.scss' => 3,
         'assets/styles/_results-desk.scss' => 5,
         'assets/styles/compete.scss' => 109,
         'assets/styles/display.scss' => 13,
@@ -174,7 +174,7 @@ final class HandTypedColourGuardTest extends TestCase
         'templates/live_results/name_tags.html.twig' => 7,
         'templates/online_rounds/links_qr_sheet.html.twig' => 10,
         'templates/online_rounds/watch.html.twig' => 1,
-        'templates/online_stage_watch/page.html.twig' => 1, // #1405 open, then the real number
+        'templates/online_stage_watch/page.html.twig' => 1,
         'templates/standing/embed_not_found.html.twig' => 2,
     ];
 

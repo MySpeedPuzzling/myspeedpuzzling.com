@@ -28,7 +28,7 @@
                                 {{ 'native_app.confirm_sign_in.sign_in_title'|trans }}
                             </h1>
                             <div class="d-flex align-items-center mb-3">
-                                <i class="ci-user fs-4 text-primary me-3" aria-hidden="true"></i>
+                                {{ own_icon('one', 'line', 'bi fs-4 text-primary me-3') }}
                                 <div class="text-break">
                                     {% if pending.displayName is not null %}
                                         <div class="fw-semibold" data-testid="native-confirm-name">{{ pending.displayName }}</div>

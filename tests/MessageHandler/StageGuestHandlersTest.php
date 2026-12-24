@@ -16,6 +16,7 @@ use SpeedPuzzling\Web\Exceptions\StudioInviteRefused;
 use SpeedPuzzling\Web\Message\AnswerStageInvite;
 use SpeedPuzzling\Web\Message\AskToStage;
 use SpeedPuzzling\Web\Message\AllowLiveVideoVoice;
+use SpeedPuzzling\Web\Message\ChangeOnlineLounge;
 use SpeedPuzzling\Web\Message\EndStageGuest;
 use SpeedPuzzling\Web\Message\ShowLoungeCamera;
 use SpeedPuzzling\Web\Message\StopLiveVideoVoice;
@@ -31,6 +32,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Value\LiveVideoScope;
 use SpeedPuzzling\Web\Value\LoungeDay;
+use SpeedPuzzling\Web\Value\OnlineModerationActionType;
 use SpeedPuzzling\Web\Value\StageKind;
 use SpeedPuzzling\Web\Value\ParticipantSource;
 use SpeedPuzzling\Web\Value\StageGuestAnswer;
@@ -156,6 +158,38 @@ final class StageGuestHandlersTest extends KernelTestCase
             self::assertSame([], self::getContainer()->get(OnlineStageView::class)->compute($this->day)['guests'] ?? null, 'off the stage');
             $this->advance('+5 seconds');
         }
+    }
+
+    /**
+     * The Stage is not the Lounge (venue-parts.md §3 "As built: A - Stage"): a host closing the Lounge or muting
+     * everybody there leaves whoever stands on the Stage heard and shown, and somebody may still be asked up and join -
+     * until the day ends. A host's own Mute of that one guest still takes them off.
+     */
+    public function testTheLoungesSwitchesLeaveTheStageAlone(): void
+    {
+        $invite = $this->ask(self::OLIVIA);
+        $this->answer($invite, self::OLIVIA, StageGuestAnswer::Join);
+
+        $this->dispatch(new ChangeOnlineLounge(self::COMPETITION, $this->day->scope, OnlineModerationActionType::MuteEveryone, self::HOST));
+        self::assertSame(1, $this->voicesOf(self::OLIVIA), 'Mute everyone is the Lounge\'s');
+        $this->dispatch(new ChangeOnlineLounge(self::COMPETITION, $this->day->scope, OnlineModerationActionType::CloseLounge, self::HOST));
+        self::assertSame(1, $this->voicesOf(self::OLIVIA), 'a closed Lounge: the guest on the Stage is still heard');
+        self::assertSame([self::OLIVIA], $this->shown());
+
+        $day = self::getContainer()->get(LoungeDays::class)->ofScope(self::COMPETITION, $this->day->scope);
+        self::assertNotNull($day);
+        self::assertFalse($day->isOpenAt($this->clock->now()), 'the Lounge is closed');
+        $this->day = $day;
+        $arthur = $this->ask(self::ARTHUR);
+        $this->answer($arthur, self::ARTHUR, StageGuestAnswer::Join);
+        self::assertSame([self::OLIVIA, self::ARTHUR], $this->shown(), 'asked up and joined with the Lounge closed');
+        self::assertSame(1, $this->voicesOf(self::ARTHUR));
+
+        $this->dispatch(new StopLiveVideoVoice($this->day->scope, 'p:' . self::ARTHUR, self::COMPETITION, self::HOST, self::ARTHUR));
+        self::assertSame([self::OLIVIA], $this->shown(), 'the host\'s Mute of that one guest still takes them off');
+        $this->dispatch(new EndStageGuest(self::COMPETITION, $this->day->scope, $invite->id->toString(), self::HOST));
+        self::assertSame([], $this->shown());
+        self::assertSame(0, $this->voicesOf(self::OLIVIA));
     }
 
     public function testAHostsThankYouTakesTheGuestOff(): void

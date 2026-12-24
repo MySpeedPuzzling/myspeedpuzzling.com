@@ -22,7 +22,9 @@ use SpeedPuzzling\Web\Value\RoundClock;
  * the guest's "Join" (AnswerStageInvite) alike, under the lounge's lock, with the board read fresh. **The lounge's own
  * rule, nothing of its own** (a camera's: ShowLoungeCameraHandler):
  *
- * - `closed`, `taken_out`, `still_solving` (LoungeAccess::refusalOf(), and the read rule's window: a scheduled start a
+ * - `closed` outside the stage's window only (StageGuests::isWithinWindow(): before the day's first start, after its
+ *   end - a host's "Close the lounge" is no reason, 2026-12-24),
+ *   `taken_out`, `still_solving` (LoungeAccess::refusalOf(), and the read rule's window: a scheduled start a
  *   minute or less away - stillSolvingAmong()) - "Somebody still solving cannot be asked; the server refuses";
  *   in a round with extra time (extra-time.md) an entrant of the round without a standing finish on its board is still
  *   solving while the extra time runs (stillSolvingInExtraTime()) - "ended" is the limit there, people puzzle on;
@@ -64,7 +66,15 @@ final readonly class StageGuestRules
         $entered = $this->participantRoundRepository->findOfParticipantInRound($participantId, $round->id->toString()) !== null;
         $refusal = $this->loungeAccess->refusalOf($day, $participant, $round, $entered, fresh: true);
 
-        if ($refusal === null && ($this->loungeAccess->stillSolvingAmong($day, [$participantId]) !== [] || ($entered && $this->stillSolvingInExtraTime($participantId, $round)))) {
+        // The stage's window, not the lounge's switch (StageGuests::isWithinWindow()): a lounge a host closed still has a
+        // stage - who is taken out or still solving is asked again here, as refusalOf() stopped at `closed`
+        if ($refusal === 'closed' && StageGuests::isWithinWindow($day, $this->clock->now())) {
+            $refusal = $this->loungeAccess->isTakenOut($participant)
+                ? 'taken_out'
+                : ($this->loungeAccess->isFilmingInAdvance($participant) || $this->loungeAccess->isStillSolving($participant, $round, $entered, fresh: true) ? 'still_solving' : null);
+        }
+
+        if ($refusal === null &&($this->loungeAccess->stillSolvingAmong($day, [$participantId]) !== [] || ($entered && $this->stillSolvingInExtraTime($participantId, $round)))) {
             $refusal = 'still_solving';
         }
 

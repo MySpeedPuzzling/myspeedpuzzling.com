@@ -137,14 +137,16 @@ final class OnlineStageEndpointsTest extends WebTestCase
 
         $crawler = $browser->request('GET', self::BASE);
         self::assertResponseIsSuccessful();
-        self::assertMatchesRegularExpression('/^Ready: \d+ of \d+$/', trim($crawler->filter('[data-online-stage-counts]')->text()));
+        // ... and how many watch the Stage (StageAudience - the number a guest's prompt says)
+        self::assertMatchesRegularExpression('/^Ready: \d+ of \d+ · \d+ watching$/', trim($crawler->filter('[data-online-stage-counts]')->text()));
         self::assertCount(1, $crawler->filter('form[data-online-messages-send][action$="/online-rounds/' . OnlineRoundsFixture::ROUND_ONLINE_SOLO . '/messages/send"]'));
         self::assertCount(0, $crawler->filter('[data-online-stage-messages-of]'), 'one round that day: no choice of round');
 
         $browser->request('GET', self::BASE . '/state');
         $counts = $this->json($browser)['counts'] ?? null;
         self::assertIsString($counts);
-        self::assertMatchesRegularExpression('/^Ready: \d+ of \d+$/', $counts);
+        self::assertMatchesRegularExpression('/^Ready: \d+ of \d+ · \d+ watching$/', $counts);
+        self::assertSame([], $this->json($browser)['voices'] ?? null, 'nobody on the Stage: no stage voice to play');
 
         // The round runs: who solves and who finished
         $this->connection($browser)->executeStatement(
@@ -155,7 +157,7 @@ final class OnlineStageEndpointsTest extends WebTestCase
         $browser->request('GET', self::BASE . '/state');
         $counts = $this->json($browser)['counts'] ?? null;
         self::assertIsString($counts);
-        self::assertMatchesRegularExpression('/^Solving: \d+ · Finished: \d+ of \d+$/', $counts);
+        self::assertMatchesRegularExpression('/^Solving: \d+ · Finished: \d+ of \d+ · \d+ watching$/', $counts);
 
         // A day of two rounds: the box is the running round's, the other one a link away - never a message to the wrong round
         $later = $this->copyRound($browser, 'later-round', '2026-10-14 15:00:00');

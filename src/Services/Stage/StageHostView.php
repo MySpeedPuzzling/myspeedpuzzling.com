@@ -21,8 +21,10 @@ use SpeedPuzzling\Web\Services\OnlineRounds\OnlineRoundPuzzleWire;
 use SpeedPuzzling\Web\Value\LiveVideoIdentity;
 use SpeedPuzzling\Web\Value\LoungeDay;
 use SpeedPuzzling\Web\Value\RoundClock;
+use SpeedPuzzling\Web\Value\StageOnAir;
 use SpeedPuzzling\Web\Value\StageScene;
 use SpeedPuzzling\Web\Value\StageSource;
+use SpeedPuzzling\Web\Value\StageSourceKind;
 use SpeedPuzzling\Web\Value\StudioInviteStatus;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -55,6 +57,7 @@ final readonly class StageHostView
         private StudioInviteRepository $studioInviteRepository,
         private TranslatorInterface $translator,
         private OnlineStageSettingsRepository $stageSettingsRepository,
+        private StageAudience $stageAudience,
     ) {
     }
 
@@ -104,10 +107,13 @@ final readonly class StageHostView
             // "Screen share on the stage" (the event's switch, venue-parts.md §3 "As built: A0"): off = no Share button
             'screenShare' => $this->stageSettingsRepository->switchesOf($competitionId)->stageScreenShare,
             'hostsOnAir' => count($onAir),
+            // The Stage's voices: played on the hosts' page always - "Listen to the Lounge" is the Lounge's alone (lounge_sound.js)
+            'voices' => self::voicesOf($preview),
             // Whom a host's page may play (assets/online/lounge_sound.js): the same list every phone in the lounge gets, and
             // how long ago it was built - the page plays nobody by one too old
             'lounge' => ['open' => $venue['open'], 'heard' => $venue['heard'], 'ageMs' => max(0, RoundClock::milliseconds($this->clock->now()) - $venue['builtAtMs'])],
-            'results' => in_array($preview['scene'] ?? null, [StageScene::Results->value, StageScene::Live->value], true) ? $this->results($day) : null,
+            // The Stage's call shows the live results beside the cameras (§4.1 "What it shows"), as the phones draw it
+            'results' => in_array($preview['scene'] ?? null, [StageScene::Results->value, StageScene::Live->value], true) || ($preview['layout'] ?? null) === StageOnAir::LAYOUT_CALL ? $this->results($day) : null,
             // The Live scene's puzzle cameras as a finisher's phone has them (LoungeWall) - ids only, the page's `people` gives
             // the video ids; none in any other scene. Off air too, though the phones get none then: a host checks Live before
             // going on air (the page says Off air; these cameras are the control room's anyway)
@@ -185,8 +191,35 @@ final readonly class StageHostView
             RoundClock::ENDED => $this->translator->trans('online_stage.counts.ended', ['%finished%' => $finished, '%total%' => $counts['total']]),
             default => $this->translator->trans('online_stage.counts.before', ['%ready%' => $counts['ready'], '%total%' => $counts['total']]),
         };
+        $line = count($day->rounds) > 1 ? $this->translator->trans('online_stage.counts.of_round', ['%round%' => $round->name, '%line%' => $line]) : $line;
 
-        return count($day->rounds) > 1 ? $this->translator->trans('online_stage.counts.of_round', ['%round%' => $round->name, '%line%' => $line]) : $line;
+        // "23 watching" - the same number the guest's prompt says (StageAudience; the participants' words, one plural
+        // message for both: compete.stage.watching)
+        return $line . ' · ' . $this->translator->trans('compete.stage.watching', ['%count%' => $this->stageAudience->count($day, RoundClock::milliseconds($this->clock->now()))]);
+    }
+
+    /**
+     * Whose microphones a host's page plays of the Stage, whatever "Listen to the Lounge" says (venue-parts.md §3 "As
+     * built: A - Stage"): the hosts on it and the guests standing - their hall ids, as every phone's `voices`
+     *
+     * @param null|StageAnswer $preview
+     * @return list<string>
+     */
+    private static function voicesOf(null|array $preview): array
+    {
+        if ($preview === null || $preview['live'] !== true) {
+            return [];
+        }
+
+        $voices = [];
+
+        foreach ([...$preview['cameras'], ...$preview['spotlight']] as $ref) {
+            if (in_array($ref['kind'], [StageSourceKind::Host->value, StageSourceKind::Participant->value], true) && is_string($ref['video'])) {
+                $voices[] = $ref['video'];
+            }
+        }
+
+        return array_values(array_unique($voices));
     }
 
     /**

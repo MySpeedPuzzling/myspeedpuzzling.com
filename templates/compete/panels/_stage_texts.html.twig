@@ -1,5 +1,5 @@
-{#- The stage's own texts (assets/online/stage_panel.js, venue-parts.md §3) - one JSON object. Checked by
-    tests/CompeteTextsTest.php. -#}
+{#- The stage's own texts (assets/online/stage_panel.js, venue-parts.md §3) - one JSON object, plural texts with
+    browser_translation(). Checked by tests/CompeteTextsTest.php. -#}
 {{- {
     stage_title: 'compete.stage.title'|trans,
     stage_slide: 'compete.stage.slide'|trans,
@@ -11,7 +11,11 @@
     stage_host_away: 'compete.stage.host_away'|trans,
     stage_live_puzzles: 'compete.stage.live_puzzles'|trans,
     stage_invited: 'compete.stage.invited'|trans,
-    stage_invited_notice: 'compete.stage.invited_notice'|trans,
+    stage_truth: 'compete.stage.truth'|trans,
+    stage_watching: browser_translation('compete.stage.watching'),
+    stage_public: 'compete.stage.public'|trans,
+    stage_watch_here: 'compete.stage.watch_here'|trans,
+    stage_watch_here_line: 'compete.stage.watch_here_line'|trans,
     stage_join: 'compete.stage.join'|trans,
     stage_not_now: 'compete.stage.not_now'|trans,
     stage_on_stage: 'compete.stage.on_stage'|trans,

@@ -71,7 +71,7 @@
                         <div class="mt-3 p-3 bg-light rounded">
                             <div class="d-flex align-items-center gap-2">
                                 <span class="text-muted small">{{ 'referral.dashboard.your_code'|trans }}:</span>
-                                <code class="fs-5 fw-bold">{{ logged_user.profile.code }}</code>
+                                <span class="fs-5 fw-bold text-dark">{{ logged_user.profile.code }}</span>
                             </div>
                         </div>
 
@@ -79,52 +79,18 @@
                     </div>
                 </div>
 
-                {# Stats #}
-                <div class="row gy-3 mb-3">
-                    <div class="col-sm-4">
-                        <div class="card shadow text-center">
-                            <div class="card-body py-3">
-                                <div class="fs-3 fw-bold text-primary">{{ supporters.total_count }}</div>
-                                <small class="text-muted">{{ 'referral.dashboard.supporters'|trans }}</small>
-                            </div>
-                        </div>
-                    </div>
-                    {% for payout in supporters.payouts_by_currency %}
-                        <div class="col-sm-4">
-                            <div class="card shadow text-center">
-                                <div class="card-body py-3">
-                                    <div class="fs-3 fw-bold text-success">{{ (payout.total_earned_cents / 100)|number_format(2) }} {{ payout.currency }}</div>
-                                    <small class="text-muted">{{ 'referral.dashboard.total_earned'|trans }}</small>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="col-sm-4">
-                            <div class="card shadow text-center">
-                                <div class="card-body py-3">
-                                    <div class="fs-3 fw-bold text-warning">{{ (payout.pending_payout_cents / 100)|number_format(2) }} {{ payout.currency }}</div>
-                                    <small class="text-muted">{{ 'referral.dashboard.pending_payout'|trans }}</small>
-                                </div>
-                            </div>
-                        </div>
-                    {% else %}
-                        <div class="col-sm-4">
-                            <div class="card shadow text-center">
-                                <div class="card-body py-3">
-                                    <div class="fs-3 fw-bold text-success">0.00</div>
-                                    <small class="text-muted">{{ 'referral.dashboard.total_earned'|trans }}</small>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="col-sm-4">
-                            <div class="card shadow text-center">
-                                <div class="card-body py-3">
-                                    <div class="fs-3 fw-bold text-warning">0.00</div>
-                                    <small class="text-muted">{{ 'referral.dashboard.pending_payout'|trans }}</small>
-                                </div>
-                            </div>
-                        </div>
-                    {% endfor %}
-                </div>
+                {# Two currencies share a number: "12.00 EUR · 5.00 USD" #}
+                {% set earned = [] %}
+                {% set pending = [] %}
+                {% for payout in supporters.payouts_by_currency %}
+                    {% set earned = earned|merge([(payout.total_earned_cents / 100)|number_format(2) ~ ' ' ~ payout.currency]) %}
+                    {% set pending = pending|merge([(payout.pending_payout_cents / 100)|number_format(2) ~ ' ' ~ payout.currency]) %}
+                {% endfor %}
+                {{ include('_numbers.html.twig', {items: [
+                    {label: 'referral.dashboard.supporters'|trans, value: supporters.total_count, testid: 'referral-supporters'},
+                    {label: 'referral.dashboard.total_earned'|trans, value: earned|join(' · ')|default('0.00'), testid: 'referral-earned'},
+                    {label: 'referral.dashboard.pending_payout'|trans, value: pending|join(' · ')|default('0.00'), testid: 'referral-pending'},
+                ], big: true, class: 'mb-3'}, with_context = false) }}
 
                 {# Link clicks (docs/features/referral-program.md, "Link clicks") #}
                 <div class="card shadow mb-3" id="clicks">

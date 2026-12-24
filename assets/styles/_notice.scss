@@ -35,6 +35,16 @@
             padding: .75rem 1rem;
             font-size: .9375rem;
         }
+
+        // With a button the card can be tall (the button under the words, or many lines beside it): the icon stays with the
+        // first lines. The distance is half of what a button is taller than the icon, so a card of one row keeps it centred
+        &:has(> .notice-main > .notice-actions .btn) > :is(.notice-icon, .notice-close) {
+            align-self: flex-start;
+        }
+
+        &:has(> .notice-main > .notice-actions .btn) > .notice-icon {
+            margin-top: .4rem;
+        }
     }
 }
 

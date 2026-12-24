@@ -10,7 +10,7 @@
     {% if state == 'failed' %}
         {{ include('_label.html.twig', {icon: 'bi-exclamation-triangle', label: 'data_import.sheets.failed'|trans}, with_context = false) }}
     {% elseif state == 'recognising' %}
-        <span class="text-muted"><span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>{{ 'data_import.sheets.recognising'|trans }}</span>
+        <span class="text-muted">{{ own_icon('wait', 'line', 'bi me-1') }}{{ 'data_import.sheets.recognising'|trans }}</span>
     {% elseif state == 'waiting' %}
         {% if check_first|default(null) is not null %}
             {{ include('_label.html.twig', {icon: 'bi-eye', label: 'data_import.sheets.waiting_for_check'|trans, attributes: {'data-testid': 'sheet-state-check-first'}}, with_context = false) }}
@@ -20,7 +20,7 @@
     {% elseif state == 'left_out' %}
         {{ include('_label.html.twig', {icon: 'bi-dash-circle', label: 'data_import.columns.state.left_out'|trans}, with_context = false) }}
     {% elseif state == 'parsing' %}
-        <span class="text-muted"><span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>{{ 'data_import.sheets.parsing'|trans }}</span>
+        <span class="text-muted">{{ own_icon('wait', 'line', 'bi me-1') }}{{ 'data_import.sheets.parsing'|trans }}</span>
     {% else %}
         <span class="fw-medium">{{ 'data_import.columns.state.understood'|trans({'%number%': understood|format_number}) }}</span>
         <span class="text-muted">·</span>

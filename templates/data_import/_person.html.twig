@@ -74,38 +74,56 @@
         {% set offered_ids = person.suggestions|map(suggestion => suggestion.playerId) %}
         {% set by_code = is_refused or (person.isPlayer and person.playerId not in offered_ids and (person.playerCode ?? '') != '') %}
         {% set typed_code = is_refused ? refused_code : (by_code ? '#' ~ person.playerCode|upper : '') %}
+        {% set answer_id = 'person-' ~ person.personId ~ '-' %}
         <fieldset>
-            <legend class="fs-sm fw-medium mb-1">{{ 'data_import.people.who'|trans({'%name%': person.name}) }}</legend>
+            {{ include('form/_label.html.twig', {tag: 'legend', words: 'data_import.people.who'|trans({'%name%': person.name})}, with_context: false) }}
 
             {% for suggestion in person.suggestions %}
-                {% set suggestion_label = player_display_name(suggestion.name, suggestion.code) %}
-                <label class="d-flex align-items-center gap-2 py-1" style="min-height: 44px;" data-testid="import-person-suggestion" data-player="{{ suggestion.playerId }}" data-exact="{{ suggestion.exact ? 'true' : 'false' }}">
-                    <input class="form-check-input mt-0 flex-shrink-0" type="radio" name="answer" value="{{ suggestion.playerId }}" {{ not is_refused and person.isPlayer and person.playerId == suggestion.playerId ? 'checked' }}>
-                    <span class="text-break">
-                        {{ 'data_import.people.answer.player'|trans({'%player%': suggestion_label, '%code%': suggestion.code|upper}) }}
-                        {% if not suggestion.exact %}{{ include('_label.html.twig', {label: 'data_import.people.maybe'|trans, class: 'ms-1'}, with_context = false) }}{% endif %}
-                        {% if suggestion.solvedTogether %}<span class="fs-xs text-muted d-block">{{ 'data_import.people.solved_together'|trans }}</span>{% endif %}
-                    </span>
-                </label>
+                {% set suggestion_words %}
+                    <span class="text-break">{{ 'data_import.people.answer.player'|trans({'%player%': player_display_name(suggestion.name, suggestion.code), '%code%': suggestion.code|upper}) }}</span>
+                    {% if not suggestion.exact %}{{ include('_label.html.twig', {label: 'data_import.people.maybe'|trans, class: 'ms-1'}, with_context = false) }}{% endif %}
+                {% endset %}
+                {{ include('form/_choice.html.twig', {
+                    kind: 'circle',
+                    id: answer_id ~ suggestion.playerId,
+                    name: 'answer',
+                    value: suggestion.playerId,
+                    checked: not is_refused and person.isPlayer and person.playerId == suggestion.playerId,
+                    words: suggestion_words,
+                    help: suggestion.solvedTogether ? 'data_import.people.solved_together'|trans : null,
+                    attributes: {'data-testid': 'import-person-suggestion', 'data-player': suggestion.playerId, 'data-exact': suggestion.exact ? 'true' : 'false'},
+                }, with_context: false) }}
             {% endfor %}
 
-            <label class="d-flex align-items-center gap-2 py-1" style="min-height: 44px;">
-                <input class="form-check-input mt-0 flex-shrink-0" type="radio" name="answer" value="guest" {{ not by_code and not person.isPlayer and person.choice.value != 'me' ? 'checked' }}>
-                <span>{{ 'data_import.people.answer.guest'|trans }}</span>
-            </label>
+            {{ include('form/_choice.html.twig', {
+                kind: 'circle',
+                id: answer_id ~ 'guest',
+                name: 'answer',
+                value: 'guest',
+                checked: not by_code and not person.isPlayer and person.choice.value != 'me',
+                words: 'data_import.people.answer.guest'|trans,
+            }, with_context: false) }}
 
-            <div class="d-flex flex-wrap align-items-center gap-2 py-1" style="min-height: 44px;">
-                <label class="d-flex align-items-center gap-2 mb-0">
-                    <input class="form-check-input mt-0 flex-shrink-0" type="radio" name="answer" value="code" {{ by_code ? 'checked' }}>
-                    <span>{{ 'data_import.people.answer.code'|trans }}</span>
-                </label>
-                <input type="text" name="code" value="{{ typed_code }}" data-action="input->data-import-answers#pick" data-import-answers-picks="code" class="form-control" style="max-width: 160px; min-height: 44px;" maxlength="9" placeholder="#abc123" autocapitalize="off" autocomplete="off" aria-label="{{ 'data_import.people.answer.code'|trans }}" data-testid="import-person-code">
+            {{ include('form/_choice.html.twig', {
+                kind: 'circle',
+                id: answer_id ~ 'code',
+                name: 'answer',
+                value: 'code',
+                checked: by_code,
+                words: 'data_import.people.answer.code'|trans,
+            }, with_context: false) }}
+            <div class="field-inside">
+                <input type="text" name="code" value="{{ typed_code }}" data-action="input->data-import-answers#pick" data-import-answers-picks="code" class="form-control" style="max-width: 160px;" maxlength="9" placeholder="#abc123" autocapitalize="off" autocomplete="off" aria-label="{{ 'data_import.people.answer.code'|trans }}" data-testid="import-person-code">
             </div>
 
-            <label class="d-flex align-items-center gap-2 py-1" style="min-height: 44px;">
-                <input class="form-check-input mt-0 flex-shrink-0" type="radio" name="answer" value="me" {{ not is_refused and person.choice.value == 'me' ? 'checked' }}>
-                <span>{{ 'data_import.people.answer.me'|trans }}</span>
-            </label>
+            {{ include('form/_choice.html.twig', {
+                kind: 'circle',
+                id: answer_id ~ 'me',
+                name: 'answer',
+                value: 'me',
+                checked: not is_refused and person.choice.value == 'me',
+                words: 'data_import.people.answer.me'|trans,
+            }, with_context: false) }}
         </fieldset>
         <button type="submit" class="btn btn-outline-primary text-wrap mt-2" style="min-height: 44px;" data-testid="import-person-save">{{ 'data_import.people.save'|trans }}</button>
     </form>

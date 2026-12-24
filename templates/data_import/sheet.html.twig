@@ -115,15 +115,12 @@
                         {% for example in question.examples %}<code class="text-body bg-secondary rounded px-1 me-1 text-break" data-testid="import-question-example">{{ example }}</code>{% endfor %}
                     </p>
                 {% endif %}
-                <div class="d-grid gap-2">
+                <div>
                     {% for choice in question.choices %}
-                        {% set input_id = 'answer-' ~ loop.parent.loop.index ~ '-' ~ loop.index %}
-                        <input type="radio" class="btn-check" name="answers[{{ question.id }}]" id="{{ input_id }}" value="{{ choice.value }}" autocomplete="off"
-                               {% if question.selected == choice.value %}checked{% endif %}>
-                        <label class="btn btn-outline-primary text-start text-wrap" for="{{ input_id }}" style="min-height: 44px;" data-testid="import-question-choice" data-value="{{ choice.value }}">
-                            <span class="fw-medium d-block">{{ choice.label is null ? choice.value : choice.label|trans }}</span>
+                        {% set answer_words %}
+                            <span class="{{ choice.readings is not empty ? 'fw-medium ' }}d-block">{{ choice.label is null ? choice.value : choice.label|trans }}</span>
                             {% for reading in choice.readings %}
-                                <span class="d-block fs-sm fw-normal text-break" data-testid="import-question-reading">
+                                <span class="d-block fs-sm text-break" data-testid="import-question-reading">
                                     {{ reading.example }} →
                                     {% if reading.time is not null %}
                                         {{ reading.time }}
@@ -134,17 +131,33 @@
                                     {% endif %}
                                 </span>
                             {% endfor %}
-                        </label>
+                        {% endset %}
+                        {{ include('form/_choice.html.twig', {
+                            kind: 'circle',
+                            id: 'answer-' ~ loop.parent.loop.index ~ '-' ~ loop.index,
+                            name: 'answers[' ~ question.id ~ ']',
+                            value: choice.value,
+                            checked: question.selected == choice.value,
+                            words: answer_words,
+                            input_attributes: {autocomplete: 'off'},
+                            label_attributes: {'data-testid': 'import-question-choice', 'data-value': choice.value},
+                        }, with_context: false) }}
                     {% endfor %}
                     {% if question.type in ['year', 'undated_solves'] %}
-                        <input type="radio" class="btn-check" name="answers[{{ question.id }}]" id="answer-{{ loop.index }}-other" value="other" autocomplete="off"
-                               {% if question.selected == 'other' %}checked{% endif %}>
-                        <label class="btn btn-outline-primary text-start text-wrap" for="answer-{{ loop.index }}-other" style="min-height: 44px;">
-                            <span class="fw-medium">{{ 'data_import.columns.sheet.year_other'|trans }}</span>
-                        </label>
-                        <input type="number" inputmode="numeric" min="1950" max="2100" step="1" name="year_other[{{ question.id }}]" value="{{ question.year_other }}"
-                               class="form-control{{ question.error ? ' is-invalid' : '' }}"
-                               aria-label="{{ 'data_import.columns.sheet.year_other'|trans }}" placeholder="2024" data-testid="import-question-year">
+                        {{ include('form/_choice.html.twig', {
+                            kind: 'circle',
+                            id: 'answer-' ~ loop.index ~ '-other',
+                            name: 'answers[' ~ question.id ~ ']',
+                            value: 'other',
+                            checked: question.selected == 'other',
+                            words: 'data_import.columns.sheet.year_other'|trans,
+                            input_attributes: {autocomplete: 'off'},
+                        }, with_context: false) }}
+                        <div class="field-inside">
+                            <input type="number" inputmode="numeric" min="1950" max="2100" step="1" name="year_other[{{ question.id }}]" value="{{ question.year_other }}"
+                                   class="form-control{{ question.error ? ' is-invalid' : '' }}"
+                                   aria-label="{{ 'data_import.columns.sheet.year_other'|trans }}" placeholder="2024" data-testid="import-question-year">
+                        </div>
                     {% endif %}
                 </div>
                 {% if question.error %}
@@ -162,10 +175,17 @@
         {# ---- What the sheet is, what a row is ---- #}
         <div class="card card-body mb-3" role="radiogroup" aria-labelledby="kind-title" data-testid="import-sheet-kind">
                 <h2 class="part-title mb-2" id="kind-title">{{ 'data_import.columns.sheet.kind_title'|trans }}</h2>
-            <div class="d-grid gap-2">
+            <div>
                 {% for choice in kinds %}
-                    <input type="radio" class="btn-check" name="kind" id="kind-{{ choice }}" value="{{ choice }}" autocomplete="off" {% if kind == choice %}checked{% endif %}>
-                    <label class="btn btn-outline-primary text-start text-wrap" for="kind-{{ choice }}" style="min-height: 44px;">{{ ('data_import.sheets.kind.' ~ choice)|trans }}</label>
+                    {{ include('form/_choice.html.twig', {
+                        kind: 'circle',
+                        id: 'kind-' ~ choice,
+                        name: 'kind',
+                        value: choice,
+                        checked: kind == choice,
+                        words: ('data_import.sheets.kind.' ~ choice)|trans,
+                        input_attributes: {autocomplete: 'off'},
+                    }, with_context: false) }}
                 {% endfor %}
             </div>
         </div>
@@ -173,10 +193,17 @@
         {% if mapping.imported %}
             <div class="card card-body mb-3" role="radiogroup" aria-labelledby="row-meaning-title" data-testid="import-sheet-row-meaning">
                 <h2 class="part-title mb-2" id="row-meaning-title">{{ 'data_import.columns.sheet.row_title'|trans }}</h2>
-                <div class="d-grid gap-2">
+                <div>
                     {% for choice in row_meanings %}
-                        <input type="radio" class="btn-check" name="row_meaning" id="row-meaning-{{ choice }}" value="{{ choice }}" autocomplete="off" {% if row_meaning == choice %}checked{% endif %}>
-                        <label class="btn btn-outline-primary text-start text-wrap" for="row-meaning-{{ choice }}" style="min-height: 44px;">{{ ('data_import.columns.row_meaning.' ~ choice)|trans }}</label>
+                        {{ include('form/_choice.html.twig', {
+                            kind: 'circle',
+                            id: 'row-meaning-' ~ choice,
+                            name: 'row_meaning',
+                            value: choice,
+                            checked: row_meaning == choice,
+                            words: ('data_import.columns.row_meaning.' ~ choice)|trans,
+                            input_attributes: {autocomplete: 'off'},
+                        }, with_context: false) }}
                     {% endfor %}
                 </div>
                 {% if drops_solves %}
@@ -187,10 +214,17 @@
             {% if kind == 'results' %}
                 <div class="card card-body mb-3" role="radiogroup" aria-labelledby="solving-type-title" data-testid="import-sheet-solving-type">
                 <h2 class="part-title mb-2" id="solving-type-title">{{ 'data_import.columns.sheet.solving_title'|trans }}</h2>
-                    <div class="d-grid gap-2">
+                    <div>
                         {% for choice in ['']|merge(solving_types) %}
-                            <input type="radio" class="btn-check" name="solving_type" id="solving-type-{{ choice|default('rows') }}" value="{{ choice }}" autocomplete="off" {% if solving_type == choice %}checked{% endif %}>
-                            <label class="btn btn-outline-primary text-start text-wrap" for="solving-type-{{ choice|default('rows') }}" style="min-height: 44px;">{{ ('data_import.columns.solving_type.' ~ (choice|default('rows')))|trans }}</label>
+                            {{ include('form/_choice.html.twig', {
+                                kind: 'circle',
+                                id: 'solving-type-' ~ (choice|default('rows')),
+                                name: 'solving_type',
+                                value: choice,
+                                checked: solving_type == choice,
+                                words: ('data_import.columns.solving_type.' ~ (choice|default('rows')))|trans,
+                                input_attributes: {autocomplete: 'off'},
+                            }, with_context: false) }}
                         {% endfor %}
                     </div>
                     {# Asked with the question while the sheet asks "are these pair results?" - one field of that name #}

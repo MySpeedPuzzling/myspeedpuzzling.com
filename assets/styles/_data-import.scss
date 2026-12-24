@@ -50,3 +50,19 @@ html:has(.import-saved-notice) {
 .import-settling {
     transition: min-height 0.6s ease;
 }
+
+// The tick of a row of "What will be added" is a button that saves at once: it draws the site's tick (_field.scss)
+.import-tick {
+    display: block;
+    width: 24px;
+    height: 24px;
+    border: $form-check-input-border;
+    border-radius: 5px;
+    background: $white center / contain no-repeat;
+
+    [aria-checked='true'] > & {
+        border-color: $form-check-input-checked-border-color;
+        background-color: $form-check-input-checked-bg-color;
+        background-image: escape-svg($form-check-input-checked-bg-image);
+    }
+}

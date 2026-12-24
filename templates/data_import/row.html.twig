@@ -99,7 +99,7 @@
                             {{ include('form/_error.html.twig', {words: ('data_import.to_fix.error.' ~ field.error)|trans, attributes: {role: 'alert', 'data-testid': 'import-row-error'}}, with_context: false) }}
                         {% endif %}
                         {% set hint = ('data_import.to_fix.hint.' ~ field.input)|trans %}
-                        {% if hint != 'data_import.to_fix.hint.' ~ field.input %}<div class="form-text">{{ hint }}</div>{% endif %}
+                        {% if hint != 'data_import.to_fix.hint.' ~ field.input %}{{ include('form/_help.html.twig', {words: hint}, with_context: false) }}{% endif %}
                         {% if field.canBeUntimed %}
                             {# Offered only where it can not make a row of a shelf a result by itself (ImportRowSheet). Ticked: the time's input is switched off (data_import_no_time_controller.js) and the row is a result without a time; without a script the tick still wins over what is typed #}
                             {{ include('form/_choice.html.twig', {

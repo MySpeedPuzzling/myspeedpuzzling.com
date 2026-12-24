@@ -30,6 +30,7 @@ use SpeedPuzzling\Web\Services\EventCollection\EventCollectionOnPage;
 use SpeedPuzzling\Web\Services\EventPhotos\EventPhotosEntry;
 use SpeedPuzzling\Web\Services\EventWizard\LinkMyResultsEntry;
 use SpeedPuzzling\Web\Services\EventsPage\EventRowFactory;
+use SpeedPuzzling\Web\Services\OnlineRounds\CompetitorsOpenRound;
 use SpeedPuzzling\Web\Services\PartnerFinder\PartnerFinderCardResolver;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\EventTitle;
@@ -66,6 +67,7 @@ final class EditionDetailController extends AbstractController
         readonly private EventPageResultsResolver $eventPageResultsResolver,
         readonly private EventPhotosEntry $eventPhotosEntry,
         readonly private EventCollectionOnPage $eventCollectionOnPage,
+        readonly private CompetitorsOpenRound $competitorsOpenRound,
     ) {
     }
 
@@ -213,6 +215,8 @@ final class EditionDetailController extends AbstractController
             'difficulty_data' => $this->getPuzzleDifficulty->forPuzzleList(EventPagePuzzles::difficultyIds($rounds, $puzzles)),
             'puzzle_statuses' => $puzzleStatuses,
             'can_add_time' => $canAddTime,
+            // A competitor's online round is open: "Open my competition page" is the page's one solid button, the header's is white
+            'own_round_open' => $this->competitorsOpenRound->takesOverFromTheHeader($competitionId, $attendance, $eventTitle->isPast),
             'attendance' => $attendance,
             // An edition's star follows its series - only on a public page
             'follow_target' => $isPubliclyVisible ? FollowTarget::series($seriesOverview->id) : null,

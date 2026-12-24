@@ -17,6 +17,7 @@ use SpeedPuzzling\Web\Tests\QueryCountAssertions;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
@@ -46,6 +47,50 @@ final class OpenMyCompetitionPageTest extends WebTestCase
         // A full page load: the participant page lives without Turbo
         self::assertSame('false', $button->attr('data-turbo'));
         self::assertSame('Open my competition page', trim($button->text()));
+
+        // The main thing on the page, also next to "Your competitor page"
+        $this->connection($browser)->executeStatement('UPDATE competition SET competitor_pages = true WHERE id = :id', ['id' => OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP]);
+        $crawler = $browser->request('GET', self::PAGE);
+        self::assertCount(1, $crawler->filter('#taking-part [data-own-competitor-page]'));
+        self::assertSame(['Open my competition page'], self::solidButtons($crawler));
+
+        // Over: the header's "Add my time" is
+        $this->connection($browser)->executeStatement(
+            'UPDATE competition SET date_from = ' . TestClock::SQL_NOW . " - interval '3 days', date_to = " . TestClock::SQL_NOW . " - interval '2 days' WHERE id = :id",
+            ['id' => OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP],
+        );
+        $crawler = $browser->request('GET', self::PAGE);
+        self::assertCount(1, $crawler->filter('#taking-part ' . self::BUTTON));
+        self::assertSame(['Add my time'], self::solidButtons($crawler));
+
+        // ... but not while their round still runs: whoever lost the tab finds the way back at once
+        $this->startTheRound($browser);
+        $crawler = $browser->request('GET', self::PAGE);
+        self::assertSame(['Open my competition page'], self::solidButtons($crawler));
+        self::assertStringContainsString('btn-outline-secondary', (string) $crawler->filter('[data-header-add-time]')->attr('class'));
+    }
+
+    public function testWhileTheirRoundIsOpenItIsSolidInsteadOfTheHeadersRegistration(): void
+    {
+        $browser = $this->signedIn(PlayerFixture::PLAYER_REGULAR);
+        $this->publishTheCup($browser);
+        $this->connection($browser)->executeStatement(
+            'UPDATE competition SET registration_managed = true, capacity = 10 WHERE id = :id',
+            ['id' => OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP],
+        );
+
+        $crawler = $browser->request('GET', self::PAGE);
+        self::assertSame(['Registration'], self::solidButtons($crawler));
+        self::assertCount(1, $crawler->filter('#taking-part ' . self::BUTTON));
+
+        $this->startTheRound($browser);
+        $crawler = $browser->request('GET', self::PAGE);
+        self::assertSame(['Open my competition page'], self::solidButtons($crawler));
+        self::assertCount(1, $crawler->filter('.btn-outline-secondary[href="#registration"]'));
+
+        // A competitor of another round keeps the page as it is
+        $this->connection($browser)->executeStatement('DELETE FROM competition_participant_round WHERE participant_id = :id', ['id' => OnlineRoundsFixture::PARTICIPANT_CONNECTED]);
+        self::assertSame(['Registration'], self::solidButtons($browser->request('GET', self::PAGE)));
     }
 
     public function testNobodyElseGetsIt(): void
@@ -231,6 +276,25 @@ final class OpenMyCompetitionPageTest extends WebTestCase
         self::assertTrue($attendance->isGoing);
         self::assertNull($attendance->onlineToken);
         self::assertNull($attendance->onlineParticipantId);
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function solidButtons(Crawler $page): array
+    {
+        return $page->filter('.ev-detail .btn-primary')->each(static fn (Crawler $solid): string => trim($solid->text()));
+    }
+
+    /**
+     * Ten minutes ago - every state of an open round: CompetitorsOpenRoundTest
+     */
+    private function startTheRound(KernelBrowser $browser): void
+    {
+        $this->connection($browser)->executeStatement(
+            "UPDATE competition_round SET stopwatch_status = 'running', stopwatch_started_at = " . TestClock::SQL_NOW . " - interval '10 minutes' WHERE id = :id",
+            ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO],
+        );
     }
 
     private function attendance(null|string $playerId): EventAttendance

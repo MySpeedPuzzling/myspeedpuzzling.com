@@ -7,14 +7,15 @@
     3. Registration ↗ (not managed, not over), Website ↗, Official results ↗ (external - the organiser's own page, once
        the event has started: an ongoing online event publishes results after every contest).
     4. ⋯ for the organisers the voter allows, Delete returning to the page's parent.
-    The first one is the page's one solid button; "I'm going!" further down, the partner card, the marketplace card and the
-    collection's "Add puzzles" are white.
+    The first one is the page's one solid button - white while a round of the competitor is open (own_round_open,
+    CompetitorsOpenRound: "Open my competition page" is solid then); "I'm going!" further down, the partner card, the
+    marketplace card and the collection's "Add puzzles" are white.
     Variables: the page's event, attendance, event_title, is_publicly_visible, timeline, can_add_time, follow_target,
-    following, manage, delete_return; follow_kind ('series'|'event'), follow_name
+    following, manage, delete_return, own_round_open; follow_kind ('series'|'event'), follow_name
 #}
-{{ include('event_parts/_going_action.html.twig', {competition_id: event.id, attendance: attendance, is_past: event_title.isPast, is_public: is_publicly_visible}) }}
+{{ include('event_parts/_going_action.html.twig', {competition_id: event.id, attendance: attendance, is_past: event_title.isPast, is_public: is_publicly_visible, own_round_open: own_round_open}) }}
 {% if can_add_time and (event_title.isPast or not timeline.hasRounds) %}
-    <a class="btn {{ event_title.isPast ? 'btn-primary' : 'btn-outline-secondary' }}" href="{{ path('puzzle_add', {competition: event.id}) }}" data-header-add-time>{{ 'event_rounds.add_my_time'|trans }}</a>
+    <a class="btn {{ event_title.isPast and not own_round_open ? 'btn-primary' : 'btn-outline-secondary' }}" href="{{ path('puzzle_add', {competition: event.id}) }}" data-header-add-time>{{ 'event_rounds.add_my_time'|trans }}</a>
 {% endif %}
 {{ include('event_parts/_follow_action.html.twig', {follow_target: follow_target, following: following, kind: follow_kind, follow_name: follow_name}) }}
 {{ include('event_parts/_share_action.html.twig', {is_public: is_publicly_visible, title: event_title.label}) }}

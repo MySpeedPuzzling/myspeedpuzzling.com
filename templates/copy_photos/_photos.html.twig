@@ -31,16 +31,14 @@
         </span>
     </div>
 
-    <p class="form-text mt-0 mb-2">
-        {%- if photo_count == 0 -%}
-            {{ 'copy_photos.empty'|trans }}
-        {%- else -%}
-            <i class="bi bi-lock me-1" aria-hidden="true"></i>{{ 'copy_photos.private'|trans }}
-        {%- endif -%}
-    </p>
+    {% if photo_count == 0 %}
+        <p class="form-text mt-0 mb-2">{{ 'copy_photos.empty'|trans }}</p>
+    {% else %}
+        {{ include('_status_line.html.twig', {icon: 'hidden', text: 'copy_photos.private'|trans, testid: 'copy-photos-private'}, with_context = false) }}
+    {% endif %}
 
     {% if error %}
-        <div class="alert alert-warning fs-sm py-2 px-3 mb-2" role="alert" data-testid="copy-photos-error">{{ error }}</div>
+        <div class="mb-3" role="alert">{{ include('_notice.html.twig', {kind: 'waiting', text: error, inside: true, testid: 'copy-photos-error'}, with_context = false) }}</div>
     {% endif %}
 
     <ul class="copy-photos-grid list-unstyled mb-0" data-copy-photos-target="grid">

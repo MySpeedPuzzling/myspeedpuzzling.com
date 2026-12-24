@@ -5,10 +5,9 @@
 
 $fp-divider: #eceef2;
 
-.fp-only-you {
-    margin: .75rem 0 1rem;
-    font-size: .75rem;
-    color: $lb-secondary;
+// The quiet line stands right under the header's tabs
+.fp-status {
+    margin-top: .75rem;
 }
 
 .fp-section {

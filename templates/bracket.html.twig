@@ -26,14 +26,14 @@
         <a href="{{ event_url }}" class="text-muted">{{ page.eventTitle.label }}</a>
     </p>
 
-    <h1 class="h4 mb-2" data-bracket-title>
-        <i class="bi bi-diagram-3 me-1" aria-hidden="true"></i>{{ 'bracket.title'|trans }}
+    <h1 class="page-title mb-2" data-bracket-title>
+        {{ 'bracket.title'|trans }}
     </h1>
     <p class="small text-muted mb-3">{{ 'bracket.intro'|trans }}</p>
 
     {% for bracket in page.brackets %}
         {% if page.brackets|length > 1 %}
-            <h2 class="h5 mt-4 mb-2" data-bracket-category="{{ bracket.category.value }}">{{ ('competition.round.category.' ~ bracket.category.value)|trans }}</h2>
+            <h2 class="part-title mt-4 mb-2" data-bracket-category="{{ bracket.category.value }}">{{ ('competition.round.category.' ~ bracket.category.value)|trans }}</h2>
         {% endif %}
         {{ include('bracket/_bracket.html.twig', {bracket: bracket, organiser: false}) }}
     {% else %}

@@ -85,6 +85,14 @@ readonly final class EventCollectionView
     }
 
     /**
+     * Does a page show this viewer the button "Add puzzles"? Also before "I'm going" - but a guest signs in first
+     */
+    public function offersAdding(): bool
+    {
+        return $this->canAdd() || ($this->viewerId !== null && $this->canAddOnceGoing());
+    }
+
+    /**
      * Only some people may see it - a page that shows it must never be shared by a cache
      */
     public function isLimited(): bool

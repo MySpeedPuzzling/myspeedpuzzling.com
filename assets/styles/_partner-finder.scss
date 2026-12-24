@@ -34,13 +34,6 @@ $pf-goal-ink: #8a5a00;
     min-width: 0;
 }
 
-.pf-title {
-    margin: 0 0 .25rem;
-    color: $pf-ink;
-    font-size: 1.5rem;
-    font-weight: 500;
-}
-
 .pf-lead {
     margin: 0;
     color: $gray-700;
@@ -67,15 +60,6 @@ $pf-goal-ink: #8a5a00;
 
 .pf-list-me {
     flex-shrink: 0;
-}
-
-.pf-section-title {
-    margin: 1.25rem 0 .5rem;
-    color: $pf-muted;
-    font-size: .75rem;
-    font-weight: 600;
-    letter-spacing: .04em;
-    text-transform: uppercase;
 }
 
 // Kind chips (rows, teaser)

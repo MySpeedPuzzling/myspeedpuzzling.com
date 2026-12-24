@@ -22,8 +22,8 @@
          data-label-starts-in="{{ 'competition.stopwatch.starts_in'|trans({'%time%': '%time%'}) }}"
          data-stopwatch-phase="{{ phase }}"
     >
-        <h1 class="h4 text-center mb-1">{{ competition.name }}</h1>
-        <h2 class="h5 text-muted text-center mb-4">{{ round.name }}</h2>
+        <h1 class="page-title text-center mb-1">{{ competition.name }}</h1>
+        <h2 class="part-title text-muted text-center mb-4">{{ round.name }}</h2>
 
         {# A plain wrapper takes `hidden` - Bootstrap's d-flex would win over it #}
         <div data-round-stopwatch-target="clock">

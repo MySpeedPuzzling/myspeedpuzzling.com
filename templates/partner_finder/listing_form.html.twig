@@ -10,7 +10,7 @@
     <div class="pf-page pf-form-page">
         {{ include('event_parts/_crumbs.html.twig', {items: [{label: 'partner_finder.page.heading'|trans ~ ' · ' ~ event_name, url: finder_url}]}) }}
 
-        <h1 class="pf-title">{{ (editing ? 'partner_finder.form.title_edit' : 'partner_finder.form.title')|trans }}</h1>
+        <h1 class="page-title mb-1">{{ (editing ? 'partner_finder.form.title_edit' : 'partner_finder.form.title')|trans }}</h1>
         <p class="pf-lead">{{ event_name }}</p>
 
         {{ form_start(form, {action: form_action, attr: {novalidate: 'novalidate'}}) }}

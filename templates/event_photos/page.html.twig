@@ -38,20 +38,20 @@
     <div class="ep-page" data-testid="event-photos">
         {{ include('event_parts/_crumbs.html.twig', {items: crumbs}) }}
 
-        <header class="ep-head">
-            <div class="ep-head-text">
-                <h1 class="ep-title">{{ 'event_photos.page.heading'|trans }}</h1>
-                <p class="ep-lead"><a href="{{ event_url }}">{{ event_name }}</a></p>
-            </div>
-            {% if share_url %}
-                {{ include('_share_link_button.html.twig', {
-                    url: share_url,
-                    title: 'event_photos.page.share_title'|trans({'%event%': event_name}),
-                    label: 'event_photos.page.share'|trans,
-                    class: 'btn btn-outline-primary btn-sm ep-share',
-                }) }}
-            {% endif %}
-        </header>
+        {% set event_link %}<a href="{{ event_url }}">{{ event_name }}</a>{% endset %}
+        {% set share %}
+            {{ include('_share_link_button.html.twig', {
+                url: share_url,
+                title: 'event_photos.page.share_title'|trans({'%event%': event_name}),
+                label: 'event_photos.page.share'|trans,
+                class: 'btn btn-outline-secondary ep-share',
+            }) }}
+        {% endset %}
+        {{ include('_page_head.html.twig', {
+            title: 'event_photos.page.heading'|trans,
+            facts: [event_link],
+            buttons: [share_url ? {html: share} : null],
+        }, with_context = false) }}
 
         {% if not is_publicly_visible %}
             <div data-event-photos-not-public>{{ include('_status_line.html.twig', {icon: 'hidden', text: 'event_photos.page.not_public'|trans}, with_context = false) }}</div>

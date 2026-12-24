@@ -172,6 +172,7 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Jan: the privacy policy's new YouTube bullet and closing line of the online section (LEGAL_TEXTS_V2, `UPDATED_ON` 2026-12-24)
 - [x] "Watch the broadcast": YouTube's still + Play, the player only after a tap, only while the Broadcast is on with a link (2026-12-24, §3 "As built: B" B2)
 - [ ] "Watch the broadcast" inline playback in both apps (YouTube's player in Hotwire Native's WebView) - not walked yet
+- [ ] "Watch the broadcast": a stream whose owner turned off "Allow embedding" shows YouTube's "Video unavailable" in our player (walked 2026-12-24, desktop Chrome: an embeddable video plays inline from `youtube-nocookie`) - say so on the director's YouTube card, or check the link with YouTube's oEmbed when it is saved
 - [ ] A "Watch the broadcast" link on the event page while it exists (today: the director's card, the old `online_watch` address)
 - [ ] Walk the hosts' Stage page with the branch's own JS build (A0 ran "Back to the call", the Share rule and `joinPublicRoom` only in the stage harness)
 - [x] People on the stage in a simple-timer round: traced 2026-12-21 - such a round has no live video (`OnlineRound::changeSettings()`), the E2 walk had forced it on by SQL; nobody of it is asked (`not_in_room`). Whether a simple-timer person should ever have a camera in the lounge is a product question, not a bug

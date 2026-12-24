@@ -17,7 +17,7 @@
         {% endfor %}
     {% endif %}
 
-    <section class="border rounded-3 px-3 py-2 mb-3" aria-labelledby="my-data-totals-title" data-testid="my-data-totals">
+    <section class="card px-3 py-2 mb-3" aria-labelledby="my-data-totals-title" data-testid="my-data-totals">
         <h2 class="visually-hidden" id="my-data-totals-title">{{ 'collection_tools.totals.title'|trans }}</h2>
         <p class="fs-xs text-muted mb-1">{{ scope is null ? 'collection_tools.totals.scope_all'|trans : 'collection_tools.totals.scope_one'|trans({'%collection%': scope}) }}</p>
         <dl class="my-data-totals mb-0">

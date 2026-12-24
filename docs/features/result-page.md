@@ -82,7 +82,7 @@ first of: made afterwards, a long break, a good fact the page shows nowhere else
 Two equal columns from 992 px, the same as the first screen's. What next is one row above both; first column the prediction
 and the tries, second the board, achievements, level + month, where you stand, the one lock. Without the tries' bars the
 board stands in their place in the first column. A phone shows the prediction, the tries (or the board), what next, the rest.
-Cards have a thin outline and a visible shadow (`%rp-card`): white on white faded away.
+Cards are the site's white card (`@include white-card`): its hairline and shadow keep white on white from fading away.
 
 - **Tries as bars** (`RecapTriesBuilder`, members), newest first: each bar is part of the longest one, the hatched green end is what it
   saved on the one before. Never more than **four** (the first, the fastest, the one before, this one), the rest behind

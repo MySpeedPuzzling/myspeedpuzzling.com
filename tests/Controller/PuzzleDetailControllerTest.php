@@ -109,7 +109,7 @@ final class PuzzleDetailControllerTest extends WebTestCase
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
         $crawler = $browser->request('GET', $url);
         $this->assertResponseIsSuccessful();
-        self::assertGreaterThan(0, $crawler->filter('.card-body .border.rounded')->count(), 'the pending change request is listed');
+        self::assertGreaterThan(0, $crawler->filter('[data-testid="pending-proposal"]')->count(), 'the pending change request is listed');
     }
 
     public function testPuzzleDetailShowsOffersSection(): void

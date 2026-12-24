@@ -4,7 +4,7 @@
 #
 # What it does for you, so a worktree is never the bottleneck of the Mac:
 # - caps every container (CPUs, memory) and runs the heavy jobs (phpstan, tests, checks) in a few host-wide slots,
-#   so ten sessions queue instead of thrashing the Docker VM's swap (a single `phpunit` file skips the queue);
+#   so ten sessions queue instead of thrashing the Docker VM's swap (`phpunit` with one test file skips the queue);
 # - seeds the PHPStan result cache from the freshest sibling checkout, so the first analysis of a new worktree takes
 #   seconds instead of ~8 CPU-minutes;
 # - shares the main checkout's vendor/ (read-only) while composer.lock is the same, its own vendor/ otherwise;
@@ -13,7 +13,7 @@
 #
 # Settings (environment): WORKTREE_SLOTS (heavy jobs at once, default from the Docker VM's CPUs and memory), WORKTREE_CPUS (per
 # container, default 4), WORKTREE_MEMORY (default 4g), WORKTREE_TEST_PROCESSES (ParaTest workers, default = CPUs),
-# WORKTREE_SERVE_WORKERS (FrankenPHP workers of `serve`, default 4), WORKTREE_SERVE_MEMORY (default 2g), WORKTREE_IMAGE,
+# WORKTREE_SERVE_WORKERS (FrankenPHP workers of `serve`, default 2), WORKTREE_SERVE_MEMORY (default 2g), WORKTREE_IMAGE,
 # WORKTREE_NETWORK.
 
 set -euo pipefail
@@ -24,7 +24,7 @@ Usage: bin/worktree <command> [arguments]
 
   phpstan [args]        PHPStan, full analysis (warms the container, seeds the result cache)
   test [args]           ParaTest, "Project Test Suite" (extra args are passed on, e.g. --filter=Foo)
-  phpunit <files…>      PHPUnit on single test files or directories
+  phpunit <files…>      PHPUnit on test files or directories; one file runs at once, more wait for a slot like `test`
   cs | cs-fix           PHP_CodeSniffer check / fix
   console <args>        bin/console (dev environment)
   composer <args>       Composer
@@ -36,7 +36,8 @@ Usage: bin/worktree <command> [arguments]
                           --port <port>      host port (default: always the same one for this worktree)
                           -e KEY=VALUE       environment variable, repeatable
   serve stop | logs     stop it / its output (extra args go to `docker logs`, e.g. -f)
-  status                what this worktree uses (web server, vendor, test database, result cache, busy slots)
+  status                what this worktree uses (web server, vendor, test database, result cache, busy slots), and the
+                        test databases left behind by worktrees that are gone (only listed)
   cleanup               stop the web server, drop this worktree's test databases, Xcode DerivedData and own
                         simulators/emulators (`wt_<slug>…`) - before `git worktree remove`
 USAGE
@@ -63,7 +64,13 @@ TEST_PROCESSES="${WORKTREE_TEST_PROCESSES:-$CPUS}"
 OPCACHE_MB=512
 SLOT_DIR="$MAIN/var/worktree-slots"
 NAME="$(basename "$WORKTREE")"
-SLUG="$(printf '%s' "$NAME" | tr '[:upper:]' '[:lower:]' | tr -c 'a-z0-9' '_' | cut -c1-30 | sed 's/_*$//')"
+
+# slug_of <checkout> - its folder's name as part of a database's or a container's name
+slug_of() {
+    printf '%s' "$(basename "$1")" | tr '[:upper:]' '[:lower:]' | tr -c 'a-z0-9' '_' | cut -c1-30 | sed 's/_*$//'
+}
+
+SLUG="$(slug_of "$WORKTREE")"
 
 # Docker Desktop's own settings file: instant, unlike `docker info` on a busy VM
 docker_vm_setting() {
@@ -90,18 +97,56 @@ slots() {
     echo $(( count > 0 ? count : 1 ))
 }
 
+# database_url_in <env file> - its DATABASE_URL, nothing when it sets none
+database_url_in() {
+    [ -f "$1" ] || return 0
+    sed -n 's/^DATABASE_URL=//p' "$1" | tail -1 | tr -d '"'"'"
+}
+
+database_name() {
+    sed -E 's~^[^/]*//[^/]*/([^?]*).*~\1~'
+}
+
 # The test database: the worktree's own .env.test.local wins (older worktrees set one), else sp_<worktree>_test
 test_database_url() {
-    local file="$WORKTREE/.env.test.local"
-    if [ -f "$file" ] && grep -q '^DATABASE_URL=' "$file"; then
-        grep '^DATABASE_URL=' "$file" | tail -1 | cut -d= -f2- | tr -d '"'"'"
+    local own
+    own="$(database_url_in "$WORKTREE/.env.test.local")"
+    if [ -n "$own" ]; then
+        echo "$own"
         return
     fi
     echo "postgresql://postgres:postgres@postgres:5432/sp_${SLUG}_test?serverVersion=18&charset=utf8"
 }
 
 test_database_name() {
-    test_database_url | sed -E 's~^[^/]*//[^/]*/([^?]*).*~\1~'
+    test_database_url | database_name
+}
+
+# Test databases on the server that no checkout on the disk owns, one "<name> <bytes>" per line. A checkout owns the
+# names built from its folder's slug and those its .env files name, each with everything behind a "_"
+leftover_test_databases() {
+    local owned checkout url name
+    owned=" speedpuzzling_test "
+    while read -r checkout; do
+        [ -d "$checkout" ] || continue
+        owned="$owned sp_$(slug_of "$checkout")"
+        for url in "$(database_url_in "$checkout/.env.test.local")" "$(database_url_in "$checkout/.env.local")"; do
+            name="$(printf '%s' "$url" | database_name)"
+            # The shared dev database is nobody's own: its name would claim every older `speedpuzzling_<x>_test`
+            [ -z "$name" ] || [ "$name" = "speedpuzzling" ] || owned="$owned $name"
+        done
+    done < <(git -C "$MAIN" worktree list --porcelain | sed -n 's/^worktree //p')
+
+    docker exec speedpuzzlingcz-postgres-1 psql -U postgres -At -F ' ' -c \
+        "SELECT datname, pg_database_size(oid) FROM pg_database WHERE datname ~ '_test(_|\$)' ORDER BY 1" </dev/null 2>/dev/null \
+        | awk -v owned="$owned" '
+            BEGIN { count = split(owned, bases, " ") }
+            {
+                for (i = 1; i <= count; i++) {
+                    if ($1 == bases[i] || index($1, bases[i] "_") == 1) next
+                }
+                print
+            }'
 }
 
 # A worktree's own iOS simulators and Android emulators are named `wt_<slug>` or `wt_<slug>-<anything>` (as
@@ -276,6 +321,26 @@ heavy() {
     done
 }
 
+# is_one_test_file <phpunit arguments…> - exactly one *.php file and no directory among them. An option's value never
+# counts, neither in `--filter=…` nor after `--filter`: it is no *.php file and no directory of the worktree
+is_one_test_file() {
+    local argument previous="" files=0
+    for argument in "$@"; do
+        case "$previous" in
+            --bootstrap|-c|--configuration|--filter|--exclude-filter|--group|--exclude-group|--testsuite|--exclude-testsuite) ;;
+            *)
+                case "$argument" in
+                    -*) ;;
+                    *.php) files=$((files + 1)) ;;
+                    *) [ ! -d "$WORKTREE/${argument#/app/}" ] || return 1 ;;
+                esac
+                ;;
+        esac
+        previous="$argument"
+    done
+    [ "$files" -eq 1 ]
+}
+
 # --- serve: the worktree's web server -------------------------------------------------------------------------------
 
 SERVE_NAME="wt-$(printf '%s' "$SLUG" | tr '_' '-')-serve"
@@ -349,7 +414,7 @@ serve_start() {
         -v "$WORKTREE:/app" ${VENDOR_MOUNT[@]+"${VENDOR_MOUNT[@]}"} ${ASSET_MOUNTS[@]+"${ASSET_MOUNTS[@]}"} \
         -w /app \
         -e APP_ENV="${APP_ENV:-dev}" -e XDEBUG_MODE=off -e APP_CACHE_DIR=/tmp/app-cache \
-        -e FRANKENPHP_WORKER=1 -e FRANKENPHP_WORKER_NUM="${WORKTREE_SERVE_WORKERS:-4}" \
+        -e FRANKENPHP_WORKER=1 -e FRANKENPHP_WORKER_NUM="${WORKTREE_SERVE_WORKERS:-2}" \
         -e FRANKENPHP_WATCH=1 -e FRANKENPHP_MAX_WAIT_TIME=30s -e ZEND_DONT_UNLOAD_MODULES=1 \
         -e 'FRANKENPHP_WATCH_PATHS=./src/**/*.php ./config/**/*.{php,yaml,yml} ./templates/**/*.twig ./translations/**/*.{yaml,yml}' \
         ${environment[@]+"${environment[@]}"} \
@@ -415,11 +480,17 @@ case "$command" in
         ;;
 
     phpunit)
-        # One process, capped, but no slot: a single test file must not wait behind another worktree's whole suite
+        # One test file: capped, but no slot - it must not wait behind another worktree's whole suite. Several files, a
+        # directory or no file at all (then PHPUnit runs the configured suites) can take minutes: they queue
         require_postgres
-        prepare_vendor
-        prepare_assets
-        container phpunit sh -c 'export DATABASE_URL="$TEST_DATABASE_URL"; exec vendor/bin/phpunit "$@"' phpunit "$@"
+        run_phpunit=(phpunit sh -c 'export DATABASE_URL="$TEST_DATABASE_URL"; exec vendor/bin/phpunit "$@"' phpunit "$@")
+        if is_one_test_file "$@"; then
+            prepare_vendor
+            prepare_assets
+            container "${run_phpunit[@]}"
+        else
+            heavy "${run_phpunit[@]}"
+        fi
         ;;
 
     cs)
@@ -523,6 +594,21 @@ case "$command" in
             /usr/bin/lockf -s -k -t 0 "$SLOT_DIR/slot-$slot.lock" true 2>/dev/null || busy=$((busy + 1))
         done
         echo "slots:          $busy of $count busy (container limits: $CPUS CPUs, $MEMORY; ParaTest $TEST_PROCESSES workers)"
+        leftover_test_databases | LC_ALL=C awk '
+            {
+                count++
+                bytes += $2
+                base = $1
+                sub(/_test(_.*)?$/, "_test", base)
+                if (!(base in databases)) order[++bases] = base
+                databases[base]++
+                size[base] += $2
+            }
+            END {
+                if (count == 0) exit
+                printf "left behind:    %d test database(s), %.0f MB, of worktrees that are gone - only listed, nothing is dropped\n", count, bytes / 1024 / 1024
+                for (i = 1; i <= bases; i++) printf "                %s: %d (%.0f MB)\n", order[i], databases[order[i]], size[order[i]] / 1024 / 1024
+            }'
         ;;
 
     cleanup)

@@ -1,0 +1,20 @@
+{#
+    A switch that opens a field: "Custom range" and its from - to, "I have" and its minutes. For a filter that needs more than one
+    tap, in a part of the sheet (_part.html.twig). While it is off its fields are hidden and disabled, so nothing of them is sent
+    (filter_toggle_controller.js).
+
+    Inputs:
+      - id (string): the switch's
+      - label (string, translated)
+      - on (bool)
+      - field (string): the fields, each with data-filter-toggle-target="field" and, where it should not start empty,
+        data-filter-toggle-default="6"
+      - under (bool): it stands under something of the same part, the choices for example
+#}
+<div data-controller="filter-toggle"{{ under|default(false) ? ' class="mt-2"' }}>
+    <div class="form-check form-switch mb-1">
+        <input class="form-check-input" type="checkbox" role="switch" id="{{ id }}" data-filter-toggle-target="switch" data-action="filter-toggle#update"{{ on ? ' checked' }}>
+        <label class="form-check-label fs-sm" for="{{ id }}">{{ label }}</label>
+    </div>
+    <div class="ms-4" data-filter-toggle-target="panel">{{ field }}</div>
+</div>

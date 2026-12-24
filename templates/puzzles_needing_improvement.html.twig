@@ -161,7 +161,7 @@
 
                     {# The box in hand: scan its barcode straight onto the puzzle (no review while it has none) #}
                     {% if offer_scan and puzzle.eanMissing and not puzzle.eanProposed %}
-                        <button type="button" class="btn btn-sm btn-icon-until-lg btn-primary flex-shrink-0"
+                        <button type="button" class="btn btn-sm btn-icon-until-lg btn-outline-primary flex-shrink-0"
                                 id="improvement-scan-{{ puzzle.puzzleId }}"
                                 data-puzzle-id="{{ puzzle.puzzleId }}"
                                 data-puzzle-name="{{ puzzle.puzzleName }}"

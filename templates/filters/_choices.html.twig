@@ -10,14 +10,17 @@
       - multiple (bool): several can be chosen: `current` is the list of them, the Live property an array
       - counts (array<string, int>): value: how many the choice has, printed small beside its words
       - hints (array<string, string>): value: what the choice means, a tooltip and read out with it
+      - levels (array<string, string>): value: the difficulty's name in the sprite ("diff-easy"), its small icon before the words
+      - opens_field (bool): every choice but "Any" opens the fields under them. Stands with them in one
+        `<div data-controller="filter-toggle">`, as in _switch_with_field.html.twig
 #}
 {%- set multiple = multiple|default(false) -%}
 <div class="d-flex flex-wrap align-items-center">
     {% for value, words in (any ?? true) and not multiple ? {'': 'filters.any'|trans} + choices : choices %}
         {% set id = id_prefix ~ '-' ~ (value is same as('') ? 'any' : value|replace({' ': '_'})) %}
         <div class="form-check form-option form-check-inline mb-0">
-            <input type="{{ multiple ? 'checkbox' : 'radio' }}" class="form-check-input" id="{{ id }}" name="{{ field_name|default(id_prefix) }}" value="{{ value }}"{% if attributes is defined or field_name is defined %}{% for name, attribute in attributes|default({})|filter(attribute => attribute is not null) %} {{ name }}="{{ attribute }}"{% endfor %}{% else %} data-model="{{ model }}{{ multiple ? '[]' }}"{% endif %}{{ (multiple ? value in current : current == value) ? ' checked' }}{% if hints[value] is defined %} aria-description="{{ hints[value] }}"{% endif %}>
-            <label class="form-option-label gap-1" for="{{ id }}"{% if hints[value] is defined %} title="{{ hints[value] }}"{% endif %}>{{ words }}{% if counts[value] is defined %} <span class="text-muted small">{{ counts[value]|locale_number }}</span>{% endif %}</label>
+            <input type="{{ multiple ? 'checkbox' : 'radio' }}" class="form-check-input" id="{{ id }}" name="{{ field_name|default(id_prefix) }}" value="{{ value }}"{% if attributes is defined or field_name is defined %}{% for name, attribute in attributes|default({})|filter(attribute => attribute is not null) %} {{ name }}="{{ attribute }}"{% endfor %}{% else %} data-model="{{ model }}{{ multiple ? '[]' }}"{% endif %}{% if opens_field|default(false) %} data-filter-toggle-target="switch" data-action="filter-toggle#update"{{ value is same as('') ? ' data-filter-toggle-opens="false"' }}{% endif %}{{ (multiple ? value in current : current == value) ? ' checked' }}{% if hints[value] is defined %} aria-description="{{ hints[value] }}"{% endif %}>
+            <label class="form-option-label gap-1" for="{{ id }}"{% if hints[value] is defined %} title="{{ hints[value] }}"{% endif %}>{% if levels[value] is defined %}<svg class="diff-icon" width="16" height="16" style="color: var(--{{ levels[value] }})" aria-hidden="true"><use href="/difficulty-icons-sprite.svg#{{ levels[value] }}"/></svg>{% endif %}{{ words }}{% if counts[value] is defined %} <span class="text-muted small">{{ counts[value]|locale_number }}</span>{% endif %}</label>
         </div>
     {% endfor %}
 </div>

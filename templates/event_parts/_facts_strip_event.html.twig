@@ -5,7 +5,7 @@
 #}
 {%- set next = timeline.nextRoundId is not null ? timeline.rounds|filter(item => item.round.id == timeline.nextRoundId)|first : null -%}
 {% if next or timeline.roundsWithResults > 0 %}
-    <ul class="ev-facts-strip" data-event-facts>
+    <ul class="ev-facts-strip facts-line facts-line--auto" data-event-facts>
         {% if next and next.status.value == 'live' %}
             <li class="ev-when-live">{{ include('event_parts/_live.html.twig') }}<span class="ev-facts-strip-round">{{ next.round.name }}</span></li>
         {% elseif next %}

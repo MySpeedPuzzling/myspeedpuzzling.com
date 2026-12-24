@@ -174,21 +174,15 @@
 }
 
 // The facts as a strip on phones; the side column has them from 992 px
+// The dots between them: .facts-line--auto
 .ev-facts-strip {
-    display: flex;
-    flex-wrap: wrap;
-    gap: .25rem .5rem;
-    margin: 0 0 1rem;
+    row-gap: .25rem;
+    margin-top: 0;
+    margin-bottom: 1rem;
     padding: 0;
     color: $ev-ink-2;
     font-size: .8125rem;
     list-style: none;
-
-    li + li::before {
-        content: "·";
-        margin-right: .5rem;
-        color: $ev-muted;
-    }
 
     @include media-breakpoint-up(lg) {
         display: none;
@@ -231,31 +225,6 @@
     dd {
         margin: 0;
         min-width: 0;
-    }
-
-    // The side card has room for a second line: the place wraps as text (`City, Country`) instead of shortening the city
-    .ev-place {
-        display: inline;
-        white-space: normal;
-        overflow-wrap: anywhere;
-    }
-
-    .ev-place-city {
-        overflow: visible;
-    }
-
-    // "[flag] Online" has nothing to wrap - the flag never stays behind at a line's end
-    .ev-place-online {
-        white-space: nowrap;
-    }
-
-    // Inline: the country's own leading space separates it
-    .ev-place-city + .ev-place-country {
-        margin-left: 0;
-    }
-
-    .ev-flag {
-        vertical-align: -.0625rem;
     }
 }
 

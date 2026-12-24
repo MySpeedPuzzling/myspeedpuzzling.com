@@ -17,9 +17,7 @@
 
 {% block content %}
     <div class="players-card-page">
-        <a class="players-card-page-back web-back" href="{{ path('msp_rating_ladder') }}">
-            <i class="bi bi-chevron-left" aria-hidden="true"></i> {{ 'puzzle_intelligence.elo.title'|trans }}
-        </a>
+        {{ include('_back_button.html.twig', {url: path('msp_rating_ladder'), title: 'puzzle_intelligence.elo.title'|trans}, with_context = false) }}
 
         <h1 class="page-title players-card-page-title">{{ 'msp_rating.card.title'|trans }}</h1>
 

@@ -52,7 +52,7 @@
             <turbo-frame id="event-puzzles-results" class="ec-results">
                 {% if search %}
                     {% if results is empty %}
-                        <p class="ec-empty">{{ 'event_collection.add.nothing'|trans({'%query%': search}) }}</p>
+                        {{ include('_nothing_here.html.twig', {rows: 'puzzles', short: true, title: 'event_collection.add.nothing'|trans({'%query%': search})}, with_context = false) }}
                     {% else %}
                         <ul class="ec-rows">
                             {% for puzzle in results %}
@@ -61,7 +61,7 @@
                         </ul>
                     {% endif %}
                 {% elseif own is empty %}
-                    <p class="ec-empty">{{ 'event_collection.add.start'|trans }}</p>
+                    {{ include('_nothing_here.html.twig', {rows: 'puzzles', short: true, title: 'event_collection.add.start'|trans}, with_context = false) }}
                 {% else %}
                     <ul class="ec-rows">
                         {% for puzzle in own %}

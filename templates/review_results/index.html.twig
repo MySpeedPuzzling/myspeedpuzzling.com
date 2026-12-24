@@ -7,7 +7,7 @@
 {% include '_return_back_button.html.twig' with {fallbackUrl: path('my_profile'), fallbackTitle: 'menu.my_profile'|trans} %}
 
 {{ include('_page_head.html.twig', {title: 'review_results.page.title'|trans}, with_context = false) }}
-<p class="text-muted">{{ 'review_results.page.intro'|trans }}</p>
+<p class="page-intro">{{ 'review_results.page.intro'|trans }}</p>
 
 {% if suspicious_times is empty and answered_suspicious_times is empty and duplicates is empty and auto_removals is empty and conflicts is empty and late_first_tries is empty %}
     {{ include('_notice.html.twig', {kind: 'done', text: 'review_results.page.empty'|trans, testid: 'review-results-empty'}, with_context = false) }}

@@ -14,7 +14,7 @@
 {% block content %}
     <div class="py-3 qa-page">
         {% if is_web() %}
-            <a class="qa-back" href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}"><i class="bi bi-arrow-left" aria-hidden="true"></i> {{ 'puzzle_qa.back_to_puzzle'|trans }}</a>
+            {{ include('_back_button.html.twig', {url: path('puzzle_detail', {puzzleId: puzzle.puzzleId}), title: puzzle.puzzleName}, with_context = false) }}
         {% endif %}
         {{ include('puzzle_qa/_mini_header.html.twig', {puzzle_id: puzzle.puzzleId, name: puzzle.puzzleName, brand: puzzle.manufacturerName, pieces: puzzle.piecesCount, image: puzzle.puzzleImage}) }}
         {% if is_web() %}

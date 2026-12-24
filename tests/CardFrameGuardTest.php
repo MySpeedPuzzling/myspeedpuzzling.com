@@ -59,8 +59,6 @@ final class CardFrameGuardTest extends TestCase
         'hidden_results/change_time.html.twig' => 1,
         'hidden_results/edit.html.twig' => 1,
         'listing_requests/detail.html.twig' => 1,
-        'listing_requests/index.html.twig' => 1,
-        'marketplace/how_it_works.html.twig' => 7,
         'organization_collection/_lent_off_the_list.html.twig' => 1,
         'organization_collection/attach.html.twig' => 1,
         'organization_collection/manage.html.twig' => 3,

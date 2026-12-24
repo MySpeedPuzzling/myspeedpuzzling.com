@@ -168,5 +168,7 @@
         :fullBoard="true"
         :countryCode="f.country ? f.country.name : null"
         :filterParams="board_filter_params"
+        :filtersOn="filter_pills|filter(pill => pill.isOn)|length"
+        :clearFiltersUrl="filters_clear_url"
     />
 {% endblock %}

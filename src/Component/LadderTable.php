@@ -75,6 +75,13 @@ final class LadderTable
     #[LiveProp]
     public array $filterParams = [];
 
+    /** How many filters are on above the board, the country too: what an empty board says and offers */
+    #[LiveProp]
+    public int $filtersOn = 0;
+
+    #[LiveProp]
+    public string $clearFiltersUrl = '';
+
     #[LiveProp]
     public int $belowOwnRow = LeaderboardWindow::NEIGHBOURS;
 
@@ -189,7 +196,7 @@ final class LadderTable
 
     /**
      * Why the viewer has no row on the full board, for the one line saying what to do (design-spec §8.4): 'guest',
-     * 'private' (solo boards are closed to private profiles), 'no_time' - or null when they are on it, or when the
+     * 'private' (solo boards are closed to private profiles), 'no_time' (not said by an empty board) - or null when they are on it, or when the
      * country on screen is not theirs (nothing to explain)
      */
     public function getNotOnBoardReason(): null|string

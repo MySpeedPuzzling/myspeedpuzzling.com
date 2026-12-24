@@ -23,7 +23,6 @@ final class LabelGuardTest extends TestCase
 
     private const string LINK = 'leads to a list of puzzles: a brand, a number of pieces, an event';
     private const string COUNT = 'a number on a button or beside the word it counts';
-    private const string STEP = 'the number of a step in a circle';
     private const string EXAMPLE = 'a picture that shows how to do it right: wrong, all right, perfect';
     private const string LEVEL = 'a level of difficulty or skill in its own colour';
     private const string ROUND = 'a round in the colour its organiser chose';
@@ -32,7 +31,6 @@ final class LabelGuardTest extends TestCase
     private const array NOT_A_LABEL = [
         '_solving_time_form.html.twig' => [3, self::EXAMPLE],
         '_unfinished_result_badge.html.twig' => [1, 'stands where the time stands'],
-        'affiliate_dashboard.html.twig' => [3, self::STEP],
         'artist/detail.html.twig' => [2, self::LINK],
         'borrow_requests/_ask_sheet_chip.html.twig' => [1, 'a chosen puzzle that is moved or taken out'],
         'bracket/_round.html.twig' => [1, 'the state of a round in the bracket, changed by the live page'],
@@ -42,7 +40,6 @@ final class LabelGuardTest extends TestCase
         'components/CompetitionParticipants.html.twig' => [2, self::ROUND],
         'gallery/select.html.twig' => [1, self::COUNT],
         'marketplace/_listing_card.html.twig' => [1, '"Reserved for you" is not decided yet'],
-        'marketplace/how_it_works.html.twig' => [6, self::STEP],
         'messaging/_conversation_list_item.html.twig' => [1, 'the dot of an unread conversation'],
         'messaging/conversation_detail.html.twig' => [1, self::COUNT],
         'methodology/index.html.twig' => [2, self::LEVEL],
@@ -55,7 +52,6 @@ final class LabelGuardTest extends TestCase
         'puzzle/pieces_hub.html.twig' => [1, self::LINK],
         'puzzle_detail.html.twig' => [2, self::LINK],
         'puzzle_intelligence/_macros.html.twig' => [4, self::LEVEL],
-        'puzzle_picker/landing.html.twig' => [1, self::STEP],
         'puzzles.html.twig' => [2, self::LINK],
         'round_results.html.twig' => [1, self::ROUND],
     ];

@@ -925,7 +925,6 @@ loading_place:
   "meta":
     "title": "Modifier le temps"
   "title": "Modifier le temps"
-  "back_to": "Retour à %title%"
   "delete_button": "Supprimer — jamais arrivé !"
   "delete_modal_confirm": "Vraiment supprimer ?"
   "delete_xp_warning": "Vous perdrez les %xp% XP gagnés avec cette résolution."
@@ -1331,7 +1330,6 @@ competition_referees:
   "change_email_saved": "Votre adresse e-mail a été changée. Consultez la nouvelle boîte de réception pour y trouver un lien de confirmation."
   "change_email_taken": "Cette adresse e-mail appartient déjà à un autre compte."
   "change_email_failed": "Nous n'avons pas pu changer votre adresse e-mail. Veuillez réessayer dans un instant."
-  "back": "Retour à connexion et sécurité"
   "danger_zone":
     "sent": "Nous avons envoyé un lien de confirmation à %email%. Il est valable une heure — vérifiez votre boîte de réception (et vos spams)."
     "too_many_requests": "Vous avez demandé plusieurs liens d'affilée. Vérifiez votre boîte de réception (et vos spams) et patientez un instant avant d'en demander un autre."
@@ -4470,7 +4468,6 @@ competition_referees:
     "change_request": "Demande de modification"
     "merge_request": "Demande de fusion"
 "puzzle_report":
-  "back_to_puzzle": "Retour au puzzle"
   "dropdown":
     "suggest_change": "Suggérer une modification"
     "suggest_change_description": "Données manquantes/incorrectes ou doublon ?"
@@ -5011,7 +5008,6 @@ puzzle_intelligence:
         period_all_time: "Depuis toujours"
         period_monthly: "Ce mois-ci"
         no_entries: "Aucun joueur dans le classement pour cette catégorie."
-        no_results: "Aucun joueur ne correspond à vos filtres."
         view_full_ladder: "Voir le classement complet"
         progress_not_counted_yet: "{1}+1 premier essai sur un puzzle qui ne compte pas encore|[0,Inf[+%count% premiers essais sur des puzzles qui ne comptent pas encore"
         progress_not_counted_yet_help: "Un puzzle compte dès qu'au moins 20 puzzlers y ont un temps de premier essai - vos premiers essais dessus compteront alors."
@@ -9374,6 +9370,7 @@ api_usage:
         own: "Votre application"
     own_app_note: "Les requêtes de votre application, additionnées sur tous ses utilisateurs et ses propres appels avec client credentials."
     requests: "Requêtes"
+    requests_count: "{0}aucune requête|{1}1 requête|]1,Inf[%number% requêtes"
     failed: "En échec"
     peak_per_minute: "Minute la plus chargée"
     last_request: "Dernière requête"
@@ -23138,7 +23135,8 @@ result_comments:
   entry_label: "Commentaires : %count%"
   unread: "%count% nouveau|%count% nouveaux"
   entry_label_unread: "%label%, %unread%"
-  back_to_result: "Retour au résultat"
+  back_to_result: "Retour au %title%"
+  back_to_result_name: "résultat"
   mine:
     title: "Vos commentaires"
     intro: "Tous les commentaires que vous avez écrits sur les résultats des autres. Vous pouvez en supprimer n'importe lequel ici, même quand les commentaires sont masqués pour vous."
@@ -23320,7 +23318,6 @@ puzzle_qa:
     helped: "A aidé %name%"
     helped_masked: "A aidé la personne qui demandait"
     has_helpful_answer: "A une réponse utile"
-    back_to_puzzle: "Retour au puzzle"
     solved_it: "L'a terminé"
     edited: "modifié"
     question_deleted: "Question supprimée"

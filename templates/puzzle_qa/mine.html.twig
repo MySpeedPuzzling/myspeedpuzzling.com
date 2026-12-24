@@ -18,7 +18,7 @@
     {%- set locale = app.request.locale|slice(0, 2) -%}
     <div class="py-3 qa-page qa-mine">
         {% if continued and is_web() %}
-            <a class="qa-back" href="{{ path('puzzle_qa_mine') }}"><i class="bi bi-arrow-left" aria-hidden="true"></i> {{ 'puzzle_qa.mine.title'|trans }}</a>
+            {{ include('_back_button.html.twig', {url: path('puzzle_qa_mine'), title: 'puzzle_qa.mine.title'|trans}, with_context = false) }}
         {% endif %}
         <h1 class="page-title mb-1">{{ 'puzzle_qa.mine.title'|trans }}</h1>
         {% if not continued %}

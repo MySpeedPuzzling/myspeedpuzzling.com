@@ -38,12 +38,12 @@
         <p class="text-muted mb-3">{{ 'marketplace_events.picker.intro'|trans }}</p>
 
         {% if choices is empty %}
-            <div class="event-offers-picker-empty">
-                <p class="mb-2">{{ 'marketplace_events.picker.no_listings'|trans }}</p>
-                <a href="{{ path('sell_swap_list_detail', {playerId: logged_user.profile.playerId}) }}" class="btn btn-outline-primary btn-sm">
-                    {{ own_icon('offer', 'line', 'bi me-1') }}{{ 'sell_swap_list.title'|trans }}
-                </a>
-            </div>
+            {{ include('_nothing_here.html.twig', {
+                rows: 'offers',
+                title: 'marketplace_events.picker.no_listings'|trans,
+                button: {url: path('sell_swap_list_detail', {playerId: logged_user.profile.playerId}), label: 'sell_swap_list.title'|trans, icon: 'offer'},
+                test_id: 'event-offers-picker-empty',
+            }, with_context = false) }}
 
             {{ include('form/_end.html.twig', {cancel: {href: event_url, words: (joined ? 'marketplace_events.picker.skip' : 'marketplace_events.picker.cancel')|trans}}, with_context = false) }}
         {% else %}

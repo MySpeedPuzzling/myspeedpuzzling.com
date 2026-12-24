@@ -26,6 +26,11 @@
     }
 }
 
+// An empty board has its own "Clear all" (LadderTable): never two in view
+.records-filters:has(+ * .nothing-here) .filter-row .filter-clear {
+    display: none !important;
+}
+
 .records-chip-row {
     display: flex;
     flex-wrap: wrap;

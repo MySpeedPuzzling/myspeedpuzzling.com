@@ -30,7 +30,7 @@
             link_href: path('settings_privacy') ~ '#private-profile',
             link_label: 'statistics.change_in_settings'|trans,
         }) }}
-    {% elseif not_on_board == 'no_time' %}
+    {% elseif not_on_board == 'no_time' and items is not empty %}
         {{ include('_leaderboard_not_on_board.html.twig', {
             text: ('leaderboards.times.no_time.' ~ this.type)|trans({'%pieces%': this.piecesCount|plain_number}),
         }) }}
@@ -81,13 +81,28 @@
         </table>
     </div>
     {% elseif full_board %}
-        <p class="text-center text-muted py-4 mb-3">
-            {%- if this.country is not null -%}
-                {{ 'leaderboards.times.empty_country'|trans({'%country%': this.country.name|upper|country_name}) }}
-            {%- else -%}
-                {{ 'leaderboards.times.empty'|trans }}
-            {%- endif -%}
-        </p>
+        {# Its "Clear all" is the only one: the row of filters above hides its own (_records.scss) #}
+        {% if this.filtersOn > (this.country is null ? 0 : 1) %}
+            {{ include('_nothing_found.html.twig', {
+                rows: 'results',
+                fits: 'people',
+                filters: this.filtersOn,
+                clear: {url: this.clearFiltersUrl, attributes: {rel: 'nofollow'}},
+            }, with_context = false) }}
+        {% elseif this.country is not null %}
+            {{ include('_nothing_here.html.twig', {
+                rows: 'results',
+                short: true,
+                title: 'leaderboards.times.empty_country'|trans({'%country%': this.country.name|upper|country_name}),
+                button: {url: this.clearFiltersUrl, label: 'puzzle_search.filters.clear_all'|trans, attributes: {rel: 'nofollow'}},
+            }, with_context = false) }}
+        {% else %}
+            {{ include('_nothing_here.html.twig', {
+                rows: 'results',
+                title: 'leaderboards.times.empty'|trans,
+                button: {url: path('puzzle_add'), label: 'my_activity.add_time'|trans, icon: 'time'},
+            }, with_context = false) }}
+        {% endif %}
     {% endif %}
 
     {% if full_board %}

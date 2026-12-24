@@ -878,7 +878,6 @@ loading_place:
   "meta":
     "title": "Zeit bearbeiten"
   "title": "Zeit bearbeiten"
-  "back_to": "Zurück zu %title%"
   "delete_button": "Löschen — nie passiert!"
   "delete_modal_confirm": "Wirklich löschen?"
   "delete_xp_warning": "Du verlierst %xp% XP, die dieses Ergebnis gebracht hat."
@@ -1284,7 +1283,6 @@ competition_referees:
   "change_email_saved": "Ihre E-Mail-Adresse wurde geändert. Schauen Sie im neuen Postfach nach dem Bestätigungslink."
   "change_email_taken": "Diese E-Mail-Adresse gehört bereits zu einem anderen Konto."
   "change_email_failed": "Wir konnten Ihre E-Mail-Adresse nicht ändern. Bitte versuchen Sie es gleich noch einmal."
-  "back": "Zurück zu Anmeldung und Sicherheit"
   "danger_zone":
     "sent": "Wir haben einen Bestätigungslink an %email% geschickt. Er ist eine Stunde gültig – schauen Sie in Ihr Postfach (und in den Spam-Ordner)."
     "too_many_requests": "Sie haben mehrere Links hintereinander angefordert. Bitte prüfen Sie Ihr Postfach (und den Spam-Ordner) und warten Sie einen Moment, bevor Sie einen weiteren anfordern."
@@ -4399,7 +4397,6 @@ badges:
     "change_request": "Änderungsanfrage"
     "merge_request": "Zusammenführungsanfrage"
 "puzzle_report":
-  "back_to_puzzle": "Zurück zum Puzzle"
   "dropdown":
     "suggest_change": "Änderung vorschlagen"
     "suggest_change_description": "Fehlende/falsche Daten oder Duplikat?"
@@ -4938,7 +4935,6 @@ puzzle_intelligence:
         period_all_time: "Alle Zeit"
         period_monthly: "Dieser Monat"
         no_entries: "Noch keine Spieler auf der Rangliste für diese Kategorie."
-        no_results: "Keine Spieler entsprechen deinen Filtern."
         view_full_ladder: "Vollständige Rangliste anzeigen"
         progress_not_counted_yet: "{1}+1 erster Versuch an einem Puzzle, das noch nicht zählt|[0,Inf[+%count% erste Versuche an Puzzles, die noch nicht zählen"
         progress_not_counted_yet_help: "Ein Puzzle zählt, sobald mindestens 20 Puzzler darauf eine Zeit vom ersten Versuch haben - deine ersten Versuche dort zählen dann mit."
@@ -9287,6 +9283,7 @@ api_usage:
         own: "Ihre App"
     own_app_note: "Die Anfragen Ihrer App, zusammengezählt über alle ihre Nutzer und ihre eigenen Aufrufe mit Client Credentials."
     requests: "Anfragen"
+    requests_count: "{0}keine Anfragen|{1}1 Anfrage|]1,Inf[%number% Anfragen"
     failed: "Fehlgeschlagen"
     peak_per_minute: "Stärkste Minute"
     last_request: "Letzte Anfrage"
@@ -23142,7 +23139,8 @@ result_comments:
   entry_label: "Kommentare: %count%"
   unread: "%count% neu|%count% neu"
   entry_label_unread: "%label%, %unread%"
-  back_to_result: "Zurück zum Ergebnis"
+  back_to_result: "Zurück zum %title%"
+  back_to_result_name: "Ergebnis"
   mine:
     title: "Deine Kommentare"
     intro: "Alle Kommentare, die du zu Ergebnissen anderer geschrieben hast. Du kannst jeden hier löschen - auch wenn Kommentare für dich ausgeblendet sind."
@@ -23324,7 +23322,6 @@ puzzle_qa:
     helped: "Hat %name% geholfen"
     helped_masked: "Hat dem Fragenden geholfen"
     has_helpful_answer: "Hat eine hilfreiche Antwort"
-    back_to_puzzle: "Zurück zum Puzzle"
     solved_it: "Hat es gelöst"
     edited: "bearbeitet"
     question_deleted: "Frage gelöscht"

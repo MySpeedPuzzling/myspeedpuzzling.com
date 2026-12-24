@@ -28,7 +28,8 @@ final class ApiUsageControllerTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('h1', 'API usage');
-        self::assertStringContainsString('Spreadsheet', $crawler->filter('a[aria-current="true"]')->text());
+        self::assertSame('Spreadsheet', trim($crawler->filter('[data-testid="api-usage-choice"]')->text()));
+        self::assertSame('Token · 42 requests', $crawler->filter('.action-list a[aria-current] small')->text());
         self::assertStringContainsString('GET /api/v1/me', $crawler->filter('table')->text());
         self::assertSame('42', trim($crawler->filter('[data-testid="api-usage-numbers"] .numbers__value')->first()->text()));
     }

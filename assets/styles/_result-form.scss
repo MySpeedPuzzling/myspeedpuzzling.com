@@ -102,7 +102,7 @@
   }
 }
 
-// Hours, minutes, seconds: three boxes in half a column, as narrow as 50 px in the edit window. Three digits must be whole,
+// Hours, minutes, seconds: three boxes in half a column, 60 px and less in the edit window. Three digits must be whole,
 // so the browser's number arrows go and the room at the sides is small
 .time-input.form-control {
   padding-right: .25rem;
@@ -114,6 +114,53 @@
     margin: 0;
     appearance: none;
   }
+}
+
+// Two columns on a small computer: the time and its day under each other, beside each other the day would be cut
+[data-puzzle-add-form-target='timeSection'],
+[data-puzzle-add-form-target='dateFieldSection'] {
+  .result-form & {
+    @include media-breakpoint-between(lg, xl) {
+      flex: 0 0 100%;
+    }
+  }
+}
+
+// "Did you mean Ravensburger?" right under the brand (time_form_autocomplete_controller.js): words of the form, no box.
+// Both answers are 44 px high to tap
+.field-question {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 1.25rem;
+  color: $field-ink;
+  font-size: $font-size-sm;
+
+  button {
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    text-align: left;
+    text-decoration: underline;
+    text-decoration-color: $field-edge;
+    text-underline-offset: 3px;
+    overflow-wrap: anywhere;
+
+    &:hover,
+    &:focus-visible {
+      text-decoration-color: currentColor;
+    }
+  }
+}
+
+.field-question-yes {
+  font-weight: $font-weight-medium;
+}
+
+.field-question-no {
+  font-size: $font-size-ms;
 }
 
 // The chosen puzzle: picture, name and facts, the cross at the end

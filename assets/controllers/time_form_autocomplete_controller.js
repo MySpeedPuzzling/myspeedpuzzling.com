@@ -616,18 +616,14 @@ export default class extends Controller {
         const fill = (text, placeholder, value) => text.split(placeholder).join(value);
 
         const box = document.createElement('div');
-        box.className = 'alert alert-warning d-flex flex-wrap align-items-center gap-2 py-2 px-3 mt-2 mb-0 js-brand-suggestion';
+        box.className = 'field-question js-brand-suggestion';
         box.dataset.testid = 'brand-suggestion';
-
-        const icon = document.createElement('i');
-        icon.className = 'bi bi-lightbulb';
-        icon.setAttribute('aria-hidden', 'true');
 
         const sentence = document.createElement('span');
         const [before, ...rest] = template.split('%brand%');
         const accept = document.createElement('button');
         accept.type = 'button';
-        accept.className = 'btn btn-sm btn-primary py-0 px-2 js-brand-suggestion-accept';
+        accept.className = 'field-question-yes js-brand-suggestion-accept';
         accept.textContent = brandName;
         accept.setAttribute('aria-label', fill(useTemplate, '%brand%', brandName));
         accept.addEventListener('click', () => this._acceptBrandSuggestion(typed, match));
@@ -635,11 +631,11 @@ export default class extends Controller {
 
         const keep = document.createElement('button');
         keep.type = 'button';
-        keep.className = 'btn btn-sm btn-link p-0 ms-auto js-brand-suggestion-keep';
+        keep.className = 'field-question-no js-brand-suggestion-keep';
         keep.textContent = fill(keepTemplate, '%typed%', typed);
         keep.addEventListener('click', () => this._removeBrandSuggestion());
 
-        box.append(icon, sentence, keep);
+        box.append(sentence, keep);
         region.replaceChildren(box);
     }
 

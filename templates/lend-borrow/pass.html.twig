@@ -15,21 +15,7 @@
         <div class="card">
             <div class="card-body">
                 {% if not logged_user.profile.activeMembership %}
-                    <div class="text-center py-3">
-                        <div class="mb-3">
-                            {{ own_icon('lock', 'line', 'bi fs-1 text-muted') }}
-                        </div>
-                        <h5 class="text-muted">{{ 'lend_borrow.membership_required.title'|trans }}</h5>
-                        <p class="text-muted small">{{ 'lend_borrow.membership_required.message'|trans }}</p>
-                        {% if sells_membership() %}
-                            <a href="{{ path('membership') }}" class="btn btn-primary">
-                                {{ own_icon('lock', 'line', 'bi me-1') }}{{ 'membership.members_exclusive_button'|trans }}
-                            </a>
-                        {% endif %}
-                        <a href="{{ path('puzzle_detail', {puzzleId: puzzle.id}) }}" class="btn btn-quiet">
-                            {{ 'forms.cancel'|trans }}
-                        </a>
-                    </div>
+                    {{ include('members_only/_needed.html.twig', {words: 'lend_borrow.membership_required', cancel_url: path('puzzle_detail', {puzzleId: puzzle.id})}, with_context = false) }}
                 {% else %}
                     {{ include('lend-borrow/_pass_form.html.twig', {in_modal: false}) }}
                 {% endif %}

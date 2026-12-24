@@ -53,6 +53,8 @@ final class StartFreeTrialControllerTest extends WebTestCase
 
         $crawler = $browser->request('GET', '/en/msp-rating');
         self::assertCount(1, $crawler->filter('#membersExclusiveModal input[name="source"][value="members_modal"]'), 'The members modal offers the trial to whoever can start it');
+        self::assertCount(1, $crawler->filter('#membersExclusiveModal form#members-only-trial'));
+        self::assertCount(1, $crawler->filter('#membersExclusiveModal .modal-footer button[type="submit"][form="members-only-trial"]'), 'Its button stands in the foot, always in view');
 
         $this->start($browser, ['source' => 'members_modal', 'return' => '/en/msp-rating?x=1']);
         $this->assertResponseRedirects('/en/msp-rating?x=1');

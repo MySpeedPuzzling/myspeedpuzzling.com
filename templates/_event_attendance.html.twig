@@ -43,7 +43,7 @@
         </a>
     {% endif %}
     <form method="post" action="{{ path('leave_competition', {'competitionId': competition_id}) }}" class="d-inline">
-        <button type="submit" class="btn btn-sm btn-outline-danger">
+        <button type="submit" class="btn btn-sm btn-delete">
             {{ 'competition.join.leave'|trans }}
         </button>
     </form>

@@ -539,3 +539,16 @@ a.field-label-aside {
     }
   }
 }
+
+// Three answers in a small window do not fit in one row: under each other on a computer too, Cancel as plain words
+.form-end-column.form-end {
+  flex-flow: column nowrap;
+  align-items: stretch;
+  gap: .375rem;
+
+  .form-end-cancel.btn {
+    --#{$prefix}btn-border-color: transparent;
+    --#{$prefix}btn-bg: transparent;
+    --#{$prefix}btn-hover-border-color: transparent;
+  }
+}

@@ -36,6 +36,8 @@ final class AnnouncementModalTest extends WebTestCase
         self::assertCount(1, $crawler->filter(self::MODAL));
         self::assertCount(1, $crawler->filter(self::MODAL . ' form[action="/en/membership/start-free-trial"] input[name="source"][value="offer_modal"]'));
         self::assertSame(self::ORDINARY_PAGE, $crawler->filter(self::MODAL . ' input[name="return"]')->attr('value'));
+        self::assertCount(1, $crawler->filter(self::MODAL . ' form#free-trial-offer'));
+        self::assertCount(1, $crawler->filter(self::MODAL . ' .modal-footer button[type="submit"][form="free-trial-offer"]'));
 
         foreach ([self::ORDINARY_PAGE, '/en/hub', '/en/msp-rating'] as $laterPage) {
             $crawler = $browser->request('GET', $laterPage);

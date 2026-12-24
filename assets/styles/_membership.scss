@@ -90,6 +90,11 @@ $membership-coral-ink: #d63c42; // text-safe coral (4.58:1 on white), like the e
   .btn { max-width: 100%; white-space: normal; }
 }
 
+// The free trial offer's window on a low screen: the words come first ("no card, nothing to cancel" without a scroll)
+@media (max-height: 599.98px) {
+  .free-trial-mascot { display: none; }
+}
+
 .membership-status {
   display: flex;
   gap: .875rem;

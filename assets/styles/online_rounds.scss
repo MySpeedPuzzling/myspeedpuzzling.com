@@ -636,6 +636,13 @@ $online-on-air: #d6293e;
     }
 }
 
+// The video connection's problem badge ("No video connection - trying again"): white words on a red dark enough for
+// them (5.8:1 - `text-bg-danger` printed dark words on the strong pink, never dark text on coral or red)
+.badge.online-console-problem {
+    color: $white;
+    background-color: shade-color($danger, 25%);
+}
+
 // The console's panel: red-edged while the hall hears the moderator
 .online-console {
     transition: box-shadow 0.15s ease-in-out;

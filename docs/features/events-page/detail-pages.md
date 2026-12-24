@@ -61,13 +61,16 @@ to the series), the timeline groups rounds into the same sessions, and the JSON-
 ```
 [draft banner, team only]  Draft: only you and your team can see this page.  [Publish]
 Events › Riverbend Jigsaw Association › Harbor Jigsaw Nights   (breadcrumb: links only, the H1 is the current page)
-[logo]  Session 3                                          (H1 = the organiser's name, unchanged)
+[logo]  Session 3                                          (H1 = the organiser's name, unchanged, `.page-title`)
         Organized by Riverbend Jigsaw Association · Who can enter: 18+      (byline, each part only when set)
         [Online] · 5 Dec 2026 · Recurring · 3 rounds       (facts line)
-        [I'm going] [☆ Follow series] [Registration ↗] [Website ↗] [⋯]
+[I'm going] [☆ Follow series] [Registration ↗] [Website ↗] [⋯]   (phones: a row of its own; from 992 px beside the name)
         The organiser's description, plain text, line breaks kept.
 ```
 
+- **Look**: the site's page title (DESIGN.md "The Page Title Rule"): sizes from `.page-title`, dots between the facts from
+  `.facts-line--auto`, the site's own buttons (`btn btn-outline-secondary`, the main one `btn-primary`). They wrap instead of
+  going behind ⋯, which is the team's menu here. The organization page uses the same header.
 - **Breadcrumb**: series page "Events"; edition page "Events › {series}"; event page "Events". An item under an
   organization adds it after "Events" (series "Events › {organization}", edition "Events › {organization} › {series}",
   event "Events › {organization}") while the organization is publicly visible - its team also sees it while it is not.

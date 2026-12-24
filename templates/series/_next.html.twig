@@ -51,15 +51,15 @@
             <div class="ev-next-actions">
                 {% if going_action %}
                     {% if next.registrationManaged %}
-                        <a class="ev-action-button ev-action-primary" href="{{ page_url }}#registration">{{ 'event_detail.going.registration'|trans }}</a>
+                        <a class="btn btn-primary" href="{{ page_url }}#registration">{{ 'event_detail.going.registration'|trans }}</a>
                     {% elseif next.isGoing %}
-                        <a class="ev-action-button ev-action-going" href="{{ page_url }}#taking-part"><span aria-hidden="true">✓ </span>{{ 'competition.join.you_are_going'|trans }}</a>
+                        <a class="btn btn-outline-secondary" href="{{ page_url }}#taking-part"><span aria-hidden="true">✓ </span>{{ 'competition.join.you_are_going'|trans }}</a>
                     {% else %}
-                        <a class="ev-action-button ev-action-primary" href="{{ path('join_competition', {competitionId: next.competitionId}) }}">{{ 'competition.join.im_going'|trans }}</a>
+                        <a class="btn btn-primary" href="{{ path('join_competition', {competitionId: next.competitionId}) }}">{{ 'competition.join.im_going'|trans }}</a>
                     {% endif %}
                 {% endif %}
                 {% if next.registrationLink %}
-                    <a class="ev-action-button" target="_blank" rel="noopener noreferrer" href="{{ next.registrationLink }}">{{ 'events.registration_link'|trans }}<span aria-hidden="true"> ↗</span></a>
+                    <a class="btn btn-outline-secondary" target="_blank" rel="noopener noreferrer" href="{{ next.registrationLink }}">{{ 'events.registration_link'|trans }}<span aria-hidden="true"> ↗</span></a>
                 {% endif %}
             </div>
         {% endif %}

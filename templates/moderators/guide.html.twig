@@ -642,7 +642,7 @@
 
                         <form method="post" action="{{ path('moderator_invitation_decline') }}" class="mt-3">
                             <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\DeclineModeratorInvitationController::CSRF_TOKEN_ID')) }}">
-                            <button type="submit" class="btn btn-link px-0 text-muted">Not now - decline the invitation</button>
+                            <button type="submit" class="link-button link-button--quiet">Not now - decline the invitation</button>
                         </form>
                     </section>
                 {% endif %}

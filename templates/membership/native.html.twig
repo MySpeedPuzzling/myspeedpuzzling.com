@@ -96,11 +96,13 @@
                             </button>
                         {% endif %}
 
-                        <button type="button" class="btn btn-link btn-sm" data-testid="store-restore"
-                                data-store-subscription-target="restoreButton"
-                                data-action="store-subscription#restore">
-                            <i class="bi bi-arrow-repeat me-1" aria-hidden="true"></i>{{ 'native_app.membership.restore'|trans }}
-                        </button>
+                        <p class="small text-center my-2">
+                            <button type="button" class="link-button link-button--quiet" data-testid="store-restore"
+                                    data-store-subscription-target="restoreButton"
+                                    data-action="store-subscription#restore">
+                                <i class="bi bi-arrow-repeat me-1" aria-hidden="true"></i>{{ 'native_app.membership.restore'|trans }}
+                            </button>
+                        </p>
                     </div>
                 {% endif %}
             </div>

@@ -105,14 +105,14 @@
                         <span class="d-block text-muted small mt-1">{{ 'first_try.page.late_not_yours'|trans }}</span>
                     {% endif %}
                 </p>
-                <div class="d-flex flex-wrap gap-2">
+                <div class="d-flex flex-wrap align-items-center gap-3 small">
                     <form method="post" action="{{ path('first_try_late_remove', {timeId: late.time.timeId}) }}">
                         <input type="hidden" name="_token" value="{{ csrf }}">
                         <button type="submit" class="btn btn-outline-primary btn-sm">{{ 'first_try.page.late_remove'|trans }}</button>
                     </form>
                     <form method="post" action="{{ path('first_try_late_keep', {timeId: late.time.timeId}) }}">
                         <input type="hidden" name="_token" value="{{ csrf }}">
-                        <button type="submit" class="btn btn-link btn-sm text-muted">{{ 'first_try.page.late_keep'|trans }}</button>
+                        <button type="submit" class="link-button link-button--quiet">{{ 'first_try.page.late_keep'|trans }}</button>
                     </form>
                 </div>
             </div>

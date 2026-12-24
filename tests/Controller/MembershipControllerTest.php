@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Controller;
 
 use Doctrine\ORM\EntityManagerInterface;
+use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Message\ClaimVoucher;
 use SpeedPuzzling\Web\Repository\MembershipRepository;
 use SpeedPuzzling\Web\Repository\VoucherRepository;
@@ -13,6 +14,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\VoucherFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\Messenger\MessageBusInterface;
 
 final class MembershipControllerTest extends WebTestCase
@@ -259,6 +261,33 @@ final class MembershipControllerTest extends WebTestCase
 
         // Insights are listed for everybody since the launch
         self::assertStringContainsString('Your strengths, close calls', $page);
+    }
+
+    /**
+     * One coral button in the offer: the free trial's while it is offered, else "Continue to payment"
+     */
+    public function testOnlyTheMainStepOfTheOfferIsCoral(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $coral = static fn (Crawler $crawler): array => $crawler->filter('#membership-offer .btn-primary')->each(static fn (Crawler $button): string => $button->text());
+
+        $crawler = $browser->request('GET', '/en/membership');
+        self::assertSame(['Start my free trial'], $coral($crawler));
+        $button = $crawler->filter('#membership-offer a[data-membership-plan-target="button"]');
+        self::assertStringContainsString('btn-outline-primary', (string) $button->attr('class'));
+        self::assertSame('Continue to payment €6.00 / month', $button->text());
+
+        // The trial is used up and over
+        $browser->getContainer()->get('doctrine.dbal.default_connection')->insert('membership', [
+            'id' => Uuid::uuid7()->toString(),
+            'player_id' => PlayerFixture::PLAYER_REGULAR,
+            'created_at' => '2020-01-01 12:00:00',
+            'platform' => 'web',
+            'granted_until' => '2020-02-01 12:00:00',
+        ]);
+        $crawler = $browser->request('GET', '/en/membership');
+        self::assertSame(['Continue to payment €6.00 / month'], $coral($crawler));
     }
 
     public function testAMemberGetsLinksToTheirFeaturesInTheList(): void

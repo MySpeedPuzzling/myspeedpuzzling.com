@@ -30,7 +30,7 @@
             <label class="membership-plan">
                 <input type="radio" name="membership_plan" value="{{ plan.key }}"{% if loop.first %} checked{% endif %}
                        data-action="membership-plan#pick"
-                       data-label="{{ 'membership.plans.continue'|trans({'%price%': plan.label}) }}"
+                       data-label="{{ plan.label }}"
                        data-url="{{ plan.url }}">
                 <span class="membership-plan-radio" aria-hidden="true"></span>
                 <span class="membership-plan-name">
@@ -56,8 +56,9 @@
         {% endfor %}
     </fieldset>
 
-    <a data-turbo-prefetch="false" class="btn btn-dark btn-lg w-100 text-wrap" href="{{ picked.url }}" data-membership-plan-target="button">
-        <span data-membership-plan-target="label">{{ 'membership.plans.continue'|trans({'%price%': picked.label}) }}</span>
+    <a data-turbo-prefetch="false" class="btn {{ trial_offered|default(false) ? 'btn-outline-primary' : 'btn-primary' }} btn-lg w-100 text-wrap" href="{{ picked.url }}" data-membership-plan-target="button">
+        {# The words and the price are two parts, so that the price may stand on a line of its own #}
+        <span class="btn-facts"><span>{{ 'membership.plans.continue'|trans({'%price%': ''})|split(' · ')|first }}</span> <span data-membership-plan-target="label">{{ picked.label }}</span></span>
     </a>
     <p class="text-muted small text-center mt-2 mb-0">{{ 'membership.plans.secure_stripe'|trans }}</p>
 </div>

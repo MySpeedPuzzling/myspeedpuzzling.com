@@ -6,8 +6,8 @@
         <form method="post" action="{{ path('hub_feed_stop_questions') }}" data-action="submit->home-feed#cardAction">
             <input type="hidden" name="_token" value="{{ csrf_token('home_feed') }}">
             <input type="hidden" name="card" value="{{ card_id }}">
-            <button type="submit" class="btn btn-sm btn-outline-primary">{{ 'home_feed.question.stop_asking'|trans }}</button>
+            <button type="submit" class="btn btn-sm btn-outline-primary btn-hit">{{ 'home_feed.question.stop_asking'|trans }}</button>
         </form>
-        <button type="button" class="btn btn-sm btn-link" data-action="home-feed#removeCard">{{ 'home_feed.beaten.keep'|trans }}</button>
+        <button type="button" class="btn btn-sm btn-quiet" data-action="home-feed#removeCard">{{ 'home_feed.beaten.keep'|trans }}</button>
     </div>
 </div>

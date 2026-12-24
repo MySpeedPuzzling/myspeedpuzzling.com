@@ -2,7 +2,7 @@ import { Controller } from '@hotwired/stimulus';
 
 /**
  * Membership page plan picker (templates/membership/_subscription_plans.html.twig, web only): the one button
- * follows the picked plan card - its checkout URL - and says its price.
+ * follows the picked plan card - its checkout URL - and says its price (the label).
  */
 export default class extends Controller {
     static targets = ['button', 'label'];

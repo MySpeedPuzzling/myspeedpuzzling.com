@@ -265,13 +265,12 @@ A round whose results are published leads its public page (`event_round_results`
 - **Not published - or published with nothing ranked: the page is exactly as before**, byte for byte, and runs the same
   statements. `EditionRoundDetail::$resultsPublished` rides on the rounds statement the page runs anyway
   (`GetEditionRounds`); every expression of `round_results.html.twig` that depends on official results sits inside an
-  existing line or tag, and the parts the published layout reuses (`round_results/_puzzle_card.html.twig`,
-  `round_results/_player_times.html.twig`) are included right after the indentation of their old lines and end without
-  a newline, so they render exactly what the inline markup did.
-- **Published** (`round_results/_official.html.twig`): the puzzle card(s), then **Official results** - rank (ties share
-  it, 1-3 on a medal tint), the entrant (the person, or the pair's/team's members with the name as a pill - the
-  leaderboard's `_leaderboard_player` rows), the result (`official_results/_result.html.twig`: "1:23:45", "479 / 500 pcs")
-  and a **Q** pill for a qualified entry with a legend. Did not start, no result yet and table numbers are the
+  existing line or tag. Both layouts share `round_results/_puzzle_card.html.twig` and `round_results/_player_times.html.twig`.
+- **Published** (`round_results/_official.html.twig`): the puzzle card(s), then **Official results**, the list of times since
+  2026-12-24 ([list-of-times.md "Results of a round"](../list-of-times.md#results-of-a-round)) - rank (ties share
+  it, the cup, silver and bronze), the entrant (the person, or the pair's/team's members with the name as a fact), the
+  gaps, the result (`official_results/_result.html.twig`: "1:23:45", "479 of 500 pieces")
+  and a **Q** label for a qualified entry with a legend. Did not start, no result yet and table numbers are the
   organiser's - never shown. Below it, folded in a `<details>` "Times added by puzzlers (N)", main's list of times with
   its note ("not the official placings"). The round's external results link turns into **Organiser's results** (the MSP
   table is the official result now). The meta description says "Official results of …"; the round has no JSON-LD.

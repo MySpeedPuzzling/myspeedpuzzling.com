@@ -1,7 +1,7 @@
 # The list of times
 
 One calm table for "who, how fast, how far behind" (Jan's pick, 2026-12-24). So far a puzzle's times (`PuzzleTimes`),
-Records (`LadderTable`) and, with a number instead of a time, the MSP Rating and the progress boards; an event's results follow.
+Records (`LadderTable`), the results of an event's round and, with a number instead of a time, the MSP Rating and the progress boards.
 Not the host's pages, displays, embeds and prints: they keep `lb-table`.
 
 Code: `templates/times/`, `assets/styles/_times.scss`. What the puzzle page shows and in which order (top 100, one's own row
@@ -42,7 +42,7 @@ with its neighbours, "139 more"): `puzzle-leaderboard-chart.md`.
 - **One's own row**: pale coral, a coral edge, "You". From place 11 down "#143 of 1,891 · top 7.6 %" stands above the list with
   "My row", which goes there.
 - **Places 1 to 3**: the leaderboards (Records, and the MSP Rating, Level, Achievements and Karma) keep their gold, silver and
-  bronze ground behind the number (`.lb-rank-podium`). A puzzle's list never had it. The cup is for the winner of an event.
+  bronze ground behind the number (`.lb-rank-podium`). A puzzle's list never had it. The cup is for the winner of a round's official results.
 - Zeros at the start of a time stay, a gap has none.
 - Without a place: an unfinished result says its pieces where the time stands (under their own line at the end), a relax solve
   its day (on the relaxed ground, `times-list-plain`).
@@ -74,6 +74,29 @@ The same card, lines and own row with three cells: place, name, number (`.times-
 - A lost place or a falling rating is `$text-soft`: grey, never red, and readable on the coral row too.
 - **The unit** ("XP", "AP", "karma") stands with every number on a phone, where the names of the columns are for screen readers only.
   From 560 px the head of the column says it and the row keeps it for screen readers.
+
+## Results of a round
+
+The round page, an event page's results and "Latest results": `round_results/_list_row.html.twig` (one row),
+`_official_row.html.twig` (published official results), `_player_times.html.twig` (the organiser's sheet, relays, times puzzlers
+logged), `_challenge_table.html.twig`, `_unofficial.html.twig`; the list is `.times-list-event`.
+
+- **Nothing is cut or left out**: a row here opens no window that would say the rest. Long names and facts go on on the next
+  line, a row grows. Buttons ("Add to my profile", "This was my team") have a line of their own on a phone, in a row without
+  facts the gaps' line when both fit, and stand beside the facts from a list width of 835 px; a pick round's puzzles stand under the name, on a phone a line for each.
+- **The cup** stands for place 1 of an official ranking: the published results (each division, all together) and the organiser's
+  sheet; two who share the place both get it. Never in the ranking of one puzzle of a pick round (the gold 1), in unofficial results
+  or times puzzlers logged - those have no places at all (`times-list-unranked`). Screen readers hear "1".
+- **Gaps** (`TimeGap`): only between times finished within the limit. None for pieces placed, none in the extra time
+  (`extra-time.md`), none from one group to the next. They are counted from the rows the viewer sees: somebody they blocked leaves
+  no trace, whoever comes next is "behind nobody" (`BlocklistCanaryTest`). The ranking of one puzzle counts by that puzzle's own time.
+- The order is the query's, never sorted again in a template.
+- **The two signs are explained once** on a phone, above the first list with a gap. On a computer every division has its head, in
+  "Latest results" only the first (`follows`).
+- From place 11 "#17 of 23" and "My row" stand above the list - of everybody the ranking counts, whoever the viewer may see.
+- Names have one weight, with a profile here or without: only the colour and the link differ. The flag stands level with the name.
+- Pieces placed stand where the time would, what is missing, PPM and the estimate are facts.
+- Not here: the organiser's preview of an import, standings, displays, embeds and prints.
 
 ## Rules for the code
 

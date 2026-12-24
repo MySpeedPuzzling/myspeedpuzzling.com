@@ -1118,6 +1118,8 @@ final class BlocklistCanaryTest extends WebTestCase
         $browser = self::createClient();
         $round = $this->seedTrackerlessEvent(PuzzleFixture::PUZZLE_1500_01, secondPuzzleId: PuzzleFixture::PUZZLE_1500_02);
         [$first] = $this->seedTrackerlessRelay($round, [PuzzleFixture::PUZZLE_1500_01, PuzzleFixture::PUZZLE_1500_02], 'Relay Rockets', 5025, size: 3);
+        $this->seedTrackerlessRelay($round, [PuzzleFixture::PUZZLE_1500_01, PuzzleFixture::PUZZLE_1500_02], 'Corner Crew', 5200, size: 3);
+        $this->seedTrackerlessRelay($round, [PuzzleFixture::PUZZLE_1500_01, PuzzleFixture::PUZZLE_1500_02], 'Night Owls', 5300, size: 3);
         self::getContainer()->get(\Symfony\Component\Messenger\MessageBusInterface::class)->dispatch(new \SpeedPuzzling\Web\Message\ClaimEventResultSlot($first->id->toString(), self::BLOCKED));
         self::getContainer()->get(Connection::class)->executeStatement(
             "INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (:id, :blocker, :blocked, " . TestClock::SQL_NOW . ", 'self')",
@@ -1132,6 +1134,7 @@ final class BlocklistCanaryTest extends WebTestCase
         self::assertStringContainsString(self::BLOCKED_NAME, $content, 'No canary: the bystander does not see the relay team.');
         self::assertStringContainsString('data-player-card="/en/puzzler-card/' . self::BLOCKED . '"', $content, 'No canary: the name opens no card.');
         self::assertStringContainsString('01:23:45', $content);
+        self::assertSame([['', ''], ['2:55', '2:55'], ['4:35', '1:40']], self::gaps($browser->getCrawler()), 'No canary: no gaps.');
 
         TestingLogin::asPlayer($browser, self::BLOCKER);
         $browser->request('GET', $url);
@@ -1139,6 +1142,7 @@ final class BlocklistCanaryTest extends WebTestCase
         $content = (string) $browser->getResponse()->getContent();
         self::assertStringNotContainsString(self::BLOCKED_NAME, $content, 'The blocker is shown a player they blocked.');
         self::assertStringNotContainsString('01:23:45', $content, 'The blocked player\'s relay team is gone, not just their name.');
+        self::assertSame([['', ''], ['1:40', '1:40']], self::gaps($browser->getCrawler()), 'A gap gives away the time of a player they blocked.');
         self::assertStringNotContainsString(self::BLOCKED, $content);
     }
 
@@ -2197,6 +2201,17 @@ final class BlocklistCanaryTest extends WebTestCase
             static fn (Crawler $row): string => (string) $row->attr('data-official-rank'),
         ));
         self::assertCount(2, $crawler->filter('[data-official-results] [data-official-entry-puzzles]'));
+        self::assertSame([['', ''], ['18:20', '18:20']], self::gaps($crawler->filter('[data-official-results]')), 'A gap gives away the time of a player they blocked.');
+    }
+
+    /**
+     * Behind the fastest and behind the one above, row by row
+     *
+     * @return list<list<string>>
+     */
+    private static function gaps(Crawler $list): array
+    {
+        return $list->filter('tbody tr')->each(static fn (Crawler $row): array => $row->filter('.times-gap')->each(static fn (Crawler $gap): string => $gap->text()));
     }
 
     /**
@@ -2237,6 +2252,8 @@ final class BlocklistCanaryTest extends WebTestCase
         self::assertStringNotContainsString(self::BLOCKED, $content, 'The blocker is shown a player they blocked.');
         self::assertStringNotContainsString('Hugo Slow', $content, 'The blocker is shown a player they blocked.');
         self::assertSame(['2', '3'], $ranks($crawler));
+        // Nobody they see is faster: a gap would tell them the hidden time
+        self::assertSame([['', ''], ['5:00', '5:00']], self::gaps($crawler->filter('[data-official-challenge]')), 'A gap gives away the time of a player they blocked.');
     }
 
     /**

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Results;
 
+use SpeedPuzzling\Web\Value\TimeGap;
+
 /**
  * A round's published official results as the public round page shows them to one viewer (GetPublishedRoundResults,
  * docs/features/competitions-management/official-results.md).
@@ -17,7 +19,7 @@ readonly final class PublishedRoundResults
      *     filter, no labels
      * @param list<PublishedChallengeRow> $challengeRows the `?challenge=` view (real events W4): the entries the viewer may
      *     see by their place in that challenge, the unranked after - empty without one
-     * @param list<string> $rankedDivisionIds
+     * @param array<string, int> $rankedCountByDivision
      */
     public function __construct(
         public array $entries,
@@ -46,8 +48,8 @@ readonly final class PublishedRoundResults
         // `?division=all` on a round with divisions: every entry in one ranking, as asked - the page otherwise opens on
         // each division's own ranking (rankingGroups())
         public bool $allTogether = false,
-        // The divisions somebody is ranked in, whoever the viewer is (OfficialRoundEntrants::$rankedCountByDivision)
-        public array $rankedDivisionIds = [],
+        // How many are ranked in each division, whoever the viewer is (OfficialRoundEntrants::$rankedCountByDivision)
+        public array $rankedCountByDivision = [],
         /**
          * How long each entry that kept going into the extra time without finishing solved, by entry ref
          * (GetKeptGoingSolvedSeconds, docs/features/online-competitions/extra-time.md) - its pace is over this
@@ -82,7 +84,7 @@ readonly final class PublishedRoundResults
     {
         return array_values(array_filter(
             $this->divisions,
-            fn (RoundDivision $division): bool => in_array($division->id, $this->rankedDivisionIds, true) || $this->division?->id === $division->id,
+            fn (RoundDivision $division): bool => ($this->rankedCountByDivision[$division->id] ?? 0) > 0 || $this->division?->id === $division->id,
         ));
     }
 
@@ -97,7 +99,7 @@ readonly final class PublishedRoundResults
     public function rankingGroups(): array
     {
         if (!$this->bySections()) {
-            return [new PublishedDivisionRanking(null, $this->entries)];
+            return [new PublishedDivisionRanking(null, $this->entries, rankedCount: $this->rankedCount)];
         }
 
         $rankings = [];
@@ -106,14 +108,14 @@ readonly final class PublishedRoundResults
             $entries = array_values(array_filter($this->entries, static fn (PublishedRoundEntry $entry): bool => $entry->division?->id === $division->id));
 
             if ($entries !== []) {
-                $rankings[] = new PublishedDivisionRanking($division, $entries);
+                $rankings[] = new PublishedDivisionRanking($division, $entries, rankedCount: $this->rankedCountByDivision[$division->id] ?? 0);
             }
         }
 
         $without = array_values(array_filter($this->entries, static fn (PublishedRoundEntry $entry): bool => $entry->division === null));
 
         if ($without !== []) {
-            $rankings[] = new PublishedDivisionRanking(null, $without, withoutDivision: true);
+            $rankings[] = new PublishedDivisionRanking(null, $without, withoutDivision: true, rankedCount: $this->rankedCount);
         }
 
         return $rankings;
@@ -123,6 +125,22 @@ readonly final class PublishedRoundResults
     public function bySections(): bool
     {
         return $this->divisions !== [] && $this->division === null && $this->allTogether === false && $this->challenge === null;
+    }
+
+    /**
+     * Who is how far behind in the challenge's own ranking, by entry ref
+     *
+     * @return array<string, TimeGap>
+     */
+    public function challengeGaps(): array
+    {
+        $seconds = [];
+
+        foreach ($this->challengeRows as $row) {
+            $seconds[$row->entry->ref->toString()] = $row->rank !== null ? $row->seconds() : null;
+        }
+
+        return TimeGap::listOf($seconds);
     }
 
     public function linkableTimeId(PublishedRoundEntry $entry): null|string

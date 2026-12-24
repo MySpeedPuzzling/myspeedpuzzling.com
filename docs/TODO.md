@@ -27,6 +27,9 @@ that would otherwise be forgotten. Newest section on top.
 ## List of times (`docs/features/list-of-times.md`, 2026-12-24)
 - [ ] `.lb-relax-row`, `.lb-relax-extras`, `.lb-relax-more` and the `.lb-table` rules inside `.lb-relax` (`_leaderboard.scss`) have
   no user left: remove them together with the next change of the standings embed (it shares the file, so its CSS changes with it)
+- [ ] The same for `.lb-table .official-profile-action` and `.lb-table .official-entry-puzzles` there (the results of a round are the list of times now)
+- [ ] Pieces placed have two spellings: "702 of 6000 pieces" in official results, "960 / 2000 pcs" on the organiser's sheet and in times puzzlers logged
+- [ ] The division and puzzle buttons above a round's results: the chosen one is solid coral, it belongs to the one-of-a-few choice (`_divisions.html.twig`, `_challenge_nav.html.twig`)
 
 ## Extra time - leftovers of the polish (`docs/features/online-competitions/extra-time.md` "As built: polish", 2026-12-24)
 - [ ] The result on the player's profile keeps the round's limit as its time limit, so a kept-going unfinished result's

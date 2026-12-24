@@ -2,62 +2,52 @@
     One challenge's ranking of a solve-all block (real events W4, `?challenge=`): the entries by that puzzle's own time
     (ChallengeRanking - places over every entry, the rows hidden from the viewer dropped without renumbering), the
     unranked after (not finished, time not recorded). The round's place and result stay on each row. Only a puzzle shown
-    to everybody has this view. Part of round_results/_official.html.twig. Expects: official, round.
+    to everybody has this view. The first place is the gold 1: the cup belongs to the round. Part of
+    round_results/_official.html.twig. Expects: official, round.
 #}
 {% set challenge_name = official.challenge.label ~ (official.challenge.puzzle is not null ? ' - ' ~ official.challenge.puzzle.puzzleName : '') %}
 <div data-official-challenge="{{ official.challenge.position }}">
     <h3 class="h6 mb-1">{{ 'round_results.challenge.heading'|trans({'%challenge%': challenge_name}) }}</h3>
     <p class="small text-muted mb-2">{{ 'round_results.challenge.source'|trans }}</p>
-    <div class="custom-table-wrapper lb-wrapper mb-2">
-        <table class="table custom-table lb-table official-results-table mb-0">
+    {% set gaps = official.challengeGaps %}
+    <div class="times-list times-list-event mb-2">
+        <table class="times-table" role="table" style="--times-digits: {{ official.challengeRows|length|plain_number|length }}">
             <caption class="visually-hidden">{{ 'round_results.challenge.caption'|trans({'%challenge%': challenge_name, '%round%': round.name}) }}</caption>
-            <thead>
-            <tr>
-                <th scope="col" class="lb-rank-head"><abbr title="{{ 'round_results.official.rank'|trans }}">#</abbr></th>
-                <th scope="col">{{ ('round_results.official.entrant.' ~ round.category.value)|trans }}</th>
-                <th scope="col" class="text-end">{{ 'round_results.challenge.column_time'|trans }}</th>
-            </tr>
-            </thead>
-            <tbody>
+            {{ include('times/_head.html.twig', {explains: gaps|filter(gap => not gap.isNone) is not empty, date: false, who: ('round_results.official.entrant.' ~ round.category.value)|trans, value: 'round_results.challenge.column_time'|trans}, with_context = false) }}
+            <tbody role="rowgroup">
             {% for row in official.challengeRows %}
                 {% set entry = row.entry %}
-                <tr class="{{ entry.isViewers ? 'table-active-player' }}" data-official-entry="{{ entry.ref.toString() }}" data-official-challenge-rank="{{ row.rank ?? '' }}">
-                    <td class="rank">
-                        {% if row.rank is not null %}
-                            <span class="lb-rank{{ row.rank <= 3 ? ' lb-rank-podium lb-rank-podium-' ~ row.rank }}">{{ row.rank }}</span>
-                        {% else %}
-                            <span class="text-muted">–</span>
-                        {% endif %}
-                    </td>
-
-                    <td class="lb-solver">
-                        {% for entrant in entry.entrants %}
-                            {{ include('_leaderboard_player.html.twig', {player: entrant, small: entry.isTeam, show_tier: false}) }}
-                        {% endfor %}
-
-                        {% if entry.isTeam and entry.teamName is not null %}
-                            <div class="lb-badges"><span class="result-pill result-pill-neutral result-pill-wraps" data-official-team-name><i class="bi bi-people-fill" aria-hidden="true"></i> {{ entry.teamName }}</span></div>
-                        {% endif %}
-
-                        <div class="small text-muted" data-official-challenge-round>{{ 'round_results.challenge.round_result'|trans({'%rank%': entry.rank, '%result%': include('official_results/_result.html.twig', {result: entry.result, pieces_count: entry.ownPiecesCount(round.puzzlesToSolve)})|striptags|trim}) }}</div>
-                    </td>
-
-                    <td class="lb-time">
-                        <span class="lb-time-value" data-official-challenge-time="{{ row.seconds ?? '' }}">
-                            {%- if row.seconds is not null -%}
-                                {{ row.seconds|puzzlingTime }}
-                            {%- elseif row.chip is null -%}
-                                <span class="small text-muted fw-normal">{{ 'round_results.challenge.not_recorded'|trans }}</span>
-                            {%- elseif row.chip.done -%}
-                                <span class="small text-muted fw-normal">{{ 'round_results.challenge.no_split'|trans }}</span>
-                            {%- elseif row.chip.piecesPlaced is not null -%}
-                                <span class="small text-muted fw-normal">{{ 'competition_toolkit.round_page.pieces_placed'|trans({'%count%': row.chip.piecesPlaced}) }}</span>
-                            {%- else -%}
-                                <span class="small text-muted fw-normal">{{ 'round_results.challenge.not_finished'|trans }}</span>
-                            {%- endif -%}
-                        </span>
-                    </td>
-                </tr>
+                {%- set facts -%}
+                    {%- if entry.isTeam and entry.teamName is not null %}<span class="times-fact times-fact-team" data-official-team-name>{{ own_icon(entry.entrants|length > 2 ? 'team' : 'pair', 'line', 'bi') }}{{ entry.teamName }}</span>{% endif -%}
+                    <span class="times-fact" data-official-challenge-round>{{ 'round_results.challenge.round_result'|trans({'%rank%': entry.rank, '%result%': include('official_results/_result.html.twig', {result: entry.result, pieces_count: entry.ownPiecesCount(round.puzzlesToSolve)})|striptags|trim}) }}</span>
+                {%- endset -%}
+                {%- set value -%}
+                    <span data-official-challenge-time="{{ row.seconds ?? '' }}">
+                        {%- if row.seconds is not null -%}
+                            {{ row.seconds|puzzlingTime }}
+                        {%- elseif row.chip is null -%}
+                            {{ 'round_results.challenge.not_recorded'|trans }}
+                        {%- elseif row.chip.done -%}
+                            {{ 'round_results.challenge.no_split'|trans }}
+                        {%- elseif row.chip.piecesPlaced is not null -%}
+                            {{ 'competition_toolkit.round_page.pieces_placed'|trans({'%count%': row.chip.piecesPlaced}) }}
+                        {%- else -%}
+                            {{ 'round_results.challenge.not_finished'|trans }}
+                        {%- endif -%}
+                    </span>
+                {%- endset -%}
+                {{ include('round_results/_list_row.html.twig', {
+                    attributes: {'data-official-entry': entry.ref.toString(), 'data-official-challenge-rank': row.rank ?? ''},
+                    ranked: true,
+                    place: include('round_results/_place.html.twig', {place: row.rank}, with_context = false),
+                    own: entry.isViewers,
+                    people: entry.entrants,
+                    show_tier: false,
+                    facts: facts,
+                    gap: row.seconds is not null ? gaps[entry.ref.toString()] : null,
+                    unfinished: row.seconds is null,
+                    value: value,
+                }, with_context = false) }}
             {% endfor %}
             </tbody>
         </table>

@@ -10,6 +10,7 @@ that would otherwise be forgotten. Newest section on top.
 ## Design rollout, device walks (`docs/design-system/progress.md`, 2026-12-24)
 - [ ] A real photo upload in both apps, on the add form and on the edit form: the bar on the photo's tile and under the box photo moves, the result is saved with its photo
 - [ ] A lost save in both apps, on the add form with a photo picked (turn on airplane mode, tap Save): the message stands right above Save with everything still filled in, and back online the save goes through once
+- [ ] A lost search in both apps (`assets/live_lost_request.js`): turn on airplane mode while a puzzle search waits - one message, never together with the apps' "no connection" page; back online, typing on brings the rows
 - [ ] Android Back with a window over a window (the time question over the edit form): it closes only the upper one, the form keeps what was typed
 - [ ] The spreadsheet import on a phone in both apps: lines between the rows and grey examples on "What will be added", the rows that wait and the undo page
 - [ ] Scanning several boxes, a new puzzle: the row after its photo was taken (picture, turn, take again) on a small phone
@@ -3136,8 +3137,9 @@ Shipped: [`features/live-activity-feed.md`](features/live-activity-feed.md).
 
 - [ ] A week after deploy: compare `RecentActivity` re-renders in Tempo with the baseline in §1.2 (7,281 polls
       Thu 12–24 UTC, 91 % from tabs open 3+ hours)
-- [ ] Report upstream (symfony/ux): a re-render whose `fetch` rejects leaves `Component::backendRequest` set, so the
-      component ignores every later render on that page; drop the workaround in `live_refresh_controller.js` once fixed
+- [ ] Once Live Components end a request whose `fetch` rejected by themselves (symfony/ux#1986, open in 3.9.1): remove
+      `assets/live_lost_request.js` and the workarounds in `live_refresh_controller.js`, `recap_settle_controller.js` and
+      `loading_place_controller.js`; `LiveLostRequestScriptTest` fails when that day comes
 - [ ] `mercure_hub_controller.js` (unread counts, chat) has no recovery: on iOS 18 the stream can stay "open" but dead
       after resume, a non-200 answer closes it for good, and the open stream keeps signed-in pages out of Chrome's
       back/forward cache - close on `pagehide`, reopen on `pageshow` / visible, reconnect with backoff (§10 of the doc)

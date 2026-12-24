@@ -100,6 +100,7 @@ loading_place:
     slow: "Está tardando más de lo habitual."
     failed: "Esto no se ha cargado."
     again: "Intentar de nuevo"
+    action_lost: "Se ha cortado la conexión. Comprueba si ha funcionado."
 "show_less": "Mostrar menos"
 "page_head":
   "show_all": "Ver todo"

@@ -1114,7 +1114,10 @@ host video (`OnlineStageView::hostVideo()`) and pages show the slide or the logo
   nested voice messages run under the lounge lock already held.
 - **Who may stand** (`StageGuestRules::assertMayStand()`, asked on Ask and again on Join): the lounge's own refusal
   (`closed`, `taken_out`, `still_solving` with the board read fresh), still solving another round of the day,
-  solved in advance (`solved_ahead`), no video number in the hall (`not_in_room`). At most `StageGuests::MAX` = 4
+  solved in advance (`solved_ahead`), no video number in the hall (`not_in_room`), no device of theirs that can go on
+  air here (`camera_not_ready`: the device holding an entry of theirs on the day - its "I'm ready",
+  `OnlineEntry::$activeDeviceId` - must beat now, `OnlinePresence`; never ready, a pair's partner whose camera is the
+  captain's phone, a lounge visitor in no round, the phone gone). At most `StageGuests::MAX` = 4
   people asked or standing beside the hosts (`stage_full`). One open invitation per person (`already_invited`). The
   invitation runs out after 2 minutes, as the studio's does.
 - **Join** = the invitation `joined`, their voice let in as the asking host's Let speak (`AllowLiveVideoVoice`, logged),
@@ -1123,11 +1126,22 @@ host video (`OnlineStageView::hostVideo()`) and pages show the slide or the logo
   Thank you** (`StageGuestLeaves`) ends the invitation, takes the ref off the spotlight, takes the voice back
   (`StopLiveVideoVoice`, not logged as a mute) and hides the lounge camera only when the stage turned it on
   (`HideLoungeCamera`, kept as their own "off" so no page turns it on by itself). This happens on the server, so it works with their page closed too.
-- **One read rule, nothing written when it changes**: `StageGuests::shownAmong()` shows a guest only while the voice their
-  Join opened still counts in the lounge (`LiveVideoVoices::open` + `LoungeAccess::countingAmong`) and the lounge is
-  open. Starting to solve, a host's mute, taken out or a closed lounge all hide them at once. Solving does not end the
-  invitation; a guest whose voice no longer counts frees the place (`AskToStageHandler` ends such a joined invitation
-  on the next Ask). `OnlineStageView` adds `guests` (participant ids) and, on air, participant refs in `spotlight`
+- **One read rule, nothing written when it changes**: `StageGuests::shownAmong()` shows a guest while **their joined
+  invitation** holds, within the stage's window of the day - **never by a live voice** (2026-12-24: muting to cough
+  threw a guest off). Hidden at once: starting to solve (`stillSolvingAmong`), a Join from before a round of theirs
+  (`takenBeforeTheirRound`, since `answered_at`), a page gone for 62 s (`LiveVideoVoices::pagesAreGone`). Solving does
+  not end the invitation; a guest no longer shown frees the place (`AskToStageHandler` ends such a joined invitation on
+  the next Ask). **Their own microphone off** (Mute on the guest line - the one place: while they stand, the Lounge hides
+  its own Microphone, camera and Raise hand and says "You're on the stage: use Mute above.", `lounge_panel.js` by
+  `compete_video_page.js` `standsOnStage()` / `onStageStanding()`; `StopSpeaking`)
+  keeps them standing, muted: `StageGuests::mutedAmong()` = standing without an open voice, shared per day as the stage
+  is (`StageMutedGuests`); the answers leave them out of `voices` and list their hall ids in `muted` (the tile says
+  "Muted", the host page's guest line "On the stage · Muted"), `me.muted` makes their page publish the camera alone
+  (runtime `speaksNow()`), and Unmute = `AskToSpeak`, which opens the voice of a standing guest at once (a closed
+  lounge, forced hands and the count of 12 do not hold them back). A guest's tap signals `online.stage`
+  (`ApiLoungeVoiceController`). **A host's Mute, a take-out and a ban end the invitation** (after the commit,
+  `RemovedGuestsLeave::leave(stageOnly: true)` from `OnlineModerationActController` and `OnlineLiveVideoVoiceController`;
+  the control room's ban leaves every invitation as before). `OnlineStageView` adds `guests` (participant ids) and, on air, participant refs in `spotlight`
   with their hall video id. The player ids stay on the server (`_guestPlayers`, `_player`, stripped in
   `withoutPlayers()`).
 - **Blocks**: a guest the viewer blocked, or who blocked the viewer, is not on that viewer's stage at all (no picture,
@@ -1302,7 +1316,7 @@ camera and microphone" below), the co-host layout after them ("two hosts" below)
   web, iOS and Android looks, the two-line weak hint; control room with the call open): the end of the page 12 px above
   the bar every time.
   - **"Hosts" or "me"** (review of #1138): the stage's own switch says whom it is about - pill "Hosts on air" / "Hosts
-    off air", button "Put hosts on air" / "Take hosts off air" (the hosts are heard or not, slides still show); the bar
+    off air" (a guest alone on the stage: "On air", `people_on_air_badge` - Track 1), button "Put hosts on air" / "Take hosts off air" (the hosts are heard or not, slides still show); the bar
     is only about you - "Hide me" / "Show me" (tooltip "Hide just you - …") and Leave. The guard's "You're on air." is
     about you too.
   - **Microphone** (Cmd/Ctrl+D) and **Camera** (Cmd/Ctrl+E; never while typing - `call_keys.js`): the publication muted /
@@ -1681,8 +1695,71 @@ The seams the three tracks build on; nobody edits the shared files below after A
 
 ### As built: A - Stage
 
-(Stub: PR A1 + A2 write here - the stage window of guests, `voices`, `audience`, the page's call layout, "Hear the
-stage", "Listen to the Lounge".)
+Built 2026-12-24 (branch `online-stage-track`; the fixes of the sandbox walk §12 of the stage-and-broadcast design).
+
+- **A guest stands without a host and with the Lounge closed.** The stage window is `StageGuests::isWithinWindow()`:
+  from the lounge day's `opensAt` up to (not including) `closesAt()`. `StageGuestRules` lets Ask and Join through a
+  closed Lounge inside that window (still refused: `taken_out`, `still_solving`, the day over). The Lounge's own
+  switches leave the stage alone: Mute everyone and Close the Lounge skip the voices of guests standing on the Stage
+  (`ChangeOnlineLoungeHandler::standingGuests()`). A single Mute (`StopLiveVideoVoice`) and Thank you still take them
+  off.
+- **`voices`** (beside `stage` in `GET /api/compete/{token}/stage`, also in the hosts' state): the hall ids of
+  everybody on the Stage now, the hosts' video ids and the spotlight's guests, `[]` off air. A host the viewer blocked
+  keeps the voice (hosts keep the one-way rule, design §9.1), a blocked guest is left out like their picture. The
+  pages play exactly this list for the stage (`host_voices.js` takes a list; `true`/`false` = an answer of before);
+  the runtime adds it to `setVoices()` and the stage's cameras to `setCameras()`, so a guest is heard and seen with
+  the Lounge closed or not listing them.
+- **Standing there**: the stage panel hands the runtime `standing` + `standingAsOfMs` (the read that said so started
+  after the hall's join - `standsNow()`, the same rule as the lounge's camera and microphone); the camera device then
+  publishes camera and microphone for the stage, and `compete_video_page.js` keeps the camera running
+  (`stageHoldsCamera`). Two paired devices: the filming one shows no stage and receives none of it, but gets `standing`
+  - it holds the camera role, so it is the one on air; the other device shows the guest line.
+- **`audience`** (`StageAudience`): who read the Stage in the last 45 s (presence key `stage-audience:{event}:{day}`,
+  every Stage read and every "Hear the stage" read, `?hear=1`, beats). The guest's `me.audience` (only invited or
+  standing) counts the others - never their own page (`count(besides:)`); the hosts' counts line "… · 23 watching"
+  (`compete.stage.watching`, plural in 6 locales) counts everybody. Hosts are not in either number. Nobody else yet =
+  "Everyone watching sees and hears you." without a count (`compete.stage.truth_alone`), the guest line without one.
+  A presence error counts 0, logged at info.
+- **The prompt tells the truth** (§4.1): the invitation is its own non-modal `<dialog class="compete-stage-prompt">`
+  above the result's window (z-index 1075 over 1070): "The hosts ask you to the stage." + "Everyone watching sees and
+  hears you · 23 watching", Join / Not now; Escape (`cancel`) and Android's Back (`close()` by
+  native_overlay_controller.js, the last `dialog[open]` - the prompt moves to the end of `.compete` while open) = Not
+  now, which frees the place; the page's own close is not. iPhone app: a bottom sheet; Android:
+  a centred dialog. Standing: the inline line "You're on the stage… · 23 watching" + Leave, with side margins.
+  **A device that can't go on air** (the video page's `canStand()` = `hallPlan()` gives it no camera role - never
+  "I'm ready" there; a pair's Done device keeps Join, its filming device goes out): the prompt says "Your camera isn't
+  set up on this phone." instead of the truth and offers only Not now; unknown (no plan yet) = Join, the server
+  refuses what nobody could see (`camera_not_ready`, the hosts read its words on the tile). The control room shows
+  Bring disabled with "Camera not set up" below and on hover for somebody whose phone never got ready in the round or
+  is offline (`participantView()` readiness / online, `stageTileView()` `noCamera`; staying = unknown = Bring).
+- **Never "Someone" for yourself**: a guest alone on the stage reads "You're the only one on the stage." on their own
+  page (`stage_only_you`) - in the call too, where the cameras would be (`compete-live-stage__alone`; their own page
+  draws no tile of them). **Never twice**: somebody the stage shows on a page is left out of its Lounge tiles
+  (`compete_video_page.js` `loungeCameras()`; the runtime keeps their camera for the stage's tile, one voice per
+  identity - the hosts' `LoungeSound` plays the stage's voices and leaves them out of the Lounge's).
+- **The call** (`assets/online/stage_call.js`, pure, used by the stage panel and the hosts' preview): a guest on the
+  Stage and no slide or shared screen = everybody as equal tiles - on a guest's own phones the others only
+  (`callView(…, {without})`, keyed by the person; alone there: the results and their line) (hosts first, then guests; one column for one person,
+  two otherwise), the live results beside it on a computer and under it on a phone (`[data-main="call"]`). Without a
+  guest the layout stays (`stage_layout.js`). The hosts' preview draws the same call inside "What everybody sees",
+  each tile named (a guest by `people.person()`); an empty Stage shows the event's logo above "The stage is empty".
+- **"Hear the stage"** (`lounge_talk_panel.js`, the solver's switch, key `msp:compete:hear-talk` as before): reads
+  `…/stage?hear=1`, which tells somebody still solving `live` + `voices` only, and plays those voices - never the
+  Lounge, never a picture, never a microphone. The Lounge (`…/venue`) is not read while solving any more.
+- **"Listen to the Lounge"** (hosts, `lounge_sound.js`): off by default, a new key `msp:stage:listen-lounge` (the old
+  one turned on by itself when the host joined with sound); joining never turns it on. People on the Stage are always
+  heard (`setStageVoices()`), and the switch's line counts the Lounge only.
+- **"Watch the stage here"** (a pair's partner phone, which has no part in the video): one tap joins the hall as a
+  screen for the Stage alone (`compete_video_page.js` `watchStage()`, no host videos, never the participants' strip
+  even with "Participants see each other" on - `stageOnly`), never by itself; it leaves
+  when the stage panel goes.
+- Not built here: the public line ("The stage is public…") waits for S's switch; the control room's stable tile
+  order (§12.6) is a follow-up of the control room.
+- **A draft event has no Stage**: `OnlineStageView` answers `stage: null` for a competition hidden as a draft (A0), so an
+  organiser's test run on a draft sees none - walked 2026-12-24, left as it is (docs/TODO.md).
+- **Extra time on the Stage's results** (`stage_results.js`): a board row marked `inExtraTime` carries the shared
+  "Extra time" tag (`extra_time.tag`), on the phones and in the hosts' preview, and the rows keep the official
+  ranking's four groups (`official_results_ranking.js` `compareResults()`) - the board's places unchanged.
 
 ### As built: S - Spectators (2026-12-24, branch `online-stage-watch`)
 
@@ -1745,16 +1822,17 @@ puzzle camera there, where a spectator's key may subscribe to it directly). The 
 `standingOnStage(false)` when it unmounts (their round's countdown and start are no screens of it), and a hidden page
 (`pagehide`) leaves the meeting at once, hosts' too (back from the back/forward cache = asked again). The server, never
 relying on a page: **`StageMeetingRemoval::tidy($round)`** - a reconcile, not "remove X", since standing is derived
-(`StageGuests`: the voice, the lounge, the round's clock): every participant member of the day's stage meeting whom
+(`StageGuests`: the joined invitation, their page, the round's clock - never the voice): every participant member of the day's stage meeting whom
 StageGuests does not show now is deleted there (`RemoveFromLiveVideo` with the stage scope - the hall keeps them; a stale
 second Thank you never takes out somebody standing again). Called after the commit by a host's Thank you
 (`StageGuestActs::thank()`: also the lounge's moderation lists and `RemovedGuestsLeave`), the guest's Leave
 (`ApiStageAnswerController`) and every clock change of a lounge day's round (`RoundStopwatchLiveUpdates`, the website's
 and API v1's; `clockMoved()`): a start further ahead than `LoungeAccess::SOLVING_BEFORE_START_MS` plans
-`TidyStageMeeting` (`async`, delayed to a second after that moment - no request marks it); a host's mute, "Mute
-everyone" and closing the lounge (`OnlineModerationActController`), a control-room mute (`OnlineLiveVideoVoiceController`),
-the guest's own microphone off or "Raise hand" (`ApiLoungeVoiceController`); a Done taken back thanks them
-(`LoungeSolvingAgain`). A ban or a take-out and "Allow spectators" off
+`TidyStageMeeting` (`async`, delayed to a second after that moment - no request marks it); a host's mute
+(`OnlineModerationActController`) and a control-room mute (`OnlineLiveVideoVoiceController`), both ending the stage
+invitation first (`RemovedGuestsLeave`, `stageOnly`); a Done taken back thanks them (`LoungeSolvingAgain`). "Mute
+everyone" and closing the lounge tidy and leave the guests in; the guest's own microphone off or "Raise hand" keeps them
+standing, muted (as built "A - Stage": self-mute), so `ApiLoungeVoiceController` does not tidy. A ban or a take-out and "Allow spectators" off
 delete already. A delete RealtimeKit refused is tried again (`RetryLiveVideoRemovalHandler` asks
 `StageMeetingRemoval::staysOut()`: a guest not standing, anybody - hosts too - while spectators are off). The key is
 refused to anybody StageGuests does not show at that moment (`not_standing`: solving, thanked, never asked), and asked

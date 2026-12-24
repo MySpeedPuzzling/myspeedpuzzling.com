@@ -48,6 +48,15 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] The co-host layout; the compete page's `beeps.resume()` on return (after the A2/A3 PR)
 - [ ] Real iPhone / Android walk of the bar's ▾: the web views' real camera labels and facings (no camera is marked when a phone does not report its `facingMode`), a Bluetooth headset plugged in and out mid-call
 
+## The Stage (A) (`docs/features/online-competitions/venue-parts.md` §3 "As built: A - Stage", 2026-12-24)
+- [ ] Control room: the camera tiles keep their order when somebody finishes (sandbox walk §12.6 - a click landed on the wrong tile)
+- [x] The Stage's results: the "Extra time" tag and the four groups' order
+- [ ] The guest's prompt: "The stage is public…" once Spectators (S) makes the switch work
+- [ ] Once Spectators (#1405) is on main: the guest lifecycle (Thank you, Leave, an undone Done, a guest live without a host) calls its service that takes a guest out of the public stage meeting
+- [ ] A draft event has no Stage (`OnlineStageView`, A0): decide whether an organiser's test run on a draft should have one
+- [ ] The guest's "N watching" leaves out the hosts who watch the preview: decide whether they count
+- [ ] Real iPhone / Android walk: the prompt over the result sheet (bottom sheet / centred dialog), "Watch the stage here" on a pair's second phone
+
 ## The puzzler's page in the background (`docs/features/online-competitions/join-link.md` "As built: the puzzler's page in the background", 2026-12-22)
 - [ ] Real iPhone (Safari and our app): app switch, lock, Control Center, App Switcher - does the away beat arrive, does
   the camera come back by itself after 10 s / 70 s / 5 min, is the iPhone's prompt asked only by the banner's tap

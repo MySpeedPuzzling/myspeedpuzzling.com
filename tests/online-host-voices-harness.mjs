@@ -78,7 +78,7 @@ const heard = (mic) => mic.isDesired && !mic.isMuted && mic.track.volume > 0;
  * Somebody's page in the hall, on one screen. `answers`: what the server says - changed by a test, read again with
  * signal(); `silent`: no answer of the stage yet
  */
-async function listener({ screen, hearTalk = null, live = false, voices = ['h:*'], silent = false }) {
+async function listener({ screen, hearTalk = null, live = false, voices = ['h:*'], silent = false, stageVoices = null }) {
     let tell = null;
     const told = [];
     const session = {
@@ -101,18 +101,21 @@ async function listener({ screen, hearTalk = null, live = false, voices = ['h:*'
         now: () => 1000,
         isVisible: () => true,
     });
-    const world = { live, voices, silent, reads: 0 };
-    const fetchStage = async () => {
+    // `stageVoices`: the answer's `voices` (venue-parts.md §3 "As built: A - Stage") - null = an answer of before, without
+    const world = { live, voices, silent, reads: 0, stageVoices, asked: [] };
+    const fetchStage = async (url) => {
         world.reads += 1;
+        world.asked.push(url);
 
         if (world.silent) {
             return new Promise(() => {});
         }
 
         const solving = world.screen === 'running';
+        const voices = Array.isArray(world.stageVoices) ? { voices: world.live ? world.stageVoices : [] } : {};
         const data = solving
-            ? { stage: null, refused: 'still_solving', live: world.live }
-            : { stage: { scene: world.live ? 'host' : null, live: world.live, speaker: null, cameras: [], screen: null, slide: null, logo: null, quiet: world.live ? [] : [ANNA, BEN] } };
+            ? { stage: null, refused: 'still_solving', live: world.live, ...voices }
+            : { stage: { scene: world.live ? 'host' : null, live: world.live, speaker: null, cameras: [], screen: null, slide: null, logo: null, quiet: world.live ? [] : [ANNA, BEN] }, ...voices };
 
         return { ok: true, json: async () => data };
     };
@@ -153,7 +156,7 @@ async function listener({ screen, hearTalk = null, live = false, voices = ['h:*'
     };
     const signal = async (type = 'online.stage') => { panels.received({ type }); await flush(); };
 
-    return { video, world, there, show, signal, start: async () => { show(screen); await flush(); } };
+    return { video, world, told, there, show, signal, start: async () => { show(screen); await flush(); } };
 }
 
 const LISTENERS = {
@@ -190,8 +193,8 @@ const scenarios = {
         }
     },
 
-    async 'a lounge voice, and somebody asked to the stage: while solving only with Hear the talk'() {
-        const expected = [false, true, true, true, true, true];
+    async 'a lounge voice: never while solving - "Hear the stage" plays the stage alone'() {
+        const expected = [false, false, true, true, true, false];
 
         for (const [index, [name, options]] of Object.entries(LISTENERS).entries()) {
             const page = await listener({ ...options, live: true, voices: ['h:*', VERA] });
@@ -202,6 +205,42 @@ const scenarios = {
             assert.equal(heard(vera), expected[index], name);
             assert.equal(vera.asked, expected[index], `${name}: not even asked for`);
         }
+    },
+
+    async 'a guest standing on the stage: heard with the stage by every page that has it, the Lounge closed or not listed'() {
+        // Solving with "Hear the stage" too (its voices only); without the switch, a solver hears nobody of the stage
+        const expected = [false, true, true, true, false, false];
+
+        for (const [index, [name, options]] of Object.entries(LISTENERS).entries()) {
+            const page = await listener({ ...options, live: true, voices: ['h:*'], stageVoices: [ANNA, VERA] });
+            await page.start();
+            const vera = microphone();
+            page.there([person(VERA, vera)]);
+            await flush();
+            assert.equal(heard(vera), expected[index], name);
+
+            if (expected[index]) {
+                assert.ok(page.told.some((list) => list.includes(VERA)), `${name}: the session is told the guest's voice`);
+            }
+        }
+    },
+
+    async 'the stage\'s voices are a list: a host with a page in the hall but not on the stage is not heard'() {
+        for (const screen of ['finished', 'waiting']) {
+            const page = await listener({ screen, live: true, stageVoices: [BEN] });
+            await page.start();
+            const [anna, ben] = [microphone(), microphone()];
+            page.there([host(ANNA, anna), host(BEN, ben)]);
+            await flush();
+            assert.deepEqual([heard(anna), anna.asked, heard(ben)], [false, false, true], screen);
+        }
+    },
+
+    async '"Hear the stage" reads the stage as a listener (?hear=1) and never the Lounge'() {
+        const page = await listener({ screen: 'running', hearTalk: 'on', live: true, stageVoices: [ANNA] });
+        await page.start();
+        assert.ok(page.world.asked.length > 0);
+        assert.ok(page.world.asked.every((url) => url === '/stage?hear=1'), JSON.stringify(page.world.asked));
     },
 
     async 'the same host on air and calling at once is heard once - the call; the stage goes on the moment they let go'() {

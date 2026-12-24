@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineBoard;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeopleDirectory;
 use SpeedPuzzling\Web\Services\Stage\OnlineStageView;
+use SpeedPuzzling\Web\Services\Stage\StageAudience;
 use SpeedPuzzling\Web\Services\Stage\StageDays;
 use SpeedPuzzling\Web\Services\Stage\StageGuestActs;
 use SpeedPuzzling\Web\Services\Stage\StagePresence;
@@ -101,6 +102,7 @@ final class ApiStageControllerTest extends WebTestCase
         self::giveVideoNumber($this->connection, $round, OnlineRoundsFixture::PARTICIPANT_CONNECTED, 'p:stageguest02');
         $day = self::getContainer()->get(StageDays::class)->ofScope(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, $this->scope);
         self::assertNotNull($day);
+        self::cameraDeviceHere(self::getContainer(), OnlineRoundsFixture::PARTICIPANT_CONNECTED);
         self::assertNull(self::getContainer()->get(StageGuestActs::class)->ask($day, OnlineRoundsFixture::PARTICIPANT_CONNECTED, self::HOST));
         $invite = self::at($this->read(), 'me', 'invite');
         self::assertIsString($invite);
@@ -113,8 +115,10 @@ final class ApiStageControllerTest extends WebTestCase
 
         // Measured 2026-12-20: every phone pays the warm read (its link, round, entry, the lounge's day, ban, relations -
         // the shared answer from the cache); the cold one is the build, at most once a second per day while phones read (TTL 1 s;
-        // readers at once wait for one build - SharedAnswers). A guest on the stage: + the viewer's blockers (one statement)
-        $budget = ['cold' => 10, 'warm' => 7, 'guest_cold' => 15, 'guest_warm' => 8];
+        // readers at once wait for one build - SharedAnswers). A guest on the stage: + the viewer's blockers (one statement).
+        // 2026-12-24: standing is the joined invitation, not the voice - the cold build reads the invitations, and who of
+        // them muted themselves reads the voices (StageMutedGuests, shared as the stage is): + 1 cold, warm unchanged
+        $budget = ['cold' => 10, 'warm' => 7, 'guest_cold' => 16, 'guest_warm' => 8];
 
         foreach ($budget as $case => $max) {
             self::assertLessThanOrEqual($max, $counts[$case]['count'], $case . ":\n" . implode("\n", $counts[$case]['sql']));
@@ -194,7 +198,9 @@ final class ApiStageControllerTest extends WebTestCase
         $hidden = ['kind' => 'host', 'video' => null, 'hidden' => true];
         self::assertSame($hidden, $stage['speaker'] ?? null);
         self::assertSame([$hidden], $stage['cameras'] ?? null);
-        self::assertStringNotContainsString(self::HALL_ID, (string) $this->browser->getResponse()->getContent());
+        self::assertStringNotContainsString(self::HALL_ID, json_encode($stage, JSON_THROW_ON_ERROR), 'no picture: the stage never names the host');
+        // ... and their voice stays: a host speaks for the event (the one-way rule, venue-parts.md §3 "As built: A - Stage")
+        self::assertSame([self::HALL_ID], $this->read()['voices'] ?? null);
     }
 
     /**
@@ -236,8 +242,8 @@ final class ApiStageControllerTest extends WebTestCase
     }
 
     /**
-     * "Hear the talk" while solving (lounge_talk_panel.js): whether the hosts are on air, and nothing else of the stage -
-     * a page that is not told hears nobody (host_voices.js)
+     * "Hear the stage" while solving (lounge_talk_panel.js): whether the stage is live and whose voices it has, nothing
+     * else of it - a page that is not told hears nobody (host_voices.js)
      */
     public function testSomebodySolvingLearnsOnlyWhetherTheHostsAreOnAir(): void
     {
@@ -249,16 +255,39 @@ final class ApiStageControllerTest extends WebTestCase
 
             return $read;
         };
-        self::assertSame(['stage' => null, 'refused' => 'still_solving', 'live' => false], $answer(), 'a draft event');
+        self::assertSame(['stage' => null, 'refused' => 'still_solving', 'live' => false, 'voices' => []], $answer(), 'a draft event');
 
         $this->publish();
-        self::assertSame(['stage' => null, 'refused' => 'still_solving', 'live' => true], $answer());
+        self::assertSame(['stage' => null, 'refused' => 'still_solving', 'live' => true, 'voices' => [self::HALL_ID]], $answer());
         $this->act(StageAct::Leave, 1);
-        self::assertSame(['stage' => null, 'refused' => 'still_solving', 'live' => false], $answer());
+        self::assertSame(['stage' => null, 'refused' => 'still_solving', 'live' => false, 'voices' => []], $answer());
 
         // Whoever may not be there at all is not told
         $this->round("starts_at = '2026-10-14 08:00:00', stopwatch_status = 'stopped', stopwatch_started_at = '2026-10-14 08:00:00', stopwatch_stopped_at = '2026-10-14 08:40:00'");
         self::assertSame(['stage' => null, 'refused' => 'closed'], $answer());
+    }
+
+    /**
+     * Who watches (StageAudience - "Everyone watching sees and hears you · 23 watching"): every read that is not refused,
+     * and a solver only while "Hear the stage" is on (`?hear=1`) - the stage's ordinary read while solving counts nobody
+     */
+    public function testWhoWatchesIsEveryStageReaderAndASolverHearingTheStage(): void
+    {
+        $this->publish();
+        $this->hostOnAir();
+        $day = self::getContainer()->get(StageDays::class)->ofScope(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, $this->scope);
+        self::assertNotNull($day);
+        $audience = self::getContainer()->get(StageAudience::class);
+        $nowMs = TestClock::timestamp() * 1000;
+        $before = $audience->count($day, $nowMs);
+
+        $this->round("starts_at = '2026-10-14 11:50:00', stopwatch_status = 'running', stopwatch_started_at = '2026-10-14 11:50:00'");
+        self::assertSame('still_solving', $this->refused());
+        self::assertSame($before, $audience->count($day, $nowMs), 'solving without "Hear the stage": not watching');
+        $this->read(OnlineRoundsFixture::TOKEN_CONNECTED, '?hear=1');
+        self::assertSame($before + 1, $audience->count($day, $nowMs));
+        self::assertSame($before + 1, $audience->count($day, $nowMs + StageAudience::SEEN_FOR_MS));
+        self::assertSame($before, $audience->count($day, $nowMs + StageAudience::SEEN_FOR_MS + 1), 'a page that stopped reading goes');
     }
 
     /**
@@ -303,7 +332,7 @@ final class ApiStageControllerTest extends WebTestCase
         foreach ([OnlineRoundsFixture::TOKEN_CONNECTED, OnlineRoundsFixture::TOKEN_ANONYMOUS] as $token) {
             $read = $this->read($token);
             unset($read['serverNowMs']);
-            self::assertSame(['stage' => null, 'refused' => 'still_solving', 'live' => true], $read, $token);
+            self::assertSame(['stage' => null, 'refused' => 'still_solving', 'live' => true, 'voices' => [self::HALL_ID]], $read, $token);
         }
 
         // Olivia's Done: the call, without a wall
@@ -370,6 +399,7 @@ final class ApiStageControllerTest extends WebTestCase
 
         $day = self::getContainer()->get(StageDays::class)->ofScope(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, $this->scope);
         self::assertNotNull($day);
+        self::cameraDeviceHere(self::getContainer(), OnlineRoundsFixture::PARTICIPANT_CONNECTED);
         self::assertNull(self::getContainer()->get(StageGuestActs::class)->ask($day, OnlineRoundsFixture::PARTICIPANT_CONNECTED, self::HOST));
         self::getContainer()->get(OnlineStageView::class)->forget($this->scope);
 
@@ -377,6 +407,12 @@ final class ApiStageControllerTest extends WebTestCase
         $invite = self::at($answer, 'me', 'invite');
         self::assertIsString($invite, 'the invitation reaches the page with the stage');
         self::assertSame([], self::at($answer, 'stage', 'guests'), 'asked is not on the stage yet');
+        // The prompt tells the truth: how many others watch - this page is not one of them, another phone is
+        self::assertSame(0, self::at($answer, 'me', 'audience'), 'only this page reads the stage: nobody else watches');
+        $audience = self::getContainer()->get(StageAudience::class);
+        $audience->seen($day, OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, TestClock::timestamp() * 1000);
+        self::assertSame(1, self::at($this->read(), 'me', 'audience'), 'another finisher reads the stage: one watching');
+        self::assertSame([self::HALL_ID], $answer['voices'] ?? null);
 
         $this->postAsThePage('/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/stage/answer', ['inviteId' => $invite, 'answer' => 'join']);
         self::assertResponseIsSuccessful();
@@ -389,6 +425,27 @@ final class ApiStageControllerTest extends WebTestCase
         self::assertSame([OnlineRoundsFixture::PARTICIPANT_CONNECTED], self::at($answer, 'stage', 'guests'));
         self::assertSame([['kind' => 'participant', 'id' => OnlineRoundsFixture::PARTICIPANT_CONNECTED, 'video' => 'p:stageguest01']], self::at($answer, 'stage', 'spotlight'), 'on air: in the spotlight, no player id');
         self::assertStringNotContainsString(PlayerFixture::PLAYER_REGULAR, (string) $this->browser->getResponse()->getContent());
+        self::assertSame([self::HALL_ID, 'p:stageguest01'], $answer['voices'] ?? null, 'the guest is heard with the hosts');
+        self::assertSame(1, self::at($answer, 'me', 'audience'), 'standing: still told how many others watch');
+        self::assertFalse(self::at($answer, 'me', 'muted'));
+        self::assertSame([], $answer['muted'] ?? null);
+
+        // Their own microphone off (Mute on the guest line = the lounge's Microphone off): still on the stage, muted - not
+        // heard, "Muted" on their tile, their page publishes the camera alone; the stage's pages read it at once
+        $this->postAsThePage('/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/lounge/voice', ['action' => 'stop']);
+        self::assertResponseIsSuccessful();
+        self::assertTrue($this->signalledTheStage(), 'a guest\'s mute moves the stage');
+        $answer = $this->read();
+        self::assertSame([OnlineRoundsFixture::PARTICIPANT_CONNECTED], self::at($answer, 'stage', 'guests'), 'muting is no way off the stage');
+        self::assertSame([self::HALL_ID], $answer['voices'] ?? null, 'nobody hears them');
+        self::assertSame(['p:stageguest01'], $answer['muted'] ?? null);
+        self::assertTrue(self::at($answer, 'me', 'muted'));
+
+        $this->postAsThePage('/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/lounge/voice', ['action' => 'open']);
+        self::assertStringContainsString('"status":"open"', (string) $this->browser->getResponse()->getContent());
+        $answer = $this->read();
+        self::assertSame([self::HALL_ID, 'p:stageguest01'], $answer['voices'] ?? null, 'Unmute: heard again');
+        self::assertSame([], $answer['muted'] ?? null);
 
         // Whoever blocked the guest (here: the guest's own player, the only link at hand) sees nothing of them
         $competition = self::getContainer()->get(CompetitionRepository::class)->get(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP);
@@ -422,6 +479,7 @@ final class ApiStageControllerTest extends WebTestCase
 
         $day = self::getContainer()->get(StageDays::class)->ofScope(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, $this->scope);
         self::assertNotNull($day);
+        self::cameraDeviceHere(self::getContainer(), OnlineRoundsFixture::PARTICIPANT_CONNECTED);
         self::assertNull(self::getContainer()->get(StageGuestActs::class)->ask($day, OnlineRoundsFixture::PARTICIPANT_CONNECTED, self::HOST));
         self::getContainer()->get(OnlineStageView::class)->forget($this->scope);
         $invite = self::at($this->read(), 'me', 'invite');
@@ -457,6 +515,7 @@ final class ApiStageControllerTest extends WebTestCase
 
         $day = self::getContainer()->get(StageDays::class)->ofScope(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, $this->scope);
         self::assertNotNull($day);
+        self::cameraDeviceHere(self::getContainer(), OnlineRoundsFixture::PARTICIPANT_CONNECTED);
         self::assertNull(self::getContainer()->get(StageGuestActs::class)->ask($day, OnlineRoundsFixture::PARTICIPANT_CONNECTED, self::HOST));
         self::getContainer()->get(OnlineStageView::class)->forget($this->scope);
         $invite = self::at($this->read(), 'me', 'invite');
@@ -597,9 +656,9 @@ final class ApiStageControllerTest extends WebTestCase
     /**
      * @return array<string, mixed>
      */
-    private function read(string $token = OnlineRoundsFixture::TOKEN_CONNECTED): array
+    private function read(string $token = OnlineRoundsFixture::TOKEN_CONNECTED, string $query = ''): array
     {
-        $this->browser->request('GET', '/api/compete/' . $token . '/stage');
+        $this->browser->request('GET', '/api/compete/' . $token . '/stage' . $query);
         self::assertResponseIsSuccessful();
         $answer = json_decode((string) $this->browser->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
         self::assertIsArray($answer);

@@ -121,6 +121,8 @@ final class OnlineStageScene
         self::giveVideoNumber($connection, $round, self::GUEST, self::GUEST_VIDEO);
         $scope = LiveVideoScope::hall($round)->value;
         $entityManager->clear();
+        // Her phone got ready and beats: she can go on air
+        self::cameraDeviceHere($container, self::GUEST);
 
         // @phpstan-ignore symfonyContainer.privateService (the test container exposes it)
         $bus = $container->get(MessageBusInterface::class);

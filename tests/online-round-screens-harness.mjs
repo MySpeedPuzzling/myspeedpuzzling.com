@@ -262,8 +262,8 @@ const scenarios = {
         const switches = [...element.querySelectorAll('input[role="switch"]')];
         assert.deepEqual(switches.map((input) => input.checked), [true, false, true]);
         assert.match(text(element), /Live results/);
-        assert.match(text(element), /Hear the talk/);
-        assert.match(text(element), /Available when the hosts open the talk/);
+        assert.match(text(element), /Hear the stage/);
+        assert.match(text(element), /Never the Lounge/);
         assert.match(text(element), /Beeps before the start/);
         assert.doesNotMatch(text(element), /profile/i, 'no "Add my result to my profile" before part B');
 

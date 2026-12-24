@@ -74,7 +74,7 @@ final readonly class StageGuestRules
                 : ($this->loungeAccess->isFilmingInAdvance($participant) || $this->loungeAccess->isStillSolving($participant, $round, $entered, fresh: true) ? 'still_solving' : null);
         }
 
-        if ($refusal === null &&($this->loungeAccess->stillSolvingAmong($day, [$participantId]) !== [] || ($entered && $this->stillSolvingInExtraTime($participantId, $round)))) {
+        if ($refusal === null && ($this->loungeAccess->stillSolvingAmong($day, [$participantId]) !== [] || ($entered && $this->stillSolvingInExtraTime($participantId, $round)))) {
             $refusal = 'still_solving';
         }
 

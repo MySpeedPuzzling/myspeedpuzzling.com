@@ -184,12 +184,14 @@ final class ApiStageController extends AbstractController
         $voices = [];
 
         foreach ($this->onlineStageView->of($day)['cameras'] ?? [] as $ref) {
-            if (($ref['kind'] ?? null) === StageSourceKind::Host->value && is_string($ref['video'] ?? null)) {
+            if ($ref['kind'] === StageSourceKind::Host->value && is_string($ref['video'])) {
                 $voices[] = $ref['video'];
             }
         }
 
-        foreach ($viewers['spotlight'] ?? [] as $ref) {
+        $spotlight = $viewers['spotlight'] ?? [];
+
+        foreach (is_array($spotlight) ? $spotlight : [] as $ref) {
             if (is_array($ref) && ($ref['kind'] ?? null) === StageSourceKind::Participant->value && is_string($ref['video'] ?? null)) {
                 $voices[] = $ref['video'];
             }

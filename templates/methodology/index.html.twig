@@ -122,7 +122,7 @@
                         <div class="col-md-6">
                             <p class="mb-1 fw-medium">{{ 'puzzle_intelligence.methodology.difficulty_example_baseline'|trans }} <strong>55 min</strong></p>
                             <p class="mb-1">{{ 'puzzle_intelligence.methodology.difficulty_example_time'|trans }} <strong>63 min</strong></p>
-                            <p class="mb-1">{{ 'puzzle_intelligence.methodology.difficulty_example_index'|trans }} 63 / 55 = <strong>1.15</strong></p>
+                            <p class="mb-1">{{ 'puzzle_intelligence.methodology.difficulty_example_index'|trans }} 63 / 55 = <strong>{{ 1.15|format_number }}</strong></p>
                             <p class="mb-0 text-muted">&rarr; {{ 'puzzle_intelligence.methodology.difficulty_example_meaning'|trans }}</p>
                         </div>
                         <div class="col-md-6">
@@ -450,8 +450,8 @@ rating = 0.75 &times; fa_portfolio + 0.25 &times; bt_portfolio
                     {# Our own HTML only (strong, br) - no value goes into it #}
                     <p class="mb-2 text-muted">{{ 'puzzle_intelligence.methodology.prediction_statistical_parts'|trans|raw }}</p>
                     <p class="mb-1">{{ 'puzzle_intelligence.methodology.prediction_statistical_example_baseline'|trans }} <strong>55 min</strong></p>
-                    <p class="mb-1">{{ 'puzzle_intelligence.methodology.prediction_statistical_example_difficulty'|trans }} <strong>1.15</strong> ({{ 'puzzle_intelligence.difficulty.tiers.challenging'|trans }})</p>
-                    <p class="mb-1">{{ 'puzzle_intelligence.methodology.prediction_statistical_example_predicted'|trans }} 55 &times; 1.15 = <strong>~63 min</strong></p>
+                    <p class="mb-1">{{ 'puzzle_intelligence.methodology.prediction_statistical_example_difficulty'|trans }} <strong>{{ 1.15|format_number }}</strong> ({{ 'puzzle_intelligence.difficulty.tiers.challenging'|trans }})</p>
+                    <p class="mb-1">{{ 'puzzle_intelligence.methodology.prediction_statistical_example_predicted'|trans }} 55 &times; {{ 1.15|format_number }} = <strong>~63 min</strong></p>
                     <p class="mb-2 text-muted">{{ 'puzzle_intelligence.methodology.prediction_statistical_range'|trans }}</p>
                     {# The friendly zones of the cards (docs/features/insights/prediction-feel.md) - the only page with their odds. Our own HTML only #}
                     <p class="mb-0 text-muted" data-testid="methodology-zones">{{ 'puzzle_intelligence.methodology.prediction_zones'|trans|raw }}</p>

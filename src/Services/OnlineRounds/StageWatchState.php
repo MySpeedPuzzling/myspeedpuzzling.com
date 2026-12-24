@@ -136,7 +136,10 @@ final readonly class StageWatchState
     }
 
     /**
-     * @param list<array{ids: list<string>, state: string, place: null|int, seconds: null|int, pieces: null|int}> $rows
+     * The board's order and places already rank a result in extra time after those in time (OfficialResultsRanking);
+     * the page shows no mark of its own for it
+     *
+     * @param list<array{ids: list<string>, state: string, place: null|int, seconds: null|int, pieces: null|int, inExtraTime?: true}> $rows
      * @param array<string, string> $names participant id → the name this viewer may see
      * @return list<array{place: null|int, who: string, seconds: null|int}>
      */

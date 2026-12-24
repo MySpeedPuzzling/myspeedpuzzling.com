@@ -215,7 +215,7 @@ final class ComparisonAddSheetTest extends WebTestCase
         self::assertSame('/en/compare/people.json', $sheet->attr('data-comparison-add-suggestions-url-value'));
         self::assertSame('/en/compare/players.json', $sheet->attr('data-comparison-add-search-url-value'));
         // Placeholder rows hold the space until the lists arrive
-        self::assertCount(3, $crawler->filter('[data-testid="comparison-add-lists"] .cmp-option--skeleton'));
+        self::assertCount(3, $crawler->filter('[data-testid="comparison-add-lists"] .ls-person'));
 
         // A member's sheet carries every tier icon of the leaderboards, ready to be cloned
         $tiers = $sheet->filter('template[data-comparison-add-target="tierIcon"]');
@@ -250,8 +250,8 @@ final class ComparisonAddSheetTest extends WebTestCase
         $sheet = $crawler->filter('[data-testid="comparison-add-sheet"]');
         self::assertSame('/en/compare/teams.json?kind=pairs', $sheet->attr('data-comparison-add-suggestions-url-value'));
         // No level marks for a pair - only the icon its rows are drawn with
-        self::assertSame(['teamIcon'], $sheet->filter('template')->each(static fn ($template): string => (string) $template->attr('data-comparison-add-target')));
-        self::assertCount(1, OwnIconFinder::find($sheet->filter('template'), 'pair'));
+        self::assertSame(['teamIcon'], $sheet->filter('template[data-comparison-add-target]')->each(static fn ($template): string => (string) $template->attr('data-comparison-add-target')));
+        self::assertCount(1, OwnIconFinder::find($sheet->filter('template[data-comparison-add-target]'), 'pair'));
     }
 
     /**

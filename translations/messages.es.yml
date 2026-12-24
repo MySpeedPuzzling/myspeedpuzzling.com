@@ -86,6 +86,11 @@
     "all": "Mostrar todo"
     "came": "Se muestran más"
     "all_came": "Se muestra todo"
+loading_place:
+    loading: "Cargando"
+    slow: "Está tardando más de lo habitual."
+    failed: "Esto no se ha cargado."
+    again: "Intentar de nuevo"
 "show_less": "Mostrar menos"
 "page_head":
   "show_all": "Ver todo"
@@ -13981,8 +13986,6 @@ insights:
             note: "Un punto por cada día con rating: el último valor del día. Se aplica el periodo de tus filtros."
         note: "Tu ritmo = tu tiempo típico de primer intento en un número de piezas, actualizado con cada primer intento que cuenta. La curva cubre todo tu historial."
     frames:
-        error: "No se ha podido cargar esta parte."
-        retry: "Reintentar"
         chart:
             now: "Ahora"
             today: "Hoy"
@@ -23621,7 +23624,6 @@ result_page:
         people: "Tú y la gente que sigues"
         you: "Tú"
         all: "Los %count% resultados"
-        loading: "Cargando los tiempos de este puzzle"
     month:
         # The month's newest puzzle is its fifth: %nth% = "5th", %count% = 5
         nth: "%nth% puzzle"

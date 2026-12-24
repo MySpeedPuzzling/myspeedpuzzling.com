@@ -46,8 +46,8 @@
             {# The board stands beside the tries, or in their place #}
             {% set board %}
                 {% if shows_board %}
-                    <turbo-frame id="result-board" class="rp-frame" src="{{ path('result_page_board', {timeId: solved_puzzle.timeId}) }}" target="_top" data-controller="optional-frame" data-testid="result-board-frame">
-                        <div class="rp-placeholder" role="status"><span class="visually-hidden">{{ 'result_page.board.loading'|trans }}</span></div>
+                    <turbo-frame id="result-board" class="rp-frame" src="{{ path('result_page_board', {timeId: solved_puzzle.timeId}) }}" target="_top" data-controller="loading-place" data-testid="result-board-frame">
+                        {{ include('result_page/_board_shapes.html.twig', with_context = false) }}
                     </turbo-frame>
                 {% endif %}
             {% endset %}
@@ -76,7 +76,7 @@
                         <twig:XpRecapCelebration solvingTimeId="{{ solved_puzzle.timeId }}" :celebrate="celebrate" />
                     {% endif %}
                     {% if has_month %}
-                        <turbo-frame id="result-month" class="rp-frame" src="{{ path('result_page_month', {timeId: solved_puzzle.timeId}) }}" loading="lazy" target="_top" data-controller="optional-frame" data-testid="result-month-frame"><span class="rp-stat rp-stat--loading"></span></turbo-frame>
+                        <turbo-frame id="result-month" class="rp-frame" src="{{ path('result_page_month', {timeId: solved_puzzle.timeId}) }}" loading="lazy" target="_top" data-controller="optional-frame" data-testid="result-month-frame">{% set shapes %}<span class="rp-stat"><i class="ls-bar"></i><i class="ls-bar"></i><i class="ls-block"></i></span>{% endset %}{{ include('_loading.html.twig', {shapes: shapes}, with_context = false) }}</turbo-frame>
                     {% endif %}
                 </section>
             {% endif %}

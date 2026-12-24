@@ -1,0 +1,14 @@
+{# The puzzle's times before they come (board.html.twig): the title, the dots' place, the people around you #}
+{% set shapes %}
+    <div class="rp-placeholder">
+        <i class="ls-bar" style="width: 62%;"></i>
+        <i class="ls-bar" style="width: 40%;"></i>
+        <div class="rp-box">
+            <i class="ls-block"></i>
+            {% for width in [44, 36, 52] %}
+                <div class="ls-person"><i class="ls-face"></i><span><i class="ls-bar" style="width: {{ width }}%;"></i></span><i class="ls-bar" style="width: 4rem;"></i></div>
+            {% endfor %}
+        </div>
+    </div>
+{% endset %}
+{{ include('_loading.html.twig', {shapes: shapes}, with_context = false) }}

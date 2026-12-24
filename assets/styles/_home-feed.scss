@@ -1242,6 +1242,12 @@ $hf-chips-fade: 28px;
 }
 
 // A group's rows still on their way (_group_body.html.twig): built like the rows, so of their height; quiet, no animation
+// The rows of a group before they come: the same grey as everywhere (_loading.scss)
+.hf-compact-list[aria-hidden] .placeholder {
+    background-color: $shape-bar;
+    opacity: 1;
+}
+
 .hf-compact-placeholder-thumb {
     flex: none;
     width: 40px;

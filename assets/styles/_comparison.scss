@@ -1435,29 +1435,6 @@ $cmp-bleed: 1rem;
         border: 0;
     }
 
-    &--skeleton {
-        pointer-events: none;
-
-        span:first-child {
-            flex: 0 0 auto;
-            width: 34px;
-            height: 34px;
-            border-radius: 50%;
-            background: $gray-200;
-        }
-
-        span:last-child {
-            width: 45%;
-            height: .75rem;
-            border-radius: 4px;
-            background: $gray-200;
-        }
-
-        @media (prefers-reduced-motion: no-preference) {
-            animation: cmp-skeleton-pulse 1.2s ease-in-out infinite alternate;
-        }
-    }
-
     .cmp-avatar {
         flex: 0 0 auto;
     }
@@ -1513,12 +1490,6 @@ $cmp-bleed: 1rem;
         color: $cmp-muted;
         font-size: .75rem;
         white-space: nowrap;
-    }
-}
-
-@keyframes cmp-skeleton-pulse {
-    to {
-        opacity: .45;
     }
 }
 

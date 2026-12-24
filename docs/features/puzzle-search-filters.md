@@ -62,7 +62,7 @@ have their own components and share only `_pieces_filter_live.html.twig` - uncha
   labels - `.puzzle-search-skeleton`), so it has their heights at every width: the bar below `lg`, the compact inline
   filters from `lg`, and the chips row (with "Clear all" for two or more) when the URL carries filters. Measured on a
   filtered deep link (first card's top, skeleton vs rendered): 1440 px 411 vs 411 (was 359 vs 445), 390 px 354 vs
-  355 (was 296 vs 355).
+  355 (was 296 vs 355). When it shows, and what a late or failed answer says: DESIGN.md "The Loading Rule".
 
 Tests: `tests/Component/PuzzleSearchTest.php` (chips, count, remove/clear, scanner gate, web vs app sheet).
 

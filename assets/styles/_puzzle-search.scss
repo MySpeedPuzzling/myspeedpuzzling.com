@@ -390,8 +390,21 @@
     }
 }
 
+$puzzle-search-skeleton-row: 5.4375rem;
+
 // The deferred skeleton (placeholder macro) is built from the same boxes as the real controls - a `form-control`, a
 // `btn btn-sm`, a chip - so it has their heights at every width and the list does not jump when the render lands
+// Eight rows are taller than a phone: the words after ten seconds stand where the third row is
+.ls-shapes:has(.puzzle-search-skeleton) ~ .ls-slow {
+    @include media-breakpoint-down(lg) {
+        right: -1rem;
+        left: -1rem;
+        height: calc(6 * #{$puzzle-search-skeleton-row} + .5rem);
+        align-content: flex-start;
+        padding-top: 1.5rem;
+    }
+}
+
 .puzzle-search-skeleton {
     .form-control,
     .form-select,
@@ -399,12 +412,26 @@
     .puzzle-search-chip,
     .form-option-label {
         border-color: transparent;
-        background-color: $gray-200;
+        background: $shape-bar;
         color: transparent;
         pointer-events: none;
     }
 
     .form-option-label {
         display: inline-block;
+    }
+
+    .puzzle-row {
+        min-height: $puzzle-search-skeleton-row;
+    }
+
+    // Bars as high as the lines of text they stand for
+    .puzzle-row-name,
+    .puzzle-row-meta,
+    .puzzle-row-facts,
+    .puzzle-search-skeleton-line {
+        display: flex;
+        align-items: center;
+        min-height: 1.5em;
     }
 }

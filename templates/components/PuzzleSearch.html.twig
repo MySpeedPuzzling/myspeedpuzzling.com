@@ -421,7 +421,8 @@
     {% endfor %}
     {% if logged_user.profile is not null and ps_params.list is defined and ps_params.list is not empty %}{% set ps_filters = ps_filters + 1 %}{% endif %}
     {% if ps_member and ps_params.difficultyTiers is defined and ps_params.difficultyTiers is iterable %}{% set ps_filters = ps_filters + ps_params.difficultyTiers|length %}{% endif %}
-    <div class="placeholder-glow puzzle-search-skeleton" aria-hidden="true">
+    {% set ps_shapes %}
+    <div class="puzzle-search-skeleton">
         <div class="puzzle-search{{ is_native_app() ? ' puzzle-search-native' }}">
             <div class="puzzle-search-toolbar">
                 <div class="puzzle-search-field">
@@ -472,23 +473,27 @@
 
         <div class="d-flex align-items-center my-1">
             <div class="me-2 mb-1">
-                <small class="text-muted"><span class="placeholder" style="width: 130px;"></span></small>
+                <small class="puzzle-search-skeleton-line"><i class="ls-bar" style="width: 130px;"></i></small>
             </div>
         </div>
 
         <div class="row puzzle-rows">
-            {% for i in 1..8 %}
+            {% for widths in [[62, 48, 38], [48, 34, 38], [70, 56, 30], [55, 41, 38], [66, 48, 34], [44, 38, 38], [58, 52, 30], [50, 36, 38]] %}
                 <div class="col-12 col-lg-6">
                     <div class="puzzle-row puzzle-list-item">
-                        <span class="puzzle-row-picture"><span class="puzzle-row-image-box d-block" style="width: 84px; height: 63px; background: #e9ecef;"></span></span>
+                        <span class="puzzle-row-picture"><i class="ls-block" style="width: 84px; height: 62px;"></i></span>
                         <div class="puzzle-row-body">
-                            <span class="puzzle-row-name"><span class="placeholder" style="width: 65%;"></span></span>
-                            <span class="puzzle-row-meta"><span class="placeholder placeholder-sm" style="width: 55%;"></span></span>
-                            <span class="puzzle-row-facts"><span class="placeholder placeholder-sm" style="width: 40%;"></span></span>
+                            <span class="puzzle-row-name"><i class="ls-bar" style="width: {{ widths[0] }}%;"></i></span>
+                            <span class="puzzle-row-meta"><i class="ls-bar" style="width: {{ widths[1] }}%;"></i></span>
+                            <span class="puzzle-row-facts"><i class="ls-bar" style="width: {{ widths[2] }}%;"></i></span>
                         </div>
                     </div>
                 </div>
             {% endfor %}
         </div>
+    </div>
+    {% endset %}
+    <div class="ls-on" data-controller="loading-place" data-loading-place-live-value="true" aria-busy="true">
+        {{ include('_loading.html.twig', {shapes: ps_shapes}, with_context = false) }}
     </div>
 {% endmacro %}

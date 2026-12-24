@@ -574,6 +574,55 @@ final class OnlinePeople implements ResetInterface
     }
 
     /**
+     * The public "Watch the stage" page of an event day (venue-parts.md §3 "As built: S"): the hosts by their video id and
+     * the guests standing on the Stage now - nobody else's camera is ever named there. No participant id leaves: a guest is
+     * `{id, video, name, country, avatar}` with `id` = the video id (people.js keys by it). `names` (participant id → the name shown) is for the server's own use - the
+     * results the page shows are named by it, never sent as such.
+     * - a guest or an entrant the viewer blocked, or who blocked the viewer, is missing (either way, as the lounge's
+     *   cameras); a host keeps the one-way rule: missing only for whom the viewer blocked - a host speaks for the event;
+     * - a private player has the name the official results show (the organiser's), a private host none;
+     * - signed out (`$viewerPlayerId` null): what any visitor may see - no statement for relations.
+     *
+     * @param list<string> $guests participant ids standing on the Stage now (OnlineStageView's `guests`, server side)
+     * @return array{people: list<array{id: string, video: string, name: string, country: null|string, avatar: null|string}>, hosts: list<OnlineHost>, names: array<string, string>}
+     */
+    public function forStageWatch(CompetitionRound $round, array $guests, null|string $viewerPlayerId): array
+    {
+        $competitionId = $round->competition->id->toString();
+        $relations = $viewerPlayerId === null ? self::NO_RELATIONS : $this->getOnlinePeople->relationsOf($viewerPlayerId);
+        $eitherWay = array_values(array_unique([...$relations['blocked'], ...$relations['blockers']]));
+        $answer = $this->forViewer($competitionId, $round, $viewerPlayerId, ['blocked' => $eitherWay] + $relations);
+        $guests = array_map(strtolower(...), $guests);
+        $people = [];
+        $names = [];
+
+        foreach ($answer['people'] as $person) {
+            $names[strtolower($person['id'])] = $person['name'];
+
+            if ($person['video'] !== null && in_array(strtolower($person['id']), $guests, true)) {
+                $people[] = [
+                    // people.js keys a person by an `id` - the video id here: no participant id leaves the event
+                    'id' => $person['video'],
+                    'video' => $person['video'],
+                    'name' => $person['name'],
+                    'country' => $person['country'],
+                    'avatar' => $person['avatar'],
+                ];
+            }
+        }
+
+        return [
+            'people' => $people,
+            'hosts' => $this->hosts(
+                $this->directory->of($competitionId),
+                static fn (string $playerId): bool => $playerId === $viewerPlayerId || in_array($playerId, $relations['revealed'], true),
+                $relations['blocked'],
+            ),
+            'names' => $names,
+        ];
+    }
+
+    /**
      * The organiser sees everybody by the names they typed; a picture only of a profile everybody may see
      *
      * @return OnlinePeopleAnswer

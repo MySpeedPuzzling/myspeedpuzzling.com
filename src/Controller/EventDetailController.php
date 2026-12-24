@@ -17,6 +17,7 @@ use SpeedPuzzling\Web\Query\GetEventUrlRedirect;
 use SpeedPuzzling\Web\Query\GetPuzzleDifficulty;
 use SpeedPuzzling\Web\Query\GetUserPuzzleStatuses;
 use SpeedPuzzling\Web\Query\IsCompetitionPubliclyVisible;
+use SpeedPuzzling\Web\Repository\OnlineStageSettingsRepository;
 use SpeedPuzzling\Web\Results\CompetitionReference;
 use SpeedPuzzling\Web\Results\DraftState;
 use SpeedPuzzling\Web\Results\EditionRoundDetail;
@@ -62,6 +63,7 @@ final class EventDetailController extends AbstractController
         readonly private ClockInterface $clock,
         readonly private EventPagePuzzles $eventPagePuzzles,
         readonly private RoundsTimelineBuilder $roundsTimelineBuilder,
+        readonly private OnlineStageSettingsRepository $onlineStageSettingsRepository,
         readonly private PartnerFinderCardResolver $partnerFinderCardResolver,
         readonly private LinkMyResultsEntry $linkMyResultsEntry,
         readonly private EventPageResultsResolver $eventPageResultsResolver,
@@ -161,6 +163,10 @@ final class EventDetailController extends AbstractController
             competitorPages: $competitionEvent->competitorPages
                 && ($isPubliclyVisible || $this->isGranted(CompetitionEditVoter::COMPETITION_EDIT, $competitionId)),
             draftPreview: $draftPreview,
+            // "Watch live" only while the event allows spectators - read only for a public event with a round on live video
+            spectatorsAllowed: $isPubliclyVisible
+                && array_any($rounds, static fn (EditionRoundDetail $round): bool => $round->onlineVideo)
+                && $this->onlineStageSettingsRepository->switchesOf($competitionId)->spectatorsAllowed,
         );
 
         // One round with results: its whole table here; two or more: the latest finished round's top 3

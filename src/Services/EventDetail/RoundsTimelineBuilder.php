@@ -70,6 +70,9 @@ readonly final class RoundsTimelineBuilder
         // the team's preview (docs/features/organizations/README.md "Drafts"), so its rounds link them like a public
         // page's - nothing else of a public page (standings, bracket, studio, video) comes with it
         bool $draftPreview = false,
+        // The event's "Allow spectators" (online_stage_settings, venue-parts.md §3 "As built: S"): "Watch live" exists only
+        // while it is on - it leads to "Watch the stage" (the round's old watch address redirects there)
+        bool $spectatorsAllowed = false,
     ): RoundsTimeline {
         // A round started early by its stopwatch counts from that start, a published one is over (EditionRoundDetail::isOverAt())
         $isPastAt = static fn (EditionRoundDetail $round): bool => $round->isOverAt($now);
@@ -105,7 +108,7 @@ readonly final class RoundsTimelineBuilder
         $timelineRounds = [];
         $roundsWithResults = 0;
         // Live video needs a media server - without one (production until ADR D78) no round has a watch page
-        $videoAvailable = $isPublic && $this->liveVideoSettings->isAvailable();
+        $videoAvailable = $isPublic && $spectatorsAllowed && $this->liveVideoSettings->isAvailable();
 
         foreach ($rounds as $round) {
             $started = $round->startedAt($now) <= $now;

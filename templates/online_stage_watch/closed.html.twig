@@ -1,0 +1,39 @@
+{% extends 'base.html.twig' %}
+
+{#
+    "Watch the stage" that is not open (OnlineStageWatchController, 404): the event does not allow spectators (`reason`
+    off) or has no live video (`no_video`) - a page that says one thing, with the event's page as its one button. Under
+    ?obs=1 an empty transparent page: an OBS browser source shows nothing rather than this text.
+    Variables: competition, event (CompetitionReference), is_public, day, obs, reason ('off' | 'no_video')
+#}
+
+{% set event_url = event.routeName ? path(event.routeName, event.routeParameters) : null %}
+
+{% block title %}{{ 'online_stage_watch.title'|trans }} - {{ event.displayName }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% block canonical %}{% endblock %}
+{% block hreflang %}{% endblock %}
+{% block json_ld %}{% endblock %}
+{% block page_stylesheets %}
+    {% if obs %}
+        <style>html,body,main{background:transparent!important}main{padding:0!important;margin:0!important}body{overflow:hidden}</style>
+    {% endif %}
+{% endblock %}
+
+{% block header %}{% if not obs %}{{ parent() }}{% endif %}{% endblock %}
+{% block footer %}{% if not obs %}{{ parent() }}{% endif %}{% endblock %}
+
+{% block full_content %}
+    {% if obs %}
+        <div data-stage-watch="closed"></div>
+    {% else %}
+        <section class="container px-3 py-5" data-stage-watch="closed" data-reason="{{ reason }}">
+            {{ include('_one_thing.html.twig', {
+                glyph: 'bi bi-camera-video-off',
+                title: ('online_stage_watch.closed.' ~ reason ~ '_title')|trans,
+                text: ('online_stage_watch.closed.' ~ reason ~ '_text')|trans,
+                button: event_url ? {url: event_url, label: 'online_stage_watch.closed.open_event'|trans} : null,
+            }, with_context = false) }}
+        </section>
+    {% endif %}
+{% endblock %}

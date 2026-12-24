@@ -31,6 +31,7 @@ import { register } from './panels.js';
 import { PacedReader } from './paced_reader.js';
 import { initialsOf, LIVE_PUZZLES_COMPUTER, LIVE_PUZZLES_PHONE, stageLayout } from './stage_layout.js';
 import { drawStageResults, newestRow, stageResults } from './stage_results.js';
+import { standingOnStage } from './stage_public_room.js';
 
 export const SCREENS = Object.freeze(['waiting', 'finished', 'timeup', 'after', 'not_entered']);
 export const STAGE_MESSAGE = 'online.stage';
@@ -343,6 +344,8 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
         }
 
         const place = filmingOnly() ? null : guestPlace(lastRead, context?.participantId ?? null, dismissed);
+        // Standing on the stage = publishing to the spectators' meeting too (stage_public_room.js, PR S)
+        standingOnStage(guestPlace(lastRead, context?.participantId ?? null, dismissed)?.kind === 'on');
 
         // A read that still offers the invitation this page joined was made before the Join: it says nothing yet
         const beforeJoin = place?.kind === 'asked' && place.inviteId === joinedInvite;

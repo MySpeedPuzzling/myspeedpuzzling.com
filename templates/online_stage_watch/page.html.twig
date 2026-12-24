@@ -1,0 +1,127 @@
+{% extends 'base.html.twig' %}
+
+{#
+    "Watch the stage" (OnlineStageWatchController, venue-parts.md §3 "As built: S"): an event day's Stage for spectators -
+    the cameras of the hosts on the Stage and of the guests standing, beside the live results (under them on a phone).
+    Drawn by assets/controllers/online_stage_watch_controller.js; the video box is reserved at 16:9 from the first paint.
+    `obs` (?obs=1): the video alone on a transparent page (an OBS browser source) - no bar, no results, no buttons.
+    Variables: competition, event (CompetitionReference), is_public, day (LoungeDay), days (list<LoungeDay>, several
+    online days only), obs, urls {state, token, people, time}, topics
+#}
+
+{% set hide_comparison_launcher = true %}
+{% set hide_live_event_pill = true %}
+{% set event_url = event.routeName ? path(event.routeName, event.routeParameters) : null %}
+{% set page_title = 'online_stage_watch.title'|trans ~ ' - ' ~ event.displayName %}
+
+{% block title %}{{ page_title }}{% endblock %}
+{% block meta_description %}{{ 'online_stage_watch.meta_description'|trans({'%event%': event.displayName}) }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% block og_title %}{{ page_title }}{% endblock %}
+{% block canonical %}{% endblock %}
+{% block hreflang %}{% endblock %}
+{% block json_ld %}{% endblock %}
+{% block page_stylesheets %}
+    {{ encore_entry_link_tags('online_watch') }}
+    {% if obs %}
+        <style>html,body,main{background:transparent!important}main{padding:0!important;margin:0!important}body{overflow:hidden}</style>
+    {% else %}
+        <style>html,body{background:#0d1017}main{padding-top:0!important}</style>
+    {% endif %}
+{% endblock %}
+{% block header %}{% endblock %}
+{% block footer %}{% endblock %}
+
+{% block full_content %}
+    <div class="online-watch stage-watch{{ obs ? ' online-watch--obs stage-watch--obs' }}"
+         data-controller="online-stage-watch"
+         data-curtain="connecting"
+         data-online-stage-watch-urls-value="{{ urls|json_encode|e('html_attr') }}"
+         data-online-stage-watch-topics-value="{{ topics|json_encode|e('html_attr') }}"
+         data-online-stage-watch-mercure-url-value="{{ mercure_public_url }}"
+         data-online-stage-watch-obs-value="{{ obs ? 'true' : 'false' }}"
+         data-online-stage-watch-texts-value="{{ include('online_stage_watch/_texts.html.twig')|e('html_attr') }}">
+
+        {% if not obs %}
+            <header class="online-watch-bar">
+                <a class="online-watch-home web-back" href="{{ event_url ?? path('homepage') }}" aria-label="{{ 'online_stage_watch.back'|trans }}" title="{{ 'online_stage_watch.back'|trans }}">
+                    <img width="40" height="35" src="{{ asset('img/speedpuzzling-logo.svg') }}" alt="">
+                </a>
+                <div class="online-watch-names">
+                    {% if event_url %}
+                        <a class="online-watch-event" href="{{ event_url }}">{{ event.displayName }}</a>
+                    {% else %}
+                        <span class="online-watch-event">{{ event.displayName }}</span>
+                    {% endif %}
+                    <h1 class="online-watch-round">{{ 'online_stage_watch.title'|trans }}</h1>
+                </div>
+                <div class="online-watch-status">
+                    <span class="online-watch-live" data-online-stage-watch-target="live" hidden>
+                        <span class="live-dot live-dot-light" aria-hidden="true"></span>{{ 'online_stage_watch.live'|trans }}
+                    </span>
+                </div>
+            </header>
+
+            {% if days is not empty %}
+                <nav class="stage-watch-days" aria-label="{{ 'online_stage_watch.day'|trans }}">
+                    {% for other in days %}
+                        {% set on = other.scope == day.scope %}
+                        <a class="stage-watch-day{{ on ? ' is-current' }}" href="{{ path('online_stage_watch', {competitionId: competition.id.toString, day: other.scope}) }}"{% if on %} aria-current="page"{% endif %}>
+                            {{- date(other.scope|split(':')|last)|events_date('MMMEd') -}}
+                        </a>
+                    {% endfor %}
+                </nav>
+            {% endif %}
+
+            {% if not is_public %}
+                <p class="online-watch-not-public"><i class="bi bi-eye-slash me-2" aria-hidden="true"></i>{{ 'online_stage_watch.not_public'|trans }}</p>
+            {% endif %}
+        {% endif %}
+
+        <div class="stage-watch-body">
+            <div class="stage-watch-box" data-online-stage-watch-target="box" data-layout="grid">
+                <div class="stage-watch-main" data-online-stage-watch-target="main" hidden></div>
+                <div class="stage-watch-strip" data-online-stage-watch-target="strip" data-count="0"></div>
+                <div class="online-watch-sounds" data-online-stage-watch-target="sounds" hidden></div>
+
+                {% if not obs %}
+                    <div class="online-watch-curtain stage-watch-curtain" data-online-stage-watch-target="curtain" role="status" aria-live="polite">
+                        <p class="online-watch-curtain-title" data-online-stage-watch-target="curtainTitle">{{ 'online_stage_watch.curtain.connecting'|trans }}</p>
+                        <p class="online-watch-curtain-text" data-online-stage-watch-target="curtainText" hidden></p>
+                        <div class="online-watch-curtain-actions">
+                            <button type="button" class="btn btn-light btn-sm" data-online-stage-watch-target="retryButton" data-action="online-stage-watch#retryNow" hidden>
+                                <i class="bi bi-arrow-clockwise me-1" aria-hidden="true"></i>{{ 'online_stage_watch.try_again'|trans }}
+                            </button>
+                        </div>
+                    </div>
+
+                    <button type="button" class="online-watch-sound" data-online-stage-watch-target="soundButton" data-action="online-stage-watch#startSound" hidden>
+                        <i class="bi bi-volume-up-fill" aria-hidden="true"></i>
+                        <span>{{ 'online_stage_watch.sound_on'|trans }}</span>
+                    </button>
+                    <button type="button" class="online-watch-mute" data-online-stage-watch-target="muteButton" data-action="online-stage-watch#toggleMute" aria-pressed="false" aria-label="{{ 'online_stage_watch.mute'|trans }}" title="{{ 'online_stage_watch.mute'|trans }}" hidden>
+                        <i class="bi bi-volume-up-fill online-watch-mute-on" aria-hidden="true"></i>
+                        <i class="bi bi-volume-mute-fill online-watch-mute-off" aria-hidden="true"></i>
+                    </button>
+                {% endif %}
+            </div>
+
+            {% if not obs %}
+                <aside class="stage-watch-side" aria-labelledby="stage-watch-results-title">
+                    <p class="stage-watch-clock">
+                        <span class="stage-watch-clock-round" data-online-stage-watch-target="clockTime"></span>
+                        <span class="stage-watch-clock-state" data-online-stage-watch-target="clockLabel"></span>
+                    </p>
+                    <h2 class="stage-watch-results-title" id="stage-watch-results-title">{{ 'online_stage_watch.results.title'|trans }}</h2>
+                    <div class="stage-watch-results" data-online-stage-watch-target="results" aria-live="polite">
+                        <p class="stage-watch__empty">{{ 'online_stage_watch.results.empty'|trans }}</p>
+                    </div>
+                </aside>
+            {% endif %}
+        </div>
+
+        {% if not obs %}
+            <noscript><p class="online-watch-noscript">{{ 'online_stage_watch.no_script'|trans }}</p></noscript>
+        {% endif %}
+    </div>
+{% endblock %}

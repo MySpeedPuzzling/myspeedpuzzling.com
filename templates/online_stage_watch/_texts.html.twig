@@ -1,0 +1,28 @@
+{#
+    JS texts of "Watch the stage" (assets/controllers/online_stage_watch_controller.js): one JSON object, keys = what the
+    JS asks for - a curtain is `<key>_title` + `<key>_text` (or `<key>` alone), the clock `clock_<state>`; %placeholders%
+    filled in the browser. Plain |trans only (no counts on this page).
+#}
+{{- {
+    connecting: 'online_stage_watch.curtain.connecting'|trans,
+    reconnecting: 'online_stage_watch.curtain.reconnecting'|trans,
+    empty_title: 'online_stage_watch.curtain.empty_title'|trans,
+    empty_text: 'online_stage_watch.curtain.empty_text'|trans,
+    full_title: 'online_stage_watch.curtain.full_title'|trans,
+    full_text: 'online_stage_watch.curtain.full_text'|trans,
+    lost_title: 'online_stage_watch.curtain.lost_title'|trans,
+    lost_text: 'online_stage_watch.curtain.lost_text'|trans,
+    unreachable_title: 'online_stage_watch.curtain.unreachable_title'|trans,
+    unreachable_text: 'online_stage_watch.curtain.unreachable_text'|trans,
+    closed_title: 'online_stage_watch.curtain.closed_title'|trans,
+    closed_text: 'online_stage_watch.curtain.closed_text'|trans,
+    clock_waiting: 'online_stage_watch.clock.waiting'|trans,
+    clock_starts: 'online_stage_watch.clock.starts'|trans,
+    clock_running: 'online_stage_watch.clock.running'|trans,
+    clock_ended: 'online_stage_watch.clock.ended'|trans,
+    results_empty: 'online_stage_watch.results.empty'|trans,
+    mute: 'online_stage_watch.mute'|trans,
+    unmute: 'online_stage_watch.unmute'|trans,
+    away: 'online_stage_watch.away'|trans,
+    slide: 'online_stage_watch.slide'|trans,
+}|json_encode -}}

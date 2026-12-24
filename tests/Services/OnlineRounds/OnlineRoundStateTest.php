@@ -23,6 +23,7 @@ use SpeedPuzzling\Web\Repository\OnlineEntryEventRepository;
 use SpeedPuzzling\Web\Repository\OnlineEntryRepository;
 use SpeedPuzzling\Web\Repository\OnlinePairingCodeRepository;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
+use SpeedPuzzling\Web\Repository\OnlineStageSettingsRepository;
 use SpeedPuzzling\Web\Services\OfficialResultsSubscription;
 use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceSolving;
 use SpeedPuzzling\Web\Services\OnlineRounds\NextRoundTaps;
@@ -325,6 +326,7 @@ final class OnlineRoundStateTest extends KernelTestCase
             new NullLogger(),
             new OnlineTimelapseSettings(false, $container->get(OnlineMediaStores::class)),
             $container->get(NextRoundTaps::class),
+            $container->get(OnlineStageSettingsRepository::class),
         );
 
         return $roundState->forParticipant($this->access()->forToken($token));

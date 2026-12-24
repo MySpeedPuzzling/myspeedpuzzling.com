@@ -377,13 +377,15 @@ final class RoundsTimelineBuilderTest extends TestCase
 
         self::assertSame(
             ['/online_watch/ended-now', null, '/online_watch/running', '/online_watch/coming', null],
-            $urls($this->build($rounds, mediaServer: true)),
+            $urls($this->build($rounds, mediaServer: true, spectatorsAllowed: true)),
         );
 
+        // "Allow spectators" off (the default): no public page at all, so no link (venue-parts.md §3 "As built: S")
+        self::assertSame([null, null, null, null, null], $urls($this->build($rounds, mediaServer: true)));
         // Not public (a draft or a pending event its editors look at): no watch page to link
-        self::assertSame([null, null, null, null, null], $urls($this->build($rounds, isPublic: false, mediaServer: true)));
+        self::assertSame([null, null, null, null, null], $urls($this->build($rounds, isPublic: false, mediaServer: true, spectatorsAllowed: true)));
         // No media server (REALTIMEKIT_* empty): none either
-        self::assertSame([null, null, null, null, null], $urls($this->build($rounds)));
+        self::assertSame([null, null, null, null, null], $urls($this->build($rounds, spectatorsAllowed: true)));
     }
 
     /**
@@ -400,6 +402,7 @@ final class RoundsTimelineBuilderTest extends TestCase
         null|DateTimeImmutable $dateFrom = null,
         null|DateTimeImmutable $dateTo = null,
         bool $mediaServer = false,
+        bool $spectatorsAllowed = false,
     ): RoundsTimeline {
         $realtimeKitSettings = $mediaServer ? new RealtimeKitSettings('account', 'app', 'token') : new RealtimeKitSettings();
 
@@ -414,6 +417,7 @@ final class RoundsTimelineBuilderTest extends TestCase
             $dateFrom,
             $dateTo,
             new DateTimeImmutable(self::NOW, new DateTimeZone('UTC')),
+            spectatorsAllowed: $spectatorsAllowed,
         );
     }
 

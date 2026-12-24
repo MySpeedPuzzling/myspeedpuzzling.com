@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Services\OnlineRounds;
 
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
+use SpeedPuzzling\Web\Repository\OnlineStageSettingsRepository;
 use SpeedPuzzling\Web\Services\OfficialResultsSubscription;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccessLight;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineRoundSettingsLiveUpdates;
@@ -52,6 +53,7 @@ final class OnlineRoundSettingsLiveUpdatesTest extends KernelTestCase
             $container->get(OnlineRoundRepository::class),
             $this->light,
             $this->logger,
+            $container->get(OnlineStageSettingsRepository::class),
         );
     }
 

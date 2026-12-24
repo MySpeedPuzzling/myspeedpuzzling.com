@@ -65,11 +65,7 @@
                 {{ include('event_photos/_upload.html.twig') }}
             {% endif %}
             {% if official_photos is empty %}
-                <div class="ep-empty" data-testid="event-photos-official-empty">
-                    {{ own_icon('gallery', 'line', 'bi ep-empty-icon') }}
-                    <p class="ep-empty-title">{{ 'event_photos.official.empty'|trans }}</p>
-                    {% if is_team %}<p class="ep-empty-text">{{ 'event_photos.official.empty_team'|trans }}</p>{% endif %}
-                </div>
+                {{ include('_nothing_here.html.twig', {rows: 'photos', title: 'event_photos.official.empty'|trans, text: is_team ? 'event_photos.official.empty_team'|trans : null, test_id: 'event-photos-official-empty'}, with_context = false) }}
             {% else %}
                 <p class="text-muted fs-sm mb-3" data-testid="event-photos-official-count">{{ 'event_photos.official.intro'|trans({'%count%': summary.official}) }}</p>
                 {% if is_team %}
@@ -94,11 +90,7 @@
                 {% endif %}
             {% endif %}
             {% if items is empty %}
-                <div class="ep-empty" data-testid="event-photos-community-empty">
-                    {{ own_icon('gallery', 'line', 'bi ep-empty-icon') }}
-                    <p class="ep-empty-title">{{ 'event_photos.community.empty'|trans }}</p>
-                    <p class="ep-empty-text">{{ (community_uploads ? 'event_photos.community.empty_hint_upload' : 'event_photos.community.empty_hint')|trans }}</p>
-                </div>
+                {{ include('_nothing_here.html.twig', {rows: 'photos', title: 'event_photos.community.empty'|trans, text: (community_uploads ? 'event_photos.community.empty_hint_upload' : 'event_photos.community.empty_hint')|trans, test_id: 'event-photos-community-empty'}, with_context = false) }}
             {% else %}
                 <p class="text-muted fs-sm mb-3" data-testid="event-photos-count">
                     {{- 'event_photos.community.intro'|trans({'%count%': summary.shownCommunity}) -}}

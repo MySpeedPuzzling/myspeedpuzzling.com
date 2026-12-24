@@ -13,7 +13,8 @@ import androidx.glance.state.PreferencesGlanceStateDefinition
  * community widget placed in that mode before 1.1.0 (PersonalWidgetContent.kt) - those stay as they are.
  */
 class FollowingWidget : GlanceAppWidget() {
-    override val sizeMode = SizeMode.Responsive(setOf(CommunityWidget.SMALL, CommunityWidget.MEDIUM, CommunityWidget.LARGE))
+    // Exact: the rows share the widget's real height (FollowingLayout)
+    override val sizeMode = SizeMode.Exact
 
     override val stateDefinition = PreferencesGlanceStateDefinition
 

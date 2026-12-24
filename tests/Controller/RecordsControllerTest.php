@@ -220,6 +220,32 @@ final class RecordsControllerTest extends WebTestCase
         self::assertCount(0, $crawler->filter('[data-testid="records-locked-note"]'));
     }
 
+    /**
+     * What an empty board says and offers: the way out of its filters, or a time where none is on
+     */
+    public function testAnEmptyBoardOffersTheWayOn(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $noFilters = '/en/records?type=solo&pieces=1200';
+
+        $boards = [
+            '' => ['No times yet.', 'Add a time', '/en/puzzle-add'],
+            '&country=nz' => ['No times from New Zealand yet.', 'Clear all', $noFilters],
+            '&first_try=1' => ['Nobody fits this filter', 'Clear all', $noFilters],
+            '&country=nz&unboxed=1' => ['Nobody fits both filters', 'Clear all', $noFilters],
+        ];
+
+        foreach ($boards as $filters => [$title, $button, $href]) {
+            $board = $browser->request('GET', $noFilters . $filters)->filter('[data-live-name-value="LadderTable"]');
+
+            self::assertStringStartsWith($title, $board->filter('.nothing-here-title')->text(), $filters);
+            self::assertSame($button, trim($board->filter('.nothing-here-button')->text()), $filters);
+            self::assertSame($href, $board->filter('.nothing-here-button')->attr('href'), $filters);
+            self::assertCount(0, $board->filter('[data-testid="lb-not-on-board"]'), $filters);
+        }
+    }
+
     public function testMembersFiltersAreLocksForEverybodyElse(): void
     {
         $browser = self::createClient();

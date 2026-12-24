@@ -199,7 +199,7 @@ final class PageCrumbsPagesTest extends WebTestCase
 
         $crawler = $browser->request('GET', self::HUB . '?return=/en/achievements&return_title=Achievements');
         // No trail beside it: it says in words where it goes
-        $back = $crawler->filter('.page-crumbs .web-back');
+        $back = $crawler->filter('.page-crumbs .web-back a');
         self::assertSame('/en/achievements', $back->attr('href'));
         self::assertSame('Back to Achievements', trim($back->text()));
         self::assertCount(0, $crawler->filter('.page-crumbs-back'));

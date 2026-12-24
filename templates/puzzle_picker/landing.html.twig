@@ -73,9 +73,9 @@
                     {icon: 'time', key: 'solve'},
                 ] %}
                     <div class="col-md-4">
-                        <div class="card border-0 h-100">
+                        <div class="card h-100">
                             <div class="card-body p-4 text-center">
-                                <span class="badge bg-primary rounded-pill mb-2">{{ loop.index }}</span>
+                                <span class="guide-step-marker d-inline-block mb-2" aria-hidden="true">{{ loop.index }}</span>
                                 {{ include('_icon_named.html.twig', {name: step.icon, class: 'fs-1 text-primary mb-2 d-block'}, with_context = false) }}
                                 <h3 class="h5">{{ ('puzzle_picker.landing.how.' ~ step.key ~ '.title')|trans }}</h3>
                                 <p class="text-muted mb-0">{{ ('puzzle_picker.landing.how.' ~ step.key ~ '.text')|trans }}</p>
@@ -119,7 +119,7 @@
         <div class="container px-3">
             <div class="row justify-content-center">
                 <div class="col-lg-8">
-                    <div class="card border-0">
+                    <div class="card">
                         <div class="card-body p-4 d-md-flex align-items-center gap-4">
                             {{ own_icon('gem', 'line', 'bi fs-1 text-primary d-block mb-3 mb-md-0') }}
                             <div>

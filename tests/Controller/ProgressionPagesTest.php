@@ -18,6 +18,7 @@ use SpeedPuzzling\Web\Tests\TestDouble\FixedXpLaunchReadiness;
 use SpeedPuzzling\Web\Tests\QueryCountAssertions;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 
 /**
  * Workstream D of the progression launch (docs/features/xp-levels/launch-2026-10.md): the "How progress works" hub,
@@ -339,7 +340,11 @@ final class ProgressionPagesTest extends WebTestCase
         self::assertSame('/en/ladder/karma', $sheet->attr('action'));
         self::assertSame(['kind' => 'fixes', 'period' => '12m', 'country' => 'cz', 'favorites' => '1'], $sheet->form()->getValues());
         self::assertSame(['country' => 'cz', 'favorites' => '1', 'kind' => 'fixes', 'period' => '12m'], $crawler->filter('form.lb-board-filters')->form()->getValues());
-        self::assertSame('/en/ladder/karma?kind=fixes&period=12m', $crawler->filter('.filter-bar a.filter-clear')->attr('href'));
+        // Nobody fits: the one "Clear all" in view stands in the empty list (the sheet has its own), it keeps the kind and the period
+        $clear = $crawler->filter('main a, main button')->reduce(static fn (Crawler $link): bool => trim($link->text()) === 'Clear all' && $link->closest('#board-filters') === null);
+        self::assertCount(1, $clear);
+        self::assertSame('/en/ladder/karma?kind=fixes&period=12m', $clear->attr('href'));
+        self::assertNotNull($clear->closest('.nothing-here'));
     }
 
     public function testApTabAsksAGuestToSignInWithAReturnLink(): void

@@ -16,7 +16,7 @@
                 sheet: 'rating-filters',
                 action: 'toggleFilter',
                 remove: 'removeFilter',
-                clear: 'clearFilters',
+                clear: this.entries is empty ? null : 'clearFilters',
                 locked: not isMember,
             }, with_context = false) }}
         </div>
@@ -118,18 +118,29 @@
             {{ include('leaderboards/_window_announcer.html.twig', announcement) }}
         {% endif %}
     {% else %}
-        <div class="text-muted text-center py-4">
-            {{ own_icon('place', 'line', 'bi fs-1 d-block mb-2 opacity-25') }}
-            {% if this.search|trim != '' %}
-                {{ 'puzzle_intelligence.elo.no_results'|trans }}
-            {% elseif this.activeCountry is not null and not this.onlyFavorites %}
-                {{ 'leaderboards.rating.empty_country'|trans({'%country%': this.activeCountry.name|upper|country_name}) }}
-            {% elseif this.hasActiveFilters %}
-                {{ 'puzzle_intelligence.elo.no_results'|trans }}
-            {% else %}
-                {{ 'puzzle_intelligence.elo.no_entries'|trans }}
-            {% endif %}
-        </div>
+        {% set clear_filters = {attributes: {'data-action': 'live#action', 'data-live-action-param': 'clearFilters'}} %}
+        {% if this.search|trim != '' or this.onlyFavorites %}
+            {{ include('_nothing_found.html.twig', {
+                rows: 'people',
+                fits: 'people',
+                filters: this.filterPills|filter(pill => pill.isOn)|length,
+                query: this.search,
+                clear: clear_filters,
+                clear_search: {
+                    label: 'filters.clear_search'|trans,
+                    attributes: {'data-controller': 'search-field', 'data-search-field-for-value': 'rating-search', 'data-action': 'search-field#clear'},
+                },
+            }, with_context = false) }}
+        {% elseif this.activeCountry is not null %}
+            {{ include('_nothing_here.html.twig', {
+                rows: 'people',
+                short: true,
+                title: 'leaderboards.rating.empty_country'|trans({'%country%': this.activeCountry.name|upper|country_name}),
+                button: clear_filters|merge({label: 'puzzle_search.filters.clear_all'|trans}),
+            }, with_context = false) }}
+        {% else %}
+            {{ include('_nothing_here.html.twig', {rows: 'people', title: 'puzzle_intelligence.elo.no_entries'|trans}, with_context = false) }}
+        {% endif %}
     {% endif %}
     </div>
 </div>

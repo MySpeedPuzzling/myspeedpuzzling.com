@@ -55,7 +55,7 @@ import java.util.Locale
  * and never schedules.
  */
 class CommunityWidget : GlanceAppWidget() {
-    override val sizeMode = SizeMode.Responsive(setOf(SMALL, MEDIUM, LARGE, TALL))
+    override val sizeMode = SizeMode.Responsive(setOf(SMALL, MEDIUM, LARGE, TALL) + FOLLOWING_HEIGHTS)
 
     // The worker writes each fetched payload into the widget's Glance state as well: a running session recomposes on
     // update() but does not call provideGlance again, so the payload must be read inside the composition
@@ -93,6 +93,12 @@ class CommunityWidget : GlanceAppWidget() {
 
         /** Only the personal "My stats" layout uses the extra height (two followed results); the community one stays Large */
         val TALL = DpSize(250.dp, 340.dp)
+
+        /**
+         * More heights for a widget placed as "Puzzlers I follow" before 1.1.0: its rows share the height (FollowingLayout),
+         * and here only of the largest size that fits. The other modes draw what they draw at the sizes above.
+         */
+        private val FOLLOWING_HEIGHTS = listOf(150, 200, 240, 310, 370, 400, 430, 460, 490).map { DpSize(250.dp, it.dp) }
     }
 }
 

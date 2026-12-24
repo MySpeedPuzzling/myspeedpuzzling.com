@@ -3,6 +3,7 @@ package com.myspeedpuzzling.app.widget
 import android.text.format.DateFormat
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceModifier
@@ -55,7 +56,7 @@ internal fun PersonalContent(mode: WidgetMode, snapshot: PersonalSnapshot?, sign
         when {
             !signedIn -> Message(mode, context.getString(R.string.widget_sign_in))
             snapshot == null -> Message(mode, context.getString(R.string.widget_loading))
-            mode == WidgetMode.FOLLOWING -> Following(snapshot, rows = followingRows(size.width >= MEDIUM_WIDTH, size.height >= LARGE_HEIGHT))
+            mode == WidgetMode.FOLLOWING -> Following(snapshot, wide = size.width >= MEDIUM_WIDTH, height = size.height)
             size.width >= MEDIUM_WIDTH && size.height >= LARGE_HEIGHT -> MeLarge(snapshot, followed = meLargeFollowed(size.height >= TALL_HEIGHT))
             size.width >= MEDIUM_WIDTH -> MeMedium(snapshot)
             else -> MeSmall(snapshot)
@@ -192,28 +193,57 @@ internal val TALL_HEIGHT = 340.dp
 /** Followed results under the cards: one at the large size (280 dp), two from [TALL_HEIGHT] */
 internal fun meLargeFollowed(tall: Boolean): Int = if (tall) 2 else 1
 
-/** Rows that fit: small 1, medium 2, large 4 (a title + spacer/row pairs stay within Glance's 10 children per Column) */
-internal fun followingRows(wide: Boolean, tall: Boolean): Int = when {
-    tall -> 4
-    wide -> 2
-    else -> 1
+/**
+ * The rows of "Puzzlers I follow" at the widget's own height: as many as fit (up to the five the server sends), sharing the
+ * room between them - as on the iPhone. Fewer results than fit stay cards of [CARD] dp instead of growing.
+ */
+internal data class FollowingLayout(val rows: Int, val rowHeight: Float) {
+    companion object {
+        const val MAX_ROWS = 5
+        const val GAP = 6f
+
+        /** The two lines of a row (13 + 11 sp) and a little air */
+        private const val LINES = 34f
+        private const val AIR = 8f
+        private const val CARD = 64f
+
+        /** Padding (2 x 14) and the header: its 20 dp mark, with a large font its line of text (11 sp) */
+        private const val PADDING = 28f
+        private const val MARK = 20f
+        private const val TITLE = 15f
+
+        fun of(height: Float, results: Int, fontScale: Float = 1f): FollowingLayout {
+            val scale = fontScale.coerceAtLeast(1f)
+            val room = height - PADDING - maxOf(MARK, TITLE * scale)
+            val lowest = LINES * scale + AIR + GAP
+            val fitting = (room / lowest).toInt().coerceIn(1, MAX_ROWS)
+            val rows = minOf(results, fitting)
+            val share = room / rows - GAP
+            return FollowingLayout(rows, if (rows < fitting) minOf(share, CARD) else share)
+        }
+    }
 }
 
 @Composable
-private fun Following(snapshot: PersonalSnapshot, rows: Int) {
+private fun Following(snapshot: PersonalSnapshot, wide: Boolean, height: Dp) {
     val context = LocalContext.current
     Column(modifier = GlanceModifier.fillMaxSize()) {
         PersonalHeader(WidgetMode.FOLLOWING)
         if (snapshot.following.isEmpty()) {
             Spacer(GlanceModifier.height(10.dp))
             Text(text = context.getString(R.string.widget_following_empty), style = TextStyle(color = Brand.ink, fontSize = 13.sp, fontWeight = FontWeight.Medium))
-        } else if (rows == 1) {
+        } else if (!wide) {
             Spacer(GlanceModifier.defaultWeight())
             FollowedCompact(snapshot.following.first())
         } else {
-            snapshot.following.take(rows).forEach {
-                Spacer(GlanceModifier.height(6.dp))
-                FollowedRow(it)
+            val layout = FollowingLayout.of(height.value, snapshot.following.size, context.resources.configuration.fontScale)
+            // A Column of their own: Glance draws at most 10 children per Column
+            Column(modifier = GlanceModifier.fillMaxWidth()) {
+                snapshot.following.take(layout.rows).forEach {
+                    Box(modifier = GlanceModifier.fillMaxWidth().padding(top = FollowingLayout.GAP.dp)) {
+                        FollowedRow(it, GlanceModifier.height(layout.rowHeight.dp).padding(horizontal = 10.dp))
+                    }
+                }
             }
         }
     }
@@ -232,10 +262,10 @@ private fun FollowedCompact(result: PersonalSnapshot.Followed) {
 }
 
 @Composable
-private fun FollowedRow(result: PersonalSnapshot.Followed) {
+private fun FollowedRow(result: PersonalSnapshot.Followed, modifier: GlanceModifier = GlanceModifier.padding(horizontal = 10.dp, vertical = 6.dp)) {
     val context = LocalContext.current
     Row(
-        modifier = GlanceModifier.fillMaxWidth().background(ImageProvider(R.drawable.widget_card)).cornerRadius(10.dp).padding(horizontal = 10.dp, vertical = 6.dp),
+        modifier = modifier.fillMaxWidth().background(ImageProvider(R.drawable.widget_card)).cornerRadius(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = GlanceModifier.defaultWeight()) {

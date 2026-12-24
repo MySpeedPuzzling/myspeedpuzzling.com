@@ -7,11 +7,7 @@
 {% block native_title %}{{ 'hidden_results.change.title'|trans }}{% endblock %}
 
 {% block content %}
-    <p class="web-back mt-3">
-        <a href="{{ back_url }}" class="text-decoration-none">
-            <i class="bi bi-arrow-left"></i> {{ 'forms.back'|trans }}
-        </a>
-    </p>
+    {{ include('_back_button.html.twig', {url: back_url}, with_context = false) }}
 
     {% set pieces %}{{ 'pieces_count'|trans({'%count%': row.piecesCount})|raw }}{% endset %}
     {{ include('_page_head.html.twig', {

@@ -146,7 +146,7 @@ the community.
 |---|---|---|
 | Community today (`community`) | the snapshot above, unchanged | Community tab → live feed (`/native/widget/open`) |
 | My stats (`me`) | this month's solves, level + progress to the next, MSP Rating (500 pieces) + rank | Me tab → own statistics page (`?show=me`) |
-| Puzzlers I follow (`following`) | the newest results of the followed puzzlers (1 / 2 / 4 rows by size); the large My stats widget adds 1, from 340 dp tall 2 | Home tab → the catch-up feed on its Following chip (`?show=following` → `/hub?chip=following&tap=<ms>`, since 2026-12-19, until the player picks another chip; before: the chip Home was left on) |
+| Puzzlers I follow (`following`) | the newest results of the followed puzzlers (small: the newest one; wide: as many rows as fit, up to 5, sharing the height - `FollowingLayout`); the large My stats widget adds 1, from 340 dp tall 2 | Home tab → the catch-up feed on its Following chip (`?show=following` → `/hub?chip=following&tap=<ms>`, since 2026-12-19, until the player picks another chip; before: the chip Home was left on) |
 
 **Auth: a read-only widget token, never a session or a PAT.** The widget runs without the WebView's cookies, so the
 signed-in page hands the shell a token through the new bridge component `widget` (`native_widget_controller.js`, the
@@ -196,7 +196,10 @@ account A never lands after a switch to B, a 401 on an old token never wipes a f
 The same worker serves "My puzzling" and "Puzzlers I follow" ("My puzzling" → "Android, as built"). Compositions in
 `PersonalWidgetContent.kt` (Responsive sizes small 120×120, medium 250×120, large 250×280 and tall
 250×340 dp - Glance draws the layout of the largest size that fits, so a layout must fit its size's minimum: the large My
-stats = month + level/rating cards + 1 followed result, tall + 2; the community widget treats tall as large); strings in
+stats = month + level/rating cards + 1 followed result, tall + 2; the community widget treats tall as large).
+`FollowingWidget` is `SizeMode.Exact` since 1.3.1: `FollowingLayout` counts the rows that fit the real height (a larger
+phone font = fewer rows, never cut ones) and shares the room between them; fewer results than fit stay cards of 64 dp, as
+on the iPhone. A community widget still in that mode has extra heights for it (`FOLLOWING_HEIGHTS`). Strings in
 the 6 `widget_strings.xml`. JVM tests: `PersonalSnapshotTest`, `WidgetModeTest`, `WidgetTokenChangeTest`,
 `WidgetScheduleTest`. Server tests: `NativeWidgetPersonalTest` (incl. a pair with a private member and a team with a
 blocked one), canary methods in `BlocklistCanaryTest` / `PrivateProfileCanaryTest` / `TrackerlessTimeCanaryTest` (a

@@ -248,6 +248,7 @@ final class MarkAsReservedController extends AbstractController
 
         $templateParams = [
             'item_id' => $itemId,
+            'puzzle' => $sellSwapListItem->puzzle,
             'form' => $form,
             'favorite_players' => $favoritePlayers,
             'conversation_partners' => $conversationPartners,

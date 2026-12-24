@@ -903,13 +903,10 @@ final class HtmlEscapingCanaryTest extends WebTestCase
     }
 
     /**
-     * A gallery's title and description (docs/features/galleries.md G2): the page by its link (title, og:title, the
-     * description with its line breaks), the owner's page, My galleries and the "Add to gallery" modal
+     * The puzzle's name on the page of one step with it: a link inside the sentence ("Pass <puzzle> to another player"),
+     * or the quiet line under the title (`facts` of _page_head.html.twig)
      */
-    /**
-     * "Pass <puzzle> to another player": the puzzle's name is a link inside the sentence
-     */
-    public function testPuzzleNameOnThePageOfPassingOn(): void
+    public function testPuzzleNameOnThePageOfOneStepWithIt(): void
     {
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
@@ -922,8 +919,19 @@ final class HtmlEscapingCanaryTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSame(self::PAYLOAD, $crawler->filter('.page-intro a')->text());
         $this->assertEscaped((string) $browser->getResponse()->getContent(), 'The page of passing a puzzle on');
+
+        $puzzleId = self::getContainer()->get(Connection::class)->fetchOne('SELECT puzzle_id FROM lent_puzzle WHERE id = :lent', ['lent' => LentPuzzleFixture::LENT_02]);
+        self::assertIsString($puzzleId);
+        $crawler = $browser->request('GET', '/en/collections/' . $puzzleId . '/add');
+        self::assertResponseIsSuccessful();
+        self::assertSame(self::PAYLOAD, $crawler->filter('.page-head-facts a')->text());
+        $this->assertEscaped((string) $browser->getResponse()->getContent(), 'The page of adding a puzzle to a collection');
     }
 
+    /**
+     * A gallery's title and description (docs/features/galleries.md G2): the page by its link (title, og:title, the
+     * description with its line breaks), the owner's page, My galleries and the "Add to gallery" modal
+     */
     public function testGalleryTitleAndDescription(): void
     {
         $browser = self::createClient();

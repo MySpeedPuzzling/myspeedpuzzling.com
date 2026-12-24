@@ -1562,7 +1562,6 @@ competition_referees:
   "meta":
     "title": "タイムを編集"
   "title": "タイムを編集"
-  "back_to": "%title% に戻る"
   "delete_button": "削除 — なかったことに！"
   "delete_modal_confirm": "本当に削除しますか？"
   "delete_xp_warning": "この記録で獲得した%xp% XPが失われます。"
@@ -1668,7 +1667,6 @@ competition_referees:
   "change_email_saved": "メールアドレスを変更しました。新しい受信トレイで確認リンクをご確認ください。"
   "change_email_taken": "このメールアドレスはすでに別のアカウントで使用されています。"
   "change_email_failed": "メールアドレスを変更できませんでした。しばらくしてからもう一度お試しください。"
-  "back": "サインインとセキュリティに戻る"
   "danger_zone":
     "sent": "%email% に確認リンクをお送りしました。有効期限は1時間です。受信トレイ（と迷惑メールフォルダ）をご確認ください。"
     "too_many_requests": "短時間に何度もリンクをリクエストされました。受信トレイ（と迷惑メールフォルダ）を確認し、少し待ってから再度お試しください。"
@@ -4390,7 +4388,6 @@ badges:
     "change_request": "変更リクエスト"
     "merge_request": "統合リクエスト"
 "puzzle_report":
-  "back_to_puzzle": "パズルに戻る"
   "dropdown":
     "suggest_change": "変更を提案"
     "suggest_change_description": "不足/誤ったデータまたは重複？"
@@ -4929,7 +4926,6 @@ puzzle_intelligence:
         period_all_time: "全期間"
         period_monthly: "今月"
         no_entries: "このカテゴリーのラダーにはまだプレイヤーがいません。"
-        no_results: "フィルターに一致するプレイヤーがいません。"
         view_full_ladder: "ラダー全体を見る"
         progress_not_counted_yet: "まだ対象外のパズルでの初回挑戦 +%count%"
         progress_not_counted_yet_help: "初回挑戦のタイムを持つパズラーが20人以上になるとパズルが対象になり、そのパズルでのあなたの初回挑戦も反映されます。"
@@ -9376,6 +9372,7 @@ api_usage:
         own: "あなたのアプリ"
     own_app_note: "あなたのアプリのリクエスト。すべての利用者の分と、client credentialsによるアプリ自身の呼び出しの合計です。"
     requests: "リクエスト"
+    requests_count: "リクエスト %number% 件"
     failed: "失敗"
     peak_per_minute: "最多の1分間"
     last_request: "最後のリクエスト"
@@ -23205,7 +23202,8 @@ result_comments:
   entry_label: "コメント %count%件"
   unread: "新着%count%件"
   entry_label_unread: "%label%、%unread%"
-  back_to_result: "結果に戻る"
+  back_to_result: "%title%に戻る"
+  back_to_result_name: "結果"
   mine:
     title: "あなたのコメント"
     intro: "他のプレイヤーの結果に書いたすべてのコメントです。コメントを非表示にしている間も、ここから削除できます。"
@@ -23387,7 +23385,6 @@ puzzle_qa:
     helped: "%name%さんの役に立った"
     helped_masked: "質問者の役に立った"
     has_helpful_answer: "役に立った回答あり"
-    back_to_puzzle: "パズルに戻る"
     solved_it: "完成済み"
     edited: "編集済み"
     question_deleted: "質問は削除されました"

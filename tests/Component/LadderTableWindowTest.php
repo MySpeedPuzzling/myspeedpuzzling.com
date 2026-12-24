@@ -150,7 +150,7 @@ final class LadderTableWindowTest extends WebTestCase
     {
         yield 'guest' => [null, '/en/ladder/solo/500-pieces', 'See where you stand on this board'];
         yield 'private profile' => [PlayerFixture::PLAYER_PRIVATE, '/en/ladder/solo/500-pieces', 'Your profile is private'];
-        yield 'no team time yet' => [PlayerFixture::PLAYER_REGULAR, '/en/ladder/groups/500-pieces', 'Add a team time of a 500-piece puzzle'];
+        yield 'no pair time yet' => [PlayerFixture::PLAYER_WITH_FAVORITES, '/en/ladder/pairs/1000-pieces', 'Add a pair time of a 1000-piece puzzle'];
     }
 
     #[\PHPUnit\Framework\Attributes\DataProvider('provideViewersWithoutARow')]

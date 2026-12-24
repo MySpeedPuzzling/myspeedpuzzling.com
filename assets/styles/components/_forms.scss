@@ -72,13 +72,6 @@ input[type="search"]::-webkit-search-results-decoration {
     }
   }
 }
-.was-validated .password-toggle .form-control:invalid,
-.was-validated .password-toggle .form-control.is-invalid,
-.was-validated .password-toggle .form-control:valid,
-.was-validated .password-toggle .form-control.is-valid {
-  padding-right: 4rem;
-  & + .password-toggle-btn { right: 2.1rem; }
-}
 
 
 // Checkboxes and radios
@@ -116,50 +109,6 @@ input[type="search"]::-webkit-search-results-decoration {
   .form-check-label {
     margin-top: .1875rem;
   }
-}
-
-
-// Form validation
-
-.valid-tooltip,
-.invalid-tooltip {
-  position: static;
-  margin-top: .25rem;
-}
-.valid-tooltip {
-  color: $success;
-}
-.invalid-tooltip {
-  color: $danger;
-}
-.was-validated {
-  .form-control:invalid,
-  .form-control.is-invalid,
-  .form-check-input:invalid,
-  .form-check-input.is-invalid {
-    &~.invalid-tooltip { display: table; }
-  }
-  .form-control:valid,
-  .form-control.is-valid,
-  .form-check-input:valid,
-  .form-check-input.is-valid {
-    &~.valid-tooltip { display: table; }
-  }
-  .form-control:valid,
-  .form-control.is-valid,
-  .form-select:valid,
-  .form-select.is-valid {
-    border-color: $input-border-color !important;
-  }
-}
-.was-validated .form-check-input:valid ~ .form-check-label,
-.was-validated .form-check-input.is-valid ~ .form-check-label {
-  color: inherit;
-}  
-.was-validated .form-check-input:valid:checked,
-.was-validated .form-check-input.is-valid:checked {
-  border-color: $form-check-input-checked-border-color;
-  background-color: $form-check-input-checked-bg-color;
 }
 
 

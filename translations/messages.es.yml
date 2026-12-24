@@ -11704,6 +11704,7 @@ compete:
         loading: "Abriendo la sala…"
         speaking: "Ya puedes hablar - todos en la sala te oyen."
         mic_held: "Tu micrófono se apagó mientras estabas en otra app. Toca Micrófono para volver a hablar."
+        on_stage: "Estás en el escenario: usa Silenciar arriba."
         hands_only: "Los organizadores dan la palabra de uno en uno - levanta la mano."
         mic: "Micrófono"
         mic_stop: "Apagar el micrófono"

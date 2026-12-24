@@ -1131,7 +1131,9 @@ host video (`OnlineStageView::hostVideo()`) and pages show the slide or the logo
   threw a guest off). Hidden at once: starting to solve (`stillSolvingAmong`), a Join from before a round of theirs
   (`takenBeforeTheirRound`, since `answered_at`), a page gone for 62 s (`LiveVideoVoices::pagesAreGone`). Solving does
   not end the invitation; a guest no longer shown frees the place (`AskToStageHandler` ends such a joined invitation on
-  the next Ask). **Their own microphone off** (Mute on the guest line, or the lounge's Microphone - `StopSpeaking`)
+  the next Ask). **Their own microphone off** (Mute on the guest line - the one place: while they stand, the Lounge hides
+  its own Microphone, camera and Raise hand and says "You're on the stage: use Mute above.", `lounge_panel.js` by
+  `compete_video_page.js` `standsOnStage()` / `onStageStanding()`; `StopSpeaking`)
   keeps them standing, muted: `StageGuests::mutedAmong()` = standing without an open voice, shared per day as the stage
   is (`StageMutedGuests`); the answers leave them out of `voices` and list their hall ids in `muted` (the tile says
   "Muted", the host page's guest line "On the stage · Muted"), `me.muted` makes their page publish the camera alone

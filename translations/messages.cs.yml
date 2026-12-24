@@ -11703,6 +11703,7 @@ compete:
         loading: "Otevírám salonek…"
         speaking: "Teď můžeš mluvit - slyší tě všichni v salonku."
         mic_held: "Mikrofon se vypnul, když byla stránka na pozadí. Klepni na Mikrofon a mluv dál."
+        on_stage: "Jsi na scéně: ztlumit se můžeš tlačítkem Ztlumit nahoře."
         hands_only: "Pořadatelé pouštějí ke slovu jednoho po druhém - přihlas se zvednutím ruky."
         mic: "Mikrofon"
         mic_stop: "Vypnout mikrofon"

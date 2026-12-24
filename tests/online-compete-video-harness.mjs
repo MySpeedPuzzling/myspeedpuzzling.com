@@ -2997,6 +2997,26 @@ const scenarios = {
         assert.deepEqual(page.page.loungeCameras().map((camera) => camera.identity), ['p:olivia', 'p:arthur']);
     },
 
+    // 2026-12-24: the stage's Mute reached the runtime only through the page - and the lounge panel asks the page whether
+    // its person stands on the stage (its own microphone, camera and Raise hand step aside)
+    'the page: standing and muted go to the runtime; who listens hears when standing changes, once'() {
+        const page = videoPage();
+        const told = [];
+        const off = page.page.onStageStanding((on) => told.push(on));
+        assert.equal(page.page.standsOnStage(), false);
+        page.page.stage({ cameras: [], live: true, container: {}, standing: true, standingAsOfMs: 1, muted: true });
+        assert.equal(page.stagePlan.muted, true, 'Mute reaches the runtime: the camera alone goes out');
+        assert.equal(page.page.standsOnStage(), true);
+        page.page.stage({ cameras: [], live: true, container: {}, standing: true, standingAsOfMs: 2 });
+        assert.equal(page.stagePlan.muted, false, 'Unmute');
+        page.page.stage({ cameras: [], live: true, container: {}, standing: false, muted: true });
+        assert.equal(page.stagePlan.muted, false, 'never muted off the stage');
+        assert.deepEqual(told, [true, false], 'told on each change only');
+        off();
+        page.page.stage({ cameras: [], live: true, container: {}, standing: true });
+        assert.deepEqual(told, [true, false], 'stopped listening');
+    },
+
     'the page: "speaking" only while the hall is there, "tap to hear the host" never next to "Tap here once"'() {
         const page = videoPage();
         page.snapshot.speaking = ['Hannah Host'];

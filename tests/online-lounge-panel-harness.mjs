@@ -681,6 +681,50 @@ const scenarios = {
         assert.ok(says('lounge_video_away'));
     },
 
+    // 2026-12-24: on the stage her phone had two microphone buttons (the stage's Mute and the lounge's) that could disagree
+    'standing on the stage, the lounge\'s microphone, camera and Raise hand step aside for one line; leaving brings them back as they are': async () => {
+        const video = fakeVideo();
+        let standing = false;
+        const listeners = new Set();
+        video.standsOnStage = () => standing;
+        video.onStageStanding = (listener) => {
+            listeners.add(listener);
+
+            return () => listeners.delete(listener);
+        };
+        const stand = (on) => {
+            standing = on;
+            listeners.forEach((listener) => listener(on));
+        };
+        // Not speaking in the lounge (the stage's voice is no lounge voice): "Join the talk" would be offered there
+        const { panel, element } = await mounted({ video, venues: [venue({ camera: 'on' })] });
+        const part = (name) => element.find(byClass(name));
+        const says = (text) => element.findAll((node) => node.textContent === text).length > 0;
+        assert.deepEqual([part('compete-lounge__mic').hidden, part('compete-lounge__camera').hidden], [false, false], 'in the lounge: its own controls');
+        assert.equal(part('compete-lounge__mic').textContent, 'lounge_mic');
+        assert.equal(part('compete-lounge').getAttribute('data-lounge-talk'), '1');
+
+        // Joined the stage: told by the video page at once, no read needed
+        stand(true);
+        assert.equal(part('compete-lounge__mic').hidden, true, 'the stage\'s Mute is the one microphone control');
+        assert.equal(part('compete-lounge__hand').hidden, true);
+        assert.equal(part('compete-lounge__camera').hidden, true);
+        assert.ok(says('lounge_on_stage'), 'one short line instead');
+        assert.equal(part('compete-lounge__hear').hidden, false, '"Mute the talk" stays');
+        assert.equal(part('compete-lounge__tabs').hidden, false, 'the views stay');
+        assert.equal(part('compete-lounge').getAttribute('data-lounge-talk'), '', 'never "Join the talk" from the result window');
+
+        // Left the stage: the lounge's controls in their real state
+        stand(false);
+        assert.deepEqual([part('compete-lounge__mic').hidden, part('compete-lounge__hand').hidden, part('compete-lounge__camera').hidden], [false, false, false]);
+        assert.equal(part('compete-lounge__mic').textContent, 'lounge_mic');
+        assert.equal(part('compete-lounge').getAttribute('data-lounge-talk'), '1');
+        assert.equal(part('compete-lounge__camera').textContent, 'lounge_camera_off');
+        assert.equal(says('lounge_on_stage'), false);
+        panel.unmount();
+        assert.equal(listeners.size, 0, 'unmounted: it lets go of the video page');
+    },
+
     'the voice row follows the server: refused, speaking, in line, hands only, free': () => {
         assert.deepEqual(voiceView(venue({ refused: 'still_solving' })), { state: 'off', reason: 'still_solving' });
         assert.deepEqual(voiceView(venue({ voice: true })), { state: 'speaking' });

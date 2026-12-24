@@ -11699,6 +11699,7 @@ compete:
         loading: "Ouverture du salon…"
         speaking: "Vous pouvez parler - tout le salon vous entend."
         mic_held: "Votre micro s'est coupé pendant que vous étiez dans une autre app. Touchez Micro pour reprendre la parole."
+        on_stage: "Vous êtes sur la scène : utilisez « Couper le micro » plus haut."
         hands_only: "Les organisateurs donnent la parole un par un - levez la main."
         mic: "Micro"
         mic_stop: "Couper le micro"

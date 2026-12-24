@@ -98,6 +98,9 @@ export class CompeteVideoPage {
         this.stageHoldsCamera = false;
         // The cameras the stage shows on this page (stage())
         this.stageCameras = [];
+        // ... and whether this person stands on it (standsOnStage(), onStageStanding())
+        this.stageStanding = false;
+        this.stageStandingListeners = new Set();
         // "Watch the stage here" was tapped on this page (watchStage())
         this.stageWatch = false;
 
@@ -336,13 +339,42 @@ export class CompeteVideoPage {
      * The stage (venue-parts.md §3, stage_panel.js): which hosts' cameras and screen it shows in `container`, whether
      * its hosts are heard (compete_video_runtime.js stage()); the Live scene's puzzle cameras in `puzzleContainer`
      */
-    stage({ cameras = [], screen = null, live = false, container = null, puzzles = [], puzzleContainer = null, voices = null, standing = false, standingAsOfMs = null } = {}) {
+    stage({ cameras = [], screen = null, live = false, container = null, puzzles = [], puzzleContainer = null, voices = null, standing = false, standingAsOfMs = null, muted = false } = {}) {
         // Standing on the stage keeps the camera running, as the lounge's camera does (plan()) - published by the runtime's rule
         this.stageHoldsCamera = standing === true && container !== null;
         // Who the stage shows here (the lounge's tiles leave them out, loungeCameras())
         this.stageCameras = container === null || !Array.isArray(cameras) ? [] : cameras.filter((identity) => typeof identity === 'string');
-        this.video.stage?.({ cameras, screen, live, container, puzzles, puzzleContainer, voices, standing, standingAsOfMs });
+        // Their own microphone off on the stage: the camera alone goes out (the runtime's speaksNow())
+        this.video.stage?.({ cameras, screen, live, container, puzzles, puzzleContainer, voices, standing, standingAsOfMs, muted: standing === true && muted === true });
+        const wasStanding = this.stageStanding === true;
+        this.stageStanding = standing === true;
+
+        if (wasStanding !== this.stageStanding) {
+            for (const listener of [...this.stageStandingListeners]) {
+                try {
+                    listener(this.stageStanding);
+                } catch (e) {
+                    // A panel's listener never breaks the stage
+                }
+            }
+        }
+
         this.requestRender();
+    }
+
+    /**
+     * Whether this person stands on the stage by the stage panel's last read (stage_panel.js) - the lounge panel then steps
+     * its own microphone, camera and Raise hand aside: the stage's guest line is the one place to mute
+     */
+    standsOnStage() {
+        return this.stageStanding === true;
+    }
+
+    /** Told when standsOnStage() changes; returns the function that stops it */
+    onStageStanding(listener) {
+        this.stageStandingListeners.add(listener);
+
+        return () => this.stageStandingListeners.delete(listener);
     }
 
     /**

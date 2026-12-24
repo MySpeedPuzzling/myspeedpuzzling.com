@@ -11704,6 +11704,7 @@ compete:
         loading: "Die Lounge wird geöffnet…"
         speaking: "Du kannst jetzt sprechen - alle in der Lounge hören dich."
         mic_held: "Dein Mikrofon hat sich ausgeschaltet, während du in einer anderen App warst. Tippe auf Mikrofon, um weiterzusprechen."
+        on_stage: "Du bist auf der Bühne: nutze oben Stummschalten."
         hands_only: "Die Veranstalter lassen einen nach dem anderen sprechen - heb die Hand."
         mic: "Mikrofon"
         mic_stop: "Mikrofon ausschalten"

@@ -11949,6 +11949,7 @@ compete:
         loading: "Opening the lounge…"
         speaking: "You can speak now - everybody in the lounge hears you."
         mic_held: "Your microphone turned off while you were in another app. Tap Microphone to talk again."
+        on_stage: "You're on the stage: use Mute above."
         hands_only: "The hosts let people speak one by one - raise your hand."
         mic: "Microphone"
         mic_stop: "Turn microphone off"

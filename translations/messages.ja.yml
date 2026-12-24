@@ -2103,6 +2103,7 @@ competition_referees:
   "oauth2_request_submitted": "アプリケーションの申請が送信されました。審査が完了次第、メールでご連絡します。"
   "competition_join_success": "イベントへの参加登録が完了しました！"
   "competition_leave_success": "イベントから退出しました。"
+  "competition_on_list_success": "このイベントの参加者リストに入りました。"
   "competition_not_on_list_success": "このイベントの参加者リストから外れました。"
   "password_change_failed": "申し訳ございませんが、現在パスワード変更メールを送信できませんでした。通知済みですので、後でもう一度お試しください。"
 "hub":
@@ -5845,6 +5846,9 @@ qr_code:
     "no_list_description": "このイベントに参加して、他の参加者と自分を比較しましょう。"
     "you_are_going": "参加予定です！"
     "you_were_on_the_list": "参加者リストに入っていました。"
+    "i_was_there": "参加しました"
+    "i_was_there_title": "参加しました：%competitionName%"
+    "add_me_as": "%name% %country%として追加"
     "change": "変更"
     "leave": "退出"
     "im_going": "参加します！"

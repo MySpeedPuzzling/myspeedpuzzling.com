@@ -5,7 +5,8 @@
 
     - competition_id: the competition's id
     - attendance: SpeedPuzzling\Web\Results\EventAttendance (GetEventAttendance)
-    - is_past: the event is over - whoever was on its list reads only that (nobody knows whether they came), with a quiet "Not me" for Leave
+    - is_past: the event is over - whoever was on its list reads only that (nobody knows whether they came), with a quiet "Not me" for Leave;
+      "I'm going" is "I was there" then
 
     A visitor gets "I'm going" too - joining asks them to sign in first and brings them back.
     An event that manages registration shows its registration card instead (attendance.registration,
@@ -59,6 +60,6 @@
 {% elseif attendance.pendingRequestParticipantName is null and attendance.claimCandidate is null %}
     {# The header's "I'm going" is the page's one solid button (event_parts/_going_action.html.twig) #}
     <a href="{{ path('join_competition', {'competitionId': competition_id}) }}" class="btn btn-sm btn-outline-primary">
-        <i class="bi bi-person-plus me-1"></i>{{ 'competition.join.im_going'|trans }}
+        <i class="bi bi-person-plus me-1"></i>{{ (is_past ? 'competition.join.i_was_there' : 'competition.join.im_going')|trans }}
     </a>
 {% endif %}

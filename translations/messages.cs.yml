@@ -1782,6 +1782,7 @@ competition_referees:
   "oauth2_request_submitted": "Tvoje žádost o aplikaci byla odeslána. Až ji posoudíme, dáme ti vědět e-mailem."
   "competition_join_success": "Přihlášení na událost proběhlo!"
   "competition_leave_success": "Odhlášení z události proběhlo."
+  "competition_on_list_success": "Teď jsi na seznamu této události."
   "competition_not_on_list_success": "Už nejsi na seznamu této události."
   "password_change_failed": "Je nám líto, ale e-mail pro změnu hesla se nyní nepodařilo odeslat - přišla nám notifikace. Prosím zkus to později."
 "hub":
@@ -5935,6 +5936,9 @@ qr_code:
     "no_list_description": "Přihlas se na tuto událost a podívej se, jak si stojíš ve srovnání s ostatními účastníky."
     "you_are_going": "Jdeš na to!"
     "you_were_on_the_list": "Tvoje jméno bylo na seznamu."
+    "i_was_there": "Zapsat moji účast"
+    "i_was_there_title": "Moje účast: %competitionName%"
+    "add_me_as": "Zapsat mě jako %name% %country%"
     "change": "Změnit"
     "leave": "Odhlásit se"
     "im_going": "Jdu na to!"

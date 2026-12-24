@@ -1727,6 +1727,7 @@ competition_referees:
   "oauth2_request_submitted": "Tu solicitud de aplicación ha sido enviada. Se te notificará por correo electrónico cuando sea revisada."
   "competition_join_success": "¡Te has inscrito exitosamente en el evento!"
   "competition_leave_success": "Has abandonado el evento."
+  "competition_on_list_success": "Ahora estás en la lista de este evento."
   "competition_not_on_list_success": "Ya no estás en la lista de este evento."
   "password_change_failed": "Lo sentimos, no hemos podido enviar el correo para cambiar la contraseña en este momento. Hemos sido notificados, por favor intenta de nuevo más tarde."
 "hub":
@@ -5856,6 +5857,9 @@ fair_use_policy:
     "no_list_description": "Únete a este evento para ver cómo te comparas con otros participantes."
     "you_are_going": "¡Vas a ir!"
     "you_were_on_the_list": "Estabas en la lista."
+    "i_was_there": "Estuve allí"
+    "i_was_there_title": "Estuve allí: %competitionName%"
+    "add_me_as": "Añadirme como %name% %country%"
     "change": "Cambiar"
     "leave": "Abandonar"
     "im_going": "¡Voy!"

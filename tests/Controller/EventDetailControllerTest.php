@@ -113,6 +113,32 @@ final class EventDetailControllerTest extends WebTestCase
         $this->assertSelectorTextContains(sprintf('#taking-part a[href="/en/join-event/%s"]', CompetitionFixture::COMPETITION_WJPC_2024), 'Change');
     }
 
+    /** Nobody goes to an event that is over: "I was there", and the page for picking a name speaks of no joining */
+    public function testAfterTheEventIWasThere(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        $connection = self::getContainer()->get(Connection::class);
+        $event = ['id' => CompetitionFixture::COMPETITION_WJPC_2024];
+        $connection->executeStatement("UPDATE competition SET date_from = '2024-09-18', date_to = '2024-09-22' WHERE id = :id", $event);
+
+        $crawler = $browser->request('GET', '/en/events/wjpc-2024');
+        $link = $crawler->filter(sprintf('#taking-part a[href="/en/join-event/%s"]', CompetitionFixture::COMPETITION_WJPC_2024));
+        self::assertSame('I was there', trim($link->text()));
+
+        $crawler = $browser->click($link->link());
+        $page = $crawler->filter('main')->text();
+        self::assertStringContainsString('This is me', $page);
+        self::assertStringNotContainsStringIgnoringCase('join', $page);
+
+        $browser->submit($crawler->filter('input[name="self_join"]')->ancestors()->filter('form')->form());
+
+        $this->assertResponseRedirects('/en/events/wjpc-2024');
+        $page = $browser->followRedirect()->filter('body')->text();
+        self::assertStringContainsString("You're on this event's list now.", $page);
+        self::assertStringContainsString('You were on the list.', $page);
+    }
+
     /** Linked by mistake, and the list has no free name to change to: "Not me" is the way out */
     public function testAfterTheEventNotMeTakesSomebodyOffTheList(): void
     {

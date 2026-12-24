@@ -24,9 +24,7 @@
 .form-control,
 .form-select {
   &.is-invalid,
-  &.is-invalid:focus,
-  .was-validated &:invalid,
-  .was-validated &:invalid:focus {
+  &.is-invalid:focus {
     @include field-ring(var(--field-error, #{$field-error}));
   }
 }
@@ -60,8 +58,7 @@
   box-shadow: 0 0 0 2px var(--field-error, #{$field-error});
 }
 
-.form-check-input.is-invalid,
-.was-validated .form-check-input:invalid {
+.form-check-input.is-invalid {
   box-shadow: 0 0 0 1px var(--field-error, #{$field-error});
 }
 

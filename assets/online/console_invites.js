@@ -291,12 +291,14 @@ export function stageFree(finished, roundView) {
  *   lounge's: closed before the day's first start, after a host's "Close the lounge", 2 h after the last end - the server
  *   refuses `closed`), neither asked nor on the stage - somebody still solving never (the server refuses `still_solving`);
  *   full: the stage has its maximum of people already (bring is disabled, "The stage is full");
+ * - noCamera: Bring is shown disabled, "Camera not set up" - `cameraReady` false: their phone never got ready in this
+ *   round, or it is offline (participantView(); nobody could see or hear them - the server refuses `camera_not_ready`);
  * - canWithdraw: asked; canThank: on the stage;
  * - unknown: the stage has not answered yet - nothing is offered.
  */
-export function stageTileView(stage, participantId, free, serverNowMs) {
+export function stageTileView(stage, participantId, free, serverNowMs, cameraReady = null) {
     if (stage === null || stage === undefined) {
-        return { status: null, remainingMs: null, canBring: false, full: false, canWithdraw: false, canThank: false, unknown: true };
+        return { status: null, remainingMs: null, canBring: false, full: false, noCamera: false, canWithdraw: false, canThank: false, unknown: true };
     }
 
     const guest = typeof participantId === 'string' ? stage.guests.get(participantId.toLowerCase()) ?? null : null;
@@ -317,6 +319,7 @@ export function stageTileView(stage, participantId, free, serverNowMs) {
         remainingMs: asked ? Math.max(0, guest.expiresAtMs - serverNowMs) : null,
         canBring,
         full: canBring && taken >= stage.max,
+        noCamera: canBring && cameraReady === false,
         canWithdraw: asked,
         canThank: onStage,
         unknown: false,

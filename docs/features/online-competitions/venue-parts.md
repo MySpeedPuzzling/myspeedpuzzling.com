@@ -1718,7 +1718,9 @@ Built 2026-12-24 (branch `online-stage-track`; the fixes of the sandbox walk §1
   **A device that can't go on air** (the video page's `canStand()` = `hallPlan()` gives it no camera role - never
   "I'm ready" there; a pair's Done device keeps Join, its filming device goes out): the prompt says "Your camera isn't
   set up on this phone." instead of the truth and offers only Not now; unknown (no plan yet) = Join, the server
-  refuses what nobody could see (`camera_not_ready`, the hosts read its words on the tile).
+  refuses what nobody could see (`camera_not_ready`, the hosts read its words on the tile). The control room shows
+  Bring disabled with "Camera not set up" below and on hover for somebody whose phone never got ready in the round or
+  is offline (`participantView()` readiness / online, `stageTileView()` `noCamera`; staying = unknown = Bring).
 - **Never "Someone" for yourself**: a guest alone on the stage reads "You're the only one on the stage." on their own
   page (`stage_only_you`). **Never twice**: somebody the stage shows on a page is left out of its Lounge tiles
   (`compete_video_page.js` `loungeCameras()`; the runtime keeps their camera for the stage's tile, one voice per

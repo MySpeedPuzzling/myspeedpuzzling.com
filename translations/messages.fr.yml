@@ -12999,6 +12999,7 @@ online_rounds:
             on_stage: "Sur la scène"
             on_stage_hidden: "Sur la scène – personne ne la voit en ce moment (hôtes hors antenne ou pause)"
             full: "La scène est pleine – remerciez d'abord quelqu'un."
+            no_camera: "Caméra non prête"
             error:
                 sign_in: "Vous avez été déconnecté(e) – reconnectez-vous et rechargez la page."
                 forbidden: "Vous ne pouvez plus gérer la scène de cet événement."

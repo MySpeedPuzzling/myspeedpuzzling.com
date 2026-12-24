@@ -13003,6 +13003,7 @@ online_rounds:
             on_stage: "Na scéně"
             on_stage_hidden: "Na scéně - teď ji nikdo nevidí (hostitelé mimo vysílání nebo přestávka)"
             full: "Scéna je plná - nejdřív někomu poděkuj."
+            no_camera: "Kamera není připravená"
             error:
                 sign_in: "Přihlášení vypršelo - přihlas se znovu a načti stránku."
                 forbidden: "Scénu této soutěže už nemůžeš spravovat."

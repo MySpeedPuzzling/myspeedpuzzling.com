@@ -13004,6 +13004,7 @@ online_rounds:
             on_stage: "Auf der Bühne"
             on_stage_hidden: "Auf der Bühne – gerade sieht sie niemand (Gastgeber nicht auf Sendung oder Pause)"
             full: "Die Bühne ist voll – bedanken Sie sich zuerst bei jemandem."
+            no_camera: "Kamera nicht eingerichtet"
             error:
                 sign_in: "Sie wurden abgemeldet – melden Sie sich erneut an und laden Sie die Seite neu."
                 forbidden: "Sie können die Bühne dieser Veranstaltung nicht mehr verwalten."

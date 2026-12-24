@@ -775,7 +775,7 @@ const scenarios = {
         const guest = (participantId, onStage, expiresAtMs = null) => ({ inviteId: `i-${participantId}`, participantId, onStage, expiresAtMs });
 
         // Not answered yet: nothing offered (never a button that may be wrong)
-        assert.deepEqual(stageTileView(null, 'p', true, NOW), { status: null, remainingMs: null, canBring: false, full: false, canWithdraw: false, canThank: false, unknown: true });
+        assert.deepEqual(stageTileView(null, 'p', true, NOW), { status: null, remainingMs: null, canBring: false, full: false, noCamera: false, canWithdraw: false, canThank: false, unknown: true });
 
         const quiet = snapshot([]);
         assert.equal(stageTileView(quiet, 'p', true, NOW).canBring, true, 'a finisher');
@@ -955,6 +955,27 @@ const scenarios = {
             draw();
             assert.equal(container.children.at(-1).textContent, 'They are not in the venue\'s video now - nobody could see or hear them.');
             assert.equal(console_.stage.serverNowMs, NOW + 7_000);
+
+            // Their phone never got ready in this round, or it is offline (participantView()): Bring shown disabled, the
+            // reason below and on hover - the host knows why (the server refuses `camera_not_ready` anyway)
+            console_.stageErrors.clear();
+
+            for (const view of [{ finished: true, readiness: 'waiting', online: true }, { finished: true, readiness: 'ready', online: false }]) {
+                const tile = node('div');
+                console_.renderStage(tile, 'p-olivia', view, {});
+                assert.equal(tile.children[0].dataset.consoleAction, 'stage-bring');
+                assert.equal(tile.children[0].disabled, true, 'Bring disabled');
+                assert.equal(tile.children[0].title, 'video_stage_no_camera');
+                assert.equal(tile.children[1].textContent, 'video_stage_no_camera');
+            }
+
+            // Ready here (online, or staying - unknown): Bring as ever
+            for (const view of [{ finished: true, readiness: 'ready', online: true }, { finished: true, readiness: 'ready', online: null }]) {
+                const tile = node('div');
+                console_.renderStage(tile, 'p-olivia', view, {});
+                assert.equal(tile.children[0].disabled, false);
+                assert.equal(tile.children.length, 1);
+            }
         } finally {
             Object.assign(globalThis, saved);
         }

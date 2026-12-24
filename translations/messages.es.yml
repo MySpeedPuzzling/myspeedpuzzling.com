@@ -13004,6 +13004,7 @@ online_rounds:
             on_stage: "En el escenario"
             on_stage_hidden: "En el escenario: ahora nadie lo ve (anfitriones fuera de antena o pausa)"
             full: "El escenario está lleno: primero da las gracias a alguien."
+            no_camera: "Cámara no preparada"
             error:
                 sign_in: "Se cerró tu sesión: vuelve a iniciar sesión y recarga la página."
                 forbidden: "Ya no puedes gestionar el escenario de este evento."

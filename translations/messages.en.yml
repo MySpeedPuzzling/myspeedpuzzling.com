@@ -13249,6 +13249,7 @@ online_rounds:
             on_stage: "On the stage"
             on_stage_hidden: "On the stage - nobody sees it now (hosts off air or a break)"
             full: "The stage is full - thank somebody first."
+            no_camera: "Camera not set up"
             error:
                 sign_in: "You were signed out - sign in again and reload the page."
                 forbidden: "You can no longer manage this event's stage."

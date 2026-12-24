@@ -29,7 +29,7 @@
            duplicate account. The provider profile stays parked through the
            sign-in and gets connected to whichever account they sign in to
            (SocialRegisterSignInController). #}
-        <h2 class="h6 mt-4 pt-3 mb-2 border-top">{{ 'auth.social.confirm.have_account_title'|trans }}</h2>
+        <h2 class="part-title mt-4 pt-3 mb-2 border-top">{{ 'auth.social.confirm.have_account_title'|trans }}</h2>
 
         <form action="{{ path('social_register_sign_in') }}" method="post">
             <input type="hidden" name="token" value="{{ token }}">

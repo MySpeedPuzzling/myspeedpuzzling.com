@@ -27,6 +27,7 @@ use SpeedPuzzling\Web\Tests\TestDouble\TurnstileHttpMock;
 use SpeedPuzzling\Web\Tests\DataFixtures\MarketplaceEventFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OrganizationFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\ArtistFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\LentPuzzleFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\SellSwapListItemFixture;
@@ -903,6 +904,24 @@ final class HtmlEscapingCanaryTest extends WebTestCase
      * A gallery's title and description (docs/features/galleries.md G2): the page by its link (title, og:title, the
      * description with its line breaks), the owner's page, My galleries and the "Add to gallery" modal
      */
+    /**
+     * "Pass <puzzle> to another player": the puzzle's name is a link inside the sentence
+     */
+    public function testPuzzleNameOnThePageOfPassingOn(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        self::getContainer()->get(Connection::class)->executeStatement(
+            'UPDATE puzzle SET name = :name WHERE id = (SELECT puzzle_id FROM lent_puzzle WHERE id = :lent)',
+            ['name' => self::PAYLOAD, 'lent' => LentPuzzleFixture::LENT_02],
+        );
+
+        $crawler = $browser->request('GET', '/en/pass-puzzle/' . LentPuzzleFixture::LENT_02);
+        self::assertResponseIsSuccessful();
+        self::assertSame(self::PAYLOAD, $crawler->filter('.page-intro a')->text());
+        $this->assertEscaped((string) $browser->getResponse()->getContent(), 'The page of passing a puzzle on');
+    }
+
     public function testGalleryTitleAndDescription(): void
     {
         $browser = self::createClient();

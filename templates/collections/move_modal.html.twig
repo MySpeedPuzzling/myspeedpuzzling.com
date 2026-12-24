@@ -5,6 +5,7 @@
     </div>
 
     <div class="modal-body">
+        <p class="text-body-secondary mb-3">{{ puzzle.puzzleName }}</p>
         {% if not has_active_membership and not has_available_collections %}
             {# Non-member and no available target collections #}
             {% embed '_notice.html.twig' with {kind: 'info', inside: true, title: 'collections.no_move_target'|trans, text: 'collections.no_move_target_message'|trans} only %}

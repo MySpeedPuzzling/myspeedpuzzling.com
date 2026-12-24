@@ -17,7 +17,7 @@
                 <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
                     <div>
                         <strong>{{ 'pairs_and_teams.guest_claims.pending_line'|trans({'%player%': claim.partnerLabel, '%guest%': claim.guestName}) }}</strong><br>
-                        <span class="text-muted fs-sm">{{ 'pairs_and_teams.guest_claims.pending_since'|trans({'%date%': claim.requestedAt|date('j. n. Y')}) }} · {{ 'pairs_and_teams.guest_claims.pending_tip'|trans({'%player%': claim.partnerLabel}) }}</span>
+                        <span class="text-muted fs-sm">{{ 'pairs_and_teams.guest_claims.pending_since'|trans({'%date%': claim.requestedAt|format_date('long')}) }} · {{ 'pairs_and_teams.guest_claims.pending_tip'|trans({'%player%': claim.partnerLabel}) }}</span>
                     </div>
                     <a class="btn btn-sm btn-outline-primary" href="{{ path('start_conversation', {recipientId: claim.partnerId}) }}" data-turbo-frame="modal-frame" rel="nofollow">
                         {{ own_icon('chat', 'line', 'bi me-1') }}{{ 'pairs_and_teams.guest_claims.message'|trans({'%player%': claim.partnerLabel}) }}
@@ -52,7 +52,7 @@
                         <strong>{{ 'pairs_and_teams.guest_claims.candidate'|trans({'%player%': candidate.partnerLabel, '%guest%': candidate.guestName}) }}</strong><br>
                         <span class="text-muted fs-sm">
                             {{ 'pairs_and_teams.guest_claims.results_count'|trans({'%count%': candidate.resultsCount}) }}
-                            · {{ candidate.firstSolvedAt|date('n/Y') }}{% if candidate.firstSolvedAt|date('Y-m') != candidate.lastSolvedAt|date('Y-m') %} – {{ candidate.lastSolvedAt|date('n/Y') }}{% endif %}
+                            · {{ candidate.firstSolvedAt|events_date('yMMM') }}{% if candidate.firstSolvedAt|date('Y-m') != candidate.lastSolvedAt|date('Y-m') %} – {{ candidate.lastSolvedAt|events_date('yMMM') }}{% endif %}
                             {% if candidate.savedTooCount > 0 %}
                                 · <span class="text-success">{{ 'pairs_and_teams.guest_claims.saved_too'|trans({'%count%': candidate.savedTooCount}) }}</span>
                             {% endif %}

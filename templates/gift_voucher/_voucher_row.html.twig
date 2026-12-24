@@ -9,13 +9,13 @@
         </div>
         <span class="gift-voucher-status gift-voucher-status--{{ status }}" data-testid="gift-voucher-status">
             {% if status == 'redeemed' %}
-                <i class="bi bi-check2-circle me-1" aria-hidden="true"></i>{{ 'gift_voucher.status.redeemed'|trans({'%date%': voucher.redeemedAt|date('d.m.Y')}) }}
+                <i class="bi bi-check2-circle me-1" aria-hidden="true"></i>{{ 'gift_voucher.status.redeemed'|trans({'%date%': voucher.redeemedAt|format_date('long')}) }}
             {% elseif status == 'revoked' %}
                 {{ 'gift_voucher.status.revoked'|trans }}
             {% elseif status == 'expired' %}
                 {{ 'gift_voucher.status.expired'|trans }}
             {% else %}
-                {{ 'gift_voucher.status.available'|trans({'%date%': voucher.validUntil|date('d.m.Y')}) }}
+                {{ 'gift_voucher.status.available'|trans({'%date%': voucher.validUntil|format_date('long')}) }}
             {% endif %}
         </span>
     </div>

@@ -189,7 +189,7 @@
 
     {{ include('_part_head.html.twig', {title: 'wjpc_hub.faq.heading'|trans, class: 'mt-4'}, with_context = false) }}
 
-    <h3 class="h6 mt-3">{{ 'wjpc_hub.faq.next.question'|trans }}</h3>
+    <h3 class="part-title mt-4 mb-2">{{ 'wjpc_hub.faq.next.question'|trans }}</h3>
     {% if next_edition and next_edition.dateFrom %}
         {% set next_edition_dates = next_edition.dateFrom|format_date('long') ~ (next_edition.dateTo ? ' – ' ~ next_edition.dateTo|format_date('long') : '') %}
         <p>
@@ -206,9 +206,9 @@
         <p>{{ 'wjpc_hub.faq.next.answer_evergreen'|trans({'%events_link%': path('events')})|raw }}</p>
     {% endif %}
 
-    <h3 class="h6 mt-3">{{ 'wjpc_hub.faq.results.question'|trans }}</h3>
+    <h3 class="part-title mt-4 mb-2">{{ 'wjpc_hub.faq.results.question'|trans }}</h3>
     <p>{{ 'wjpc_hub.faq.results.answer'|trans }}</p>
 
-    <h3 class="h6 mt-3">{{ 'wjpc_hub.faq.anyone.question'|trans }}</h3>
+    <h3 class="part-title mt-4 mb-2">{{ 'wjpc_hub.faq.anyone.question'|trans }}</h3>
     <p>{{ 'wjpc_hub.faq.anyone.answer'|trans }}</p>
 {% endblock %}

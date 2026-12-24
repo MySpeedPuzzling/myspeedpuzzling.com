@@ -57,7 +57,7 @@
 
     {% if galleries is empty %}
         <div class="card card-body" data-testid="my-galleries-explainer">
-            <h3 class="h6">{{ 'gallery.my.explainer_title'|trans }}</h3>
+            <h2 class="part-title mb-2">{{ 'gallery.my.explainer_title'|trans }}</h2>
             <p class="fs-sm mb-2">{{ 'gallery.my.explainer_text'|trans }}</p>
             <ul class="fs-sm mb-3 ps-3">
                 {% for visibility in ['only_me', 'chosen', 'link', 'profile'] %}

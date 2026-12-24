@@ -5,7 +5,6 @@
 {% block robots %}<meta name="robots" content="noindex, follow">{% endblock %}
 
 {% block content %}
-<div class="container py-4">
     <div class="mx-auto" style="max-width: 500px;">
         {{ include('_page_head.html.twig', {title: 'pending_proposals.title'|trans}, with_context = false) }}
 
@@ -53,5 +52,4 @@
             </div>
         </div>
     </div>
-</div>
 {% endblock %}

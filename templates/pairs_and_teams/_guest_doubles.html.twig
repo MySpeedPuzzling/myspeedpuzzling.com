@@ -15,7 +15,7 @@
             </p>
             <ul class="fs-sm text-muted mb-2">
                 {% for double in removable %}
-                    <li>{{ double.puzzleName }} · {{ double.solvedAt|date('j. n. Y') }}{% if double.ownSeconds is not null %} · {{ double.ownSeconds|puzzlingTime }}{% endif %}</li>
+                    <li>{{ double.puzzleName }} · {{ double.solvedAt|format_date('medium') }}{% if double.ownSeconds is not null %} · {{ double.ownSeconds|puzzlingTime }}{% endif %}</li>
                 {% endfor %}
             </ul>
         {% endif %}

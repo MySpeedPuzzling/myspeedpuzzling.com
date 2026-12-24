@@ -34,7 +34,7 @@
             <div class="card h-100 border-0">
                 <div class="card-body text-center">
                     <i class="bi bi-bar-chart fs-1 text-primary mb-2 d-block"></i>
-                    <h2 class="h6">{{ 'puzzle_intelligence.difficulty.title'|trans }}</h2>
+                    <h2 class="part-title mb-1">{{ 'puzzle_intelligence.difficulty.title'|trans }}</h2>
                     <p class="text-muted fs-sm mb-0">{{ 'puzzle_intelligence.methodology.overview_difficulty_desc'|trans }}</p>
                 </div>
             </div>
@@ -43,7 +43,7 @@
             <div class="card h-100 border-0">
                 <div class="card-body text-center">
                     <i class="bi bi-trophy fs-1 text-warning mb-2 d-block"></i>
-                    <h2 class="h6">{{ 'puzzle_intelligence.skill.title'|trans }}</h2>
+                    <h2 class="part-title mb-1">{{ 'puzzle_intelligence.skill.title'|trans }}</h2>
                     <p class="text-muted fs-sm mb-0">{{ 'puzzle_intelligence.methodology.overview_skill_desc'|trans }}</p>
                 </div>
             </div>
@@ -52,7 +52,7 @@
             <div class="card h-100 border-0">
                 <div class="card-body text-center">
                     <i class="bi bi-lightning fs-1 text-danger mb-2 d-block"></i>
-                    <h2 class="h6">{{ 'puzzle_intelligence.elo.title'|trans }}</h2>
+                    <h2 class="part-title mb-1">{{ 'puzzle_intelligence.elo.title'|trans }}</h2>
                     <p class="text-muted fs-sm mb-0">{{ 'puzzle_intelligence.methodology.overview_elo_desc'|trans }}</p>
                 </div>
             </div>
@@ -140,7 +140,7 @@ puzzle_difficulty = median(all qualifying indices)
                 {% endblock %}
             {% endembed %}
 
-            <h3 class="h6 mt-3 mb-2">{{ 'puzzle_intelligence.methodology.section_difficulty_tiers_title'|trans }}</h3>
+            <h3 class="part-title mt-3 mb-2">{{ 'puzzle_intelligence.methodology.section_difficulty_tiers_title'|trans }}</h3>
             <div class="row g-2">
                 {% set tiers = [
                     {score: '< 0.75', key: 'veryeasy', icon: 'diff-very-easy'},
@@ -227,7 +227,7 @@ skill_score = weighted_median(weighted_percentiles, age_weights)
                 {% endblock %}
             {% endembed %}
 
-            <h3 class="h6 mt-3 mb-2">{{ 'puzzle_intelligence.methodology.section_skill_tiers_title'|trans }}</h3>
+            <h3 class="part-title mt-3 mb-2">{{ 'puzzle_intelligence.methodology.section_skill_tiers_title'|trans }}</h3>
             <div class="row g-2 mb-2">
                 {% set skill_tiers = [
                     {top: null, key: 'enthusiast'},
@@ -261,11 +261,11 @@ skill_score = weighted_median(weighted_percentiles, age_weights)
 
             <div class="row g-3 mb-4">
                 <div class="col-md-6 fs-sm">
-                    <h3 class="h6 fs-sm">{{ 'puzzle_intelligence.methodology.elo_fa_title'|trans }}</h3>
+                    <h3 class="part-title mb-1">{{ 'puzzle_intelligence.methodology.elo_fa_title'|trans }}</h3>
                     <p class="mb-0 text-muted">{{ 'puzzle_intelligence.methodology.elo_fa_desc'|trans }}</p>
                 </div>
                 <div class="col-md-6 fs-sm">
-                    <h3 class="h6 fs-sm">{{ 'puzzle_intelligence.methodology.elo_bt_title'|trans }}</h3>
+                    <h3 class="part-title mb-1">{{ 'puzzle_intelligence.methodology.elo_bt_title'|trans }}</h3>
                     <p class="mb-0 text-muted">{{ 'puzzle_intelligence.methodology.elo_bt_desc'|trans }}</p>
                 </div>
             </div>
@@ -368,8 +368,8 @@ rating = 0.75 &times; fa_portfolio + 0.25 &times; bt_portfolio
                 <p class="mb-1 text-muted">{{ 'puzzle_intelligence.methodology.prediction_ratios_desc'|trans|raw }}</p>
                 <pre class="methodology-formula grey-tile p-2 fs-sm mt-2 mb-2"><code>{{ 'puzzle_intelligence.methodology.prediction_ratios_formula'|trans|raw }}</code></pre>
                 <p class="mb-1 text-muted">{{ 'puzzle_intelligence.methodology.prediction_ratios_gap_desc'|trans|raw }}</p>
-                <div class="table-responsive mt-2">
-                    <table class="table table-sm fs-sm mb-0">
+                <div class="mt-2">
+                    <table class="small-table w-auto mb-0">
                         <thead><tr><th>{{ 'puzzle_intelligence.methodology.prediction_ratios_gap_header'|trans }}</th><th>{{ 'puzzle_intelligence.methodology.prediction_ratios_gap_range'|trans }}</th></tr></thead>
                         <tbody>
                             <tr><td>lt30d</td><td>{{ 'puzzle_intelligence.methodology.gap_days'|trans({'%days%': '< 30'}) }}</td></tr>
@@ -449,7 +449,7 @@ rating = 0.75 &times; fa_portfolio + 0.25 &times; bt_portfolio
                 ] %}
                 {% for metric in metrics %}
                     <div class="col-md-6">
-                        <h3 class="h6 fs-sm">
+                        <h3 class="part-title mb-1">
                             <i class="{{ metric.icon }} me-1"></i>
                             {{ metric.name|trans }}
                         </h3>
@@ -469,7 +469,7 @@ rating = 0.75 &times; fa_portfolio + 0.25 &times; bt_portfolio
 
             <div class="row g-3 mb-3">
                 <div class="col-md-6">
-                    <h3 class="h6 fs-sm">{{ 'puzzle_intelligence.methodology.section_confidence_title'|trans }}</h3>
+                    <h3 class="part-title mb-1">{{ 'puzzle_intelligence.methodology.section_confidence_title'|trans }}</h3>
                     <div class="d-flex flex-column gap-2 fs-sm">
                         <div class="d-flex align-items-center gap-2">
                             <span class="text-confidence-high"><i class="bi bi-circle-fill" style="font-size: 0.5rem;"></i><i class="bi bi-circle-fill" style="font-size: 0.5rem;"></i><i class="bi bi-circle-fill" style="font-size: 0.5rem;"></i></span>
@@ -490,7 +490,7 @@ rating = 0.75 &times; fa_portfolio + 0.25 &times; bt_portfolio
                     </div>
                 </div>
                 <div class="col-md-6">
-                    <h3 class="h6 fs-sm">{{ 'puzzle_intelligence.methodology.section_data_quality_title'|trans }}</h3>
+                    <h3 class="part-title mb-1">{{ 'puzzle_intelligence.methodology.section_data_quality_title'|trans }}</h3>
                     <ul class="fs-sm mb-0 ps-3">
                         <li>{{ 'puzzle_intelligence.methodology.section_data_quality_solo'|trans|raw }}</li>
                         <li>{{ 'puzzle_intelligence.methodology.section_data_quality_first'|trans|raw }}</li>
@@ -503,8 +503,8 @@ rating = 0.75 &times; fa_portfolio + 0.25 &times; bt_portfolio
 
             <div class="fs-sm">
                 <p class="mb-2 fw-medium">{{ 'puzzle_intelligence.methodology.thresholds_title'|trans }}</p>
-                <div class="table-responsive">
-                    <table class="table table-sm table-borderless mb-0 fs-sm">
+                <div>
+                    <table class="small-table mb-0">
                         <tbody>
                             <tr><td>{{ 'puzzle_intelligence.methodology.section_baseline_title'|trans }}</td><td class="text-muted">{{ 'puzzle_intelligence.methodology.threshold_baseline'|trans }}</td></tr>
                             <tr><td>{{ 'puzzle_intelligence.methodology.section_difficulty_title'|trans }}</td><td class="text-muted">{{ 'puzzle_intelligence.methodology.threshold_difficulty'|trans }}</td></tr>

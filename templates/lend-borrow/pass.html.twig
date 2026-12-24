@@ -5,9 +5,10 @@
 {% block title %}{{ 'lend_borrow.pass.title'|trans }} - {{ puzzle.name }}{% endblock %}
 
 {% block content %}
-<div class="container py-4">
     <div class="mx-auto" style="max-width: 500px;">
         {{ include('_page_head.html.twig', {title: 'lend_borrow.pass.title'|trans}, with_context = false) }}
+        {% set puzzle_link %}<a href="{{ path('puzzle_detail', {puzzleId: puzzle.id}) }}">{{ puzzle.name }}</a>{% endset %}
+        <p class="page-intro">{{ logged_user.profile.activeMembership ? 'lend_borrow.pass.description'|trans({'%puzzle%': puzzle_link})|raw : puzzle_link }}</p>
 
         <div class="card">
             <div class="card-body">
@@ -28,11 +29,9 @@
                         </a>
                     </div>
                 {% else %}
-                    <p class="mb-3">{{ 'lend_borrow.pass.description'|trans({'%puzzle%': puzzle.name}) }}</p>
                     {{ include('lend-borrow/_pass_form.html.twig', {in_modal: false}) }}
                 {% endif %}
             </div>
         </div>
     </div>
-</div>
 {% endblock %}

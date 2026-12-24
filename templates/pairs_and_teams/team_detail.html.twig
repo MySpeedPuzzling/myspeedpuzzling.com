@@ -54,16 +54,16 @@
     {% endif %}
 </p>
 
-<div class="card card-body mb-4" data-testid="team-stats">
-    <h2 class="part-title mb-2">{{ 'puzzling_team.stats_title'|trans }}</h2>
+<div class="mb-4" data-testid="team-stats">
+    {{ include('_part_head.html.twig', {title: 'puzzling_team.stats_title'|trans}, with_context = false) }}
 
     {% if stats is not null %}
-        <div class="row g-3 fs-sm">
-            <div class="col-6 col-md-3"><div class="text-muted">{{ 'puzzling_team.stats_results'|trans }}</div><div class="fs-5 fw-semibold">{{ stats.timed + stats.relaxed }}</div></div>
-            <div class="col-6 col-md-3"><div class="text-muted">{{ 'puzzling_team.stats_puzzles'|trans }}</div><div class="fs-5 fw-semibold">{{ stats.puzzles }}</div></div>
-            <div class="col-6 col-md-3"><div class="text-muted">{{ 'puzzling_team.stats_pieces'|trans }}</div><div class="fs-5 fw-semibold">{{ stats.pieces|plain_number }}</div></div>
-            <div class="col-6 col-md-3"><div class="text-muted">{{ 'puzzling_team.stats_since'|trans }}</div><div class="fs-5 fw-semibold">{{ stats.first ? stats.first|date('m/Y') : '–' }}</div></div>
-        </div>
+        {{ include('_numbers.html.twig', {items: [
+            {label: 'puzzling_team.stats_results'|trans, value: stats.timed + stats.relaxed},
+            {label: 'puzzling_team.stats_puzzles'|trans, value: stats.puzzles},
+            {label: 'puzzling_team.stats_pieces'|trans, value: stats.pieces|plain_number},
+            {label: 'puzzling_team.stats_since'|trans, value: stats.first ? stats.first|events_date('yMMM') : '–'},
+        ]}, with_context = false) }}
 
         {# The Insights number of this pair/team (LineUpSynergies) - only once there are enough results to say it #}
         {% if synergy is not null and synergy.effect is not null %}
@@ -81,23 +81,27 @@
         {% endif %}
 
         {% if stats.best is not empty %}
-            <h3 class="part-title mt-4 mb-2">{{ 'puzzling_team.stats_best'|trans }}</h3>
-            <ul class="list-unstyled fs-sm mb-0">
-                {% for pieces, best in stats.best %}
-                    <li>
-                        <span class="text-muted">{{ 'pieces_count'|trans({'%count%': pieces})|raw }}:</span>
-                        <strong>{{ best.time|puzzlingTime }}</strong>
-                        – <a href="{{ puzzle_path_from_result(best.puzzleId, team.isPair ? 'duo' : 'team') }}">{{ best.manufacturerName }} {{ best.puzzleName }}</a>
-                    </li>
-                {% endfor %}
-            </ul>
+            <div class="card card-body mt-3">
+                <h3 class="part-title mb-2">{{ 'puzzling_team.stats_best'|trans }}</h3>
+                <ul class="list-unstyled fs-sm mb-0">
+                    {% for pieces, best in stats.best %}
+                        <li>
+                            <span class="text-muted">{{ 'pieces_count'|trans({'%count%': pieces})|raw }}:</span>
+                            <strong>{{ best.time|puzzlingTime }}</strong>
+                            – <a href="{{ puzzle_path_from_result(best.puzzleId, team.isPair ? 'duo' : 'team') }}">{{ best.manufacturerName }} {{ best.puzzleName }}</a>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </div>
         {% endif %}
     {% else %}
-        <p class="fs-sm text-muted mb-2">{{ 'puzzling_team.stats_members_only'|trans }}</p>
-        {# A guest in an app that sells nothing gets no way to a membership #}
-        {% if logged_user.profile is not null or sells_membership() %}
-            <div>{{ include('members_only/_tag.html.twig', {button: true, testid: 'team-stats-locked'}, with_context = false) }}</div>
-        {% endif %}
+        <div class="card card-body">
+            <p class="fs-sm text-muted mb-2">{{ 'puzzling_team.stats_members_only'|trans }}</p>
+            {# A guest in an app that sells nothing gets no way to a membership #}
+            {% if logged_user.profile is not null or sells_membership() %}
+                <div>{{ include('members_only/_tag.html.twig', {button: true, testid: 'team-stats-locked'}, with_context = false) }}</div>
+            {% endif %}
+        </div>
     {% endif %}
 </div>
 

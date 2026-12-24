@@ -54,7 +54,7 @@
     {% endif %}
 
     <div class="card card-body mb-4">
-        <h2 class="h5">{{ 'collection_sharing.add_title'|trans }}</h2>
+        <h2 class="part-title mb-2">{{ 'collection_sharing.add_title'|trans }}</h2>
 
         {% if limit_reached %}
             <p class="fs-sm mb-0" data-testid="gallery-sharing-limit">{{ 'gallery_sharing.limit_reached'|trans({'%limit%': limit}) }}</p>
@@ -91,7 +91,7 @@
         {% endif %}
     </div>
 
-    <h2 class="h5">{{ 'collection_sharing.list_title'|trans({'%count%': viewers|length}) }}</h2>
+    {{ include('_part_head.html.twig', {title: 'collection_sharing.list_title'|trans({'%count%': viewers|length})}, with_context = false) }}
 
     {% if viewers is empty %}
         {{ include('_nothing_here.html.twig', {rows: 'people', title: 'nothing_here.viewers.title'|trans, text: 'nothing_here.viewers.text'|trans, test_id: 'gallery-sharing-empty'}, with_context = false) }}

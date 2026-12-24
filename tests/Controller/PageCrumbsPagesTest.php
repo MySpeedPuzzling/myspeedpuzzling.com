@@ -170,7 +170,7 @@ final class PageCrumbsPagesTest extends WebTestCase
         }
 
         self::assertResponseIsSuccessful();
-        self::assertSame('/en/player-profile/' . PlayerFixture::PLAYER_REGULAR, $crawler->filter('.page-crumbs-back')->attr('href'));
+        self::assertSame('/en/player-profile/' . PlayerFixture::PLAYER_REGULAR, $crawler->filter('[data-testid="page-back"]')->attr('href'));
         self::assertNull($this->breadcrumbJsonLd($crawler));
     }
 
@@ -195,11 +195,14 @@ final class PageCrumbsPagesTest extends WebTestCase
 
         $crawler = $browser->request('GET', self::HUB);
         self::assertResponseIsSuccessful();
-        self::assertCount(0, $crawler->filter('.page-crumbs-back'));
+        self::assertCount(0, $crawler->filter('.page-crumbs .web-back'));
 
         $crawler = $browser->request('GET', self::HUB . '?return=/en/achievements&return_title=Achievements');
-        self::assertSame('/en/achievements', $crawler->filter('.page-crumbs-back')->attr('href'));
-        self::assertSame('Back to Achievements', $crawler->filter('.page-crumbs-back')->attr('aria-label'));
+        // No trail beside it: it says in words where it goes
+        $back = $crawler->filter('.page-crumbs .web-back');
+        self::assertSame('/en/achievements', $back->attr('href'));
+        self::assertSame('Back to Achievements', trim($back->text()));
+        self::assertCount(0, $crawler->filter('.page-crumbs-back'));
 
         // The achievements reference sends its link to the hub with the way back
         $crawler = $browser->request('GET', '/en/achievements');

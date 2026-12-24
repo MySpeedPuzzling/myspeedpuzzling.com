@@ -27,7 +27,7 @@
                         <p class="text-muted small mb-1" data-claim-event>
                             {{ page.competitionName }}
                             {% if page.dateFrom %}
-                                · {{ include('_event_date_range.html.twig', {date_from: page.dateFrom, date_to: page.dateTo}) }}
+                                · {{ event_dates(page.dateFrom, page.dateTo) }}
                             {% endif %}
                             {% if page.location %} · {{ page.location }}{% endif %}
                         </p>

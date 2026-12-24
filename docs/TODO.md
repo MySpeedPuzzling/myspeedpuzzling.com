@@ -3980,3 +3980,8 @@ docs/features/puzzle-approvals.md "Adding a puzzle directly"
 
 - [ ] Walk on real devices: Android's Back closes the open list first; on an iPhone nothing under the open list moves or bounces.
 - [ ] Android Chrome: Community, the country button, "Another country…": the list stands on the keyboard and shows the countries it finds.
+
+## Forms that are a window and a page (`tests/WindowStreamGuardTest.php`, 2026-12-24)
+
+- [ ] "Add to collection" from the page after a saved result, opened in a new tab: the page still gets the stream (context `recap`) and stays on its form.
+- [ ] Read the answers of OrganizationCollectionReturn, SendBorrowRequests, SetFieldOnSelectedPuzzles, AddSelectedPuzzlesToEvent, AbstractEventResultClaim, Feedback, LinkScannedBarcode and SendListingRequests: a stream only for the window, the page redirects.

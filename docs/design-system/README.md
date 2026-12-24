@@ -135,6 +135,7 @@ ask before typing a new value. Always our dark blue; black only under the dark m
 | The floating message, dark | `$shadow-floating` |
 | A white pill that floats over the page; under the mouse | `$shadow-pill`; `$shadow-pill-hover` |
 | A puzzle's picture in a row; a round button on a picture | `$shadow-picture`; `$shadow-disc` |
+| The one big picture of a page: a result's, the picture editor's | `$shadow-picture-big` |
 | The dark cards of the month and of Puzzled | `$shadow-recap` |
 | The gap round a face or a picture that lies on another | `$ring-white` |
 | The thin edge of a flag | `$ring-flag` |

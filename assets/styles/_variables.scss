@@ -81,6 +81,7 @@ $shadow-chosen:         $line-chosen, 0 1px 2px rgba($gray-900, .16), 0 5px 12px
 
 // Lifts smaller than a card's (docs/design-system/README.md "Shadows, rings and bars")
 $shadow-picture:        0 3px 6px rgba($gray-900, .22) !default; // a puzzle's picture in a row
+$shadow-picture-big:    0 .9rem 1.9rem -.6rem rgba($gray-900, .5) !default; // the one big picture of a page
 $shadow-disc:           0 1px 2px rgba($gray-900, .2), 0 3px 8px rgba($gray-900, .22) !default; // a round button on a picture
 $shadow-pill:           0 .5rem 1.5rem rgba($gray-800, .18), 0 1px 3px rgba($gray-800, .12) !default; // a pill that floats over the page
 $shadow-pill-hover:     0 .625rem 1.75rem rgba($gray-800, .24), 0 1px 3px rgba($gray-800, .14) !default; // the same under the mouse

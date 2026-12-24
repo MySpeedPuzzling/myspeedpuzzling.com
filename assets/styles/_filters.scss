@@ -421,7 +421,7 @@
     width: 380px;
     max-height: min(34rem, var(--filter-panel-room, 70vh));
     border-radius: $window-radius;
-    box-shadow: 0 0 0 1px rgba($gray-900, .06), 0 14px 44px rgba($gray-900, .24);
+    box-shadow: $shadow-action-list;
 
     &.is-panel-open {
         display: flex;

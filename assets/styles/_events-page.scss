@@ -736,7 +736,7 @@ html.ev-sheet-open {
     padding-bottom: env(safe-area-inset-bottom);
     border-radius: 18px 18px 0 0;
     background: $white;
-    box-shadow: 0 8px 24px rgba($black, .2);
+    box-shadow: $shadow-sheet;
 
     &:focus {
         outline: none;

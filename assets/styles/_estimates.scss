@@ -740,7 +740,7 @@ $est-mint-text: #116b48;
             overflow-y: auto;
             border: 1px solid $est-grid;
             border-radius: .75rem;
-            box-shadow: 0 .75rem 2rem -.5rem rgba(43, 52, 69, .28);
+            box-shadow: $shadow-action-list;
         }
 
         .lu-sheet__grabber {

@@ -657,7 +657,7 @@ body.ss-native-page main#main-content {
     overflow: hidden;
     border-radius: 1.25rem;
     background: #fff;
-    box-shadow: 0 1.5rem 4rem -1rem rgba(43, 52, 69, .35);
+    box-shadow: $shadow-window;
     opacity: 0;
     transform: translate(-50%, -.75rem);
     transition: opacity .18s, transform .18s;

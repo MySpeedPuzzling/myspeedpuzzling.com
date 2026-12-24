@@ -35,7 +35,7 @@
     overscroll-behavior: contain;
     border-radius: .875rem;
     background: $white;
-    box-shadow: 0 12px 40px rgba($gray-900, .22), 0 0 0 1px rgba($gray-900, .08);
+    box-shadow: $shadow-window;
     pointer-events: auto;
 
     &:focus {
@@ -43,7 +43,7 @@
     }
 
     &:focus-visible {
-        box-shadow: 0 12px 40px rgba($gray-900, .22), 0 0 0 2px rgba($primary, .6);
+        box-shadow: $shadow-window, 0 0 0 2px rgba($primary, .6);
     }
 
     // Phones: the full width at the bottom. In the apps with a grab handle instead of the ×

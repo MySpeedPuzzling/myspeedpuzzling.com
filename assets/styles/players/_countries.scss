@@ -108,7 +108,7 @@ $players-countries-down: #9a4622;
     }
 
     &.is-current {
-        box-shadow: 0 0 0 2px $primary, $shadow-card;
+        box-shadow: $line-chosen, $shadow-card;
     }
 }
 

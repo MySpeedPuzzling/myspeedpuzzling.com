@@ -60,7 +60,7 @@
             object-fit: cover;
             border-radius: .5rem;
             background: $gray-200;
-            box-shadow: 0 4px 10px -4px rgba($gray-900, .35);
+            box-shadow: $shadow-picture;
         }
     }
 
@@ -220,7 +220,7 @@
 
     > .notice {
         margin-bottom: 0;
-        box-shadow: 0 10px 24px -12px rgba($gray-900, .45);
+        box-shadow: $shadow-pill;
     }
 }
 
@@ -240,7 +240,7 @@
     padding: .5rem .9375rem .5rem .625rem;
     border-radius: 999px;
     background: $white;
-    box-shadow: 0 8px 22px -8px rgba($gray-900, .35);
+    box-shadow: $shadow-pill;
     font-size: .8125rem;
     line-height: 1.3;
     color: $gray-700;
@@ -362,7 +362,7 @@
             object-fit: cover;
             border-radius: .625rem;
             background: $gray-200;
-            box-shadow: 0 6px 14px -6px rgba($gray-900, .4);
+            box-shadow: $shadow-picture;
         }
     }
 

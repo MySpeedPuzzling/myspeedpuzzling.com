@@ -408,7 +408,7 @@ $membership-coral-ink: $primary-ink; // 5.2:1 on white
     margin-left: -.75rem;
     border: 2px solid $white;
     border-radius: .375rem;
-    box-shadow: 0 .125rem .375rem rgba($gray-900, .12);
+    box-shadow: $shadow-picture;
 
     &:first-child { margin-left: 0; }
   }

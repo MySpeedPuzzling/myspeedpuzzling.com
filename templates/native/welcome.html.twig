@@ -21,12 +21,8 @@
 
         {# Right after the app's own account was deleted (AccountDeletedNoticeCookie, a few seconds after its first show): calm, nothing about the account - floats over the wall, nothing moves #}
         {% if account_deleted_notice|default(false) and is_native_app() %}
-            <div class="guest-home-notice alert alert-success d-flex align-items-start text-start mb-0" role="status" data-testid="native-welcome-account-deleted">
-                <i class="ci-check-circle me-2 mt-1" aria-hidden="true"></i>
-                <div>
-                    <strong class="d-block">{{ 'account_deletion.deleted.headline'|trans }}</strong>
-                    <span class="small">{{ 'account_deletion.deleted.done'|trans }}</span>
-                </div>
+            <div class="guest-home-notice" role="status" data-testid="native-welcome-account-deleted">
+                {{ include('_notice.html.twig', {kind: 'done', title: 'account_deletion.deleted.headline'|trans, text: 'account_deletion.deleted.done'|trans}, with_context = false) }}
             </div>
         {% endif %}
 

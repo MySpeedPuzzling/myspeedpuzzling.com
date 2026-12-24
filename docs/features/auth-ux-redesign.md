@@ -817,16 +817,16 @@ group (`.auth-frame`, max 60rem from md up) instead of form hard left / picture 
 ## 10. Order of the ways in (owner decision 2026-09-30)
 
 **/login - email first.** All ~11.4k existing accounts have a password; social sign-in is new. Order:
-heading + "New to MySpeedPuzzling? Create an account" -> in-app browser notice (unchanged, on top)
--> failure alert -> email -> password ("Forgot password?" on the label row, toggle) -> Sign in ->
-"Email me a sign-in code instead" -> divider "or continue with" -> provider buttons -> "Same email
+heading + "New to MySpeedPuzzling? Create an account" -> failure notice -> email -> password ("Forgot password?" on the label row, toggle) -> Sign in ->
+"Email me a sign-in code instead" -> divider "or continue with" -> in-app browser notice (since
+2026-12-24 right above the providers it is about: one notice at most on top) -> provider buttons -> "Same email
 as your MySpeedPuzzling account? You'll land right in it." No providers configured -> no divider.
 "Last used" keeps working on whichever element it marks.
 
 **/register - equal-weight list, email first, progressive disclosure** (scales to 4-5 providers:
-Facebook and Microsoft are coming): heading + "Already have an account? Sign in" -> in-app notice
+Facebook and Microsoft are coming): heading + "Already have an account? Sign in"
 -> **"Continue with email"** (envelope, neutral white/grey-stroke button like Google's, class
-`btn-email-signin`) -> the providers. Tapping it opens the email / password / optional-name form
+`btn-email-signin`) -> in-app notice -> the providers. Tapping it opens the email / password / optional-name form
 **right under that button** (`auth_disclosure_controller.js`: shows the panel, hides the button,
 focuses the email field, `replaceState` to `?method=email` so a reload keeps it open, scrolls just
 enough to show "Create account" without pushing the top of the form under the header); an

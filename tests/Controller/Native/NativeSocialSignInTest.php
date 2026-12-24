@@ -991,7 +991,7 @@ final class NativeSocialSignInTest extends WebTestCase
         $this->lastFailureLocation = $location;
         $crawler = $browser->followRedirect();
         self::assertResponseIsSuccessful();
-        $alert = $crawler->filter('.alert-danger[role="alert"]:not([hidden])');
+        $alert = $crawler->filter('[role="alert"]:not([hidden]) > .notice.is-problem');
         self::assertCount(1, $alert, 'The login page must show why the sign-in failed');
 
         return ['message' => trim($alert->text())];

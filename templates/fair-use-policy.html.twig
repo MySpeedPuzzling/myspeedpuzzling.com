@@ -123,9 +123,7 @@
 
             {% if logged_user.profile is not null %}
                 {% if fair_use_policy_accepted %}
-                    <div class="alert alert-success d-inline-block">
-                        <i class="bi bi-check-circle me-2"></i>{{ 'fair_use_policy.already_accepted'|trans }}
-                    </div>
+                    <div class="d-inline-block text-start">{{ include('_status_line.html.twig', {icon: 'bi-check-lg', text: 'fair_use_policy.already_accepted'|trans}, with_context = false) }}</div>
                 {% else %}
                     <form method="post" action="{{ path('accept_fair_use_policy') }}">
                         <button type="submit" class="btn btn-primary btn-lg">

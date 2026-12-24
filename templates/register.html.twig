@@ -31,8 +31,6 @@
         <a href="{{ path('login', return_params) }}">{{ 'auth.login.submit'|trans }}</a>
     </p>
 
-    {{ include('_in_app_browser_notice.html.twig') }}
-
     <div class="auth-social" data-controller="auth-disclosure">
         {% if any_provider %}
             <a
@@ -92,7 +90,7 @@
         </div>
     </div>
 
-    {% if any_provider %}
+    {% if any_provider or in_app_browser() is not null %}
         <div class="mt-3">
             {{ include('_social_login_buttons.html.twig') }}
         </div>

@@ -239,7 +239,7 @@ final class SignInCodeTest extends WebTestCase
 
         $crawler = $this->submitCode($browser, $wrong);
         self::assertResponseStatusCodeSame(422);
-        self::assertStringContainsString('Too many tries', $crawler->filter('.alert[role="alert"]')->text());
+        self::assertStringContainsString('Too many tries', $crawler->filter('[role="alert"] > .notice')->text());
         self::assertCount(0, $crawler->filter('input[name="code"]'));
 
         // Even the right code is dead now - this browser has nothing pending any more
@@ -309,7 +309,7 @@ final class SignInCodeTest extends WebTestCase
         // ... so the code in the in-app browser is spent
         $crawler = $this->submitCode($browser, $this->codeFrom($message));
         self::assertResponseStatusCodeSame(422);
-        self::assertStringContainsString('already been used', $crawler->filter('.alert[role="alert"]')->text());
+        self::assertStringContainsString('already been used', $crawler->filter('[role="alert"] > .notice')->text());
         self::assertNull($browser->getContainer()->get(TokenStorageInterface::class)->getToken());
     }
 
@@ -336,7 +336,7 @@ final class SignInCodeTest extends WebTestCase
         $crawler = $this->submitCode($browser, $code);
 
         self::assertResponseStatusCodeSame(422);
-        self::assertStringContainsString('expired', $crawler->filter('.alert[role="alert"]')->text());
+        self::assertStringContainsString('expired', $crawler->filter('[role="alert"] > .notice')->text());
         self::assertNull($browser->getContainer()->get(TokenStorageInterface::class)->getToken());
     }
 
@@ -352,7 +352,7 @@ final class SignInCodeTest extends WebTestCase
         $this->requestSignIn($browser, $email, ['resend' => '1']);
         $secondCode = $this->codeFrom($this->lastMail());
         $crawler = $browser->followRedirect();
-        self::assertSame('We sent a new code. The old one no longer works here.', trim($crawler->filter('.alert-success[role="status"]')->text()));
+        self::assertSame('We sent a new code. The old one no longer works here.', trim($crawler->filter('[role="status"] > .notice.is-done')->text()));
 
         if ($firstCode !== $secondCode) {
             // The first mail's code belongs to another pending request

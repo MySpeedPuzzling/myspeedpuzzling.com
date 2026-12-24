@@ -162,7 +162,7 @@ final class RequestPasswordResetControllerTest extends WebTestCase
         self::assertCount(2, self::getMailerMessages());
 
         $crawler = $browser->followRedirect();
-        self::assertSame('We sent you a new link.', trim($crawler->filter('.alert-success[role="status"]')->text()));
+        self::assertSame('We sent you a new link.', trim($crawler->filter('[role="status"] > .notice.is-done')->text()));
         self::assertSame($email, trim($crawler->filter('.auth-sent-email')->text()));
     }
 

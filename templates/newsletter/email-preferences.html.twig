@@ -8,14 +8,11 @@
         <div class="col-lg-6 col-md-8">
             <h1 class="h2">{{ 'email_preferences.headline'|trans }}</h1>
 
-            <p class="text-muted">{{ 'email_preferences.intro'|trans({'%email%': email|e})|raw }}</p>
-
             {% if saved %}
-                <div class="alert alert-success" role="alert">
-                    <i class="ci-check-circle me-2"></i>
-                    {{ 'email_preferences.saved'|trans }}
-                </div>
+                <div role="status">{{ include('_notice.html.twig', {kind: 'done', text: 'email_preferences.saved'|trans}, with_context = false) }}</div>
             {% endif %}
+
+            <p class="text-muted">{{ 'email_preferences.intro'|trans({'%email%': email|e})|raw }}</p>
 
             <form action="{{ path('email_preferences_save', {'token': token}) }}" method="post" data-turbo="false">
                 <input type="hidden" name="_token" value="{{ csrf_token('email-preferences') }}">

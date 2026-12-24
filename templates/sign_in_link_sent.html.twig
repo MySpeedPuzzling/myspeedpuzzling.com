@@ -29,10 +29,6 @@
            only), no "login"/"sign-in" in the action URL, the field id or the
            button text, and no other text input in the form. #}
         {% block next_step %}
-            {% if alert %}
-                <div class="alert alert-warning" role="alert">{{ alert }}</div>
-            {% endif %}
-
             {% if code_available %}
                 <form action="{{ path('sign_in_code') }}" method="post" novalidate class="auth-code-form" data-controller="sign-in-code" data-action="submit->sign-in-code#submit submit->last-sign-in#remember" data-last-sign-in-method="link">
                     <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Security\\SignInCodeAuthenticator::CSRF_TOKEN_ID')) }}">

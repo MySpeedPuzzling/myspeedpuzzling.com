@@ -201,7 +201,7 @@
             {% for id in box.puzzleIds %}{% set box_of = box_of|merge({(id): box}) %}{% endfor %}
         {% endfor %}
         {% set boxes_shown = [] %}
-        <div class="row puzzle-rows mb-3">
+        <div class="row puzzle-rows mb-3{{ items|length > constant('SpeedPuzzling\\Web\\Value\\ShowAll::ROWS_IN_THE_PAGE') ? ' rows-in-steps' }}">
             {% for item in items %}
                 {% set box = box_of[item.puzzleId] ?? null %}
                 {% if box is not null and box.boxId not in boxes_shown %}
@@ -238,6 +238,7 @@
                 }) }}
             {% endfor %}
         </div>
+        {{ include('_rows_in_steps.html.twig', {total: items|length}, with_context = false) }}
 
         {% if can_tick %}
             {{ include('collections/_selection_bar.html.twig') }}

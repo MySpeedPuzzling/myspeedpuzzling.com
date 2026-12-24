@@ -8,7 +8,8 @@ import { chooseTranslation } from '../translation_choice.js';
  *
  * - Ticking the first checkbox shows the floating bar; while anything is selected a tap anywhere on a card toggles
  *   it instead of opening the puzzle, and the card menus step aside. Shift-click selects a range. Esc clears.
- * - "Select all" picks the cards the filters show (collection_filter_controller.js hides the rest).
+ * - "Select all" picks every card that matches the filters (collection_filter_controller.js hides the rest), also those that
+ *   wait behind "Show 50 more" (rows_in_steps.js).
  * - The bar's actions post the selected ids into the modal frame as hidden inputs - never in the URL.
  * - The selection lives on this page only: a reload or another page starts empty.
  * - After a successful Move / Copy / Remove (a form marked data-collection-selection-form) the selection is cleared;
@@ -208,6 +209,7 @@ export default class extends Controller {
             // Hidden by a filter, or on another tab (lend/borrow): not shown = not picked by "Select all"
             // - but behind its box's card it is shown, by the box
             return card === null || card.getClientRects().length > 0
+                || (card.classList.contains('row-waits') && card.style.display !== 'none')
                 || (card.matches('.collection-in-box') && this.element.matches('.collection-boxes-apart') === false);
         });
     }

@@ -267,6 +267,8 @@ not said, and never counted for this. In code: `_show_more.html.twig`, however t
 - On a phone as wide as the page, 48 px high; on a computer as wide as its words, in the middle.
 - A short list on a page, whose other rows are here already: a quiet line as wide as the list, "Show 17 more" with an arrow down
   (`_show_rest.html.twig`), no count under it.
+- The library's lists have every row in the page: 50 show, "Show all" is offered at any length, and the search, filters, sorts and
+  "Select all" take the rows that wait too (`_rows_in_steps.html.twig`). A full box is one row; the words count puzzles.
 - After a tap the focus stands on the first new row and nothing scrolls. Leaderboards keep today's button until Jan picks their list.
 
 **The Loading Rule.** A part that comes after its page keeps its room and shows nothing for the first second. Then still grey shapes

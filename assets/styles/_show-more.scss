@@ -68,6 +68,18 @@
     outline-offset: -2px;
 }
 
+// A long list with all its rows in the page (assets/rows_in_steps.js): 50 show, the others wait. Until the script has looked
+// at the list the first answer's rest is kept out of sight, but only where scripts run
+.row-waits {
+    display: none !important;
+}
+
+@media (scripting: enabled) {
+    .rows-in-steps > :nth-child(n + 51 of :not(.collection-in-box)) {
+        display: none;
+    }
+}
+
 // The rest of a short list, here already (_show_rest.html.twig): a line like a fold's, the arrow right behind the words
 .show-rest {
     display: flex;

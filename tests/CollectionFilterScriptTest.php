@@ -178,6 +178,46 @@ final class CollectionFilterScriptTest extends TestCase
         self::assertSame('box-1', $choice['sentBack']);
     }
 
+    /**
+     * rows_in_steps.js: every row is in the page, 50 show. The search, the filters, the sorts and "Select all" know all of them.
+     */
+    public function testALongListShowsFiftyRowsAndTheRestOnATap(): void
+    {
+        ['steps' => $facts] = $this->scenarios(['steps']);
+        $list = static fn (int $rows, string $first, string $last, null|string $button, null|string $count, bool $all, string $found): array
+            => ['rows' => $rows, 'first' => $first, 'last' => $last, 'button' => $button, 'count' => $count, 'all' => $all, 'found' => $found];
+        $page = $list(50, 'n1', 'n50', 'Show 50 more', '50 of 120', true, '120');
+
+        self::assertSame($page, $facts['page']);
+        self::assertTrue($facts['handedOver']);
+        self::assertSame([...$list(100, 'n1', 'n100', 'Show 20 more', '100 of 120', false, '120'), 'focus' => 'n51'], $facts['more']);
+        self::assertSame('100 of 120', $facts['said']);
+
+        // The same choice again keeps the rows, another one is another list
+        self::assertSame(100, $facts['sameAgain']);
+        self::assertSame($list(50, 'n1', 'n99', 'Show 10 more', '50 of 60', false, '60'), $facts['filtered']);
+        self::assertSame(60, $facts['pickedOfFiltered']);
+        self::assertSame($page, $facts['unfiltered']);
+        self::assertSame($list(50, 'n120', 'n71', 'Show 50 more', '50 of 120', true, '120'), $facts['sorted']);
+        self::assertSame([...$list(120, 'n120', 'n1', null, null, false, '120'), 'focus' => 'n70'], $facts['everything']);
+        self::assertSame(120, $facts['stillEverything']);
+        self::assertSame($page, $facts['pageOrder']);
+
+        // Two rows left, the next two came up
+        self::assertSame($list(50, 'n3', 'n52', 'Show 50 more', '50 of 118', true, '118'), $facts['removed']);
+
+        // A box of four is one row; opened it stays one, a filter takes it apart
+        self::assertSame($list(50, 'happy days', 'n52', 'Show 50 more', '53 of 120', true, '120'), $facts['box']);
+        self::assertSame($list(54, 'happy days', 'n52', 'Show 50 more', '53 of 120', true, '120'), $facts['boxOpened']);
+        self::assertSame($list(50, 'n2', 'n100', 'Show 10 more', '50 of 60', false, '60'), $facts['boxApart']);
+
+        self::assertSame($list(50, 'n1', 'n50', 'Show 1 more', '50 of 51', false, '51'), $facts['fiftyOne']);
+        self::assertSame($list(50, 'n1', 'n51', null, null, false, '51'), $facts['fifty']);
+
+        self::assertSame(100, $facts['backInTheApps']);
+        self::assertSame(50, $facts['backAfterAFilter']);
+    }
+
     public function testAListThatIsNoFlexRowMovesTheCardsAtOnce(): void
     {
         ['block' => $facts] = $this->scenarios(['block']);

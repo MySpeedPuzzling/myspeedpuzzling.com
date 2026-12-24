@@ -1,0 +1,13 @@
+{#
+    Up to three of the player's own fields in a row of the phone's list ("Shelf: top · Puzzled by: Anna"), the ones that are
+    columns of the table. Nothing while none is filled.
+
+    Inputs: own_fields (MyDataOwnFields), columns (column id => shown), id (the row's result or collection item)
+#}
+{% set filled = [] %}
+{% for column, label in own_fields.columns %}
+    {% if columns[column] and own_fields.cell(id, column) is not null and filled|length < 3 %}
+        {% set filled = filled|merge([label ~ ': ' ~ own_fields.cell(id, column)]) %}
+    {% endif %}
+{% endfor %}
+{% if filled is not empty %}<span class="puzzle-row-meta" data-own-field>{{ filled|join(' · ') }}</span>{% endif %}

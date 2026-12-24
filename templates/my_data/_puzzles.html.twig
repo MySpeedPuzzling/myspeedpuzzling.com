@@ -11,13 +11,14 @@
     on this owner-only page and nowhere on a collection's own page.
 #}
 {% macro head(criteria, column, sort) %}
+    {% set number = column in ['pieces', 'time', 'copies', 'ppm'] ? ' class="text-end"' : '' %}
     {% if sort is not null %}
         {% set sorted = criteria.isSortedBy(sort) %}
-        <th scope="col" {% if sorted %}aria-sort="{{ criteria.descending ? 'descending' : 'ascending' }}"{% endif %} data-column="{{ column }}">
+        <th scope="col" {% if sorted %}aria-sort="{{ criteria.descending ? 'descending' : 'ascending' }}"{% endif %} data-column="{{ column }}"{{ number|raw }}>
             <a href="{{ path('my_data', criteria.sortQuery(sort)) }}" class="my-data-sort">{{ ('my_data.column.' ~ column)|trans }}{% if sorted %} <i class="bi bi-caret-{{ criteria.descending ? 'down' : 'up' }}-fill" aria-hidden="true"></i>{% endif %}</a>
         </th>
     {% else %}
-        <th scope="col" data-column="{{ column }}">{{ ('my_data.column.' ~ column)|trans }}</th>
+        <th scope="col" data-column="{{ column }}"{{ number|raw }}>{{ ('my_data.column.' ~ column)|trans }}</th>
     {% endif %}
 {% endmacro %}
 
@@ -40,7 +41,7 @@
 {% set here = path('my_data', criteria.query({page: page.page > 1 ? page.page : null})) %}
 {% set editing = tab == 'puzzles' %}
 
-<div class="my-data-scroll d-none d-lg-block" data-testid="my-data-table"
+<div class="small-table-card my-data-scroll d-none d-lg-block" data-testid="my-data-table"
      {% if editing %}
          data-controller="my-data-edit"
          data-my-data-edit-token-value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\MyData\\MyDataResultRowController::CSRF_TOKEN_ID')) }}"
@@ -48,7 +49,7 @@
          data-my-data-edit-failed-value="{{ 'my_data.edit.not_saved'|trans }}"
          data-my-data-edit-hint-value="{{ 'my_data.edit.cell_hint'|trans }}"
      {% endif %}>
-    <table class="table table-sm align-middle mb-0">
+    <table class="small-table align-middle">
         <thead>
             <tr>
                 {{ _self.head(criteria, 'puzzle', 'name') }}
@@ -114,31 +115,25 @@
     </table>
 </div>
 
-<ul class="my-data-list list-unstyled d-lg-none mb-0" data-testid="my-data-list">
+<ul class="puzzle-rows my-data-list list-unstyled d-lg-none mb-0" data-testid="my-data-list">
     {% for row in page.rows %}
         <li>
-            <a href="{{ editing ? path('my_data_puzzle_row', {itemId: row.itemId, return: here}) : path('puzzle_detail', {puzzleId: row.puzzle.puzzleId}) }}"{% if editing %} rel="nofollow"{% endif %} class="my-data-item text-reset" data-testid="my-data-item" data-row-id="{{ row.itemId }}">
-                {{ lazy_puzzle_image(row.imagePath, 'puzzle_small', 'puzzle_img_alt'|trans({'%puzzle%': (row.puzzle.brandName ?? '') ~ ' ' ~ row.puzzle.name}), loop.index, 48, 'rounded-1 flex-shrink-0') }}
-                <span class="my-data-item-main">
-                    <span class="d-block fw-medium text-truncate">{{ row.puzzle.name }}</span>
-                    <span class="d-block fs-xs text-muted text-truncate">
-                        {%- if row.puzzle.brandName is not null %}{{ row.puzzle.brandName }} · {% endif -%}
-                        {{ row.puzzle.piecesCount|format_number }}
-                        {%- if tab == 'puzzles' %} · {{ row.collectionName ?? 'my_data.main_collection'|trans }}{% endif -%}
+            <a href="{{ editing ? path('my_data_puzzle_row', {itemId: row.itemId, return: here}) : path('puzzle_detail', {puzzleId: row.puzzle.puzzleId}) }}"{% if editing %} rel="nofollow"{% endif %} class="puzzle-row text-reset" data-testid="my-data-item" data-row-id="{{ row.itemId }}">
+                {{ include('puzzle/_row_picture.html.twig', {puzzle_id: row.puzzle.puzzleId, name: row.puzzle.name, brand: row.puzzle.brandName, image: row.imagePath, ratio: row.imageRatio, statuses: null, with_difficulty: false, position: loop.index}, with_context = false) }}
+                <span class="puzzle-row-body">
+                    <span class="puzzle-row-name">{{ row.puzzle.name }}</span>
+                    <span class="puzzle-row-meta">
+                        <span class="puzzle-row-pieces">{{ 'pieces_count'|trans({'%count%': row.puzzle.piecesCount})|raw }}</span>
+                        {%- if row.puzzle.brandName is not null %} · {{ row.puzzle.brandName }}{% endif -%}
+                        {%- if tab == 'puzzles' %} · {{ row.collectionName ?? 'my_data.main_collection'|trans }}{% endif %} · <time class="text-nowrap" datetime="{{ row.addedAt|date('Y-m-d') }}">{{ result_date(row.addedAt) }}</time>
                         {%- if row.copies is not null and row.copies > 1 %} · {{ 'your_copy.copies_count'|trans({'%count%': row.copies}) }}{% endif -%}
                         {%- if row.lentOut %} · {{ 'my_data.cell.lent'|trans }}{% endif -%}
                     </span>
-                    {% set own_line = [] %}
-                    {% for column, label in own_fields.columns %}
-                        {% if columns[column] and own_fields.cell(row.itemId, column) is not null and own_line|length < 3 %}
-                            {% set own_line = own_line|merge([label ~ ': ' ~ own_fields.cell(row.itemId, column)]) %}
-                        {% endif %}
-                    {% endfor %}
-                    {% if own_line is not empty %}<span class="d-block fs-xs text-muted text-truncate" data-own-field>{{ own_line|join(' · ') }}</span>{% endif %}
-                </span>
-                <span class="my-data-item-side">
-                    <span class="d-block fs-sm">{{ _self.solved(row) }}</span>
-                    <time class="d-block fs-xs text-muted" datetime="{{ row.addedAt|date('Y-m-d') }}">{{ result_date(row.addedAt) }}</time>
+                    {% if row.solved is not null %}
+                        <span class="puzzle-row-facts">{{ include('puzzle/_row_facts.html.twig', {my_time: row.solved.bestSoloSeconds, usual_time: null, solved_times: null}, with_context = false) }}<span class="puzzle-row-fact">{{ 'my_data.cell.solved'|trans({'%count%': row.solved.solvedCount|format_number}) }}</span></span>
+                    {% endif %}
+                    {{ include('my_data/_row_own_fields.html.twig', {own_fields: own_fields, columns: columns, id: row.itemId}, with_context = false) }}
+                    {% if row.solved is null %}<span class="my-data-side fs-sm text-muted">{{ 'my_data.cell.not_solved'|trans }}</span>{% endif %}
                 </span>
             </a>
         </li>

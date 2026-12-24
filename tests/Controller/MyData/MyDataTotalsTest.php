@@ -66,7 +66,8 @@ final class MyDataTotalsTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/my-data?tab=puzzles');
         self::assertResponseIsSuccessful();
         $expected = $this->expected(null);
-        self::assertStringContainsString($expected['puzzles'] . ' puzzles', $crawler->filter('[data-testid="my-data-totals-puzzles"]')->text());
+        self::assertSame((string) $expected['puzzles'], $crawler->filter('[data-testid="my-data-totals-puzzles"]')->text());
+        self::assertSame((string) $expected['solved'], $crawler->filter('[data-testid="my-data-totals-solved"]')->text());
         self::assertSame('All your puzzles', trim($crawler->filter('[data-testid="my-data-totals"] p')->first()->text()));
         self::assertCount(0, $crawler->filter('[data-testid="my-data-totals-missing"]'));
         self::assertCount(0, $crawler->filter('[data-testid="my-data-totals-price"]'));
@@ -93,12 +94,12 @@ final class MyDataTotalsTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertStringStartsWith('In ', trim($crawler->filter('[data-testid="my-data-totals"] p')->first()->text()));
         // The puzzles with missing pieces - not the pieces
-        self::assertSame('1 with missing pieces', trim($crawler->filter('[data-testid="my-data-totals-missing"] dd')->text()));
-        self::assertSame('24.9 paid in total', trim($crawler->filter('[data-testid="my-data-totals-price"] dd')->text()));
+        self::assertSame('1 with missing pieces', trim($crawler->filter('[data-testid="my-data-totals-missing"]')->text()));
+        self::assertSame('24.9', trim($crawler->filter('[data-testid="my-data-totals-price"]')->text()));
 
         // The main collection holds none of those
         $crawler = $browser->request('GET', '/en/my-data?tab=puzzles&collection=main');
-        self::assertSame('0 with missing pieces', trim($crawler->filter('[data-testid="my-data-totals-missing"] dd')->text()));
+        self::assertSame('0 with missing pieces', trim($crawler->filter('[data-testid="my-data-totals-missing"]')->text()));
     }
 
     public function testTheStripCostsTwoStatementsOnThePuzzlesTabOnly(): void

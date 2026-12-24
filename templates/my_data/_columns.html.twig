@@ -22,6 +22,6 @@
                 words: own ? own_fields.columns[column] : ('my_data.column.' ~ column)|trans,
             }, with_context: false) }}
         {% endfor %}
-        <button type="submit" class="btn btn-primary btn-sm mt-3">{{ 'my_data.columns.save'|trans }}</button>
+        <button type="submit" class="btn btn-primary mt-3">{{ 'my_data.columns.save'|trans }}</button>
     </form>
 </details>

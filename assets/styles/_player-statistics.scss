@@ -863,13 +863,7 @@ button.pstats-chip {
     }
 }
 
-// --- Empty and the Insights link ----------------------------------------------------------------------------------
-
-.pstats-empty {
-    margin-bottom: 1rem;
-    padding: 1rem;
-    @include white-card;
-}
+// --- The Insights link ----------------------------------------------------------------------------------
 
 .pstats-cross-link {
     margin: .25rem 0 1rem;

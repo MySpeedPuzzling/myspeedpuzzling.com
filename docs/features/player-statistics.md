@@ -65,7 +65,7 @@ cut off with 7+ brands and colours repeated, MSP #216 / F77) and the screenshot 
   Solo = solo times, Pair = duo, Team = team) - so on "All" a size solved timed only in a pair or a team says "no solo
   time", and "relax only" is kept for a size without any time. The chips show only when the period has more than one
   kind (`PlayerStatisticsReport::$typesInPeriod`, before any filter - so filters that match nothing keep them, next to
-  the empty state's Clear filters).
+  the empty place's "Clear all"). A period without any puzzle says so instead, whatever filter is on.
 - `StatisticsFilters` (members): sizes and brands (by name), first tries, unboxed, where (events/home),
   timing (timed/relax) - the site's filter row and sheet (`docs/design-system/filters.md`; `PlayerStatistics::getFilterPills()`,
   `player_statistics/_filters.html.twig`). Their options and counts come from the period before any filter, in every scope

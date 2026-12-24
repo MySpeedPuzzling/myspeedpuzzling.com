@@ -2262,10 +2262,6 @@ statistics:
     all_brands: "All Brands"
     timed_count: "%count% timed"
     relax_count: "%count% relax"
-    no_results: |
-        We know you love solving puzzles — you're basically a puzzle whisperer. But for the selected time period… nothing. Zero. Zilch. Nada.<br>
-        Either you didn't solve any, or you forgot to add them to the platform (which is even more puzzling, honestly).<br>
-        Time to grab a puzzle and fix this tragic plot twist! Your stats are crying in the corner — go show them some love.
     page:
         period: "Period"
         period_month: "Month"
@@ -2312,7 +2308,6 @@ statistics:
             up: "Up"
             down: "Down"
             same: "Same"
-        empty_filtered: "Nothing matches these filters in this period."
         tiles:
             solves: "Puzzles solved"
             pieces: "Pieces"
@@ -27000,6 +26995,10 @@ nothing_here:
         text: "Add the people who should see it."
     others:
         puzzles: "No puzzles here yet."
+    period:
+        title: "No puzzles in this period"
+        text: "One missing? Add it with its date."
+        show_all: "Show all time"
     offers:
         of_puzzle: "Nobody offers this puzzle right now"
         none: "No offers here right now"

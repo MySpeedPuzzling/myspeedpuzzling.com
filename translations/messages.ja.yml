@@ -2120,7 +2120,6 @@ competition_referees:
   "all_brands": "すべてのブランド"
   "timed_count": "タイム計測 %count%"
   "relax_count": "リラックス %count%"
-  "no_results": "パズルを解くのが好きなことは分かっています—基本的にパズルウィスパラーですからね。しかし、選択した期間では...何もありません。ゼロ。皆無。ナダ。<br>\n何も解いていないか、プラットフォームに追加し忘れたか（正直、それはもっと困惑しますが）のいずれかです。<br>\nパズルを手に取って、この悲劇的な展開を修正する時です！統計が隅で泣いています—愛を示してあげてください。\n"
   "change_in_settings": "設定で変更"
   "page":
     "period": "期間"
@@ -2168,7 +2167,6 @@ competition_referees:
       "up": "増加"
       "down": "減少"
       "same": "変化なし"
-    "empty_filtered": "この期間にフィルターに合う記録はありません。"
     "tiles":
       "solves": "完成したパズル"
       "pieces": "ピース"
@@ -26700,6 +26698,10 @@ nothing_here:
         text: "見てほしい人を追加しましょう。"
     others:
         puzzles: "ここにはまだパズルがありません。"
+    period:
+        title: "この期間のパズルはありません"
+        text: "足りないパズルは、日付をつけて追加できます。"
+        show_all: "全期間を表示"
     offers:
         of_puzzle: "今、このパズルの出品はありません"
         none: "今は出品がありません"

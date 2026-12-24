@@ -197,7 +197,7 @@ final class ImportEntryPointsTest extends WebTestCase
 
         $crawler = $browser->request('GET', '/en/player-statistics/' . $playerId);
         self::assertResponseIsSuccessful();
-        self::assertSame([self::GUIDE], $crawler->filter('[data-testid="empty-results-import"] a')->extract(['href']));
+        self::assertSame([self::GUIDE], $crawler->filter('[data-testid="statistics-empty"] a[data-testid="empty-list-import"]')->extract(['href']));
 
         // The collection and the solved puzzles, on their page and on the profile
         foreach (['/en/puzzle-collection/', '/en/solved-puzzles/', '/en/player-profile/'] as $page) {
@@ -301,7 +301,7 @@ final class ImportEntryPointsTest extends WebTestCase
         foreach (['/en/puzzle-collection/', '/en/wish-list/', '/en/solved-puzzles/', '/en/player-profile/', '/en/player-statistics/'] as $page) {
             $crawler = $browser->request('GET', $page . $playerId);
             self::assertResponseIsSuccessful();
-            self::assertCount(0, $crawler->filter('[data-testid="empty-list-import"], [data-testid="empty-results-import"], [data-testid="getting-started-import"]'), $page);
+            self::assertCount(0, $crawler->filter('[data-testid="empty-list-import"], [data-testid="getting-started-import"]'), $page);
         }
     }
 

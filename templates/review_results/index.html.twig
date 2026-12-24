@@ -69,8 +69,11 @@
 {{ include('first_try/_conflicts.html.twig', {conflicts: conflicts, late_first_tries: late_first_tries, player_id: player_id}) }}
 
 {# Results somebody saved with the player as a guest (guest-claims.md) - a link, no statement on this page #}
-<p class="fs-sm text-muted mt-4" data-testid="guest-claims-entry">
-    <i class="bi bi-person-check me-1" aria-hidden="true"></i>{{ 'pairs_and_teams.guest_claims.entry_text'|trans }}
-    <a href="{{ path('guest_claims') }}">{{ 'pairs_and_teams.guest_claims.entry_title'|trans }}</a>
-</p>
+{{ include('_status_line.html.twig', {
+    icon: 'pair',
+    text: 'pairs_and_teams.guest_claims.entry_text'|trans,
+    link: {url: path('guest_claims'), label: 'pairs_and_teams.guest_claims.entry_title'|trans},
+    testid: 'guest-claims-entry',
+    class: 'mt-4',
+}, with_context = false) }}
 {% endblock %}

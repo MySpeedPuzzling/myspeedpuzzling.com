@@ -541,6 +541,8 @@ final class SerializedByLockMessagesTest extends TestCase
         self::assertSame($key, (new \SpeedPuzzling\Web\Message\ArrangeOnlineSlides($competitionId, 'player', []))->lockKey());
         self::assertSame($key, (new \SpeedPuzzling\Web\Message\HoldOnlineSlide($competitionId, 'player', 'slide', true))->lockKey());
         self::assertSame($key, (new \SpeedPuzzling\Web\Message\RemoveOnlineSlide($competitionId, 'player', 'slide'))->lockKey());
+        // The Broadcast's overlays and who of the Stage it hides (venue-parts.md §3 "As built: B")
+        self::assertSame($key, (new \SpeedPuzzling\Web\Message\ChangeBroadcastShow($competitionId, 'hall:x:2026-01-01', 'player', true, overlay: 'clock'))->lockKey());
         self::assertNotSame(CompetitionParticipantsLock::key($competitionId), $key);
         // The pictures are converted outside any lock and transaction (#1045's shape)
         self::assertNotContains(SerializedByLock::class, (array) class_implements(\SpeedPuzzling\Web\Message\AddOnlineSlides::class));
@@ -835,6 +837,7 @@ final class SerializedByLockMessagesTest extends TestCase
         SyncLiveVideoRoles::class => 'live video: creates or updates the provider\'s roles (presets) of the video app - no event is touched',
         SendOnlineHostMessage::class => 'a host\'s message to everybody in a round (venue-parts.md 2): reads the round only to check it has online timing, writes one online_message row under the round\'s own message lock (its seq) - never a participant, entry, team or result',
         \SpeedPuzzling\Web\Message\SetOnlineStage::class => 'a host\'s click on the stage (venue-parts.md §3): reads the event\'s rounds only to find the day and whether they started, writes online_stage under the event\'s StageLock - never a participant, entry, team or official result',
+        \SpeedPuzzling\Web\Message\ChangeBroadcastShow::class => 'the Broadcast director\'s overlay or "Hide from the broadcast" (venue-parts.md §3 "As built: B"): reads the event\'s rounds only to find the day, writes the broadcast\'s online_stage row under the event\'s StageLock - never a participant, entry, team or official result',
         \SpeedPuzzling\Web\Message\AddOnlineSlides::class => 'new slides (venue-parts.md §3): converts and stores the pictures outside any lock and transaction, then RecordOnlineSlides writes online_slide under StageLock - never a participant, entry, team or official result',
         \SpeedPuzzling\Web\Message\PruneOnlineSlides::class => 'the daily retention of the stage (venue-parts.md §3): reads the rounds\' ends to find events over for good, deletes online_stage / online_slide rows and their files - never a participant, entry, team or official result',
         \SpeedPuzzling\Web\Message\AskToStage::class => 'a host asks somebody to the stage (venue-parts.md §3 "People on the stage"): reads the participant and the round only to check they may stand there, writes studio_invite / online_stage under the event\'s StageLock and the day\'s LoungeLock - never a participant, entry, team or official result',

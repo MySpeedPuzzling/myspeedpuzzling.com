@@ -1,7 +1,8 @@
 {#
     "Stage and spectators" on the event's Online timing page (docs/features/online-competitions/venue-parts.md §3 "As
     built: A0"): the way to the Stage, then the event's three switches - each row turns one on or off
-    (OnlineStageSettingsController, 303 back here). Variables: competition_id, switches (StageSwitches), csrf.
+    (OnlineStageSettingsController, 303 back here); the Broadcast row, while on, also opens the director page (§3 "As
+    built: B"). Variables: competition_id, switches (StageSwitches), csrf.
 #}
 {% set key = 'online_stage.settings.' %}
 {% set action = path('online_stage_settings', {competitionId: competition_id}) %}
@@ -27,6 +28,9 @@
                             {#- -#}
                         </div>
                     </div>
+                    {% if name == 'broadcast' and on %}
+                        <a href="{{ path('online_broadcast', {competitionId: competition_id}) }}" class="btn btn-outline-secondary" data-online-broadcast-open>{{ (key ~ 'broadcast.open')|trans }}</a>
+                    {% endif %}
                     <form method="post" action="{{ action }}">
                         <input type="hidden" name="_token" value="{{ csrf }}">
                         <input type="hidden" name="switch" value="{{ name }}">

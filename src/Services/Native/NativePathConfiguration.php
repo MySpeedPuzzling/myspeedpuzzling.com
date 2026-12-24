@@ -192,6 +192,8 @@ final readonly class NativePathConfiguration
         'online_studio',
         // The Studio's Stage tab: on air, a camera and a slide deck (venue-parts.md §3)
         'online_stage',
+        // The Broadcast's director page: on air, the program's preview (venue-parts.md §3 "As built: B")
+        'online_broadcast',
         'multiscan',
         'finish_stopwatch',
         // A chat and a draft message

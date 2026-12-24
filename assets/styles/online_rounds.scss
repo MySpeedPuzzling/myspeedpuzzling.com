@@ -2523,6 +2523,127 @@ body:has(.online-stage-bar:not([hidden])) {
     margin-top: 0.5rem;
 }
 
+// ---------------------------------------------------------------- the Broadcast's director page (venue-parts.md §3 "As built: B")
+// The program preview with its overlays over it: HTML on the picture, never in a video (assets/online/broadcast_overlays.js)
+
+.online-broadcast-frame {
+    position: relative;
+
+    // The name pill names the speaker: no second name on the speaker's tile (a second host keeps theirs)
+    &:has(.online-broadcast-overlays[data-named]) .online-stage-preview-host[data-speaker] .online-stage-preview-host-name {
+        display: none;
+    }
+}
+
+.online-broadcast-overlays {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    border-radius: 0.75rem;
+    font-size: 0.875rem;
+}
+
+.online-broadcast-overlay {
+    position: absolute;
+    max-width: 60%;
+    padding: 0.25rem 0.75rem;
+    border-radius: 2rem;
+    background: rgba($gray-900, .8);
+    color: $white;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.online-broadcast-overlay[hidden] {
+    display: none;
+}
+
+.online-broadcast-overlay.is-name {
+    left: 0.75rem;
+    bottom: 0.75rem;
+}
+
+.online-broadcast-overlay.is-clock {
+    top: 0.75rem;
+    right: 0.75rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.online-broadcast-overlay.is-logo {
+    top: 0.5rem;
+    left: 0.5rem;
+    padding: 0;
+    background: none;
+
+    img {
+        display: block;
+        max-width: 4rem;
+        max-height: 2.5rem;
+        object-fit: contain;
+    }
+}
+
+.online-broadcast-overlay.is-soon {
+    top: 50%;
+    left: 50%;
+    padding: 0.75rem 1.5rem;
+    border-radius: 0.75rem;
+    font-size: 1.25rem;
+    transform: translate(-50%, -50%);
+}
+
+.online-broadcast-overlay.is-results {
+    right: 0.75rem;
+    bottom: 0.75rem;
+    left: auto;
+    max-width: 45%;
+    border-radius: 0.5rem;
+    font-weight: 400;
+
+    ol {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    li {
+        display: flex;
+        gap: 0.5rem;
+    }
+}
+
+.online-broadcast-overlay-title {
+    display: block;
+    font-weight: 600;
+}
+
+.online-broadcast-overlay-place {
+    min-width: 1.25rem;
+    font-weight: 600;
+}
+
+.online-broadcast-overlay-time {
+    margin-left: auto;
+    font-variant-numeric: tabular-nums;
+}
+
+.online-broadcast-people {
+    display: grid;
+    gap: 0.5rem;
+}
+
+.online-broadcast-person {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.5rem;
+    background: $white;
+    box-shadow: $shadow-card;
+}
+
 // ---------------------------------------------------------------- a solve recorded in advance (venue-parts.md §7)
 
 .online-advance-result {

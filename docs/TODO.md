@@ -133,8 +133,9 @@ that would otherwise be forgotten. Newest section on top.
   `InviteToStudio`, the phone's studio code, `online_rounds.console.studio.*` + the tile's `in_studio` key (§3 "As built:
   Bring to the stage")
 - [x] Stage foundation A0: a Stage and a Broadcast per day, the three switches, the stage meeting's keys (2026-12-24, venue-parts.md §3 "As built: A0")
-- [ ] Until B1 the hosts' Stage page has no Live (puzzle wall), Results, Break, Go live / Off air - B1 brings them back on the Broadcast (§3 "As built: A0")
-- [ ] "Allow spectators" and "Broadcast" on the Online timing card are read by nothing yet (shown on purpose, Jan 2026-12-24) - S and B1 make them do what the card says
+- [x] Until B1 the hosts' Stage page has no Live (puzzle wall), Results, Break, Go live / Off air - B1 brought them back on the Broadcast's director page `online_broadcast` (2026-12-24, §3 "As built: B")
+- [ ] "Allow spectators" on the Online timing card is read by nothing yet (shown on purpose, Jan 2026-12-24) - S makes it do what the card says; "Broadcast" opens the director page since B1
+- [ ] The Stage page's second tab still says "Public broadcast" and links `online_studio` (the public "Watch live" meeting until S; B2 makes it a 302 to the Broadcast) - B2 names it "Broadcast" and links `online_broadcast` together with the redirect, shown only while the switch is on (design stage-and-broadcast.md §4.2); until then "Open the Broadcast" on the Online timing card is the way in
 - [ ] Walk the hosts' Stage page with the branch's own JS build (A0 ran "Back to the call", the Share rule and `joinPublicRoom` only in the stage harness)
 - [x] People on the stage in a simple-timer round: traced 2026-12-21 - such a round has no live video (`OnlineRound::changeSettings()`), the E2 walk had forced it on by SQL; nobody of it is asked (`not_in_room`). Whether a simple-timer person should ever have a camera in the lounge is a product question, not a bug
 - [x] Walk a guest's picture on the stage in a camera round (hosts' preview and finished phones) - walked 2026-12-21 on RealtimeKit: 0 bytes of the guest's (or anybody's) picture on the solving phone, "Participants see each other" off and on - venue-parts.md §3 "As built: E" "Walk of a camera round"

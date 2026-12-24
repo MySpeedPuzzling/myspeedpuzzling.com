@@ -50,6 +50,7 @@ final class PageTitleGuardTest extends TestCase
         'live_results/' => 'live results board',
         'online_venue/' => 'the venue\'s screen',
         'online_stage/' => 'the stage',
+        'online_broadcast/' => 'the broadcast\'s director, the stage\'s sister page',
         'online_rounds/' => 'live video and studio',
         'online_advance/' => 'the competitor\'s screen',
         'online_join/' => 'the competitor\'s way in',

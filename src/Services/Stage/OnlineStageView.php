@@ -16,6 +16,7 @@ use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
 use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceCamera;
 use SpeedPuzzling\Web\Services\OnlineRounds\SharedAnswers;
 use SpeedPuzzling\Web\Twig\ImageThumbnailTwigExtension;
+use SpeedPuzzling\Web\Value\BroadcastOverlays;
 use SpeedPuzzling\Web\Value\EventLogo;
 use SpeedPuzzling\Web\Value\LiveVideoIdentity;
 use SpeedPuzzling\Web\Value\LoungeDay;
@@ -215,17 +216,36 @@ final readonly class OnlineStageView
         }
 
         $logo = EventLogo::ofCompetition($stage->competition)?->path;
+        // The Broadcast (venue-parts.md §3 "As built: B"): its hosts are the Stage's hosts on air and its guests the Stage's
+        // guests (one list per day), each minus whom the director hid; its own `on_air` holds the commentator seats only
+        $show = BroadcastOverlays::fromStored($stage->overlays);
+        $lineUp = $kind === StageKind::Broadcast ? $this->onlineStageRepository->ofDay($day->competitionId, StageDays::dateOf($day)) : $stage;
+        $shown = static fn (StageSource $source): bool => !$show->isHidden($source);
+        $stageSpotlight = $kind === StageKind::Broadcast ? array_values(array_filter($lineUp?->spotlight() ?? [], $shown)) : $stage->spotlight();
         // The people asked to the stage who stand on it now - the lounge's rule, read here (StageGuests: nobody solving,
         // never back by themselves after a round, not muted, taken out or gone). No statement while nobody was asked.
-        // The Broadcast reads the Stage's guests (one guest list per day, PR B1)
-        $guests = $this->stageGuests->shownAmong($day, StageSpotlight::participantsOf($stage->spotlight()));
+        $guests = $this->stageGuests->shownAmong($day, StageSpotlight::participantsOf($stageSpotlight));
+        $seats = $kind === StageKind::Broadcast
+            ? array_values(array_filter($stage->onAir(), static fn (StageSource $source): bool => $source->kind === StageSourceKind::Seat))
+            : [];
+        $hosts = $kind === StageKind::Broadcast
+            ? array_values(array_filter($lineUp?->onAir() ?? [], static fn (StageSource $source): bool => $source->kind === StageSourceKind::Host && $shown($source)))
+            : [];
         $onAir = $kind === StageKind::Stage
             ? StageOnAir::forStage($stage->scene === StageScene::Presentation, $slide !== null, $stage->onAir(), $stage->screen(), $present, $guests !== [])
-            : StageOnAir::of($stage->scene, $stage->live, $slide !== null, $stage->onAir(), $stage->screen(), $present);
+            // Nobody hidden comes back as the fallback camera either; a hidden host's shared screen still shows
+            : StageOnAir::of($stage->scene, $stage->live, $slide !== null, $hosts, $stage->screen(), array_map(
+                static fn (array $presence): array => [...$presence, 'camera' => false, 'microphone' => false],
+                array_filter(
+                    $present,
+                    static fn (int|string $playerId): bool => !$shown(StageSource::host((string) $playerId)),
+                    ARRAY_FILTER_USE_KEY,
+                ),
+            ) + $present);
         $live = $onAir->live;
         $shownSlide = $onAir->scene === StageScene::Presentation && $onAir->screen === null && $slide !== null ? $slide : null;
         $spotlight = array_values(array_filter(
-            $stage->spotlight(),
+            $stageSpotlight,
             static fn (StageSource $source): bool => $source->kind !== StageSourceKind::Participant || in_array($source->id, $guests, true),
         ));
         $players = [];
@@ -245,7 +265,8 @@ final readonly class OnlineStageView
             'layout' => $onAir->layout,
             'chosen' => $stage->scene->value,
             'live' => $live,
-            ...($kind === StageKind::Broadcast ? ['overlays' => $stage->overlays] : []),
+            // The overlays alone - never whom the director hid (ids of ours, BroadcastOverlays::answer())
+            ...($kind === StageKind::Broadcast ? ['overlays' => $show->answer()] : []),
             'fallback' => $onAir->fallback,
             'slide' => $shownSlide === null ? null : [
                 'id' => $shownSlide->id->toString(),
@@ -254,7 +275,8 @@ final readonly class OnlineStageView
                 'height' => $shownSlide->height,
             ],
             'speaker' => $onAir->speaker === null ? null : $this->shownRef($stage, $day, $onAir->speaker, $present),
-            'cameras' => array_map(fn (StageSource $source): array => $this->shownRef($stage, $day, $source, $present), $onAir->cameras),
+            // The Broadcast's commentator seats on air after its hosts, while it is on air (a seat has no stage presence)
+            'cameras' => array_map(fn (StageSource $source): array => $this->shownRef($stage, $day, $source, $present), [...$onAir->cameras, ...($live ? $seats : [])]),
             'screen' => $onAir->screen === null ? null : $this->ref($stage, $day, $onAir->screen),
             // Off air: the stage's hosts are not heard on any page (their hall ids - a random `h:*`, never a name)
             'quiet' => $this->quietOf($stage, $live),

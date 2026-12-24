@@ -26,7 +26,8 @@ final class BottomSheetEdgeTest extends TestCase
         '_native-app.scss' => 'the frame of _window.scss with the keyboard up',
         '_result-picture.scss' => 'the picture editor covers the menu (NativePathConfiguration)',
         '_xp-recap.scss' => 'a dark card that floats over the page, which is not dimmed',
-        'compete.scss' => 'the compete page has its own full screen',
+        '_compete-stage.scss' => 'the menu is there, but the prompt is not dimmed and a small box of its own: WebKit takes its colour by itself (iOS 26.1 and 27.2, 2026-12-24)',
+        'compete.scss' => 'the menu is there, but its sheet has the colour of the page, and the strip stays in it (iOS 26.1 and 27.2, 2026-12-24)',
         'online_rounds.scss' => 'the stage has its own full screen',
         'participants_sheet/_round.scss' => 'a <dialog>',
     ];

@@ -315,6 +315,7 @@ loading_place:
   "more_than": "Mehr als %count%"
   "text_search_placeholder": "Puzzle-Name oder Code..."
   "clear_search": "Suche löschen"
+  "first_tries": "Erste Versuche"
   "nothing_found": "Kein Puzzle gefunden"
   "only_available": "Nur verfügbar zum Ausleihen"
   "only_with_time": "Nur mit eingegebener Zeit"

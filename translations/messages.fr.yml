@@ -334,6 +334,7 @@ loading_place:
   "more_than": "Plus de %count%"
   "text_search_placeholder": "Nom ou code du puzzle..."
   "clear_search": "Effacer la recherche"
+  "first_tries": "Premières tentatives"
   "nothing_found": "Aucun puzzle trouvé"
   "only_available": "Seulement disponibles à l'emprunt"
   "only_with_time": "Seulement avec temps saisi"

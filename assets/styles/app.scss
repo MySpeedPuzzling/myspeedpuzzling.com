@@ -179,6 +179,8 @@
 
 // One of a few (templates/_seg_switch.html.twig) - before the pages that place it
 @import "seg-switch";
+// The filters above a list, each a pill (templates/filters/_bar.html.twig)
+@import "filters";
 
 // Public league page and its embed (docs/features/leagues/README.md "Public")
 @import "league";

@@ -1,0 +1,25 @@
+{#
+    The filters above a list, each a pill (docs/design-system/filters.md): the ones switched on stand first and are pale coral.
+    The search stands before the row (_search.html.twig), the sort is no filter.
+
+    Inputs:
+      - pills (list<FilterPill>), in the page's order
+      - action (string): the Live action a tap calls, with the pill's key as `filter`
+      - locked (bool): every filter of this list is for members and the viewer is none - one "Filters" pill with the padlock,
+        which opens the members-only window. The pills are not printed then
+      - class (string): of the page around it: a margin, a place - never a colour or a size
+#}
+<div class="filter-bar{{ is_android() ? ' filter-bar--android' }}{{ class|default('') != '' ? ' ' ~ class }}" role="group" aria-label="{{ 'filters.button'|trans }}">
+    {%- if locked|default(false) -%}
+        <button type="button" class="filter-pill" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal" data-testid="filters-locked">
+            <i class="bi bi-sliders" aria-hidden="true"></i>
+            <span>{{ 'filters.button'|trans }}</span>
+            {{ own_icon('lock', 'line', 'filter-pill-lock') }}
+            <span class="visually-hidden">{{ 'membership.members_exclusive_short'|trans }}</span>
+        </button>
+    {%- else -%}
+        {%- for pill in pills|filter(pill => pill.isOn)|merge(pills|filter(pill => not pill.isOn)) -%}
+            {{ include('filters/_pill.html.twig', {pill: pill, action: action}, with_context = false) }}
+        {%- endfor -%}
+    {%- endif -%}
+</div>

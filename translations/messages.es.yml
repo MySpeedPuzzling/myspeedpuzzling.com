@@ -317,6 +317,7 @@ loading_place:
   "more_than": "Más de %count%"
   "text_search_placeholder": "Nombre del puzzle o código..."
   "clear_search": "Borrar la búsqueda"
+  "first_tries": "Primeros intentos"
   "nothing_found": "No se encontró ningún puzzle"
   "only_available": "Solo disponibles para préstamo"
   "only_with_time": "Solo con tiempo ingresado"

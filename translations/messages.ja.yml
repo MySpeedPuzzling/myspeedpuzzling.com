@@ -317,6 +317,7 @@ loading_place:
   "more_than": "%count%以上"
   "text_search_placeholder": "パズル名またはコード..."
   "clear_search": "検索をクリア"
+  "first_tries": "初回のみ"
   "nothing_found": "パズルが見つかりません"
   "only_available": "貸出可能のみ"
   "only_with_time": "タイム入力済みのみ"

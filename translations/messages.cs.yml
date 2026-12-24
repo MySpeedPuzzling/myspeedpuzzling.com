@@ -336,6 +336,7 @@ live_refresh:
   "more_than": "Více než %count%"
   "text_search_placeholder": "Název puzzlí nebo kód..."
   "clear_search": "Smazat hledání"
+  "first_tries": "První pokusy"
   "nothing_found": "Žádné puzzle nenalezeno"
   "only_available": "Pouze k zapůjčení"
   "only_with_time": "Pouze se zadaným časem"

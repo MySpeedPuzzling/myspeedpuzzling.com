@@ -484,6 +484,19 @@ a.ev-round-puzzle-name {
     }
 }
 
+// The rounds in their colours, then the filters: beside them where there is room, under them on a phone
+.ev-participants-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: .5rem 1rem;
+}
+
+.ev-participants-rounds {
+    flex: 1 1 20rem;
+}
+
 // ---- public standing page: the event's standings as tabs (real events L6) ---------------------------------------------
 // Bootstrap's .nav wraps; at phone width "Individual championship" / "Pairs championship" go to a second row instead of
 // being cut. On desktop they fit in one row, so nothing changes there.

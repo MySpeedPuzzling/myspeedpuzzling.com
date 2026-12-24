@@ -152,6 +152,9 @@ address to nobody. Two independent halves:
 - **A part that comes after the page = `_loading.html.twig` + `loading-place`** (DESIGN.md "The Loading Rule"): a lazy frame, a
   deferred Live component (`data-loading-place-live-value`), a box a script fills. Nothing for 1 s, then grey shapes in the real
   rows' boxes, after 10 s and on a failure "Try again". Never a spinner of its own.
+- **Filters above a list** (`docs/design-system/filters.md`): `filters/_bar.html.twig` with `FilterPill`s, the search before it
+  (`filters/_search`). In the address, so Back brings them again; a members' filter is dropped in the component for everybody
+  else. No spinner in the row. Pages not moved yet keep theirs.
 - **The end of a list that goes on = `_show_more.html.twig`** (DESIGN.md "The Show More Rule"): hand it how the list grows (a Live
   action, a frame, a link, a script's `data-*`), what is shown and the total if the page knows it; "Show all" needs a
   `showAllRows` action or an address and is offered up to `ShowAll::UP_TO`. `show_more_controller.js` moves the focus and speaks

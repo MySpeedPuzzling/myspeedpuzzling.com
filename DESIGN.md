@@ -296,6 +296,8 @@ longer than usual. Try again". A failed load says "This did not load. Try again"
 - The shapes are the real rows' own boxes with `ls-bar`, `ls-block` and `ls-face` in them, so nothing jumps. Headings stay above them.
 - A screen reader hears one "Loading" and the words after a failure. "Try again" is a button, 44 px (48 px on Android).
 - A page from the cache and Back show the content, not the shapes.
+- A list somebody filters or sorts keeps its old rows; after the same second they fade to half until the answer is there. No wheel,
+  and what is above the list stays as it is. In code: `ls-list` around the rows and their number.
 
 **The Question Rule.** Before something is gone the website asks in its own small window: the question as the title, what happens
 as the text, the button says what it does ("Delete", "Block", never "OK"), Cancel beside it. The apps ask with the system's box.

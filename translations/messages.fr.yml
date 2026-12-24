@@ -135,7 +135,6 @@ loading_place:
 "search": "Rechercher"
 "puzzle_waiting_for_approval": "Puzzle récemment ajouté, en attente de vérification par un administrateur. Cela peut prendre un peu de temps, mais nous faisons de notre mieux - merci pour votre patience."
 "puzzle_img_alt": "%puzzle% - image du puzzle"
-"searching": "Recherche en cours..."
 "back_to_top": "Retour en haut"
 "total_found": "Total trouvé : %count%"
 "loading": "Chargement"

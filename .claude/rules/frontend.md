@@ -152,6 +152,8 @@ address to nobody. Two independent halves:
 - **A part that comes after the page = `_loading.html.twig` + `loading-place`** (DESIGN.md "The Loading Rule"): a lazy frame, a
   deferred Live component (`data-loading-place-live-value`), a box a script fills. Nothing for 1 s, then grey shapes in the real
   rows' boxes, after 10 s and on a failure "Try again". Never a spinner of its own.
+- **A list a Live component filters or sorts = `ls-list`** around its rows and their number, never around the filters: the old rows stay
+  and fade after 1 s (`_loading.scss` reads the component's `aria-busy`; nothing fades for "Show more"). No `data-loading="show"` wheel.
 - **Filters above a list** (`docs/design-system/filters.md`): `filters/_bar.html.twig` with `FilterPill`s, the search before it
   (`filters/_search`). In the address, so Back brings them again; a members' filter is dropped in the component for everybody
   else. No spinner in the row. Pages not moved yet keep theirs.

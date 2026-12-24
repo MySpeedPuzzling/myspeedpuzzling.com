@@ -89,7 +89,10 @@ final class PuzzleSearchTest extends WebTestCase
         ], $this->optionValues($crawler));
         self::assertSame($list, $crawler->filter('#puzzle-search-list option[selected]')->attr('value'));
 
-        self::assertCount(3, $crawler->filter('[id^="puzzle-list-item-"]'));
+        // Rows and their number fade together while the next answer is on its way, the filters do not
+        self::assertCount(3, $crawler->filter('.ls-list [id^="puzzle-list-item-"]'));
+        self::assertSame('Total found: 3', $crawler->filter('.ls-list #puzzle-search-count[role="status"]')->text());
+        self::assertCount(0, $crawler->filter('.ls-list .puzzle-search'));
         self::assertCount(1, $crawler->filter('#puzzle-list-item-' . PuzzleFixture::PUZZLE_1000_04));
         self::assertCount(0, $crawler->filter('#puzzle-list-item-' . PuzzleFixture::PUZZLE_500_01));
     }

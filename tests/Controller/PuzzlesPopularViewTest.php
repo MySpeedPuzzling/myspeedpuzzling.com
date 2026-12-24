@@ -62,6 +62,7 @@ final class PuzzlesPopularViewTest extends WebTestCase
 
         $rows = $crawler->filter('[data-popular-window="week"] [id^="puzzle-list-item-"]');
         self::assertCount(PuzzleSearch::POPULAR_FIRST_PAGE, $rows);
+        self::assertSame('', $crawler->filter('#puzzle-search-count[role="status"]')->text(), 'Empty, but there: it speaks the number of the first search');
         self::assertSame('puzzle-list-item-' . $week['puzzles'][0], $rows->first()->attr('id'), 'Most puzzlers first; rows keyed by the puzzle id');
         self::assertSame('23 puzzlers', trim($crawler->filter('#puzzle-list-item-' . $week['puzzles'][0] . ' [data-popular-puzzlers]')->text()));
 

@@ -30,11 +30,6 @@ $popular-hairline: #eef1f5;
     scroll-margin-top: 6rem;
 }
 
-.popular-head-loading {
-    align-items: center;
-    margin-left: auto;
-}
-
 // The switch (_seg-switch.scss): beside "Popular" where both fit, else a line of its own
 .popular-switch {
     @include media-breakpoint-down(md) {

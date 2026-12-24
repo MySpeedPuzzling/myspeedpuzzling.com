@@ -295,27 +295,17 @@
         <div class="popular-head" id="puzzle-search-popular-head">
             <h2 class="part-title">{{ 'popular_puzzles.title'|trans }}</h2>
             {{ include('puzzle/_popular_switch.html.twig', {options: this.periodOptions, shown: ps_popular.window}, with_context = false) }}
-            {% if ps_popular_list is not null %}
-                <span class="popular-head-loading" style="display: none;" data-loading="show">
-                    <span class="spinner-border text-primary spinner-border-sm" role="status"></span>
-                    <small class="ps-1 text-primary">{{ 'searching'|trans }}</small>
-                </span>
-            {% endif %}
         </div>
     {% endif %}
 
-    {% if ps_popular_list is null %}
-    <div class="d-flex align-items-center my-1" id="puzzle-search-count">
-        <div class="me-2 mb-1">
-            <small class="text-muted">{{ 'total_found'|trans({'%count%': this.totalCount }) }}</small>
+    {# The rows and their number: they stay while the next answer is on its way and fade after a second (_loading.scss) #}
+    <div class="ls-list" id="puzzle-search-rows">
+        {# Always there, empty above the popular rows: a screen reader speaks only what changes inside a line it knows #}
+        <div{% if ps_popular_list is null %} class="d-flex align-items-center my-1"{% endif %} id="puzzle-search-count" role="status">
+            {%- if ps_popular_list is null -%}
+                <div class="me-2 mb-1"><small class="text-muted">{{ 'total_found'|trans({'%count%': this.totalCount }) }}</small></div>
+            {%- endif -%}
         </div>
-
-        <div class="mb-1" style="display: none;" data-loading="show">
-            <span class="spinner-border text-primary spinner-border-sm" role="status"></span>
-            <small class="ps-1 text-primary">{{ 'searching'|trans }}</small>
-        </div>
-    </div>
-    {% endif %}
 
     {% if ps_popular_list is not null %}
         {% if ps_popular_list.count == 0 %}
@@ -403,6 +393,7 @@
             {% endif %}
         </div>
     {% endif %}
+    </div>
 </div>
 
 {% macro placeholder(props) %}

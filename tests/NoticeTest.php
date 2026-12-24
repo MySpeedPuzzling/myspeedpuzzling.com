@@ -24,7 +24,6 @@ final class NoticeTest extends WebTestCase
     private const array STILL_ALERTS = [
         '_flash_before.html.twig',
         '_competition_registration_confirm.html.twig',
-        '_copuzzler_picker.html.twig',
         '_event_attendance.html.twig',
         '_event_claim_card.html.twig',
         '_event_registration_card.html.twig',

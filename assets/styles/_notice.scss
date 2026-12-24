@@ -38,11 +38,11 @@
 
         // With a button the card can be tall (the button under the words, or many lines beside it): the icon stays with the
         // first lines. The distance is half of what a button is taller than the icon, so a card of one row keeps it centred
-        &:has(> .notice-main > .notice-actions .btn) > :is(.notice-icon, .notice-close) {
+        &:has(> .notice-main > .notice-actions .btn:not([hidden])) > :is(.notice-icon, .notice-close) {
             align-self: flex-start;
         }
 
-        &:has(> .notice-main > .notice-actions .btn) > .notice-icon {
+        &:has(> .notice-main > .notice-actions .btn:not([hidden])) > .notice-icon {
             margin-top: .4rem;
         }
     }
@@ -97,7 +97,7 @@
         gap: 1.5rem;
 
         // In a narrow column (Settings) the button goes under the words before it squeezes them
-        &:has(> .notice-actions .btn):not(:has(.notice-form)) {
+        &:has(> .notice-actions .btn:not([hidden])):not(:has(.notice-form)) {
             flex-wrap: wrap;
             gap: .5rem 1.5rem;
 
@@ -131,6 +131,11 @@
     align-items: center;
     gap: .25rem .875rem;
     margin-top: .5rem;
+
+    // A script may hide every button of a notice (the pair/team picker)
+    &:not(:has(> :not([hidden]))) {
+        display: none;
+    }
 
     // A long button takes a second line on the narrowest phones instead of leaving the card
     .btn {

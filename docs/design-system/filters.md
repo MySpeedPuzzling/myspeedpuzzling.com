@@ -34,6 +34,9 @@ together in one `<div data-controller="filter-sheet" class="filter-place">`.
   another pill, a × or "Clear all"; a pill with choices of its own moves it there. Escape closes an open list of names first. A panel that would end
   below the screen moves the page up. With more filters than fit, the lower edge goes
   through one of them and fades (`letTheNextPeek()`).
+- **To the finger every choice, switch and tick in the sheet is 44 px high**, 48 px in the Android app. A choice stays 36 px to the eye
+  and reaches over the gap between two lines, so on Android the lines stand 12 px apart instead of 8. A switch or a tick that
+  opens a field has a line of that height of its own: reaching out would take it from the choices above and the field below.
 - A short filter lies open, a long one (`line: true`) is a line with what is chosen; a tap opens its field under it.
 - One of a few choices (`_choices.html.twig`) lies open like the numbers of pieces; "Any" takes it away. Where
   one always holds (the comparison's "Puzzles to show"), there is no "Any" and the usual one has the empty value.

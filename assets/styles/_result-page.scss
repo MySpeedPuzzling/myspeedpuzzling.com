@@ -1084,7 +1084,7 @@
     min-width: 0;
     height: 3.625rem;
     border-radius: .5rem;
-    box-shadow: 0 0 0 2px $white;
+    box-shadow: $ring-white;
     object-fit: cover;
 
     + img { margin-left: -1.125rem; }

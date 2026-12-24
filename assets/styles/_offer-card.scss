@@ -68,7 +68,7 @@ $offer-narrow:    359.98px; // the smallest phones: the seller's name gets the r
 
   .lazy-img-wrapper {
     border-radius: 8px;
-    box-shadow: 0 3px 6px rgba(43, 52, 69, .22);
+    box-shadow: $shadow-picture;
   }
 }
 
@@ -82,7 +82,7 @@ $offer-narrow:    359.98px; // the smallest phones: the seller's name gets the r
   height: 24px;
   border-radius: 50%;
   background: $white;
-  box-shadow: 0 1px 2px rgba(43, 52, 69, .2), 0 3px 8px rgba(43, 52, 69, .22);
+  box-shadow: $shadow-disc;
   font-size: 13px;
   line-height: 1;
 }

@@ -255,7 +255,7 @@
 
     &.is-quiet {
         background: none;
-        box-shadow: inset 0 0 0 1px $border-color;
+        box-shadow: $line-inside;
         color: $gray-600;
     }
 }

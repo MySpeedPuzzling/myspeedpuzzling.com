@@ -123,6 +123,25 @@ font-display: optional; // No FOUT - invisible text until font loads, falls back
 - Windows, menus, notices and the organisers' option cards are not cards and keep their own look
 - Settings groups (`.ns-group`) are cards on the web only; in the apps they follow the platform's own list
 
+### Shadows, rings and bars
+
+All in `assets/styles/_variables.scss`. Take the name that says what the thing is, not the one that looks close; nothing fits:
+ask before typing a new value. Always our dark blue; black only under the dark message and round a flag.
+
+| What it is | Name |
+|---|---|
+| A white card; one that has to stand out | `$shadow-card`; `$shadow-card-big` |
+| A window, a sheet from the bottom, the list behind ⋯ | `$shadow-window`, `$shadow-sheet`, `$shadow-action-list` |
+| The floating message, dark | `$shadow-floating` |
+| A white pill that floats over the page; under the mouse | `$shadow-pill`; `$shadow-pill-hover` |
+| A puzzle's picture in a row; a round button on a picture | `$shadow-picture`; `$shadow-disc` |
+| The dark cards of the month and of Puzzled | `$shadow-recap` |
+| The gap round a face or a picture that lies on another | `$ring-white` |
+| The thin edge of a flag | `$ring-flag` |
+| Chosen: the coral line inside; with the lift of a switch's plate | `$line-chosen`; `$shadow-chosen` |
+| A quiet grey edge inside a tile or a chip | `$line-inside` |
+| The bar at the side of a row: this is you, or next | `$bar-coral` |
+
 ### Buttons
 
 - **Shape**: fully round (`$btn-border-radius: 1.75rem` in `_user-variables.scss`: a pill in every size up to 56 px high, large

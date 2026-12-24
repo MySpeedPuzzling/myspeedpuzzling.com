@@ -159,7 +159,7 @@ $ntf-muted: $text-soft; // 6:1 on white, 5.4:1 on the hover grey
         right: 0;
         bottom: 0;
         border-radius: 50%;
-        box-shadow: 0 0 0 2px $white;
+        box-shadow: $ring-white;
     }
 }
 
@@ -494,7 +494,7 @@ $ntf-muted: $text-soft; // 6:1 on white, 5.4:1 on the hover grey
     width: 43px;
     height: 43px;
     border-radius: 6px;
-    box-shadow: 0 0 0 2px $white;
+    box-shadow: $ring-white;
     object-fit: cover;
 
     & + & {

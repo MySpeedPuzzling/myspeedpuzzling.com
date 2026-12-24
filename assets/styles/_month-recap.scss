@@ -4,7 +4,7 @@
 .month-card {
     background: var(--month-card-ground, #fbe6e4);
     border-radius: $border-radius-lg;
-    box-shadow: 0 .5rem 1.25rem -.5rem rgba(43, 52, 69, .45);
+    box-shadow: $shadow-recap;
     color: var(--month-card-ink, #1b2541);
     container-type: inline-size;
     overflow: hidden;

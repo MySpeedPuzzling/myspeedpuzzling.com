@@ -44,7 +44,7 @@ $pf-card-face: 28px;
 // moves (no animation: the page has just loaded, the card must not pull at the eye)
 .pf-card-highlighted {
     border-color: mix($primary, $white, 45%);
-    box-shadow: inset 3px 0 0 $primary, 0 6px 18px -12px rgba($ev-coral, .45);
+    box-shadow: $bar-coral, 0 6px 18px -12px rgba($ev-coral, .45);
 }
 
 .pf-card-main {

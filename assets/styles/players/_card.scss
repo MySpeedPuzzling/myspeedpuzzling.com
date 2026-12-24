@@ -57,7 +57,7 @@
         max-height: 85vh;
         border-radius: 20px 20px 0 0;
         padding-bottom: env(safe-area-inset-bottom);
-        box-shadow: 0 -8px 30px rgba($gray-900, .2);
+        box-shadow: $shadow-sheet;
     }
 
     .native-app .is-sheet & {
@@ -180,7 +180,7 @@
     height: 20px;
     border-radius: 50%;
     line-height: 20px;
-    box-shadow: 0 0 0 2px $white;
+    box-shadow: $ring-white;
 }
 
 .players-card-who {

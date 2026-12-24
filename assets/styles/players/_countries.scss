@@ -125,7 +125,7 @@ $players-countries-down: #9a4622;
         flex: none;
         font-size: 1rem;
         border-radius: 2px;
-        box-shadow: 0 0 0 1px rgba($black, .08);
+        box-shadow: $ring-flag;
     }
 }
 
@@ -206,7 +206,7 @@ $players-countries-down: #9a4622;
         .fi {
             flex: none;
             border-radius: 2px;
-            box-shadow: 0 0 0 1px rgba($black, .08);
+            box-shadow: $ring-flag;
         }
     }
 

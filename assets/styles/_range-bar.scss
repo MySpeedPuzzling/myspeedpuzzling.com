@@ -98,7 +98,7 @@ $rb-mint-text: #116b48;
         border-radius: 25px;
         background: #fff;
         // The white gap, all around the box
-        box-shadow: 0 0 0 2px #fff;
+        box-shadow: $ring-white;
         color: $rb-ink;
         white-space: nowrap;
     }

@@ -252,7 +252,8 @@ not fit on a phone is a round button with only its icon. The label says what hap
 - Only the stopwatch and ⋯ go without a word, always with an `aria-label`. If a long label does not fit, its plus goes first.
 - A button that fits keeps its one line; only one wider than its place (a long German word at 320px) takes a second. Its neighbours
   never squeeze it. The second button stays white while its list is open.
-- A button that deletes is white with `primary-ink` words (`.btn-delete`), never solid red. So far only in the question below.
+- A button that deletes is white with `primary-ink` words (`.btn-delete`), never solid red: in the question below, and on a page or in a
+  window whose own answer it is ("Remove from Wish List").
 - Hover, pressed, focus, disabled and loading are not drawn yet: keep today's.
 
 **The Window Rule.** Every window has one frame (`_window.scss`): white, no edge, no line under the title, the page dimmed in our

@@ -92,6 +92,13 @@
     padding-top: .75rem;
 }
 
+// The end of a form (form/_end.html.twig) in a foot that stays while the fields scroll
+.modal-footer > .form-end {
+    flex: 1 1 100%;
+    min-width: 0;
+    margin-top: calc(var(--#{$prefix}modal-footer-gap) * .5);
+}
+
 // Only the body scrolls: a line under the title as soon as something lies under it, and one above the buttons
 .modal-dialog-scrollable {
     .modal-body {

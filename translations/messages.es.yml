@@ -16578,6 +16578,7 @@ previously_owned:
     delete:
         button: "Eliminar entrada"
         confirm: "La entrada, tus campos y las fotos de este ejemplar se eliminan para siempre. Tu historial de vendidos/intercambiados conserva su registro."
+        question: "¿Eliminar esta entrada?"
         submit: "Eliminar para siempre"
         done: "La entrada se ha eliminado."
         expired: "La página estuvo abierta demasiado tiempo; inténtalo de nuevo."

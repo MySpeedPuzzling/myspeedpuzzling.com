@@ -22,6 +22,6 @@ final class WishListAddPageTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSelectorTextSame('.card-body p', 'This puzzle is already in your wish list.');
-        self::assertSelectorTextContains('.card-body .btn-danger', 'Remove from Wish List');
+        self::assertSelectorTextContains('.card-body .btn-delete', 'Remove from Wish List');
     }
 }

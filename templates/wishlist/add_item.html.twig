@@ -21,12 +21,7 @@
                 <p class="mb-3">{{ 'wish_list.already_in_list'|trans }}</p>
                 <form action="{{ path('remove_puzzle_from_wish_list', {puzzleId: puzzle.puzzleId}) }}"
                       method="post">
-                    <button type="submit" class="btn btn-danger">
-                        {{ own_icon('wish', 'line', 'bi me-1') }} {{ 'wish_list.remove.button'|trans }}
-                    </button>
-                    <a href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}" class="btn btn-secondary">
-                        {{ 'forms.cancel'|trans }}
-                    </a>
+                    {{ include('form/_end.html.twig', {main: 'wish_list.remove.button'|trans, main_attributes: {class: ['btn-delete']}, cancel: {href: path('puzzle_detail', {puzzleId: puzzle.puzzleId})}}, with_context: false) }}
                 </form>
             {% else %}
                 {{ include('wishlist/_add_item_form.html.twig', {in_modal: false}) }}

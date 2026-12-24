@@ -4,7 +4,7 @@
     Variables: gallery_id, readiness
 #}
 <turbo-frame id="modal-frame">
-    <div data-modal-size=""{{ is_android() ? '' : ' data-modal-sheet' }}>
+    <div data-modal-size="">
         {{ include('gallery/_show_photos_prompt.html.twig', {
             gallery_id: gallery_id,
             readiness: readiness,

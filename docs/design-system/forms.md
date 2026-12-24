@@ -79,9 +79,12 @@ A setting that saves at once is not a form: it stays a row with its switch on th
 | `cancel` | `{href}` a link, `{attributes: {'data-bs-dismiss': 'modal'}}` a button; `words` instead of "Cancel" |
 | `delete` | `{words, form}`: sends the small `<form id="…">` that stands after this one and asks first (`data-turbo-confirm`). `{words, href, attributes}`: a link or a window that asks. `{markup}`: something ready |
 | `form` or `wrong` | after a refused form: "2 things are missing. Go to the first one" above the button |
-| `class`, `attributes` | of the block, for example to make it stick inside a tall window |
+| `class`, `attributes` | of the block |
 
 Its buttons are the family's (44px, 48 on Android, round ends).
+
+In a tall window whose fields scroll it stands in the `.modal-footer` and always shows ("Your copy", a new gallery); outside the
+`<form>` the main button gets `main_attributes: {form: …}`. In a short window it is the last thing in the `.modal-body`.
 
 **The sign-in pages** (`_auth_layout`, two-factor) are one narrow column: their one button is as wide as the column on a computer too, so
 they keep `btn w-100` and the plain words under it.

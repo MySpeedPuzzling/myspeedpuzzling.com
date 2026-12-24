@@ -99,7 +99,7 @@
                     <strong>{{ result_date(late.time.solvedAt, late.time.datePrecision) }}</strong>
                     {% if late.time.secondsToSolve is not null %}· {{ late.time.secondsToSolve|puzzlingTime }}{% endif %}
                     · {{ result_label(late.time, player_id) }}
-                    <span class="ms-1">{{ include('_result_pill.html.twig', {kind: 'first_try'}) }}</span><br>
+                    <span class="ms-1">{{ include('_result_pill.html.twig', {kind: 'first_try'}, with_context = false) }}</span><br>
                     {% set earlier = late.earlier %}
                     <span class="text-muted" data-testid="first-try-late-earlier">
                         {{ 'first_try.page.late_earlier'|trans }}

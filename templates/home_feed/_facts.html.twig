@@ -53,8 +53,8 @@
 {%- endif -%}
 {%- if facts.firstTry or facts.unboxed or parts is not empty -%}
     <p class="hf-facts">
-        {%- if facts.firstTry %}{{ include('_result_pill.html.twig', {kind: 'first_try'}) }}{% endif -%}
-        {%- if facts.unboxed %}{{ include('_result_pill.html.twig', {kind: 'unboxed'}) }}{% endif -%}
+        {%- if facts.firstTry %}{{ include('_result_pill.html.twig', {kind: 'first_try'}, with_context = false) }}{% endif -%}
+        {%- if facts.unboxed %}{{ include('_result_pill.html.twig', {kind: 'unboxed'}, with_context = false) }}{% endif -%}
         {%- for part in parts -%}
             <span class="result-fact{{ part.win ? ' result-fact-win' }}">{% if part.icon is not null %}{{ include('_icon_named.html.twig', {name: part.icon}, with_context = false) }}{% endif %}<span>{{ part.text }}</span></span>
         {%- endfor -%}

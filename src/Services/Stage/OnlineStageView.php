@@ -233,12 +233,15 @@ final readonly class OnlineStageView
             : [];
         $onAir = $kind === StageKind::Stage
             ? StageOnAir::forStage($stage->scene === StageScene::Presentation, $slide !== null, $stage->onAir(), $stage->screen(), $present, $guests !== [])
-            // Nobody hidden comes back as the fallback camera either
-            : StageOnAir::of($stage->scene, $stage->live, $slide !== null, $hosts, $stage->screen(), array_filter(
-                $present,
-                static fn (int|string $playerId): bool => $shown(StageSource::host((string) $playerId)),
-                ARRAY_FILTER_USE_KEY,
-            ));
+            // Nobody hidden comes back as the fallback camera either; a hidden host's shared screen still shows
+            : StageOnAir::of($stage->scene, $stage->live, $slide !== null, $hosts, $stage->screen(), array_map(
+                static fn (array $presence): array => [...$presence, 'camera' => false, 'microphone' => false],
+                array_filter(
+                    $present,
+                    static fn (int|string $playerId): bool => !$shown(StageSource::host((string) $playerId)),
+                    ARRAY_FILTER_USE_KEY,
+                ),
+            ) + $present);
         $live = $onAir->live;
         $shownSlide = $onAir->scene === StageScene::Presentation && $onAir->screen === null && $slide !== null ? $slide : null;
         $spotlight = array_values(array_filter(

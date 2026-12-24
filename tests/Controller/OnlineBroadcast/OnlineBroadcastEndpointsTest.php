@@ -177,6 +177,32 @@ final class OnlineBroadcastEndpointsTest extends WebTestCase
         }
     }
 
+    public function testAHiddenHostsSharedScreenStillShows(): void
+    {
+        $browser = self::createClient();
+        $this->roundInAnHour($browser);
+        $this->broadcastOn($browser);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+
+        // The director is a host of the Stage, hidden from the broadcast, and shares a screen from the director page
+        $this->postTo($browser, self::STAGE . '/act', ['act' => 'join', 'day' => self::DAY, 'version' => 0]);
+        $this->post($browser, ['act' => 'hide', 'day' => self::DAY, 'kind' => 'host', 'id' => PlayerFixture::PLAYER_ADMIN]);
+        self::assertResponseIsSuccessful();
+        $this->postTo($browser, self::STAGE . '/act', ['act' => 'beat', 'day' => self::DAY, 'camera' => false, 'microphone' => false, 'screen' => true, 'device' => 'director']);
+        self::assertResponseIsSuccessful();
+        // Every click carries the number the last answer gave (an overlay or a hide moves it too)
+        foreach ([['act' => 'go_live'], ['act' => 'scene', 'scene' => 'presentation'], ['act' => 'share']] as $act) {
+            $browser->request('GET', self::BASE . '/state?day=' . self::DAY);
+            $this->post($browser, [...$act, 'day' => self::DAY, 'version' => self::at($this->json($browser), 'version')]);
+            self::assertResponseIsSuccessful((string) $act['act']);
+        }
+        $state = $this->json($browser);
+
+        self::assertSame('presentation', self::at($state, 'stage', 'scene'));
+        self::assertSame('host', self::at($state, 'stage', 'screen', 'kind'), 'the screen is on the program');
+        self::assertSame([], (array) self::at($state, 'stage', 'cameras'), 'the hidden host\'s camera is not');
+    }
+
     public function testHideFromTheBroadcastKeepsTheHostOnTheStage(): void
     {
         $browser = self::createClient();

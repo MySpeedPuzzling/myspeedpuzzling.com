@@ -30,6 +30,9 @@ configuration, which already reaches every installed version.
   (`PlatformDetector::REFERRAL_PROGRAM_APP_VERSION`; does this version get another number, change it there); the Notes for
   Review describe it (`ios/fastlane/metadata/review_information/notes.txt`) *(both)* -
   [referral-program.md](../referral-program.md) "In the apps"
+- The bundled path configuration knows the Broadcast's director page - no pull to refresh while it is on air. Hosts run it
+  on a computer; the server's rules bring it to every installed version already *(both)* -
+  [venue-parts.md](../online-competitions/venue-parts.md) §3 "As built: B"
 - The bundled path configuration knows the address of a puzzler's pairs and teams on
   the personal link. The server's rules bring it to every installed version; no page looks different *(both)* -
   [venue-parts.md](../online-competitions/venue-parts.md) §9

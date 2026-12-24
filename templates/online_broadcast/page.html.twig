@@ -42,9 +42,9 @@
                 text: 'online_broadcast.off.text'|trans,
                 link: {url: path('online_links', {competitionId: competition_id}) ~ '#online-stage-card', label: 'online_broadcast.off.link'|trans},
                 testid: 'online-broadcast-off',
-            }, with_context: false) }}
+            }, with_context = false) }}
         {% elseif day is null %}
-            {{ include('_notice.html.twig', {kind: 'info', text: 'online_stage.no_rounds'|trans, testid: 'online-broadcast-no-rounds'}, with_context: false) }}
+            {{ include('_notice.html.twig', {kind: 'info', text: 'online_stage.no_rounds'|trans, testid: 'online-broadcast-no-rounds'}, with_context = false) }}
         {% else %}
             {% if days|length > 1 %}
                 <p class="small mb-2" data-online-broadcast-days>
@@ -55,7 +55,7 @@
             {% endif %}
 
             {% if not video %}
-                {{ include('_notice.html.twig', {kind: 'info', text: 'online_broadcast.video_unavailable'|trans, testid: 'online-broadcast-no-video'}, with_context: false) }}
+                {{ include('_notice.html.twig', {kind: 'info', text: 'online_broadcast.video_unavailable'|trans, testid: 'online-broadcast-no-video'}, with_context = false) }}
             {% endif %}
 
             <div data-controller="online-broadcast"

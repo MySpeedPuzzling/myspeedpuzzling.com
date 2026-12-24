@@ -95,10 +95,15 @@ export default class extends Controller {
         this.holdFocus(window.getComputedStyle(this.element).display === 'contents' ? this.element.parentElement : this.element);
 
         if (this.frame && this.element.hasAttribute('src')) {
-            // A request still on its way is cancelled by this, so two answers never race
+            // A request still on its way is cancelled by this, so two answers never race. The new one a task later: the
+            // cancelled one takes the frame's `busy` away as it ends, and without `busy` the words of a slow load never come
             const src = this.element.getAttribute('src');
             this.element.removeAttribute('src');
-            this.element.setAttribute('src', src);
+            setTimeout(() => {
+                if (this.element.isConnected && !this.element.hasAttribute('src')) {
+                    this.element.setAttribute('src', src);
+                }
+            });
         } else if (this.component) {
             this.element.setAttribute('aria-busy', 'true');
             this.render();

@@ -18,14 +18,16 @@ final class BackOnTheWebTest extends TestCase
     private const string SETUP = <<<'JS'
         import { installBackInPlace } from './assets/back_in_place.js';
         const doc = Object.assign(new EventTarget(), { documentElement: { style: {} } });
+        const win = { document: doc, innerHeight: 800, scrollY: 0, scrollTo(x, y) { this.scrollY = y; } };
         // Turbo's History: start() gives the entry a new identifier
         const history = {
-            started: true, restorationIdentifier: 'page', location: '/here',
+            started: true, restorationIdentifier: 'page', location: '/here', data: {},
+            getRestorationDataForIdentifier() { return this.data; },
             stop() { this.started = false; },
             start() { if (!this.started) { this.started = true; this.replace('/here'); } },
             replace(location, identifier = 'new') { this.location = location; this.restorationIdentifier = identifier; },
         };
-        installBackInPlace(history, doc);
+        installBackInPlace(history, win);
 
         JS;
 
@@ -56,6 +58,25 @@ final class BackOnTheWebTest extends TestCase
             }
             doc.dispatchEvent(new Event('turbo:load'));
             seen.push(`load:${doc.documentElement.style.scrollBehavior}`);
+            process.stdout.write(seen.join(' '));
+            JS));
+    }
+
+    /**
+     * The old place is gone when the page comes back more than a screen shorter: the top, never the footer. A link to a page
+     * and a page a little shorter are left alone
+     */
+    public function testAMuchShorterPageStartsAtTheTop(): void
+    {
+        self::assertSame('0 4400 4400', $this->script(<<<'JS'
+            const seen = [];
+            for (const [action, y] of [['restore', 9000], ['restore', 5200], ['advance', 9000]]) {
+                doc.dispatchEvent(Object.assign(new Event('turbo:visit'), { detail: { action } }));
+                history.data = { scrollPosition: { x: 0, y } };
+                win.scrollY = 4400;
+                doc.dispatchEvent(new Event('turbo:load'));
+                seen.push(win.scrollY);
+            }
             process.stdout.write(seen.join(' '));
             JS));
     }

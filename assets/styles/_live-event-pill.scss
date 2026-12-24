@@ -218,143 +218,27 @@ $live-event-pill-launcher-room-sm: 238px + 12px;
     }
 }
 
-// "2 events today": the list opens above the pill (a Bootstrap drop-up without Popper - data-bs-display="static")
-.live-event-pill-menu {
+// "2 events today": the shared list opens above the pill (a Bootstrap drop-up without Popper - data-bs-display="static"),
+// on a phone from the bottom (_action-list.scss)
+.dropdown-menu.live-event-pill-menu:not([popover]) {
     position: absolute;
     top: auto;
     bottom: calc(100% + 8px);
     left: -1px;
-    width: max-content;
     min-width: 16rem;
-    max-width: calc(100vw - 2 * var(--live-event-pill-offset));
     margin: 0;
-    padding: .375rem;
-    border: 1px solid #e3e6ec;
-    border-radius: 1rem;
-    background: #fff;
-    box-shadow: 0 .75rem 2rem rgba(#373f50, .2), 0 1px 3px rgba(#373f50, .12);
-    white-space: normal;
-
-    &.show {
-        display: block;
-    }
-}
-
-.live-event-pill-menu-title {
-    margin: 0;
-    padding: .5rem .75rem .375rem;
-    color: #6c727f;
-    font-size: .75rem;
-    font-weight: 500;
-    letter-spacing: .02em;
-    text-transform: uppercase;
-}
-
-.live-event-pill-menu-list {
-    margin: 0;
-    padding: 0;
-    list-style: none;
 }
 
 .live-event-pill-row {
-    display: flex;
-    align-items: center;
-    gap: .625rem;
-    min-height: 48px;
-    padding: .5rem .75rem;
-    border-radius: .625rem;
-    color: #373f50;
-    font-size: .9375rem;
-    white-space: normal;
-
     .live-dot {
         margin-right: 0;
     }
-
-    &:active {
-        background: #eef0f4;
-    }
 }
 
-.live-event-pill-row-text {
-    display: flex;
-    flex: 1 1 auto;
-    flex-direction: column;
-    gap: .125rem;
-    min-width: 0;
-}
-
-.live-event-pill-row-name {
-    font-weight: 500;
-    line-height: 1.25;
-}
-
-.live-event-pill-row-role {
-    color: #6c727f;
-    font-size: .8125rem;
-    line-height: 1.2;
-}
-
-// Each row's own time, on the right before the chevron
+// Each row's own time, at its end
 .live-event-pill-row-when {
-    flex: none;
-    color: #6c727f;
     font-size: .8125rem;
     white-space: nowrap;
-}
-
-.live-event-pill-row-go {
-    flex: none;
-    color: #9aa0ab;
-    font-size: .75rem;
-}
-
-// The apps on a phone: the list is a sheet over the bottom of the screen, the width of the screen - iOS rounds it like
-// its sheets (and the rows like its lists), Android like a Material 3 sheet; system Back closes it first there (the
-// `overlay` bridge sees the open dropdown)
-@include media-breakpoint-down(sm) {
-    .live-event-pill.is-ios-app .live-event-pill-menu,
-    .live-event-pill.is-android-app .live-event-pill-menu {
-        position: fixed;
-        left: 8px;
-        right: 8px;
-        bottom: calc(#{$live-event-pill-offset} + var(--live-event-pill-safe-bottom) + #{$live-event-pill-height} + 8px);
-        width: auto;
-        max-width: none;
-    }
-
-    .live-event-pill.is-ios-app .live-event-pill-menu {
-        border-radius: 14px;
-        padding: .25rem 0;
-
-        .live-event-pill-menu-title {
-            padding: .625rem 1rem .25rem;
-            text-transform: none;
-            letter-spacing: 0;
-            font-size: .8125rem;
-        }
-
-        .live-event-pill-row {
-            min-height: 52px;
-            padding: .5rem 1rem;
-            border-radius: 0;
-            font-size: 1.0625rem;
-        }
-
-        li + li .live-event-pill-row {
-            box-shadow: inset 0 1px 0 #e3e6ec;
-        }
-    }
-
-    .live-event-pill.is-android-app .live-event-pill-menu {
-        border-radius: 1.75rem;
-        padding: .5rem;
-
-        .live-event-pill-row {
-            min-height: 56px;
-            border-radius: 1rem;
-        }
-    }
 }
 
 // Room under the footer's last links, the launcher's (one rule for both when both show); none once its day is over

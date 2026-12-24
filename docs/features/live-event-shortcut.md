@@ -17,10 +17,10 @@ The old one-off WJPC strip in the header is described in `live-event-strip.md` (
   where the tap does not lead to the public page: "Online timing" (an organiser of an online event), "Manage" (an
   organiser), "Compete" (a personal competition link). The whole pill is one link.
 - **Several**: "● 2 events · next in 25 min ⌃", "● Live · 2 events" while one is live, else "● 2 events today". The
-  pill is one button opening a small list above it (a Bootstrap drop-up, `data-bs-display="static"`) with one row per
-  event: dot, name, the same word under it, its own time on the right, ›. Esc closes it on the web. In the apps on a
-  phone the list is a sheet over the bottom of the screen: rounded like an iOS sheet with list rows on iOS, a Material 3
-  sheet on Android, where system Back closes it first (`native_overlay_controller.js` sees the open dropdown).
+  pill is one button opening the shared list (`DESIGN.md` "The List Rule"; a Bootstrap drop-up, `data-bs-display="static"`)
+  with one row per event: dot, name, the same word under it, its own time on the right. From 576 px it opens above the
+  pill, on a phone from the bottom, with "2 events today" and × on top. Esc closes it on the web, system Back in the
+  Android app (`native_overlay_controller.js` sees the open dropdown).
 - **The dot**: pulsing red while a round is live (`.live-dot`, static under reduced motion), still coral before a start,
   grey for the rest of the day (and when no start time is known).
 - **No ×.** Nothing to put away: it goes by itself when the event day is over. (A first version had a × per event day

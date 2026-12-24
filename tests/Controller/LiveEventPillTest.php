@@ -116,7 +116,7 @@ final class LiveEventPillTest extends WebTestCase
         // Each row its own time: the fair has no start time - just "Today", a grey dot
         self::assertSame(['Today', 'in 18 h'], $rows->each(static fn (Crawler $row): string => trim($row->filter('.live-event-pill-row-when')->text())));
         self::assertStringContainsString('is-today', (string) $rows->first()->filter('.live-dot')->attr('class'));
-        self::assertSame('2 events today', trim($pill->filter('.live-event-pill-menu-title')->text()));
+        self::assertSame('2 events today', $pill->filter('.live-event-pill-menu')->attr('data-list-title'));
     }
 
     /**

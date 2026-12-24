@@ -53,7 +53,7 @@ final class ProfileSocialTest extends WebTestCase
 
         $footer = $crawler->filter('#sc-activity-' . self::TIME);
         self::assertCount(1, $footer, 'The Recent activity row has no post footer');
-        self::assertNotNull($footer->attr('data-live-ignore'));
+        self::assertCount(1, $footer->children('[data-live-ignore]'));
         self::assertNotNull($footer->attr('data-row-link-ignore'));
         self::assertCount(1, $footer->filter('.rx-' . self::TIME . '.rx-sheet[data-controller="reactions"] button.rx-clap'), 'No applause toggle for another player\'s result');
         self::assertSame('1', trim($footer->filter('[data-rx-count="applause"]')->text()));
@@ -71,7 +71,7 @@ final class ProfileSocialTest extends WebTestCase
         $linked = self::linkedTimeOf($row);
         $control = $row->filter('#sc-solved-solo-' . $linked);
         self::assertCount(1, $control, 'The control is not the one of the result the row opens');
-        self::assertNotNull($control->attr('data-live-ignore'));
+        self::assertCount(1, $control->children('[data-live-ignore]'));
         self::assertNotNull($control->attr('data-row-link-ignore'));
         self::assertSame('', trim($control->filter('[data-rx-count="applause"]')->text()), 'The row\'s result has no applause - the count of another attempt is not summed in');
         self::assertStringContainsString('focus=comments', (string) $control->filter('a.post-comments')->attr('href'));
@@ -185,7 +185,7 @@ final class ProfileSocialTest extends WebTestCase
         $recent->setRouteLocale('en');
         $footer = (new Crawler($recent->refresh()->render()->toString()))->filter('#sc-activity-' . self::TIME);
         self::assertCount(1, $footer);
-        self::assertNotNull($footer->attr('data-live-ignore'));
+        self::assertCount(1, $footer->children('[data-live-ignore]'));
         self::assertStringContainsString('return=/en/player-profile/' . self::PROFILE, (string) $footer->filter('a.rx-clap')->attr('href'));
 
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
@@ -194,7 +194,7 @@ final class ProfileSocialTest extends WebTestCase
         $rendered = new Crawler($solved->call('showMore')->render()->toString());
         $rows = $rendered->filter('tr[id^="solved-solo-"]');
         self::assertGreaterThan(1, $rows->count());
-        self::assertCount($rows->count(), $rendered->filter('tr[id^="solved-solo-"] .social-compact[data-live-ignore] button.rx-clap'));
+        self::assertCount($rows->count(), $rendered->filter('tr[id^="solved-solo-"] .social-compact > [data-live-ignore] button.rx-clap'));
         $control = $rendered->filter('#sc-solved-solo-' . self::linkedTimeOf($rendered->filter('tr#solved-solo-' . PuzzleFixture::PUZZLE_500_02)));
         self::assertCount(1, $control);
         self::assertStringNotContainsString('_components', (string) $control->filter('a.post-comments')->attr('href'));

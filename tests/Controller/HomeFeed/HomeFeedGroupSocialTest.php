@@ -41,7 +41,7 @@ final class HomeFeedGroupSocialTest extends WebTestCase
         $group = $crawler->filter('.hf-card-group');
         self::assertGreaterThan(0, $group->count(), 'No puzzle group - no test.');
         self::assertCount(3, $group->filter('.hf-compact'));
-        self::assertCount(3, $group->filter('.hf-compact .social-compact[data-live-ignore][data-row-link-ignore] button.rx-clap'), 'A row of somebody else without the applause toggle');
+        self::assertCount(3, $group->filter('.hf-compact .social-compact[data-row-link-ignore] > [data-live-ignore] button.rx-clap'), 'A row of somebody else without the applause toggle');
 
         $control = $group->filter('#sc-feed-' . $fastest);
         self::assertCount(1, $control);

@@ -87,7 +87,7 @@
                     {% endif %}
                     {% if beside[row.rowId] is defined %}
                         {# What the question is about: the result that is there already - before "Add it anyway" #}
-                        <div class="fs-sm border rounded-3 p-2 mb-2" data-testid="import-not-added-beside">
+                        <div class="grey-tile fs-sm p-2 mb-2" data-testid="import-not-added-beside">
                             <div class="text-muted">{{ (code == 'similar_result_exists' ? 'data_import.not_added.beside_own' : 'data_import.not_added.beside_other')|trans }}</div>
                             {% for result in beside[row.rowId] %}
                                 <div class="fw-medium" data-testid="import-not-added-beside-result">

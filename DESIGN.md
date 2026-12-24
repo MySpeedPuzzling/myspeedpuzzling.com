@@ -207,8 +207,9 @@ out too. Never around the card, never in a small row; no picture, no glow. The l
 never lies under words: it has faded out before the first line below or beside the picture.
 
 **The One Box Rule.** A white card with `$shadow-card` (a big moment `$shadow-card-big`), never the black `$box-shadow*` on a new
-card. Inside it nothing is boxed again except fields and grey tiles; option cards on organiser pages stay cards (Jan, 2026-12-23).
-No coloured frames (`CardFrameGuardTest`), a field or a card with an error keeps its red one. A list of people or puzzles is one card, a line between its rows. Buttons have no shadow. Windows have `$shadow-window`, from the bottom `$shadow-sheet`. Menus keep today's shadow until they are decided.
+card. Inside it nothing is boxed again except fields, choices and grey tiles (`.grey-tile`: things that belong together, or an example,
+never one inside another); one thing has no box. Option cards on organiser pages stay cards (Jan, 2026-12-23).
+No coloured frames and no boxes made by hand (`CardFrameGuardTest`), a field or a card with an error keeps its red one. A list of people or puzzles is one card, a line between its rows. Buttons have no shadow. Windows have `$shadow-window`, from the bottom `$shadow-sheet`. Menus keep today's shadow until they are decided.
 
 ## Shapes
 

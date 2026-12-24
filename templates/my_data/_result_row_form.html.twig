@@ -34,7 +34,7 @@
     <input type="hidden" name="return" value="{{ return_url }}">
 
     {# What the sheet does not edit #}
-    <div class="border rounded-2 p-3 mb-3 fs-sm" data-testid="my-data-row-context">
+    <div class="mb-3 fs-sm" data-testid="my-data-row-context">
         <p class="fw-semibold mb-1">
             <a href="{{ path('puzzle_detail', {puzzleId: time.puzzleId}) }}" data-turbo-frame="_top" class="text-reset">{{ time.puzzleName }}</a>
         </p>

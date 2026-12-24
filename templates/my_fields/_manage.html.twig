@@ -5,8 +5,8 @@
     Every form in here posts to its own route and is answered with a redirect to `my_fields`: on the page a normal
     navigation, in the panel a navigation of the panel's Turbo Frame - the controllers do not know the difference.
 #}
-{% macro ready_made_row(standard, csrf, disabled) %}
-                    <form action="{{ path('my_fields_add_ready_made', {key: standard.value}) }}" method="post" class="d-flex align-items-center justify-content-between gap-2 border rounded p-2" data-testid="ready-made-field">
+{% macro ready_made_row(standard, csrf, disabled, first) %}
+                    <form action="{{ path('my_fields_add_ready_made', {key: standard.value}) }}" method="post" class="d-flex align-items-center justify-content-between gap-2{{ first ? '' : ' border-top pt-2' }}" data-testid="ready-made-field">
                         <input type="hidden" name="_token" value="{{ csrf }}">
                         <div style="min-width: 0;">
                             <div class="fw-semibold text-break">{{ standard.labelKey|trans }}</div>
@@ -102,7 +102,7 @@
 
             <div class="d-flex flex-column gap-2">
                 {% for standard in ready_made_first %}
-                    {{ _self.ready_made_row(standard, csrf, limit_reached or total_limit_reached) }}
+                    {{ _self.ready_made_row(standard, csrf, limit_reached or total_limit_reached, loop.first) }}
                 {% endfor %}
             </div>
         </div>
@@ -133,7 +133,7 @@
             {% from 'my_fields/_manage.html.twig' import ready_made_row %}
             <div class="d-flex flex-column gap-2">
                 {% for standard in ready_made_more %}
-                    {{ ready_made_row(standard, csrf, limit_reached or total_limit_reached) }}
+                    {{ ready_made_row(standard, csrf, limit_reached or total_limit_reached, loop.first) }}
                 {% endfor %}
             </div>
             {% endblock %}

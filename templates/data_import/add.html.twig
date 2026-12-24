@@ -210,7 +210,7 @@
                         {# One row of the sheet: what the file says, and what it is added as #}
                         {% set example = sheet.exampleId is not null ? (examples[sheet.exampleId] ?? null) : null %}
                         {% if example is not null %}
-                            <div class="border rounded-3 p-2 mt-2" data-testid="import-add-example">
+                            <div class="grey-tile p-2 mt-2" data-testid="import-add-example">
                                 <p class="fs-xs text-muted mb-1 text-break">
                                     {{ 'data_import.add_review.read.example'|trans({'%row%': example.said.rowNumber|format_number}) }}
                                     {% set in_file = [sheet.exampleSaid.time, sheet.exampleSaid.date]|filter(value => value is not null) %}
@@ -310,7 +310,7 @@
             <p class="fs-sm text-muted mb-2">{{ 'data_import.add.equal.hint'|trans }}</p>
             <div class="d-flex flex-column gap-3">
                 {% for row in equal_groups %}
-                    <div class="border rounded-3 p-2" data-testid="import-add-equal-group" data-rows="{{ row.equalRows }}" data-separate="{{ row.addAsSeparate ? 'true' : 'false' }}">
+                    <div{% if not loop.first %} class="border-top pt-3"{% endif %} data-testid="import-add-equal-group" data-rows="{{ row.equalRows }}" data-separate="{{ row.addAsSeparate ? 'true' : 'false' }}">
                         {{ include('data_import/_add_row.html.twig', {row: row}) }}
                         <p class="fs-sm fw-medium mt-2 mb-2" data-testid="import-add-equal-state">
                             {{ (row.addAsSeparate ? 'data_import.add.equal.separate' : 'data_import.add.equal.one')|trans({'%number%': row.equalRows|format_number}) }}

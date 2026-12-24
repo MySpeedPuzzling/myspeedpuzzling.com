@@ -84,7 +84,7 @@
                             {% endfor %}
                         </div>
                         <div class="col-md-6">
-                            <div class="bg-white rounded p-2 text-center mb-2">
+                            <div class="grey-tile p-2 text-center mb-2">
                                 <code class="fs-sm">effective_age = max(0, age_in_months - 3)</code><br>
                                 <code class="fs-sm">weight = exp(-effective_age / 13.5)</code>
                             </div>
@@ -121,10 +121,10 @@
                             <p class="mb-0 text-muted">&rarr; {{ 'puzzle_intelligence.methodology.difficulty_example_meaning'|trans }}</p>
                         </div>
                         <div class="col-md-6">
-                            <div class="bg-white rounded p-2 text-center mb-2">
+                            <div class="grey-tile p-2 text-center mb-2">
                                 <code class="fs-sm">difficulty_index = solve_time / player_baseline</code>
                             </div>
-                            <div class="bg-white rounded p-2 text-center">
+                            <div class="grey-tile p-2 text-center">
                                 <code class="fs-sm">puzzle_difficulty = median(all player indices)</code>
                             </div>
                         </div>
@@ -137,7 +137,7 @@
 
             {% embed '_fold.html.twig' with {fold: {title: 'puzzle_intelligence.methodology.show_formula'|trans, more: true, less: 'puzzle_intelligence.methodology.hide_formula'|trans, id: 'difficultyFormula'}} %}
                 {% block body %}
-<pre class="bg-secondary rounded p-3 fs-sm"><code>{{ 'puzzle_intelligence.methodology.formula_player'|trans }}
+<pre class="grey-tile p-3 fs-sm"><code>{{ 'puzzle_intelligence.methodology.formula_player'|trans }}
   difficulty_index = seconds_to_solve / player_baseline
 
   {{ 'puzzle_intelligence.methodology.formula_counts'|trans }}
@@ -212,7 +212,7 @@ puzzle_difficulty = median(all qualifying indices)
                             {% endfor %}
                         </div>
                         <div class="col-md-6">
-                            <div class="bg-white rounded p-2 text-center">
+                            <div class="grey-tile p-2 text-center">
                                 <code class="fs-sm">effective_age = max(0, age_months - 6)</code><br>
                                 <code class="fs-sm">age_weight = exp(-effective_age / 24)</code>
                             </div>
@@ -225,7 +225,7 @@ puzzle_difficulty = median(all qualifying indices)
 
             {% embed '_fold.html.twig' with {fold: {title: 'puzzle_intelligence.methodology.show_formula'|trans, more: true, less: 'puzzle_intelligence.methodology.hide_formula'|trans, id: 'skillFormula'}} %}
                 {% block body %}
-<pre class="bg-secondary rounded p-3 fs-sm"><code>{{ 'puzzle_intelligence.methodology.formula_skill_puzzle'|trans }}
+<pre class="grey-tile p-3 fs-sm"><code>{{ 'puzzle_intelligence.methodology.formula_skill_puzzle'|trans }}
   percentile = (slower_count + tied_count / 2) / (total_solvers - 1)
   confidence = min(1.0, sample_size / 50)
   blend = 0.5 &times; confidence
@@ -311,7 +311,7 @@ skill_score = weighted_median(weighted_percentiles, age_weights)
                             {% endfor %}
                         </div>
                         <div class="col-md-6">
-                            <div class="bg-white rounded p-2 text-center">
+                            <div class="grey-tile p-2 text-center">
                                 <code class="fs-sm">effective_age = max(0, age_months - 3)</code><br>
                                 <code class="fs-sm">decay = exp(-effective_age / 30)</code><br>
                                 <code class="fs-sm">decayed_points = points &times; decay</code>
@@ -356,7 +356,7 @@ skill_score = weighted_median(weighted_percentiles, age_weights)
 
             {% embed '_fold.html.twig' with {fold: {title: 'puzzle_intelligence.methodology.show_formula'|trans, more: true, less: 'puzzle_intelligence.methodology.hide_formula'|trans, id: 'eloFormula'}} %}
                 {% block body %}
-<pre class="bg-secondary rounded p-3 fs-sm"><code>{{ 'puzzle_intelligence.methodology.formula_window'|trans }}
+<pre class="grey-tile p-3 fs-sm"><code>{{ 'puzzle_intelligence.methodology.formula_window'|trans }}
 
 {{ 'puzzle_intelligence.methodology.formula_rating_puzzle'|trans }}
   fa_percentile = {{ 'puzzle_intelligence.methodology.formula_first_rank'|trans }} (0&ndash;1)
@@ -395,9 +395,7 @@ rating = 0.75 &times; fa_portfolio + 0.25 &times; bt_portfolio
                 <div class="card-body py-2 fs-sm">
                     <p class="mb-1 fw-medium"><i class="bi bi-graph-down me-1"></i> {{ 'puzzle_intelligence.methodology.prediction_ratios_title'|trans }}</p>
                     <p class="mb-1 text-muted">{{ 'puzzle_intelligence.methodology.prediction_ratios_desc'|trans|raw }}</p>
-                    <div class="bg-white rounded p-2 mt-2 mb-2">
-<pre class="fs-sm mb-0"><code>{{ 'puzzle_intelligence.methodology.prediction_ratios_formula'|trans|raw }}</code></pre>
-                    </div>
+                    <pre class="grey-tile p-2 fs-sm mt-2 mb-2"><code>{{ 'puzzle_intelligence.methodology.prediction_ratios_formula'|trans|raw }}</code></pre>
                     <p class="mb-1 text-muted">{{ 'puzzle_intelligence.methodology.prediction_ratios_gap_desc'|trans|raw }}</p>
                     <div class="table-responsive mt-2">
                         <table class="table table-sm fs-sm mb-0">
@@ -418,9 +416,7 @@ rating = 0.75 &times; fa_portfolio + 0.25 &times; bt_portfolio
                 <div class="card-body py-2 fs-sm">
                     <p class="mb-1 fw-medium">{{ own_icon('one', 'line', 'bi me-1') }} {{ 'puzzle_intelligence.methodology.prediction_personal_title'|trans }}</p>
                     <p class="mb-1 text-muted">{{ 'puzzle_intelligence.methodology.prediction_personal_desc'|trans|raw }}</p>
-                    <div class="bg-white rounded p-2 mt-2">
-<pre class="fs-sm mb-0"><code>{{ 'puzzle_intelligence.methodology.prediction_personal_formula'|trans|raw }}</code></pre>
-                    </div>
+                    <pre class="grey-tile p-2 fs-sm mt-2"><code>{{ 'puzzle_intelligence.methodology.prediction_personal_formula'|trans|raw }}</code></pre>
                     <p class="mt-2 mb-0 text-muted">{{ 'puzzle_intelligence.methodology.prediction_personal_dampening'|trans }}</p>
                 </div>
             </div>
@@ -430,7 +426,7 @@ rating = 0.75 &times; fa_portfolio + 0.25 &times; bt_portfolio
                 <div class="card-body py-2 fs-sm">
                     <p class="mb-1 fw-medium"><i class="bi bi-calculator me-1"></i> {{ 'puzzle_intelligence.methodology.prediction_statistical_title'|trans }}</p>
                     <p class="mb-1 text-muted">{{ 'puzzle_intelligence.methodology.prediction_statistical_desc'|trans }}</p>
-                    <div class="bg-white rounded p-2 text-center mt-2 mb-2">
+                    <div class="grey-tile p-2 text-center mt-2 mb-2">
                         <code class="fs-sm">predicted_time = your_pace &times; puzzle_difficulty &times; your_taste &times; context</code>
                     </div>
                     {# Our own HTML only (strong, br) - no value goes into it #}
@@ -460,7 +456,7 @@ rating = 0.75 &times; fa_portfolio + 0.25 &times; bt_portfolio
                         <li class="mb-1">{{ 'puzzle_intelligence.methodology.prediction_group_history'|trans|raw }}</li>
                         <li>{{ 'puzzle_intelligence.methodology.prediction_group_own_time'|trans|raw }}</li>
                     </ol>
-                    <div class="bg-white rounded p-2 text-center mb-2">
+                    <div class="grey-tile p-2 text-center mb-2">
                         <code class="fs-sm">together = coordination &times; puzzle_difficulty &divide; (1/pace&#8321; + 1/pace&#8322; + &hellip;) &times; your_history_together</code>
                     </div>
                     <p class="mb-1 text-muted">{{ 'puzzle_intelligence.methodology.prediction_group_rough'|trans }}</p>
@@ -495,9 +491,7 @@ rating = 0.75 &times; fa_portfolio + 0.25 &times; bt_portfolio
                                 </h3>
                                 <p class="fs-sm text-muted mb-1">{{ metric.desc|trans }}</p>
                                 <small class="text-muted fst-italic">{{ metric.detail|trans }}</small>
-                                <div class="bg-white rounded p-1 mt-2">
-                                    <pre class="fs-sm mb-0 text-center"><code>{{ metric.formula }}</code></pre>
-                                </div>
+                                <pre class="grey-tile p-1 fs-sm mt-2 text-center"><code>{{ metric.formula }}</code></pre>
                             </div>
                         </div>
                     </div>

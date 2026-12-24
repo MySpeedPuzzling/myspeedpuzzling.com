@@ -33,17 +33,11 @@
             {{ include('_event_registration_rounds.html.twig', {competition_id: competition_id, attendance: attendance, registration: registration, choice: registration.choice}, with_context: false) }}
         {% elseif registration.isRegistered %}
             {% if registration.isWaitlisted %}
-                <div class="alert alert-warning small py-2 mb-2" role="status">
-                    <i class="bi bi-hourglass-split me-1"></i>{{ 'competition_registration.card.you_are_waitlisted'|trans({'%position%': registration.playerWaitlistPosition ?? 1}) }}
-                </div>
+                <div class="mb-3" role="status">{{ include('_notice.html.twig', {kind: 'waiting', icon: 'wait', inside: true, text: 'competition_registration.card.you_are_waitlisted'|trans({'%position%': registration.playerWaitlistPosition ?? 1})}, with_context = false) }}</div>
             {% elseif registration.isPaid %}
-                <div class="alert alert-success small py-2 mb-2" role="status">
-                    <i class="bi bi-check-circle-fill me-1"></i>{{ 'competition_registration.card.you_are_paid'|trans }}
-                </div>
+                <div class="mb-3" role="status">{{ include('_notice.html.twig', {kind: 'done', inside: true, text: 'competition_registration.card.you_are_paid'|trans}, with_context = false) }}</div>
             {% else %}
-                <div class="alert alert-success small py-2 mb-2" role="status">
-                    <i class="bi bi-check-circle me-1"></i>{{ 'competition_registration.card.you_are_reserved'|trans }}
-                </div>
+                <div class="mb-3" role="status">{{ include('_notice.html.twig', {kind: 'done', inside: true, text: 'competition_registration.card.you_are_reserved'|trans}, with_context = false) }}</div>
                 {% if registration.paymentInstructions %}
                     <div class="border rounded p-2 small mb-2" data-registration-payment-instructions>
                         <strong>{{ 'competition_registration.card.payment_instructions'|trans }}</strong><br>

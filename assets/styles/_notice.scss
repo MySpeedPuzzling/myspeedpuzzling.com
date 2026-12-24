@@ -41,8 +41,8 @@
             align-self: flex-start;
         }
 
-        // So can a card with a list
-        &:has(> .notice-main > .notice-words > ul) > .notice-icon {
+        // So can a card with a list, or with a tick of its own ("Yes, let go of my paid registration")
+        &:has(> .notice-main > .notice-words > :is(ul, .field-choice)) > .notice-icon {
             align-self: flex-start;
         }
 

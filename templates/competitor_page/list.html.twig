@@ -34,7 +34,7 @@
         </header>
 
         {% if tag_unknown %}
-            <div class="alert alert-warning small mt-3 mb-0" role="status" data-competitor-list-notice>{{ 'competitor_page.list.tag_unknown'|trans }}</div>
+            <div class="mt-3" role="status" data-competitor-list-notice>{{ include('_notice.html.twig', {kind: 'waiting', icon: 'bi-qr-code-scan', text: 'competitor_page.list.tag_unknown'|trans}, with_context = false) }}</div>
         {% endif %}
 
         {% if view.count == 0 %}

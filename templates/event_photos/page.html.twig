@@ -38,13 +38,6 @@
     <div class="ep-page" data-testid="event-photos">
         {{ include('event_parts/_crumbs.html.twig', {items: crumbs}) }}
 
-        {% if not is_publicly_visible %}
-            <div class="alert alert-warning d-flex gap-2 align-items-start small" role="status" data-event-photos-not-public>
-                {{ own_icon('hidden', 'line', 'bi mt-1') }}
-                <span>{{ 'event_photos.page.not_public'|trans }}</span>
-            </div>
-        {% endif %}
-
         <header class="ep-head">
             <div class="ep-head-text">
                 <h1 class="ep-title">{{ 'event_photos.page.heading'|trans }}</h1>
@@ -59,6 +52,10 @@
                 }) }}
             {% endif %}
         </header>
+
+        {% if not is_publicly_visible %}
+            <div data-event-photos-not-public>{{ include('_status_line.html.twig', {icon: 'hidden', text: 'event_photos.page.not_public'|trans}, with_context = false) }}</div>
+        {% endif %}
 
         {{ include('event_photos/_tabs.html.twig') }}
 

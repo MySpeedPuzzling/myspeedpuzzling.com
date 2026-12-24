@@ -16,9 +16,7 @@
 
     {% if registration.isOpen %}
         {% if registration.isFull %}
-            <div class="alert alert-warning small py-2" role="status">
-                <i class="bi bi-hourglass-split me-1"></i>{{ 'competition_registration.confirm.full'|trans({'%position%': registration.waitlistedCount + 1}) }}
-            </div>
+            <div class="mb-3" role="status">{{ include('_notice.html.twig', {kind: 'waiting', icon: 'wait', inside: true, text: 'competition_registration.confirm.full'|trans({'%position%': registration.waitlistedCount + 1})}, with_context = false) }}</div>
         {% else %}
             <p class="small text-muted mb-2">{{ 'competition_registration.confirm.reserved'|trans }}</p>
         {% endif %}
@@ -38,12 +36,16 @@
             </button>
         </form>
     {% else %}
-        <div class="alert alert-secondary small py-2 mb-0" role="status" data-registration-unavailable="{{ registration.availability.value }}">
-            {% if registration.availability.value == 'not_yet_open' and registration.opensAt %}
-                {{ 'competition_registration.card.opens_at'|trans({'%date%': zoned_datetime(registration.opensAt, registration.timezone)}) }}
-            {% else %}
-                {{ ('competition_registration.card.unavailable.' ~ registration.availability.value)|trans }}
-            {% endif %}
+        {% set opens = registration.availability.value == 'not_yet_open' and registration.opensAt %}
+        <div role="status" data-registration-unavailable="{{ registration.availability.value }}">
+            {{ include('_notice.html.twig', {
+                kind: 'info',
+                icon: 'cal',
+                inside: true,
+                text: opens
+                    ? 'competition_registration.card.opens_at'|trans({'%date%': zoned_datetime(registration.opensAt, registration.timezone)})
+                    : ('competition_registration.card.unavailable.' ~ registration.availability.value)|trans,
+            }, with_context = false) }}
         </div>
     {% endif %}
 </div>

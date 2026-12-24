@@ -160,6 +160,21 @@
     z-index: 2;
 }
 
+// A guest who turned their own microphone off (stage_panel.js markTiles(), the answer's `muted`): still on the stage,
+// nobody hears them - said in the tile's top corner, over the picture (nothing moves when it comes or goes)
+.compete-live-stage__muted {
+    position: absolute;
+    top: 0.25rem;
+    right: 0.25rem;
+    z-index: 2;
+    padding: 0 0.375rem;
+    border-radius: 0.375rem;
+    background: var(--compete-surface);
+    color: var(--compete-text);
+    font-size: 0.75rem;
+    white-space: nowrap;
+}
+
 .compete-live-stage__tiles:not(:empty) {
     margin-top: 0.5rem;
 }

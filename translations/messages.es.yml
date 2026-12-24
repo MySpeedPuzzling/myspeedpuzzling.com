@@ -11846,6 +11846,11 @@ compete:
         on_stage: "Estás en el escenario - todos te ven y te oyen."
         leave: "Salir del escenario"
         answer_failed: "No ha funcionado - puede que la invitación haya caducado."
+        on_stage_muted: "Estás en el escenario en silencio - todos te ven, nadie te oye."
+        mute: "Silenciar"
+        unmute: "Activar micrófono"
+        muted: "Silenciado"
+        mic_failed: "No ha funcionado - inténtalo de nuevo."
     settings:
         title: "Mientras monto"
         change: "Cambiar mis ajustes"
@@ -26148,6 +26153,7 @@ online_stage:
         asked: "Invitación enviada. Tiene dos minutos para unirse."
         waiting: "Invitado - esperando su respuesta"
         on_stage: "En el escenario"
+        on_stage_muted: "En el escenario · Silenciado"
         thank: "Gracias"
         withdraw: "Retirar"
         refused:

@@ -12091,6 +12091,11 @@ compete:
         on_stage: "You're on the stage - everybody sees and hears you."
         leave: "Leave the stage"
         answer_failed: "That did not work - the invitation may have run out."
+        on_stage_muted: "You're on the stage, muted - everybody sees you, nobody hears you."
+        mute: "Mute"
+        unmute: "Unmute"
+        muted: "Muted"
+        mic_failed: "That did not work - try again."
     settings:
         title: "While I puzzle"
         change: "Change my settings"
@@ -26409,6 +26414,7 @@ online_stage:
         asked: "Asked to the stage. They have two minutes to join."
         waiting: "Asked - waiting for their answer"
         on_stage: "On the stage"
+        on_stage_muted: "On the stage · Muted"
         thank: "Thank you"
         withdraw: "Take back"
         refused:

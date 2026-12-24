@@ -1511,6 +1511,43 @@ const scenarios = {
         setup.panel.unmount();
     },
 
+    // 2026-12-24: muting to cough threw a guest off the stage - their own Mute keeps them on it (StageGuests), says so,
+    // publishes the camera alone (`muted` to the video) and Unmute opens the voice again; Leave stays the way off
+    'a guest on the stage mutes and unmutes themselves: still on it, the truth says nobody hears them': async () => {
+        const heard = { stage: stage({ guests: ['abc'] }), me: { invite: null, muted: false } };
+        const muted = { stage: stage({ guests: ['abc'] }), me: { invite: null, muted: true }, muted: ['p:abc'] };
+        const setup = setUpPanel({ answers: [heard, muted, muted, heard] });
+        setup.context.participantId = 'abc';
+        const voice = [];
+        setup.context.api.loungeVoice = async ({ action }) => {
+            voice.push(action);
+
+            return { kind: 'ok', data: { done: true, status: action === 'stop' ? 'off' : 'open' } };
+        };
+        setup.panel.mount(setup.element, setup.context);
+        await setup.timers.advance(0);
+        const words = () => setup.element.find((node) => String(node._text ?? '').startsWith('stage_on_stage'))?._text ?? null;
+        const micButton = () => setup.element.find((node) => node.tagName === 'button' && ['stage_mute', 'stage_unmute'].includes(node.textContent));
+        assert.equal(words(), 'stage_on_stage');
+        assert.equal(micButton()?.textContent, 'stage_mute');
+        assert.equal(setup.video.last().muted, false, 'heard: the microphone goes out');
+        assert.ok(setup.element.find((node) => node.tagName === 'button' && node.textContent === 'stage_leave'), 'Leave stays beside it');
+
+        micButton().fire('click');
+        await setup.timers.advance(0);
+        assert.deepEqual(voice, ['stop'], 'the lounge\'s own voice off - never "leave"');
+        await setup.timers.advance(MIN_BETWEEN_READS_MS + SPREAD_MS);
+        assert.equal(words(), 'stage_on_stage_muted', 'still on the stage, nobody hears them');
+        assert.equal(micButton()?.textContent, 'stage_unmute');
+        assert.equal(setup.video.last().standing, true, 'standing: the camera still goes out');
+        assert.equal(setup.video.last().muted, true, 'muted: no microphone');
+
+        micButton().fire('click');
+        await setup.timers.advance(0);
+        assert.deepEqual(voice, ['stop', 'open']);
+        setup.panel.unmount();
+    },
+
     'the panel lets go on unmount: the video\'s stage emptied, no timers, no reads, nothing drawn': async () => {
         const { panel, element, video, timers, log } = await mounted();
         panel.unmount();

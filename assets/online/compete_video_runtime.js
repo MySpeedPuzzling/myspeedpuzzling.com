@@ -1507,7 +1507,8 @@ export class ParticipantVideo {
             && hall.joinedAtMs !== null
             && Number.isFinite(this.plan.speakAsOfMs)
             && this.plan.speakAsOfMs >= hall.joinedAtMs)
-            || this.standsNow(hall);
+            // On the stage: heard whatever the lounge says - unless they turned their own microphone off (muted)
+            || (this.standsNow(hall) && this.plan.stage?.muted !== true);
     }
 
     /** The lounge's microphone open now: the server lets this person speak, the page is shown, not held after a long while away */
@@ -1797,7 +1798,7 @@ export class ParticipantVideo {
      * publishes camera and microphone for it (standsNow()). Tiles of a container left are dropped. Called with nothing:
      * the stage is gone from this page.
      */
-    stage({ cameras = [], screen = null, live = false, container = null, puzzles = [], puzzleContainer = null, voices = null, standing = false, standingAsOfMs = null } = {}) {
+    stage({ cameras = [], screen = null, live = false, container = null, puzzles = [], puzzleContainer = null, voices = null, standing = false, standingAsOfMs = null, muted = false } = {}) {
         // The Live scene's puzzle cameras (venue-parts.md §3 "As built: Live"): only with both boxes - a page without the
         // stage (solving) receives none
         const puzzlesBox = container === null ? null : puzzleContainer;
@@ -1814,6 +1815,8 @@ export class ParticipantVideo {
             // out for it, with the Lounge closed too (standsNow())
             standing: stands,
             standingAsOfMs: stands ? standingAsOfMs : null,
+            // Standing with their own microphone off (the answer's `me.muted`, StageGuests): the camera alone goes out
+            muted: stands && muted === true,
         };
 
         const moved = container !== this.stageContainer;
@@ -2440,7 +2443,8 @@ function sameStage(a, b) {
     }
 
     return sameList(a.cameras, b.cameras) && a.screen === b.screen && a.live === b.live && sameList(a.puzzles ?? [], b.puzzles ?? [])
-        && sameList(a.voices ?? null, b.voices ?? null) && a.standing === b.standing && a.standingAsOfMs === b.standingAsOfMs;
+        && sameList(a.voices ?? null, b.voices ?? null) && a.standing === b.standing && a.standingAsOfMs === b.standingAsOfMs
+        && (a.muted === true) === (b.muted === true);
 }
 
 /** Both lists in one, each id once - null when neither is a list */

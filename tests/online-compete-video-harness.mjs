@@ -1752,6 +1752,14 @@ const scenarios = {
         assert.deepEqual([out('camera'), out('microphone')], [true, true], 'standing there: seen and heard');
         assert.ok(voices.every((identity) => (told.at(-1) ?? []).includes(identity)), `the stage's voices reach the session: ${JSON.stringify(told)}`);
 
+        // Their own microphone off (`me.muted`): still standing - the camera stays out, the microphone goes; Unmute again
+        video.stage({ cameras: ['h:stagehost0001'], screen: null, live: true, container: box, voices: ['h:stagehost0001'], standing: true, standingAsOfMs: timers.now(), muted: true });
+        await settle();
+        assert.deepEqual([out('camera'), out('microphone')], [true, false], 'muted on the stage: seen, not heard');
+        video.stage({ cameras: ['h:stagehost0001'], screen: null, live: true, container: box, voices, standing: true, standingAsOfMs: timers.now() });
+        await settle();
+        assert.deepEqual([out('camera'), out('microphone')], [true, true], 'unmuted: heard again');
+
         // Off the stage (Leave, a host's Thank you): the next read says so - both go
         video.stage({ cameras: ['h:stagehost0001'], screen: null, live: true, container: box, voices: ['h:stagehost0001'], standing: false, standingAsOfMs: timers.now() });
         await settle();

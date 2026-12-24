@@ -11845,6 +11845,11 @@ compete:
         on_stage: "Jsi na scéně - všichni tě vidí a slyší."
         leave: "Odejít ze scény"
         answer_failed: "To se nepovedlo - pozvání možná vypršelo."
+        on_stage_muted: "Jsi na scéně se ztlumeným mikrofonem - všichni tě vidí, nikdo tě neslyší."
+        mute: "Ztlumit"
+        unmute: "Zapnout mikrofon"
+        muted: "Ztlumeno"
+        mic_failed: "To se nepovedlo - zkus to znovu."
     settings:
         title: "Během skládání"
         change: "Změnit moje nastavení"
@@ -26145,6 +26150,7 @@ online_stage:
         asked: "Pozváno na scénu. Na připojení má dvě minuty."
         waiting: "Pozváno - čeká se na odpověď"
         on_stage: "Na scéně"
+        on_stage_muted: "Na scéně · Ztlumeno"
         thank: "Děkujeme"
         withdraw: "Zrušit pozvání"
         refused:

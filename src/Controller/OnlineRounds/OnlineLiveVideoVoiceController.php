@@ -16,6 +16,7 @@ use SpeedPuzzling\Web\Services\Lounge\LoungeDays;
 use SpeedPuzzling\Web\Services\Lounge\LoungeSignal;
 use SpeedPuzzling\Web\Services\OfficialResultsApi;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineOrganiserApi;
+use SpeedPuzzling\Web\Services\Stage\RemovedGuestsLeave;
 use SpeedPuzzling\Web\Services\Stage\StageMeetingRemoval;
 use SpeedPuzzling\Web\Value\CanonicalUuid;
 use SpeedPuzzling\Web\Value\LiveVideoScope;
@@ -44,6 +45,7 @@ final class OnlineLiveVideoVoiceController extends AbstractController
         private readonly LoungeDays $loungeDays,
         private readonly LoungeSignal $loungeSignal,
         private readonly StageMeetingRemoval $stageMeetingRemoval,
+        private readonly RemovedGuestsLeave $removedGuestsLeave,
     ) {
     }
 
@@ -131,6 +133,11 @@ final class OnlineLiveVideoVoiceController extends AbstractController
         $day = $this->loungeDays->ofScope($competitionId, $scope->value);
 
         if ($day !== null) {
+            // A host's Mute in the hall takes a guest off the stage too (their own Microphone off does not - StageGuests)
+            if ($allowed === false) {
+                $this->removedGuestsLeave->leave($competitionId, $participantId, $access['playerId'], stageOnly: true);
+            }
+
             $this->loungeSignal->venueChanged($day);
         }
 

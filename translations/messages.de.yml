@@ -11846,6 +11846,11 @@ compete:
         on_stage: "Du bist auf der Bühne - alle sehen und hören dich."
         leave: "Bühne verlassen"
         answer_failed: "Das hat nicht geklappt - die Einladung ist vielleicht abgelaufen."
+        on_stage_muted: "Du bist stumm auf der Bühne - alle sehen dich, niemand hört dich."
+        mute: "Stummschalten"
+        unmute: "Mikrofon an"
+        muted: "Stumm"
+        mic_failed: "Das hat nicht geklappt - versuch es noch einmal."
     settings:
         title: "Während ich puzzle"
         change: "Meine Einstellungen ändern"
@@ -26145,6 +26150,7 @@ online_stage:
         asked: "Auf die Bühne gebeten. Zwei Minuten bleiben zum Beitreten."
         waiting: "Gebeten - wartet auf die Antwort"
         on_stage: "Auf der Bühne"
+        on_stage_muted: "Auf der Bühne · Stumm"
         thank: "Danke"
         withdraw: "Zurücknehmen"
         refused:

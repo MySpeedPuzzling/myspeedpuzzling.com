@@ -11837,6 +11837,11 @@ compete:
         on_stage: "ステージにいます - 全員があなたを見て、聞いています。"
         leave: "ステージを離れる"
         answer_failed: "うまくいきませんでした - 招待の期限が切れたかもしれません。"
+        on_stage_muted: "ステージにいます（ミュート中）- 全員があなたを見ていますが、声は聞こえません。"
+        mute: "ミュート"
+        unmute: "ミュート解除"
+        muted: "ミュート中"
+        mic_failed: "うまくいきませんでした - もう一度お試しください。"
     settings:
         title: "パズル中の設定"
         change: "設定を変更"
@@ -26109,6 +26114,7 @@ online_stage:
         asked: "ステージに招待しました。参加まで2分あります。"
         waiting: "招待済み - 返事を待っています"
         on_stage: "ステージ上"
+        on_stage_muted: "ステージ上 · ミュート中"
         thank: "ありがとう"
         withdraw: "取り消す"
         refused:

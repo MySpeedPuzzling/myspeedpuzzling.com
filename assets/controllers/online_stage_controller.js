@@ -1027,7 +1027,7 @@ export default class extends Controller {
         }
 
         const guests = Array.isArray(this.state?.guests) ? this.state.guests : [];
-        const key = JSON.stringify(guests.map((guest) => [guest.inviteId, guest.onStage, guest.name]));
+        const key = JSON.stringify(guests.map((guest) => [guest.inviteId, guest.onStage, guest.muted === true, guest.name]));
 
         if (key === this.guestsKey) {
             return;
@@ -1043,7 +1043,8 @@ export default class extends Controller {
             name.textContent = guest.name;
             const status = document.createElement('span');
             status.className = 'small text-body-secondary';
-            status.textContent = this.t(guest.onStage ? 'guest_on_stage' : 'guest_waiting');
+            // Their own microphone off: still on the stage, nobody hears them (StageGuests)
+            status.textContent = this.t(guest.onStage ? (guest.muted === true ? 'guest_on_stage_muted' : 'guest_on_stage') : 'guest_waiting');
             const thank = document.createElement('button');
             thank.type = 'button';
             thank.className = 'btn btn-sm btn-outline-secondary ms-auto';

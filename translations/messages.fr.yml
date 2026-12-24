@@ -11841,6 +11841,11 @@ compete:
         on_stage: "Vous êtes sur la scène - tout le monde vous voit et vous entend."
         leave: "Quitter la scène"
         answer_failed: "Cela n'a pas marché - l'invitation a peut-être expiré."
+        on_stage_muted: "Vous êtes sur la scène, micro coupé - tout le monde vous voit, personne ne vous entend."
+        mute: "Couper le micro"
+        unmute: "Réactiver le micro"
+        muted: "Micro coupé"
+        mic_failed: "Cela n'a pas marché - réessayez."
     settings:
         title: "Pendant que j'assemble"
         change: "Modifier mes réglages"
@@ -26141,6 +26146,7 @@ online_stage:
         asked: "Invitation envoyée. Deux minutes pour rejoindre."
         waiting: "Invité - en attente de réponse"
         on_stage: "Sur la scène"
+        on_stage_muted: "Sur la scène · Micro coupé"
         thank: "Merci"
         withdraw: "Annuler"
         refused:

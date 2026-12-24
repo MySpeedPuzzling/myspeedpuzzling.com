@@ -12,22 +12,27 @@ use SpeedPuzzling\Web\Entity\Competition;
 use SpeedPuzzling\Web\Entity\CompetitionParticipant;
 use SpeedPuzzling\Web\Entity\StudioInvite;
 use SpeedPuzzling\Web\Exceptions\StudioInviteNotFound;
+use SpeedPuzzling\Web\Exceptions\LoungeRefused;
 use SpeedPuzzling\Web\Exceptions\StudioInviteRefused;
 use SpeedPuzzling\Web\Message\AnswerStageInvite;
+use SpeedPuzzling\Web\Message\AskToSpeak;
 use SpeedPuzzling\Web\Message\AskToStage;
 use SpeedPuzzling\Web\Message\AllowLiveVideoVoice;
 use SpeedPuzzling\Web\Message\ChangeOnlineLounge;
 use SpeedPuzzling\Web\Message\EndStageGuest;
 use SpeedPuzzling\Web\Message\ShowLoungeCamera;
 use SpeedPuzzling\Web\Message\StopLiveVideoVoice;
+use SpeedPuzzling\Web\Message\StopSpeaking;
 use SpeedPuzzling\Web\Query\GetStudioInvites;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Repository\OnlineLoungeCameraRepository;
 use SpeedPuzzling\Web\Repository\StudioInviteRepository;
+use SpeedPuzzling\Web\Results\LoungeVoiceAnswer;
 use SpeedPuzzling\Web\Services\Lounge\LoungeDays;
 use SpeedPuzzling\Web\Services\Lounge\LoungeVenue;
 use SpeedPuzzling\Web\Services\Stage\OnlineStageView;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePresence;
+use SpeedPuzzling\Web\Services\Stage\RemovedGuestsLeave;
 use SpeedPuzzling\Web\Services\Stage\StageGuestRules;
 use SpeedPuzzling\Web\Services\Stage\StageGuests;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
@@ -43,6 +48,7 @@ use SpeedPuzzling\Web\Value\StageGuestAnswer;
 use SpeedPuzzling\Web\Value\StudioInviteStatus;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\MockClock;
+use Symfony\Component\Messenger\Exception\HandlerFailedException;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\HandledStamp;
 
@@ -191,7 +197,7 @@ final class StageGuestHandlersTest extends KernelTestCase
         self::assertSame([self::OLIVIA, self::ARTHUR], $this->shown(), 'asked up and joined with the Lounge closed');
         self::assertSame(1, $this->voicesOf(self::ARTHUR));
 
-        $this->dispatch(new StopLiveVideoVoice($this->day->scope, 'p:' . self::ARTHUR, self::COMPETITION, self::HOST, self::ARTHUR));
+        $this->hostMutes(self::ARTHUR);
         self::assertSame([self::OLIVIA], $this->shown(), 'the host\'s Mute of that one guest still takes them off');
         $this->dispatch(new EndStageGuest(self::COMPETITION, $this->day->scope, $invite->id->toString(), self::HOST));
         self::assertSame([], $this->shown());
@@ -296,8 +302,8 @@ final class StageGuestHandlersTest extends KernelTestCase
         $invite = $this->ask(self::OLIVIA);
         $this->answer($invite, self::OLIVIA, StageGuestAnswer::Join);
 
-        $this->dispatch(new StopLiveVideoVoice($this->day->scope, 'p:' . self::OLIVIA, self::COMPETITION, self::HOST, self::OLIVIA));
-        self::assertSame([], $this->shown(), 'muted = not on the stage');
+        $this->hostMutes(self::OLIVIA);
+        self::assertSame([], $this->shown(), 'muted by a host = not on the stage');
 
         // Asked again: the old joined invitation is over, not "already invited"
         $again = $this->ask(self::OLIVIA);
@@ -405,8 +411,49 @@ final class StageGuestHandlersTest extends KernelTestCase
     }
 
     /**
-     * A guest whose page closed: their voice lapses, the invitation stays joined - the next Ask ends it as a host's Thank you
-     * would, so the lounge camera the stage turned on goes off with it (kept as their own "off")
+     * Their own microphone off (the lounge's Microphone, or Mute on the guest line - both StopSpeaking) is no way off the
+     * stage (2026-12-24: muting to cough threw them off): they stand, muted - nobody hears them, the pages say so - and
+     * their Microphone opens the voice again at once, with the Lounge closed too. Only "Leave the stage" (or a host's
+     * Thank you, Mute, a ban, their round) ends it.
+     */
+    public function testAGuestWhoMutesThemselvesStaysOnTheStageAndLeaveEndsIt(): void
+    {
+        $invite = $this->ask(self::OLIVIA);
+        $this->answer($invite, self::OLIVIA, StageGuestAnswer::Join);
+        $guests = self::getContainer()->get(StageGuests::class);
+        self::assertSame([], $guests->mutedAmong($this->day, [self::OLIVIA]), 'heard after the Join');
+
+        $this->dispatch(new StopSpeaking(self::COMPETITION, $this->day->scope, self::OLIVIA));
+        self::assertSame(0, $this->voicesOf(self::OLIVIA), 'nobody hears them');
+        self::assertSame([self::OLIVIA], $this->shown(), 'still on the stage');
+        self::assertSame([self::OLIVIA], $guests->mutedAmong($this->day, [self::OLIVIA]), 'muted');
+        self::assertSame(StudioInviteStatus::Joined, $this->invite($invite)->statusAt($this->clock->now()));
+
+        // The Lounge closed meanwhile: their Microphone still opens the voice (the stage is its own room)
+        $this->dispatch(new ChangeOnlineLounge(self::COMPETITION, $this->day->scope, OnlineModerationActionType::CloseLounge, self::HOST));
+        $day = self::getContainer()->get(LoungeDays::class)->ofScope(self::COMPETITION, $this->day->scope);
+        self::assertNotNull($day);
+        $this->day = $day;
+        $answer = $this->dispatch(new AskToSpeak(self::COMPETITION, $this->day->scope, self::ROUND, self::OLIVIA, 'p:' . self::OLIVIA, self::OLIVIA, false));
+        self::assertInstanceOf(LoungeVoiceAnswer::class, $answer);
+        self::assertSame(LoungeVoiceAnswer::OPEN, $answer->toArray()['status']);
+        self::assertSame(1, $this->voicesOf(self::OLIVIA), 'heard again');
+        self::assertSame([], $guests->mutedAmong($this->day, [self::OLIVIA]));
+
+        // Somebody not on the stage gets the closed Lounge's answer as ever
+        $this->assertLoungeRefused('closed', fn () => $this->dispatch(new AskToSpeak(self::COMPETITION, $this->day->scope, self::ROUND, self::ARTHUR, 'p:' . self::ARTHUR, self::ARTHUR, false)));
+
+        // Muted again, then "Leave the stage": off it, the invitation over
+        $this->dispatch(new StopSpeaking(self::COMPETITION, $this->day->scope, self::OLIVIA));
+        $this->answer($invite, self::OLIVIA, StageGuestAnswer::Leave);
+        self::assertSame([], $this->shown(), 'Leave ends it');
+        self::assertSame(StudioInviteStatus::Ended, $this->invite($invite)->statusAt($this->clock->now()));
+    }
+
+    /**
+     * A guest whose page closed: no beat of theirs for 62 s - off the stage by the read rule, the invitation stays joined -
+     * the next Ask ends it as a host's Thank you would, so the lounge camera the stage turned on goes off with it (kept as
+     * their own "off")
      */
     public function testAGuestGoneFromTheStageIsEndedByTheNextAskWithTheStagesCamera(): void
     {
@@ -416,8 +463,9 @@ final class StageGuestHandlersTest extends KernelTestCase
         $this->dispatch(new ShowLoungeCamera(self::COMPETITION, $this->day->scope, self::ROUND, $gone, 'p:' . $gone, 'phone-' . $gone));
         self::assertTrue($this->loungeCameraShown($gone));
 
-        // Their page is gone: the voice lapsed (LiveVideoVoices) - off the stage by the read rule
-        $this->connection->executeStatement('DELETE FROM live_video_voice WHERE participant_id = :id', ['id' => $gone]);
+        // Their page is gone: no beat for longer than GONE_AFTER_MS (LiveVideoVoices::pagesAreGone()) - off the stage by the
+        // read rule
+        $this->advance('+' . (OnlinePresence::GONE_AFTER_MS / 1000 + 2) . ' seconds');
         self::assertNotContains($gone, $this->shown());
 
         $this->ask(self::OLIVIA);
@@ -560,6 +608,33 @@ final class StageGuestHandlersTest extends KernelTestCase
         } finally {
             $this->entityManager->clear();
         }
+    }
+
+    private function assertLoungeRefused(string $reason, callable $action): void
+    {
+        try {
+            $action();
+            self::fail('Expected the lounge\'s refusal ' . $reason);
+        } catch (LoungeRefused $refusal) {
+            self::assertSame($reason, $refusal->reason);
+        } catch (HandlerFailedException $failed) {
+            $refusal = $failed->getPrevious();
+            self::assertInstanceOf(LoungeRefused::class, $refusal);
+            self::assertSame($reason, $refusal->reason);
+        } finally {
+            $this->entityManager->clear();
+        }
+    }
+
+    /**
+     * A host's Mute, as the moderation page and the control room do it: the voice, then off the stage (after the commit -
+     * standing is the invitation, never the voice)
+     */
+    private function hostMutes(string $participantId): void
+    {
+        $this->dispatch(new StopLiveVideoVoice($this->day->scope, 'p:' . $participantId, self::COMPETITION, self::HOST, $participantId));
+        self::getContainer()->get(RemovedGuestsLeave::class)->leave(self::COMPETITION, $participantId, self::HOST, stageOnly: true);
+        $this->entityManager->clear();
     }
 
     private function participant(string $name): string

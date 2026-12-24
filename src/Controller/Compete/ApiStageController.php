@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Services\Stage\OnlineStageView;
 use SpeedPuzzling\Web\Services\Stage\StageAccess;
 use SpeedPuzzling\Web\Services\Stage\StageAudience;
 use SpeedPuzzling\Web\Services\Stage\StageInviteSignal;
+use SpeedPuzzling\Web\Services\Stage\StageMutedGuests;
 use SpeedPuzzling\Web\Value\LoungeDay;
 use SpeedPuzzling\Web\Value\OnlineAccessContext;
 use SpeedPuzzling\Web\Value\StageScene;
@@ -30,7 +31,9 @@ use Symfony\Component\Routing\Attribute\Route;
  * from `people`), only the slide on air by a link of minutes, a host the link's player blocked without a picture.
  *
  * `voices` (venue-parts.md §3 "As built: A - Stage"): the hall ids of the hosts on the Stage and of the guests standing
- * whom this viewer may see - the only stage voices any page plays (host_voices.js). `me.audience`: how many watch now
+ * whom this viewer may see - the only stage voices any page plays (host_voices.js) - minus the guests who turned their
+ * own microphone off: their hall ids are `muted` (StageMutedGuests - the tiles say "Muted"), and `me.muted` tells the
+ * guest's own page to publish no microphone. `me.audience`: how many watch now
  * (StageAudience), only with an invitation or while the person stands there. Every read that is not refused, and a
  * solver's `?hear=1`, counts the link as watching.
  *
@@ -56,6 +59,7 @@ final class ApiStageController extends AbstractController
         private readonly StageInviteSignal $stageInviteSignal,
         private readonly StudioGuestsLeftAlone $studioGuestsLeftAlone,
         private readonly StageAudience $stageAudience,
+        private readonly StageMutedGuests $stageMutedGuests,
     ) {
     }
 
@@ -104,7 +108,7 @@ final class ApiStageController extends AbstractController
             $guestStands = array_filter($shared['spotlight'] ?? [], static fn (array $ref): bool => $ref['kind'] === StageSourceKind::Participant->value) !== [];
             $stage = $guestStands ? $this->viewersStage($access, $day) : $shared;
 
-            return $this->api->json(['stage' => null, 'refused' => $refused, 'live' => ($stage['live'] ?? false) === true, 'voices' => $this->voicesOf($day, $stage)]);
+            return $this->api->json(['stage' => null, 'refused' => $refused, 'live' => ($stage['live'] ?? false) === true, 'voices' => $this->voicesOf($day, $stage, $this->mutedOf($day, $stage))]);
         }
 
         $player = $access->participant->player?->id->toString();
@@ -118,7 +122,8 @@ final class ApiStageController extends AbstractController
         };
         // A guest who blocked this person is not on their stage, as in the lounge - asked only while somebody stands there
         $stage = $this->onlineStageView->forViewer($day, $access->competition, $blocked, $blockersOf);
-        $voices = $this->voicesOf($day, $stage);
+        $muted = $this->mutedOf($day, $stage);
+        $voices = $this->voicesOf($day, $stage, $muted);
 
         $this->stageAudience->seen($day, $participantId, $this->api->nowMs());
         // A host asked this person to the stage (§3 "People on the stage"): the invitation's id from the cache (one read,
@@ -129,15 +134,19 @@ final class ApiStageController extends AbstractController
             'invite' => $invite,
             // What the prompt tells (§4.1 "The prompt tells the truth"): how many others watch - only for whom it is about
             ...($invite !== null || $standing ? ['audience' => $this->stageAudience->count($day, $this->api->nowMs(), $participantId)] : []),
+            // On the stage with their own microphone off: their page publishes the camera alone
+            ...($standing ? ['muted' => isset($muted[strtolower($participantId)])] : []),
         ];
+        $mutedVideos = self::mutedVideosOf($stage, $muted);
 
         if (($stage['scene'] ?? null) !== StageScene::Live->value) {
-            return $this->api->json(['stage' => $stage, 'voices' => $voices, 'me' => $me]);
+            return $this->api->json(['stage' => $stage, 'voices' => $voices, 'muted' => $mutedVideos, 'me' => $me]);
         }
 
         return $this->api->json([
             'stage' => $stage,
             'voices' => $voices,
+            'muted' => $mutedVideos,
             // The Live scene's puzzle cameras: the lounge's Puzzle wall of this viewer, never part of the shared answer - and
             // only while the hosts are on air: a Live scene chosen Off air shows nothing of the wall
             'wall' => $stage['live'] && $this->mayWatchTheWall($access) ? $this->loungeWall->forViewer($access, $blocked, $blockersOf) : [],
@@ -170,12 +179,14 @@ final class ApiStageController extends AbstractController
      * Whose microphones this viewer hears of the stage (§7): the hosts on it - from the shared answer, so a host the viewer
      * blocked keeps the voice (a host speaks for the event) - and the guests standing whom this viewer may see (a guest
      * blocked either way is not in their answer). Their ids in the day's hall, an explicit list - never a prefix like
-     * `h:*`, never a commentator seat. Nothing while the stage is not live, nothing of a draft (its answer is null)
+     * `h:*`, never a commentator seat. Nothing while the stage is not live, nothing of a draft (its answer is null). A guest
+     * who turned their own microphone off is not heard (`$muted`)
      *
      * @param null|array<string, mixed> $viewers the viewer's answer (OnlineStageView::forViewer())
+     * @param array<string, true> $muted participant ids (mutedOf())
      * @return list<string>
      */
-    private function voicesOf(LoungeDay $day, null|array $viewers): array
+    private function voicesOf(LoungeDay $day, null|array $viewers, array $muted): array
     {
         if ($viewers === null || ($viewers['live'] ?? false) !== true) {
             return [];
@@ -192,12 +203,49 @@ final class ApiStageController extends AbstractController
         $spotlight = $viewers['spotlight'] ?? [];
 
         foreach (is_array($spotlight) ? $spotlight : [] as $ref) {
-            if (is_array($ref) && ($ref['kind'] ?? null) === StageSourceKind::Participant->value && is_string($ref['video'] ?? null)) {
+            if (
+                is_array($ref) && ($ref['kind'] ?? null) === StageSourceKind::Participant->value && is_string($ref['video'] ?? null)
+                && !isset($muted[strtolower(is_string($ref['id'] ?? null) ? $ref['id'] : '')])
+            ) {
                 $voices[] = $ref['video'];
             }
         }
 
         return array_values(array_unique($voices));
+    }
+
+    /**
+     * The guests on this viewer's stage who turned their own microphone off (StageMutedGuests - shared, no statement while
+     * nobody stands there)
+     *
+     * @param null|array<string, mixed> $stage
+     * @return array<string, true> participant id (lower case) => muted
+     */
+    private function mutedOf(LoungeDay $day, null|array $stage): array
+    {
+        $guests = is_array($stage['guests'] ?? null) ? array_values(array_filter($stage['guests'], 'is_string')) : [];
+
+        return array_fill_keys($this->stageMutedGuests->among($day, $guests), true);
+    }
+
+    /**
+     * The hall ids of the muted guests on this viewer's stage - their tiles say "Muted"
+     *
+     * @param null|array<string, mixed> $stage
+     * @param array<string, true> $muted
+     * @return list<string>
+     */
+    private static function mutedVideosOf(null|array $stage, array $muted): array
+    {
+        $videos = [];
+
+        foreach ($muted === [] || !is_array($stage['spotlight'] ?? null) ? [] : $stage['spotlight'] as $ref) {
+            if (is_array($ref) && is_string($ref['video'] ?? null) && is_string($ref['id'] ?? null) && isset($muted[strtolower($ref['id'])])) {
+                $videos[] = $ref['video'];
+            }
+        }
+
+        return $videos;
     }
 
     /**

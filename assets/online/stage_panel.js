@@ -208,6 +208,8 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
     // The invitation this page joined, until a read of after the Join comes (it lists them, or it no longer offers it)
     let joinedInvite = null;
     let answering = false;
+    // Mute / Unmute of a guest on the stage on its way (microphone())
+    let micBusy = false;
     // The invitation's window is being closed by this page (its `close` event is then no "Not now")
     let closingPrompt = false;
 
@@ -442,7 +444,8 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
 
         const audience = Number.isFinite(lastRead?.me?.audience) ? Math.max(0, Math.round(lastRead.me.audience)) : null;
         const onAir = canGoOnAirHere();
-        const key = JSON.stringify([place?.kind ?? null, place?.inviteId ?? null, answering, audience, onAir]);
+        const muted = lastRead?.me?.muted === true;
+        const key = JSON.stringify([place?.kind ?? null, place?.inviteId ?? null, answering, audience, onAir, muted, micBusy]);
 
         if (key === parts.guestKey) {
             return;
@@ -488,10 +491,47 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
             return;
         }
 
-        parts.guestWords.textContent = audience === null || audience === 0 ? t('stage_on_stage') : `${t('stage_on_stage')} · ${tc('stage_watching', audience)}`;
+        // Their own microphone off keeps them on the stage (StageGuests): the truth says nobody hears them
+        const words = muted ? t('stage_on_stage_muted') : t('stage_on_stage');
+        parts.guestWords.textContent = audience === null || audience === 0 ? words : `${words} · ${tc('stage_watching', audience)}`;
+        const mic = button('', muted ? 'btn-primary' : 'btn-outline-secondary', () => microphone(muted ? 'open' : 'stop'));
+        const micIcon = make('i', `bi ${muted ? 'bi-mic-mute-fill' : 'bi-mic-fill'} me-1`);
+        micIcon.setAttribute('aria-hidden', 'true');
+        const micWords = make('span', '');
+        micWords.textContent = muted ? t('stage_unmute') : t('stage_mute');
+        mic.append(micIcon, micWords);
+        mic.setAttribute('aria-pressed', muted ? 'true' : 'false');
+        mic.disabled = answering || micBusy;
         const leave = button(t('stage_leave'), 'btn-outline-danger', () => answer('', 'leave'));
         leave.disabled = answering;
-        parts.guestActions.replaceChildren(leave);
+        parts.guestActions.replaceChildren(mic, leave);
+    };
+
+    // Mute / Unmute on the stage: the lounge's own voice (StopSpeaking / AskToSpeak - a guest standing there opens it at
+    // once, the lounge closed too); off keeps them on the stage, never "Leave the stage"
+    const microphone = async (action) => {
+        if (micBusy) {
+            return;
+        }
+
+        micBusy = true;
+        drawGuest();
+        let read = null;
+
+        try {
+            read = await context?.api?.loungeVoice?.({ action });
+        } catch (e) {
+            read = null;
+        }
+
+        micBusy = false;
+
+        if (read?.kind !== 'ok' || read.data?.done !== true) {
+            context?.notify?.(t('stage_mic_failed'));
+        }
+
+        reader?.readAtOnce();
+        drawGuest();
     };
 
     // The invitation's window: shown over whatever is open (the result's window too - its own z-index above it)
@@ -561,6 +601,27 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
 
             // Their camera first, under the pill: the stage's camera order does it (compete_video_runtime.js
             // orderStageTiles() - the speaker leads `videos.cameras`); `is-speaking` is the voice's ring (markSpeaking())
+        }
+
+        // A guest's own microphone off (the answer's `muted` - their hall ids): "Muted" on their camera's tile
+        const muted = new Set(Array.isArray(lastRead?.muted) ? lastRead.muted.filter((id) => typeof id === 'string') : []);
+
+        for (const tile of parts.videoBox.querySelectorAll('[data-tile]')) {
+            const key = tile.getAttribute('data-tile') ?? '';
+            const wanted = key.endsWith(':stage-camera') && muted.has(key.slice(0, -':stage-camera'.length));
+            const mark = tile.querySelector(':scope > .compete-live-stage__muted');
+
+            if (wanted && mark === null) {
+                const badge = make('span', 'compete-live-stage__muted');
+                const icon = make('i', 'bi bi-mic-mute-fill me-1');
+                icon.setAttribute('aria-hidden', 'true');
+                const words = make('span', '');
+                words.textContent = t('stage_muted');
+                badge.append(icon, words);
+                tile.append(badge);
+            } else if (!wanted && mark !== null) {
+                mark.remove();
+            }
         }
     };
 
@@ -635,6 +696,8 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
                 voices: Array.isArray(lastRead?.voices) ? lastRead.voices : null,
                 standing,
                 standingAsOfMs: standing ? (readStartedAtMs.get(lastRead) ?? null) : null,
+                // Their own microphone off: the camera alone goes out (the runtime's speaksNow())
+                muted: standing && lastRead?.me?.muted === true,
             });
         } catch (e) {
             // The video never breaks the stage

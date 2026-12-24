@@ -1126,11 +1126,20 @@ host video (`OnlineStageView::hostVideo()`) and pages show the slide or the logo
   Thank you** (`StageGuestLeaves`) ends the invitation, takes the ref off the spotlight, takes the voice back
   (`StopLiveVideoVoice`, not logged as a mute) and hides the lounge camera only when the stage turned it on
   (`HideLoungeCamera`, kept as their own "off" so no page turns it on by itself). This happens on the server, so it works with their page closed too.
-- **One read rule, nothing written when it changes**: `StageGuests::shownAmong()` shows a guest only while the voice their
-  Join opened still counts in the lounge (`LiveVideoVoices::open` + `LoungeAccess::countingAmong`) and the lounge is
-  open. Starting to solve, a host's mute, taken out or a closed lounge all hide them at once. Solving does not end the
-  invitation; a guest whose voice no longer counts frees the place (`AskToStageHandler` ends such a joined invitation
-  on the next Ask). `OnlineStageView` adds `guests` (participant ids) and, on air, participant refs in `spotlight`
+- **One read rule, nothing written when it changes**: `StageGuests::shownAmong()` shows a guest while **their joined
+  invitation** holds, within the stage's window of the day - **never by a live voice** (2026-12-24: muting to cough
+  threw a guest off). Hidden at once: starting to solve (`stillSolvingAmong`), a Join from before a round of theirs
+  (`takenBeforeTheirRound`, since `answered_at`), a page gone for 62 s (`LiveVideoVoices::pagesAreGone`). Solving does
+  not end the invitation; a guest no longer shown frees the place (`AskToStageHandler` ends such a joined invitation on
+  the next Ask). **Their own microphone off** (Mute on the guest line, or the lounge's Microphone - `StopSpeaking`)
+  keeps them standing, muted: `StageGuests::mutedAmong()` = standing without an open voice, shared per day as the stage
+  is (`StageMutedGuests`); the answers leave them out of `voices` and list their hall ids in `muted` (the tile says
+  "Muted", the host page's guest line "On the stage · Muted"), `me.muted` makes their page publish the camera alone
+  (runtime `speaksNow()`), and Unmute = `AskToSpeak`, which opens the voice of a standing guest at once (a closed
+  lounge, forced hands and the count of 12 do not hold them back). A guest's tap signals `online.stage`
+  (`ApiLoungeVoiceController`). **A host's Mute, a take-out and a ban end the invitation** (after the commit,
+  `RemovedGuestsLeave::leave(stageOnly: true)` from `OnlineModerationActController` and `OnlineLiveVideoVoiceController`;
+  the control room's ban leaves every invitation as before). `OnlineStageView` adds `guests` (participant ids) and, on air, participant refs in `spotlight`
   with their hall video id. The player ids stay on the server (`_guestPlayers`, `_player`, stripped in
   `withoutPlayers()`).
 - **Blocks**: a guest the viewer blocked, or who blocked the viewer, is not on that viewer's stage at all (no picture,

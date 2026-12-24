@@ -115,8 +115,10 @@ final class ApiStageControllerTest extends WebTestCase
 
         // Measured 2026-12-20: every phone pays the warm read (its link, round, entry, the lounge's day, ban, relations -
         // the shared answer from the cache); the cold one is the build, at most once a second per day while phones read (TTL 1 s;
-        // readers at once wait for one build - SharedAnswers). A guest on the stage: + the viewer's blockers (one statement)
-        $budget = ['cold' => 10, 'warm' => 7, 'guest_cold' => 15, 'guest_warm' => 8];
+        // readers at once wait for one build - SharedAnswers). A guest on the stage: + the viewer's blockers (one statement).
+        // 2026-12-24: standing is the joined invitation, not the voice - the cold build reads the invitations, and who of
+        // them muted themselves reads the voices (StageMutedGuests, shared as the stage is): + 1 cold, warm unchanged
+        $budget = ['cold' => 10, 'warm' => 7, 'guest_cold' => 16, 'guest_warm' => 8];
 
         foreach ($budget as $case => $max) {
             self::assertLessThanOrEqual($max, $counts[$case]['count'], $case . ":\n" . implode("\n", $counts[$case]['sql']));
@@ -425,6 +427,25 @@ final class ApiStageControllerTest extends WebTestCase
         self::assertStringNotContainsString(PlayerFixture::PLAYER_REGULAR, (string) $this->browser->getResponse()->getContent());
         self::assertSame([self::HALL_ID, 'p:stageguest01'], $answer['voices'] ?? null, 'the guest is heard with the hosts');
         self::assertSame(1, self::at($answer, 'me', 'audience'), 'standing: still told how many others watch');
+        self::assertFalse(self::at($answer, 'me', 'muted'));
+        self::assertSame([], $answer['muted'] ?? null);
+
+        // Their own microphone off (Mute on the guest line = the lounge's Microphone off): still on the stage, muted - not
+        // heard, "Muted" on their tile, their page publishes the camera alone; the stage's pages read it at once
+        $this->postAsThePage('/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/lounge/voice', ['action' => 'stop']);
+        self::assertResponseIsSuccessful();
+        self::assertTrue($this->signalledTheStage(), 'a guest\'s mute moves the stage');
+        $answer = $this->read();
+        self::assertSame([OnlineRoundsFixture::PARTICIPANT_CONNECTED], self::at($answer, 'stage', 'guests'), 'muting is no way off the stage');
+        self::assertSame([self::HALL_ID], $answer['voices'] ?? null, 'nobody hears them');
+        self::assertSame(['p:stageguest01'], $answer['muted'] ?? null);
+        self::assertTrue(self::at($answer, 'me', 'muted'));
+
+        $this->postAsThePage('/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/lounge/voice', ['action' => 'open']);
+        self::assertStringContainsString('"status":"open"', (string) $this->browser->getResponse()->getContent());
+        $answer = $this->read();
+        self::assertSame([self::HALL_ID, 'p:stageguest01'], $answer['voices'] ?? null, 'Unmute: heard again');
+        self::assertSame([], $answer['muted'] ?? null);
 
         // Whoever blocked the guest (here: the guest's own player, the only link at hand) sees nothing of them
         $competition = self::getContainer()->get(CompetitionRepository::class)->get(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP);

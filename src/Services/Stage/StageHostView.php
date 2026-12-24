@@ -58,6 +58,7 @@ final readonly class StageHostView
         private TranslatorInterface $translator,
         private OnlineStageSettingsRepository $stageSettingsRepository,
         private StageAudience $stageAudience,
+        private StageMutedGuests $stageMutedGuests,
     ) {
     }
 
@@ -74,6 +75,7 @@ final readonly class StageHostView
         $onAir = $stage === null ? [] : $stage->onAir();
         $venue = $this->loungeVenue->of($day);
         $preview = $this->onlineStageView->preview($day);
+        $muted = array_fill_keys($this->stageMutedGuests->among($day, $preview['guests'] ?? []), true);
 
         return [
             'serverNowMs' => RoundClock::milliseconds($this->clock->now()),
@@ -108,7 +110,8 @@ final readonly class StageHostView
             'screenShare' => $this->stageSettingsRepository->switchesOf($competitionId)->stageScreenShare,
             'hostsOnAir' => count($onAir),
             // The Stage's voices: played on the hosts' page always - "Listen to the Lounge" is the Lounge's alone (lounge_sound.js)
-            'voices' => self::voicesOf($preview),
+            // A guest's own microphone off: not heard, "Muted" in the guests' list (StageMutedGuests)
+            'voices' => self::voicesOf($preview, $muted),
             // Whom a host's page may play (assets/online/lounge_sound.js): the same list every phone in the lounge gets, and
             // how long ago it was built - the page plays nobody by one too old
             'lounge' => ['open' => $venue['open'], 'heard' => $venue['heard'], 'ageMs' => max(0, RoundClock::milliseconds($this->clock->now()) - $venue['builtAtMs'])],
@@ -122,7 +125,7 @@ final readonly class StageHostView
             // the start, Live while a round runs, Results once one ended
             'suggested' => $this->suggested($day)->value,
             'counts' => $this->countsOf($day),
-            'guests' => $this->guests($day, $preview['guests'] ?? []),
+            'guests' => $this->guests($day, $preview['guests'] ?? [], $muted),
             'maxGuests' => StageGuests::MAX,
             // The puzzle card of the day's round now (LoungeDay::roundNow(): running, else the last started, else the first) as its puzzlers see it -
             // the public rule (OnlineRoundPuzzle, OnlineRoundPuzzleWire::card()), never more because a host asks: the
@@ -141,9 +144,10 @@ final readonly class StageHostView
      * shown is left out - the next ask or answer ends it. Names are the organiser's, as on the moderation page.
      *
      * @param list<string> $shown
-     * @return list<array{inviteId: string, participantId: string, name: string, onStage: bool, expiresAtMs: null|int}>
+     * @param array<string, true> $muted
+     * @return list<array{inviteId: string, participantId: string, name: string, onStage: bool, muted: bool, expiresAtMs: null|int}>
      */
-    private function guests(LoungeDay $day, array $shown): array
+    private function guests(LoungeDay $day, array $shown, array $muted): array
     {
         $now = $this->clock->now();
         $guests = [];
@@ -162,6 +166,7 @@ final readonly class StageHostView
                 'participantId' => $participantId,
                 'name' => $invite->participant->name,
                 'onStage' => $onStage,
+                'muted' => $onStage && isset($muted[strtolower($participantId)]),
                 'expiresAtMs' => $onStage ? null : RoundClock::milliseconds($invite->expiresAt()),
             ];
         }
@@ -200,12 +205,14 @@ final readonly class StageHostView
 
     /**
      * Whose microphones a host's page plays of the Stage, whatever "Listen to the Lounge" says (venue-parts.md §3 "As
-     * built: A - Stage"): the hosts on it and the guests standing - their hall ids, as every phone's `voices`
+     * built: A - Stage"): the hosts on it and the guests standing - their hall ids, as every phone's `voices` (a guest's
+     * own microphone off: not heard)
      *
      * @param null|StageAnswer $preview
+     * @param array<string, true> $muted
      * @return list<string>
      */
-    private static function voicesOf(null|array $preview): array
+    private static function voicesOf(null|array $preview, array $muted): array
     {
         if ($preview === null || $preview['live'] !== true) {
             return [];
@@ -214,6 +221,10 @@ final readonly class StageHostView
         $voices = [];
 
         foreach ([...$preview['cameras'], ...$preview['spotlight']] as $ref) {
+            if ($ref['kind'] === StageSourceKind::Participant->value && isset($muted[strtolower($ref['id'] ?? '')])) {
+                continue;
+            }
+
             if (in_array($ref['kind'], [StageSourceKind::Host->value, StageSourceKind::Participant->value], true) && is_string($ref['video'])) {
                 $voices[] = $ref['video'];
             }

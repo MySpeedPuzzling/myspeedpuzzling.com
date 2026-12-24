@@ -15,7 +15,7 @@
         {% if kept_photo is not null %}
             <div class="file-drop-icon" data-role="drop-icon">{{ include('photo_stash/_kept_photo_preview.html.twig', {photo: kept_photo}) }}</div>
         {% else %}
-            <div class="file-drop-icon ci-cloud-upload" data-role="drop-icon"></div>
+            <div class="file-drop-icon" data-role="drop-icon"><i class="bi bi-cloud-arrow-up" aria-hidden="true"></i></div>
         {% endif %}
         <span class="file-drop-message" data-kept-photo-target="message">{{ kept_photo is not null ? kept_photo.fileName : (is_native_app() ? 'native_app.forms.drop_photo' : 'forms.drop_file')|trans }}</span>
         {% if hint|default %}<span class="file-drop-hint form-text d-block mt-0 mb-2"{% if hint_id|default %} id="{{ hint_id }}"{% endif %}>{{ hint }}</span>{% endif %}

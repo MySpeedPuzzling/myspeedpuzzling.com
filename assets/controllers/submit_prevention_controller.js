@@ -14,6 +14,7 @@ import {
 import { addNoticeActions, createNotice } from '../notice.js';
 import { scrollBehavior } from '../reduced_motion.js';
 import { progressLine } from '../progress_line.js';
+import { showDropIcon } from '../photo_drop_area.js';
 
 /**
  * Locks a form's submit button while it saves, shrinks photos in the browser, and - where the form opts in with an
@@ -601,8 +602,7 @@ export default class extends Controller {
 
         const icon = area.querySelector('.file-drop-preview, .file-drop-icon');
         if (icon) {
-            icon.className = 'file-drop-icon';
-            icon.innerHTML = '<i class="ci-cloud-upload"></i>';
+            showDropIcon(icon);
         }
 
         const message = area.querySelector('.file-drop-message');
@@ -1159,8 +1159,7 @@ export default class extends Controller {
         if (area) {
             const icon = area.querySelector('.file-drop-preview, .file-drop-icon');
             if (icon) {
-                icon.className = 'file-drop-icon';
-                icon.innerHTML = '<i class="ci-cloud-upload"></i>';
+                showDropIcon(icon);
             }
 
             const message = area.querySelector('.file-drop-message');

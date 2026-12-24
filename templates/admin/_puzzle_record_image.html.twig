@@ -57,7 +57,7 @@
                     {% if kept_photo is not null %}
                         {{ include('photo_stash/_kept_photo_preview.html.twig', {photo: kept_photo}) }}
                     {% else %}
-                        <i class="ci-cloud-upload"></i>
+                        <i class="bi bi-cloud-arrow-up" aria-hidden="true"></i>
                     {% endif %}
                 </div>
                 <span class="file-drop-message" data-kept-photo-target="message">{{ kept_photo is not null ? kept_photo.fileName : 'forms.drop_file'|trans }}</span>

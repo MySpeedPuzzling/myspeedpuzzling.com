@@ -9,6 +9,12 @@ export function hasPhoto(area) {
     return Boolean(input && input.files && input.files.length > 0) || Boolean(token && token.value);
 }
 
+// What stands above the words of a drop area: the cloud while it is empty, or a sign for a file that has no picture
+export function showDropIcon(icon, glyph = 'bi-cloud-arrow-up') {
+    icon.className = 'file-drop-icon';
+    icon.innerHTML = `<i class="bi ${glyph}" aria-hidden="true"></i>`;
+}
+
 // Back to an empty drop area: no file, no kept photo, no crop button
 export function clearPhoto(area, dropText) {
     if (!hasPhoto(area)) {
@@ -28,8 +34,7 @@ export function clearPhoto(area, dropText) {
     area.querySelector('.file-drop-edit-btn')?.remove();
 
     if (icon) {
-        icon.className = 'file-drop-icon';
-        icon.innerHTML = '<i class="ci-cloud-upload"></i>';
+        showDropIcon(icon);
     }
 
     area.querySelector('.file-drop-message').textContent = dropText || '';

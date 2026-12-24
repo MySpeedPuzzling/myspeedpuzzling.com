@@ -232,3 +232,9 @@
 .modal.fade .modal-dialog.modal-question {
     transform: none;
 }
+
+// Asked inside a window (the time form in the shared window): Bootstrap's dim lies under that window, so the card brings its
+// own, as a shadow - a coloured box at the screen's edge would tint the iOS app's glass bar (_native-app.scss)
+.modal .modal > .modal-question > .modal-content {
+    box-shadow: $shadow-window, 0 0 0 100vmax var(--question-dim, #{rgba($gray-900, $window-dim)});
+}

@@ -72,6 +72,22 @@ final class CoPuzzlerPickerTest extends WebTestCase
         $buttonTypes = $crawler->filter('.copuzzler-picker button')->each(static fn(Crawler $button): null|string => $button->attr('type'));
         self::assertNotSame([], $buttonTypes);
         self::assertSame(['button'], array_values(array_unique($buttonTypes)));
+
+        // "Replace Tom, or make it a team?": the script writes these words, each with the name in it
+        $texts = $crawler->filter('.copuzzler-picker')->attr('data-copuzzler-picker-texts-value');
+        self::assertIsString($texts);
+        $texts = json_decode($texts, true, flags: JSON_THROW_ON_ERROR);
+        self::assertIsArray($texts);
+
+        foreach ($crawler->filter('[data-testid="copuzzler-third"] [data-third-words]')->extract(['data-third-words']) as $name) {
+            self::assertIsString($name);
+            self::assertIsString($texts[$name] ?? null, $name);
+            self::assertStringContainsString('%name%', $texts[$name]);
+        }
+
+        self::assertCount(3, $crawler->filter('[data-testid="copuzzler-third"] [data-third-words]'));
+        self::assertSelectorTextSame('[data-testid="copuzzler-third"] [data-answer="team"]', 'Make it a team');
+        self::assertSelectorExists('[data-testid="copuzzler-third"] .question-no[data-bs-dismiss="modal"]');
     }
 
     public function testSoloFormCostsNoQueryForThePicker(): void

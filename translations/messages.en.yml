@@ -8847,6 +8847,11 @@ copuzzler_picker:
     pair_hidden: "%name% is no longer offered as your pair (Pairs & teams → Archived)."
     hide_failed: "That didn't work. Please try again."
     add_several: "Add %count% people"
+    third:
+        question: "Replace %name%, or make it a team?"
+        text: "In a team, %name% stays and %new% joins. If you replace, %name% goes and %new% comes in."
+        team: "Make it a team"
+        replace: "Replace %name%"
     pending:
         text: "“%text%” is not added yet - add it, then save again."
         add_one: "Add “%name%”"

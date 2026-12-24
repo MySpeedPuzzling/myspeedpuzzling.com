@@ -8338,6 +8338,11 @@ favorite_puzzlers:
   "pair_hidden": "%name%とのペアは候補に表示されなくなりました（ペアとチーム → アーカイブ済み）。"
   "hide_failed": "うまくいきませんでした。もう一度お試しください。"
   "add_several": "%count%人を追加"
+  "third":
+    "question": "%name%さんを入れ替えますか？それともチームにしますか？"
+    "text": "チームにすると%name%さんは残り、%new%さんが加わります。入れ替えると%name%さんは外れ、%new%さんが入ります。"
+    "team": "チームにする"
+    "replace": "%name%さんを入れ替える"
   "pending":
     "text": "「%text%」はまだ追加されていません。追加してから、もう一度保存してください。"
     "add_one": "「%name%」を追加"

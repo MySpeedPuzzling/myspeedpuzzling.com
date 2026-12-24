@@ -83,11 +83,14 @@ notification           + target_puzzling_team_id NULL (CASCADE) - PuzzlingTeamRe
 ```
 
 **Pair** — one list (for a pair, the team *is* the person), ordered by the times as a pair (see **Ordering**), counts are pair counts.
-One tap → card collapses to `◉◉ Pair with Anna · 15 times together — Change`.
+One tap → card collapses to `◉◉ Pair with Anna · 15 times together — Change`. Somebody else picked for a pair that has
+Anna already is a question, never a quiet replacement: "Replace Anna, or make it a team?" (`askThird()`, a window with the look of
+the site's questions, also in the apps). "Make it a team" = Anna and the new person, also when another team was put together before;
+Cancel, Escape and Back change nothing.
 
 **Team** — top teams (3+ people, one-offs never shown, "All ▾" expands in place), then people, then search.
 After the first pick the team row narrows to teams containing *everyone selected*, phrased as what a tap adds
-(`+ Grandma → Family · 42×`) — so a tap is always additive, never "replace?".
+(`+ Grandma → Family · 42×`) — so a tap is always additive.
 
 ```
 │ (◉ Anna ×) (◉ Petr ×)                             │

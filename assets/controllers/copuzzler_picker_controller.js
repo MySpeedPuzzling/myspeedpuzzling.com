@@ -1,6 +1,8 @@
 import { Controller } from '@hotwired/stimulus';
+import { Modal } from 'bootstrap';
 import { renderCreateOption } from '../tom_select_create_option.js';
 import { scrollBehavior } from '../reduced_motion.js';
+import { DOUBLE_CLICK_MS } from '../question.js';
 
 /**
  * Solo / Pair / Team picker of the add/edit time form - docs/features/pairs-and-teams/README.md.
@@ -16,6 +18,8 @@ import { scrollBehavior } from '../reduced_motion.js';
  *    the same way - PuzzlersGrouping::splitInputs()).
  *  - The one exception to "never notices the form": a submit is stopped while a name sits typed in the search
  *    but not added, or Pair/Team holds nobody - either would save a solo time without a word.
+ *  - A pair has one other person. Somebody else picked for it is a question ("Replace Tom, or make it a team?"), never
+ *    a quiet replacement.
  *  - Everybody the suggestions know stays known: what the player archived (`archived` pairs/teams) is only left
  *    out of what is offered - a team still names all its members, the search still finds everybody. An archived
  *    pair's person is not offered in Pair mode, nor in Team mode unless a favorite.
@@ -25,7 +29,7 @@ export default class extends Controller {
         'modeButton', 'card', 'summary', 'summaryText', 'body', 'chips', 'identity', 'notice',
         'teamsSection', 'teamsLabel', 'teams', 'peopleSection', 'peopleLabel', 'people',
         'search', 'nameRow', 'nameToggle', 'nameField', 'nameInput', 'doneButton', 'inputs', 'initial',
-        'pending', 'pendingText', 'pendingAdd', 'pendingDiscard', 'favoriteIcon',
+        'pending', 'pendingText', 'pendingAdd', 'pendingDiscard', 'favoriteIcon', 'third',
     ];
 
     static values = {
@@ -86,11 +90,36 @@ export default class extends Controller {
         // Capture: before the form's other submit handlers (pace check, first try, Turbo) see it
         this.form?.addEventListener('submit', this.submitGuard, { capture: true });
 
+        // Who waits for the answer of the question about a third person. Closed without one (Cancel, Escape, beside it,
+        // the phone's Back) = nobody was added
+        this.third = null;
+        this.thirdOpened = () => {
+            this.thirdIsOpen = true;
+        };
+        this.thirdClosed = () => {
+            this.third = null;
+            this.thirdIsOpen = false;
+            this.blocked = null;
+            this.render();
+            this.focusAfterThird();
+        };
+
+        if (this.hasThirdTarget) {
+            this.thirdTarget.addEventListener('shown.bs.modal', this.thirdOpened);
+            this.thirdTarget.addEventListener('hidden.bs.modal', this.thirdClosed);
+        }
+
         this.render();
     }
 
     disconnect() {
         this.form?.removeEventListener('submit', this.submitGuard, { capture: true });
+
+        if (this.hasThirdTarget) {
+            this.thirdTarget.removeEventListener('shown.bs.modal', this.thirdOpened);
+            this.thirdTarget.removeEventListener('hidden.bs.modal', this.thirdClosed);
+            Modal.getInstance(this.thirdTarget)?.dispose();
+        }
 
         if (this.tomSelect) {
             this.tomSelect.destroy();
@@ -302,6 +331,62 @@ export default class extends Controller {
             return;
         }
 
+        if (this.mode === 'pair' && this.selection.length === 1 && !this.isSelected(person.key) && this.hasThirdTarget) {
+            this.askThird(person);
+
+            return;
+        }
+
+        this.putPerson(person);
+    }
+
+    /** "Replace Tom, or make it a team?" - nothing changes before the answer */
+    askThird(person) {
+        this.third = person;
+        this.thirdAskedAt = Date.now();
+        const names = { name: this.selection[0].label, new: person.label };
+
+        this.thirdTarget.querySelectorAll('[data-third-words]').forEach(element => {
+            element.textContent = this.textsValue[element.dataset.thirdWords].replace(/%(name|new)%/g, (all, who) => names[who]);
+        });
+
+        Modal.getOrCreateInstance(this.thirdTarget).show();
+    }
+
+    answerThird(event) {
+        // The second tap of a double tap on a person is no answer, and Bootstrap closes no window that is still opening
+        if (!this.thirdIsOpen || Date.now() - this.thirdAskedAt < DOUBLE_CLICK_MS) {
+            return;
+        }
+
+        const person = this.third;
+        this.third = null;
+
+        if (person !== null) {
+            if (event.currentTarget.dataset.answer === 'team') {
+                // These three, also when another team was put together before
+                if (this.stash.team.length > 0) {
+                    this.names.team = '';
+                }
+
+                this.stash.team = [...this.stash.pair];
+                this.setMode('team');
+            }
+
+            this.putPerson(person);
+        }
+
+        Modal.getInstance(this.thirdTarget)?.hide();
+    }
+
+    /** What was tapped may be gone: the focus goes on at "Change" of the folded card, else at Pair / Team */
+    focusAfterThird() {
+        const change = this.summaryTarget.hidden ? null : this.summaryTarget.querySelector('button');
+
+        (change ?? this.modeButtonTargets.find(button => button.dataset.mode === this.mode))?.focus({ preventScroll: true });
+    }
+
+    putPerson(person) {
         this.known.set(person.key, person);
         this.recentlyRemoved = this.recentlyRemoved.filter(key => key !== person.key);
         this.lastMultiAdd = null;

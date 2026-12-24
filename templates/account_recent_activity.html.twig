@@ -30,7 +30,7 @@
                                     <tr>
                                         <td>
                                             {% if event.eventType.value == 'login_failure' %}
-                                                <span class="badge bg-danger">{{ ('account_activity.event.' ~ event.eventType.value)|trans }}</span>
+                                                {{ include('_label.html.twig', {icon: 'bi-exclamation-triangle', label: ('account_activity.event.' ~ event.eventType.value)|trans}, with_context = false) }}
                                             {% else %}
                                                 {{ ('account_activity.event.' ~ event.eventType.value)|trans }}
                                             {% endif %}

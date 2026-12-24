@@ -130,7 +130,7 @@
 
                 <div class="fw-medium mt-3">{{ 'data_import.puzzles.group.not_found.title'|trans }} (1)</div>
                 <p class="fs-sm text-muted mb-2">{{ 'import_guide.steps.puzzles.not_in_db'|trans }}</p>
-                {{ include('data_import/guide/_puzzle.html.twig', {row: sample[5], state: 'data_import.puzzles.card.state.unlisted'|trans, state_class: 'bg-secondary'}, with_context = false) }}
+                {{ include('data_import/guide/_puzzle.html.twig', {row: sample[5], state: 'data_import.puzzles.card.state.unlisted'|trans}, with_context = false) }}
                 <div class="d-flex flex-wrap gap-2 mt-2">
                     <span class="btn btn-sm btn-outline-primary" aria-disabled="true">{{ 'data_import.puzzles.chooser.unlisted'|trans }}</span>
                     <span class="btn btn-sm btn-outline-secondary" aria-disabled="true">{{ 'data_import.puzzles.chooser.leave_out'|trans }}</span>
@@ -148,7 +148,7 @@
                 {% for row in sample|slice(0, 3) %}
                     <div class="d-flex align-items-center gap-2 mb-1{{ loop.index == 2 ? ' opacity-50' }}">
                         <i class="bi {{ loop.index == 2 ? 'bi-square' : 'bi-check-square-fill text-primary' }} fs-5 flex-shrink-0" aria-hidden="true"></i>
-                        <div class="flex-grow-1" style="min-width: 0;">{{ include('data_import/guide/_puzzle.html.twig', {row: row, state: loop.index == 2 ? 'data_import.columns.field.none'|trans : row.time, state_class: loop.index == 2 ? 'bg-secondary' : 'bg-light text-dark border'}, with_context = false) }}</div>
+                        <div class="flex-grow-1" style="min-width: 0;">{{ include('data_import/guide/_puzzle.html.twig', {row: row, state: loop.index == 2 ? 'data_import.columns.field.none'|trans : row.time}, with_context = false) }}</div>
                     </div>
                 {% endfor %}
                 <span class="btn btn-primary w-100 text-wrap mt-2" aria-disabled="true">{{ 'data_import.add.button'|trans({'%number%': 5}) }}</span>

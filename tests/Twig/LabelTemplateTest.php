@@ -56,6 +56,17 @@ final class LabelTemplateTest extends KernelTestCase
         self::assertSame(['label-pill mt-1', 'state', '"quoted"'], [$label->attr('class'), $label->attr('data-testid'), $label->attr('title')]);
     }
 
+    public function testALabelThatLeadsSomewhereIsALinkAroundIt(): void
+    {
+        $label = $this->label(['kind' => 'offer', 'label' => 'On marketplace', 'url' => '/en/marketplace?a=1&b=2', 'class' => 'mt-1', 'attributes' => ['data-testid' => 'offers']]);
+
+        self::assertSame(['a', 'label-link mt-1', '/en/marketplace?a=1&b=2', 'offers'], [$label->nodeName(), $label->attr('class'), $label->attr('href'), $label->attr('data-testid')]);
+        self::assertSame('On marketplace', $label->text());
+        // The arrow says that it leads somewhere, the pill itself looks like every other
+        self::assertCount(1, $label->filter('.label-pill > .label-link-arrow:last-child[aria-hidden="true"]'));
+        self::assertSame('label-pill', $label->filter('.label-pill')->attr('class'));
+    }
+
     /**
      * The tags of the events list (event_parts/_row_tags.html.twig): one look, and only "Going" is about you
      */
@@ -143,6 +154,6 @@ final class LabelTemplateTest extends KernelTestCase
 
     private function root(string $html): Crawler
     {
-        return (new Crawler($html))->filter('body > span');
+        return (new Crawler($html))->filter('body > *');
     }
 }

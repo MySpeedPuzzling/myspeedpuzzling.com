@@ -26,7 +26,7 @@
                 <h2 class="part-title mb-1">
                     {%- if group.field != '' %}{{ ('data_import.columns.field.' ~ group.field)|trans }}{% else %}{{ 'data_import.to_fix.no_field'|trans }}{% endif -%}
                 </h2>
-                <span class="badge bg-faded-warning text-warning flex-shrink-0" data-testid="import-to-fix-rows">{{ 'data_import.puzzles.card.rows'|trans({'%number%': group.rows|format_number}) }}</span>
+                {{ include('_label.html.twig', {label: 'data_import.puzzles.card.rows'|trans({'%number%': group.rows|format_number}), class: 'flex-shrink-0', attributes: {'data-testid': 'import-to-fix-rows'}}, with_context = false) }}
             </div>
             <p class="mb-2 text-break">
                 {% if group.value != '' %}<mark class="px-1 rounded" data-testid="import-to-fix-value">{{ group.value }}</mark>{% endif %}

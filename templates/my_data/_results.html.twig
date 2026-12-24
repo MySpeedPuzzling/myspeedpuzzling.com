@@ -44,6 +44,8 @@
      data-my-data-edit-open-row-value="{{ 'my_data.row.open'|trans }}"
      data-my-data-edit-failed-value="{{ 'my_data.edit.not_saved'|trans }}"
      data-my-data-edit-hint-value="{{ 'my_data.edit.cell_hint'|trans }}">
+    {# A time changed in its cell gets the same label from the script #}
+    <template data-needs-verification>{{ include('_label.html.twig', {kind: 'waiting', label: 'my_data.cell.needs_verification'|trans}, with_context = false) }}</template>
     <table class="table table-sm align-middle mb-0">
         <thead>
             <tr>
@@ -98,7 +100,7 @@
                             {% elseif column == 'time' %}
                                 <td data-column="time" class="text-end text-nowrap fw-medium"{% if row.editableInPlace and row.seconds is not null %}{{ _self.edit('time', row.editValue('time')) }}{% endif %}>
                                     {%- if row.seconds is not null %}{{ row.seconds|puzzlingTime }}{% elseif row.piecesPlaced is not null %}{{ include('_unfinished_result_badge.html.twig', {placed: row.piecesPlaced, total: row.puzzle.piecesCount}) }}{% else %}<span class="text-muted fw-normal">{{ 'my_data.cell.no_time'|trans }}</span>{% endif -%}
-                                    {%- if row.suspicious %} <span class="badge bg-warning text-dark fw-normal">{{ 'my_data.cell.needs_verification'|trans }}</span>{% endif -%}
+                                    {%- if row.suspicious %} {{ include('_label.html.twig', {kind: 'waiting', label: 'my_data.cell.needs_verification'|trans}, with_context = false) }}{% endif -%}
                                 </td>
                             {% elseif column == 'date' %}
                                 <td data-column="date" class="text-nowrap"{% if row.editableInPlace %}{{ _self.edit('date', row.editValue('date')) }}{% endif %}><time datetime="{{ result_date_machine(date, precision) }}">{{ result_date(date, precision) }}</time></td>

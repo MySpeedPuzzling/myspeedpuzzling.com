@@ -550,38 +550,6 @@ a.lb-event-link:focus-visible {
 }
 
 
-// Plain player lists (puzzlers page, players of a country): avatar with the flag · name · #CODE
-.player-list-item {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    min-width: 0;
-    padding: 4px 0;
-
-    .lb-player {
-        flex: 0 1 auto;
-    }
-
-    a.lb-name {
-        color: #111;
-        font-weight: 400;
-    }
-}
-
-.player-list-code {
-    flex-shrink: 0;
-    font-size: .75rem;
-    color: $lb-secondary;
-}
-
-.player-list-count {
-    flex-shrink: 0;
-    // Three digits wide, so the avatars line up under each other
-    width: 3.4em;
-    text-align: center;
-    font-variant-numeric: tabular-nums;
-}
-
 // Extra small avatar (marketplace cards)
 .lb-avatar.lb-avatar-xs {
     width: 20px;
@@ -739,8 +707,7 @@ a.lb-event-link:focus-visible {
 // 14 px for names, times and puzzle names in every ranking row, at every width - one size, no growing on wider
 // screens (user feedback: too many font sizes)
 .lb-table,
-.ps-table,
-.player-list-item {
+.ps-table {
     font-size: .875rem;
 }
 

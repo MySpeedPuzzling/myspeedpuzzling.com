@@ -16,9 +16,11 @@
     label       the words; needed where the kind has none of its own (see `words` below)
     icon        a Bootstrap glyph where no drawing of ours has the meaning ('bi-link-45deg')
     icon_color  only for a collection of the player's own: the colour they gave it
+    url         the label leads somewhere: a link around it, an arrow after the words, 44px high to hit
     class       of the page around it: a margin, a place - never a colour or a size
-    attributes  {name: value}: data-testid, title ...
+    attributes  {name: value}: data-testid, title ... (with `url` they are the link's)
 -#}
+{%- set url = url|default(null) -%}
 {%- set kind = kind|default('fact') -%}
 {%- set icon = icon|default({done: 'bi-check-lg', closed: 'bi-x-lg', lent: 'bi-arrow-up-right', borrowed: 'bi-arrow-down-left'}[kind]|default(null)) -%}
 {%- set words = {
@@ -43,9 +45,15 @@
 {%- else -%}
     {%- set look = 'label-pill' ~ (kind == 'new' ? ' label-pill--new' : (kind == 'you' ? ' label-pill--you')) -%}
 {%- endif -%}
+{%- if url is not null -%}
+<a class="label-link{{ class|default('') != '' ? ' ' ~ class }}" href="{{ url }}"
+    {%- for name, value in attributes|default({}) %} {{ name }}="{{ value }}"{% endfor -%}
+><span class="{{ look }}">
+{%- else -%}
 <span class="{{ look }}{{ class|default('') != '' ? ' ' ~ class }}"
     {%- for name, value in attributes|default({}) %} {{ name }}="{{ value }}"{% endfor -%}
 >
+{%- endif -%}
     {%- if icon is not null -%}
         <i class="{{ icon starts with 'bi ' ? icon : 'bi ' ~ icon }}"{% if icon_color|default(null) %} style="color: {{ icon_color }}"{% endif %} aria-hidden="true"></i>
     {%- elseif kind not in ['fact', 'free', 'new', 'you', 'count', 'unread'] -%}
@@ -70,4 +78,5 @@
             event: 'event',
         }[kind]) }}
     {%- endif -%}
-    <span>{{ label is defined and label is not null ? label : words|trans }}</span></span>
+    <span>{{ label is defined and label is not null ? label : words|trans }}</span>
+    {%- if url is not null %}<i class="bi bi-chevron-right label-link-arrow" aria-hidden="true"></i>{% endif %}</span>{{ (url is not null ? '</a>' : '')|raw }}

@@ -203,7 +203,8 @@
             {# Live rank #}
             {% if solo_times|length > 0 %}
                 <div class="text-center mt-3" style="min-height: 1.5rem;">
-                    <span class="badge bg-secondary stopwatch-rank" data-stopwatch-target="rankDisplay">{{ (solo_times|length == 1 ? 'stopwatch.solved_time' : 'stopwatch.solved_times')|trans({'%count%': solo_times|length}) }}</span>
+                    {# Plain text: it is read from a distance. The script writes the player's place into it #}
+                    <span class="stopwatch-rank" data-stopwatch-target="rankDisplay">{{ (solo_times|length == 1 ? 'stopwatch.solved_time' : 'stopwatch.solved_times')|trans({'%count%': solo_times|length}) }}</span>
                 </div>
             {% endif %}
 

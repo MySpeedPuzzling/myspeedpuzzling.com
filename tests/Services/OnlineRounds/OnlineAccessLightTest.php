@@ -15,9 +15,11 @@ use SpeedPuzzling\Web\Results\RecordedOnlineEntryEvents;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccessLight;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineRoundPuzzle;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
+use SpeedPuzzling\Web\Tests\OnlineAccessLightOnItsOwnCache;
 use SpeedPuzzling\Web\Value\OnlineParticipantSettings;
 use SpeedPuzzling\Web\Value\RoundClock;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Cache\Adapter\ArrayAdapter;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\HandledStamp;
 use Symfony\Contracts\Cache\CacheInterface;
@@ -29,33 +31,40 @@ use Symfony\Contracts\Cache\ItemInterface;
  * (ApiEventsController after the dispatch), the next lookup sees the new device (the race with a lookup that read the link
  * before the claim: SharedAnswersOfAnEventTest). And the round's hashes the heartbeat answers with (stream SP): the clock's and
  * the phone settings', shared by the round's phones, read again once a saved settings change forgot them.
+ *
+ * The class's own entries (the round's hashes, links known or unknown) live in a cache of this test's own
+ * (OnlineAccessLightOnItsOwnCache): on the shared one on disk the round's hashes are kept for 2 s counted in whole
+ * seconds, and now and then they had ended between two steps of a test. The link lookups and their generations stay in
+ * the shared cache (SharedAnswers).
  */
 final class OnlineAccessLightTest extends KernelTestCase
 {
+    use OnlineAccessLightOnItsOwnCache;
+
     private const string TOKEN = OnlineRoundsFixture::TOKEN_CONNECTED;
     private const string ROUND = OnlineRoundsFixture::ROUND_ONLINE_SOLO;
 
     private OnlineAccessLight $light;
-    private CacheInterface $cache;
+    private ArrayAdapter $cache;
+    private CacheInterface $sharedCache;
 
     protected function setUp(): void
     {
         self::bootKernel();
         $container = self::getContainer();
-        $this->light = $container->get(OnlineAccessLight::class);
-        $this->cache = $container->get(CacheInterface::class);
+        $this->cache = self::lightCache($container);
+        $this->light = self::lightOn($container, $this->cache);
+        $this->sharedCache = $container->get(CacheInterface::class);
 
         // The shared cache lives across tests (on disk) - every test starts from what the database says
         $this->light->forget(self::TOKEN);
-        $this->cache->delete(OnlineAccessLight::unknownKey(self::TOKEN));
-        $this->cache->delete(OnlineAccessLight::EVENT_GENERATION_KEY_PREFIX . OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP);
+        $this->sharedCache->delete(OnlineAccessLight::EVENT_GENERATION_KEY_PREFIX . OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP);
     }
 
     protected function tearDown(): void
     {
         $this->light->forget(self::TOKEN);
-        $this->cache->delete(OnlineAccessLight::EVENT_GENERATION_KEY_PREFIX . OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP);
-        $this->cache->delete(OnlineAccessLight::roundHashKey(self::ROUND));
+        $this->sharedCache->delete(OnlineAccessLight::EVENT_GENERATION_KEY_PREFIX . OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP);
 
         parent::tearDown();
     }

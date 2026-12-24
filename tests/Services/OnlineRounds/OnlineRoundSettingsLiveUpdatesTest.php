@@ -10,11 +10,12 @@ use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccessLight;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineRoundSettingsLiveUpdates;
 use SpeedPuzzling\Web\Tests\DataFixtures\OfficialResultsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
+use SpeedPuzzling\Web\Tests\OnlineAccessLightOnItsOwnCache;
 use SpeedPuzzling\Web\Tests\TestDouble\InMemoryLogger;
 use SpeedPuzzling\Web\Tests\TestDouble\NullMercureHub;
 use SpeedPuzzling\Web\Value\OnlineParticipantSettings;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
-use Symfony\Contracts\Cache\CacheInterface;
+use Symfony\Component\Cache\Adapter\ArrayAdapter;
 use Symfony\Contracts\Cache\ItemInterface;
 
 /**
@@ -22,15 +23,21 @@ use Symfony\Contracts\Cache\ItemInterface;
  * first, then `{type: online.settings, roundId, settingsHash}` on the round's stopwatch topic - public, no `asOfMs`. A hub
  * that is down is logged (warning) and never thrown; the cached hashes are forgotten anyway, so the next heartbeats
  * carry the change.
+ *
+ * The round's hashes live in a cache of this test's own (OnlineAccessLightOnItsOwnCache): on the shared one on disk they
+ * are kept for 2 s counted in whole seconds, and now and then they had ended by the time the test looked.
  */
 final class OnlineRoundSettingsLiveUpdatesTest extends KernelTestCase
 {
+    use OnlineAccessLightOnItsOwnCache;
+
     private const string ROUND = OnlineRoundsFixture::ROUND_ONLINE_SOLO;
 
     private NullMercureHub $hub;
     private InMemoryLogger $logger;
     private OnlineRoundSettingsLiveUpdates $liveUpdates;
-    private CacheInterface $cache;
+    private ArrayAdapter $cache;
+    private OnlineAccessLight $light;
 
     protected function setUp(): void
     {
@@ -38,20 +45,14 @@ final class OnlineRoundSettingsLiveUpdatesTest extends KernelTestCase
         $container = self::getContainer();
         $this->hub = new NullMercureHub();
         $this->logger = new InMemoryLogger();
-        $this->cache = $container->get(CacheInterface::class);
+        $this->cache = self::lightCache($container);
+        $this->light = self::lightOn($container, $this->cache);
         $this->liveUpdates = new OnlineRoundSettingsLiveUpdates(
             $this->hub,
             $container->get(OnlineRoundRepository::class),
-            $container->get(OnlineAccessLight::class),
+            $this->light,
             $this->logger,
         );
-    }
-
-    protected function tearDown(): void
-    {
-        $this->cache->delete(OnlineAccessLight::roundHashKey(self::ROUND));
-
-        parent::tearDown();
     }
 
     public function testTheOpenPagesAreToldTheNewSettingsHash(): void
@@ -96,7 +97,7 @@ final class OnlineRoundSettingsLiveUpdatesTest extends KernelTestCase
 
     private function primeRoundHashes(): void
     {
-        self::getContainer()->get(OnlineAccessLight::class)->roundHashes(self::ROUND);
+        $this->light->roundHashes(self::ROUND);
         self::assertTrue($this->roundHashesCached());
     }
 

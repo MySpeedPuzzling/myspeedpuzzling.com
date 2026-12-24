@@ -123,7 +123,11 @@ export function openClaimLinkDialog(host, { name, url, qr, title, help, copyLabe
         </div>`;
     host.append(dialog);
 
+    let copiedTimer;
+
     const close = () => {
+        clearTimeout(copiedTimer);
+
         if (dialog.open && typeof dialog.close === 'function') {
             dialog.close();
         }
@@ -136,7 +140,12 @@ export function openClaimLinkDialog(host, { name, url, qr, title, help, copyLabe
 
     copy.addEventListener('click', async () => {
         if (await copyText(url, clipboard)) {
-            copy.querySelector('span').textContent = copiedLabel;
+            const label = copy.querySelector('span');
+
+            // Its own word again after a while, like the shared Copy button (copy_link_controller.js)
+            label.textContent = copiedLabel;
+            clearTimeout(copiedTimer);
+            copiedTimer = setTimeout(() => { label.textContent = copyLabel; }, 2500);
         } else {
             // Refused or missing: the field selected, the system's own copy menu takes over
             field.focus();

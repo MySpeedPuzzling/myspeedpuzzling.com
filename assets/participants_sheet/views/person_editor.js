@@ -502,7 +502,7 @@ export class PersonEditor {
             buttons = `<button type="button" class="btn btn-sm btn-outline-secondary btn-hit" data-problem-keep="${escapeHtml(mark.problemId)}" data-focus-key="keep-${escapeHtml(key)}">${escapeHtml(this.t('problem_keep_mine'))}</button>
                 <button type="button" class="btn btn-sm btn-outline-secondary btn-hit" data-problem-theirs="${escapeHtml(mark.problemId)}" data-focus-key="theirs-${escapeHtml(key)}">${escapeHtml(this.t('problem_use_theirs'))}</button>`;
         } else if (mark.problemId && mark.state === 'refused') {
-            buttons = `<button type="button" class="btn btn-sm btn-outline-secondary" data-problem-theirs="${escapeHtml(mark.problemId)}" data-focus-key="ok-${escapeHtml(key)}">${escapeHtml(this.t('problem_dismiss'))}</button>`;
+            buttons = `<button type="button" class="btn btn-sm btn-outline-secondary btn-hit" data-problem-theirs="${escapeHtml(mark.problemId)}" data-focus-key="ok-${escapeHtml(key)}">${escapeHtml(this.t('problem_dismiss'))}</button>`;
         }
 
         return `<div class="sheet-person-mark sheet-person-mark-${escapeHtml(mark.state)}" role="${mark.state === 'saving' ? 'status' : 'alert'}">

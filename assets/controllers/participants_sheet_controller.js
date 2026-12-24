@@ -1399,10 +1399,10 @@ export default class extends Controller {
                 buttons.push(`<button type="button" class="btn btn-sm btn-outline-secondary btn-hit" data-problem-action="theirs" data-problem="${escapeHtml(problem.id)}">${escapeHtml(core.t('problem_use_theirs'))}</button>`);
             } else {
                 if (problem.kind === 'results') {
-                    buttons.push(`<button type="button" class="btn btn-sm btn-outline-secondary" data-problem-action="retry" data-problem="${escapeHtml(problem.id)}">${escapeHtml(core.t('problem_try_again'))}</button>`);
+                    buttons.push(`<button type="button" class="btn btn-sm btn-outline-secondary btn-hit" data-problem-action="retry" data-problem="${escapeHtml(problem.id)}">${escapeHtml(core.t('problem_try_again'))}</button>`);
                 }
 
-                buttons.push(`<button type="button" class="btn btn-sm btn-outline-secondary" data-problem-action="dismiss" data-problem="${escapeHtml(problem.id)}">${escapeHtml(core.t('problem_dismiss'))}</button>`);
+                buttons.push(`<button type="button" class="btn btn-sm btn-outline-secondary btn-hit" data-problem-action="dismiss" data-problem="${escapeHtml(problem.id)}">${escapeHtml(core.t('problem_dismiss'))}</button>`);
             }
 
             const icon = conflict ? 'bi-people' : 'bi-exclamation-octagon';

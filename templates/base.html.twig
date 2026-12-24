@@ -55,7 +55,7 @@
 
         {{ include('_asset_self_heal.html.twig') }}
 
-        {{ include('_stale_document_check.html.twig') }}
+        {{ include('_stale_document_check.html.twig') }}{{ logged_user.profile is not null and is_web() ? include('_signed_out_check.html.twig') }}
 
         <meta property="og:title" content="{% block og_title %}{{ block('title') }}{{ block('title_suffix') }}{% endblock %}">
         <meta property="og:description" content="{{ block('meta_description') is not empty ? block('meta_description') : 'homepage.meta.description'|trans }}">

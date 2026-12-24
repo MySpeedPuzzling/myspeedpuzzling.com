@@ -98,7 +98,7 @@
 
     {{ include('_asset_self_heal.html.twig') }}
 
-    {{ include('_stale_document_check.html.twig') }}
+    {{ include('_stale_document_check.html.twig') }}{{ logged_user.profile is not null and is_web() ? include('_signed_out_check.html.twig') }}
 
     <link rel="preload" href="{{ asset('fonts/rubik/rubik-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
     <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('favicon-32x32.png') }}?v=2">

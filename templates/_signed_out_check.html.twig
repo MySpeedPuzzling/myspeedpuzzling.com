@@ -1,0 +1,40 @@
+{# After a sign-out Back must not show a signed-in page: Chrome and Firefox take it out of their cache without asking
+   us, Safari (and Chrome) bring the whole page back as it was left. The sign-out leaves its time in a readable cookie
+   (SignedOutMarkSubscriber); a page made before it hides itself and loads again, which ends at the sign-in or at the
+   guest's page. Nobody else notices: no request, and Back stays as quick as it was.
+
+   Not `Cache-Control: no-store` (Back from another site would wait for the server for every signed-in player, and Safari
+   still showed the page for a moment) and not `Clear-Site-Data` (Chrome's sign-out waited up to 3 seconds).
+
+   On signed-in pages only, after `msp-rendered-at` (_stale_document_check.html.twig). The script never changes its text:
+   Turbo runs a head script whose text changed again. A page that was just loaded again is never loaded a third time. #}
+<script>
+        (function () {
+            function madeBeforeSignOut() {
+                try {
+                    var signedOut = document.cookie.match(/(?:^|; ){{ constant('SpeedPuzzling\\Web\\EventSubscriber\\SignedOutMarkSubscriber::COOKIE_NAME') }}=(\d+)/);
+                    var rendered = document.querySelector('meta[name="msp-rendered-at"]');
+
+                    return signedOut !== null && rendered !== null && parseInt(rendered.content, 10) <= parseInt(signedOut[1], 10);
+                } catch (e) {
+                    return false;
+                }
+            }
+
+            function askTheServer() {
+                document.documentElement.style.visibility = 'hidden';
+                window.location.reload();
+            }
+
+            var navigation = window.performance && performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+
+            // Turbo runs this in a document that is complete, before it swapped the meta: only real page loads count
+            if (document.readyState === 'loading' && navigation && navigation.type !== 'reload' && madeBeforeSignOut()) {
+                askTheServer();
+            }
+
+            window.addEventListener('pageshow', function (event) {
+                if (event.persisted && madeBeforeSignOut()) askTheServer();
+            });
+        })();
+        </script>

@@ -245,7 +245,37 @@
                 }, function () {});
             } catch (e) {}
         })();
+        </script><script>
+        (function () {
+            function madeBeforeSignOut() {
+                try {
+                    var signedOut = document.cookie.match(/(?:^|; )msp_signed_out=(\d+)/);
+                    var rendered = document.querySelector('meta[name="msp-rendered-at"]');
+
+                    return signedOut !== null && rendered !== null && parseInt(rendered.content, 10) <= parseInt(signedOut[1], 10);
+                } catch (e) {
+                    return false;
+                }
+            }
+
+            function askTheServer() {
+                document.documentElement.style.visibility = 'hidden';
+                window.location.reload();
+            }
+
+            var navigation = window.performance && performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+
+            // Turbo runs this in a document that is complete, before it swapped the meta: only real page loads count
+            if (document.readyState === 'loading' && navigation && navigation.type !== 'reload' && madeBeforeSignOut()) {
+                askTheServer();
+            }
+
+            window.addEventListener('pageshow', function (event) {
+                if (event.persisted && madeBeforeSignOut()) askTheServer();
+            });
+        })();
         </script>
+
 
         <meta property="og:title" content="Results Cup 2026 – Group A Results – MySpeedPuzzling">
         <meta property="og:description" content="Official results of Group A at Results Cup 2026: the organiser&#039;s ranking of 4 entrants, with times and pieces placed.">

@@ -4,6 +4,6 @@
     (data-mng-confirm).
 #}
 <details class="mng-menu" data-controller="organizer-menu">
-    <summary aria-label="{{ label }}" title="{{ label }}"><i class="bi bi-three-dots" aria-hidden="true"></i></summary>
+    <summary aria-label="{{ label }}" title="{{ label }}">{{ include('_more_icon.html.twig', with_context = false) }}</summary>
     <ul class="mng-menu-list">{% block items %}{% endblock %}</ul>
 </details>

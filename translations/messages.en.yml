@@ -9544,6 +9544,7 @@ copy_photos:
         delete: "Delete"
         edit_caption: "Edit caption"
         label: "Options for photo %number%"
+        title: "Photo %number% of %count%"
         move_left: "Move left"
         move_right: "Move right"
     photo_label: "Photo %number% of %count% - open full size"

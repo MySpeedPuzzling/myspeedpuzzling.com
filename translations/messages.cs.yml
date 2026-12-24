@@ -9115,6 +9115,7 @@ copy_photos:
         delete: "Smazat"
         edit_caption: "Upravit popisek"
         label: "Možnosti fotky %number%"
+        title: "Fotka %number% z %count%"
         move_left: "Posunout doleva"
         move_right: "Posunout doprava"
     photo_label: "Fotka %number% z %count% - otevřít v plné velikosti"

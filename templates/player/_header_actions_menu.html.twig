@@ -9,7 +9,7 @@
 {# data-nosnippet: Google used the puzzle menu's hidden labels as the search snippet; honoured on div, not on ul #}
 <div class="dropdown more-menu" data-nosnippet>
     <button class="btn btn-outline-secondary more-btn" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="{{ 'player_header.more_actions'|trans }}" title="{{ 'player_header.more_actions'|trans }}">
-        <i class="bi bi-three-dots" aria-hidden="true"></i>
+        {{ include('_more_icon.html.twig', with_context = false) }}
     </button>
 
     {# The avatar on top of the list is a copy of the header's own #}

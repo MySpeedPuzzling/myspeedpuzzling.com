@@ -5,7 +5,7 @@
 {%- set is_admin = logged_user.profile and logged_user.profile.isAdmin -%}
 <div class="dropdown qa-menu">
     <button type="button" class="qa-menu-btn" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false" aria-label="{{ 'puzzle_qa.actions'|trans }}">
-        <i class="bi bi-three-dots" aria-hidden="true"></i>
+        {{ include('_more_icon.html.twig', with_context = false) }}
     </button>
     <ul class="dropdown-menu dropdown-menu-end action-list" {{ include('action_list/_attributes.html.twig', {title: entry.isMasked ? 'secret_puzzler_name'|trans : player_display_name(entry.authorName, entry.authorCode), note: entry.createdAt|ago}, with_context = false) }}>
         {% if entry.isOwn %}

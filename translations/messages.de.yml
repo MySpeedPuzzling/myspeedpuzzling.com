@@ -9035,6 +9035,7 @@ copy_photos:
         delete: "Löschen"
         edit_caption: "Bildunterschrift bearbeiten"
         label: "Optionen für Foto %number%"
+        title: "Foto %number% von %count%"
         move_left: "Nach links"
         move_right: "Nach rechts"
     photo_label: "Foto %number% von %count% - in voller Größe öffnen"

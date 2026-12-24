@@ -423,7 +423,7 @@
                 {# ---------- Edit + history ---------- #}
                 <section id="direct-edits" class="mg-section">
                     <h2><span class="mg-section-icon">{{ own_icon('period', 'line', 'bi') }}</span>Edit a puzzle, history, restoring a picture</h2>
-                    <div class="mg-where"><i class="bi bi-three-dots" aria-hidden="true"></i>Any puzzle page → ⋯ → Moderation → Edit puzzle / History</div>
+                    <div class="mg-where">{{ include('_more_icon.html.twig', with_context = false) }}Any puzzle page → ⋯ → Moderation → Edit puzzle / History</div>
                     <p>The same form as in the reviews, without a proposal. Each puzzle also has a <strong>history</strong>: who changed, approved or merged what, and when, with before and after.</p>
                     <div class="fold-list mb-4">
                         {% embed '_fold.html.twig' with {fold: {title: situations['s-own-mistake'].title, id: 's-own-mistake'}} %}

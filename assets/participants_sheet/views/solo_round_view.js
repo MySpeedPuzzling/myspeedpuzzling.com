@@ -72,6 +72,7 @@ import {
     fillEmptyAction,
     shownDivision,
 } from '../round/round_divisions.js';
+import { moreIcon } from '../../more_icon.js';
 import {
     CHOOSE,
     SKIP,
@@ -582,7 +583,7 @@ export class SoloRoundView {
             case 'qualified':
                 return this.results.qualifiedCell(entry.ref, entry.place.qualified, this.t('qualified_label', { team: person.name }), { readonly: reason !== '' });
             case 'actions':
-                return { text: '', html: `<i class="bi bi-three-dots" aria-hidden="true"></i><span class="visually-hidden">${escapeHtml(this.t('row_actions_label', { team: person.name }))}</span>`, copy: '', className: 'sheet-col-actions' };
+                return { text: '', html: `<i class="bi ${moreIcon()}" aria-hidden="true"></i><span class="visually-hidden">${escapeHtml(this.t('row_actions_label', { team: person.name }))}</span>`, copy: '', className: 'sheet-col-actions' };
             default:
                 return { text: '', readonly: true };
         }

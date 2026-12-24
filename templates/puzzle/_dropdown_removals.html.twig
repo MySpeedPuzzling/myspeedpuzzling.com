@@ -19,8 +19,7 @@
         <form action="{{ path('remove_puzzle_from_wish_list', {puzzleId: puzzle_id}) }}" method="post" data-turbo="true">
             <input type="hidden" name="context" value="{{ context }}">
             <button type="submit" class="dropdown-item action-list-danger">
-                {# A plain line: filled would say "on" on the way to take it off #}
-                {{ include('action_list/_line.html.twig', {icon: 'wish', label: 'wish_list.remove.button'|trans}, with_context = false) }}
+                {{ include('action_list/_line.html.twig', {icon: 'bi-trash', label: 'wish_list.remove.button'|trans}, with_context = false) }}
             </button>
         </form>
     </li>
@@ -45,7 +44,7 @@
             <input type="hidden" name="currentCollectionId" value="{{ currentCollectionId }}">
             <input type="hidden" name="context" value="{{ context }}">
             <button type="submit" class="dropdown-item action-list-danger">
-                {{ include('action_list/_line.html.twig', {icon: 'list', label: 'collections.remove_from'|trans({'%collection%': collection_label})}, with_context = false) }}
+                {{ include('action_list/_line.html.twig', {icon: 'bi-trash', label: 'collections.remove_from'|trans({'%collection%': collection_label})}, with_context = false) }}
             </button>
         </form>
     </li>

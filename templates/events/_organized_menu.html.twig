@@ -4,7 +4,7 @@
 #}
 <details class="mng-menu" data-controller="organizer-menu">
     {% set label = 'event_manage.head.more'|trans({'%name%': item.name}) %}
-    <summary aria-label="{{ label }}" title="{{ label }}"><i class="bi bi-three-dots" aria-hidden="true"></i></summary>
+    <summary aria-label="{{ label }}" title="{{ label }}">{{ include('_more_icon.html.twig', with_context = false) }}</summary>
     {{ include('events/_manage_items.html.twig', {
         item: item,
         return_url: path('organized_events'),

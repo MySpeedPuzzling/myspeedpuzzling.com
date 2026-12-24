@@ -9022,6 +9022,7 @@ copy_photos:
         placeholder: "Añade un pie de foto"
     menu:
         label: "Opciones de la foto %number%"
+        title: "Foto %number% de %count%"
         add_caption: "Añadir pie de foto"
         edit_caption: "Editar pie de foto"
         move_left: "Mover a la izquierda"

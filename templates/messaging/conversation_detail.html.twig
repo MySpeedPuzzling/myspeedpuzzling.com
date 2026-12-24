@@ -21,7 +21,7 @@
      data-conversation-realtime-player-id-value="{{ logged_user.profile.playerId }}"
      data-conversation-realtime-typing-url-value="{{ path('typing_indicator', {conversationId: conversation.id}) }}">
     <div class="card-header conversation-header d-flex align-items-center gap-2">
-        <a href="{{ back_url }}" class="conversation-back web-back btn btn-sm btn-outline-secondary d-inline-flex align-items-center flex-shrink-0" title="{{ back_title }}">
+        <a href="{{ back_url }}" class="conversation-back web-back btn btn-sm btn-outline-secondary btn-hit d-inline-flex align-items-center flex-shrink-0" title="{{ back_title }}">
             <i class="bi bi-chevron-left" aria-hidden="true"></i>
             <span class="conversation-back-label text-truncate ms-1">{{ back_title }}</span>
         </a>
@@ -33,7 +33,7 @@
 
         <div class="dropdown flex-shrink-0">
             <button class="btn btn-sm btn-icon btn-outline-secondary btn-hit conversation-menu" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="{{ 'messaging.more_actions'|trans }}">
-                <i class="bi bi-three-dots" aria-hidden="true"></i>
+                {{ include('_more_icon.html.twig', with_context = false) }}
             </button>
             <ul class="dropdown-menu dropdown-menu-end action-list" {{ include('action_list/_attributes.html.twig', {title: player_display_name(other_player.name, other_player.code), picture_from: '.conversation-header .conversation-avatar'}, with_context = false) }}>
                 {% if conversation.status.value == 'accepted' %}

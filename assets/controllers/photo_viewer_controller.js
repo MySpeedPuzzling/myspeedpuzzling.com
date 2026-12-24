@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { moreIcon } from '../more_icon.js';
 
 /*
  * The photo viewer of a result's photos (docs/features/result-photos.md §1 "Viewer", templates/result_photos/_viewer.html.twig):
@@ -184,7 +185,7 @@ export default class extends Controller {
         button.setAttribute('aria-label', texts.more || '');
         button.setAttribute('aria-haspopup', 'menu');
         button.setAttribute('aria-expanded', 'false');
-        button.innerHTML = '<i class="bi ' + (this.platformValue === 'android' ? 'bi-three-dots-vertical' : 'bi-three-dots') + '" aria-hidden="true"></i>';
+        button.innerHTML = '<i class="bi ' + moreIcon() + '" aria-hidden="true"></i>';
 
         const menu = document.createElement('div');
         menu.className = 'msp-photo-viewer-menu';

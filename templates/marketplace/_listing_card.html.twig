@@ -143,7 +143,7 @@
             {% if is_own_listing %}
                 <div class="dropdown offer-menu" data-testid="listing-own-menu">
                     <button class="puzzle-row-menu-button{{ is_android() ? ' puzzle-row-menu-button-android' }}" type="button" data-bs-toggle="dropdown" data-bs-strategy="fixed" aria-expanded="false" aria-label="{{ 'accessibility.actions_menu'|trans }}: {{ item.puzzleName }}">
-                        <i class="bi {{ is_android() ? 'bi-three-dots-vertical' : 'bi-three-dots' }}" aria-hidden="true"></i>
+                        {{ include('_more_icon.html.twig', with_context = false) }}
                     </button>
                     <ul class="dropdown-menu dropdown-menu-end action-list" {{ include('action_list/_attributes.html.twig', {title: item.puzzleName, pieces: item.piecesCount, brand: item.manufacturerName, picture: item.puzzleImage}, with_context = false) }}>
                         {{ include('sell-swap/_own_offer_lines.html.twig', {

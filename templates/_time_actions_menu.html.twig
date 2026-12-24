@@ -17,7 +17,7 @@
 #}
 <div class="dropdown position-absolute ps-actions">
     <button class="btn btn-outline-primary btn-xs dropdown-toggle{{ is_android() ? ' is-android' }}" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="{{ 'accessibility.actions_menu'|trans }}: {{ puzzle_name }}">
-        <i class="bi {{ is_android() ? 'bi-three-dots-vertical' : 'bi-three-dots' }}" aria-hidden="true"></i>
+        {{ include('_more_icon.html.twig', with_context = false) }}
     </button>
 
     <ul class="dropdown-menu action-list" {{ include('action_list/_attributes.html.twig', {title: puzzle_name, note: note|default(null), picture: picture|default(null)}, with_context = false) }}>

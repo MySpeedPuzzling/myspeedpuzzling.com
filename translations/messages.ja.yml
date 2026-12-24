@@ -9025,6 +9025,7 @@ copy_photos:
         delete: "削除"
         edit_caption: "キャプションを編集"
         label: "写真%number%のオプション"
+        title: "写真%number%（全%count%枚）"
         move_left: "左へ移動"
         move_right: "右へ移動"
     photo_label: "写真%number%（全%count%枚）- フルサイズで開く"

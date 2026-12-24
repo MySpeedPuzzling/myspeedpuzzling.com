@@ -182,9 +182,9 @@ The sale's price is shown from `sold_swapped_item` (the entry links to it) - no 
   caption under each, "+ Add photo" tile while fewer than 6, counter "4 of 6" ("8 photos" after two items with photos
   became one - then no add tile). Empty: "Photos of your copy: the box, the condition, a missing piece. Only you see
   them."; otherwise "Only you see these photos."
-- **⋯ per photo** (`<details>`, works without JS; one open at a time, Esc / a tap outside closes it): Add / Edit caption
-  (JS: the caption becomes an inline field, Enter saves, Esc puts it back; without JS the field is always under the
-  photo), Move left / right (only where possible), Delete with a confirm step inside the menu (no `confirm()`).
+- **⋯ per photo**: the shared list (DESIGN.md "The List Rule", needs the script like every list): Add / Edit caption (the
+  caption becomes an inline field, Enter saves, Esc puts it back; without JS the field is always under the photo), Move
+  left / right (only where possible), Delete, which asks first.
 - **Lightbox:** a thumbnail is a link to the full photo (new tab without JS); with JS it opens a full-screen
   `<dialog>`: the photo, its caption, "2 of 4", previous / next (buttons + arrow keys; on a touch screen a swipe left /
   right, a pinch still zooms), Esc / ✕ / a swipe down closes and focus goes back to the thumbnail. Esc in the lightbox, the menu or the caption never reaches the "Your copy" modal under it.

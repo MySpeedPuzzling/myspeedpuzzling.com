@@ -75,7 +75,7 @@
             {% endfor %}
             {% if shown_menu is not empty %}
                 <div class="dropdown">
-                    <button type="button" class="btn btn-outline-secondary btn-icon page-head-more" data-bs-toggle="dropdown" aria-expanded="false" aria-label="{{ 'messaging.more_actions'|trans }}"><i class="bi bi-three-dots" aria-hidden="true"></i></button>
+                    <button type="button" class="btn btn-outline-secondary btn-icon page-head-more" data-bs-toggle="dropdown" aria-expanded="false" aria-label="{{ 'messaging.more_actions'|trans }}">{{ include('_more_icon.html.twig', with_context = false) }}</button>
                     <ul class="dropdown-menu dropdown-menu-end action-list" {{ include('action_list/_attributes.html.twig', {title: menu_title}, with_context = false) }}>{{ menu }}</ul>
                 </div>
             {% endif %}

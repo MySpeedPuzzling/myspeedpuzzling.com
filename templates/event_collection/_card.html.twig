@@ -21,7 +21,7 @@
     {% if menu|default(false) and collection.viewerId is not null %}
         {% set single = puzzle.bringers|length == 1 %}
         <div class="dropdown ec-menu">
-            <button type="button" class="ec-menu-button" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false" aria-label="{{ 'event_collection.menu'|trans({'%puzzle%': full_name}) }}"><i class="bi bi-three-dots" aria-hidden="true"></i></button>
+            <button type="button" class="ec-menu-button" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false" aria-label="{{ 'event_collection.menu'|trans({'%puzzle%': full_name}) }}">{{ include('_more_icon.html.twig', with_context = false) }}</button>
             <ul class="dropdown-menu dropdown-menu-end action-list" {{ include('action_list/_attributes.html.twig', {title: puzzle.puzzleName, pieces: puzzle.piecesCount, brand: puzzle.manufacturerName, picture: puzzle.image}, with_context = false) }}>
                 {% for bringer in puzzle.bringers %}
                     {% set who = bringer.isMasked ? 'secret_puzzler_name'|trans : player_display_name(bringer.playerName, bringer.playerCode) %}

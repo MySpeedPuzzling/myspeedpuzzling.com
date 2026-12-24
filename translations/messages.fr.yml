@@ -9107,6 +9107,7 @@ copy_photos:
         delete: "Supprimer"
         edit_caption: "Modifier la légende"
         label: "Options de la photo %number%"
+        title: "Photo %number% sur %count%"
         move_left: "Déplacer à gauche"
         move_right: "Déplacer à droite"
     photo_label: "Photo %number% sur %count% - ouvrir en grand"

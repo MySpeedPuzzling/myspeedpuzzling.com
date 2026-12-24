@@ -43,6 +43,7 @@ import {
 import { resultText, roundRankCells } from '../sheet_results.js';
 import { lineUpOf, withLineUp } from '../../official_results_line_up.js';
 import { divisionItems, shownDivision } from '../round/round_divisions.js';
+import { moreIcon } from '../../more_icon.js';
 import { PeopleOffer, openCopyPeople, otherTeamRounds } from '../round/copy_people.js';
 import { divisionMarkerKey, divisionOf, divisionTarget, usesDivisions } from '../sheet_divisions.js';
 
@@ -361,7 +362,7 @@ export class RoundCardsView {
 
         return `<div class="sheet-card-head">
                 <h3 class="sheet-card-title">${escapeHtml(title)}${marker(`team:${teamId}:name`)}</h3>
-                <button type="button" class="sheet-card-menu" data-key="menu:${escapeHtml(teamId)}" data-action="menu" data-team="${escapeHtml(teamId)}" aria-haspopup="dialog" aria-label="${escapeHtml(this.t('row_actions_label', { team: title }))}"><i class="bi bi-three-dots" aria-hidden="true"></i></button>
+                <button type="button" class="sheet-card-menu" data-key="menu:${escapeHtml(teamId)}" data-action="menu" data-team="${escapeHtml(teamId)}" aria-haspopup="dialog" aria-label="${escapeHtml(this.t('row_actions_label', { team: title }))}"><i class="bi ${moreIcon()}" aria-hidden="true"></i></button>
             </div>
             <p class="sheet-card-size small mb-2${size.warn ? ' sheet-attention' : ' sheet-muted'}">${size.warn ? '<i class="bi bi-exclamation-triangle" aria-hidden="true"></i> ' : ''}${escapeHtml([size.text, size.sameAs].filter(Boolean).join(' · '))}</p>
             ${this.divisionLine(teamId)}

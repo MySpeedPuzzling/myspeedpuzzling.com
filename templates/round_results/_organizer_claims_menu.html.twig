@@ -14,7 +14,7 @@
 {%- if viewer_id is not null and claimers is not empty and is_granted('COMPETITION_EDIT', event.id) -%}
 <span class="dropdown d-inline-block ms-1" data-testid="round-result-organizer-menu">
     <button class="btn btn-link btn-xs text-muted p-0 px-1" type="button" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false" aria-label="{{ 'event_result_claim.organizer_menu'|trans }}">
-        <i class="bi bi-three-dots" aria-hidden="true"></i>
+        {{ include('_more_icon.html.twig', with_context = false) }}
     </button>
     <ul class="dropdown-menu dropdown-menu-end action-list" {{ include('action_list/_attributes.html.twig', {title: 'event_result_claim.organizer_menu'|trans}, with_context = false) }}>
         {%- for claimer in claimers %}

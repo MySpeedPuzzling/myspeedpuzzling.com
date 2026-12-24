@@ -167,7 +167,7 @@ export default class extends Controller {
     renderPerson(data, escape, item = false) {
         const avatar = data.avatar
             ? `<img class="rounded-circle me-2 flex-shrink-0" style="width: 22px; height: 22px; object-fit: cover;" alt="" loading="lazy" src="${escape(data.avatar)}">`
-            : (data.code ? '<i class="ci-user me-2"></i>' : (this.modeValue === 'person' ? '<i class="bi-person-lines-fill me-2 text-muted"></i>' : ''));
+            : (data.code ? '<i class="bi bi-person me-2"></i>' : (this.modeValue === 'person' ? '<i class="bi-person-lines-fill me-2 text-muted"></i>' : ''));
         const code = data.code && !item ? `<small class="text-muted ms-1">#${escape(data.code)}</small>` : '';
 
         return `<div class="d-flex align-items-center">${avatar}<span class="text-truncate">${escape(data.text)}</span>${code}</div>`;

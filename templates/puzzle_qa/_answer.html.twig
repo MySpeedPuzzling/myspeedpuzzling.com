@@ -10,7 +10,7 @@
         {{ include('puzzle_qa/_menu.html.twig', {entry: entry, can_edit: entry.isAnswerEditableAt(now()), return: path('puzzle_qa_question', {puzzleId: page.question.puzzleId, questionId: page.question.id})}) }}
     </div>
     <p class="qa-items qa-answer-facts">
-        {%- if entry.solvedIt -%}<span class="qa-item-meta qa-solved"><i class="bi bi-puzzle" aria-hidden="true"></i><span>{{ 'puzzle_qa.solved_it'|trans }}</span></span>{%- endif -%}
+        {%- if entry.solvedIt -%}<span class="qa-item-meta qa-solved">{{ include('_puzzle_icon.html.twig', with_context = false) }}<span>{{ 'puzzle_qa.solved_it'|trans }}</span></span>{%- endif -%}
         <time class="qa-time" datetime="{{ entry.createdAt|date('c') }}" data-relative-time>{{ entry.createdAt|ago }}</time>
         {%- if entry.isEdited %}<span class="qa-edited">{{ 'puzzle_qa.edited'|trans }}</span>{% endif -%}
     </p>

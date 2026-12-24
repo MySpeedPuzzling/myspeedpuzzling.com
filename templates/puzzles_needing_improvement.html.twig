@@ -148,7 +148,7 @@
                        rel="nofollow"
                        title="{{ 'puzzle_report.dropdown.suggest_change'|trans }}"
                        {% if logged_user.profile is not null %}data-turbo-frame="modal-frame"{% endif %}>
-                        <i class="bi bi-pencil-square" aria-hidden="true"></i>
+                        {{ own_icon('edit', 'line', 'bi') }}
                         <span class="d-none d-lg-inline ms-1">{{ 'puzzle_report.dropdown.suggest_change'|trans }}</span>
                         <span class="visually-hidden d-lg-none">{{ 'puzzle_report.dropdown.suggest_change'|trans }}</span>
                     </a>

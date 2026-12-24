@@ -3,7 +3,9 @@
     of the player's collections (puzzle_collection_form_controller.js), that name creates it. Only in a form of
     CollectionPuzzleActionFormType, inside the element of that controller.
 
-    Parameters: form
+    Parameters:
+    - form
+    - marks: true in a form that marks its fields (form/_fill_in.html.twig)
 #}
 <div class="field-inside mb-3 d-none" data-puzzle-collection-form-target="newCollection">
     <p class="fw-medium mb-2">{{ 'collections.create.title'|trans }}</p>
@@ -11,5 +13,5 @@
         {{ form_row(form.collectionType) }}
     {% endif %}
     {{ form_row(form.collectionVisibility) }}
-    {{ form_row(form.collectionDescription) }}
+    {{ form_row(form.collectionDescription, {field_mark: marks|default(false) ? 'optional' : 'none'}) }}
 </div>

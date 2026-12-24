@@ -23,8 +23,11 @@
         {% if not has_active_membership %}
             {{ include('collections/_main_collection_only.html.twig', {form: form, in_modal: in_modal}, with_context = false) }}
         {% else %}
-            {# Member: show collection selector with autocomplete #}
+            {# Member: show collection selector with autocomplete. It starts empty and the browser asks for it: marked here, the
+               form type marks nothing (adding a puzzle starts with an answer) #}
+            {{ include('form/_fill_in.html.twig', {show: 'mixed'}, with_context = false) }}
             {{ form_row(form.collection, {
+                'field_mark': 'needed',
                 'attr': {
                     'data-puzzle-collection-form-target': 'collection'
                 }
@@ -32,10 +35,11 @@
         {% endif %}
 
         {# New collection fields - shown when creating a new collection #}
-        {{ include('collections/_new_collection_fields.html.twig', {form: form}, with_context = false) }}
+        {{ include('collections/_new_collection_fields.html.twig', {form: form, marks: has_active_membership}, with_context = false) }}
 
         {# Comment for the puzzle in collection #}
         {{ form_row(form.comment, {
+            'field_mark': has_active_membership ? 'optional' : 'none',
             'attr': {
                 'rows': 2,
                 'maxlength': 500,

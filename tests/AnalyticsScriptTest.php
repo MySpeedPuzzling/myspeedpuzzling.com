@@ -52,8 +52,9 @@ final class AnalyticsScriptTest extends TestCase
                 $hit('page_view', '/en/hub', 'Hub'),
                 $hit('scroll', '/en/hub', 'Hub'),
             ],
-            // The page view comes from the document the browser loads
-            'Back, until the browser has loaded the page again' => [
+            // Turbo shows the page in the same document: nobody else would tell it
+            'Back' => [
+                $hit('page_view', '/en/puzzle', 'Puzzles'),
                 $hit('scroll', '/en/puzzle', 'Puzzles'),
             ],
             'a page with a token in its query' => [
@@ -79,6 +80,17 @@ final class AnalyticsScriptTest extends TestCase
         ], $heard['referrers']);
 
         self::assertSame([], array_intersect($heard['measured'], PrivateAddress::QUERY_PARAMETERS));
+    }
+
+    /**
+     * Without the switch (back_in_place.js) the browser loads the page again: its new document tells the view, not this one
+     */
+    public function testABackThatLoadsThePageAgainIsNotToldTwice(): void
+    {
+        $told = static fn (array $hits): array => array_column(array_filter($hits, static fn (array $hit): bool => $hit['name'] === 'page_view'), 'dl');
+
+        self::assertSame([], $told($this->visit('back-loads-again')['hits']['Back']));
+        self::assertCount(1, $told($this->visit()['hits']['Back']));
     }
 
     /**

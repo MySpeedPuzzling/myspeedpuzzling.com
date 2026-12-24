@@ -211,7 +211,7 @@ The JSON-LD is emitted only on public, indexable pages, and the last item is the
 1. `?return=` when present and valid (`safe_return_url()` / `ReturnUrl::tryFrom()`), labelled with `return_title`.
 2. Otherwise the **logical parent** (the last level of the trail).
 
-- **Why not `history.back()`:** it is unpredictable after a reload, after a deep link, or with Turbo's restoration handling (`app.js` intercepts restoration visits). A real URL is predictable and works without JS.
+- **Why not `history.back()`:** it is unpredictable after a reload, after a deep link, or with Turbo's restoration visits. A real URL is predictable and works without JS.
 - **Entry points that start carrying `?return=` + `return_title`:**
   - the progression "?" links next to the profile chips;
   - the hub cards;
@@ -398,7 +398,7 @@ questions, measured contrast and benchmarks with sources, is kept with the deliv
   - **Swipe down closes** only from the handle or header, or when the content is scrolled to its top.
   - **Tilt:** **none on touch** (pointer type mouse / pen only, so a drag never fights scrolling).
   - **The Android back gesture closes the sheet** through `CloseWatcher` where available. It does **not** use
-    `pushState`, because `app.js` turns restoration visits into full reloads.
+    `pushState`, because Turbo answers a pop with a restoration visit that loads the page again.
   - **Focus** starts on the sheet heading, not the medal (Space would flip it), and returns to the tapped cell on close.
   - **On a failed load,** the sheet says so, with a "Try again" button.
 - **Tapping a tier row** brings the medal into view (`scrollIntoView({block: 'nearest'})`) before switching the

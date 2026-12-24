@@ -115,8 +115,8 @@ never closed its viewers (no `disconnect`) and never answered the `overlay` comp
 production Android's system Back did nothing at all while the puzzle's picture was open (pressed three times on the
 emulator - the component asked, nobody closed, Back stayed held), which leaves the top bar ← as the way out. iOS (by reading, not walked): the same shared document per tab and native
 ways out over an open viewer (the bar's back, swipe back, a tab tap, a push), so the same lock. The web: practically
-never - the viewer covers every link and a browser Back loads the page in full (`app.js` restoration visits), which
-drops `<html>`'s classes. Hotwire's screenshot
+never - the viewer covers every link and a browser Back loaded the page in full until 2026-12-24, which dropped
+`<html>`'s classes (since then Turbo's Back like in the apps; the viewer closes and the page scrolls, walked). Hotwire's screenshot
 left over a live page (the other suspect) did not show in any trigger tried (pause/resume, pushes idle / after HOME /
 in a burst / with the drawer open, recents, tab switches and Back during loads, sheets opened and cancelled at once).
 

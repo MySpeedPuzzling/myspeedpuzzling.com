@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { backReturnsToPlace } from '../back_in_place.js';
 import { keepAddressesOut, reportedAddress, reportedReferrer } from '../analytics_address.js';
 
 // Google's script reads a changed address a second after the change; by then GA must still be off
@@ -8,7 +9,8 @@ const ADDRESS_READ_MS = 1500;
 // on again. The state is on the window: an error page makes Turbo run the scripts a second time.
 document.addEventListener('turbo:visit', ({ detail }) => {
     window.gaVisiting = true;
-    window.gaGoingBack = detail.action === 'restore';
+    // Without the switch Back loads the page on the web: its new document tells the view
+    window.gaLoadsAgain = detail.action === 'restore' && !backReturnsToPlace();
     window.clearTimeout(window.gaTimer);
 
     if (window.gaId) window[`ga-disable-${window.gaId}`] = true;
@@ -167,10 +169,8 @@ export default class extends Controller {
         window.gaPage = this.page();
         window.gaToldAddress = address;
         window.gaViews ??= [];
-
-        // Back loads the page on the web (app.js): the view is told by the new document. This one shows Turbo's copy until
-        // then, or stays for a #place on the same page.
-        window.gaGoingBack || window.gaViews.push(window.gaPage);
+        // Back and Forward are visits like any other when Turbo shows the page in this document
+        window.gaLoadsAgain || window.gaViews.push(window.gaPage);
     }
 
     page() {

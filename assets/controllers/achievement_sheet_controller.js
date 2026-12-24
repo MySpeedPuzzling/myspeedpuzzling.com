@@ -19,8 +19,8 @@ const BODY_SLOP = 8;
  * - Swipe down closes it: from the handle / title area (pointer events), or from the content while it is scrolled to
  *   its top (touch events - the content's own scroll keeps working otherwise). A short pull springs back (instantly
  *   under reduced motion). The × and Escape stay. Closing goes through the dynamic modal (`modal:close`).
- * - The Android back gesture closes it through CloseWatcher where the browser has one - no history entry (app.js turns
- *   restoration visits into full page loads).
+ * - The Android back gesture closes it through CloseWatcher where the browser has one - no history entry (Turbo answers
+ *   every pop with a visit that loads the page again).
  * - Focus starts on the heading (not on the medal, where Space would turn it); the dynamic modal returns it to the
  *   tapped cell on close.
  */

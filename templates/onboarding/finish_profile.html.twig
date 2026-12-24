@@ -26,7 +26,7 @@
                             <img class="rounded-2" style="max-width: 200px;max-height: 200px;" alt="Avatar" src="{{ player.avatar|thumbnail('puzzle_medium') }}">
                         </div>
                     {% endif %}
-                    <i class="ci-cloud-upload"></i>
+                    <i class="bi bi-cloud-arrow-up" aria-hidden="true"></i>
                 </div>
 
                 <span class="file-drop-message">{{ (is_native_app() ? 'native_app.forms.drop_photo' : 'forms.drop_file')|trans }}</span>

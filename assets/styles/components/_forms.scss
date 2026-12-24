@@ -234,6 +234,13 @@ input[type="search"]::-webkit-search-results-decoration {
     color: $gray-500;
     font-size: $font-size-xl;
     line-height: 100%;
+
+    // As high as the glyph: the area keeps its height when a photo is taken out
+    .bi {
+      display: block;
+
+      &::before { vertical-align: top; }
+    }
   }
 
   .file-drop-preview {

@@ -1756,6 +1756,16 @@ limit), `OnlineWatchLinkTest`, `SpectatorsSwitchedHandlerTest`, `StageWatchScene
 way, results), PrivateProfile (guest + result, also for her friend), Draft and HtmlEscaping canaries, the stage-slide
 secret in `SecretPuzzleRoutesTest`, harness `tests/online-stage-watch-harness.mjs` (`OnlineStageWatchScriptTest`).
 
+**Walked** (2026-12-24, real RealtimeKit on the local stack, headless Chrome with fake camera and microphone): the page
+closed while the switch was off; the host turned "Allow spectators" on in the Online timing card and joined the Stage;
+two spectators (390 px and 1280 px, not signed in) played the host's camera and voice from the public stage meeting; a
+puzzler finished, was asked to the stage from the moderation page and joined - both spectators played host and guest
+side by side, the stage meeting holding exactly those two; the switch turned off closed both pages within 7 s ("The
+stage is closed"), emptied the stage meeting (the hall kept host and guest, the host stayed on air) and a new visit
+answered 404. Found on the way and fixed: the page's texts were escaped twice (no script ran); the page test now decodes
+every value. Note for walks: a walk server shares the dev Redis with other worktrees' walks of the same fixture event -
+give it its own Redis databases (`-e REDIS_CACHE_DSN=…/13 -e REDIS_STATE_DSN=…/13`).
+
 ### As built: B - Broadcast
 
 Design of record: `stage-and-broadcast.md` §4.2 (handoff notes). Built in three PRs; this section grows with each.

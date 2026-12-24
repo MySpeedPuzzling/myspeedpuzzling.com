@@ -61,6 +61,13 @@ final class OnlineStageWatchControllerTest extends WebTestCase
         $urls = json_decode((string) $crawler->filter('[data-controller="online-stage-watch"]')->attr('data-online-stage-watch-urls-value'), true);
         self::assertIsArray($urls);
         self::assertSame(['state', 'token', 'people', 'time'], array_keys($urls));
+        // Every value is JSON the browser reads as such - escaped once for the attribute, never twice
+        foreach (['urls', 'topics', 'texts'] as $value) {
+            json_decode((string) $crawler->filter('[data-controller="online-stage-watch"]')->attr("data-online-stage-watch-{$value}-value"), flags: JSON_THROW_ON_ERROR);
+        }
+        $texts = json_decode((string) $crawler->filter('[data-controller="online-stage-watch"]')->attr('data-online-stage-watch-texts-value'), true);
+        self::assertIsArray($texts);
+        self::assertSame('Connecting to the stage…', $texts['connecting'] ?? null);
 
         // The state: the public stage, the round's clock, the results named, the people
         $browser->request('GET', StageWatchScene::STATE);

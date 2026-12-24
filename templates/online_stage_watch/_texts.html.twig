@@ -1,7 +1,8 @@
 {#
     JS texts of "Watch the stage" (assets/controllers/online_stage_watch_controller.js): one JSON object, keys = what the
     JS asks for - a curtain is `<key>_title` + `<key>_text` (or `<key>` alone), the clock `clock_<state>`; %placeholders%
-    filled in the browser. Plain |trans only (no counts on this page).
+    filled in the browser. Plain |trans only (no counts on this page). Raw JSON here: the page escapes it once, for
+    its attribute (OnlineStageWatchControllerTest decodes it).
 #}
 {{- {
     connecting: 'online_stage_watch.curtain.connecting'|trans,
@@ -25,4 +26,4 @@
     unmute: 'online_stage_watch.unmute'|trans,
     away: 'online_stage_watch.away'|trans,
     slide: 'online_stage_watch.slide'|trans,
-}|json_encode -}}
+}|json_encode|raw -}}

@@ -26,7 +26,6 @@ final class CardFrameGuardTest extends TestCase
         'data_import/sheet.html.twig' => [1, self::ERROR],
     ];
 
-    private const string CHOICE = 'an answer to pick: a choice keeps its line';
     private const string TRIAL = 'the free trial offer, decided together with the membership page';
     private const string PICTURE = 'a picture or the place of a missing one';
 
@@ -39,7 +38,6 @@ final class CardFrameGuardTest extends TestCase
         'data_import/_puzzle_tile.html.twig' => [1, self::PICTURE],
         'data_import/add_list.html.twig' => [1, 'a row that is not imported lies flat among the cards'],
         'data_import/guide/_puzzle.html.twig' => [1, self::PICTURE],
-        'first_try/_conflicts.html.twig' => [2, self::CHOICE],
         'membership/_free_trial_offer.html.twig' => [1, self::TRIAL],
         'membership/native_store.html.twig' => [1, self::TRIAL],
         'messaging/_system_message_bubble.html.twig' => [1, 'a line of the conversation, not decided yet'],

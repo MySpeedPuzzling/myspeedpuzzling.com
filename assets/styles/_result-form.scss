@@ -67,6 +67,11 @@
     margin-bottom: 0;
   }
 
+  // The language of a title that is not English is a question of its own, not a line of the help above it
+  .new-name-language > .names-editor__main-language:not(.hidden) {
+    margin-top: .75rem;
+  }
+
   // "Not saved", "still saving": submit-prevention writes them right before the Save button, above it on every screen
   .form-end > :is([data-save-failed], [data-still-saving]) {
     flex: 0 0 100%;

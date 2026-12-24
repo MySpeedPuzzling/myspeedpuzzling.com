@@ -62,7 +62,7 @@
             {
                 "@type": "ListItem",
                 "position": 3,
-                "name": {{ 'catalogue.pagination.page'|trans({'%page%': pagination.page})|json_ld }}
+                "name": {{ 'page_numbers.page'|trans({'%page%': pagination.page})|json_ld }}
             }
             {% endif %}
         ]
@@ -93,7 +93,7 @@
             : [
                 {label: 'puzzle_detail.breadcrumb.database'|trans, url: path('puzzles')},
                 {label: stats.brandName, url: path('brand_puzzles', {slug: stats.slug})},
-                {label: 'catalogue.pagination.page'|trans({'%page%': pagination.page})},
+                {label: 'page_numbers.page'|trans({'%page%': pagination.page})},
             ]
         }) }}
         <a class="small mb-2" href="{{ path('puzzle_brands') }}">{{ 'brand_directory.all_brands_link'|trans }}</a>
@@ -178,12 +178,14 @@
         </div>
     {% endif %}
 
-    {{ include('puzzle/_pagination.html.twig', {
-        pagination: pagination,
+    {{ include('_page_numbers.html.twig', {
+        page: pagination.page,
+        pages: pagination.totalPages,
         route: 'brand_puzzles',
         page_route: 'brand_puzzles_page',
-        route_params: {slug: stats.slug},
-    }) }}
+        parameters: {slug: stats.slug},
+        jumps: true,
+    }, with_context = false) }}
 
     {{ include('puzzle/_catalogue_more_links.html.twig', {
         guide_pieces: null,

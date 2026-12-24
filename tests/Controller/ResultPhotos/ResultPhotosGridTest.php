@@ -151,7 +151,7 @@ final class ResultPhotosGridTest extends WebTestCase
         $crawler = $this->grid($browser, '/en/puzzle/' . self::PUZZLE . '/photos');
         self::assertSame('noindex, follow', $crawler->filter('meta[name="robots"]')->attr('content'));
         self::assertCount(24, $crawler->filter('.rp-grid .rp-tile'));
-        self::assertCount(0, $crawler->filter('.pagination'));
+        self::assertCount(0, $crawler->filter('.page-numbers'));
 
         $this->photos(PuzzleSolvingTimeFixture::TIME_37, 'jane-more', 5, true);
         $this->photos('018d0007-0000-0000-0000-000000000001', 'jane-old', 5, true);
@@ -159,10 +159,10 @@ final class ResultPhotosGridTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/puzzle/' . self::PUZZLE . '/photos?page=2');
         self::assertResponseIsSuccessful();
         self::assertCount(34 - SharedResultPhotosPage::PAGE_SIZE, $crawler->filter('.rp-grid .rp-tile'));
-        self::assertSame('2', trim($crawler->filter('.pagination .active')->text()));
+        self::assertSame('Page 2 of 2', $crawler->filter('.page-numbers [aria-current]')->text());
         // A page beyond the last: the last
         $crawler = $browser->request('GET', '/en/puzzle/' . self::PUZZLE . '/photos?page=99');
-        self::assertSame('2', trim($crawler->filter('.pagination .active')->text()));
+        self::assertSame('Page 2 of 2', $crawler->filter('.page-numbers [aria-current]')->text());
 
         $crawler = $browser->request('GET', '/en/puzzle/' . self::PUZZLE . '/photos', server: ['HTTP_USER_AGENT' => self::IOS]);
         self::assertSame('Photos', $crawler->filter('title')->text());

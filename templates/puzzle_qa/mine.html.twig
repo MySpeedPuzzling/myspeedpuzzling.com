@@ -64,10 +64,13 @@
                                 </li>
                             {% endfor %}
                         </ol>
-                        {% if asked_next is not null %}
-                            {{ include('_show_more.html.twig', {list: '.qa-list > .qa-item', button: {href: path('puzzle_qa_mine', {asked: asked_next}), rel: 'nofollow'}}, with_context = false) }}
-                        {% endif %}
                     {% endif %}
+                    {{ include('_page_numbers.html.twig', {
+                        page: asked_page,
+                        previous: asked_page > 1 ? path('puzzle_qa_mine', {asked: asked_previous ?: null}) : null,
+                        next: asked_next is not null ? path('puzzle_qa_mine', {asked: asked_next}) : null,
+                        nofollow: true,
+                    }, with_context = false) }}
                 </div>
             </section>
         {% endif %}
@@ -122,10 +125,13 @@
                                 </li>
                             {% endfor %}
                         </ol>
-                        {% if own_next is not null %}
-                            {{ include('_show_more.html.twig', {list: '.qa-list > .qa-item', button: {href: path('puzzle_qa_mine', {offset: own_next}), rel: 'nofollow'}}, with_context = false) }}
-                        {% endif %}
                     {% endif %}
+                    {{ include('_page_numbers.html.twig', {
+                        page: own_page,
+                        previous: own_page > 1 ? path('puzzle_qa_mine', {offset: own_previous ?: null}) : null,
+                        next: own_next is not null ? path('puzzle_qa_mine', {offset: own_next}) : null,
+                        nofollow: true,
+                    }, with_context = false) }}
                 </div>
             </section>
         {% endif %}

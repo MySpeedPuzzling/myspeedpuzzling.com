@@ -84,6 +84,15 @@
     "all": "Alle anzeigen"
     "came": "Weitere werden angezeigt"
     "all_came": "Alles wird angezeigt"
+
+"page_numbers":
+    "label": "Seiten"
+    "previous": "Vorherige Seite"
+    "next": "Nächste Seite"
+    "page": "Seite %page%"
+    "page_of": "Seite %page% von %pages%"
+    "first": "Erste"
+    "last": "Letzte"
 loading_place:
     loading: "Wird geladen"
     slow: "Das dauert länger als sonst."
@@ -2061,11 +2070,8 @@ xp:
         title: "Mein XP-Verlauf"
         subtitle: "Jeder Punkt, sauber verbucht — dein vollständiges XP-Konto."
         empty: "Noch keine XP — dein erstes Puzzle ändert das."
-        pagination: "Seiten des XP-Verlaufs"
         note: "Fragst du dich, was hinter einer Zeile steckt?"
         deleted_solve_title: "Gelöschtes Ergebnis"
-        next_page: "Nächste Seite"
-        previous_page: "Vorherige Seite"
         relax: "Relax"
         type:
             duo: "Paar"
@@ -7425,11 +7431,6 @@ official_results:
   "no_match": "Keine Marke passt zu „%query%“."
   "show_all": "Alle Marken anzeigen"
 "catalogue":
-  "pagination":
-    "label": "Seiten der Puzzleliste"
-    "page": "Seite %page%"
-    "previous": "Vorherige Seite"
-    "next": "Nächste Seite"
   "range": "Puzzles %from%–%to% von %total%, meistgelegte zuerst"
   "guide":
     "how_long": "Wie lange dauert ein Puzzle mit %pieces% Teilen? (auf Englisch)"
@@ -11361,11 +11362,8 @@ karma:
         hidden_note: "Dein Karma ist für andere ausgeblendet: Es steht nicht auf deinem Profil, und du bist nicht auf der Karma-Liste. Deine Beiträge zählen trotzdem."
         how_it_works: "So funktioniert Karma"
         list_link: "Karma-Liste"
-        next: "Nächste Seite"
         not_counted: "nicht gezählt"
         note: "Vorschläge zählen, sobald ein Moderator sie annimmt. Abgelehnte nehmen nie Karma weg."
-        pagination: "Seiten des Karma-Verlaufs"
-        previous: "Vorherige Seite"
         title: "Wofür habe ich mein Karma bekommen?"
         total_label: "Karma"
         undated: "Früher"
@@ -22063,9 +22061,6 @@ result_photos:
         native_title: "Fotos"
         count: "1 Foto|%count% Fotos"
         empty: "Noch keine Fotos."
-        pagination: "Seiten mit Fotos"
-        previous: "Vorherige Seite"
-        next: "Nächste Seite"
 # Today in the community (CommunityShowcase, _community_today.html.twig - the apps' guest Home, the web homepage next):
 # "1 271 puzzles finished" + "by 640 puzzlers" on one line; %number% is the formatted count
 community_today:

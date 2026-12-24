@@ -132,7 +132,7 @@ final class PiecesPuzzlesControllerTest extends WebTestCase
         self::assertSame('http://localhost/en/puzzle/1000-pieces/page/2', $crawler->filter('link[rel="canonical"]')->attr('href'));
         self::assertSame('http://localhost/puzzle/1000-dilku/strana/2', $crawler->filter('link[rel="alternate"][hreflang="cs"]')->attr('href'));
         self::assertSame('http://localhost/es/puzzles/1000-piezas/pagina/2', $crawler->filter('link[rel="alternate"][hreflang="es"]')->attr('href'));
-        self::assertSame('/en/puzzle/1000-pieces', $crawler->filter('nav.catalogue-pagination a[rel="prev"]')->attr('href'));
+        self::assertSame('/en/puzzle/1000-pieces', $crawler->filter('nav.page-numbers a[rel="prev"]')->attr('href'));
 
         $browser->request('GET', '/en/puzzle/1000-pieces/page/3');
         $this->assertResponseStatusCodeSame(404);

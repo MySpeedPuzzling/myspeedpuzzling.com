@@ -86,6 +86,15 @@
     "all": "すべて表示"
     "came": "続きを表示しました"
     "all_came": "すべて表示しました"
+
+"page_numbers":
+    "label": "ページ"
+    "previous": "前のページ"
+    "next": "次のページ"
+    "page": "%page%ページ目"
+    "page_of": "%page% / %pages%ページ"
+    "first": "最初"
+    "last": "最後"
 loading_place:
     loading: "読み込み中"
     slow: "いつもより時間がかかっています。"
@@ -2336,7 +2345,6 @@ xp:
         title: "マイXP履歴"
         subtitle: "1ポイントまで、すべて記帳済み — あなたの完全なXP台帳です。"
         empty: "まだXPがありません — 最初の完成がそれを変えます。"
-        pagination: "XP履歴のページ"
         note: "気になる行がありますか？"
         deleted_solve_title: "削除された記録"
         relax: "リラックス"
@@ -2344,8 +2352,6 @@ xp:
             solo: "ソロ"
             duo: "ペア"
             team: "チーム"
-        previous_page: "前のページ"
-        next_page: "次のページ"
     reveal:
         meta_title: "あなたのパズルの歩み、お披露目"
         title: "あなたの歩みが、まるごとXPになりました ✨"
@@ -7415,11 +7421,6 @@ official_results:
   "no_match": "「%query%」に一致するブランドはありません。"
   "show_all": "すべてのブランドを表示"
 "catalogue":
-  "pagination":
-    "label": "パズル一覧のページ"
-    "page": "%page%ページ目"
-    "previous": "前のページ"
-    "next": "次のページ"
   "range": "全%total%個中%from%〜%to%個目（完成数の多い順）"
   "guide":
     "how_long": "%pieces%ピースのパズルにかかる時間は？（英語）"
@@ -11427,9 +11428,6 @@ karma:
         note: "提案はモデレーターが承認した時点でカウントされます。承認されなかった提案でカルマが減ることはありません。"
         how_it_works: "カルマの仕組み"
         list_link: "カルマ一覧"
-        pagination: "カルマ履歴のページ"
-        previous: "前のページ"
-        next: "次のページ"
         hidden_note: "あなたのカルマはほかの人には表示されません。プロフィールに表示されず、カルマ一覧にも載りません。貢献はこれまでどおりカウントされます。"
         hidden_change: "設定で変更"
     explainer:
@@ -22027,9 +22025,6 @@ result_photos:
         native_title: "写真"
         count: "写真%count%枚"
         empty: "まだ写真はありません。"
-        pagination: "写真のページ"
-        previous: "前のページ"
-        next: "次のページ"
 # Today in the community (CommunityShowcase, _community_today.html.twig - the apps' guest Home, the web homepage next):
 # "1 271 puzzles finished" + "by 640 puzzlers" on one line; %number% is the formatted count
 community_today:

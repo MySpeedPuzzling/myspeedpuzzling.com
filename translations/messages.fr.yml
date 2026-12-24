@@ -86,6 +86,15 @@
     "all": "Tout afficher"
     "came": "La suite est affichée"
     "all_came": "Tout est affiché"
+
+"page_numbers":
+    "label": "Pages"
+    "previous": "Page précédente"
+    "next": "Page suivante"
+    "page": "Page %page%"
+    "page_of": "Page %page% sur %pages%"
+    "first": "Première"
+    "last": "Dernière"
 loading_place:
     loading: "Chargement"
     slow: "C'est plus long que d'habitude."
@@ -2103,13 +2112,10 @@ competition_referees:
       "solo": "Solo"
       "duo": "Duo"
       "team": "Équipe"
-    "previous_page": "Page précédente"
-    "next_page": "Page suivante"
     "meta_title": "Mon historique d'XP"
     "title": "Mon historique d'XP"
     "subtitle": "Chaque point est comptabilisé — votre registre d'XP complet."
     "empty": "Pas encore d'XP — votre première résolution va changer ça."
-    "pagination": "Pages de l'historique d'XP"
     "note": "Une ligne vous intrigue ?"
   "launch_modal":
     "title": "Votre parcours puzzle a désormais un niveau"
@@ -7483,11 +7489,6 @@ edition:
   "no_match": "Aucune marque ne correspond à « %query% »."
   "show_all": "Voir toutes les marques"
 "catalogue":
-  "pagination":
-    "label": "Pages de la liste de puzzles"
-    "page": "Page %page%"
-    "previous": "Page précédente"
-    "next": "Page suivante"
   "range": "Puzzles %from% à %to% sur %total%, les plus assemblés d'abord"
   "guide":
     "how_long": "Combien de temps faut-il pour faire un puzzle de %pieces% pièces ? (en anglais)"
@@ -11431,9 +11432,6 @@ karma:
         note: "Les suggestions comptent dès qu'un modérateur les accepte. Celles qui sont refusées ne retirent jamais de karma."
         how_it_works: "Comment fonctionne le karma"
         list_link: "Liste du karma"
-        pagination: "Pages de l'historique du karma"
-        previous: "Page précédente"
-        next: "Page suivante"
         hidden_note: "Votre karma est masqué pour les autres : il n'apparaît pas sur votre profil et vous ne figurez pas dans la liste du karma. Vos contributions comptent toujours."
         hidden_change: "Modifier dans les réglages"
     explainer:
@@ -22059,9 +22057,6 @@ result_photos:
         native_title: "Photos"
         count: "1 photo|%count% photos"
         empty: "Pas encore de photos."
-        pagination: "Pages de photos"
-        previous: "Page précédente"
-        next: "Page suivante"
 # Today in the community (CommunityShowcase, _community_today.html.twig - the apps' guest Home, the web homepage next):
 # "1 271 puzzles finished" + "by 640 puzzlers" on one line; %number% is the formatted count
 community_today:

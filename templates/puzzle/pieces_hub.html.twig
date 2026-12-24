@@ -62,7 +62,7 @@
             {
                 "@type": "ListItem",
                 "position": 3,
-                "name": {{ 'catalogue.pagination.page'|trans({'%page%': pagination.page})|json_ld }}
+                "name": {{ 'page_numbers.page'|trans({'%page%': pagination.page})|json_ld }}
             }
             {% endif %}
         ]
@@ -141,12 +141,14 @@
         </div>
     {% endif %}
 
-    {{ include('puzzle/_pagination.html.twig', {
-        pagination: pagination,
+    {{ include('_page_numbers.html.twig', {
+        page: pagination.page,
+        pages: pagination.totalPages,
         route: 'pieces_puzzles',
         page_route: 'pieces_puzzles_page',
-        route_params: {pieces: stats.piecesCount},
-    }) }}
+        parameters: {pieces: stats.piecesCount},
+        jumps: true,
+    }, with_context = false) }}
 
     {{ include('puzzle/_catalogue_more_links.html.twig', {
         guide_pieces: guide_path is not null ? stats.piecesCount : null,

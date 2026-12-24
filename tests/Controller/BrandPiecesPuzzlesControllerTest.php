@@ -186,7 +186,7 @@ final class BrandPiecesPuzzlesControllerTest extends WebTestCase
         self::assertSame('http://localhost/en/puzzle/brand/ravensburger/500-pieces/page/2', $crawler->filter('link[rel="canonical"]')->attr('href'));
         self::assertSame('http://localhost/fr/puzzle/marque/ravensburger/500-pieces/page/2', $crawler->filter('link[rel="alternate"][hreflang="fr"]')->attr('href'));
         self::assertSame('http://localhost/puzzle/znacka/ravensburger/500-dilku/strana/2', $crawler->filter('link[rel="alternate"][hreflang="cs"]')->attr('href'));
-        self::assertSame('/en/puzzle/brand/ravensburger/500-pieces', $crawler->filter('nav.catalogue-pagination a[rel="prev"]')->attr('href'));
+        self::assertSame('/en/puzzle/brand/ravensburger/500-pieces', $crawler->filter('nav.page-numbers a[rel="prev"]')->attr('href'));
     }
 
     public function testLocalizedRoutes(): void

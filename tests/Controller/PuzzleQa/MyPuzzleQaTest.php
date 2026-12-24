@@ -120,6 +120,14 @@ final class MyPuzzleQaTest extends WebTestCase
         self::assertCount(1, $crawler->filter('.qa-mine-own'));
         self::assertStringContainsString('Paged answer 21', $crawler->filter('.qa-mine-own')->text());
         self::assertCount(0, $crawler->filter('#qa-mine-asked'));
+        self::assertSame('Page 2', $crawler->filter('.page-numbers')->text());
+        self::assertSame(self::URL, $crawler->filter('.page-numbers a[rel~="prev"]')->attr('href'));
+        self::assertCount(0, $crawler->filter('.page-numbers a[rel~="next"]'));
+
+        // Everything on that page deleted: the way back stays
+        $crawler = $this->browser->request('GET', self::URL . '?offset=40');
+        self::assertCount(0, $crawler->filter('.qa-mine-own'));
+        self::assertSame(self::URL . '?offset=20', $crawler->filter('.page-numbers a[rel~="prev"]')->attr('href'));
     }
 
     public function testAskedToYouKeepsTheCardsRulesOver30Days(): void

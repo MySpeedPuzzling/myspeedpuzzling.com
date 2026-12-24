@@ -81,7 +81,7 @@
             {
                 "@type": "ListItem",
                 "position": 4,
-                "name": {{ 'catalogue.pagination.page'|trans({'%page%': pagination.page})|json_ld }}
+                "name": {{ 'page_numbers.page'|trans({'%page%': pagination.page})|json_ld }}
             }
             {% endif %}
         ]
@@ -113,7 +113,7 @@
             {label: 'puzzle_detail.breadcrumb.database'|trans, url: path('puzzles')},
             {label: brand.brandName, url: path('brand_puzzles', {slug: brand.slug})},
             {label: combination_name, url: path('brand_pieces_puzzles', {slug: brand.slug, pieces: stats.piecesCount})},
-            {label: 'catalogue.pagination.page'|trans({'%page%': pagination.page})},
+            {label: 'page_numbers.page'|trans({'%page%': pagination.page})},
         ]
     }) }}
 
@@ -182,12 +182,14 @@
         </div>
     {% endif %}
 
-    {{ include('puzzle/_pagination.html.twig', {
-        pagination: pagination,
+    {{ include('_page_numbers.html.twig', {
+        page: pagination.page,
+        pages: pagination.totalPages,
         route: 'brand_pieces_puzzles',
         page_route: 'brand_pieces_puzzles_page',
-        route_params: {slug: brand.slug, pieces: stats.piecesCount},
-    }) }}
+        parameters: {slug: brand.slug, pieces: stats.piecesCount},
+        jumps: true,
+    }, with_context = false) }}
 
     {{ include('puzzle/_catalogue_more_links.html.twig', {
         guide_pieces: guide_path is not null ? stats.piecesCount : null,

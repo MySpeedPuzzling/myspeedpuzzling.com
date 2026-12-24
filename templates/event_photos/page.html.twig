@@ -81,7 +81,7 @@
                     {{ include('event_photos/_official_tiles.html.twig') }}
                 {% endif %}
                 {% if page.pages > 1 %}
-                    {{ include('event_photos/_pagination.html.twig') }}
+                    {{ include('_page_numbers.html.twig', {page: page.number, pages: page.pages, route: route, parameters: route_parameters|merge({view: view.value})}, with_context = false) }}
                 {% endif %}
             {% endif %}
         {% else %}
@@ -125,7 +125,7 @@
                 </div>
 
                 {% if page.pages > 1 %}
-                    {{ include('event_photos/_pagination.html.twig') }}
+                    {{ include('_page_numbers.html.twig', {page: page.number, pages: page.pages, route: route, parameters: route_parameters|merge({view: view.value})}, with_context = false) }}
                 {% endif %}
             {% endif %}
         {% endif %}

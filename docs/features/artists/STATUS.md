@@ -178,7 +178,7 @@ The living record of what is built (design of record: [README.md](README.md)).
   bio autoescaped + `nl2br` (also the meta description when set); three stat cards; "Published by" brand badges; the
   piece-count chips = links `?pieces=<PiecesRange::PRESETS key>` with counts, only chips that have puzzles (any other
   value = the whole list), carried by the pagination; the list = `puzzle/_search_result_items.html.twig` +
-  `puzzle/_pagination.html.twig`. `/page/1` 301s to the page keeping the query string; a page past the end 404s.
+  `_page_numbers.html.twig`. `/page/1` 301s to the page keeping the query string; a page past the end 404s.
   JSON-LD `BreadcrumbList` + `CollectionPage` with `about: Person`, all through `|json_ld`.
 - **Old slugs**: `ArtistSlugRedirectSubscriber` (on the 404 of `artist_detail` / `artist_detail_page` only) 301s an
   `artist_slug_redirect` slug to the artist's current one, same route, locale, page and query string.

@@ -39,6 +39,8 @@ final class MyResultCommentsController extends AbstractController
         $response = $this->render('result_comments/mine.html.twig', [
             'comments' => array_slice($comments, 0, GetResultComments::MINE_PAGE),
             'has_more' => count($comments) > GetResultComments::MINE_PAGE,
+            'page' => intdiv($offset, GetResultComments::MINE_PAGE) + 1,
+            'previous_offset' => max(0, $offset - GetResultComments::MINE_PAGE),
             'next_offset' => $offset + GetResultComments::MINE_PAGE,
         ]);
         $response->headers->set('Cache-Control', 'private, no-store');

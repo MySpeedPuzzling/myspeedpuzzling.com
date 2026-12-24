@@ -75,19 +75,7 @@
             {% endfor %}
         </ul>
 
-        {% if last_page > 1 %}
-            <nav aria-label="{{ 'karma.history.pagination'|trans }}">
-                <ul class="pagination pagination-sm">
-                    {% if page > 1 %}
-                        <li class="page-item"><a class="page-link" href="{{ path('karma_history', {page: page - 1}) }}" aria-label="{{ 'karma.history.previous'|trans }}">‹</a></li>
-                    {% endif %}
-                    <li class="page-item disabled"><span class="page-link">{{ page }} / {{ last_page }}</span></li>
-                    {% if page < last_page %}
-                        <li class="page-item"><a class="page-link" href="{{ path('karma_history', {page: page + 1}) }}" aria-label="{{ 'karma.history.next'|trans }}">›</a></li>
-                    {% endif %}
-                </ul>
-            </nav>
-        {% endif %}
+        {{ include('_page_numbers.html.twig', {page: page, pages: last_page, route: 'karma_history'}, with_context = false) }}
     {% endif %}
 
     <p class="small text-body-secondary mt-3">

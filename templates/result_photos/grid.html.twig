@@ -59,31 +59,5 @@
         {% if kind == 'player' %}{{ include('result_photos/_profile_hide_note.html.twig', {photos: groups|map(group => group.result), profile_owner_id: player.playerId}) }}{% endif %}
     {% endif %}
 
-    {% if page.pages > 1 %}
-        {% set window_from = max(1, page.number - 2) %}
-        {% set window_to = min(page.pages, page.number + 2) %}
-        <nav class="mt-4" aria-label="{{ 'result_photos.grid.pagination'|trans }}">
-            <ul class="pagination flex-wrap">
-                {% if page.hasPrevious %}
-                    <li class="page-item"><a class="page-link" href="{{ path(route, route_parameters|merge({page: page.number - 1})) }}" aria-label="{{ 'result_photos.grid.previous'|trans }}"><i class="bi bi-chevron-left" aria-hidden="true"></i></a></li>
-                {% endif %}
-                {% if window_from > 1 %}
-                    <li class="page-item"><a class="page-link" href="{{ path(route, route_parameters) }}">1</a></li>
-                    {% if window_from > 2 %}<li class="page-item disabled"><span class="page-link">…</span></li>{% endif %}
-                {% endif %}
-                {% for p in window_from..window_to %}
-                    <li class="page-item {{ p == page.number ? 'active' }}">
-                        <a class="page-link" href="{{ path(route, p > 1 ? route_parameters|merge({page: p}) : route_parameters) }}" {% if p == page.number %}aria-current="page"{% endif %}>{{ p }}</a>
-                    </li>
-                {% endfor %}
-                {% if window_to < page.pages %}
-                    {% if window_to < page.pages - 1 %}<li class="page-item disabled"><span class="page-link">…</span></li>{% endif %}
-                    <li class="page-item"><a class="page-link" href="{{ path(route, route_parameters|merge({page: page.pages})) }}">{{ page.pages }}</a></li>
-                {% endif %}
-                {% if page.hasNext %}
-                    <li class="page-item"><a class="page-link" href="{{ path(route, route_parameters|merge({page: page.number + 1})) }}" aria-label="{{ 'result_photos.grid.next'|trans }}"><i class="bi bi-chevron-right" aria-hidden="true"></i></a></li>
-                {% endif %}
-            </ul>
-        </nav>
-    {% endif %}
+    {{ include('_page_numbers.html.twig', {page: page.number, pages: page.pages, route: route, parameters: route_parameters}, with_context = false) }}
 {% endblock %}

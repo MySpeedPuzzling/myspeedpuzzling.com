@@ -100,17 +100,7 @@
             {{ include('_nothing_here.html.twig', {rows: 'photos', title: 'gallery.page.empty'|trans, test_id: 'gallery-empty'}, with_context = false) }}
         {% endif %}
 
-        {% if page.pages > 1 %}
-            <nav class="mt-4" aria-label="{{ 'result_photos.grid.pagination'|trans }}">
-                <ul class="pagination flex-wrap">
-                    {% for p in 1..page.pages %}
-                        <li class="page-item {{ p == page.number ? 'active' }}">
-                            <a class="page-link" href="{{ path('gallery', p > 1 ? {token: gallery.shareToken, page: p} : {token: gallery.shareToken}) }}" {% if p == page.number %}aria-current="page"{% endif %}>{{ p }}</a>
-                        </li>
-                    {% endfor %}
-                </ul>
-            </nav>
-        {% endif %}
+        {{ include('_page_numbers.html.twig', {page: page.number, pages: page.pages, route: 'gallery', parameters: {token: gallery.shareToken}}, with_context = false) }}
 
         <p class="text-muted fs-sm mt-4 mb-0">{{ (gallery.visibility.value == 'link' ? 'gallery.page.footer' : 'gallery.page.footer_shared')|trans }}</p>
 

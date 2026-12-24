@@ -280,6 +280,14 @@ not said, and never counted for this. In code: `_show_more.html.twig`, however t
   "Select all" take the rows that wait too (`_rows_in_steps.html.twig`). A full box is one row; the words count puzzles.
 - After a tap the focus stands on the first new row and nothing scrolls. Leaderboards keep today's button until Jan picks their list.
 
+**The Page Numbers Rule.** A list whose pages have addresses of their own (the catalogue, photos, a history) ends with "‹ Page 3 of 24 ›":
+two round arrows of 48 px and the words between them. In code: `_page_numbers.html.twig`.
+
+- An arrow that leads nowhere is not there and its place stays, so nothing moves from page to page. A total nobody counted is not said.
+- Brand, piece-count and artist pages also have the quiet links "First" and "Last" from six pages on, never the one to where you are:
+  in the same line, on a phone under the arrows.
+- Real links with the page's filters. The first page has its plain address, never `?page=1`.
+
 **The Loading Rule.** A part that comes after its page keeps its room and shows nothing for the first second. Then still grey shapes
 stand in the real rows' places, never a spinner and never a made-up chart. After ten seconds the last row gives way to "This takes
 longer than usual. Try again". A failed load says "This did not load. Try again" at once. In code: `_loading.html.twig` +

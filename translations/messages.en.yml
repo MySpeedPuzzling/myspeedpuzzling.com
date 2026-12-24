@@ -88,6 +88,15 @@ show_more_end:
     all: "Show all"
     came: "More is shown"
     all_came: "Everything is shown"
+
+page_numbers:
+    label: "Pages"
+    previous: "Previous page"
+    next: "Next page"
+    page: "Page %page%"
+    page_of: "Page %page% of %pages%"
+    first: "First"
+    last: "Last"
 loading_place:
     loading: "Loading"
     slow: "This takes longer than usual."
@@ -2576,13 +2585,10 @@ xp:
             solo: "Solo"
             duo: "Pair"
             team: "Team"
-        previous_page: "Previous page"
-        next_page: "Next page"
         meta_title: "My XP history"
         title: "My XP history"
         subtitle: "Every point, accounted for: each solve with every line of its XP, newest changes first."
         empty: "No XP yet — your first solve changes that."
-        pagination: "XP history pages"
         note: "Wondering about a line?"
     launch_modal:
         title: "Your puzzling history has a level"
@@ -7908,11 +7914,6 @@ brand_directory:
     show_all: "Show all brands"
 
 catalogue:
-    pagination:
-        label: "Pages of the puzzle list"
-        page: "Page %page%"
-        previous: "Previous page"
-        next: "Next page"
     range: "Puzzles %from%–%to% of %total%, most solved first"
     guide:
         how_long: "How long does a %pieces%-piece puzzle take?"
@@ -11681,9 +11682,6 @@ karma:
         note: "Suggestions count once a moderator accepts them. Declined ones never take karma away."
         how_it_works: "How karma works"
         list_link: "Karma list"
-        pagination: "Karma history pages"
-        previous: "Previous page"
-        next: "Next page"
         hidden_note: "Your karma is hidden from others: it is not on your profile and you are not on the karma list. Your contributions still count."
         hidden_change: "Change in settings"
     explainer:
@@ -22319,9 +22317,6 @@ result_photos:
         native_title: "Photos"
         count: "1 photo|%count% photos"
         empty: "No photos to show yet."
-        pagination: "Pages of photos"
-        previous: "Previous page"
-        next: "Next page"
 # Today in the community (CommunityShowcase, _community_today.html.twig - the apps' guest Home, the web homepage next):
 # "1 271 puzzles finished" + "by 640 puzzlers" on one line; %number% is the formatted count
 community_today:

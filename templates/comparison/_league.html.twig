@@ -23,10 +23,10 @@
                     <th scope="row" class="cmp-league__subject">
                         <span class="cmp-league__who">
                             {{ include('comparison/_subject_avatar.html.twig', {subject: this.subjectOf(row.subject), label: label, role: this.roleOf(row.subject), size: 'sm'}) }}
-                            <span class="cmp-league__name">{{ label }}</span>
+                            <span class="cmp-league__name" title="{{ label }}">{{ label }}</span>
                         </span>
                     </th>
-                    <td class="cmp-league__wins">{{ row.wins }}</td>
+                    <td class="small-table-ranked-by">{{ row.wins }}</td>
                     <td>{{ row.solved }}</td>
                     {% set gap_percent = row.gap is null ? null : (row.gap * 100)|round(0) %}
                     <td>{{ gap_percent is null ? '—' : (gap_percent > 0 ? 'comparison.league.gap_value'|trans({'%percent%': gap_percent}) : 'comparison.league.gap_zero'|trans) }}</td>

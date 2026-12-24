@@ -376,13 +376,12 @@ $cmp-bleed: 1rem;
 }
 
 .cmp-league {
+    container: cmp-league / inline-size;
     padding: .75rem 0 .625rem;
 
     .cmp-card__head {
         padding: 0 .875rem;
     }
-
-    container: cmp-league / inline-size;
 
     // The calm table (_small-table.scss), from edge to edge of the card
     .small-table {
@@ -396,13 +395,12 @@ $cmp-bleed: 1rem;
         color: $cmp-muted;
     }
 
-    // The name takes what the numbers leave and wraps - the table never pushes the page sideways, whatever the locale's
-    // column labels ("Victorias Resueltos Diferencia")
+    // The name takes what the numbers leave (max-width: 0 + width: 100%) and ends in "…" - the table never pushes the page
+    // sideways, whatever the locale's column labels ("Victorias Resueltos Diferencia")
     .small-table .cmp-league__subject {
         width: 100%;
+        max-width: 0;
         text-align: left;
-        white-space: normal;
-        overflow-wrap: anywhere;
     }
 
     &__who {
@@ -414,9 +412,11 @@ $cmp-bleed: 1rem;
 
     &__name {
         min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
     }
 
-    // The smallest phones: the names need the room of the pictures, or they break inside a word
+    // The smallest phones: the names get the room of the pictures
     @container cmp-league (max-width: 300px) {
         .small-table {
             --small-table-gap: .375rem;

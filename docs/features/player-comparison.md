@@ -62,7 +62,7 @@ Top to bottom (mobile first, 320-390 px; desktop: line-up + league/head-to-head 
 1. Title "Compare" + Share icon button.
 2. Kind switch Solo · Pairs · Teams (the shared `_seg_switch.html.twig`, icon above the word, counts per kind).
 3. Line-up strip of the active kind: dashed "+ Add" first, then chips (avatar or people icon, short name, "You're in it" tag for own pairs/teams, ×); under it "n / cap · Clear" (D17). A subject no longer visible to the viewer = neutral "No longer available" chip (row id only).
-4. Summary: 2 subjects → **head-to-head card** (wins split bar in coral `$primary` / indigo `$accent` with ties in grey; under it a fact per line: "N puzzles solved by both", "3 ties", "X is N % faster on the median puzzle" - the ties are stated so wins + wins + ties visibly make N); 3+ → **league table** (# · subject · Wins · Solved · Gap = median % behind the fastest; the calm `small-table`, names wrap, your row tinted; "N puzzles had a shared fastest time - nobody won them" under it when there are any). Free for everyone.
+4. Summary: 2 subjects → **head-to-head card** (wins split bar in coral `$primary` / indigo `$accent` with ties in grey; under it a fact per line: "N puzzles solved by both", "3 ties", "X is N % faster on the median puzzle" - the ties are stated so wins + wins + ties visibly make N); 3+ → **league table** (# · subject · Wins · Solved · Gap = median % behind the fastest; the calm `small-table`, the wins its strongest number, a long name ends in "…", your row tinted; "N puzzles had a shared fastest time - nobody won them" under it when there are any). Free for everyone.
 5. Tabs Puzzles | Charts (Charts: members; free users see the members-only lock with one button, membership-page.md "How a lock looks").
 6. Filters (`comparison/_filters.html.twig`, [filters.md](../design-system/filters.md)): period ▾, then every filter as a pill, the count and the order ▾ (not above the charts, none of them follows it); under it the pair picker while a lead/lag sort is on (3+, D16); view switch (3+ subjects) on the list header row, then the line saying what every time is (D3).
 7. Results (50 per "Show more"). Tapping a time opens the existing `puzzle_result_detail` modal (all attempts). Every time shows the day it was solved and "1st try" / "fastest of N tries" - in the table stacked under the time and its gap, one token per line.
@@ -246,7 +246,7 @@ then integrated and checked in a browser at 375 px and 1280 px against a copy of
   only as a grey bar segment and the Duel view's pair-only list under a whole-line-up league. Ties are now stated in
   the head to head and under the league table.
 - **Clear** (D17), **"+ Add" first** (D18), **difficulty on the thumbnail** for members (D19).
-- League table: the name column takes what the numbers leave and wraps (on the smallest phones without the pictures), so no locale's column labels
+- League table: the name column takes what the numbers leave and ends in an ellipsis (the smallest phones leave out the pictures), so no locale's column labels
   push the page sideways at 320 px.
 
 ### Add sheet (feedback round, 2026-10-03)

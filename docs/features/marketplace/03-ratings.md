@@ -133,15 +133,16 @@ Appears after marking as sold, or accessible from sold history and notifications
 │ 🧩 Ravensburger Sunset 1000pc       │
 │ Sold to: Puzzler Jane               │
 │                                      │
-│ Rating: ★★★★☆  (click to select)    │
+│ Rating*                              │
+│ ★★★★☆  (click to select)             │
 │                                      │
-│ Review (optional):                   │
+│ Review  optional                     │
 │ ┌──────────────────────────────────┐ │
 │ │ Great communication, fast        │ │
 │ │ shipping, puzzle in perfect...   │ │
 │ └──────────────────────────────────┘ │
 │                                      │
-│ [Submit Rating]                      │
+│ [Submit Rating]  Cancel              │
 └──────────────────────────────────────┘
 ```
 

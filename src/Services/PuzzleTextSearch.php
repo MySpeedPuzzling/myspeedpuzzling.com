@@ -25,6 +25,16 @@ readonly final class PuzzleTextSearch
      */
     private const int WORDS_RANK = -100;
 
+    /**
+     * The typed text is nothing but the puzzle's brand: after everything that holds it in a name, a code, an artist or a box
+     */
+    private const int BRAND_RANK = -1;
+
+    /**
+     * On brandsAsWords(): the brand's whole name is one the typed text may be (PuzzleSearchWord::wholeBrandNames())
+     */
+    private const string BRAND_NAMED = "replace(pts_brand.words, ' ', '') = ANY(:ptsBrandNames::text[])";
+
     public function __construct(
         private PuzzleSearchQuery $query,
     ) {
@@ -48,6 +58,8 @@ readonly final class PuzzleTextSearch
      *
      * A text of several words also finds the puzzles its words name together, one of them by more than a name - the
      * brand, the piece count or a code ("summer time 500", "trefl summer time", "summer time 37533"), wordsTest().
+     * A single word that is the whole name of a brand ("trefl") finds the brand's puzzles, brandTest() - of several words
+     * ("white mountain") wordsTest() finds them.
      */
     public function condition(string $alias): string
     {
@@ -74,6 +86,8 @@ readonly final class PuzzleTextSearch
 
         if ($this->query->words !== null) {
             $tests[] = $this->wordsTest($alias, $this->query->words->words);
+        } elseif ($this->query->brandNames !== []) {
+            $tests[] = self::brandTest($alias);
         }
 
         return '(' . implode(' OR ', $tests) . ')';
@@ -107,6 +121,10 @@ readonly final class PuzzleTextSearch
      * above, below zero. The longer the run of typed words a name holds in one piece the better, and for one length a
      * whole name, then whole words, then a part: "Summer Time" before "Summer Times: The Stone Bridge" before "Time
      * for Summer".
+     *
+     * **A brand alone** ("trefl"): the brand's puzzles come last, below zero, so the names lead for a brand that is an
+     * ordinary word ("king", "disney"). And the brand's name is no code of its puzzles: people write "RAVENSBURGER" into
+     * the brand code field, which put exactly those few before everything.
      */
     public function score(string $alias): string
     {
@@ -116,6 +134,8 @@ readonly final class PuzzleTextSearch
 
         $tiers = [];
         $wholeCode = $this->wholeCodeTests($alias);
+        // Behind an AND it is asked only of the few rows whose code matched, their brand read by its primary key
+        $isNoBrand = $this->query->brandNames !== [] ? ' AND NOT ' . self::isNamedLikeItsBrand($alias) : '';
 
         if ($this->query->apostrophe !== null) {
             $key = "{$alias}.search_names_apostrophes";
@@ -126,7 +146,7 @@ readonly final class PuzzleTextSearch
         }
 
         if ($wholeCode !== []) {
-            $tiers[] = 'WHEN ' . implode(' OR ', $wholeCode) . ' THEN 6';
+            $tiers[] = 'WHEN (' . implode(' OR ', $wholeCode) . "){$isNoBrand} THEN 6";
         }
 
         $tiers[] = "WHEN {$alias}.search_names LIKE :ptsNamesWhole THEN 5";
@@ -144,15 +164,18 @@ readonly final class PuzzleTextSearch
         }
 
         if ($this->query->codePart !== null) {
-            $tiers[] = "WHEN {$alias}.search_codes LIKE :ptsCodePart AND " . self::codesPublic($alias) . ' THEN 1';
+            $tiers[] = "WHEN {$alias}.search_codes LIKE :ptsCodePart AND " . self::codesPublic($alias) . "{$isNoBrand} THEN 1";
+        }
+
+        $hasLowerRank = $this->query->words !== null || $this->query->brandNames !== [];
+
+        if ($hasLowerRank && $this->query->artistContains !== null) {
+            $tiers[] = 'WHEN ' . self::artistTest($alias) . ' OR ' . self::boxTest($alias) . ' THEN 0';
         }
 
         if ($this->query->words === null) {
-            return 'CASE ' . implode(' ', $tiers) . ' ELSE 0 END';
-        }
-
-        if ($this->query->artistContains !== null) {
-            $tiers[] = 'WHEN ' . self::artistTest($alias) . ' OR ' . self::boxTest($alias) . ' THEN 0';
+            // What no test above names was found by its brand - asked so, the brands are not read once more
+            return 'CASE ' . implode(' ', $tiers) . ' ELSE ' . ($hasLowerRank ? self::BRAND_RANK : 0) . ' END';
         }
 
         $names = "({$alias}.search_names || COALESCE({$alias}.search_names_loose, ''))";
@@ -319,6 +342,8 @@ readonly final class PuzzleTextSearch
             'ptsEanLine' => $this->query->eanLine,
             'ptsEanLineEnd' => $this->query->eanLineEnd,
             'ptsArtistContains' => $this->query->artistContains,
+            'ptsBrandNames' => $this->query->brandNames !== [] ? '{"' . implode('","', $this->query->brandNames) . '"}' : null,
+            'ptsBrandLetters' => $this->query->brandLetters,
             'ptsApostropheContains' => $this->query->apostrophe?->contains,
             'ptsApostropheWhole' => $this->query->apostrophe?->whole,
             'ptsApostropheStart' => $this->query->apostrophe?->start,
@@ -373,7 +398,7 @@ readonly final class PuzzleTextSearch
             }
 
             if ($brandTests !== []) {
-                $tests[] = "{$alias}.manufacturer_id = ANY(ARRAY(SELECT pts_brand.id FROM (" . self::brandsAsWords() . ') pts_brand'
+                $tests[] = "{$alias}.manufacturer_id = ANY(ARRAY(SELECT pts_brand.id FROM (" . self::brandsAsWords(self::mayHoldLetters("ptsWord{$index}BrandLetters")) . ') pts_brand'
                     . ' WHERE ' . implode(' OR ', $brandTests) . '))';
             }
 
@@ -401,14 +426,50 @@ readonly final class PuzzleTextSearch
 
     /**
      * The brands with their names as `words` of letters and digits, a space around each: " d toys ", " mcdonalds ". A
-     * brand has no stored search key - the table is small (a few thousand rows, ~2 ms) - so Postgres folds it here,
-     * close to SearchText::fold(): accents, case, apostrophes dropped. OFFSET 0 keeps the fold computed once per brand.
+     * brand has no stored search key, so Postgres folds it here, close to SearchText::fold(): accents, case, apostrophes
+     * dropped. OFFSET 0 keeps the fold computed once per brand. The fold is slow (~4 µs a name, 10 ms for all of them on
+     * production) - a statement looking for a brand asks mayHoldLetters() first.
      */
     private static function brandsAsWords(string $where = ''): string
     {
         return "SELECT pts_manufacturer.id, ' ' || regexp_replace("
             . "translate(lower(immutable_unaccent(pts_manufacturer.name)), '''`´’‘', ''), '[^[:alnum:]]+', ' ', 'g') || ' ' AS words"
             . " FROM manufacturer pts_manufacturer {$where} OFFSET 0";
+    }
+
+    /**
+     * The brands worth folding: the letters of the text stand in the name in their order. Folding a name of plain ASCII
+     * only lowers its case and drops or spaces its punctuation, so no brand is lost; any other name (a few of a hundred) is
+     * always folded. 10 → 1.4 ms on production (2,646 brands).
+     */
+    private static function mayHoldLetters(string $parameter): string
+    {
+        return 'WHERE octet_length(pts_manufacturer.name) <> length(pts_manufacturer.name)'
+            . " OR lower(pts_manufacturer.name) LIKE :{$parameter}";
+    }
+
+    /**
+     * The whole typed text is the name of the puzzle's brand ("trefl", "cobblehill", "buffalo" for Buffalo Games) - never
+     * only the start of it: "rave" is no search for all of Ravensburger. Of several brands named so ("Arrow Puzzles" and
+     * "Arrow Games", an unapproved double) the one with the most puzzles.
+     *
+     * One brand and not a list of them on purpose: of a list the planner expects ten brands' puzzles for every text, brand
+     * or not, and then reads the whole puzzle_statistics for a search that finds three.
+     */
+    private static function brandTest(string $alias): string
+    {
+        return "({$alias}.manufacturer_id = (SELECT pts_brand.id FROM (" . self::brandsAsWords(self::mayHoldLetters('ptsBrandLetters')) . ') pts_brand'
+            . ' WHERE ' . self::BRAND_NAMED
+            . ' ORDER BY (SELECT count(*) FROM puzzle pts_of_brand WHERE pts_of_brand.manufacturer_id = pts_brand.id) DESC, pts_brand.id LIMIT 1))';
+    }
+
+    /**
+     * The same question about one row at a time - for the few rows a code found
+     */
+    private static function isNamedLikeItsBrand(string $alias): string
+    {
+        return 'EXISTS (SELECT 1 FROM (' . self::brandsAsWords("WHERE pts_manufacturer.id = {$alias}.manufacturer_id") . ') pts_brand'
+            . ' WHERE ' . self::BRAND_NAMED . ')';
     }
 
     /**
@@ -426,6 +487,7 @@ readonly final class PuzzleTextSearch
             $parameters = [...$parameters, ...array_filter([
                 "ptsWord{$index}Brand" => $word->brandWord,
                 "ptsWord{$index}BrandStart" => $word->brandStart,
+                "ptsWord{$index}BrandLetters" => $word->brandLetters,
                 "ptsWord{$index}Pieces" => $word->pieces,
                 "ptsWord{$index}EanExact" => $word->eanExact,
                 "ptsWord{$index}CodeExact" => $word->codeExact,

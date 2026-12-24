@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Services;
 
+use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\Manufacturer;
@@ -14,9 +15,11 @@ use SpeedPuzzling\Web\Results\SiteSearch\SiteSearchEvent;
 use SpeedPuzzling\Web\Results\SiteSearch\SiteSearchOrganizer;
 use SpeedPuzzling\Web\Results\SiteSearch\SiteSearchResults;
 use SpeedPuzzling\Web\Services\SiteSearch;
+use SpeedPuzzling\Web\Tests\ChangesPuzzleRecords;
 use SpeedPuzzling\Web\Tests\DataFixtures\ManufacturerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OrganizationFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Value\EventsTextQuery;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -27,6 +30,8 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  */
 final class SiteSearchTest extends KernelTestCase
 {
+    use ChangesPuzzleRecords;
+
     private function search(string $query): SiteSearchResults
     {
         self::bootKernel();
@@ -128,6 +133,30 @@ final class SiteSearchTest extends KernelTestCase
         self::assertSame('Trefl', ($results->brands[0] ?? null)?->name);
         self::assertSame(SiteSearchResults::BRANDS, $results->order[0]);
         self::assertLessThan(array_search(SiteSearchResults::PUZZLES, $results->order, true), array_search(SiteSearchResults::BRANDS, $results->order, true));
+    }
+
+    /**
+     * "VILLAGER" in the brand code field of a puzzle of Villager Puzzles is no code: the brand leads, its puzzles follow
+     */
+    public function testTheBrandsNameInTheBrandCodeFieldIsNoCode(): void
+    {
+        self::getContainer()->get(Connection::class)->executeStatement(
+            "UPDATE manufacturer SET name = 'Villager Puzzles' WHERE id = :id",
+            ['id' => ManufacturerFixture::MANUFACTURER_TREFL],
+        );
+        self::changePuzzleBrandCode(PuzzleFixture::PUZZLE_6000, 'VILLAGER');
+
+        $results = $this->search('villager');
+
+        self::assertSame(SiteSearchResults::BRANDS, $results->order[0]);
+        self::assertSame($results->brands[0]->puzzlesCount ?? null, $results->counts[SiteSearchResults::PUZZLES], 'As many puzzles as the brand has');
+
+        // A code of any other brand's puzzle stays the best match there is
+        self::changePuzzleBrandCode(PuzzleFixture::PUZZLE_9000, 'VILLAGER');
+        $results = $this->search('villager');
+
+        self::assertSame(SiteSearchResults::PUZZLES, $results->order[0]);
+        self::assertSame(PuzzleFixture::PUZZLE_9000, $results->puzzles[0]->puzzleId ?? null);
     }
 
     public function testAnOrganizerNamedExactlyAsTypedComesBeforeAPuzzleOfTheSameName(): void

@@ -19,6 +19,9 @@ readonly final class PuzzleSearchWord
     /** In the names of many brands ("The Puzzle Co"): they say no brand on their own */
     private const array GENERIC_BRAND_WORDS = ['the', 'and', 'puzzle', 'puzzles', 'jigsaw', 'jigsaws', 'game', 'games'];
 
+    /** What a brand's name may hold after the word that names it: "buffalo" is Buffalo Games, "villager" Villager Puzzles */
+    private const array GENERIC_BRAND_ENDINGS = ['', 'puzzle', 'puzzles', 'jigsaw', 'jigsaws', 'jigsawpuzzle', 'jigsawpuzzles', 'game', 'games'];
+
     /**
      * @param list<string> $names
      */
@@ -30,6 +33,8 @@ readonly final class PuzzleSearchWord
         public null|string $brandWord = null,
         /** LIKE: the brand's name written as one word starts with it ("cobblehill") */
         public null|string $brandStart = null,
+        /** LIKE on the brand's name as it is written: the letters in their order - a cheap look before its name is folded */
+        public null|string $brandLetters = null,
         /** The whole number only: the "1" of "wasgij 1" is no start of 1000 pieces */
         public null|int $pieces = null,
         /** LIKE: a whole barcode without leading zeros */
@@ -80,6 +85,7 @@ readonly final class PuzzleSearchWord
             names: $names,
             brandWord: '% ' . $alnum . ($startsBrandWord ? '%' : ' %'),
             brandStart: $startsBrandWord ? $alnum . '%' : null,
+            brandLetters: self::lettersInOrder($alnum),
             pieces: $digits !== '' && strlen($digits) <= self::MAX_PIECES_LENGTH ? (int) $digits : null,
             eanExact: $digits !== '' && $hasCodePart === false ? '%e:' . $digits . "\n%" : null,
             codeExact: $hasCodePart === false ? '%c:' . $alnum . "\n%" : null,
@@ -95,6 +101,32 @@ readonly final class PuzzleSearchWord
     public function namesABrand(): bool
     {
         return $this->brandStart !== null && in_array($this->text, self::GENERIC_BRAND_WORDS, true) === false;
+    }
+
+    /**
+     * The whole names of the brand the word is, written as one word of letters and digits: "trefl" is Trefl, "buffalo"
+     * Buffalo Games too. The start of a name is none ("rave" is no Ravensburger), neither is a number - it is a piece
+     * count, a barcode or a code.
+     *
+     * @return list<string>
+     */
+    public function wholeBrandNames(): array
+    {
+        $name = SearchText::code($this->text);
+
+        if ($name === '' || $this->namesABrand() === false || preg_match('/^[0-9]+$/', $name) === 1) {
+            return [];
+        }
+
+        return [...array_map(static fn (string $ending): string => $name . $ending, self::GENERIC_BRAND_ENDINGS), 'the' . $name];
+    }
+
+    /**
+     * "trefl" → "%t%r%e%f%l%": every name of a brand that folds to a text holding the word has its letters in this order
+     */
+    public static function lettersInOrder(string $alnum): string
+    {
+        return '%' . implode('%', mb_str_split($alnum)) . '%';
     }
 
     /**

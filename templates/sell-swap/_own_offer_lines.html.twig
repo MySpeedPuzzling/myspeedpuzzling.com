@@ -35,7 +35,8 @@
 <li><hr class="dropdown-divider"></li>
 <li>
     <form action="{{ path('sellswap_remove', {puzzleId: puzzle_id}) }}" method="post" data-turbo="true" data-turbo-confirm="{{ 'sell_swap_list.remove.confirm'|trans }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'sell_swap_list.remove.confirm_button'|trans }}">
-        {% if context == 'list' %}<input type="hidden" name="context" value="list">{% endif %}
+        <input type="hidden" name="context" value="{{ context }}">
+        <input type="hidden" name="item_id" value="{{ item_id }}">
         <button type="submit" class="dropdown-item action-list-danger">
             {{ include('action_list/_line.html.twig', {icon: 'bi-trash', label: 'sell_swap_list.remove.button'|trans}, with_context = false) }}
         </button>

@@ -427,7 +427,7 @@ final class ComparisonTest extends WebTestCase
     }
 
     /**
-     * No day picked yet: "Custom range" stays chosen with its fields open. Without a membership it is a locked line
+     * No day picked yet: "Custom dates" stays chosen with its fields open. Without a membership it is a locked line
      */
     public function testCustomRangeIsForMembers(): void
     {

@@ -1266,7 +1266,7 @@ final class PuzzleTimes
 
         // On every tab - a pair's or team's first try is everybody's
         if ($canNarrow) {
-            $pills[] = new FilterPill('first', 'first', 'only_first_tries_filter', $this->onlyFirstTries);
+            $pills[] = new FilterPill('first', 'first', 'filters.first_tries', $this->onlyFirstTries);
             $pills[] = new FilterPill('unboxed', 'unboxed', 'only_unboxed_filter', $this->onlyUnboxed);
         }
 

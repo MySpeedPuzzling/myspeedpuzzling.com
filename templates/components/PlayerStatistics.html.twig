@@ -52,7 +52,7 @@
 {% set filter_note = pills_on|map(pill => pill.isName ? pill.label : pill.label|trans(pill.parameters))|join(', ') %}
 
 <div {{ attributes.defaults({class: 'pstats'}) }} data-testid="player-statistics">
-    {# The picker's "Your own dates" opens the filters' sheet, so it stands in the same place as they do #}
+    {# The picker's "Custom dates" opens the filters' sheet, so it stands in the same place as they do #}
     <div class="filter-place pstats-place" data-controller="filter-sheet">
     {# --- Period: Month · Year · All time, ‹ the period › and the picker ------------------------------------------ #}
     <div class="pstats-period">
@@ -131,7 +131,7 @@
                     {% if is_member %}
                         <div class="pstats-picker__own">
                             <button type="button" class="link-button link-button--quiet fs-sm" data-filter-opens="period" data-filter-under=".pstats-picker__toggle" data-action="filter-sheet#open statistics-picker#close" aria-haspopup="dialog">
-                                {{ own_icon('cal', 'line', 'bi me-1') }}{{ 'statistics.page.own_dates'|trans }}
+                                {{ own_icon('cal', 'line', 'bi me-1') }}{{ 'filters.custom_dates'|trans }}
                             </button>
                         </div>
                     {% endif %}

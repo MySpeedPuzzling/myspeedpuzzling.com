@@ -57,7 +57,7 @@ final class PlayersDirectoryControllerTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/puzzlers/all?scope=cz');
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('h1', 'All puzzlers from Czechia');
+        self::assertSelectorTextContains('h1', 'All puzzlers: Czechia');
         self::assertEqualsCanonicalizing(['John Doe', 'Admin User'], $this->names($crawler));
         self::assertSame('cz', $crawler->filter('#players-directory-scope option[selected]')->attr('value'));
         self::assertSelectorExists('.players-directory-back a[href="/en/puzzlers?scope=cz"]');

@@ -171,7 +171,7 @@ final class InsightsComponentTest extends WebTestCase
     }
 
     /**
-     * "Exact dates…" with no day chosen yet keeps the select and shows the date fields - the empty range used to fall
+     * "Custom dates" with no day chosen yet keeps the select and shows the date fields - the empty range used to fall
      * back to the default period, which hid the fields again, so nobody could pick a day (Asma, 2026-12-18)
      */
     public function testAMemberPicksExactDatesAndGetsTheDateFields(): void

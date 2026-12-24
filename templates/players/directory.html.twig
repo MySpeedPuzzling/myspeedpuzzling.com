@@ -10,7 +10,7 @@
     {%- if scope.isWorld -%}
         {{ 'players.directory.title'|trans }}
     {%- else -%}
-        {{ 'players.directory.title_country'|trans({'%country%': scope.country.value}) }}
+        {{ 'players.directory.title_country'|trans({'%country%': scope.country.localizedName(app.request.locale)}) }}
     {%- endif -%}
 {% endblock %}
 {% block meta_description %}{{ 'players.directory.meta_description'|trans }}{% endblock %}
@@ -29,7 +29,7 @@
                 {%- if scope.isWorld -%}
                     {{ 'players.directory.title'|trans }}
                 {%- else -%}
-                    {{ 'players.directory.title_country'|trans({'%country%': scope.country.value}) }} <i class="shadow-custom fi fi-{{ scope.country.name }}" aria-hidden="true"></i>
+                    {{ 'players.directory.title_country'|trans({'%country%': scope.country.localizedName(app.request.locale)}) }} <i class="shadow-custom fi fi-{{ scope.country.name }}" aria-hidden="true"></i>
                 {%- endif -%}
             </h1>
         </div>
@@ -42,7 +42,7 @@
                 {% if scope.isWorld %}
                     {{ 'players.directory.back'|trans }}
                 {% else %}
-                    {{ 'players.directory.back_country'|trans({'%country%': scope.country.value}) }}
+                    {{ 'players.directory.back_country'|trans({'%country%': scope.country.localizedName(app.request.locale)}) }}
                 {% endif %}
             </a>
         </p>

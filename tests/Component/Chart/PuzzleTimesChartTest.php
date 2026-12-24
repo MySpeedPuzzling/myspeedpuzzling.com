@@ -177,7 +177,7 @@ final class PuzzleTimesChartTest extends KernelTestCase
 
     public function testLegendOnlyWhenTheBarsShowBothColours(): void
     {
-        // "1st tries only", or a board where nobody marked a first try: one colour, nothing to tell apart
+        // "First tries", or a board where nobody marked a first try: one colour, nothing to tell apart
         self::assertSame([], $this->chart(self::soloRows(60, firstAttempts: 60))->getLegend());
         self::assertSame([], $this->chart(self::soloRows(60))->getLegend());
 

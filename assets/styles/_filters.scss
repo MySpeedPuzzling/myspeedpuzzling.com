@@ -899,10 +899,12 @@
 }
 
 .filter-sheet .form-option {
+    max-width: 100%;
     margin-right: 0;
 
     .form-option-label {
         display: inline-flex;
+        max-width: 100%; // a long value of an own field ends in "…"
         align-items: center;
         height: 36px;
         padding: 0 .8rem;

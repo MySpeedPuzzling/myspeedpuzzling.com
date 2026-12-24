@@ -76,6 +76,7 @@
         {% set pills_on = filter_pills|filter(pill => pill.isOn) %}
         {{ include('_nothing_found.html.twig', {
             rows: tab == 'results' ? 'results' : 'puzzles',
+            fits: tab == 'results' ? 'results' : 'puzzles',
             filters: pills_on|length,
             query: criteria.search,
             clear: {url: path('my_data', criteria.queryWithoutFilters), attributes: {rel: 'nofollow'}},

@@ -113,7 +113,6 @@ loading_place:
 "fastest_time": "Nejrychlejší:"
 "average_time": "Průměrný:"
 "median_time": "Medián:"
-"only_first_tries_filter": "Pouze 1. pokusy"
 "only_unboxed_filter": "Pouze naslepo"
 "only_favorite_players_filter": "Pouze oblíbení hráči"
 "only_my_pairs_filter": "Pouze moje dvojice"
@@ -135,7 +134,6 @@ loading_place:
 "puzzle_img_alt": "%puzzle% - obrázek puzzlí"
 "back_to_top": "Zpět nahoru"
 "loading": "Načítám"
-"any": "Libovolný"
 "all_pieces": "Vše"
 
 pieces_filter:
@@ -344,7 +342,7 @@ live_refresh:
   "only_available": "Pouze k zapůjčení"
   "only_with_time": "Pouze se zadaným časem"
   "only_relax": "Pouze relax skládání"
-  "date_range": "Období"
+  "custom_dates": "Vlastní období"
   "date_from": "Od"
   "date_to": "Do"
   "time_filter": "Čas nebo PPM"
@@ -357,7 +355,6 @@ live_refresh:
   "slower_than": "Pomalejší než"
   "minutes": "min"
   "all_pairs_and_teams": "Všechny dvojice a týmy"
-  "all_pieces": "Všechny dílky"
   "collection":
     label: "Sbírka"
     any: "Jakákoli sbírka"
@@ -815,7 +812,7 @@ comparison:
         12m: "Posledních 12 měsíců"
         6m: "Posledních 6 měsíců"
         3m: "Poslední 3 měsíce"
-        custom: "Vlastní rozsah"
+        custom: "Vlastní období"
     highlight:
         a: "První zvýrazněný"
         b: "Druhý zvýrazněný"
@@ -831,8 +828,6 @@ comparison:
         show: "Jaké puzzle"
         brand_placeholder: "Přidat značku…"
         apply: "{0}Zobrazit výsledky|{1}Zobrazit 1 puzzle|[2,4]Zobrazit %count% puzzle|[5,Inf[Zobrazit %count% puzzlí"
-    times:
-        first: "Jen první pokusy"
     show:
         everyone: "Složené všemi"
         both: "Složené oběma"
@@ -854,6 +849,7 @@ comparison:
         tap_hint: "Klepni na čas a uvidíš všechny pokusy"
         none_shared_both: "Zatím žádné puzzle složené oběma."
         none_shared: "Zatím žádné puzzle, které by složili aspoň dva ze sestavy."
+        none_shared_filtered: "Žádné z těchto puzzle nesložili aspoň dva hráči."
         show_all: "Zobrazit všechna puzzle"
         none_at_all: "Zatím žádné časy k porovnání."
         explain_best: "U každého je jeho nejlepší čas na daném puzzle."
@@ -1587,7 +1583,7 @@ competition_referees:
     "note_guest": "Přihlas se a zaznamenej puzzle – jeho dílky se připíšou tvé zemi."
   "directory":
     "title": "Všichni puzzleři"
-    "title_country": "Všichni puzzleři ze země %country%"
+    "title_country": "Všichni puzzleři: %country%"
     "meta_description": "Projdi všechny speed puzzlery s veřejným profilem na MySpeedPuzzling: kdo je nejaktivnější, kdo závodí na eventech a kdo vyměňuje puzzle."
     "sorts":
       "active": "Nejaktivnější"
@@ -1616,7 +1612,7 @@ competition_referees:
     "limit_reached": "Zobrazujeme prvních %shown%. Seznam zúžíš filtry nahoře."
     "empty": "Zatím tu není žádný puzzler s veřejným profilem."
     "back": "Zpět na Komunitu"
-    "back_country": "Hráči ze země %country%"
+    "back_country": "Hráči: %country%"
   "nudge":
     "title": "Přidej svou zemi"
     "text": "Objevíš se mezi jejími puzzlery a budeš se počítat do Poháru zemí."
@@ -1792,7 +1788,6 @@ competition_referees:
     "previous_period": "Předchozí období"
     "next_period": "Další období"
     "whole_year": "Celý rok %year%"
-    "own_dates": "Vlastní datum"
     "own_dates_help": "Vyber obě data - stránka pak počítá přesně tyto dny."
     "scope": "Které výsledky"
     "scope_all": "Vše"
@@ -13492,7 +13487,7 @@ insights:
         year: "Letos"
         past_year: "%year%"
         all: "Celou dobu"
-        custom: "Přesná data…"
+        custom: "Vlastní období"
     filters:
         period: "Složeno"
         count: "{0}Žádné výsledky|{1}1 výsledek|[2,4]%count% výsledky|[5,Inf[%count% výsledků"
@@ -16679,7 +16674,7 @@ my_data:
         type: "Skládáno"
         year: "Rok"
         collection: "Sbírka"
-        first: "Jen první pokusy"
+        first: "První pokusy"
         imported: "Jen importované"
         comment: "S komentářem"
         photo: "S fotkou"
@@ -23455,8 +23450,7 @@ records:
     this-year: "%year%"
     last-year: "%last_year%"
     last-12-months: "Posledních 12 měsíců"
-    custom: "Datum"
-  first_try_only: "První pokusy"
+    custom: "Vlastní období"
   unboxed_only: "Naslepo"
   locked_note: "Země, první pokusy, složení naslepo a vlastní data jsou filtry pro členy - tady je žebříček bez nich."
   locked_note_link: "O členství"
@@ -26710,6 +26704,7 @@ nothing_here:
         none: "Teď tu nejsou žádné nabídky"
     fits:
         puzzles: "[0,1]Tomuto filtru neodpovídá žádné puzzle|{2}Oběma filtrům neodpovídá žádné puzzle|]2,Inf[Všem %count% filtrům neodpovídá žádné puzzle"
+        results: "[0,1]Tomuto filtru neodpovídá žádný výsledek|{2}Oběma filtrům neodpovídá žádný výsledek|]2,Inf[Všem %count% filtrům neodpovídá žádný výsledek"
         people: "[0,1]Tomuto filtru nikdo neodpovídá|{2}Oběma filtrům nikdo neodpovídá|]2,Inf[Všem %count% filtrům nikdo neodpovídá"
         requests: "[0,1]Tomuto filtru neodpovídá žádný návrh|{2}Oběma filtrům neodpovídá žádný návrh|]2,Inf[Všem %count% filtrům neodpovídá žádný návrh"
         offers: "[0,1]Tomuto filtru neodpovídá žádná nabídka|{2}Oběma filtrům neodpovídá žádná nabídka|]2,Inf[Všem %count% filtrům neodpovídá žádná nabídka"

@@ -32,7 +32,7 @@ final class PlayerSolvedPuzzlesFiltersTest extends WebTestCase
         $page = $browser->request('GET', self::PROFILE . PlayerFixture::PLAYER_WITH_STRIPE . '?brand=Ravensburger&first_try=1&from=2020-01-01&to=2020-02-03&speed=12.5&than=slower&unit=min&sort=oldest');
 
         self::assertSame(
-            ['Ravensburger', '1 Jan – 3 Feb 2020', 'Slower than 12.5 min', '1st tries only'],
+            ['Ravensburger', '1 Jan – 3 Feb 2020', 'Slower than 12.5 min', 'First tries'],
             $page->filter('.filter-place:has(#solved-puzzles-filters) .filter-pill-remove, .filter-place:has(#solved-puzzles-filters) .filter-pill[aria-pressed="true"]')
                 ->each(static fn (Crawler $pill): string => $pill->attr('aria-pressed') === null ? trim((string) $pill->ancestors()->first()->filter('.filter-pill-words')->text()) : $pill->text()),
         );

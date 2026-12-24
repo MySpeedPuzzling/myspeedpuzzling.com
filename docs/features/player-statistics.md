@@ -52,7 +52,7 @@ cut off with 7+ brands and colours repeated, MSP #216 / F77) and the screenshot 
 
 - Segmented Month · Year · All time, ‹ › stepper (bounded by the first result and now), and a picker: year chips +
   a 12-month grid with a dot on months that have results (`GetPlayerSolvedPuzzles::countSolvesPerMonth()`), "Whole
-  year", "Your own dates" for members. All time reads "Since <month year>" (`statistics.page.since_pattern`, an ICU
+  year", "Custom dates" for members. All time reads "Since <month year>" (`statistics.page.since_pattern`, an ICU
   pattern per locale).
 - URL: `?year=&month=`, `?show-all=1`, `?from=&to=` (members). Live updates it with `replaceState` - no new screen in
   the apps. Malformed or future periods redirect in the controller; a page without a period opens on the newest
@@ -72,7 +72,7 @@ cut off with 7+ brands and colours repeated, MSP #216 / F77) and the screenshot 
   (`PlayerStatisticsReport::$optionCounts`, the same basis as the sizes and brands); a filter that can narrow nothing in
   the period is not offered unless it is on. Over 20 brands: the 12 most solved and every chosen one, the rest behind
   "Show 9 more brands". Everybody else has one "Filters" pill with the padlock.
-- "Your own dates" is a period, not a filter: a part of the same sheet without a pill, opened from the period's picker too.
+- "Custom dates" is a period, not a filter: a part of the same sheet without a pill, opened from the period's picker too.
 - **The owner's own fields** (members, the signed-in owner only - `own-field-filters.md` F5, F6): `?f[<field id>]=…`
   keeps only the results `OwnFieldMatches` returns (`StatisticsFilters::$onlyResults`, never from the URL itself);
   the "My fields" card after "How the puzzles were solved" counts each countable field's values over the period's

@@ -381,7 +381,7 @@ final class Comparison
     }
 
     /**
-     * The pill "First tries only"
+     * The pill "First tries"
      */
     #[LiveAction]
     public function toggleFilter(#[LiveArg] string $filter): void
@@ -726,7 +726,7 @@ final class Comparison
         ];
 
         if ($this->isMember) {
-            $offered[] = new FilterPill('times', 'first', 'comparison.times.first', $criteria->times === ComparisonTimes::FirstTries);
+            $offered[] = new FilterPill('times', 'first', 'filters.first_tries', $criteria->times === ComparisonTimes::FirstTries);
             $offered[] = FilterPill::opens('difficulty', 'difficulty', 'puzzle_intelligence.difficulty.filter_label');
             $offered[] = FilterPill::opens('brand', 'brand', 'forms.brand');
         }

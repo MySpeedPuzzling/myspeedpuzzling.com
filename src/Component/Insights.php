@@ -549,7 +549,7 @@ final class Insights
 
         $this->applyWhen();
 
-        // "Exact dates…" picked and no day chosen yet: the criteria read an empty range as the default period, so the
+        // "Custom dates" picked and no day chosen yet: the criteria read an empty range as the default period, so the
         // report shows that meanwhile - but the select and the date fields stay, otherwise there is nowhere to pick a day
         $pickingDates = $this->isMember
             && $this->period === InsightsPeriod::Custom->value

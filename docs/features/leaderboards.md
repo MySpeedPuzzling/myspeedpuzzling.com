@@ -38,7 +38,7 @@ The former Times boards, as one page with filters. `RecordsController` → `temp
 - **Filters** (all links, every state is a URL):
   - Solo · Pairs · Teams (the shared `_seg_switch.html.twig` with icons).
   - Pieces: chips for 500, 1000, 300, 200, 1500 and 2000, plus "Other", where any count can be typed in (1-100,000).
-  - Period: All time, this year, last year and the last 12 months for everybody; "Dates" (a custom range) for members.
+  - Period: All time, this year, last year and the last 12 months for everybody; "Custom dates" for members.
   - Members only: country, first tries only, unboxed only.
 
   **Layout per width** (Jan 2026-12-11: on a phone the filters took a whole screen): phones get no card, compact
@@ -46,7 +46,7 @@ The former Times boards, as one page with filters. `RecordsController` → `temp
   into view, `data-scroll-tabs-current` on the "Other" form, the hidden edge fades). From md up: the card, the piece counts
   wrapping. Period and the members' filters are pills with the shared sheet (`docs/design-system/filters.md`,
   `RecordsFilterPills`): a choice under one pill counts at once, the sheet with all of them has "Show"; the members' dates
-  appear once "Dates" is chosen.
+  appear once "Custom dates" is chosen.
 - **Lenient query.** `RecordsFilter::fromRequest()` reads every value leniently: an empty or odd value is the default,
   never a 400 (the "Other" count submitted empty gave an error page, 2026-12-11; the field is `required` too).
 

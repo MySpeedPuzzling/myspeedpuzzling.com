@@ -73,7 +73,7 @@ Top to bottom (mobile first, 320-390 px; desktop: line-up + league/head-to-head 
 | Filter | Values | Free | Members |
 |---|---|---|---|
 | Puzzles to show | both/everyone · 2+ · all (default per D10) | ✓ | ✓ |
-| First tries only | off = best times | lock | ✓ |
+| First tries | off = best times | lock | ✓ |
 | Solved in (a select, "Clear all" leaves it) | all · 12 · 6 · 3 months | ✓ | ✓ |
 | Solved in - custom range | from-to, its days under the row | lock | ✓ |
 | Pieces | `PiecesRange` chips + custom | ✓ | ✓ |

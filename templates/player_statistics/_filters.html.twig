@@ -1,7 +1,7 @@
 {#
     The members' filters of the statistics page (docs/design-system/filters.md): every one that can narrow this period, with
     how many results each choice has over the same (the period, every scope, before any filter -
-    PlayerStatisticsReport::$optionCounts). The page behind the sheet changes with every choice. "Your own dates" is a period,
+    PlayerStatisticsReport::$optionCounts). The page behind the sheet changes with every choice. "Custom dates" is a period,
     not a filter: no pill, the period's picker opens it.
 
     Inputs: report, pills (list<FilterPill>), own_counts (list<OwnFieldCountLine>), from, to (null|string, Y-m-d), today (string, Y-m-d)
@@ -74,7 +74,7 @@
     {% endif %}
 
     {% for key, switch in {
-        first_tries: {icon: 'first', label: 'only_first_tries_filter', model: 'firstTries', on: filters.onlyFirstTries},
+        first_tries: {icon: 'first', label: 'filters.first_tries', model: 'firstTries', on: filters.onlyFirstTries},
         unboxed: {icon: 'unboxed', label: 'only_unboxed_filter', model: 'unboxed', on: filters.onlyUnboxed},
     }|filter((switch, key) => key in pill_keys) %}
         {{ include('filters/_part.html.twig', {key: key, icon: switch.icon, label: switch.label|trans, switch: {id: 'statistics-' ~ key, model: switch.model, value: '1', on: switch.on}}, with_context = false) }}
@@ -90,7 +90,7 @@
         }, with_context = false) }}
         <p class="filter-part-hint mt-2 mb-0">{{ 'statistics.page.own_dates_help'|trans }}</p>
     {% endset %}
-    {{ include('filters/_part.html.twig', {key: 'period', icon: 'period', label: 'statistics.page.own_dates'|trans, field: field}, with_context = false) }}
+    {{ include('filters/_part.html.twig', {key: 'period', icon: 'period', label: 'filters.custom_dates'|trans, field: field}, with_context = false) }}
 {% endset %}
 {{ include('filters/_sheet.html.twig', {
     id: 'statistics-filters',

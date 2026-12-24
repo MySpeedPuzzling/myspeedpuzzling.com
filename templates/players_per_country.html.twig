@@ -41,7 +41,7 @@
         <p class="players-directory-back web-back">
             <a href="{{ path('players', {scope: country.name}) }}">
                 <i class="bi bi-arrow-left" aria-hidden="true"></i>
-                {{ 'players.directory.back_country'|trans({'%country%': country.value}) }}
+                {{ 'players.directory.back_country'|trans({'%country%': country.localizedName(app.request.locale)}) }}
             </a>
         </p>
     </div>

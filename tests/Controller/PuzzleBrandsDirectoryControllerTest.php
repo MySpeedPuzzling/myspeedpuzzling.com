@@ -78,7 +78,7 @@ final class PuzzleBrandsDirectoryControllerTest extends WebTestCase
         self::assertCount(0, $crawler->filter('#brands-r[hidden]'));
         self::assertCount(1, $crawler->filter('[data-section="brands-t"][hidden]'), 'Its letter link too');
         self::assertCount(2, $crawler->filter('[data-directory-search-target="whileBrowsing"][hidden]'), '"Most popular" and the letters wait');
-        self::assertCount(1, $crawler->filter('a[href="/en/puzzle/brands"]:not([hidden]):contains("Show all brands")'));
+        self::assertCount(1, $crawler->filter('[data-directory-search-target="showAll"]:not([hidden]) a[href="/en/puzzle/brands"]'));
         self::assertCount(1, $crawler->filter('[data-directory-search-no-match][hidden]'));
 
         $crawler = $browser->request('GET', '/en/puzzle/brands?q=%3Cscript%3E');
@@ -86,7 +86,9 @@ final class PuzzleBrandsDirectoryControllerTest extends WebTestCase
         self::assertCount(0, $crawler->filter('[data-brand-entry]:not([hidden])'));
         self::assertCount(1, $crawler->filter('[data-directory-search-no-match]:not([hidden])'));
         self::assertStringNotContainsString('<script>', $crawler->filter('[data-directory-search-no-match]')->html());
-        self::assertStringNotContainsString('<script>', (string) $crawler->filter('[data-directory-search-no-match]')->attr('data-template'));
+        self::assertSame('Nothing found for “<script>”', $crawler->filter('[data-directory-search-no-match] .nothing-here-title')->text());
+        self::assertSame('/en/puzzle/brands', $crawler->filter('[data-directory-search-no-match] a')->attr('href'));
+        self::assertCount(1, $crawler->filter('[data-directory-search-target="showAll"][hidden]'), 'One way out');
     }
 
     public function testIsNotMistakenForAPuzzleId(): void

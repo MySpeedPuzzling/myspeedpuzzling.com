@@ -260,18 +260,14 @@
     }
 }
 
-.players-directory-note,
-.players-directory-empty {
+.players-directory-note {
     margin: 0;
     padding: 1rem;
     border-radius: .75rem;
     background: $gray-100;
     color: $gray-700;
-    text-align: center;
-}
-
-.players-directory-note {
     font-size: .875rem;
+    text-align: center;
 }
 
 .players-directory-back {

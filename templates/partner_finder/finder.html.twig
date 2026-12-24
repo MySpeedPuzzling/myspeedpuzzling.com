@@ -82,9 +82,13 @@
                     {% endfor %}
                 </div>
 
-                <div class="pf-no-match" data-partner-finder-target="noMatch" hidden>
-                    <p class="mb-2">{{ 'partner_finder.page.no_match'|trans }}</p>
-                    <button type="button" class="btn btn-link btn-sm p-0" data-action="partner-finder#reset">{{ 'partner_finder.page.reset_filters'|trans }}</button>
+                <div data-partner-finder-target="noMatch" role="status" hidden>
+                    {{ include('_nothing_found.html.twig', {
+                        rows: 'people',
+                        fits: 'people',
+                        in_browser: 3,
+                        clear: {attributes: {'data-action': 'partner-finder#reset'}},
+                    }, with_context = false) }}
                 </div>
 
                 {% if listings.capped %}

@@ -57,7 +57,12 @@ readonly final class PlayersDirectoryCriteria
 
     public function hasFilters(): bool
     {
-        return $this->activeThisMonth || $this->competesInEvents || $this->swapsPuzzles || $this->onInstagram;
+        return $this->filtersCount() > 0;
+    }
+
+    public function filtersCount(): int
+    {
+        return count(array_filter([$this->activeThisMonth, $this->competesInEvents, $this->swapsPuzzles, $this->onInstagram]));
     }
 
     /**

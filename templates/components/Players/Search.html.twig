@@ -38,7 +38,7 @@
         {%- if this.tooShort -%}
             <p class="players-search-message">{{ 'players.search.too_short'|trans }}</p>
         {%- elseif not this.empty and players is empty -%}
-            <p class="players-search-message">{{ 'players.search.no_match'|trans({'%query%': this.searchString}) }}</p>
+            {{ include('_nothing_found.html.twig', {rows: 'people', query: this.searchString, hint: 'players.search.no_match_hint'|trans}, with_context = false) }}
         {%- elseif players is not empty -%}
             <span class="visually-hidden">{{ 'players.search.found'|trans({'%count%': players|length}) }}</span>
         {%- endif -%}

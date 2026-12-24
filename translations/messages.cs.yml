@@ -340,7 +340,6 @@ live_refresh:
   event: "Akce"
   any: "Vše"
   own_range: "Nebo vlastní rozsah"
-  "nothing_found": "Žádné puzzle nenalezeno"
   "only_available": "Pouze k zapůjčení"
   "only_with_time": "Pouze se zadaným časem"
   "no_puzzle_matches_filters": "Žádné puzzle neodpovídají zadaným filtrům"
@@ -397,7 +396,6 @@ live_refresh:
     "description": "Procházej tisíce puzzle podle značky, počtu dílků a obtížnosti. Podívej se na skutečné časy skládání puzzlerů z celého světa a zaznamenávej vlastní výsledky."
   "title": "Databáze puzzle"
   "title_short": "Databáze puzzle"
-  "missing_puzzle_info": "Pokud tu puzzle nenajdeš, znamená to, že je ještě nikdo neskládal a nejsou v naší databázi. Nové puzzle můžeš zadat při přidávání času."
   "browse":
     "by_brand": "Procházet podle značky"
     "by_size": "Procházet podle počtu dílků"
@@ -1232,7 +1230,6 @@ competition_referees:
 "profile":
   "add_to_favorites": "Přidat do oblíbených"
   "remove_from_favorites": "Odebrat z oblíbených"
-  "no_puzzles_solved": "Žádné poskládané puzzle? Tak to jsi teda pěkná bačkora."
   "not_filled": "Nevyplněno"
   "avatar": "Avatar"
   "about_me": "O mně"
@@ -1482,7 +1479,7 @@ competition_referees:
     "label": "Hledat puzzlery"
     "placeholder": "Hledej podle jména nebo #kódu"
     "too_short": "Napiš aspoň dvě písmena jména, nebo #kód."
-    "no_match": "Výrazu „%query%“ neodpovídá žádný puzzler. Zkus část jména nebo #kód."
+    "no_match_hint": "Zkus část jména nebo #kód."
     "found": "Nalezen %count% puzzler|Nalezeni %count% puzzleři|Nalezeno %count% puzzlerů"
     "more": "Zobrazujeme %count% nejlepších shod – napiš víc ze jména a výběr se zúží."
     "puzzles": "%count% puzzle|%count% puzzle|%count% puzzlí"
@@ -1619,8 +1616,6 @@ competition_referees:
       "solo": "sólo, %period%"
     "limit_reached": "Zobrazujeme prvních %shown%. Seznam zúžíš filtry nahoře."
     "empty": "Zatím tu není žádný puzzler s veřejným profilem."
-    "empty_filtered": "Všem těmto filtrům zatím nikdo neodpovídá."
-    "clear_filters": "Zrušit filtry"
     "back": "Zpět na Komunitu"
     "back_country": "Hráči ze země %country%"
   "nudge":
@@ -7498,7 +7493,6 @@ official_results:
   "search_label": "Hledat značku podle názvu"
   "search_placeholder": "Název značky"
   "search_button": "Hledat"
-  "no_match": "Žádná značka neodpovídá „%query%“."
   "show_all": "Zobrazit všechny značky"
 "catalogue":
   "range": "Puzzle %from%–%to% z %total%, nejskládanější jako první"
@@ -14197,8 +14191,6 @@ partner_finder:
         empty_title: "Zatím tu nikdo nemá inzerát"
         empty_text: "Přidej inzerát - další puzzler, který tu bude hledat parťáka, uvidí jako první ten tvůj."
         empty_text_listed: "Zatím je tu jen tvůj inzerát. Puzzleři, kteří hledají parťáka, ho uvidí."
-        no_match: "Těmto filtrům nikdo neodpovídá."
-        reset_filters: "Zobrazit všechny"
         capped: "Zobrazujeme nejnovějších %count% z %total% inzerátů."
         filters: "Filtrovat inzeráty"
         filter_kind: "Druh inzerátu"
@@ -19192,7 +19184,6 @@ artists:
         search_label: "Hledat autora podle jména"
         search_placeholder: "Jméno autora"
         search_button: "Hledat"
-        no_match: "Žádný autor neodpovídá „%query%“."
         show_all: "Zobrazit všechny autory"
         empty: "Zatím tu nejsou žádní autoři – autor se tu objeví, jakmile ho uvede nějaké puzzle."
         letters: "Autoři podle počátečního písmene"
@@ -26580,6 +26571,17 @@ nothing_here:
         text: "Přidej lidi, kteří to mají vidět."
     others:
         puzzles: "Zatím tu nejsou žádná puzzle."
+    fits:
+        puzzles: "{1}Tomuto filtru neodpovídá žádné puzzle|{2}Oběma filtrům neodpovídá žádné puzzle|]2,Inf[Všem %count% filtrům neodpovídá žádné puzzle"
+        people: "{1}Tomuto filtru nikdo neodpovídá|{2}Oběma filtrům nikdo neodpovídá|]2,Inf[Všem %count% filtrům nikdo neodpovídá"
+        requests: "{1}Tomuto filtru neodpovídá žádný návrh|{2}Oběma filtrům neodpovídá žádný návrh|]2,Inf[Všem %count% filtrům neodpovídá žádný návrh"
+    found:
+        title: "Pro „%query%“ jsme nic nenašli"
+        with_filters: "Pro „%query%“ s těmito filtry jsme nic nenašli"
+        hint: "Zkus jedno slovo z názvu."
+        hint_scan: "Zkus jedno slovo z názvu, nebo naskenuj čárový kód z krabice."
+        scan: "Naskenovat čárový kód"
+        add_puzzle: "Přidat jako nové puzzle"
     look_for_puzzles: "Prohlédnout puzzle"
     from_spreadsheet: "Přenést je z tabulky"
 

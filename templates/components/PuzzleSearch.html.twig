@@ -270,11 +270,22 @@
             </div>
         {% endif %}
     {% elseif this.totalCount == 0 %}
-        {{ include('_nothing_here.html.twig', {
+        {# A scanned or typed barcode comes along to the form. "Scan the barcode" presses the button in the search field #}
+        {% set ps_typed = this.search|default('')|trim %}
+        {% set ps_code = ps_typed matches '/^\\d{8,14}$/' %}
+        {% set ps_add = {url: path('puzzle_add', ps_code ? {ean: ps_typed} : {}), label: 'nothing_here.found.add_puzzle'|trans, attributes: {rel: 'nofollow'}} %}
+        {% set ps_scan = {
+            label: 'nothing_here.found.scan'|trans,
+            attributes: {'data-controller': 'press', 'data-press-for-value': '.puzzle-search [data-barcode-scanner-target="toggleButton"]', 'data-action': 'press#press'},
+        } %}
+        {{ include('_nothing_found.html.twig', {
             rows: 'puzzles',
-            short: true,
-            title: 'filters.no_puzzle_matches_filters'|trans,
-            text: 'puzzle_overview.missing_puzzle_info'|trans,
+            filters: this.activeFilters|length,
+            query: ps_typed,
+            hint: ps_member and not ps_code ? 'nothing_here.found.hint_scan'|trans : null,
+            clear: {attributes: {'data-action': 'live#action', 'data-live-action-param': 'clearFilters'}},
+            clear_search: ps_member and not ps_code ? ps_scan : ps_add,
+            more: ps_member and not ps_code ? ps_add : null,
         }, with_context = false) }}
     {% else %}
         <div id="puzzle-search-results" data-controller="puzzle-load-more">

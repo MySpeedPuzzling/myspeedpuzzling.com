@@ -111,11 +111,15 @@ final class PlayersDirectoryControllerTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSame([], $this->names($crawler));
-        self::assertSelectorTextContains('.players-directory-empty', 'Nobody matches all of these filters yet.');
+        self::assertSelectorTextSame('.nothing-here-title', 'Nobody fits this filter');
         self::assertSame(
             '/en/puzzlers/all?scope=cz&sort=recent#players-directory',
-            $crawler->filter('.players-directory-empty a')->attr('href'),
+            $crawler->filter('.nothing-here a')->attr('href'),
         );
+        self::assertSame('Clear all', $crawler->filter('.nothing-here a')->text());
+
+        $browser->request('GET', '/en/puzzlers/all?scope=cz&instagram=1&swaps=1&events=1');
+        self::assertSelectorTextSame('.nothing-here-title', 'Nobody fits all 3 filters');
     }
 
     public function testCardsOpenThePlayerCardAndLinkTheProfile(): void

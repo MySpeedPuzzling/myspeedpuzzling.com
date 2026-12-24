@@ -319,7 +319,6 @@ loading_place:
   event: "Veranstaltung"
   any: "Alle"
   own_range: "Oder ein eigener Bereich"
-  "nothing_found": "Kein Puzzle gefunden"
   "only_available": "Nur verfügbar zum Ausleihen"
   "only_with_time": "Nur mit eingegebener Zeit"
   "no_puzzle_matches_filters": "Keine Puzzles entsprechen den angegebenen Filtern"
@@ -376,7 +375,6 @@ loading_place:
     "description": "Durchstöbere Tausende Puzzles nach Marke, Teilezahl und Schwierigkeit. Sieh dir echte Legezeiten von Speed Puzzlern weltweit an und verfolge deine eigenen Ergebnisse."
   "title": "Puzzle-Datenbank"
   "title_short": "Puzzle-Datenbank"
-  "missing_puzzle_info": "Wenn du hier ein Puzzle nicht findest, hat es noch niemand gelöst und es ist nicht in unserer Datenbank. Neue Puzzles kannst du beim Hinzufügen der Zeit eingeben."
   "browse":
     "by_brand": "Nach Marke stöbern"
     "by_size": "Nach Teilezahl stöbern"
@@ -1188,7 +1186,6 @@ competition_referees:
 "profile":
   "add_to_favorites": "Zu Favoriten hinzufügen"
   "remove_from_favorites": "Aus Favoriten entfernen"
-  "no_puzzles_solved": "Noch keine Puzzles gelöst? Versuche es und sieh, wie du abschneidest! Wir glauben, du schaffst das!"
   "not_filled": "Nicht ausgefüllt"
   "avatar": "Avatar"
   "about_me": "Über mich"
@@ -1438,7 +1435,7 @@ competition_referees:
     "label": "Puzzler suchen"
     "placeholder": "Nach Name oder #Code suchen"
     "too_short": "Gib mindestens zwei Buchstaben des Namens oder den #Code ein."
-    "no_match": "Kein Puzzler passt zu „%query%“. Versuche es mit einem Teil des Namens oder dem #Code."
+    "no_match_hint": "Versuche es mit einem Teil des Namens oder dem #Code."
     "found": "%count% Puzzler gefunden|%count% Puzzler gefunden"
     "more": "Die besten %count% Treffer werden angezeigt – gib mehr vom Namen ein, um sie einzugrenzen."
     "puzzles": "%count% Puzzle|%count% Puzzles"
@@ -1575,8 +1572,6 @@ competition_referees:
       "solo": "solo, %period%"
     "limit_reached": "Die ersten %shown% werden angezeigt. Mit den Filtern oben grenzt du die Liste ein."
     "empty": "Noch hat kein Puzzler ein öffentliches Profil."
-    "empty_filtered": "Noch passt niemand zu all diesen Filtern."
-    "clear_filters": "Filter zurücksetzen"
     "back": "Zurück zur Community"
     "back_country": "Spieler aus %country%"
   "nudge":
@@ -7432,7 +7427,6 @@ official_results:
   "search_label": "Marken nach Namen suchen"
   "search_placeholder": "Name der Marke"
   "search_button": "Suchen"
-  "no_match": "Keine Marke passt zu „%query%“."
   "show_all": "Alle Marken anzeigen"
 "catalogue":
   "range": "Puzzles %from%–%to% von %total%, meistgelegte zuerst"
@@ -14198,8 +14192,6 @@ partner_finder:
         empty_title: "Noch hat sich niemand eingetragen"
         empty_text: "Trag dich ein - wer hier als Nächstes einen Partner sucht, sieht dich zuerst."
         empty_text_listed: "Bisher bist nur du eingetragen. Wer hier einen Partner sucht, sieht deinen Eintrag."
-        no_match: "Niemand passt zu diesen Filtern."
-        reset_filters: "Alle anzeigen"
         capped: "Angezeigt werden die neuesten %count% von %total% Einträgen."
         filters: "Einträge filtern"
         filter_kind: "Art des Eintrags"
@@ -19193,7 +19185,6 @@ artists:
         search_label: "Künstler nach Namen suchen"
         search_placeholder: "Name des Künstlers"
         search_button: "Suchen"
-        no_match: "Kein Künstler passt zu „%query%“."
         show_all: "Alle Künstler anzeigen"
         empty: "Noch keine Künstler – ein Künstler erscheint hier, sobald ein Puzzle ihn nennt."
         letters: "Künstler nach Anfangsbuchstabe"
@@ -26580,6 +26571,17 @@ nothing_here:
         text: "Füge die Personen hinzu, die es sehen sollen."
     others:
         puzzles: "Hier sind noch keine Puzzles."
+    fits:
+        puzzles: "{1}Kein Puzzle passt zu diesem Filter|{2}Kein Puzzle passt zu beiden Filtern|]2,Inf[Kein Puzzle passt zu allen %count% Filtern"
+        people: "{1}Niemand passt zu diesem Filter|{2}Niemand passt zu beiden Filtern|]2,Inf[Niemand passt zu allen %count% Filtern"
+        requests: "{1}Kein Vorschlag passt zu diesem Filter|{2}Kein Vorschlag passt zu beiden Filtern|]2,Inf[Kein Vorschlag passt zu allen %count% Filtern"
+    found:
+        title: "Nichts gefunden für „%query%“"
+        with_filters: "Mit diesen Filtern nichts gefunden für „%query%“"
+        hint: "Versuche es mit einem Wort des Namens."
+        hint_scan: "Versuche es mit einem Wort des Namens oder scanne den Barcode auf der Schachtel."
+        scan: "Barcode scannen"
+        add_puzzle: "Als neues Puzzle hinzufügen"
     look_for_puzzles: "Puzzles ansehen"
     from_spreadsheet: "Aus einer Tabelle mitbringen"
 

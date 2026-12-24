@@ -321,7 +321,6 @@ loading_place:
   event: "イベント"
   any: "すべて"
   own_range: "範囲を自分で指定"
-  "nothing_found": "パズルが見つかりません"
   "only_available": "貸出可能のみ"
   "only_with_time": "タイム入力済みのみ"
   "no_puzzle_matches_filters": "指定されたフィルターに一致するパズルがありません"
@@ -378,7 +377,6 @@ loading_place:
     "description": "ブランド・ピース数・難易度で数千種類のジグソーパズルを検索。世界中のスピードパズラーの実際の完成タイムを見て、自分の記録も残しましょう。"
   "title": "ジグソーパズルデータベース"
   "title_short": "パズルデータベース"
-  "missing_puzzle_info": "ここにパズルが見つからない場合、まだ誰も解いておらず、データベースにありません。新しいパズルはタイム追加時に入力できます。"
   "browse":
     "by_brand": "ブランドから探す"
     "by_size": "ピース数から探す"
@@ -1585,7 +1583,6 @@ competition_referees:
 "profile":
   "add_to_favorites": "お気に入りに追加"
   "remove_from_favorites": "お気に入りから削除"
-  "no_puzzles_solved": "解いたパズルがありませんか？挑戦してみて、どれだけできるか見てみましょう！できると信じています！"
   "not_filled": "入力されていません"
   "avatar": "アバター"
   "about_me": "自己紹介"
@@ -1817,7 +1814,7 @@ competition_referees:
     "label": "パズラーを検索"
     "placeholder": "名前または#コードで検索"
     "too_short": "名前を2文字以上、または#コードを入力してください。"
-    "no_match": "「%query%」に一致するパズラーはいません。名前の一部か#コードで試してみてください。"
+    "no_match_hint": "名前の一部か#コードで試してみてください。"
     "found": "%count%人のパズラーが見つかりました"
     "more": "一致度の高い上位%count%件を表示しています。名前をもう少し入力すると絞り込めます。"
     "puzzles": "%count%個のパズル"
@@ -1954,8 +1951,6 @@ competition_referees:
       "solo": "ソロ・%period%"
     "limit_reached": "最初の%shown%人を表示しています。上の絞り込みでリストを絞れます。"
     "empty": "公開プロフィールを持つパズラーはまだいません。"
-    "empty_filtered": "これらの条件すべてに当てはまる人はまだいません。"
-    "clear_filters": "絞り込みを解除"
     "back": "コミュニティに戻る"
     "back_country": "%country%のプレイヤー"
   "nudge":
@@ -7422,7 +7417,6 @@ official_results:
   "search_label": "ブランドを名前で検索"
   "search_placeholder": "ブランド名"
   "search_button": "検索"
-  "no_match": "「%query%」に一致するブランドはありません。"
   "show_all": "すべてのブランドを表示"
 "catalogue":
   "range": "全%total%個中%from%〜%to%個目（完成数の多い順）"
@@ -14189,8 +14183,6 @@ partner_finder:
         empty_title: "まだ誰も募集していません"
         empty_text: "募集を出しましょう。次にここでパートナーを探すパズラーが、真っ先にあなたを見つけます。"
         empty_text_listed: "ここでの最初の募集です。パートナーを探しているパズラーに、あなたの募集が表示されます。"
-        no_match: "この条件に一致する人はいません。"
-        reset_filters: "全員を表示"
         capped: "全%total%件のうち、新しい%count%件を表示しています。"
         filters: "募集を絞り込む"
         filter_kind: "募集の種類"
@@ -19157,7 +19149,6 @@ artists:
         search_label: "アーティストを名前で検索"
         search_placeholder: "アーティスト名"
         search_button: "検索"
-        no_match: "「%query%」に一致するアーティストはいません。"
         show_all: "すべてのアーティストを表示"
         empty: "まだアーティストはいません。パズルにアーティスト名が登録されると、ここに表示されます。"
         letters: "頭文字で探す"
@@ -26544,6 +26535,17 @@ nothing_here:
         text: "見てほしい人を追加しましょう。"
     others:
         puzzles: "ここにはまだパズルがありません。"
+    fits:
+        puzzles: "{1}このフィルターに合うパズルはありません|{2}両方のフィルターに合うパズルはありません|]2,Inf[%count%個のフィルターすべてに合うパズルはありません"
+        people: "{1}このフィルターに合う人はいません|{2}両方のフィルターに合う人はいません|]2,Inf[%count%個のフィルターすべてに合う人はいません"
+        requests: "{1}このフィルターに合う提案はありません|{2}両方のフィルターに合う提案はありません|]2,Inf[%count%個のフィルターすべてに合う提案はありません"
+    found:
+        title: "「%query%」に一致するものは見つかりませんでした"
+        with_filters: "このフィルターでは「%query%」に一致するものは見つかりませんでした"
+        hint: "名前の一語で試してください。"
+        hint_scan: "名前の一語で試すか、箱のバーコードをスキャンしてください。"
+        scan: "バーコードをスキャン"
+        add_puzzle: "新しいパズルとして追加"
     look_for_puzzles: "パズルを探す"
     from_spreadsheet: "スプレッドシートから取り込む"
 

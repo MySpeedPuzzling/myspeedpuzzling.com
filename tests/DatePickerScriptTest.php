@@ -314,6 +314,27 @@ final class DatePickerScriptTest extends TestCase
     }
 
     /**
+     * The form of a window ("Edit time" from the profile): its calendar lies on <body>, over the window. Escape closes the
+     * calendar and only the next one the window with everything typed in it; the calendar goes along when the window
+     * scrolls; a window closed with its calendar open leaves nothing behind.
+     */
+    public function testACalendarOverAWindow(): void
+    {
+        $result = $this->runInNodeRaw(['overWindow' => true])['overWindow'];
+
+        self::assertSame([
+            'opened' => true,
+            'placedOnScroll' => 1,
+            'openAfterEscape' => false,
+            'windowHeardFirst' => 0,
+            'placedWhenClosed' => 0,
+            'windowHeardSecond' => 1,
+            'calendarsLeft' => 0,
+            'windowHeardThird' => 2,
+        ], $result);
+    }
+
+    /**
      * A time field people may type in (the league wizard's start time): the script reads the same cases as the server
      * (TypedClockTimeTest), and the real picker writes the time back as it is stored
      */

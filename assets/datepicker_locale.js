@@ -157,6 +157,42 @@ export function labelShownInput(original, shownInput, { retarget = false } = {})
     }
 }
 
+/**
+ * A calendar over a window (`.modal`) lies on <body>, so the window knows nothing about it. While it is open it goes along
+ * when the window scrolls, and Escape closes only the calendar: the window's own Escape would take the whole form away.
+ * Call it once the picker is made. A calendar kept inside its field (`static`) scrolls by itself.
+ */
+export function openOverWindow(instance) {
+    const opened = instance.element.closest('.modal');
+
+    if (!opened || !instance.calendarContainer || instance.config.inline) {
+        return;
+    }
+
+    const view = opened.ownerDocument.defaultView;
+    let listening = null;
+    const stop = () => listening?.abort();
+    const start = () => {
+        stop();
+        listening = new view.AbortController();
+        const { signal } = listening;
+
+        opened.addEventListener('scroll', () => instance.config.static || instance._positionCalendar(), { capture: true, passive: true, signal });
+        // Before anybody else hears the key
+        view.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape') {
+                event.preventDefault();
+                event.stopImmediatePropagation();
+                instance.close();
+            }
+        }, { capture: true, signal });
+    };
+
+    instance.config.onOpen.push(start);
+    instance.config.onClose.push(stop);
+    instance.config.onDestroy.push(stop);
+}
+
 // The alt input's "formats": not flatpickr tokens, only recognised by the formatDate hook below
 export const SHOWN_DAY = '[shown-day]';
 export const SHOWN_DAY_TIME = '[shown-day-time]';

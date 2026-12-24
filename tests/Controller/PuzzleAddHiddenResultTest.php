@@ -181,8 +181,6 @@ final class PuzzleAddHiddenResultTest extends WebTestCase
         self::assertNotNull($crawler->filter('input[type="checkbox"][name="hidden_until[on]"]')->attr('checked'));
         self::assertNull($crawler->filter('[data-hidden-until-target="panel"]')->attr('disabled'));
         self::assertSame('2027-01-22T10:00', $crawler->filter('input[name="hidden_until[at]"]')->attr('value'));
-        // The line above Save counts it and leads to it, although the field is no part of the form object
-        self::assertSame('#hidden-until-at', $crawler->filter('.form-end-wrong a')->attr('href'));
         self::assertSame($ids['time_id'], $crawler->filter('input[name="time_id"]')->attr('value'));
         self::assertFalse($this->resultExists($ids['time_id']));
         self::assertFalse($this->hiddenExists($ids['time_id']));
@@ -203,6 +201,8 @@ final class PuzzleAddHiddenResultTest extends WebTestCase
 
         self::assertResponseStatusCodeSame(422);
         self::assertStringContainsString('Choose a time zone from the list', $crawler->filter('[data-testid="hidden-until"]')->text());
+        // The line above Save counts it and leads to it, although the field is no part of the form object
+        self::assertSame('#hidden-until-at', $crawler->filter('.form-end-wrong a')->attr('href'));
         self::assertFalse($this->hiddenExists($ids['time_id']));
     }
 

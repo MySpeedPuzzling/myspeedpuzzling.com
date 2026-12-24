@@ -4,5 +4,5 @@
 <span class="hf-group-meta">
     {%- if puzzlers is not null %}<span class="hf-meta-part">{{ 'home_feed.card.puzzlers'|trans({'%count%': puzzlers}) }}</span>{% endif -%}
     <span class="hf-meta-part">{{ own_icon('period', 'line', 'bi') }} {{ include('home_feed/_hour_span.html.twig', {card: card, zone: zone}) }}</span>
-    {%- if fastest is not null %}<span class="hf-meta-part"><i class="bi bi-stopwatch" aria-hidden="true"></i> {{ 'home_feed.card.fastest'|trans({'%time%': home_feed_delta(fastest.seconds)}) }}</span>{% endif -%}
+    {%- if fastest is not null %}<span class="hf-meta-part">{{ own_icon('time', 'line', 'bi') }} {{ 'home_feed.card.fastest'|trans({'%time%': home_feed_delta(fastest.seconds)}) }}</span>{% endif -%}
 </span>

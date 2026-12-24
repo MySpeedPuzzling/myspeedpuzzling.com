@@ -154,7 +154,7 @@
 
         {% if f.lockedAsked is not empty %}
             <p class="records-locked-note fs-sm mb-0" data-testid="records-locked-note">
-                <i class="ci-locked me-1" aria-hidden="true"></i>{{ 'records.locked_note'|trans }}
+                {{ own_icon('lock', 'line', 'bi me-1') }}{{ 'records.locked_note'|trans }}
                 {% if sells_membership() %}<a href="{{ path('membership') }}">{{ 'records.locked_note_link'|trans }}</a>{% endif %}
             </p>
         {% endif %}

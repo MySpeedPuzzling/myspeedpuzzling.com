@@ -25,7 +25,7 @@ final class LoadingWindowsScriptTest extends TestCase
         $waiting = ['shapes', '/card/anna', 'loading-place'];
 
         self::assertSame([
-            'card' => [$waiting, $waiting, null, null],
+            'card' => [$waiting, $waiting, $waiting, null, null],
             'visits' => ['elsewhere', 'error'],
             'sheet' => [
                 ['shapes', '/line-ups', 0],

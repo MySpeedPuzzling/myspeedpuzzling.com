@@ -32,7 +32,9 @@ final class LoadingPlaceScriptTest extends TestCase
                 'frame' => 'One shapes Two shapes',
                 'script' => 'shapes',
                 'live' => 'shapes',
-                'asked' => ['script', '/part', '/part'],
+                // The frame's address is gone first and back a task later: the cancelled request takes `busy` away as it ends,
+                // and without `busy` the second wait never says "This takes longer than usual"
+                'asked' => ['script', null, '/part'],
                 'renders' => 1,
                 'busy' => 2,
                 'focus' => 'place',

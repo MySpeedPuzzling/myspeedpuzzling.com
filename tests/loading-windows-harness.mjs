@@ -67,6 +67,11 @@ await click('#person');
 out.card.push(card());
 missing('#player-card', false);
 out.card.push(card());
+// "Try again" is gone by the time its own click arrives at the page: still a tap inside the card
+$('#player-card').innerHTML = '<button id="again">Try again</button>';
+$('#again').addEventListener('click', () => { $('#player-card').textContent = 'shapes'; });
+await click('#again');
+out.card.push(card());
 missing('#player-card', true);
 out.card.push(card());
 // Loaded, then Compare answers with a page that is not the card

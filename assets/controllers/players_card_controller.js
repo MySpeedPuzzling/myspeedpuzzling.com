@@ -378,8 +378,9 @@ export default class extends Controller {
             return;
         }
 
-        // Inside the card, or in the members modal the card opened on top of itself
-        if (this.dialog.contains(target) || target.closest('.modal')) {
+        // Inside the card - also what its own tap has replaced meanwhile ("Try again") -, or in the members modal the card
+        // opened on top of itself
+        if (event.composedPath().includes(this.dialog) || target.closest('.modal')) {
             return;
         }
 

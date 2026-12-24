@@ -57,16 +57,6 @@ readonly final class PuzzleSummary
     }
 
     /**
-     * The round lines alone - a signed-in player's Details shows the puzzle's tags as badges already
-     *
-     * @return list<PuzzleUsedAtLine>
-     */
-    public function usedAtRounds(): array
-    {
-        return array_values(array_filter($this->usedAt, static fn (PuzzleUsedAtLine $line): bool => $line->isRound()));
-    }
-
-    /**
      * Solves logged without a time count as solves but give no median - such a puzzle has no solo times yet.
      */
     public function hasSoloTimes(): bool

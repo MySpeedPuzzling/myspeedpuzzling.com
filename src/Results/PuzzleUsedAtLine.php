@@ -16,7 +16,7 @@ use SpeedPuzzling\Web\Value\RoundTimezone;
  *   <day> · <category>" (a one-time event: "<event> · <day> · <category>"), the day in the round's own zone, linking
  *   the event or edition page at `#round-<id>`;
  * - a **tag line** - the puzzle carries the tag of a publicly visible event or series no round line names: "<event>",
- *   linking its page (the old "Used at" badges).
+ *   linking its page.
  *
  * The names, slugs and routing are CompetitionReference's (reference()).
  */

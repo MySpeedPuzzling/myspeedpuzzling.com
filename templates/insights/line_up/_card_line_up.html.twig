@@ -18,15 +18,21 @@
 {%- set chooser_url = path('puzzle_line_up_chooser', {puzzleId: card.puzzleId, kind: kind, team: line_up is not null and line_up.teamId is not null ? line_up.teamId : null, with: shown_codes ?: null}) -%}
 {%- set people_url = path('puzzle_line_up_chooser', {puzzleId: card.puzzleId, kind: kind, people: 1}) -%}
 {%- if line_up is null -%}
-    <div class="lu-empty" data-testid="estimate-card-line-up-empty">
-        <span class="lu-empty__icon" aria-hidden="true">{% for i in 1..(kind == 'pair' ? 2 : 3) %}<i class="bi bi-person"></i>{% endfor %}</span>
-        <p class="lu-empty__text mb-1">{{ ('insights.line_up.empty.' ~ kind)|trans }}</p>
-        {%- if is_web() -%}
-            <button type="button" class="link-button link-button--quiet lu-empty__action" data-controller="line-up-sheet" data-line-up-sheet-url-value="{{ people_url }}" data-action="line-up-sheet#open">{{ 'insights.line_up.choose_people'|trans }}</button>
-        {%- else -%}
-            <a class="link-button link-button--quiet lu-empty__action" href="{{ people_url }}" data-turbo-frame="_top">{{ 'insights.line_up.choose_people'|trans }}</a>
-        {%- endif -%}
-    </div>
+    {% embed '_status_line.html.twig' with {
+        icon: kind == 'pair' ? 'pair' : 'team',
+        text: ('insights.line_up.empty.' ~ kind)|trans,
+        testid: 'estimate-card-line-up-empty',
+        class: 'my-1',
+        people_url: people_url,
+    } only %}
+        {% block action %}
+            {%- if is_web() -%}
+                <button type="button" class="status-line-link" data-controller="line-up-sheet" data-line-up-sheet-url-value="{{ people_url }}" data-action="line-up-sheet#open">{{ 'insights.line_up.choose_people'|trans }}</button>
+            {%- else -%}
+                <a class="status-line-link" href="{{ people_url }}" data-turbo-frame="_top">{{ 'insights.line_up.choose_people'|trans }}</a>
+            {%- endif -%}
+        {% endblock %}
+    {% endembed %}
 {%- else -%}
     {%- set estimate = card.lineUpEstimate -%}
     <div class="lu-head">

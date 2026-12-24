@@ -253,6 +253,41 @@ final class PuzzleDetailControllerTest extends WebTestCase
         self::assertCount(0, $crawler->filter('#puzzleInsights button[data-bs-target="#membersExclusiveModal"]'));
     }
 
+    /**
+     * A trait's words and its figure ("Score from 0 to 1" in the explanation speaks about it), one grey bar within the
+     * trait's usual range; a trait nobody measured yet is not there
+     */
+    public function testAMemberReadsATraitInWordsWithItsFigure(): void
+    {
+        $browser = self::createClient();
+        $browser->getContainer()->get(PuzzleIntelligenceRecalculator::class)->recalculate();
+        self::getContainer()->get(Connection::class)->executeStatement(
+            'UPDATE puzzle_difficulty
+             SET memorability_score = 1.22, skill_sensitivity_score = 1.8, predictability_score = 0.71, box_dependence_score = 0.7, improvement_ceiling_score = NULL
+             WHERE puzzle_id = :puzzleId',
+            ['puzzleId' => PuzzleFixture::PUZZLE_500_01],
+        );
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+
+        $crawler = $browser->request('GET', '/en/puzzle/' . PuzzleFixture::PUZZLE_500_01);
+
+        $this->assertResponseIsSuccessful();
+        $traits = $crawler->filter('#puzzleInsights .progress-line');
+        self::assertSame([
+            ['Memorability', 'Somewhat easier on repeat', '1.2x', 'width: 42%'],
+            ['Skill Sensitivity', 'Skill matters a lot', '1.8x', 'width: 100%'],
+            ['Predictability', 'Somewhat predictable', '0.71', 'width: 58.6%'],
+            ['Box Dependence', 'Box barely matters', '0.7x', 'width: 2%'],
+        ], $traits->each(static fn (Crawler $trait): array => [
+            $trait->filter('.progress-line__name')->text(),
+            $trait->filter('.progress-line__words')->text(),
+            $trait->filter('.progress-line__number')->text(),
+            (string) $trait->filter('.progress-line__fill')->attr('style'),
+        ]));
+        self::assertCount(0, $crawler->filter('#puzzleInsights .progress-line--you'));
+        self::assertMatchesRegularExpression('/^Based on \d+ qualified solvers · \w+ confidence$/', $crawler->filter('[data-testid="puzzle-difficulty-confidence"]')->text());
+    }
+
     public function testMemberSeesTheirLikelyWindow(): void
     {
         $browser = self::createClient();
@@ -374,7 +409,7 @@ final class PuzzleDetailControllerTest extends WebTestCase
         $html = (string) $browser->getResponse()->getContent();
         self::assertGreaterThan(strpos($html, 'id="puzzleInsights"'), strpos($html, 'class="puzzle-summary'));
         self::assertGreaterThan(strpos($html, 'custom-table'), strpos($html, 'class="puzzle-summary'));
-        self::assertStringContainsString('About this puzzle', $crawler->filter('h2.puzzle-summary-heading')->text());
+        self::assertStringContainsString('About this puzzle', $crawler->filter('.puzzle-summary-heading h2')->text());
     }
 
     public function testSummaryNeverTalksAboutMembersOnlyInsights(): void
@@ -592,34 +627,59 @@ final class PuzzleDetailControllerTest extends WebTestCase
         self::assertSame($description, $productData['description']);
     }
 
-    public function testTagBadgesLinkTheirCompetitionOrStayPlain(): void
+    /**
+     * A tag's event is a "Used at" line; a tag without a publicly visible event is its name alone in the Details - never a
+     * ?tag= filter URL
+     */
+    public function testATagIsItsEventsLineOrItsNameAlone(): void
     {
         $browser = self::createClient();
-        $database = self::getContainer()->get(Connection::class);
+        self::tagPuzzle(PuzzleFixture::PUZZLE_1000_04, TagFixture::TAG_WJPC, TagFixture::TAG_ONLINE);
 
-        foreach ([TagFixture::TAG_WJPC, TagFixture::TAG_ONLINE] as $tagId) {
-            $database->executeStatement(
-                'INSERT INTO tag_puzzle (tag_id, puzzle_id) VALUES (:tagId, :puzzleId)',
-                ['tagId' => $tagId, 'puzzleId' => PuzzleFixture::PUZZLE_1000_04],
-            );
-        }
-
+        // A guest reads the (approved) WJPC 2024 event in "About this puzzle", so the Details say only the other tag
         $crawler = $browser->request('GET', '/en/puzzle/' . PuzzleFixture::PUZZLE_1000_04);
 
         $this->assertResponseIsSuccessful();
-
-        // WJPC belongs to the (approved) WJPC 2024 event
-        $wjpcBadge = $crawler->filter('a.badge')->reduce(static fn (Crawler $badge): bool => trim($badge->text()) === 'WJPC');
-        self::assertCount(1, $wjpcBadge);
-        self::assertSame('/en/events/wjpc-2024', $wjpcBadge->attr('href'));
-
-        // No competition behind "Online Competition": a plain badge, not a ?tag= filter URL
-        $onlineBadge = $crawler->filter('span.badge')->reduce(static fn (Crawler $badge): bool => trim($badge->text()) === 'Online Competition');
-        self::assertCount(1, $onlineBadge);
-        self::assertCount(0, $crawler->filter('a.badge[href*="tag="]'));
-
-        // The tagged competition is named in the summary too
         self::assertSame('WJPC 2024', self::summaryFacts($crawler->filter('section.puzzle-summary'))['Used at'] ?? null);
+        self::assertSame(['Online Competition'], self::usedAtLines($crawler->filter('#puzzleDetails')));
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $crawler = $browser->request('GET', '/en/puzzle/' . PuzzleFixture::PUZZLE_1000_04);
+
+        $this->assertResponseIsSuccessful();
+        self::assertSame(['WJPC 2024', 'Online Competition'], self::usedAtLines($crawler->filter('#puzzleDetails')));
+        self::assertSame(['/en/events/wjpc-2024'], $crawler->filter('#puzzleDetails [data-used-at-line] a')->extract(['href']));
+        self::assertCount(0, $crawler->filter('#puzzleDetails .badge'));
+        self::assertCount(0, $crawler->filter('#puzzleDetails a[href*="tag="]'));
+    }
+
+    /**
+     * An event keeps its puzzle secret until the round starts: its tag on the puzzle must not name it before that
+     */
+    public function testATagDoesNotNameAnEventThatKeepsThePuzzleSecret(): void
+    {
+        $browser = self::createClient();
+        self::tagPuzzle(PuzzleFixture::PUZZLE_1000_04, TagFixture::TAG_WJPC);
+        self::getContainer()->get(Connection::class)->executeStatement(
+            "INSERT INTO competition_round_puzzle (id, round_id, puzzle_id, hide_until_round_starts, hide_mode) VALUES (:id, :roundId, :puzzleId, true, 'entirely')",
+            [
+                'id' => Uuid::uuid7()->toString(),
+                'roundId' => CompetitionRoundFixture::ROUND_WJPC_FINAL,
+                'puzzleId' => PuzzleFixture::PUZZLE_1000_04,
+            ],
+        );
+
+        foreach ([null, PlayerFixture::PLAYER_REGULAR] as $playerId) {
+            if ($playerId !== null) {
+                TestingLogin::asPlayer($browser, $playerId);
+            }
+
+            $crawler = $browser->request('GET', '/en/puzzle/' . PuzzleFixture::PUZZLE_1000_04);
+
+            $this->assertResponseIsSuccessful();
+            self::assertCount(0, $crawler->filter('[data-used-at-line]'));
+            self::assertStringNotContainsString('WJPC', $crawler->filter('main')->text());
+        }
     }
 
     /**
@@ -1091,7 +1151,7 @@ final class PuzzleDetailControllerTest extends WebTestCase
         $this->assertResponseIsSuccessful();
         self::assertCount(0, $crawler->filter('.puzzle-related'));
         self::assertCount(0, $crawler->filter('section.puzzle-summary'));
-        self::assertCount(0, $crawler->filter('h2.puzzle-summary-heading'));
+        self::assertCount(0, $crawler->filter('.puzzle-summary-heading h2'));
     }
 
     public function testRelatedPuzzlesFallBackToTheWholeBrand(): void
@@ -1273,6 +1333,16 @@ final class PuzzleDetailControllerTest extends WebTestCase
         return $summary->filter('table.puzzle-summary-times tr')->each(
             static fn (Crawler $row): array => $row->filter('th, td')->each(static fn (Crawler $cell): string => $cell->text()),
         );
+    }
+
+    private static function tagPuzzle(string $puzzleId, string ...$tagIds): void
+    {
+        foreach ($tagIds as $tagId) {
+            self::getContainer()->get(Connection::class)->executeStatement(
+                'INSERT INTO tag_puzzle (tag_id, puzzle_id) VALUES (:tagId, :puzzleId)',
+                ['tagId' => $tagId, 'puzzleId' => $puzzleId],
+            );
+        }
     }
 
     private function setSoloStatistics(string $puzzleId, int $count, int $medianSeconds, int $fastestSeconds): void

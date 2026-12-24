@@ -23,10 +23,34 @@
     overflow-wrap: anywhere;
 }
 
+.progress-line__icon {
+    margin-right: .375rem;
+    color: $text-soft;
+}
+
 .progress-line__number {
     color: $gray-700;
     font-size: .9375em;
     font-variant-numeric: tabular-nums;
+}
+
+// Words that say how much: under the name on every width, their number quietly at the end of the line
+.progress-line__head--words {
+    .progress-line__name {
+        flex-basis: 100%;
+    }
+
+    .progress-line__number {
+        color: $text-soft;
+    }
+}
+
+.progress-line__words {
+    flex: 1 1 0;
+    min-width: 0;
+    color: $gray-700;
+    font-size: .9375em;
+    overflow-wrap: anywhere;
 }
 
 .progress-line__track {

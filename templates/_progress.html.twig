@@ -7,7 +7,10 @@
     percent     0 to 100; what is under or over is cut
     you         true = the bar tells the reader about themselves: coral. Left out: grey, also for another player's progress
     name        what is measured, on the left over the bar
+    icon        a small grey icon before the name, one of _icon_named.html.twig (a puzzle's traits)
     number      how much of it, on the right over the bar
+    words       what the number means, said in words ("Skill matters somewhat"): a line of their own under the name, the
+                number then stands quietly at its end
     note        a line under the bar
                 Without these three only the bar is drawn - for a page that has the number in words right beside it already.
     small       a thinner bar, for a cell or a row of a list
@@ -21,8 +24,11 @@
 {%- set part = min(100, max(0, percent))|round(1) -%}
 <span class="progress-line{{ you|default(false) ? ' progress-line--you' }}{{ small|default(false) ? ' progress-line--small' }}{{ class|default('') != '' ? ' ' ~ class }}">
     {%- if name|default('') != '' or number|default('') != '' -%}
-        <span class="progress-line__head">
-            {%- if name|default('') != '' %}<span class="progress-line__name">{{ name }}</span> {% endif -%}
+        <span class="progress-line__head{{ words|default('') != '' ? ' progress-line__head--words' }}">
+            {%- if name|default('') != '' %}<span class="progress-line__name">
+                {%- if icon|default('') != '' %}<span class="progress-line__icon">{{ include('_icon_named.html.twig', {name: icon}, with_context = false) }}</span>{% endif -%}
+                {{ name }}</span> {% endif -%}
+            {%- if words|default('') != '' %}<span class="progress-line__words">{{ words }}</span> {% endif -%}
             {%- if number|default('') != '' %}<span class="progress-line__number">{{ number }}</span>{% endif -%}
         </span>
     {%- endif -%}

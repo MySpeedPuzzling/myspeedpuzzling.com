@@ -131,7 +131,7 @@ final class HandTypedColourGuardTest extends TestCase
         'assets/styles/_tom-select.scss' => 2, // its own: the library's own list
         'assets/styles/_user.scss' => 25, // its own: the skill and difficulty tiers
         'assets/styles/_xp-recap.scss' => 3, // its own: the levels
-        'assets/styles/app.scss' => 20,
+        'assets/styles/app.scss' => 17,
         'assets/styles/components/_forms.scss' => 3, // its own: the switches of iOS and Android
         'assets/styles/components/_karma.scss' => 12, // its own: the karma ranks
         'assets/styles/components/_result-photos.scss' => 5, // its own: over a photo

@@ -1156,32 +1156,27 @@ canvas {
 @import 'puzzle-page-head';
 
 // The bottom of the puzzle page: "More … puzzles" and "About this puzzle" - same title, same rhythm, the row rules
-// of the rankings (14 px text, 12 px labels, #111 + $lb-secondary, no bold)
+// of the rankings (14 px text, 12 px labels, dark + $lb-secondary, no bold)
 .puzzle-section {
     margin-top: 2.5rem;
     padding-top: 1.5rem;
     border-top: 1px solid $border-color;
-    color: #111;
+    color: $gray-900;
     font-size: .875rem;
-
-    a:not(.puzzle-related-card):not(.badge) {
-        color: inherit;
-        text-decoration: underline;
-        text-decoration-color: rgba(17, 17, 17, .3);
-        text-underline-offset: .15em;
-
-        &:hover {
-            color: $primary;
-            text-decoration-color: currentColor;
-        }
-    }
 }
 
-.puzzle-section-title {
-    margin-bottom: 1rem;
-    font-size: 1.125rem;
-    font-weight: 500;
-    color: #111;
+// The links there and in the head's Details: the same lines ("Used at") read the same in both
+.puzzle-section a:not(.puzzle-related-card),
+.puzzle-details-body a {
+    color: $gray-900;
+    text-decoration: underline;
+    text-decoration-color: rgba($gray-900, .3);
+    text-underline-offset: .15em;
+
+    &:hover {
+        color: $primary;
+        text-decoration-color: currentColor;
+    }
 }
 
 // Phones: a strip of cards that scrolls inside itself (the page never does), the next card peeking out; tablet and

@@ -455,10 +455,14 @@
             {% set has_codes = not is_image_hidden and (puzzle.puzzleIdentificationNumber is not null or puzzle.puzzleEan or puzzle.puzzleEanAbsent) %}
             {# "Also known as": guests (and crawlers) get it in "About this puzzle" at the bottom, once #}
             {% set has_other_names = not show_seo_sections and not puzzle.puzzleAlternativeNames.isEmpty() %}
-            {# "Used at" rounds: guests (and crawlers) get every line in "About this puzzle", signed-in players here - the
-               tags are the badges below (docs/features/events-page/high-frequency-series.md P24) #}
-            {% set used_at_rounds = show_seo_sections ? [] : puzzle_summary.usedAtRounds %}
-            {% set has_used_at = used_at_rounds is not empty %}
+            {# "Used at": guests (and crawlers) get the lines in "About this puzzle", signed-in players here
+               (docs/features/events-page/high-frequency-series.md P24) #}
+            {% set used_at_lines = show_seo_sections ? [] : puzzle_summary.usedAt %}
+            {# A tag with no publicly visible event behind it: its name alone, for everybody and only here - "About this
+               puzzle" leaves an event waiting for approval out. Never "every tag without a line": a line is also missing
+               because the event still keeps the puzzle secret (GetPuzzleSummary) #}
+            {% set used_at_names = tags|filter(tag => tag.competition is null)|map(tag => tag.name) %}
+            {% set has_used_at = used_at_lines is not empty or used_at_names is not empty %}
             {# What there is to see about it: a chip opens its panel below (Insights, tips and questions, Details) or leads to a page
                (photos; in the apps the tips and questions too). One line - on a phone it scrolls sideways #}
             <div class="puzzle-head-toggles{{ is_android() ? ' puzzle-head-toggles-android' }}" data-nosnippet>
@@ -488,7 +492,7 @@
                         <span class="qa-chip-label-{{ puzzle.puzzleId }}">{{ include('puzzle_qa/_chip_label.html.twig', {section: puzzle_qa}, with_context = false) }}</span>
                     </a>
                 {% endif %}
-                {% if has_codes or tags or has_other_names or has_used_at %}
+                {% if has_codes or has_other_names or has_used_at %}
                     <button class="puzzle-toggle collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#puzzleDetails" aria-expanded="false" aria-controls="puzzleDetails">
                         {{ own_icon('info') }}
                         {{ 'puzzle_detail.details'|trans }}
@@ -501,7 +505,7 @@
                 puzzle_difficulty: puzzle_difficulty,
             }) }}
 
-            {% if has_codes or tags or has_other_names or has_used_at %}
+            {% if has_codes or has_other_names or has_used_at %}
                 <div class="collapse" id="puzzleDetails">
                     <div class="puzzle-details-body">
                         {% if has_other_names %}
@@ -523,23 +527,10 @@
                                 <div><small class="text-muted"><i class="bi-upc-scan" aria-hidden="true"></i> {{ 'puzzle_detail.no_barcode_on_box'|trans }}</small></div>
                             {% endif %}
                         {% endif %}
-                        {% if tags %}
-                            <p class="mb-0 mt-1">
-                                {# A tag links to its competition's page; one without a publicly visible competition stays
-                                   a plain badge - never a ?tag= filter URL, crawlers get an empty canonicalised shell there #}
-                                {% for tag in tags %}
-                                    {% if tag.competition is not null and tag.competition.routeName is not null %}
-                                        <a class="badge bg-primary badge-shadow rounded-pill text-white link-light" href="{{ path(tag.competition.routeName, tag.competition.routeParameters) }}">{{ own_icon('event', 'line', 'bi') }} {{ tag.name }}</a>
-                                    {% else %}
-                                        <span class="badge bg-primary badge-shadow rounded-pill text-white">{{ own_icon('event', 'line', 'bi') }} {{ tag.name }}</span>
-                                    {% endif %}
-                                {% endfor %}
-                            </p>
-                        {% endif %}
                         {% if has_used_at %}
                             <div class="puzzle-details-used-at small mt-1" data-puzzle-details-used-at>
                                 <span class="d-block text-muted">{{ 'puzzle_detail.summary.facts.used_at'|trans }}</span>
-                                {{ include('puzzle/_used_at_lines.html.twig', {lines: used_at_rounds, more: puzzle_summary.usedAtMore}, with_context = false) }}
+                                {{ include('puzzle/_used_at_lines.html.twig', {lines: used_at_lines, names: used_at_names, more: show_seo_sections ? 0 : puzzle_summary.usedAtMore}, with_context = false) }}
                             </div>
                         {% endif %}
                     </div>
@@ -577,7 +568,7 @@
                     {{ own_icon('wrench', 'line', 'bi me-1') }}{{ 'puzzle_detail.improvement_hint.lead'|trans }}
                     {{ improvement_parts|join(' · ') }}
                     <span aria-hidden="true">→</span>
-                    <a href="{{ path('puzzle_suggest_change', {puzzleId: puzzle.puzzleId}) }}" rel="nofollow" data-turbo-frame="modal-frame">{{ 'puzzle_report.dropdown.suggest_change'|trans }}</a>
+                    <a class="link-button link-button--quiet" href="{{ path('puzzle_suggest_change', {puzzleId: puzzle.puzzleId}) }}" rel="nofollow" data-turbo-frame="modal-frame">{{ 'puzzle_report.dropdown.suggest_change'|trans }}</a>
                 </p>
             {% endif %}
 
@@ -629,13 +620,11 @@
     {# This section and "About this puzzle" below: guests and search engines only (PuzzleDetailController) #}
     {% if related is not null and related.puzzles|length >= 2 %}
         <section class="puzzle-section puzzle-related">
-            <h2 class="puzzle-section-title">
-                {% if related.samePiecesCount %}
-                    {{ 'puzzle_detail.related.title_pieces'|trans({'%brand%': puzzle.manufacturerName, '%pieces%': puzzle.piecesCount}) }}
-                {% else %}
-                    {{ 'puzzle_detail.related.title'|trans({'%brand%': puzzle.manufacturerName}) }}
-                {% endif %}
-            </h2>
+            {{ include('_part_head.html.twig', {
+                title: related.samePiecesCount
+                    ? 'puzzle_detail.related.title_pieces'|trans({'%brand%': puzzle.manufacturerName, '%pieces%': puzzle.piecesCount})
+                    : 'puzzle_detail.related.title'|trans({'%brand%': puzzle.manufacturerName}),
+            }, with_context = false) }}
 
             <ul class="puzzle-related-list">
                 {% for related_puzzle in related.puzzles %}
@@ -676,7 +665,7 @@
        bottom: the top of the page belongs to the puzzle and its leaderboard (Jan, 2026-09-30) #}
     {% if show_seo_sections %}
         <div class="puzzle-section">
-            <h2 class="puzzle-section-title puzzle-summary-heading">{{ 'puzzle_detail.summary.heading'|trans }}</h2>
+            {{ include('_part_head.html.twig', {title: 'puzzle_detail.summary.heading'|trans, class: 'puzzle-summary-heading'}, with_context = false) }}
             {{ include('puzzle/_summary.html.twig', {
                 puzzle: puzzle,
                 summary: puzzle_summary,

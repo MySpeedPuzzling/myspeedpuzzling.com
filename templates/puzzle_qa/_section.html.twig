@@ -6,8 +6,8 @@
     `section`: PuzzleQaSection, `solved`: the viewer solved the puzzle (the tip gate's GetPuzzleQaWriteContext::hasSolved()) -#}
 {%- if not (section.isGuest and section.isEmpty()) -%}
 <section class="puzzle-qa" id="puzzle-qa" aria-labelledby="puzzle-qa-title">
+    {{ include('_part_head.html.twig', {title: 'puzzle_qa.title'|trans, id: 'puzzle-qa-title'}, with_context = false) }}
     {% if section.isGuest %}
-        <h2 class="puzzle-section-title" id="puzzle-qa-title">{{ 'puzzle_qa.title'|trans }}</h2>
         <div class="qa-card qa-anon">
             {% if section.guestTips is not empty %}
                 <ol class="qa-list list-unstyled mb-0" aria-label="{{ 'puzzle_qa.tips'|trans }}">
@@ -34,7 +34,6 @@
             </div>
         </div>
     {% else %}
-        <h2 class="puzzle-section-title" id="puzzle-qa-title">{{ 'puzzle_qa.title'|trans }}</h2>
         <div class="qa-card">
             {% if section.isEmpty() %}
                 {{ include('_status_line.html.twig', {icon: 'comment', text: 'puzzle_qa.empty'|trans, testid: 'puzzle-qa-empty'}, with_context = false) }}

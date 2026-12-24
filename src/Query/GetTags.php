@@ -18,8 +18,8 @@ readonly final class GetTags
     }
 
     /**
-     * With the publicly visible competition each tag belongs to, so the puzzle page can link a tag badge to its
-     * event instead of a filter URL. A tag of several competitions links the latest one; a competition wins
+     * With the publicly visible competition each tag belongs to, so the puzzle page knows which
+     * tags its "Used at" lines answer for (GetPuzzleSummary) and prints the others by name. A tag of several competitions links the latest one; a competition wins
      * over a series holding the same tag. A tag of drafts only is left out (sqlNotOnlyOfDrafts()).
      *
      * @throws PuzzleNotFound
@@ -181,7 +181,7 @@ SQL;
      * A competition's tag is named after it (SetCompetitionPuzzles), so a tag that belongs to drafts only would tell a
      * draft's name: it is left out everywhere until one of them is published (docs/features/organizations/README.md
      * "Drafts"). A tag of no event, or of any event or series that is not a draft, stays - an event waiting for approval
-     * keeps its plain badge as before. Alias of the tag row: $tag. Also the popular view's read-time guard over cached
+     * keeps its name as before. Alias of the tag row: $tag. Also the popular view's read-time guard over cached
      * tags (PopularPuzzleVisibility::visibleEvents()).
      */
     public static function sqlNotOnlyOfDrafts(string $tag): string

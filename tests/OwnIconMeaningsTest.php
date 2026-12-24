@@ -383,7 +383,7 @@ final class OwnIconMeaningsTest extends TestCase
             'glyph' => '~\bbi-bullseye\b~',
             'words' => null,
             'allowed' => [
-                'templates/puzzle/_difficulty_section.html.twig' => 'how predictable a puzzle is: choices to be drawn',
+                'templates/puzzle_intelligence/_macros.html.twig' => 'how predictable a puzzle is: choices to be drawn',
                 'templates/methodology/index.html.twig' => 'how predictable a puzzle is: choices to be drawn',
                 'templates/online_rounds/control.html.twig' => self::ORGANISER,
                 'templates/online_rounds/review.html.twig' => self::ORGANISER,
@@ -559,7 +559,6 @@ final class OwnIconMeaningsTest extends TestCase
                 'templates/official_results/' => self::ORGANISER,
                 'templates/round_results/' => self::ORGANISER,
                 'templates/standing/' => self::ORGANISER,
-                'templates/insights/line_up/_card_line_up.html.twig' => 'one head for every empty place, not the kind of a result',
             ],
             'instead' => "own_icon('one'), own_icon('pair') or own_icon('team')",
             'old' => '{% if subject.isTeam %}<i class="bi bi-people-fill"></i>{% endif %}',

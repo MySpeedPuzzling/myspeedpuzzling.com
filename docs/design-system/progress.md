@@ -13,6 +13,9 @@ beside it.
 - Never green, orange, red or blue. "Full" and "done" are words; a bar that is reached is simply full.
 - 10 px high; `small` (6 px) only in a cell or in a row of a list, where the number stands under it or beside it.
 - A page that already says the number right there passes only `percent`: a number is never printed twice.
+- A small grey `icon` before the name only where the same thing has it elsewhere too. Today: a puzzle's five traits.
+- `words` say what the number means ("Skill matters somewhat"): a line of their own under the name on every width, the number
+  quietly at its end.
 
 ## For screen readers
 
@@ -68,5 +71,6 @@ where the level was to where it is, and marks what this result added.
 ## Not this part
 
 Bars that compare or measure instead of saying how far something is: what we predict (`insights/estimate/_range_bar`), a rank's
-share (`_rank_share`), the charts of statistics and Insights, difficulty and skill in their own colours, the country cup. The
+share (`_rank_share`), the charts of statistics and Insights, the levels of difficulty and skill in their own colours, the country cup. (A puzzle's
+traits - Memorability, Predictability - are this bar, in grey: no trait is good or bad.) The
 level ring and the medals keep their colours.

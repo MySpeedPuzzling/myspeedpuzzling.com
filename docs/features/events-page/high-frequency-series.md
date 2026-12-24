@@ -489,7 +489,10 @@ Used at
 - A round line: "<series> · <edition> · <date in the round's zone> · <category>" (one-time: "<event> · <date> ·
   <category>"), linking `edition_detail` / `event_detail` with `#round-<id>`.
 - Competition and series tags of publicly visible items not already covered by a round line: "<event>" / "<series>",
-  linking its page (today's badges).
+  linking its page.
+- A tag with no publicly visible event or series behind it: its name alone, last, for everybody in the header's Details
+  (`tag.competition is null`, `GetTags`) - never in "About this puzzle", which leaves an event waiting for approval out.
+  **Never computed as "the tags without a line"**: an event that still keeps the puzzle secret has no line either.
 - **Secret rules**: a round row that still hides the puzzle (`RoundPuzzleReveal::sqlHidden()`, `hide_until`) is left
   out; drafts, pending and rejected items never appear. One statement - the existing `GetPuzzleSummary` query.
 
@@ -682,8 +685,8 @@ and the PR's workstream commits).
 ### Readers and "Used at" (WS-D)
 
 - "Used at": a series tag line is left out when a round line already belongs to one of its editions, a competition tag
-  line when any of its rounds is listed (also beyond the first 10); signed-in players' Details collapse shows the round
-  lines only (the tags are badges there already). Dates in the events pages' format ("Wed, 7 Oct 2026").
+  line when any of its rounds is listed (also beyond the first 10); signed-in players' Details collapse shows the same
+  lines (until 2026-12-25 the rounds as lines and every tag as a coral badge, also of an event keeping the puzzle secret). Dates in the events pages' format ("Wed, 7 Oct 2026").
 - Duplicate review copies and time-verification cards name an automatic link by its edition, like an explicit one.
 - Puzzle page budgets pinned (`PuzzleDetailQueryBudgetTest`, unchanged by "Used at"): guest 13, signed in 18, member 22.
 - The results export appends `event_id`, `event_name`, `event_series_id`, `event_series_name` after `ppm`.

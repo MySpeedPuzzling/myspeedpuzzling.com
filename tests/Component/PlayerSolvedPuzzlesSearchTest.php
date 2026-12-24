@@ -64,7 +64,7 @@ final class PlayerSolvedPuzzlesSearchTest extends WebTestCase
         self::assertSame('1', $crawler->filter('#filtersDropdown sup')->text(), 'The brand alone');
         self::assertCount(0, $crawler->filter('.result-table'));
         $empty = $crawler->filter('.result-rows-empty');
-        self::assertSame('Nothing found for “no such puzzle” with these filters', $empty->filter('.nothing-here-title')->text());
+        self::assertSame('Nothing found for “no such puzzle” with this filter', $empty->filter('.nothing-here-title')->text());
         self::assertSame('resetFilters', $empty->filter('button.btn-primary')->attr('data-live-action-param'));
         self::assertSame($field->attr('id'), $empty->filter('button.nothing-here-quiet[data-action="search-field#clear"]')->attr('data-search-field-for-value'), 'Nothing found: a way to clear the search');
 

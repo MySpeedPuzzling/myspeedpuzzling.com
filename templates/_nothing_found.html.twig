@@ -28,7 +28,7 @@
     rows: rows,
     short: true,
     title: searched
-        ? (filtered ? 'nothing_here.found.with_filters' : 'nothing_here.found.title')|trans({'%query%': query})
+        ? (filtered ? 'nothing_here.found.with_filters' : 'nothing_here.found.title')|trans({'%query%': query, '%count%': max(1, filters)})
         : (in_browser|default(null) is null ? ('nothing_here.fits.' ~ fits|default('puzzles'))|trans({'%count%': max(1, filters)}) : sentences|first),
     title_attributes: in_browser|default(null) is null ? {} : {'data-nothing-found': sentences|json_encode},
     text: searched and not filtered ? hint|default('nothing_here.found.hint'|trans) : null,

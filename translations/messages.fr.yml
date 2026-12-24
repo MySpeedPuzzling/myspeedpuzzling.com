@@ -26573,7 +26573,7 @@ nothing_here:
         requests: "{1}Aucune suggestion ne correspond à ce filtre|{2}Aucune suggestion ne correspond aux deux filtres|]2,Inf[Aucune suggestion ne correspond aux %count% filtres"
     found:
         title: "Aucun résultat pour « %query% »"
-        with_filters: "Aucun résultat pour « %query% » avec ces filtres"
+        with_filters: "{1}Aucun résultat pour « %query% » avec ce filtre|]1,Inf[Aucun résultat pour « %query% » avec ces filtres"
         hint: "Essayez avec un mot du nom."
         hint_scan: "Essayez avec un mot du nom ou scannez le code-barres de la boîte."
         scan: "Scanner le code-barres"

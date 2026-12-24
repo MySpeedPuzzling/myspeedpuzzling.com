@@ -26841,7 +26841,7 @@ nothing_here:
         requests: "{1}No request fits this filter|{2}No request fits both filters|]2,Inf[No request fits all %count% filters"
     found:
         title: "Nothing found for “%query%”"
-        with_filters: "Nothing found for “%query%” with these filters"
+        with_filters: "{1}Nothing found for “%query%” with this filter|]1,Inf[Nothing found for “%query%” with these filters"
         hint: "Try one word of the name."
         hint_scan: "Try one word of the name, or scan the barcode on the box."
         scan: "Scan the barcode"

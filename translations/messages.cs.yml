@@ -26577,7 +26577,7 @@ nothing_here:
         requests: "{1}Tomuto filtru neodpovídá žádný návrh|{2}Oběma filtrům neodpovídá žádný návrh|]2,Inf[Všem %count% filtrům neodpovídá žádný návrh"
     found:
         title: "Pro „%query%“ jsme nic nenašli"
-        with_filters: "Pro „%query%“ s těmito filtry jsme nic nenašli"
+        with_filters: "{1}Pro „%query%“ s tímto filtrem jsme nic nenašli|]1,Inf[Pro „%query%“ s těmito filtry jsme nic nenašli"
         hint: "Zkus jedno slovo z názvu."
         hint_scan: "Zkus jedno slovo z názvu, nebo naskenuj čárový kód z krabice."
         scan: "Naskenovat čárový kód"

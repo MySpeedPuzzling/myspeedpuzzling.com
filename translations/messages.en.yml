@@ -353,12 +353,15 @@ filters:
     date_range: "Date range"
     date_from: "From"
     date_to: "To"
-    time_filter: "Time filter"
+    time_filter: "Time or PPM"
+    pair_or_team: "Pair or team"
+    speed_faster: "Faster than %value%"
+    speed_slower: "Slower than %value%"
+    date_since: "From %date%"
+    date_until: "Until %date%"
     faster_than: "Faster than"
     slower_than: "Slower than"
     minutes: "min"
-    reset: "Reset filters"
-    all_manufacturers: "All manufacturers"
     all_pairs_and_teams: "All pairs and teams"
     all_pieces: "All pieces"
     collection:
@@ -372,8 +375,7 @@ filters:
       top10_percent: "Top 10%"
       top25_percent: "Top 25%"
       bottom_half: "Bottom half"
-      any: "Any placing"
-      solo_only: "Your rank on each puzzle's leaderboard - solo results only"
+      solo_only: "The rank on each puzzle's leaderboard - solo results only"
 
 sorting:
     sort_by: "Sort by"
@@ -19434,7 +19436,6 @@ artists:
     # The artist filters (/puzzle, puzzle lists, marketplace, profile results) and the global search group (P5)
     filter:
         label: "Artist"
-        any: "All artists"
     global_search:
         title: "Artists"
     # The puzzle page's muted line under the brand (docs/features/artists/README.md) - %names% joined with ", ".

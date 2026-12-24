@@ -61,7 +61,7 @@ final class EmptyListsTest extends WebTestCase
 
         // A profile without one result has nothing to filter, to sort or to switch between
         $crawler = $browser->request('GET', '/en/player-profile/' . $id);
-        self::assertCount(0, $crawler->filter('.list-tools, #filtersDropdown, .puzzle-category-types'));
+        self::assertCount(0, $crawler->filter('.filter-place, .puzzle-category-types'));
 
         // Nor has an empty collection anything to display in another way
         $crawler = $browser->request('GET', '/en/puzzle-collection/' . $id);

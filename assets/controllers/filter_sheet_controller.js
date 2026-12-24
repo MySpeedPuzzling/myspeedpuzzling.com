@@ -265,6 +265,10 @@ export default class extends Controller {
 
         line.setAttribute('aria-expanded', open ? 'true' : 'false');
 
+        if (open) {
+            this.load(line.parentElement);
+        }
+
         if (open && !this.isSheet()) {
             this.focusPicker(line.parentElement);
         }
@@ -285,8 +289,16 @@ export default class extends Controller {
         this.sheet.classList.toggle('is-one-part', only !== null);
         this.titleTarget.textContent = only === null ? this.allTitle : only.dataset.filterName;
         this.bodyElement().scrollTop = 0;
+        this.load(only);
 
         return only;
+    }
+
+    /**
+     * A part whose choices cost a question to the server (own fields) has a button that asks for them, pressed when it opens
+     */
+    load(part) {
+        part?.querySelector('[data-filter-loads]')?.click();
     }
 
     parts() {

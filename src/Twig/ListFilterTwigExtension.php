@@ -69,16 +69,7 @@ final class ListFilterTwigExtension extends AbstractExtension
                 FilterPill::chosen('price', 'price', 'marketplace.filter.price_from', value: 'from'),
                 FilterPill::chosen('price', 'price', 'marketplace.filter.price_to', value: 'to'),
             ],
-            'difficulty' => array_map(
-                static fn (null|DifficultyTier $tier): FilterPill => FilterPill::chosen(
-                    'difficulty',
-                    'difficulty',
-                    $tier?->translationKey() ?? 'puzzle_intelligence.difficulty.tiers.unknown',
-                    value: (string) ($tier->value ?? 0),
-                    level: $tier?->icon() ?? 'diff-unknown',
-                ),
-                [...DifficultyTier::cases(), null],
-            ),
+            'difficulty' => array_map(FilterPill::difficulty(...), [...DifficultyTier::cases(), null]),
             default => [],
         };
     }

@@ -148,7 +148,7 @@ final class PlayerProfileRenderCharacterizationTest extends WebTestCase
             'tabs' => $results->filter('[data-live-action-param="changeResultsCategory"]')->each(
                 static fn (Crawler $button): string => self::text($button) . ($button->attr('disabled') !== null ? ' [disabled]' : '') . (str_contains((string) $button->attr('class'), 'active') ? ' [active]' : ''),
             ),
-            'brands' => $results->filter('select[data-model="manufacturer"] option')->each(static fn (Crawler $option): string => self::text($option)),
+            'brands' => $results->filter('#profile-brand option')->each(static fn (Crawler $option): string => self::text($option)),
             'teams' => $results->filter('select[data-model="team"] option')->each(static fn (Crawler $option): string => self::text($option)),
             'rows' => $results->filter('.result-table tbody tr')->each(static fn (Crawler $row): string => implode(' | ', array_filter([
                 self::rowText($row),

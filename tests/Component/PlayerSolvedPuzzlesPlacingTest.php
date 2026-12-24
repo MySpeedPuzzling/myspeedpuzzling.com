@@ -62,7 +62,7 @@ final class PlayerSolvedPuzzlesPlacingTest extends WebTestCase
 
         self::assertNotSame([], $ranks);
         self::assertSame([], array_filter($ranks, static fn (int $rank): bool => $rank > 3));
-        self::assertSame('1', $crawler->filter('#filtersDropdown sup')->text());
+        self::assertSame('1', $crawler->filter('.filter-pill-count')->text());
         self::assertCount(1, $crawler->filter('input[data-model="placing"][value="top3"][checked]'));
 
         $component->call('resetFilters');

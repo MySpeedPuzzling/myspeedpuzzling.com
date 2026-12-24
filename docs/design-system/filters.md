@@ -3,7 +3,8 @@
 Jan's pick of 2026-12-23. The same row on every page: the search first, on its own (`filters/_search.html.twig`), then the filters,
 each a pill (`filters/_bar.html.twig`, `_pill.html.twig`, `Value\FilterPill`, `assets/styles/_filters.scss`). The sort is no filter
 and stands apart. Pages move to it one by one; first the participants of an event, then the puzzle database, the marketplace
-and "What should I solve next?" (2026-12-24), then the leaderboards and a puzzle's times.
+and "What should I solve next?" (2026-12-24), then the leaderboards and a puzzle's times, the library's lists and a
+profile's results.
 
 ## The rule
 
@@ -36,6 +37,8 @@ together in one `<div data-controller="filter-sheet" class="filter-place">`.
   pill's × (`FilterPill::chosen(removeUrl:)`) and "Clear all" (`clear_url`) are links with `rel="nofollow"`,
   and so is a whole yes/no pill (`FilterPill::link()`). On a board (Records, Level) one tap is enough: `at_once` sends a choice
   made under one pill, only the sheet with all of them has "Show". Own dates always wait (`data-filter-waits`).
+- A part whose choices cost a question to the server ("My fields" on a profile) holds a button with `data-filter-loads`; the
+  script presses it when the part opens.
 - A chosen country has its flag instead of the icon (`FilterPill::chosen(flag:)`).
 - A filter for members (`locked: true`) is a line with the small padlock that opens the members-only window. Its options and
   values are not in the page.
@@ -43,7 +46,8 @@ together in one `<div data-controller="filter-sheet" class="filter-place">`.
   computer at the end of the row. While nothing is found it stands only in the empty place (`_nothing_found.html.twig`), so
   there are never two in view.
 
-The count of the list and its sort (`_sort.html.twig`) share the line under the row. The sort's button shows the order's name
+The count of the list and its sort (`_sort.html.twig`) share the line under the row. A line of the sort can be `locked` (for
+members) or stand under a line (`line_above`). The sort's button shows the order's name
 and says "Sort by: ..." to a screen reader. The search can have the barcode scanner (`scanner`).
 
 ## Back brings them again, a fresh visit starts empty
@@ -54,7 +58,13 @@ is never kept anywhere else.
 - **An address can be typed or sent.** A filter for members is dropped in the component before the query, never only hidden in
   the template, and an id that the page does not have is dropped too (`CompetitionParticipants::populate()`,
   `CompetitionParticipantsFilterTest`).
-- Never in the address: what is private (own fields, somebody's collections).
+- Never in the address: what is private (own fields, somebody's collections). On the web Back shows the list without them.
+- A picker (TomSelect) needs `""` for "Any", never null: with null no option is chosen, the browser shows the first one and
+  Live sends it back as a choice.
+- Two lists with filters on one page (a profile: the average-time card and the results): the second passes its own `ids` to the
+  row and to every part, so no id stands on the page twice.
+- A choice that says nothing by itself has the filter's name in front (`FilterPill::$named`): "Difficulty: Unknown". A difficulty's
+  pill is always `FilterPill::difficulty()`.
 
 ## Members only
 
@@ -72,7 +82,8 @@ Live actions.
 - The fields in the sheet hold what is chosen, the pills only show it (`assets/list_filter_pills.js`). A pill that is off is in
   the page, each state of one that is on is a `<template>` with its words from the server. The script fills in names and numbers.
 - **A filter that cannot take anything away is not there** (`Value\ListChoices`): one brand gives no brand, nothing lent out no
-  "Lent out", and with none at all there is no "Filters" either. Lending one from its menu brings the filter. The search and
+  "Lent out", and with none at all there is no "Filters" either. A profile's results keep the same rule, only a filter that is
+  on is always there, with its ×. Lending one from its menu brings the filter. The search and
   the order stay. Up to three puzzles there is nothing above the list.
 - The address keeps the filters and what was typed (`history.replaceState()` with Turbo's own state), so Back brings them. A
   value the page does not have is ignored. The order of a collection is remembered in the browser as before, elsewhere it is

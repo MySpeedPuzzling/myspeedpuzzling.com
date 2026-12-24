@@ -326,12 +326,15 @@ loading_place:
   "date_range": "Rango de fechas"
   "date_from": "Desde"
   "date_to": "Hasta"
-  "time_filter": "Filtro de tiempo"
+  "time_filter": "Tiempo o PPM"
+  "pair_or_team": "Pareja o equipo"
+  "speed_faster": "Más rápido que %value%"
+  "speed_slower": "Más lento que %value%"
+  "date_since": "Desde el %date%"
+  "date_until": "Hasta el %date%"
   "faster_than": "Más rápido que"
   "slower_than": "Más lento que"
   "minutes": "min"
-  "reset": "Restablecer filtros"
-  "all_manufacturers": "Todos los fabricantes"
   "all_pairs_and_teams": "Todas las parejas y equipos"
   "all_pieces": "Todas las piezas"
   "collection":
@@ -345,8 +348,7 @@ loading_place:
     top10_percent: "Top 10 %"
     top25_percent: "Top 25 %"
     bottom_half: "Mitad inferior"
-    any: "Cualquier puesto"
-    solo_only: "Tu puesto en la clasificación de cada puzzle – solo resultados individuales"
+    solo_only: "El puesto en la clasificación de cada puzzle – solo resultados individuales"
 "sorting":
   "sort_by": "Ordenar por"
   "best_match": "Mejor coincidencia"
@@ -19181,7 +19183,6 @@ artists:
     # The artist filters (/puzzle, puzzle lists, marketplace, profile results) and the global search group (P5)
     filter:
         label: "Artista"
-        any: "Todos los artistas"
     global_search:
         title: "Artistas"
     # The puzzle page's muted line under the brand (docs/features/artists/README.md) - %names% joined with ", ".

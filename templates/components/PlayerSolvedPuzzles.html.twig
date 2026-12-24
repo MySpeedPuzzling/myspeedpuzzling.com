@@ -3,8 +3,20 @@
     {# Nothing to filter, to sort or to switch between #}
     {{ include('solved_puzzles/_empty_state.html.twig', {own: this.isOwner, rows: 'results'}, with_context = false) }}
 {% else %}
-    {# Filters and Sorting Section #}
-    <div class="list-tools mb-3">
+    {% if this.worthFiltering %}
+    {# The search, then every filter as a pill, then the count and the order (docs/design-system/filters.md) #}
+    {% set is_member = logged_user.profile is not null and logged_user.profile.activeMembership %}
+    {% set pills = this.filterPills %}
+    {% set pill_keys = pills|map(pill => pill.key) %}
+    {% set chosen = {} %}
+    {% for pill in pills|filter(pill => pill.isOn) %}
+        {% set words = pill.isName ? pill.label : pill.label|trans(pill.parameters) %}
+        {% set chosen = chosen|merge({(pill.key): chosen[pill.key] is defined ? chosen[pill.key] ~ ', ' ~ words : words}) %}
+    {% endfor %}
+    {% set puzzles_count = this.puzzlesCount %}
+    {# Nothing found has its own "Clear all", so the one by the count goes: never two in view #}
+    {% set clear = puzzles_count == 0 ? null : 'resetFilters' %}
+    <div class="filter-place mb-3" data-controller="filter-sheet">
         {{ include('filters/_search.html.twig', {
             id: 'solved-puzzles-search',
             model: 'searchQuery',
@@ -12,117 +24,50 @@
             placeholder: 'filters.text_search_placeholder'|trans,
         }, with_context = false) }}
 
-        {# Filter dropdown - available to everyone #}
-        {% set isMember = logged_user.profile is not null and logged_user.profile.activeMembership %}
-        <div class="dropdown">
-            <button
-                class="btn btn-outline-primary btn-sm dropdown-toggle"
-                type="button"
-                id="filtersDropdown"
-                data-bs-toggle="dropdown"
-                data-bs-auto-close="outside"
-                aria-expanded="false"
-            >
-                <i class="bi-filter"></i>
-                {{ 'filters.button'|trans }}
-                {% if this.activeFiltersCount > 0 %}<sup>{{ this.activeFiltersCount }}</sup>{% endif %}
-            </button>
+        <div class="filter-row">
+            {{ include('filters/_bar.html.twig', {pills: pills, action: 'toggleFilter', sheet: 'solved-puzzles-filters', remove: 'removeFilter', clear: clear}, with_context = false) }}
 
-            <div class="dropdown-menu dropdown-menu-start filters px-3 py-2" aria-labelledby="filtersDropdown" style="min-width: 320px;">
-                {# FREE FILTERS - available to everyone #}
-
-                {# The owner's own collections - the owner alone; chips with each collection's tile, one select for many
-                   (docs/features/collections/solved-puzzles-collection-filter.md) #}
-                {% set collection_options = this.collectionFilterOptions %}
-                {% if collection_options is not empty %}
-                    <div class="mb-3">
-                        <small class="text-muted d-block mb-1" id="profile-collection-label">{{ 'filters.collection.label'|trans }}</small>
-                        {% if collection_options|length <= constant('SpeedPuzzling\\Web\\Component\\PlayerSolvedPuzzles::COLLECTION_CHIPS_UP_TO') %}
-                            <div class="d-flex flex-wrap align-items-center gap-1" role="radiogroup" aria-labelledby="profile-collection-label">
-                                {% for option in collection_options %}
-                                    <div class="form-check form-option form-check-inline mb-0">
-                                        <input type="radio" class="form-check-input" id="profile-collection-{{ option.value }}" name="profile-collection"
-                                               data-model="collection" value="{{ option.value }}"
-                                               {{ this.collection == option.value ? 'checked' }}>
-                                        <label for="profile-collection-{{ option.value }}" class="form-option-label d-inline-flex align-items-center gap-1">
-                                            {% if option.look is not null %}
-                                                {{ include('collections/_look_tile.html.twig', {look: option.look, size: 'xs'}) }}
-                                            {% else %}
-                                                <span class="collection-tile collection-tile-xs collection-tile-none" aria-hidden="true"></span>
-                                            {% endif %}
-                                            {{ option.value == 'none' ? 'filters.collection.none'|trans : (option.name ?? 'collections.system_name'|trans) }}
-                                            <span class="text-muted small">{{ option.count }}</span>
-                                        </label>
-                                    </div>
-                                {% endfor %}
-                                {% if this.collection is not null %}
-                                    <button type="button" class="btn btn-link btn-sm p-0 ms-1" data-action="live#update" data-model="collection" value="">
-                                        {{ 'filters.collection.any'|trans }}
-                                    </button>
-                                {% endif %}
-                            </div>
-                        {% else %}
-                            <select data-model="collection" class="form-select form-select-sm" aria-labelledby="profile-collection-label">
-                                <option value="">{{ 'filters.collection.any'|trans }}</option>
-                                {% for option in collection_options %}
-                                    <option value="{{ option.value }}" {{ this.collection == option.value ? 'selected' }}>{{ option.value == 'none' ? 'filters.collection.none'|trans : (option.name ?? 'collections.system_name'|trans) }} ({{ option.count }})</option>
-                                {% endfor %}
-                            </select>
-                        {% endif %}
-                    </div>
-                {% endif %}
-
-                {# Manufacturer filter with counts #}
-                <div class="mb-3">
-                    <select data-model="manufacturer" class="form-select form-select-sm">
-                        <option value="">{{ 'filters.all_manufacturers'|trans }}</option>
-                        {% for manufacturerName, count in this.availableManufacturers %}
-                            <option value="{{ manufacturerName }}" {{ this.manufacturer == manufacturerName ? 'selected' }}>
-                                {{ manufacturerName }} ({{ count }})
-                            </option>
-                        {% endfor %}
-                    </select>
+            <div class="filter-row-end">
+                <div class="filter-count ls-list" id="solved-puzzles-count" role="status">
+                    {{- 'brand_directory.puzzles_count'|trans({'%count%': puzzles_count, '%formatted_count%': puzzles_count|plain_number}) -}}
                 </div>
-
-                {# Artist filter with counts - only while a solved puzzle names an artist (docs/features/artists) #}
-                {% set available_artists = this.availableArtists %}
-                {% if available_artists is not empty %}
-                    <div class="mb-3">
-                        <select data-model="artist" class="form-select form-select-sm" aria-label="{{ 'artists.filter.label'|trans }}">
-                            <option value="">{{ 'artists.filter.any'|trans }}</option>
-                            {% for available_artist in available_artists %}
-                                <option value="{{ available_artist.id }}" {{ this.artist == available_artist.id ? 'selected' }}>
-                                    {{ available_artist.name }} ({{ available_artist.count }})
-                                </option>
-                            {% endfor %}
-                        </select>
-                    </div>
+                {% if chosen is not empty and clear is not null %}
+                    <button type="button" class="filter-clear d-lg-none" data-action="live#action" data-live-action-param="{{ clear }}">{{ 'puzzle_search.filters.clear_all'|trans }}</button>
                 {% endif %}
 
-                {# Pair / team filter #}
-                {% if this.availableTeams is not empty %}
-                    <div class="mb-3">
-                        <select data-model="team" class="form-select form-select-sm">
-                            <option value="">{{ 'filters.all_pairs_and_teams'|trans }}</option>
-                            {% for available_team in this.availableTeams %}
-                                <option value="{{ available_team.teamId }}" {{ this.team == available_team.teamId ? 'selected' }}>
-                                    {%- if available_team.name is not null -%}
-                                        {{ available_team.name }}
-                                    {%- else -%}
-                                        {%- for puzzler in available_team.players -%}
-                                            {{- not loop.first ? ', ' -}}
-                                            {{- puzzler.isPrivate and (logged_user.profile is null or puzzler.playerId != logged_user.profile.playerId) ? 'secret_puzzler_name'|trans : player_display_name(puzzler.playerName, puzzler.playerCode) -}}
-                                        {%- endfor -%}
-                                    {%- endif %} ({{ available_team.count }})
-                                </option>
-                            {% endfor %}
-                        </select>
-                    </div>
-                {% endif %}
+                {#- Solo only: the placings, and the latest attempt against its prediction - not on the profile of a player who
+                    turned predictions off. For members: difficulty and predictions -#}
+                {% set solo = this.category == 'solo' %}
+                {% set placing_sorts = constant('SpeedPuzzling\\Web\\Component\\PlayerSolvedPuzzles::PLACING_SORTS') %}
+                {% set prediction_sorts = constant('SpeedPuzzling\\Web\\Component\\PlayerSolvedPuzzles::PREDICTION_SORTS') %}
+                {% set sorts = [] %}
+                {# Pairs and teams have no placings nor predictions: those sorts list them fastest first #}
+                {% set sort_words = 'fastest_times' %}
+                {% for group in [
+                    {sorts: {fastest: 'fastest_times', slowest: 'slowest_times', newest: 'newest_times', oldest: 'oldest_times'}},
+                    {sorts: {fastest_ppm: 'fastest_ppm', slowest_ppm: 'slowest_ppm'}},
+                    {sorts: solo ? placing_sorts|reduce((all, sort) => all|merge({(sort): sort}), {}) : {}},
+                    {sorts: ['easiest', 'hardest']|merge(solo and not this.predictionsOptedOut ? prediction_sorts : [])|reduce((all, sort) => all|merge({(sort): sort}), {}), members: true},
+                ]|filter(group => group.sorts is not empty) %}
+                    {% set first_group = loop.first %}
+                    {% for sort, text in group.sorts %}
+                        {% set sort_words = this.sortBy == sort ? text : sort_words %}
+                        {% set sorts = sorts|merge([{
+                            label: ('sorting.' ~ text)|trans,
+                            chosen: this.sortBy == sort,
+                            attributes: {'data-action': 'live#action', 'data-live-action-param': 'changeSortBy', 'data-live-sort-param': sort},
+                            locked: (group.members ?? false) and not is_member,
+                            line_above: loop.first and not first_group,
+                        }]) %}
+                    {% endfor %}
+                {% endfor %}
+                {{ include('filters/_sort.html.twig', {chosen: ('sorting.' ~ sort_words)|trans, choices: sorts}, with_context = false) }}
+            </div>
+        </div>
 
-                {# Pieces count filter #}
-                <div class="mb-3">
-                    <small class="text-muted d-block mb-1">{{ 'pieces_filter.label'|trans }}</small>
+        {% set parts %}
+            {% if 'pieces' in pill_keys %}
+                {% set field %}
                     {{ include('_pieces_filter_live.html.twig', {
                         id_prefix: 'profile-pieces',
                         pieces_model: 'piecesCountRange',
@@ -132,265 +77,211 @@
                         min_value: this.piecesMin,
                         max_value: this.piecesMax,
                         presets: this.availablePiecePresets,
-                    }) }}
-                </div>
+                        own_range: 'filters.own_range'|trans,
+                    }, with_context = false) }}
+                {% endset %}
+                {{ include('filters/_part.html.twig', {key: 'pieces', icon: 'pieces', label: 'puzzle_search.filters.pieces'|trans, field: field}, with_context = false) }}
+            {% endif %}
 
-                {# Placing on each puzzle's solo leaderboard - one chip at a time, "Any placing" clears it #}
-                <div class="mb-3">
-                    <small class="text-muted d-block mb-1">{{ 'filters.placing.label'|trans }}</small>
-                    <div class="d-flex flex-wrap align-items-center gap-1">
-                        {% for option in ['top3', 'top10', 'top10_percent', 'top25_percent', 'bottom_half'] %}
-                            <div class="form-check form-option form-check-inline mb-0">
-                                <input type="radio" class="form-check-input" id="profile-placing-{{ option }}" name="profile-placing"
-                                       data-model="placing" value="{{ option }}"
-                                       {{ this.placing == option ? 'checked' }}>
-                                <label for="profile-placing-{{ option }}" class="form-option-label">{{ ('filters.placing.' ~ option)|trans }}</label>
-                            </div>
-                        {% endfor %}
-                        {% if this.placing is not null %}
-                            <button type="button" class="btn btn-link btn-sm p-0 ms-1" data-action="live#update" data-model="placing" value="">
-                                {{ 'filters.placing.any'|trans }}
-                            </button>
-                        {% endif %}
-                    </div>
-                    <small class="text-muted d-block mt-1">{{ 'filters.placing.solo_only'|trans }}</small>
-                </div>
+            {# The player's rank on each puzzle's solo leaderboard #}
+            {% if 'placing' in pill_keys %}
+                {% set field %}
+                    {{ include('filters/_choices.html.twig', {id_prefix: 'profile-placing', model: 'placing', current: this.placing ?? '', choices: {
+                        top3: 'filters.placing.top3'|trans,
+                        top10: 'filters.placing.top10'|trans,
+                        top10_percent: 'filters.placing.top10_percent'|trans,
+                        top25_percent: 'filters.placing.top25_percent'|trans,
+                        bottom_half: 'filters.placing.bottom_half'|trans,
+                    }}, with_context = false) }}
+                    <p class="filter-part-hint mt-2 mb-0">{{ 'filters.placing.solo_only'|trans }}</p>
+                {% endset %}
+                {{ include('filters/_part.html.twig', {key: 'placing', icon: 'place', label: 'filters.placing.label'|trans, field: field}, with_context = false) }}
+            {% endif %}
 
-                {# MEMBERS EXCLUSIVE FILTERS #}
-                <div class="position-relative">
-                    {# Overlay for non-members #}
-                    {% if not isMember %}
-                        <div class="position-absolute top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center" style="z-index: 10; backdrop-filter: blur(2px); background: rgba(var(--cz-white-rgb), .4);">
-                            <button
-                                type="button"
-                                class="btn btn-outline-primary btn-sm"
-                                data-bs-toggle="modal"
-                                data-bs-target="#membersExclusiveModal"
-                                data-bs-dismiss="modal"
-                            >
-                                {{ own_icon('lock', 'line', 'bi me-1') }}{{ 'membership.members_exclusive_button'|trans }}
-                            </button>
-                        </div>
-                    {% endif %}
-
-                    {# Difficulty - the tiers of the puzzle search, "Unknown" = not rated yet #}
-                    <div class="mb-3">
-                        <small class="text-muted d-block mb-1">{{ 'puzzle_intelligence.difficulty.filter_label'|trans }}</small>
+            {% if is_member %}
+                {% if 'difficulty' in pill_keys %}
+                    {% set field %}
                         {{ include('_difficulty_filter_live.html.twig', {
                             id_prefix: 'profile-difficulty',
                             model: 'difficulty',
                             options: this.difficultyOptions,
                             selected: this.difficulty,
-                            locked: not isMember,
-                        }) }}
-                    </div>
+                            locked: false,
+                        }, with_context = false) }}
+                    {% endset %}
+                    {{ include('filters/_part.html.twig', {key: 'difficulty', icon: 'difficulty', label: 'puzzle_intelligence.difficulty.filter_label'|trans, field: field}, with_context = false) }}
+                {% endif %}
 
-                    {# Relax puzzle filter #}
-                    <div class="form-check form-switch mb-3">
-                        <input
-                            data-model="onlyRelax"
-                            type="checkbox"
-                            class="form-check-input"
-                            role="switch"
-                            id="only-relax"
-                            {{ this.onlyRelax ? 'checked' }}
-                            {{ not isMember ? 'disabled' }}>
-                        <label for="only-relax" class="form-check-label" onclick="arguments[0].stopPropagation()">
-                            {{ own_icon('relax', 'line', 'bi') }} {{ 'filters.only_relax'|trans }}
-                        </label>
-                    </div>
-
-                    {# First tries filter #}
-                    <div class="form-check form-switch mb-3">
-                        <input
-                            data-model="onlyFirstTries"
-                            type="checkbox"
-                            class="form-check-input"
-                            role="switch"
-                            id="only-first-attempt"
-                            {{ this.onlyFirstTries ? 'checked' }}
-                            {{ not isMember ? 'disabled' }}>
-                        <label for="only-first-attempt" class="form-check-label" onclick="arguments[0].stopPropagation()">
-                            {{ own_icon('first', not isMember ? 'line' : (this.onlyFirstTries ? 'on' : 'off'), 'bi') }} {{ 'only_first_tries_filter'|trans }}
-                        </label>
-                    </div>
-
-                    {# Unboxed filter #}
-                    <div class="form-check form-switch mb-3">
-                        <input
-                            data-model="onlyUnboxed"
-                            type="checkbox"
-                            class="form-check-input"
-                            role="switch"
-                            id="only-unboxed"
-                            {{ this.onlyUnboxed ? 'checked' }}
-                            {{ not isMember ? 'disabled' }}>
-                        <label for="only-unboxed" class="form-check-label" onclick="arguments[0].stopPropagation()">
-                            {{ own_icon('unboxed', not isMember ? 'line' : (this.onlyUnboxed ? 'on' : 'off'), 'bi') }} {{ 'only_unboxed_filter'|trans }}
-                        </label>
-                    </div>
-
-                    {# Date range filter: kept away from re-renders (flatpickr hides the field and adds its own inputs -
-                       the device's picker on a phone); Live never removes an ignored element, so a plain wrapper keyed by
-                       the values goes when they change on the server (Clear filters) #}
-                    <div class="date-picker-keyed" id="solved-dates-{{ this.dateFrom ?: 'none' }}-{{ this.dateTo ?: 'none' }}-{{ isMember ? 'm' : 'f' }}"><div class="mb-3" data-live-ignore data-controller="datepicker">
-                        <div class="row g-2">
-                            <div class="col-6">
-                                <div class="input-group input-group-sm">
-                                    <span class="input-group-text">{{ own_icon('cal', 'line', 'bi') }}</span>
-                                    <input
-                                        type="text"
-                                        data-model="dateFrom"
-                                        class="form-control form-control-sm date-picker"
-                                        value="{{ this.dateFrom }}"
-                                        placeholder="{{ 'filters.date_from'|trans }}"
-                                        data-datepicker-options='{"dateFormat": "d.m.Y", "maxDate": "today"}'
-                                        {{ not isMember ? 'disabled' }}
-                                    >
-                                </div>
-                            </div>
-                            <div class="col-6">
-                                <div class="input-group input-group-sm">
-                                    <span class="input-group-text">{{ own_icon('cal', 'line', 'bi') }}</span>
-                                    <input
-                                        type="text"
-                                        data-model="dateTo"
-                                        class="form-control form-control-sm date-picker"
-                                        value="{{ this.dateTo }}"
-                                        placeholder="{{ 'filters.date_to'|trans }}"
-                                        data-datepicker-options='{"dateFormat": "d.m.Y", "maxDate": "today"}'
-                                        {{ not isMember ? 'disabled' }}
-                                    >
-                                </div>
-                            </div>
-                        </div>
+                {% set field %}
+                    {# Kept away from re-renders (the picker hides the field and adds its own inputs - the device's picker on a
+                       phone); Live never removes an ignored element, so a wrapper keyed by the values goes when they change #}
+                    <div class="date-picker-keyed" id="solved-dates-{{ this.dateFrom ?: 'none' }}-{{ this.dateTo ?: 'none' }}"><div class="filter-dates" data-live-ignore data-controller="datepicker">
+                        {% for model, words in {dateFrom: 'filters.date_from', dateTo: 'filters.date_to'} %}
+                            <label class="form-label fs-sm mb-0">{{ words|trans }}
+                                <input type="text" data-model="{{ model }}" class="form-control date-picker" value="{{ attribute(this, model) }}" autocomplete="off" data-datepicker-options="{{ {dateFormat: 'Y-m-d', altInput: true, altInputClass: 'form-control', maxDate: 'today'}|json_encode }}">
+                            </label>
+                        {% endfor %}
                     </div></div>
+                {% endset %}
+                {{ include('filters/_part.html.twig', {key: 'period', icon: 'period', label: 'filters.date_range'|trans, field: field}, with_context = false) }}
 
-                    {# Time/PPM filter #}
-                    <div class="mb-3">
-                        <div class="input-group input-group-sm">
-                            <select data-model="speedComparison" class="form-select form-select-sm" {{ not isMember ? 'disabled' }}>
-                                <option value="faster" {{ this.speedComparison == 'faster' ? 'selected' }}>
-                                    {{ 'filters.faster_than'|trans }}
-                                </option>
-                                <option value="slower" {{ this.speedComparison == 'slower' ? 'selected' }}>
-                                    {{ 'filters.slower_than'|trans }}
-                                </option>
-                            </select>
-                            <input
-                                type="number"
-                                data-model="debounce(300)|speedValue"
-                                class="form-control form-control-sm"
-                                value="{{ this.speedValue }}"
-                                min="0.1"
-                                step="0.1"
-                                {{ not isMember ? 'disabled' }}
-                            >
-                            <select data-model="speedUnit" class="form-select form-select-sm" {{ not isMember ? 'disabled' }}>
-                                <option value="ppm" {{ this.speedUnit == 'ppm' ? 'selected' }}>PPM</option>
-                                <option value="min" {{ this.speedUnit == 'min' ? 'selected' }}>min</option>
-                            </select>
-                        </div>
+                {% set field %}
+                    <div class="filter-range filter-range--speed">
+                        <select data-model="speedComparison" class="form-select" aria-label="{{ 'filters.time_filter'|trans }}">
+                            <option value="faster"{{ this.speedComparison == 'faster' ? ' selected' }}>{{ 'filters.faster_than'|trans }}</option>
+                            <option value="slower"{{ this.speedComparison == 'slower' ? ' selected' }}>{{ 'filters.slower_than'|trans }}</option>
+                        </select>
+                        <input type="number" data-model="on(change)|speedValue" class="form-control" value="{{ this.speedValue }}" min="0.1" step="0.1" inputmode="decimal" aria-label="{{ (this.speedComparison == 'slower' ? 'filters.slower_than' : 'filters.faster_than')|trans }}">
+                        <select data-model="speedUnit" class="form-select" aria-label="{{ 'filters.time_filter'|trans }}">
+                            <option value="ppm"{{ this.speedUnit == 'ppm' ? ' selected' }}>PPM</option>
+                            <option value="min"{{ this.speedUnit == 'min' ? ' selected' }}>{{ 'filters.minutes'|trans }}</option>
+                        </select>
                     </div>
-                </div>
+                {% endset %}
+                {{ include('filters/_part.html.twig', {key: 'speed', icon: 'time', label: 'filters.time_filter'|trans, field: field}, with_context = false) }}
+            {% endif %}
 
-                {# The owner's own fields (docs/features/own-field-filters.md F1) - free, the owner only; read when opened #}
-                {% if this.owner %}
-                    <div class="mb-3 border-top pt-2" data-testid="profile-own-fields">
+            {% if 'brand' in pill_keys %}
+                {% set field %}
+                    <div data-live-ignore>
+                        <select id="profile-brand" class="form-select" data-model="on(change)|manufacturer" data-controller="marketplace-brand-filter" aria-label="{{ 'forms.brand'|trans }}">
+                            <option value="">{{ 'puzzle_intelligence.elo.search_placeholder'|trans }}</option>
+                            {% for name, count in this.availableManufacturers %}
+                                <option value="{{ name }}"{{ this.manufacturer == name ? ' selected' }}>{{ name }} ({{ count }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                {% endset %}
+                {{ include('filters/_part.html.twig', {key: 'brand', icon: 'brand', label: 'forms.brand'|trans, line: true, chosen: chosen.brand|default(null), field: field}, with_context = false) }}
+            {% endif %}
+
+            {# The owner's own collections - the owner alone; chips with each collection's tile, one select for many
+               (docs/features/collections/solved-puzzles-collection-filter.md) #}
+            {% if 'collection' in pill_keys %}
+                {% set options = this.collectionFilterOptions %}
+                {% set field %}
+                    {% if options|length <= constant('SpeedPuzzling\\Web\\Component\\PlayerSolvedPuzzles::COLLECTION_CHIPS_UP_TO') %}
+                        <div class="d-flex flex-wrap align-items-center">
+                            <div class="form-check form-option form-check-inline mb-0">
+                                <input type="radio" class="form-check-input" id="profile-collection-any" name="profile-collection" data-model="collection" value=""{{ this.collection is null ? ' checked' }}>
+                                <label for="profile-collection-any" class="form-option-label">{{ 'filters.any'|trans }}</label>
+                            </div>
+                            {% for option in options %}
+                                <div class="form-check form-option form-check-inline mb-0">
+                                    <input type="radio" class="form-check-input" id="profile-collection-{{ option.value }}" name="profile-collection" data-model="collection" value="{{ option.value }}"{{ this.collection == option.value ? ' checked' }}>
+                                    <label for="profile-collection-{{ option.value }}" class="form-option-label d-inline-flex align-items-center gap-1">
+                                        {% if option.look is not null %}
+                                            {{ include('collections/_look_tile.html.twig', {look: option.look, size: 'xs'}) }}
+                                        {% else %}
+                                            <span class="collection-tile collection-tile-xs collection-tile-none" aria-hidden="true"></span>
+                                        {% endif %}
+                                        {{ option.value == 'none' ? 'filters.collection.none'|trans : (option.name ?? 'collections.system_name'|trans) }}
+                                        <span class="text-muted small">{{ option.count }}</span>
+                                    </label>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <select data-model="collection" class="form-select" aria-label="{{ 'filters.collection.label'|trans }}">
+                            <option value="">{{ 'filters.collection.any'|trans }}</option>
+                            {% for option in options %}
+                                <option value="{{ option.value }}"{{ this.collection == option.value ? ' selected' }}>{{ option.value == 'none' ? 'filters.collection.none'|trans : (option.name ?? 'collections.system_name'|trans) }} ({{ option.count }})</option>
+                            {% endfor %}
+                        </select>
+                    {% endif %}
+                {% endset %}
+                {{ include('filters/_part.html.twig', {key: 'collection', icon: 'list', label: 'filters.collection.label'|trans, line: true, chosen: chosen.collection|default(null), field: field}, with_context = false) }}
+            {% endif %}
+
+            {% if 'team' in pill_keys %}
+                {% set field %}
+                    <select data-model="team" class="form-select" aria-label="{{ 'filters.pair_or_team'|trans }}">
+                        <option value="">{{ 'filters.all_pairs_and_teams'|trans }}</option>
+                        {% for team in this.availableTeams %}
+                            <option value="{{ team.teamId }}"{{ this.team == team.teamId ? ' selected' }}>{{ team.name }} ({{ team.count }})</option>
+                        {% endfor %}
+                    </select>
+                {% endset %}
+                {{ include('filters/_part.html.twig', {key: 'team', icon: 'team', label: 'filters.pair_or_team'|trans, line: true, chosen: chosen.team|default(null), field: field}, with_context = false) }}
+            {% endif %}
+
+            {# Artist (docs/features/artists) - only while a solved puzzle names one #}
+            {% if 'artist' in pill_keys %}
+                {% set field %}
+                    <div data-live-ignore>
+                        <select id="profile-artist" class="form-select" data-model="on(change)|artist" data-controller="marketplace-brand-filter" aria-label="{{ 'artists.filter.label'|trans }}">
+                            <option value="">{{ 'puzzle_intelligence.elo.search_placeholder'|trans }}</option>
+                            {% for artist in this.availableArtists %}
+                                <option value="{{ artist.id }}"{{ this.artist == artist.id ? ' selected' }}>{{ artist.name }} ({{ artist.count }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                {% endset %}
+                {{ include('filters/_part.html.twig', {key: 'artist', icon: 'artist', label: 'artists.filter.label'|trans, line: true, chosen: chosen.artist|default(null), field: field}, with_context = false) }}
+            {% endif %}
+
+            {# The owner's own fields (docs/features/own-field-filters.md F1) - the owner only, and read only once the part is opened:
+               the sheet's script presses the button then #}
+            {% if this.owner %}
+                {% set field %}
+                    <div data-testid="profile-own-fields">
                         {% if not this.ownFieldsOpen %}
-                            <button type="button" class="btn btn-link btn-sm p-0" data-action="live#action" data-live-action-param="openOwnFields" data-testid="profile-own-fields-open">
-                                <i class="bi bi-sliders me-1" aria-hidden="true"></i>{{ 'own_field_filter.profile_open'|trans }}
-                            </button>
+                            <button type="button" class="visually-hidden" tabindex="-1" data-filter-loads data-action="live#action" data-live-action-param="openOwnFields" data-testid="profile-own-fields-open">{{ 'own_field_filter.profile_open'|trans }}</button>
                         {% else %}
-                            {% set own_lines = this.ownFieldChips %}
-                            <div class="fs-sm fw-semibold mb-1">{{ 'own_field_filter.heading'|trans }}</div>
-                            {% for line in own_lines %}
-                                <div class="mb-2" data-testid="profile-own-field" data-field="{{ line.id }}">
-                                    <div class="fs-xs text-muted mb-1">{{ line.label }}</div>
-                                    <div class="d-flex flex-wrap gap-1">
+                            {% for line in this.ownFieldChips %}
+                                <fieldset class="filter-own-field" data-testid="profile-own-field" data-field="{{ line.id }}">
+                                    <legend>{{ line.label }}</legend>
+                                    <div class="d-flex flex-wrap align-items-center">
                                         {% for chip in line.chips %}
-                                            <button type="button" class="btn btn-sm rounded-pill py-0 {{ chip.active ? 'btn-primary' : 'btn-outline-secondary' }}"
-                                                    data-action="live#action" data-live-action-param="toggleOwn"
-                                                    data-live-field-param="{{ line.id }}" data-live-token-param="{{ chip.token }}"
-                                                    aria-pressed="{{ chip.active ? 'true' : 'false' }}" data-testid="profile-own-chip">{{ chip.label }}</button>
+                                            <div class="form-check form-option form-check-inline mb-0" data-testid="profile-own-chip" data-action="change->live#action" data-live-action-param="toggleOwn" data-live-field-param="{{ line.id }}" data-live-token-param="{{ chip.token }}">
+                                                <input type="checkbox" class="form-check-input" id="profile-own-{{ line.id }}-{{ loop.index }}"{{ chip.active ? ' checked' }}>
+                                                <label class="form-option-label" for="profile-own-{{ line.id }}-{{ loop.index }}">{{ chip.label }}</label>
+                                            </div>
                                         {% endfor %}
                                     </div>
-                                </div>
+                                </fieldset>
                             {% else %}
                                 <p class="fs-sm text-muted mb-1">{{ 'own_field_filter.profile_none'|trans }}</p>
                             {% endfor %}
                             <a class="fs-sm" href="{{ path('my_data') }}">{{ 'own_field_filter.profile_more'|trans }}</a>
                         {% endif %}
                     </div>
+                {% endset %}
+                {{ include('filters/_part.html.twig', {key: 'own', icon: 'data', label: 'own_field_filter.heading'|trans, line: true, chosen: chosen.own|default(null), field: field}, with_context = false) }}
+            {% endif %}
+
+            {% for key, switch in {
+                first: {icon: 'first', label: 'only_first_tries_filter', id: 'only-first-attempt', model: 'onlyFirstTries', on: this.onlyFirstTries},
+                unboxed: {icon: 'unboxed', label: 'only_unboxed_filter', id: 'only-unboxed', model: 'onlyUnboxed', on: this.onlyUnboxed},
+                relax: {icon: 'relax', label: 'filters.only_relax', id: 'only-relax', model: 'onlyRelax', on: this.onlyRelax},
+            } %}
+                {% if key in pill_keys %}
+                    {{ include('filters/_part.html.twig', {key: key, icon: switch.icon, label: switch.label|trans, switch: {id: switch.id, model: switch.model, on: switch.on}}, with_context = false) }}
                 {% endif %}
+            {% endfor %}
 
-                {# Reset filters button #}
-                {% if this.activeFiltersCount > 0 %}
-                    <button
-                        type="button"
-                        class="btn btn-sm btn-outline-secondary w-100"
-                        data-action="live#action"
-                        data-live-action-param="resetFilters"
-                    >
-                        <i class="bi-x-circle"></i> {{ 'filters.reset'|trans }}
-                    </button>
-                {% endif %}
-            </div>
-        </div>
-
-        {# Sorting dropdown #}
-        <div class="dropdown list-tools-sort">
-            <button
-                class="btn btn-outline-primary btn-sm dropdown-toggle"
-                type="button"
-                id="sortingDropdown"
-                data-bs-toggle="dropdown"
-                aria-expanded="false"
-            >
-                <i class="bi-sort-up"></i>
-                {{ 'sorting.sort_by'|trans }}:
-                {% if this.sortBy == 'fastest' %}{{ 'sorting.fastest_times'|trans }}{% endif %}
-                {% if this.sortBy == 'slowest' %}{{ 'sorting.slowest_times'|trans }}{% endif %}
-                {% if this.sortBy == 'newest' %}{{ 'sorting.newest_times'|trans }}{% endif %}
-                {% if this.sortBy == 'oldest' %}{{ 'sorting.oldest_times'|trans }}{% endif %}
-                {% if this.sortBy == 'fastest_ppm' %}{{ 'sorting.fastest_ppm'|trans }}{% endif %}
-                {% if this.sortBy == 'slowest_ppm' %}{{ 'sorting.slowest_ppm'|trans }}{% endif %}
-                {% if this.sortBy == 'easiest' %}{{ 'sorting.easiest'|trans }}{% endif %}
-                {% if this.sortBy == 'hardest' %}{{ 'sorting.hardest'|trans }}{% endif %}
-                {# Pairs and teams have no placings nor predictions: those sorts list them fastest first #}
-                {% if this.sortBy in constant('SpeedPuzzling\\Web\\Component\\PlayerSolvedPuzzles::PLACING_SORTS') or this.predictionSort %}{{ (this.category == 'solo' ? 'sorting.' ~ this.sortBy : 'sorting.fastest_times')|trans }}{% endif %}
-            </button>
-
-            {#- Solo only: the placings, and the latest attempt against its prediction - not on the profile of a player who
-                turned predictions off. For members: difficulty and predictions -#}
-            {% set solo = this.category == 'solo' %}
-            {% set placing_sorts = constant('SpeedPuzzling\\Web\\Component\\PlayerSolvedPuzzles::PLACING_SORTS') %}
-            {% set prediction_sorts = constant('SpeedPuzzling\\Web\\Component\\PlayerSolvedPuzzles::PREDICTION_SORTS') %}
-            <ul class="dropdown-menu dropdown-menu-end action-list" {{ include('action_list/_attributes.html.twig', {title: 'sorting.sort_by'|trans}, with_context = false) }}>
-                {% for group in [
-                    {sorts: {fastest: 'fastest_times', slowest: 'slowest_times', newest: 'newest_times', oldest: 'oldest_times'}},
-                    {sorts: {fastest_ppm: 'fastest_ppm', slowest_ppm: 'slowest_ppm'}},
-                    {sorts: solo ? placing_sorts|reduce((all, sort) => all|merge({(sort): sort}), {}) : {}},
-                    {sorts: ['easiest', 'hardest']|merge(solo and not this.predictionsOptedOut ? prediction_sorts : [])|reduce((all, sort) => all|merge({(sort): sort}), {}), members: true},
-                ]|filter(group => group.sorts is not empty) %}
-                    {% if not loop.first %}<li><hr class="dropdown-divider"></li>{% endif %}
-                    {% for sort, text in group.sorts %}
-                        {% if isMember or not (group.members ?? false) %}
-                            {{ include('action_list/_choice.html.twig', {
-                                label: ('sorting.' ~ text)|trans,
-                                chosen: this.sortBy == sort,
-                                attributes: {'data-action': 'live#action', 'data-live-action-param': 'changeSortBy', 'data-live-sort-param': sort},
-                            }, with_context = false) }}
-                        {% else %}
-                            <li><button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal">
-                                {{- include('action_list/_line.html.twig', {chosen: false, label: ('sorting.' ~ text)|trans, members: true}, with_context = false) -}}
-                            </button></li>
-                        {% endif %}
-                    {% endfor %}
+            {% if not is_member %}
+                {% for key, locked in {
+                    first: {icon: 'first', label: 'only_first_tries_filter'},
+                    unboxed: {icon: 'unboxed', label: 'only_unboxed_filter'},
+                    relax: {icon: 'relax', label: 'filters.only_relax'},
+                    period: {icon: 'period', label: 'filters.date_range'},
+                    difficulty: {icon: 'difficulty', label: 'puzzle_intelligence.difficulty.filter_label'},
+                    speed: {icon: 'time', label: 'filters.time_filter'},
+                } %}
+                    {{ include('filters/_part.html.twig', {key: key, icon: locked.icon, label: locked.label|trans, locked: true}, with_context = false) }}
                 {% endfor %}
-            </ul>
-        </div>
+            {% endif %}
+        {% endset %}
+        {{ include('filters/_sheet.html.twig', {
+            id: 'solved-puzzles-filters',
+            parts: parts,
+            show: 'puzzle_search.filters.show_results'|trans({'%count%': puzzles_count}),
+            clear: 'resetFilters',
+            is_filtered: chosen is not empty,
+        }, with_context = false) }}
     </div>
+    {% endif %}
 
     {# Category tabs #}
     {% set kind_options = [] %}

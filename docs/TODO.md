@@ -13,7 +13,8 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] A lost save in both apps, on the add form with a photo picked (turn on airplane mode, tap Save): the message stands right above Save with everything still filled in, and back online the save goes through once
 - [ ] A lost search in both apps (`assets/live_lost_request.js`): turn on airplane mode while a puzzle search waits - one message, never together with the apps' "no connection" page; back online, typing on brings the rows
 - [ ] Quiet buttons nobody has seen in a browser yet: "Not now" on the phone notifications question (after a saved time, after a sent message), Cancel on the sign-in confirmation of the apps, "Maybe later" in the gift voucher window (before Christmas)
-- [ ] Filters kept on Back in both apps: an event's participants, the puzzle database and a collection, a filter on, open a row, Back
+- [ ] Filters kept on Back in both apps: an event's participants, the puzzle database, a collection and a profile's results, a filter on, open a row, Back
+- [ ] Brand and artist picker on a profile's results (no test presses them in a browser): choose one, take it away with its ×, Back
 - [ ] Android Back with a window over a window (the time question over the edit form): it closes only the upper one, the form keeps what was typed
 - [ ] The spreadsheet import on a phone in both apps: lines between the rows and grey examples on "What will be added", the rows that wait and the undo page
 - [ ] Scanning several boxes, a new puzzle: the row after its photo was taken (picture, turn, take again) on a small phone
@@ -747,7 +748,7 @@ Shown 2026-12-12 evening to 2026-12-15. Production steps (prediction-history.md 
 
 ## Filtering by own fields (`docs/features/own-field-filters.md`, 2026-12-11)
 
-- [ ] Walk My data, the own profile's filters menu and the statistics "My fields" card in the iOS and Android apps (chips in a dropdown on the profile; a native sheet may fit the apps better)
+- [ ] Walk My data, the own profile's filters ("My fields" in their sheet) and the statistics "My fields" card in the iOS and Android apps
 - [x] Reply to Riley (F266) once deployed - drafted as MSP #630, Jan sends
 - [ ] Profile list: number / date ranges if anybody asks (today only the counted kinds, the rest via the link to My data)
 

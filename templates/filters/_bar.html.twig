@@ -17,9 +17,12 @@
       - script (string): the list is filtered in the browser (_list.html.twig): the Stimulus controller that switches the filters, with
         `toggleFilter`, `removeFilter` and `clearFilters`. `pills` are the ones that are off then, `states` (list<FilterPill>) what
         each looks like once it is on, `hidden` (list<string>) the keys that have nothing to filter yet
+      - ids (string): what the pills' ids start with, `filter` when left out. The second filters of one page pass their own, to the
+        parts too: an id stands on a page once
       - class (string): of the page around it: a margin, a place - never a colour or a size
 #}
 {%- set sheet = sheet|default(null) -%}
+{%- set ids = ids|default('filter') -%}
 {%- set script = script|default(null) -%}
 {%- set hidden = hidden|default([]) -%}
 <div class="filter-bar{{ is_android() ? ' filter-bar--android' }}{{ class|default('') != '' ? ' ' ~ class }}" role="group" aria-label="{{ 'filters.button'|trans }}"{{ sheet is not null ? ' data-filter-sheet-target="bar"' }}{{ script is not null and hidden|length == pills|length ? ' hidden' }}>
@@ -31,12 +34,12 @@
             <span class="visually-hidden">{{ 'membership.members_exclusive_short'|trans }}</span>
         </button>
         {%- for pill in free|default([]) -%}
-            {{ include('filters/_pill.html.twig', {pill: pill, action: action}, with_context = false) }}
+            {{ include('filters/_pill.html.twig', {pill: pill, action: action, ids: ids}, with_context = false) }}
         {%- endfor -%}
     {%- else -%}
         {%- set pills_on = pills|filter(pill => pill.isOn) -%}
         {%- if sheet is not null -%}
-            <button type="button" class="filter-pill" id="filter-all" data-filter-opens="" data-action="filter-sheet#open" aria-haspopup="dialog" aria-expanded="false" aria-controls="{{ sheet }}" data-testid="filters-button">
+            <button type="button" class="filter-pill" id="{{ ids }}-all" data-filter-opens="" data-action="filter-sheet#open" aria-haspopup="dialog" aria-expanded="false" aria-controls="{{ sheet }}" data-testid="filters-button">
                 <i class="bi bi-sliders" aria-hidden="true"></i>
                 <span>{{ 'filters.button'|trans }}</span>
                 {%- if script is not null %}
@@ -49,12 +52,12 @@
             </button>
         {%- endif -%}
         {%- for pill in pills_on|merge(pills|filter(pill => not pill.isOn)) -%}
-            {{ include('filters/_pill.html.twig', {pill: pill, action: action|default(null), sheet: sheet, remove: remove|default(null), script: script, hidden: pill.key in hidden}, with_context = false) }}
+            {{ include('filters/_pill.html.twig', {pill: pill, action: action|default(null), sheet: sheet, remove: remove|default(null), script: script, hidden: pill.key in hidden, ids: ids}, with_context = false) }}
         {%- endfor -%}
         {%- if script is not null -%}
             <button type="button" class="filter-clear d-none d-lg-inline-flex" data-action="{{ script }}#clearFilters">{{ 'puzzle_search.filters.clear_all'|trans }}</button>
             {%- for state in states -%}
-                <template data-filter-state="{{ state.key }}" data-value="{{ state.value ?? 'on' }}">{{ include('filters/_pill.html.twig', {pill: state, sheet: sheet, script: script}, with_context = false) }}</template>
+                <template data-filter-state="{{ state.key }}" data-value="{{ state.value ?? 'on' }}">{{ include('filters/_pill.html.twig', {pill: state, sheet: sheet, script: script, ids: ids}, with_context = false) }}</template>
             {%- endfor -%}
         {%- endif -%}
         {%- if clear_url|default(null) is not null -%}

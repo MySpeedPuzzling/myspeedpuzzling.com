@@ -9,13 +9,14 @@
     `hidden` while it has nothing to filter
 #}
 {%- set script = script|default(null) -%}
+{%- set ids = ids|default('filter') -%}
 {%- set idle = script is not null and not pill.isOn -%}
 {%- set idle_attributes -%}
     {%- if idle %} data-filter-pill="{{ pill.key }}"{{ hidden|default(false) ? ' data-offered="no" hidden' }}{% endif -%}
 {%- endset -%}
-{%- set words = pill.isName ? pill.label : pill.label|trans(pill.parameters) -%}
+{%- set words = (pill.named is not null ? pill.named|trans ~ ': ') ~ (pill.isName ? pill.label : pill.label|trans(pill.parameters)) -%}
 {%- if pill.toggleUrl is not null -%}
-<a id="filter-{{ pill.key }}" class="filter-pill" href="{{ pill.toggleUrl }}" rel="nofollow"{{ pill.isOn ? ' aria-current="true"' }}>
+<a id="{{ ids }}-{{ pill.key }}" class="filter-pill" href="{{ pill.toggleUrl }}" rel="nofollow"{{ pill.isOn ? ' aria-current="true"' }}>
     {{ own_icon(pill.icon, pill.isOn ? 'on' : 'off') }}
     <span>{{ words }}</span>
     {%- if pill.isOn %}<i class="bi bi-x-lg filter-pill-x" aria-hidden="true"></i>{% endif -%}
@@ -23,7 +24,7 @@
 {%- elseif not pill.opens -%}
 <button
     type="button"
-    id="filter-{{ pill.key }}"
+    id="{{ ids }}-{{ pill.key }}"
     class="filter-pill"
     aria-pressed="{{ pill.isOn ? 'true' : 'false' }}"
     {% if script is not null -%}
@@ -41,12 +42,12 @@
     {%- if pill.isOn %}<i class="bi bi-x-lg filter-pill-x" aria-hidden="true"></i>{% endif -%}
 </button>
 {%- elseif not pill.isOn -%}
-<button type="button" id="filter-{{ pill.key }}" class="filter-pill" data-filter-opens="{{ pill.key }}" data-action="filter-sheet#open" aria-haspopup="dialog" aria-expanded="false" aria-controls="{{ sheet }}"{{ idle_attributes }}>
+<button type="button" id="{{ ids }}-{{ pill.key }}" class="filter-pill" data-filter-opens="{{ pill.key }}" data-action="filter-sheet#open" aria-haspopup="dialog" aria-expanded="false" aria-controls="{{ sheet }}"{{ idle_attributes }}>
     {{ own_icon(pill.icon, 'off') }}
     <span>{{ words }}</span>
 </button>
 {%- else -%}
-<span class="filter-pill filter-pill--chosen" id="filter-{{ pill.key }}-{{ pill.value ?? 'on' }}">
+<span class="filter-pill filter-pill--chosen" id="{{ ids }}-{{ pill.key }}-{{ pill.value ?? 'on' }}">
     <button type="button" class="filter-pill-open" data-filter-opens="{{ pill.key }}" data-action="filter-sheet#open" aria-haspopup="dialog" aria-expanded="false" aria-controls="{{ sheet }}">
         {% if pill.level is not null -%}
             <svg class="diff-icon" width="18" height="18" style="color: var(--{{ pill.level }})" aria-hidden="true"><use href="/difficulty-icons-sprite.svg#{{ pill.level }}"/></svg>

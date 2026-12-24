@@ -30,7 +30,7 @@ final class PlayerAverageTimeChartFiltersTest extends WebTestCase
         $component = $this->mount($client, PlayerFixture::PLAYER_PRIVATE);
 
         $crawler = $component->render()->crawler();
-        self::assertSame(['filter-pieces', 'filter-brand', 'filter-first', 'filter-period'], self::pills($crawler));
+        self::assertSame(['average-time-filter-pieces', 'average-time-filter-brand', 'average-time-filter-first', 'average-time-filter-period'], self::pills($crawler));
         self::assertCount(0, $crawler->filter('.filter-pill--chosen, [data-testid="average-time-empty"]'));
         self::assertSame('500', $crawler->filter('input[name="average-time-pieces"][checked]')->attr('value'));
         self::assertCount(1, $crawler->filter('canvas'));
@@ -42,14 +42,14 @@ final class PlayerAverageTimeChartFiltersTest extends WebTestCase
             ->call('toggleFilter', ['filter' => 'first'])
             ->render()
             ->crawler();
-        self::assertSame(['filter-pieces-on', 'filter-brand-on', 'filter-first', 'filter-period-on'], self::pills($crawler));
+        self::assertSame(['average-time-filter-pieces-on', 'average-time-filter-brand-on', 'average-time-filter-first', 'average-time-filter-period-on'], self::pills($crawler));
         self::assertStringContainsString('1000 pieces average time per week', $crawler->filter('h2')->first()->text());
 
         // One × takes its own choice only
         $crawler = $component->call('removeFilter', ['filter' => 'brand'])->render()->crawler();
-        self::assertCount(1, $crawler->filter('#filter-brand, #filter-brand-on'));
-        self::assertCount(0, $crawler->filter('#filter-brand-on'));
-        self::assertCount(1, $crawler->filter('#filter-pieces-on'));
+        self::assertCount(1, $crawler->filter('#average-time-filter-brand, #average-time-filter-brand-on'));
+        self::assertCount(0, $crawler->filter('#average-time-filter-brand-on'));
+        self::assertCount(1, $crawler->filter('#average-time-filter-pieces-on'));
 
         $crawler = $component->call('clearFilters')->render()->crawler();
         self::assertCount(0, $crawler->filter('.filter-pill--chosen, .filter-pill[aria-pressed="true"]'));
@@ -82,7 +82,7 @@ final class PlayerAverageTimeChartFiltersTest extends WebTestCase
             ->render()
             ->crawler();
 
-        self::assertCount(1, $crawler->filter('#filter-pieces-on'));
+        self::assertCount(1, $crawler->filter('#average-time-filter-pieces-on'));
         self::assertSame('clearFilters', $crawler->filter('[data-testid="average-time-empty"] button')->attr('data-live-action-param'));
     }
 
@@ -108,6 +108,6 @@ final class PlayerAverageTimeChartFiltersTest extends WebTestCase
      */
     private static function pills(Crawler $crawler): array
     {
-        return $crawler->filter('.filter-bar > .filter-pill:not(#filter-all)')->each(static fn (Crawler $pill): string => (string) $pill->attr('id'));
+        return $crawler->filter('.filter-bar > .filter-pill:not(#average-time-filter-all)')->each(static fn (Crawler $pill): string => (string) $pill->attr('id'));
     }
 }

@@ -389,7 +389,7 @@ final class PuzzleSearchTest extends WebTestCase
         yield 'a preset' => [['pieces' => '495-505'], 'Remove filter 500 pieces'];
         yield 'a range without an end' => [['pieces' => '2000-'], 'Remove filter 2000+ pieces'];
         yield 'a list' => [['list' => 'wishlist'], 'Remove filter Wishlist'];
-        yield 'a difficulty' => [['difficultyTiers' => ['0']], 'Remove filter Unknown'];
+        yield 'a difficulty' => [['difficultyTiers' => ['0']], 'Remove filter Difficulty: Unknown'];
     }
 
     public function testTheScannerIsAMembersToolAndEveryFieldIsThereOnce(): void

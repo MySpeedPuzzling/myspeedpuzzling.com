@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\DomCrawler\Crawler;
 use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
 
 /**
@@ -110,6 +111,9 @@ final class PairsAndTeamsFiltersTest extends WebTestCase
         ], $client);
         $component->setRouteLocale('en');
 
+        self::assertCount(0, $component->render()->crawler()->filter('select[data-model="team"]'), 'Solo results belong to no pair');
+
+        $component->set('category', 'duo');
         $crawler = $component->render()->crawler();
         $options = $crawler->filter('select[data-model="team"] option');
         // "All" + the two pairs, the one with more results first, each named by the other person
@@ -117,10 +121,10 @@ final class PairsAndTeamsFiltersTest extends WebTestCase
         self::assertStringContainsString('Admin User (2)', $options->eq(1)->text());
         self::assertStringContainsString('Grandma (1)', $options->eq(2)->text());
 
-        $component->set('category', 'duo');
         $component->set('team', $otherPairTeamId);
 
         $html = $component->render()->toString();
+        self::assertSame('Grandma', new Crawler($html)->filter('#filter-team-on .filter-pill-words')->text());
         self::assertStringContainsString('Grandma', $html);
         self::assertStringNotContainsString(PuzzleFixture::PUZZLE_1500_01, $html);
         self::assertStringContainsString(PuzzleFixture::PUZZLE_2000, $html);

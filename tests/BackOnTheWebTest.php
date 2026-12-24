@@ -15,6 +15,20 @@ use Symfony\Component\Process\Process;
  */
 final class BackOnTheWebTest extends TestCase
 {
+    private const string SETUP = <<<'JS'
+        import { installBackInPlace } from './assets/back_in_place.js';
+        const doc = Object.assign(new EventTarget(), { documentElement: { style: {} } });
+        // Turbo's History: start() gives the entry a new identifier
+        const history = {
+            started: true, restorationIdentifier: 'page', location: '/here',
+            stop() { this.started = false; },
+            start() { if (!this.started) { this.started = true; this.replace('/here'); } },
+            replace(location, identifier = 'new') { this.location = location; this.restorationIdentifier = identifier; },
+        };
+        installBackInPlace(history, doc);
+
+        JS;
+
     public function testNoScriptTakesBackAwayFromTurbo(): void
     {
         $taking = [];
@@ -34,13 +48,7 @@ final class BackOnTheWebTest extends TestCase
      */
     public function testBackDoesNotSlideToItsPlace(): void
     {
-        $node = new ExecutableFinder()->find('node');
-        self::assertIsString($node, 'node is required to execute the script - it is part of the base image');
-
-        $process = new Process([$node, '--input-type=module', '-e', <<<'JS'
-            import { installBackInPlace } from './assets/back_in_place.js';
-            const doc = Object.assign(new EventTarget(), { documentElement: { style: {} } });
-            installBackInPlace(doc);
+        self::assertSame('advance: restore:auto replace: restore:auto load:', $this->script(<<<'JS'
             const seen = [];
             for (const action of ['advance', 'restore', 'replace', 'restore']) {
                 doc.dispatchEvent(Object.assign(new Event('turbo:visit'), { detail: { action } }));
@@ -49,8 +57,30 @@ final class BackOnTheWebTest extends TestCase
             doc.dispatchEvent(new Event('turbo:load'));
             seen.push(`load:${doc.documentElement.style.scrollBehavior}`);
             process.stdout.write(seen.join(' '));
-            JS], __DIR__ . '/..');
+            JS));
+    }
 
-        self::assertSame('advance: restore:auto replace: restore:auto load:', $process->mustRun()->getOutput());
+    /**
+     * A window with its own history entry pauses Turbo's history; started again it would give the page a new identifier,
+     * and its place and shown rows were forgotten
+     */
+    public function testThePageKeepsItsIdentifierOverAWindow(): void
+    {
+        self::assertSame('page /here', $this->script(<<<'JS'
+            history.stop();
+            history.start();
+            history.start();
+            process.stdout.write(`${history.restorationIdentifier} ${history.location}`);
+            JS));
+    }
+
+    private function script(string $script): string
+    {
+        $node = new ExecutableFinder()->find('node');
+        self::assertIsString($node, 'node is required to execute the script - it is part of the base image');
+
+        $process = new Process([$node, '--input-type=module', '-e', self::SETUP . $script], __DIR__ . '/..');
+
+        return $process->mustRun()->getOutput();
     }
 }

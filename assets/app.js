@@ -94,8 +94,10 @@ installWindowKeyboard();
 // The lists behind ⋯: from the bottom on a phone (action_list.js)
 installActionLists(Dropdown);
 
-// Back and Forward: the page at its old place, without a slide (back_in_place.js)
-installBackInPlace();
+// Back and Forward on the web: the page at its old place, without a slide (back_in_place.js)
+if (!window.isNativeApp) {
+    installBackInPlace(Turbo.session.history);
+}
 
 // After Turbo morph/render, cached images lose the "loaded" class.
 // Re-check all lazy images and mark already-complete ones as loaded.

@@ -1819,16 +1819,17 @@ puzzle camera there, where a spectator's key may subscribe to it directly). The 
 `standingOnStage(false)` when it unmounts (their round's countdown and start are no screens of it), and a hidden page
 (`pagehide`) leaves the meeting at once, hosts' too (back from the back/forward cache = asked again). The server, never
 relying on a page: **`StageMeetingRemoval::tidy($round)`** - a reconcile, not "remove X", since standing is derived
-(`StageGuests`: the voice, the lounge, the round's clock): every participant member of the day's stage meeting whom
+(`StageGuests`: the joined invitation, their page, the round's clock - never the voice): every participant member of the day's stage meeting whom
 StageGuests does not show now is deleted there (`RemoveFromLiveVideo` with the stage scope - the hall keeps them; a stale
 second Thank you never takes out somebody standing again). Called after the commit by a host's Thank you
 (`StageGuestActs::thank()`: also the lounge's moderation lists and `RemovedGuestsLeave`), the guest's Leave
 (`ApiStageAnswerController`) and every clock change of a lounge day's round (`RoundStopwatchLiveUpdates`, the website's
 and API v1's; `clockMoved()`): a start further ahead than `LoungeAccess::SOLVING_BEFORE_START_MS` plans
-`TidyStageMeeting` (`async`, delayed to a second after that moment - no request marks it); a host's mute, "Mute
-everyone" and closing the lounge (`OnlineModerationActController`), a control-room mute (`OnlineLiveVideoVoiceController`),
-the guest's own microphone off or "Raise hand" (`ApiLoungeVoiceController`); a Done taken back thanks them
-(`LoungeSolvingAgain`). A ban or a take-out and "Allow spectators" off
+`TidyStageMeeting` (`async`, delayed to a second after that moment - no request marks it); a host's mute
+(`OnlineModerationActController`) and a control-room mute (`OnlineLiveVideoVoiceController`), both ending the stage
+invitation first (`RemovedGuestsLeave`, `stageOnly`); a Done taken back thanks them (`LoungeSolvingAgain`). "Mute
+everyone" and closing the lounge tidy and leave the guests in; the guest's own microphone off or "Raise hand" keeps them
+standing, muted (as built "A - Stage": self-mute), so `ApiLoungeVoiceController` does not tidy. A ban or a take-out and "Allow spectators" off
 delete already. A delete RealtimeKit refused is tried again (`RetryLiveVideoRemovalHandler` asks
 `StageMeetingRemoval::staysOut()`: a guest not standing, anybody - hosts too - while spectators are off). The key is
 refused to anybody StageGuests does not show at that moment (`not_standing`: solving, thanked, never asked), and asked

@@ -39,7 +39,8 @@ use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
  * Whoever stops standing on the Stage is out of the day's public stage meeting, by the server (StageMeetingRemoval,
  * venue-parts.md §3 "As built: S") - a page that keeps publishing its puzzle camera there reaches no spectator: a host's
  * Thank you, the guest's Leave, their round's countdown (now, or at the moment a start further ahead makes them solving),
- * a host's mute and "Mute everyone". Only the stage meeting: the hall keeps them. The meeting's key is refused to anybody
+ * a host's mute. Only the stage meeting: the hall keeps them. Who stands stays in: their own microphone off, "Mute
+ * everyone" and a closed lounge leave a guest on the Stage, muted (StageGuests - the joined invitation, never the voice). The meeting's key is refused to anybody
  * not standing at that moment, also when standing ended while the key was made; a refused delete is tried again while
  * they do not stand (anybody while spectators are off).
  */
@@ -156,7 +157,7 @@ final class StageMeetingRemovalTest extends WebTestCase
         $this->assertKeyRefused();
     }
 
-    public function testMuteEveryoneTakesTheGuestOut(): void
+    public function testMuteEveryoneKeepsTheGuestOnTheStageMuted(): void
     {
         TestingLogin::asPlayer($this->browser, self::HOST);
         $this->browser->request('POST', '/en/online-competitions/' . StageWatchScene::COMPETITION . '/moderation/act', [
@@ -164,7 +165,7 @@ final class StageMeetingRemovalTest extends WebTestCase
         ]);
         self::assertResponseRedirects();
 
-        $this->assertOutOfTheStageMeetingOnly();
+        $this->assertStillInTheStageMeeting();
     }
 
     public function testAMuteFromTheControlRoomTakesTheGuestOut(): void
@@ -176,15 +177,18 @@ final class StageMeetingRemovalTest extends WebTestCase
         $this->assertOutOfTheStageMeetingOnly();
     }
 
-    public function testTheGuestsOwnMicrophoneOffTakesThemOut(): void
+    public function testTheGuestsOwnMicrophoneOffKeepsThemInTheMeeting(): void
     {
+        // Muting to cough is no way off the Stage (2026-12-24): only Leave, a Thank you, a host's mute, a ban, their round
         $this->browser->request('POST', '/api/compete/' . self::NORA_TOKEN . '/lounge/voice', server: self::pageHeaders(), content: json_encode(['action' => 'stop'], JSON_THROW_ON_ERROR));
         self::assertResponseIsSuccessful();
 
-        $this->assertOutOfTheStageMeetingOnly();
+        $this->assertStillInTheStageMeeting();
+        $this->askKey();
+        self::assertResponseIsSuccessful('muted, still standing: the key of the stage meeting');
     }
 
-    public function testClosingTheLoungeTakesTheGuestOut(): void
+    public function testClosingTheLoungeKeepsTheGuestOnTheStage(): void
     {
         TestingLogin::asPlayer($this->browser, self::HOST);
         $this->browser->request('POST', '/en/online-competitions/' . StageWatchScene::COMPETITION . '/moderation/act', [
@@ -192,7 +196,7 @@ final class StageMeetingRemovalTest extends WebTestCase
         ]);
         self::assertResponseRedirects();
 
-        $this->assertOutOfTheStageMeetingOnly();
+        $this->assertStillInTheStageMeeting();
     }
 
     public function testARefusedDeleteIsTriedAgainWhileTheyDoNotStand(): void
@@ -234,11 +238,11 @@ final class StageMeetingRemovalTest extends WebTestCase
         }
     }
 
-    public function testAKeyMadeAsAHostEndedTheVoiceIsDeletedAgainAndRefused(): void
+    public function testAKeyMadeAsAHostEndedTheInvitationIsDeletedAgainAndRefused(): void
     {
         // Another request ends the standing while RealtimeKit makes the key: the controller's check passed long before,
         // this request's entities stay as they were loaded
-        $this->whileTheKeyIsMade(fn () => $this->connection->executeStatement('DELETE FROM live_video_voice WHERE participant_id = :id', ['id' => OnlineStageScene::GUEST]));
+        $this->whileTheKeyIsMade(fn () => $this->endTheInvitation());
     }
 
     public function testAKeyMadeAsTheirRoundsCountdownBeganIsDeletedAgainAndRefused(): void
@@ -271,13 +275,28 @@ final class StageMeetingRemovalTest extends WebTestCase
     }
 
     /**
-     * Standing ends with no request of ours: the voice their Join opened is gone (as a host's mute leaves it)
+     * Standing ends with no request of ours: their invitation is over (as a Thank you leaves it)
      */
     private function standingEndsWithoutAnyRequest(): void
     {
-        $this->connection->executeStatement('DELETE FROM live_video_voice WHERE participant_id = :id', ['id' => OnlineStageScene::GUEST]);
+        $this->endTheInvitation();
         self::getContainer()->get(EntityManagerInterface::class)->clear();
         OnlineStageScene::forget(self::getContainer());
+    }
+
+    private function endTheInvitation(): int|string
+    {
+        return $this->connection->executeStatement(
+            "UPDATE studio_invite SET status = 'ended' WHERE participant_id = :id AND place = 'stage' AND status = 'joined'",
+            ['id' => OnlineStageScene::GUEST],
+        );
+    }
+
+    private function assertStillInTheStageMeeting(): void
+    {
+        self::assertSame([], $this->deletes(), 'nobody deleted');
+        self::assertSame(1, $this->stageMembers(), 'still a member of the public stage meeting');
+        self::assertSame([], self::getContainer()->get(StageMeetingRemoval::class)->tidy($this->round()), 'standing: tidy leaves them in');
     }
 
     private function askHostKey(): void

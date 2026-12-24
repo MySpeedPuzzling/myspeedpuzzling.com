@@ -31,7 +31,7 @@
 // Behind the iPhone app's menu: every sheet from the bottom says here what "open" means for it, and the strip under the glass
 // menu goes on in the sheet's white (`.bottom-edge` below). A new one has to (BottomSheetEdgeTest)
 @mixin sheet-behind-the-menu($open) {
-    @at-root body:has(#{$open}) > .bottom-edge {
+    @at-root body:where(:has(#{$open})) > .bottom-edge {
         display: block;
         background: $modal-content-bg;
     }
@@ -200,7 +200,9 @@
 // finds in the middle of the page's bottom edge. A dimmed page or a box as big as the screen (.modal, a tall sheet) keeps the
 // colour that was there before, mostly the grey. So a box of its own says it (base.html.twig, iPhone app only). It has to stay
 // a real element (a ::before counts as its parent), over 10px high, 5px or more inside the page, as wide as the page and
-// switched by `display`: WebKit looks only when a fixed box comes or goes - native-chrome.md "Glass tab bar"
+// switched by `display`: WebKit looks only when a fixed box comes or goes - native-chrome.md "Glass tab bar".
+// Something dark over the whole screen says its own colour too, or a white window under it shines through: the photo viewer
+// (components/_gallery.scss), the full-size photo (_home-collection.scss)
 .bottom-edge {
     position: fixed;
     right: 0;
@@ -215,10 +217,10 @@
 
 @media (max-width: 575.98px) {
     // A question alone. Over another window the strip stays white, as that window does
-    body:has(.modal.show) > .bottom-edge {
+    body:where(:has(.modal.show)) > .bottom-edge {
         display: block;
     }
 
-    // From the bottom or full screen. A dark one would have to say its own colour here, there is none
+    // From the bottom or full screen, all of them are white
     @include sheet-behind-the-menu('.modal.show > .modal-dialog:not(.modal-question)');
 }

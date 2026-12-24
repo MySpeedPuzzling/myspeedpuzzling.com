@@ -11,6 +11,7 @@ use Symfony\Component\Finder\Finder;
  * Every window from the bottom goes on in its own white behind the iPhone app's glass menu (DESIGN.md "The Window Rule",
  * the mixin `sheet-behind-the-menu` in assets/styles/_window.scss). A Bootstrap window has it by itself; a sheet of another
  * kind includes the mixin with the selector that says it is open. Without it the strip under the menu can stay grey.
+ * Something dark over the whole screen says so too, or the strip under it is as white as a window it was opened from.
  */
 final class BottomSheetEdgeTest extends TestCase
 {
@@ -29,6 +30,11 @@ final class BottomSheetEdgeTest extends TestCase
         'online_rounds.scss' => 'the stage has its own full screen',
         'participants_sheet/_round.scss' => 'a <dialog>',
     ];
+
+    /** Black over the whole screen: a photo at its full size */
+    private const string BLACK = '/background(-color)?:\s*(\$black|#000|rgba\(\$black,\s*0?\.[789]\d*\))\s*;/';
+    private const string WHOLE_SCREEN = '/height:\s*100d?vh/';
+    private const string BLACK_EDGE = '/> \.bottom-edge \{[^}]*background: \$black;/';
 
     public function testEverySheetFromTheBottomSaysWhenItIsOpen(): void
     {
@@ -50,6 +56,39 @@ final class BottomSheetEdgeTest extends TestCase
         self::assertContains('_window.scss', $sheets);
         self::assertContains('_filters.scss', $sheets);
         self::assertSame([], $missing, 'A sheet from the bottom without `@include sheet-behind-the-menu(\'<selector of the open sheet>\')`: behind the iPhone app\'s menu it ends in a grey strip');
+    }
+
+    public function testSomethingDarkOverTheWholeScreenIsNeverOverAWhiteStrip(): void
+    {
+        $dark = [];
+        $missing = [];
+
+        foreach (new Finder()->files()->in(self::ROOT . '/assets/styles')->name('*.scss')->sortByName() as $file) {
+            $styles = $file->getContents();
+
+            if (preg_match(self::BLACK, $styles) !== 1 || preg_match(self::WHOLE_SCREEN, $styles) !== 1) {
+                continue;
+            }
+
+            $dark[] = $file->getRelativePathname();
+
+            if (preg_match(self::BLACK_EDGE, $styles) !== 1 && !array_key_exists($file->getRelativePathname(), self::WITHOUT)) {
+                $missing[] = $file->getRelativePathname();
+            }
+        }
+
+        self::assertContains('_home-collection.scss', $dark);
+        self::assertSame([], $missing, 'Something black over the whole screen without a black `.bottom-edge`: opened from a window, the strip behind the iPhone app\'s menu stays white under it');
+
+        // The photo viewer's own black comes from lightGallery's style sheet
+        self::assertMatchesRegularExpression(
+            '/html\.lg-on body > \.bottom-edge \{[^}]*display: block; background: \$black;/',
+            (string) file_get_contents(self::ROOT . '/assets/styles/components/_gallery.scss'),
+        );
+        self::assertMatchesRegularExpression(
+            '~<div class="bottom-edge" aria-hidden="true"></div>\{% endif %\}\s*</dialog>~',
+            (string) file_get_contents(self::ROOT . '/templates/copy_photos/_section.html.twig'),
+        );
     }
 
     /** What WebKit needs to take the colour of the edge (docs/features/mobile-apps/native-chrome.md "Glass tab bar") */

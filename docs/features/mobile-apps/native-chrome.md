@@ -1095,10 +1095,12 @@ older shells. Owner decisions untouched (tab bar C, top bar v5, coral badge, lig
   90 % as wide as the page. A dimmed page (backdrop) and a box 90 % as high as the page (`.modal`, a tall window) **keep the
   colour that was there before**; only a smaller one gives its own. It looks only when a fixed or sticky box comes or goes.
   So a box of its own says the colour: `.bottom-edge` (base.html.twig, iPhone app only; `_window.scss`), 6 px inside the page,
-  shown while a window is open: white for one from the bottom or full screen (all of them are white), the dimmed grey for a question alone. Pages
-  that are a native sheet have no menu under them and no such box. What does not work (walked
-  on 26.1 and 27.2, some of it white only now and then): a `::before` (WebKit takes its parent), a box of 10 px and less, `position: sticky` on a tall
-  window, a shorter backdrop. A `<dialog>` lies above it and is not reached.
+  shown while a window is open: white for one from the bottom or full screen (all of them are white), the dimmed grey for a
+  question alone. Pages that are a native sheet have no menu under them and no such box. Black for the photo viewer
+  (`html.lg-on`), otherwise the strip stays white under a photo opened from a window. A `<dialog>` lies above the box and is
+  not reached: the full-size photo of a copy has a black one of its own inside. What does not work (walked on 26.1 and 27.2,
+  some of it white only now and then): a `::before` (WebKit takes its parent), a box of 10 px and less, `position: sticky` on
+  a tall window, a shorter backdrop.
 - **In-chat push (R1-9)** - `PushPresentation` (PushNotifications.swift): a push of category `messages` whose path is
   the conversation on screen (`/{locale}/messages/{id}`, compared by id, any locale; the top screen of the tab in front,
   no sheet over it, the app active) shows nothing: no banner, no sound, not kept in the Notification Center (`[]`). It

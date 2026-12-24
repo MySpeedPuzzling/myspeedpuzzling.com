@@ -138,7 +138,7 @@
                         {% endfor %}
                     </fieldset>
 
-                    <button type="button" class="btn btn-dark btn-lg w-100 text-wrap" disabled
+                    <button type="button" class="btn btn-primary btn-lg w-100 text-wrap" disabled
                             data-store-subscription-target="buyButton subscribeLabel"
                             data-action="store-subscription#purchase">
                         {{ 'native_app.paywall.subscribe'|trans }}
@@ -159,11 +159,13 @@
                 </p>
 
                 <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between">
-                    <button type="button" class="btn btn-link btn-sm px-0" data-testid="store-restore"
-                            data-store-subscription-target="restoreButton"
-                            data-action="store-subscription#restore">
-                        <i class="bi bi-arrow-repeat me-1" aria-hidden="true"></i>{{ 'native_app.membership.restore'|trans }}
-                    </button>
+                    <p class="small mb-0">
+                        <button type="button" class="link-button link-button--quiet" data-testid="store-restore"
+                                data-store-subscription-target="restoreButton"
+                                data-action="store-subscription#restore">
+                            <i class="bi bi-arrow-repeat me-1" aria-hidden="true"></i>{{ 'native_app.membership.restore'|trans }}
+                        </button>
+                    </p>
 
                     <p class="small mb-0" data-testid="store-paywall-legal">
                         <a href="{{ path('terms_of_service') }}">{{ 'native_app.paywall.terms'|trans }}</a>

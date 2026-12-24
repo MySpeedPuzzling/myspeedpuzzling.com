@@ -86,9 +86,9 @@
                         </small>
                     {% endif %}
                 {% endfor %}
-                <div class="d-flex flex-wrap align-items-center gap-2 mt-2">
+                <div class="d-flex flex-wrap align-items-center gap-3 mt-2 small">
                     <a class="btn btn-outline-primary btn-sm" href="{{ path('puzzle_picker', enum('SpeedPuzzling\\Web\\Value\\PuzzlePickerPreset').RatingGrind.queryParams()) }}">{{ 'msp_rating.qualify.picker'|trans }}</a>
-                    <button type="button" class="btn btn-link btn-sm text-muted" {{ stimulus_action('collapsible-hint', 'hide') }}>{{ 'msp_rating.qualify.fold'|trans }}</button>
+                    <button type="button" class="link-button link-button--quiet" {{ stimulus_action('collapsible-hint', 'hide') }}>{{ 'msp_rating.qualify.fold'|trans }}</button>
                 </div>
             {% endblock %}
         {% endembed %}

@@ -65,7 +65,7 @@
 
                     {% if feature_request.githubUrl %}
                         <div class="mt-2">
-                            <a href="{{ feature_request.githubUrl }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-dark">
+                            <a href="{{ feature_request.githubUrl }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary btn-hit">
                                 <i class="bi bi-github me-1"></i>{{ 'feature_requests.view_on_github'|trans }}<i class="bi bi-box-arrow-up-right ms-1 small" aria-hidden="true"></i>
                             </a>
                         </div>
@@ -181,8 +181,8 @@
 
                                     {% if logged_user.profile is not null %}
                                         <form method="post" action="{{ path('feature_request_report_comment', {'commentId': comment.id}) }}" class="ms-auto" data-turbo-confirm="{{ 'feature_requests.report_confirm_message'|trans }}" data-native-confirm-button="{{ 'feature_requests.report_button'|trans }}">
-                                            <button type="submit" class="btn btn-link btn-sm text-muted p-0" title="{{ 'feature_requests.report_button'|trans }}" aria-label="{{ 'feature_requests.report_button'|trans }}">
-                                                <i class="bi bi-flag" style="font-size: 0.75rem;"></i>
+                                            <button type="submit" class="link-button link-button--quiet text-muted" title="{{ 'feature_requests.report_button'|trans }}" aria-label="{{ 'feature_requests.report_button'|trans }}">
+                                                <i class="bi bi-flag"></i>
                                             </button>
                                         </form>
                                     {% endif %}

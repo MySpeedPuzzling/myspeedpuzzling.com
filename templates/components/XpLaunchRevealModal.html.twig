@@ -14,7 +14,7 @@
         {% endblock %}
 
         {% block before_extra %}
-            <button type="button" class="btn btn-link btn-sm text-muted" data-bs-dismiss="modal">{{ 'xp.launch_modal.later'|trans }}</button>
+            <button type="button" class="btn btn-quiet btn-sm" data-bs-dismiss="modal">{{ 'xp.launch_modal.later'|trans }}</button>
         {% endblock %}
 
         {% block after %}
@@ -37,9 +37,9 @@
                             {{ 'badges.unlock_with_membership'|trans }}
                         </a>
                     {% endif %}
-                    <a href="{{ path('xp_launch_reveal') }}" class="btn btn-link btn-sm">{{ 'xp.launch_modal.button_continue'|trans }}</a>
+                    <a href="{{ path('xp_launch_reveal') }}" class="btn btn-outline-primary">{{ 'xp.launch_modal.button_continue'|trans }}</a>
                 {% endif %}
-                <button type="button" class="btn btn-link btn-sm text-muted" data-bs-dismiss="modal">{{ 'forms.close'|trans }}</button>
+                <button type="button" class="btn btn-quiet btn-sm" data-bs-dismiss="modal">{{ 'forms.close'|trans }}</button>
             </div>
         {% endblock %}
     {% endembed %}

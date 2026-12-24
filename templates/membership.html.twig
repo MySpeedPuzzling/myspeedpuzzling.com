@@ -150,7 +150,8 @@
                                 <h2 class="h5 mb-3">{{ 'membership.choose_your_subscription'|trans }}</h2>
                             {% endif %}
 
-                            {{ include('membership/_subscription_plans.html.twig') }}
+                            {# The trial above is the coral step then #}
+                            {{ include('membership/_subscription_plans.html.twig', {trial_offered: is_web() and logged_user.profile.freeTrialAvailable}) }}
                         {% endif %}
 
                         {# One row of small links under the card: enter a voucher code (members whose months it can add to) and,

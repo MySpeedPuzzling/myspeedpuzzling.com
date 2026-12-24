@@ -573,3 +573,24 @@ $btn-one-line: '.btn-group > *, .btn-group-vertical > *, .input-group > *, .page
     }
   }
 }
+
+// "Continue to payment · €6.00 / month": two parts of a button's words, the dot between them is drawn here in the colour of
+// the words. In two lines there is no dot: the farther the line grows over one line's height, the farther up it goes, and
+// the edge cuts it off
+.btn-facts {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  column-gap: .875rem;
+  overflow: clip;
+
+  > * + *::before {
+    position: absolute;
+    top: calc((100% - 1lh) * -9);
+    width: .875rem;
+    margin-left: -.875rem;
+    text-align: center;
+    content: "·";
+  }
+}

@@ -165,6 +165,8 @@ ask before typing a new value. Always our dark blue; black only under the dark m
   drawn smaller. The two classes above have it already
 - **A row of such buttons that can wrap** (`.btn-hit-row` around them): its lines stand just far enough apart (9 px, 13 px in the
   Android app) that no two hit areas overlap
+- **Two parts in a button's words** (`.btn-facts` around two spans, "Continue to payment · €6.00 / month"): the style draws the dot
+  between them, and none when they stand on two lines
 - **Joined to a field** (`.input-group`): the button keeps the field's corners. A `.btn-group` is round at its two ends only
 - **Android app**: buttons are 48 px high (`html.platform-android`, written by the server)
 - **The page of an online round and its stage** (`.compete`, `.online-stage`, `.online-stage-leave`): round corners only. Size,

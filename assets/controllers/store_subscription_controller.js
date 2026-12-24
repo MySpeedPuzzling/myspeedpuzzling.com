@@ -285,6 +285,12 @@ export default class extends BridgeComponent {
 
         box.hidden = !trial;
 
+        // One coral button: the trial's when it is offered, else Subscribe
+        for (const button of this.subscribeLabelTargets) {
+            button.classList.toggle('btn-primary', !trial);
+            button.classList.toggle('btn-outline-primary', Boolean(trial));
+        }
+
         if (this.hasTrialDividerTarget) this.trialDividerTarget.hidden = !trial;
         if (this.hasChooseHeadingTarget) this.chooseHeadingTarget.hidden = Boolean(trial);
     }
@@ -298,9 +304,23 @@ export default class extends BridgeComponent {
         const checked = this.planTargets.find((plan) => !plan.hidden && plan.querySelector('input:checked'));
         const product = checked ? this.storeProduct(checked.dataset.plan) : null;
 
-        this.subscribeLabelTarget.textContent = product
-            ? this.text('subscribe_price', { '%price%': this.text(product.period === 'P1Y' ? 'price_per_year' : 'price_per_month', { '%price%': product.displayPrice }) })
-            : this.text('subscribe');
+        if (!product) {
+            this.subscribeLabelTarget.textContent = this.text('subscribe');
+            return;
+        }
+
+        const words = this.text('subscribe_price', { '%price%': this.text(product.period === 'P1Y' ? 'price_per_year' : 'price_per_month', { '%price%': product.displayPrice }) });
+        const line = document.createElement('span');
+
+        // The dot between the words and the price is the style's: none when the price goes to the second line
+        line.className = 'btn-facts';
+        line.replaceChildren(...words.split(' · ').map((part) => {
+            const span = document.createElement('span');
+            span.textContent = part;
+
+            return span;
+        }));
+        this.subscribeLabelTarget.replaceChildren(line);
     }
 
     // ---- purchase ----------------------------------------------------------------------------------------------
@@ -312,7 +332,7 @@ export default class extends BridgeComponent {
             return;
         }
 
-        // The trial box buys the monthly plan (its param); the dark button the picked one
+        // The trial box buys the monthly plan (its param); Subscribe the picked one
         const checked = this.planTargets.find((plan) => !plan.hidden && plan.querySelector('input:checked'));
         const planKey = (event.params && event.params.plan) || (checked ? checked.dataset.plan : null);
         const product = planKey ? this.storeProduct(planKey) : null;

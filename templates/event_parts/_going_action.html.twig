@@ -11,7 +11,7 @@
         <a class="btn btn-outline-secondary" href="#taking-part"><i class="bi bi-check-lg me-1" aria-hidden="true"></i>{{ 'competition.join.you_are_going'|trans }}</a>
     {% elseif attendance.pendingRequestParticipantName is not null %}
         {# A link request waiting for the organiser (participant-linking.md §6.1) - said down in Taking part #}
-        <a class="btn btn-outline-secondary" href="#taking-part" data-participant-link-pending-action><i class="bi bi-hourglass-split me-1" aria-hidden="true"></i>{{ 'participant_linking.attendance.waiting_short'|trans }}</a>
+        <a class="btn btn-outline-secondary" href="#taking-part" data-participant-link-pending-action>{{ own_icon('wait', 'line', 'bi me-1') }}{{ 'participant_linking.attendance.waiting_short'|trans }}</a>
     {% elseif attendance.claimCandidate is not null %}
         {# "Is this you?" waits down in Taking part (participant-linking.md §6.1) - the answer is there, not a GET #}
         <a class="btn btn-primary" href="#taking-part" data-participant-claim-action>{{ 'competition.join.im_going'|trans }}</a>

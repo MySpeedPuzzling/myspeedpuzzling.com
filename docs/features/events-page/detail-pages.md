@@ -259,7 +259,7 @@ participants                          (the CompetitionParticipants component, un
   check-in, countdown, running, extra time, the lounge after it (`CompetitorsOpenRound`) - "Open my competition page" is
   also the first button of the header and the page's solid one, all others are white: whoever lost the tab finds the way
   back at once.
-- **Marketplace card** (`_event_offers.html.twig`): unchanged, after Taking part.
+- **Marketplace card** (`_event_offers.html.twig`): after Taking part; the shared notice (`_notice.html.twig`), as the partner card.
 - **Page sections**: unchanged content and rules (public pages only; an edition shows its own, then its series'), now
   after the marketplace card.
 - **Participants** (`<twig:CompetitionParticipants>`): unchanged, last.

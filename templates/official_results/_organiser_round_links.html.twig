@@ -9,7 +9,7 @@
     <p class="small mb-2 d-print-none d-flex flex-wrap align-items-center gap-2" data-organiser-round-links>
         {#- Online timing has one clock for the whole round - its organisers start it here (it used to be five steps away) -#}
         <a href="{{ online_start_url(round_id) }}" class="btn btn-sm btn-primary" data-round-tool="start-timer">
-            <i class="bi bi-stopwatch me-1" aria-hidden="true"></i>{{ (round_over|default(false) ? 'competition.stopwatch.title' : 'online_rounds.start_timer')|trans }}
+            {{ own_icon('time', 'line', 'bi me-1') }}{{ (round_over|default(false) ? 'competition.stopwatch.title' : 'online_rounds.start_timer')|trans }}
         </a>
         <span>
             <i class="bi bi-shield-lock me-1 text-body-secondary" aria-hidden="true"></i>

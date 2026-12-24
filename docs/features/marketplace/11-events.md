@@ -16,7 +16,7 @@ here that turns out wrong is fixed **here first**, then in code.
 | Picker default | Nothing ticked. |
 | Event page | **E2** — one compact card, copy changes with the viewer. |
 | Marketplace | A **select in the filters' sheet** (its own pill "Event"); results as **one list, bringing first**, divider, "Only what they're bringing" checkbox; shipping filters off under an event. |
-| After "I'm going" | **F1** members with ≥1 published listing → the picker page as a next step (`?joined=1`). **F2** everyone else → event page with the card highlighted in buyer wording ("just joined" flash). |
+| After "I'm going" | **F1** members with ≥1 published listing → the picker page as a next step (`?joined=1`). **F2** everyone else → event page with the card in buyer wording ("just joined" flash). |
 | Listing form | Friendly reminder always; event checkboxes when the seller goes to a qualifying event. |
 | Chat | "Bring to event" seller action: *bring it* / *bring it and reserve it for {buyer}*. "Ask to bring it" pre-fills the contact message (buyer's locale). |
 | Banner | `HintType::MarketplaceAtEvents`, dismissed once, on the marketplace + own sell/swap list. |

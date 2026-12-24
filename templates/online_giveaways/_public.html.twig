@@ -9,13 +9,12 @@
 {%- set own_wins = choose_return is defined and choose_return is not null and giveaways is not empty ? online_giveaway_viewer_wins(competition_id) : {} -%}
 {%- if giveaways is not empty -%}
 <section class="online-giveaways mt-4 mb-3" aria-labelledby="online-giveaways-title" data-online-giveaways>
-    <h2 class="h5" id="online-giveaways-title"><i class="bi bi-gift me-2" aria-hidden="true"></i>{{ 'online_giveaways.public.title'|trans }}</h2>
+    {{ include('_part_head.html.twig', {title: 'online_giveaways.public.title'|trans, id: 'online-giveaways-title'}, with_context = false) }}
     {%- set choosing = giveaways|filter(giveaway => giveaway.winners|filter(winner => winner.prize is null) is not empty) is not empty -%}
     {%- for giveaway in giveaways %}
-    <div class="card border-0 shadow-sm rounded-3 mb-3" data-online-giveaway="{{ giveaway.giveawayId }}">
+    <div class="card mb-3" data-online-giveaway="{{ giveaway.giveawayId }}">
         <div class="card-body">
-            <h3 class="h6 mb-1 text-break">{{ giveaway.title }}</h3>
-            <p class="small text-muted mb-2 text-break">{{ giveaway.organizationName is not null ? 'online_giveaways.public.by'|trans({'%organization%': giveaway.organizationName}) : 'online_giveaways.public.by_organisers'|trans }}</p>
+            {{ include('_part_head.html.twig', {title: giveaway.title, level: 3, class: 'mb-2', note: giveaway.organizationName is not null ? 'online_giveaways.public.by'|trans({'%organization%': giveaway.organizationName}) : 'online_giveaways.public.by_organisers'|trans}, with_context = false) }}
             <ul class="list-unstyled mb-0">
                 {%- for winner in giveaway.winners %}
                 <li class="d-flex flex-wrap gap-2 align-items-baseline py-1 border-top" data-online-giveaway-winner>

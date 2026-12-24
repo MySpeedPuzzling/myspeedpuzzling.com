@@ -14,7 +14,7 @@
 {%- from '_difficulty_icon.html.twig' import icon as difficulty_icon -%}
 <li class="ev-round-puzzle{{ puzzle.imageHidden ? ' ev-round-puzzle-secret' }}" data-round-puzzle="{{ puzzle.puzzleId }}">
     {% if puzzle.imageHidden %}
-        <span class="ev-round-puzzle-tile" aria-hidden="true"><i class="bi bi-eye-slash"></i></span>
+        <span class="ev-round-puzzle-tile" aria-hidden="true">{{ own_icon('hidden', 'line', 'bi') }}</span>
     {% elseif puzzle.puzzleImage %}
         <img class="ev-round-puzzle-thumb" src="{{ puzzle.puzzleImage|thumbnail('puzzle_small') }}" alt="" width="44" height="44" loading="lazy">
     {% else %}

@@ -1,0 +1,20 @@
+{#
+    A few faces overlapping, beside words that say how many: decoration, the names on hover. Too small for the flag on a photo's
+    corner: the photo, else the round flag, else the initial. Styles: assets/styles/_face-stack.scss.
+
+    Inputs:
+      - faces (list<{playerId, displayName, avatar, country}>): up to four, the most important first
+      - class (string)
+#}
+<span class="face-stack{{ class|default ? ' ' ~ class }}" aria-hidden="true">
+    {%- for face in faces -%}
+        <span class="face-stack-face" title="{{ face.displayName }}">
+            {{- include('_player_avatar.html.twig', {
+                player_id: face.playerId,
+                name: face.displayName,
+                avatar: face.avatar,
+                country_code: face.avatar is null and face.country is not null ? face.country.name : null,
+            }) -}}
+        </span>
+    {%- endfor -%}
+</span>

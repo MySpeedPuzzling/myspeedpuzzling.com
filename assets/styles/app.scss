@@ -55,6 +55,7 @@
 @import 'floating-message';
 @import "notice";
 @import "status-line";
+@import "face-stack";
 
 // The name of a page with its buttons, and the name of a part of it
 @import 'facts-line';
@@ -120,8 +121,6 @@
 @import 'estimates';
 
 // Marketplace at events (docs/features/marketplace/11-events.md)
-@import 'marketplace-events-card';
-
 @import 'marketplace-events-picker';
 
 @import 'marketplace-events-listing';

@@ -8,7 +8,7 @@
     <p class="small mb-3" data-round-standings>
         {% for standing in round_standings %}
             <a href="{{ path(round_route == 'event_round_results' ? 'event_standing' : 'edition_standing', round_route_params|merge({standingSlug: standing.slug})) }}" class="me-2 text-nowrap" data-round-standing-link>
-                <i class="bi bi-bar-chart-steps me-1" aria-hidden="true"></i>{{ 'public_standing.part_of'|trans({'%name%': standing.name}) }} <span aria-hidden="true">→</span>
+                {{ own_icon('place', 'line', 'bi me-1') }}{{ 'public_standing.part_of'|trans({'%name%': standing.name}) }} <span aria-hidden="true">→</span>
             </a>
         {% endfor %}
     </p>

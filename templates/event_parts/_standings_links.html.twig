@@ -11,11 +11,11 @@
     {% if standings is not empty and final|default(false) %}
         {% for standing in standings %}
             <a class="btn {{ solid|default(false) and standings|length == 1 ? 'btn-primary' : 'btn-outline-secondary' }} ev-final-standings" href="{{ standing.url }}" data-event-standing-link data-final-standings-link>
-                <i class="bi bi-bar-chart-steps me-1" aria-hidden="true"></i>{{ (standings|length > 1 ? 'event_results.final_standings_named' : 'event_results.final_standings')|trans({'%standing%': standing.name}) }}
+                {{ own_icon('place', 'line', 'bi me-1') }}{{ (standings|length > 1 ? 'event_results.final_standings_named' : 'event_results.final_standings')|trans({'%standing%': standing.name}) }}
             </a>
         {% endfor %}
     {% elseif standings is not empty %}
-        <span class="small text-muted"><i class="bi bi-bar-chart-steps me-1" aria-hidden="true"></i>{{ 'public_standing.event_links'|trans }}</span>
+        <span class="small text-muted">{{ own_icon('place', 'line', 'bi me-1') }}{{ 'public_standing.event_links'|trans }}</span>
         {% for standing in standings %}
             <a class="btn btn-sm btn-outline-primary" href="{{ standing.url }}" data-event-standing-link>{{ standing.name }}</a>
         {% endfor %}

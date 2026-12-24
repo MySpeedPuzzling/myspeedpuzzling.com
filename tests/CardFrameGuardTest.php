@@ -30,7 +30,7 @@ final class CardFrameGuardTest extends TestCase
     private const string PICTURE = 'a picture or the place of a missing one';
 
     /** What an event's visitors see: joining, claiming, a competitor's page - drawn with the event pages */
-    private const string EVENT_PAGES = '#^(_event_registration|competition/|competitor_page/)#';
+    private const string EVENT_PAGES = '#^(competition/|competitor_page/)#';
 
     /** @var array<string, array{int, string}> template => [how many, why it is no grey tile] */
     private const array BOXED = [
@@ -48,7 +48,6 @@ final class CardFrameGuardTest extends TestCase
     /** @var array<string, int> template => cards that still carry a shadow class: only more than that fails, fewer is welcome */
     private const array SHADOWED = [
         '_copuzzler_picker.html.twig' => 1,
-        '_event_registration_card.html.twig' => 1,
         '_solving_time_form.html.twig' => 2,
         'first_try/_conflicts.html.twig' => 1,
         'organization_collection/attach.html.twig' => 1,

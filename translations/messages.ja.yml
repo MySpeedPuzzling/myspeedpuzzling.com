@@ -14374,7 +14374,6 @@ partner_finder:
         button: "パートナーを探す"
         # read after the button's name by screen readers, the badge shows the number
         button_count: "%count%人が募集中"
-        close: "今後表示しない"
         see_who: "募集中の人を見る"
         list_me: "募集を出す"
         # %what% in invite.body and browse.title - what the event's rounds offer

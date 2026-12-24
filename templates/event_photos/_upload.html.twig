@@ -69,7 +69,7 @@
             <div class="ep-upload-status">
                 <p class="ep-upload-summary small mb-0" data-event-photos-upload-target="summary" aria-live="polite" hidden></p>
                 <button type="button" class="btn btn-outline-primary btn-sm" data-event-photos-upload-target="retry" data-action="event-photos-upload#retry" hidden>{{ 'event_photos.upload.retry'|trans }}</button>
-                <a class="btn btn-link btn-sm" href="{{ app.request.requestUri }}" data-turbo-action="replace" data-event-photos-upload-target="show" hidden>{{ 'event_photos.upload.show'|trans }}</a>
+                <a class="btn btn-outline-primary btn-sm btn-hit" href="{{ app.request.requestUri }}" data-turbo-action="replace" data-event-photos-upload-target="show" hidden>{{ 'event_photos.upload.show'|trans }}</a>
             </div>
             <ul class="ep-upload-queue list-unstyled" data-event-photos-upload-target="queue"></ul>
         </div>

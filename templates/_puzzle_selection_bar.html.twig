@@ -15,12 +15,12 @@
     <div data-collection-selection-target="inputs"></div>
 
     <div class="collection-selection-bar-inner">
-        <button type="button" class="btn btn-sm btn-link text-body p-1" data-action="collection-selection#clear"
+        <button type="button" class="btn btn-sm btn-icon btn-outline-secondary btn-hit" data-action="collection-selection#clear"
                 title="{{ 'collection_selection.clear'|trans }}" aria-label="{{ 'collection_selection.clear'|trans }}">
             <i class="bi bi-x-lg"></i>
         </button>
         <span class="fw-semibold text-nowrap" data-collection-selection-target="count" aria-live="polite"></span>
-        <button type="button" class="btn btn-sm btn-link px-1 text-nowrap d-none d-sm-inline-block" data-action="collection-selection#selectAll"
+        <button type="button" class="btn btn-sm btn-quiet text-nowrap d-none d-sm-inline-block" data-action="collection-selection#selectAll"
                 title="{{ 'collection_selection.select_all_title'|trans }}">
             {{ 'collection_selection.select_all'|trans }}
         </button>

@@ -7,7 +7,7 @@
     <span>{{ puzzle.puzzleName }} <span class="text-muted">· {{ puzzle.piecesCount }}</span></span>
     {% if other_owners is not empty %}
         <div class="dropdown d-inline-block">
-            <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" data-bs-toggle="dropdown" data-bs-strategy="fixed"
+            <button type="button" class="btn btn-xs btn-icon btn-hit" data-bs-toggle="dropdown" data-bs-strategy="fixed"
                     title="{{ 'borrow_request.sheet.move'|trans }}" aria-label="{{ 'borrow_request.sheet.move'|trans }}">
                 <i class="bi bi-arrow-left-right"></i>
             </button>
@@ -21,7 +21,7 @@
             </ul>
         </div>
     {% endif %}
-    <button type="button" class="btn btn-link btn-sm p-0 text-muted text-decoration-none" data-action="borrow-ask-sheet#remove"
+    <button type="button" class="btn btn-xs btn-icon btn-hit{{ other_owners is not empty ? (is_android() ? ' ms-3' : ' ms-2') }}" data-action="borrow-ask-sheet#remove"
             title="{{ 'borrow_request.sheet.leave_out'|trans }}" aria-label="{{ 'borrow_request.sheet.leave_out'|trans }}">
         <i class="bi bi-x-lg"></i>
     </button>

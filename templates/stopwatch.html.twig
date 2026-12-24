@@ -108,9 +108,9 @@
                     {% if active_puzzle is not null %}
                         {# The puzzle's words shorten, "· Change" always stays whole #}
                         <span class="text-truncate">{% if active_stopwatch is not null and active_stopwatch.name is not null %}{{ active_puzzle.puzzleName }} &middot; {% endif %}{{ active_puzzle.manufacturerName }} &middot; {{ 'pieces_count'|trans({ '%count%': active_puzzle.piecesCount })|raw }}</span>
-                        <span class="flex-shrink-0{{ active_stopwatch is null ? ' d-none' : '' }}" data-stopwatch-target="puzzleChange">&nbsp;&middot; <button type="button" class="btn btn-link btn-sm p-0 align-baseline stopwatch-puzzle-change stopwatch-hit" data-action="stopwatch#openPuzzlePicker">{{ 'stopwatch.puzzle.change'|trans }}</button></span>
+                        <span class="flex-shrink-0{{ active_stopwatch is null ? ' d-none' : '' }}" data-stopwatch-target="puzzleChange">&nbsp;&middot; <button type="button" class="link-button stopwatch-puzzle-change" data-action="stopwatch#openPuzzlePicker">{{ 'stopwatch.puzzle.change'|trans }}</button></span>
                     {% else %}
-                        <button type="button" class="btn btn-link btn-sm p-0 text-muted stopwatch-pick-compact stopwatch-hit{{ stopwatch_status != 'running' ? ' d-none' : '' }}" data-stopwatch-target="pickCompact" data-action="stopwatch#openPuzzlePicker">
+                        <button type="button" class="link-button link-button--quiet stopwatch-pick-compact{{ stopwatch_status != 'running' ? ' d-none' : '' }}" data-stopwatch-target="pickCompact" data-action="stopwatch#openPuzzlePicker">
                             {{ include('_puzzle_icon.html.twig', {class: 'me-1'}) }}{{ 'stopwatch.puzzle.pick_short'|trans }}
                         </button>
                         <button type="button" class="stopwatch-puzzle-ask stopwatch-hit{{ stopwatch_status != 'paused' ? ' d-none' : '' }}" data-stopwatch-target="puzzleAsk" data-action="stopwatch#openPuzzlePicker">
@@ -158,14 +158,14 @@
                             <i class="bi bi-check-lg me-1" aria-hidden="true"></i> {{ 'stopwatch.finish'|trans }}
                         </a>
                         <button type="button"
-                            class="btn btn-outline-accent btn-lg {{ active_stopwatch is null or active_stopwatch.status.value != 'paused' ? 'd-none' : '' }}"
+                            class="btn btn-outline-primary btn-lg {{ active_stopwatch is null or active_stopwatch.status.value != 'paused' ? 'd-none' : '' }}"
                             data-stopwatch-target="resumeBtn"
                             data-action="stopwatch#resume"
                         >
                             <i class="bi bi-play me-1" aria-hidden="true"></i> {{ 'stopwatch.continue'|trans }}
                         </button>
                         <button type="button"
-                            class="btn btn-link text-danger stopwatch-reset-link"
+                            class="btn btn-delete stopwatch-reset-link"
                             data-action="stopwatch#reset"
                             {%- if is_native_app() %}
                             data-stopwatch-confirm-param="{{ 'stopwatch.delete_confirm'|trans }}"
@@ -313,11 +313,11 @@
                            raises the keyboard only for a focus inside the tap) #}
                         <div class="stopwatch-name-instead mt-3">
                             <span class="small text-muted">{{ 'stopwatch.puzzle.not_found'|trans }}</span>
-                            <button type="button" class="btn btn-link btn-sm p-0 align-baseline stopwatch-hit" data-action="stopwatch#nameInstead">{{ 'stopwatch.puzzle.name_instead'|trans }}</button>
+                            <span class="small"><button type="button" class="link-button" data-action="stopwatch#nameInstead">{{ 'stopwatch.puzzle.name_instead'|trans }}</button></span>
                             <p class="small text-muted mt-1 mb-0">{{ 'stopwatch.puzzle.not_found_later'|trans }}</p>
                         </div>
                         {% if active_puzzle is not null and active_stopwatch is not null %}
-                            <button type="button" class="btn btn-link text-danger px-0 mt-2" data-action="stopwatch#removePuzzle">{{ 'stopwatch.puzzle.remove'|trans }}</button>
+                            <p class="small mt-3 mb-0"><button type="button" class="link-button link-button--quiet" data-action="stopwatch#removePuzzle">{{ 'stopwatch.puzzle.remove'|trans }}</button></p>
                         {% endif %}
                     </div>
                 </div>

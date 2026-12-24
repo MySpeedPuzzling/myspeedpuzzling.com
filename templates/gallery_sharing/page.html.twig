@@ -122,9 +122,9 @@
                                     <i class="bi bi-incognito me-1" aria-hidden="true"></i>{{ 'gallery_sharing.wont_see'|trans({'%name%': viewer_name}) }}
                                 </span>
                                 {% if owner.activeMembership %}
-                                    <form method="post" action="{{ path('gallery_sharing_allow_profile', {galleryId: gallery.galleryId, playerId: viewer.playerId}) }}" class="mt-1">
+                                    <form method="post" action="{{ path('gallery_sharing_allow_profile', {galleryId: gallery.galleryId, playerId: viewer.playerId}) }}" class="mt-1 fs-xs">
                                         <input type="hidden" name="_token" value="{{ csrf }}">
-                                        <button type="submit" class="btn btn-link btn-sm p-0 fs-xs" data-testid="gallery-sharing-allow">{{ 'gallery_sharing.add_to_list'|trans }}</button>
+                                        <button type="submit" class="link-button" data-testid="gallery-sharing-allow">{{ 'gallery_sharing.add_to_list'|trans }}</button>
                                     </form>
                                 {% else %}
                                     <a class="d-inline-block mt-1 fs-xs" href="{{ path('private_profile_viewers') }}" data-testid="gallery-sharing-allow">{{ 'gallery_sharing.add_to_list'|trans }}</a>

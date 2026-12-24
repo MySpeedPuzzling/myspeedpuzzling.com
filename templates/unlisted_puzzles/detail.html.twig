@@ -197,7 +197,7 @@
                     {{ _self.pair_form(pair_url, csrf, request_id, suggested, puzzle.piecesCount, 'unlisted-suggestion-yes') }}
                     <form action="{{ path('unlisted_puzzle_refuse_suggestion', {unlistedPuzzleId: puzzle.id}) }}" method="post">
                         <input type="hidden" name="_token" value="{{ csrf }}">
-                        <button type="submit" class="btn btn-link w-100 text-wrap" style="min-height: 44px;" data-testid="unlisted-suggestion-no">{{ 'unlisted_puzzles.suggested.not_this_one'|trans }}</button>
+                        <button type="submit" class="btn btn-outline-secondary w-100 text-wrap" style="min-height: 44px;" data-testid="unlisted-suggestion-no">{{ 'unlisted_puzzles.suggested.not_this_one'|trans }}</button>
                     </form>
                 </div>
             {% endif %}
@@ -252,7 +252,7 @@
     {# --- Remove: a page of its own says what would go before anything does --- #}
     {% if working is null %}
         <p class="mb-3">
-            <a href="{{ path('unlisted_puzzle_remove', {unlistedPuzzleId: puzzle.id}) }}" class="btn btn-link text-danger text-wrap d-inline-flex align-items-center px-0" style="min-height: 44px;" data-testid="unlisted-remove-link" rel="nofollow">
+            <a href="{{ path('unlisted_puzzle_remove', {unlistedPuzzleId: puzzle.id}) }}" class="btn btn-delete text-wrap d-inline-flex align-items-center" style="min-height: 44px;" data-testid="unlisted-remove-link" rel="nofollow">
                 <i class="bi bi-trash me-1" aria-hidden="true"></i>{{ 'unlisted_puzzles.remove.title'|trans }}
             </a>
         </p>

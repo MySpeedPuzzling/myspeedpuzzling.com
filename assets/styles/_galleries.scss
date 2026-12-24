@@ -138,9 +138,9 @@
     margin-top: auto;
     padding: 6px;
 
-    .btn {
-        padding: .2rem .75rem;
-        line-height: 1.2;
+    // Four in a row on half a phone: as high to touch as every button, but only as wide as its place
+    .btn::before {
+        width: calc(100% + 6px); // its line and the gap
     }
 
     // Two tiles on a 320 px phone: four buttons fit, the last one (remove) was cut off
@@ -149,7 +149,30 @@
 
         .btn {
             width: 1.875rem;
+            height: 1.875rem;
+
+            &::before {
+                width: 100%;
+            }
         }
+    }
+}
+
+// "Add to gallery": an album of the list, pressed anywhere in its line
+.gallery-add-line {
+    width: 100%;
+    border: 0;
+    background: none;
+    color: inherit;
+    text-align: start;
+
+    &:hover {
+        background: $gray-100;
+    }
+
+    &:focus-visible {
+        outline: 2px solid $primary;
+        outline-offset: -2px;
     }
 }
 

@@ -13,12 +13,12 @@
     <div data-result-selection-target="inputs"></div>
 
     <div class="collection-selection-bar-inner">
-        <button type="button" class="btn btn-sm btn-link text-body p-1" data-action="result-selection#clear"
+        <button type="button" class="btn btn-sm btn-icon btn-outline-secondary btn-hit" data-action="result-selection#clear"
                 title="{{ 'collection_selection.clear'|trans }}" aria-label="{{ 'collection_selection.clear'|trans }}">
             <i class="bi bi-x-lg" aria-hidden="true"></i>
         </button>
         <span class="fw-semibold text-nowrap" data-result-selection-target="count" aria-live="polite"></span>
-        <button type="button" class="btn btn-sm btn-link px-1 text-nowrap" data-action="result-selection#selectAll"
+        <button type="button" class="btn btn-sm btn-quiet text-nowrap" data-action="result-selection#selectAll"
                 title="{{ 'my_data.select.all_title'|trans }}">{{ 'collection_selection.select_all'|trans }}</button>
         <div class="collection-selection-actions">
             <button type="submit" class="btn btn-sm btn-primary text-nowrap" data-testid="my-data-who-solved">

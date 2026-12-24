@@ -95,10 +95,10 @@
                                             </form>
                                         {% endif %}
                                         {% if not is_seller and item.status.isOpen %}
-                                            <form method="post" action="{{ path('listing_request_withdraw', {requestId: request_overview.requestId}) }}" class="d-inline">
+                                            <form method="post" action="{{ path('listing_request_withdraw', {requestId: request_overview.requestId}) }}" class="d-inline fs-sm">
                                                 <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
                                                 <input type="hidden" name="itemId" value="{{ item.itemId }}">
-                                                <button type="submit" class="btn btn-link btn-sm p-0 fs-sm text-muted">{{ 'listing_request.detail.withdraw_one'|trans }}</button>
+                                                <button type="submit" class="link-button link-button--quiet">{{ 'listing_request.detail.withdraw_one'|trans }}</button>
                                             </form>
                                         {% endif %}
                                     </div>

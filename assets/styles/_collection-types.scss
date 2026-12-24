@@ -594,13 +594,3 @@
         }
     }
 }
-
-// "Stop looking after it" in the quiet line under the title: a finger's height on a phone, a word in the line elsewhere
-.org-librarian-stop {
-    min-height: 44px;
-
-    @include media-breakpoint-up(md) {
-        min-height: 0;
-        padding-block: 0;
-    }
-}

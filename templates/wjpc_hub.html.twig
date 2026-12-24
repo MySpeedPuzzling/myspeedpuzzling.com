@@ -70,27 +70,27 @@
     {% if editions|length > 0 %}
         <p>{{ 'wjpc_hub.editions.intro'|trans }}</p>
 
-        <div class="table-responsive table-bleed mb-3">
-            <table class="table table-hover align-middle">
-                <thead>
-                    <tr>
-                        <th scope="col">{{ 'wjpc_hub.editions.year'|trans }}</th>
-                        <th scope="col">{{ 'wjpc_hub.editions.location'|trans }}</th>
-                        <th scope="col">{{ 'wjpc_hub.editions.dates'|trans }}</th>
-                        <th scope="col"></th>
+        <div class="small-table-card mb-3">
+            <table role="table" class="small-table small-table-folds">
+                <thead role="rowgroup">
+                    <tr role="row">
+                        <th role="columnheader" scope="col">{{ 'wjpc_hub.editions.year'|trans }}</th>
+                        <th role="columnheader" scope="col">{{ 'wjpc_hub.editions.location'|trans }}</th>
+                        <th role="columnheader" scope="col">{{ 'wjpc_hub.editions.dates'|trans }}</th>
+                        <th role="columnheader" scope="col"></th>
                     </tr>
                 </thead>
-                <tbody>
+                <tbody role="rowgroup">
                     {% for edition in editions %}
-                        <tr>
-                            <th scope="row">{{ edition.dateFrom ? edition.dateFrom|date('Y') : '–' }}</th>
-                            <td>
+                        <tr role="row">
+                            <th role="rowheader" scope="row">{{ edition.dateFrom ? edition.dateFrom|date('Y') : '–' }}</th>
+                            <td role="cell">
                                 {% if edition.locationCountryCode %}
                                     <span class="shadow-custom fi fi-{{ edition.locationCountryCode.name }} me-2"></span>
                                 {% endif %}
                                 {{- edition.location }}
                             </td>
-                            <td>
+                            <td role="cell">
                                 {% if edition.dateFrom %}
                                     {{ edition.dateFrom|format_date('medium') }}
                                     {%- if edition.dateTo and edition.dateTo|date('Y-m-d') != edition.dateFrom|date('Y-m-d') %}
@@ -98,7 +98,7 @@
                                     {%- endif %}
                                 {% endif %}
                             </td>
-                            <td>
+                            <td role="cell">
                                 {% if edition.slug %}
                                     <a href="{{ path('event_detail', {slug: edition.slug}) }}">{{ 'wjpc_hub.editions.event_link'|trans }}</a>
                                 {% endif %}

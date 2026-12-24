@@ -13,7 +13,7 @@ Visual identity and style reference for MySpeedPuzzling.com.
 
 | Name | Hex | CSS Variable | Usage |
 |------|-----|-------------|-------|
-| **Primary (Coral-salmon)** | `#fe696a` | `$primary` | Links, buttons, badges, table headers, active navigation, CTA elements |
+| **Primary (Coral-salmon)** | `#fe696a` | `$primary` | Links, buttons, badges, active navigation, CTA elements |
 | **Accent (Indigo)** | `#4e54c8` | `$accent` | List markers, secondary interactive elements |
 | **Info (Sky blue)** | `#69b3fe` | `$info` | Informational badges, secondary accents |
 | **Success (Soft green)** | `#42d697` | `$success` | Success states, positive indicators |
@@ -189,11 +189,19 @@ writes this markup or a look of its own. It carries what the page needs: links, 
 
 ### Tables
 
-- **Header row**: Solid coral-salmon `#fe696a` background with white text
-- Clean rows, every other one a touch darker (`.table-striped`)
-- Horizontal scrolling on mobile via `.table-responsive`
-- Ranking numbers in left column
-- Generous row padding for readability
+Facts and numbers stand in the **small table** (`assets/styles/_small-table.scss`), in a `small-table-card` or inside a card:
+
+- A quiet grey line of column names (12 px), thin lines between the rows, the first column the strongest. No stripes, no
+  colour under the mouse, no coloured head (`SmallTableGuardTest`).
+- `small-table-numbers`: everything after the first column on the right, digits of one width.
+- `small-table-folds`: more columns than a phone has room for. In a narrow card the first two stay, the others follow under
+  them as "Middle 50% 2h 36min – 4h 14min", the name from the cell's `data-label` (empty: that cell is left out there). It
+  stays one table, so a screen reader hears every cell once: `role` on the table, its row groups, rows, heads and cells, because
+  the folded ones give up their table boxes. Four short columns still fit a 320 px phone without it.
+- `small-table-tight` for many short lines, `small-table-lit` on the row the page is about.
+- Nothing scrolls sideways. On a phone the card runs from edge to edge.
+
+Who solved it and how fast is the list of times (`docs/features/list-of-times.md`).
 
 ### Tabs
 
@@ -253,7 +261,7 @@ A **stopwatch merged with a jigsaw puzzle piece** - the two core concepts of spe
 1. **Light and airy** - White-dominant with coral accents, never dark or heavy
 2. **Rounded and friendly** - Rubik font, rounded corners, soft shadows, no sharp edges
 3. **Information-dense but not cluttered** - Good use of hierarchy, spacing, and progressive disclosure
-4. **Consistent coral accent** - The coral-salmon color ties everything together as the single brand color that appears in buttons, links, badges, table headers, and the logo
+4. **Consistent coral accent** - The coral-salmon color ties everything together as the single brand color that appears in buttons, links, badges, and the logo
 5. **Photography as content** - Puzzle box images are the main visual content; UI chrome stays minimal and lets the colorful puzzle images shine
 
 ### What the Design is NOT

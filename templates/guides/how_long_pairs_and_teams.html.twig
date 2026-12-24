@@ -138,41 +138,39 @@
     </p>
 
     {% if s1000.solo or s500.solo %}
-        <div class="guide-table-card mb-2">
-            <div class="table-responsive">
-                <table class="table table-striped guide-table mb-0">
-                    <thead>
-                        <tr>
-                            <th scope="col">People</th>
-                            <th scope="col">500 pieces</th>
-                            <th scope="col">1000 pieces</th>
+        <div class="small-table-card mb-2">
+            <table class="small-table small-table-numbers">
+                <thead>
+                    <tr>
+                        <th scope="col">People</th>
+                        <th scope="col">500 pieces</th>
+                        <th scope="col">1000 pieces</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in [
+                        {label: '1 (solo)', key: 'solo'},
+                        {label: '2 (pair)', key: 'duo'},
+                        {label: '3', key: 'three'},
+                        {label: '4', key: 'four'},
+                    ] %}
+                        <tr{% if row.key == 'four' %} class="small-table-lit"{% endif %}>
+                            <th scope="row">{{ row.label }}</th>
+                            {% for pieces in [500, 1000] %}
+                                {% set cell = attribute(sizes[pieces], row.key) %}
+                                <td class="text-wrap">
+                                    {% if cell %}
+                                        <span class="text-nowrap">{{ cell.medianSeconds|compactTime }}</span>
+                                        <span class="guide-table-solves">({{ cell.solvesCount|plain_number }} solves)</span>
+                                    {% else %}
+                                        –
+                                    {% endif %}
+                                </td>
+                            {% endfor %}
                         </tr>
-                    </thead>
-                    <tbody>
-                        {% for row in [
-                            {label: '1 (solo)', key: 'solo'},
-                            {label: '2 (pair)', key: 'duo'},
-                            {label: '3', key: 'three'},
-                            {label: '4', key: 'four'},
-                        ] %}
-                            <tr{% if row.key == 'four' %} class="guide-table-highlight"{% endif %}>
-                                <th scope="row">{{ row.label }}</th>
-                                {% for pieces in [500, 1000] %}
-                                    {% set cell = attribute(sizes[pieces], row.key) %}
-                                    <td>
-                                        {% if cell %}
-                                            {{ cell.medianSeconds|compactTime }}
-                                            <span class="text-muted fs-sm">({{ cell.solvesCount|plain_number }} solves)</span>
-                                        {% else %}
-                                            –
-                                        {% endif %}
-                                    </td>
-                                {% endfor %}
-                            </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
+                    {% endfor %}
+                </tbody>
+            </table>
         </div>
         <p class="text-muted fs-sm">
             Median times. Groups of five or more count as teams in the other tables; they are not shown separately here.

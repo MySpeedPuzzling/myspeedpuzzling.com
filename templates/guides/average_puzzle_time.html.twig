@@ -30,39 +30,37 @@
     {% if rows is not empty %}
         <h2>Puzzle time by piece count</h2>
 
-        <div class="guide-table-card mb-2">
-            <div class="table-responsive">
-                <table class="table table-striped guide-table mb-0">
-                    <thead>
-                        <tr>
-                            <th scope="col">Pieces</th>
-                            <th scope="col">Solo median</th>
-                            <th scope="col">Solo middle 50%</th>
-                            <th scope="col">Pair median</th>
-                            <th scope="col">Team median</th>
-                            <th scope="col" class="text-end">Solo solves</th>
+        <div class="small-table-card mb-2">
+            <table role="table" class="small-table small-table-numbers small-table-folds">
+                <thead role="rowgroup">
+                    <tr role="row">
+                        <th role="columnheader" scope="col">Pieces</th>
+                        <th role="columnheader" scope="col">Solo median</th>
+                        <th role="columnheader" scope="col">Solo middle 50%</th>
+                        <th role="columnheader" scope="col">Pair median</th>
+                        <th role="columnheader" scope="col">Team median</th>
+                        <th role="columnheader" scope="col">Solo solves</th>
+                    </tr>
+                </thead>
+                <tbody role="rowgroup">
+                    {% for row in rows %}
+                        <tr role="row">
+                            <th role="rowheader" scope="row">
+                                {% if guide_paths[row.pieces] is defined %}
+                                    <a href="{{ guide_paths[row.pieces] }}">{{ row.pieces|plain_number }} pieces</a>
+                                {% else %}
+                                    {{ row.pieces|plain_number }} pieces
+                                {% endif %}
+                            </th>
+                            <td role="cell">{{ row.solo.medianSeconds|compactTime }}</td>
+                            <td role="cell" data-label="Middle 50%">{{ row.solo.p25Seconds|compactTime }} – {{ row.solo.p75Seconds|compactTime }}</td>
+                            <td role="cell" data-label="{{ row.duo ? 'Pair' }}">{{ row.duo ? row.duo.medianSeconds|compactTime : '–' }}</td>
+                            <td role="cell" data-label="{{ row.team ? 'Team' }}">{{ row.team ? row.team.medianSeconds|compactTime : '–' }}</td>
+                            <td role="cell" data-label="Solves">{{ row.solo.solvesCount|plain_number }}</td>
                         </tr>
-                    </thead>
-                    <tbody>
-                        {% for row in rows %}
-                            <tr>
-                                <th scope="row">
-                                    {% if guide_paths[row.pieces] is defined %}
-                                        <a href="{{ guide_paths[row.pieces] }}">{{ row.pieces|plain_number }} pieces</a>
-                                    {% else %}
-                                        {{ row.pieces|plain_number }} pieces
-                                    {% endif %}
-                                </th>
-                                <td>{{ row.solo.medianSeconds|compactTime }}</td>
-                                <td>{{ row.solo.p25Seconds|compactTime }} – {{ row.solo.p75Seconds|compactTime }}</td>
-                                <td>{{ row.duo ? row.duo.medianSeconds|compactTime : '–' }}</td>
-                                <td>{{ row.team ? row.team.medianSeconds|compactTime : '–' }}</td>
-                                <td class="text-end">{{ row.solo.solvesCount|plain_number }}</td>
-                            </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
+                    {% endfor %}
+                </tbody>
+            </table>
         </div>
         <p class="text-muted fs-sm">
             Active puzzling time. A pair is two people, a team three or more; "–" means fewer than

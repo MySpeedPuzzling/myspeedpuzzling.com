@@ -102,6 +102,8 @@
 @import 'puzzle-row';
 @import 'result-row';
 @import 'times';
+// A small table of facts and numbers: quiet head, lines, no stripes
+@import 'small-table';
 @import 'search-field';
 // The puzzle database's starting view: "Popular" + the window switch, the row chip, the strips
 @import 'popular-puzzles';
@@ -1432,33 +1434,13 @@ canvas {
 }
 
 .puzzle-summary-times {
-    width: 100%;
-    margin: 0;
-    border-collapse: collapse;
-    font-variant-numeric: tabular-nums;
-
-    th,
-    td {
-        padding: .5rem 0 .5rem 1rem;
-        text-align: right;
-        font-weight: 400;
-        white-space: nowrap;
-        border-bottom: 1px solid $border-color;
-    }
-
-    th:first-child,
-    td:first-child {
-        padding-left: 0;
-        text-align: left;
+    tbody th {
+        color: inherit;
+        font-weight: $font-weight-normal;
     }
 
     thead th {
         padding-top: 0;
-        font-size: .75rem;
-        color: $lb-secondary;
-        // The times stay on one line, a long label takes two (es on a 320 px phone)
-        white-space: normal;
-        vertical-align: bottom;
 
         // The icons of the leaderboard strip above
         .bi,
@@ -1466,10 +1448,6 @@ canvas {
             font-size: .6875rem;
             vertical-align: -.1em;
         }
-    }
-
-    tbody tr:last-child > * {
-        border-bottom: 0;
     }
 }
 

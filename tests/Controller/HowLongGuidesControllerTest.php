@@ -281,7 +281,7 @@ final class HowLongGuidesControllerTest extends WebTestCase
         self::assertLessThanOrEqual(60, mb_strlen($title));
         self::assertSame('Average Jigsaw Puzzle Time by Piece Count – MySpeedPuzzling', $title);
 
-        $table = $crawler->filter('.guide-table')->first();
+        $table = $crawler->filter('.small-table')->first();
         self::assertCount(7, $table->filter('tbody tr'));
 
         foreach (PuzzleTimeGuides::GENERIC_GUIDE_PIECES as $pieces) {

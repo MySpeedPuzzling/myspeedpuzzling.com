@@ -2,47 +2,45 @@
    Expects: pieces, solo (SolveTimeDistribution), duo + team (null below the minimum group solves). #}
 {% import 'guides/_macros.html.twig' as guide %}
 
-<div class="guide-table-card mb-2">
-    <div class="table-responsive">
-        <table class="table table-striped guide-table mb-0">
-            <thead>
-                <tr>
-                    <th scope="col">{{ pieces|plain_number }} pieces</th>
-                    <th scope="col">Median time</th>
-                    <th scope="col">Typical range (middle 50%)</th>
-                    <th scope="col">vs. solo</th>
-                    <th scope="col" class="text-end">Recorded solves</th>
+<div class="small-table-card mb-2">
+    <table role="table" class="small-table small-table-numbers small-table-folds">
+        <thead role="rowgroup">
+            <tr role="row">
+                <th role="columnheader" scope="col">{{ pieces|plain_number }} pieces</th>
+                <th role="columnheader" scope="col">Median time</th>
+                <th role="columnheader" scope="col">Typical range (middle 50%)</th>
+                <th role="columnheader" scope="col">vs. solo</th>
+                <th role="columnheader" scope="col">Recorded solves</th>
+            </tr>
+        </thead>
+        <tbody role="rowgroup">
+            <tr role="row">
+                <th role="rowheader" scope="row">Solo</th>
+                <td role="cell">{{ solo.medianSeconds|compactTime }}</td>
+                <td role="cell" data-label="Middle 50%">{{ solo.p25Seconds|compactTime }} – {{ solo.p75Seconds|compactTime }}</td>
+                <td role="cell" data-label="">–</td>
+                <td role="cell" data-label="Solves">{{ solo.solvesCount|plain_number }}</td>
+            </tr>
+            {% if duo %}
+                <tr role="row">
+                    <th role="rowheader" scope="row">Pair (2 people)</th>
+                    <td role="cell">{{ duo.medianSeconds|compactTime }}</td>
+                    <td role="cell" data-label="Middle 50%">{{ duo.p25Seconds|compactTime }} – {{ duo.p75Seconds|compactTime }}</td>
+                    <td role="cell" data-label="vs. solo">{{ guide.speed_up(duo, solo) }} as fast</td>
+                    <td role="cell" data-label="Solves">{{ duo.solvesCount|plain_number }}</td>
                 </tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <th scope="row">Solo</th>
-                    <td>{{ solo.medianSeconds|compactTime }}</td>
-                    <td>{{ solo.p25Seconds|compactTime }} – {{ solo.p75Seconds|compactTime }}</td>
-                    <td>–</td>
-                    <td class="text-end">{{ solo.solvesCount|plain_number }}</td>
+            {% endif %}
+            {% if team %}
+                <tr role="row">
+                    <th role="rowheader" scope="row">Team (3 or more)</th>
+                    <td role="cell">{{ team.medianSeconds|compactTime }}</td>
+                    <td role="cell" data-label="Middle 50%">{{ team.p25Seconds|compactTime }} – {{ team.p75Seconds|compactTime }}</td>
+                    <td role="cell" data-label="vs. solo">{{ guide.speed_up(team, solo) }} as fast</td>
+                    <td role="cell" data-label="Solves">{{ team.solvesCount|plain_number }}</td>
                 </tr>
-                {% if duo %}
-                    <tr>
-                        <th scope="row">Pair (2 people)</th>
-                        <td>{{ duo.medianSeconds|compactTime }}</td>
-                        <td>{{ duo.p25Seconds|compactTime }} – {{ duo.p75Seconds|compactTime }}</td>
-                        <td>{{ guide.speed_up(duo, solo) }} as fast</td>
-                        <td class="text-end">{{ duo.solvesCount|plain_number }}</td>
-                    </tr>
-                {% endif %}
-                {% if team %}
-                    <tr>
-                        <th scope="row">Team (3 or more)</th>
-                        <td>{{ team.medianSeconds|compactTime }}</td>
-                        <td>{{ team.p25Seconds|compactTime }} – {{ team.p75Seconds|compactTime }}</td>
-                        <td>{{ guide.speed_up(team, solo) }} as fast</td>
-                        <td class="text-end">{{ team.solvesCount|plain_number }}</td>
-                    </tr>
-                {% endif %}
-            </tbody>
-        </table>
-    </div>
+            {% endif %}
+        </tbody>
+    </table>
 </div>
 <p class="text-muted fs-sm">
     A pair or team time is recorded once per group, for the whole puzzle. Group medians are only published from

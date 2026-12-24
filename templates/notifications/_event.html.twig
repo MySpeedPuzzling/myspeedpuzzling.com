@@ -56,7 +56,7 @@
     {%- set merge = n.isMergeRequestNotification -%}
     {%- set approved = type in ['PuzzleChangeRequestApproved', 'PuzzleMergeRequestApproved'] -%}
     {%- set puzzle_id = merge ? n.mergeRequestPuzzleId : n.changeRequestPuzzleId -%}
-    {%- set who = {name: null, icon: merge ? 'bi-files' : 'bi-pencil', tone: approved ? 'good' : 'bad'} -%}
+    {%- set who = {name: null, icon: merge ? 'bi-files' : 'edit', tone: approved ? 'good' : 'bad'} -%}
     {%- set text -%}
         {{ ('notifications.puzzle_report.' ~ (merge ? 'merge_' : 'change_') ~ (approved ? 'approved' : 'rejected'))|trans }}
         <span class="ntf-about">{{ m.go(path('puzzle_detail', {puzzleId: puzzle_id}), merge ? n.mergeRequestPuzzleName : n.changeRequestPuzzleName) }}</span>
@@ -192,7 +192,7 @@
             : path('event_detail', {slug: n.participantLinkCompetitionSlug}) -%}
     {%- endif -%}
     {%- set asked = type == 'ParticipantLinkRequested' -%}
-    {%- set who = {name: null, icon: asked ? 'bi-hourglass-split' : (type == 'ParticipantLinkDeclined' ? 'bi-person-x' : 'bi-person-check')} -%}
+    {%- set who = {name: null, icon: asked ? 'wait' : (type == 'ParticipantLinkDeclined' ? 'bi-person-x' : 'bi-person-check')} -%}
     {%- set words = {ParticipantLinkRequested: 'requested', ParticipantLinkApproved: 'approved', ParticipantLinkDeclined: 'declined'}[type] ?? 'listed_you' -%}
     {%- set sentence -%}{{ ('participant_linking.notification.' ~ words)|trans({'%event%': '<b>' ~ n.participantLinkCompetitionName|e ~ '</b>', '%name%': '<b>' ~ n.participantLinkParticipantName|e ~ '</b>'})|raw }}{%- endset -%}
     {%- set text = asked ? sentence : m.sentence(event_url, sentence) -%}

@@ -7,7 +7,7 @@
       - player_id, name, avatar, country (null|CountryCode): the person; no name = the icon
       - linked (bool, default true): false = named here, but their profile is closed to the reader
       - hidden (bool, default false): a private puzzler - the incognito icon
-      - icon (string, optional): a Bootstrap icon, or 'applause'
+      - icon (string, optional): a name of _icon_named.html.twig, or 'applause'
       - tone (string, optional): 'good' | 'bad' - an icon that says yes or no
 #}
 {%- set hidden = hidden|default(false) -%}
@@ -15,7 +15,7 @@
     <span class="ntf-icon{{ tone|default('') ? ' ntf-icon-' ~ tone }}" aria-hidden="true">
         {%- if hidden -%}<i class="bi bi-incognito"></i>
         {%- elseif icon|default('') == 'applause' -%}{{ include('_applause_icon.html.twig', {filled: true}) }}
-        {%- else -%}{{ include('_icon_named.html.twig', {name: icon|default('bi-bell')}, with_context = false) }}
+        {%- else -%}{{ include('_icon_named.html.twig', {name: icon|default('bell')}, with_context = false) }}
         {%- endif -%}
     </span>
 {%- else -%}

@@ -10,7 +10,7 @@
 
     {% if id is not defined %}
         <button type="submit" class="{{ button_class|default('btn btn-primary') }}">
-            <i class="ci-gift me-1"></i> {{ label }}
+            <i class="bi bi-gift me-1" aria-hidden="true"></i> {{ label }}
         </button>
     {% endif %}
 </form>

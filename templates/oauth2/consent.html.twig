@@ -25,30 +25,30 @@
                             </p>
 
                             <div class="d-flex align-items-center mb-4">
-                                <i class="ci-user fs-5 text-muted me-2"></i>
+                                {{ own_icon('one', 'line', 'bi fs-5 text-muted me-2') }}
                                 <span class="text-muted">Logged in as</span>&nbsp;<strong>{{ player_display_name(player.name, player.code) }}</strong>
                             </div>
 
                             {% set scope_labels = {
-                                'profile:read': {'icon': 'ci-user', 'label': 'View your profile information (name, avatar, country)'},
-                                'email:read': {'icon': 'ci-mail', 'label': 'View your email address'},
-                                'results:read': {'icon': 'ci-time', 'label': 'View your puzzle solving results'},
-                                'statistics:read': {'icon': 'ci-increase', 'label': 'View your statistics'},
-                                'collections:read': {'icon': 'ci-view-grid', 'label': 'View your puzzle collections'},
-                                'solving-times:write': {'icon': 'ci-add', 'label': 'Create and edit your solving times'},
-                                'collections:write': {'icon': 'ci-edit', 'label': 'Create, edit, and delete your puzzle collections'},
-                                'competitions:write': {'icon': 'ci-security-check', 'label': 'Manage the competitions you organise: see their secret puzzles before the reveal, reveal them and start or stop the round stopwatch'},
+                                'profile:read': {'icon': 'one', 'label': 'View your profile information (name, avatar, country)'},
+                                'email:read': {'icon': 'mail', 'label': 'View your email address'},
+                                'results:read': {'icon': 'time', 'label': 'View your puzzle solving results'},
+                                'statistics:read': {'icon': 'stats', 'label': 'View your statistics'},
+                                'collections:read': {'icon': 'list', 'label': 'View your puzzle collections'},
+                                'solving-times:write': {'icon': 'bi-plus-lg', 'label': 'Create and edit your solving times'},
+                                'collections:write': {'icon': 'edit', 'label': 'Create, edit, and delete your puzzle collections'},
+                                'competitions:write': {'icon': 'bi-shield-check', 'label': 'Manage the competitions you organise: see their secret puzzles before the reveal, reveal them and start or stop the round stopwatch'},
                             } %}
 
                             <p class="fw-medium mb-2 small">This application will be able to:</p>
                             <div class="list-group list-group-flush mb-4">
                                 <div class="list-group-item d-flex align-items-center py-2 small">
-                                    <i class="ci-user text-success me-3"></i>
+                                    {{ include('_icon_named.html.twig', {name: scope_labels['profile:read'].icon, class: 'text-success me-3'}, with_context = false) }}
                                     <span>{{ scope_labels['profile:read'].label }}</span>
                                 </div>
                                 {% for scope in scopes|filter(s => s != 'profile:read') %}
                                     <div class="list-group-item d-flex align-items-center py-2 small">
-                                        <i class="{{ scope_labels[scope].icon|default('ci-check') }} text-success me-3"></i>
+                                        {{ include('_icon_named.html.twig', {name: scope_labels[scope].icon|default('bi-check-lg'), class: 'text-success me-3'}, with_context = false) }}
                                         <span>{{ scope_labels[scope].label|default(scope) }}</span>
                                     </div>
                                 {% endfor %}

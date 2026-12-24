@@ -49,7 +49,8 @@ final class MethodologyControllerTest extends WebTestCase
             // A decimal comma where the language writes one; the formulas keep the notation of code
             $crawler->filter('pre, code')->each(static function (Crawler $formula): void {
                 $node = $formula->getNode(0);
-                $node?->parentNode?->removeChild($node);
+                self::assertNotNull($node);
+                $node->parentNode?->removeChild($node);
             });
             $sentences = $crawler->filter('main')->text();
             $point = str_starts_with($url, '/en/') || str_starts_with($url, '/ja/');

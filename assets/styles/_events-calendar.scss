@@ -298,7 +298,7 @@ button.ev-cal-day.ev-cal-day-selected:hover {
 }
 
 a.ev-cal-run-name:hover {
-    color: #c9393f;
+    color: $primary-ink;
 }
 
 // "Saturday 10 October is highlighted · Show the whole month"
@@ -321,7 +321,7 @@ a.ev-cal-run-name:hover {
     padding: 0;
     border: 0;
     background: none;
-    color: #c9393f;
+    color: $primary-ink;
     font-weight: 500;
     text-decoration: underline;
     text-underline-offset: 2px;

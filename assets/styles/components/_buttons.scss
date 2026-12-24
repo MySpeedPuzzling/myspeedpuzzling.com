@@ -126,7 +126,7 @@ $btn-one-line: '.btn-group > *, .btn-group-vertical > *, .input-group > *, .page
   --#{$prefix}btn-active-border-color: #{$edge};
 }
 
-// `--btn-icon`: the coral of a page that has a darker one (events, organiser)
+// `--btn-icon`: the coral of a page that has a darker one (organiser)
 .btn-outline-primary:not(#{$btn-kept}) {
   > i,
   > svg {

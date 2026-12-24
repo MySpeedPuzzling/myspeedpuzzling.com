@@ -4,7 +4,7 @@
 // same build - icon left, text right, faces + button wrapping under the text - plus a close button.
 // States: .pf-card-accent (invite: a soft coral wash, the light from the top left), .pf-card-highlighted (right after
 // "I'm going": a touch warmer, a coral rail), plain (browse), .pf-card-listed (one status line).
-// Imported after _event-parts.scss: its $ev-* tokens are the page's - coral text is $ev-coral-ink (5.1:1 on white).
+// Imported after _event-parts.scss: its $ev-* tokens are the page's - coral text is $ev-coral-ink (5.2:1 on white).
 
 $pf-card-border: #e3e6ec;
 $pf-card-bg: #fcfcfe;
@@ -44,7 +44,7 @@ $pf-card-face: 28px;
 // moves (no animation: the page has just loaded, the card must not pull at the eye)
 .pf-card-highlighted {
     border-color: mix($primary, $white, 45%);
-    box-shadow: inset 3px 0 0 $primary, 0 6px 18px -12px rgba($ev-coral-ink, .45);
+    box-shadow: inset 3px 0 0 $primary, 0 6px 18px -12px rgba($ev-coral, .45);
 }
 
 .pf-card-main {
@@ -62,7 +62,7 @@ $pf-card-face: 28px;
     height: 2.5rem;
     border-radius: 50%;
     background: mix($primary, $white, 12%);
-    color: $ev-coral-ink;
+    color: $ev-coral;
 }
 
 .pf-card-content {
@@ -218,7 +218,7 @@ $pf-card-face: 28px;
     margin-left: .375rem;
     padding: 0 .375rem;
     border-radius: 999px;
-    background: $ev-coral-ink;
+    background: $ev-coral;
     color: $white;
     font-size: .6875rem;
     font-weight: 600;

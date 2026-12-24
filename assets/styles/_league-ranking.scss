@@ -132,7 +132,7 @@
     margin-left: .25rem;
     padding: .0625rem .4375rem;
     border-radius: 999px;
-    background: $lg-coral-ink;
+    background: $lg-coral;
     color: #fff;
     font-size: .6875rem;
     font-weight: 600;
@@ -379,7 +379,7 @@
     gap: .5rem;
 
     .btn[aria-pressed] {
-        border-color: $lg-coral-ink;
+        border-color: $lg-coral;
         background: $lg-coral-soft;
         color: $lg-coral-ink;
     }

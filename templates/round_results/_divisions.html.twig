@@ -1,18 +1,40 @@
 {#
-    The division chips of a round that uses divisions (shared-puzzles-and-divisions.md D5, round-results.md "Divisions"):
+    Which ranking of a round that uses divisions is shown (shared-puzzles-and-divisions.md D5, round-results.md "Divisions"), a
+    button that says it and the shared list (DESIGN.md "The List Rule", one of many - the organisers write the names):
     "By division" (the page's default - each division its own ranking, PublishedRoundResults::rankingGroups()), then each
     division somebody is ranked in (divisionChips()) (`?division=`, server-side, GetPublishedRoundResults), then "All together" (`?division=all`,
     one ranking of every entry). Filtered: "N ranked in <division>" - the division's count (A12). Expects
     round_results/_official.html.twig's context.
 #}
-<nav class="d-flex flex-wrap align-items-center gap-2 mb-2" aria-label="{{ 'round_results.division.filter_label'|trans }}" data-official-divisions>
-    {% set round_url = path(round_route, round_route_params|merge({roundSlug: round.slug})) %}
-    <a href="{{ round_url }}" class="btn btn-sm rounded-pill {{ official.bySections ? 'btn-primary' : 'btn-outline-secondary' }}"{% if official.bySections %} aria-current="page"{% endif %} data-official-division-chip="by-division">{{ 'round_results.division.by_division'|trans }}</a>
-    {% for division in official.divisionChips %}
-        {% set chosen = official.division is not null and official.division.id == division.id %}
-        <a href="{{ round_url }}?division={{ official.divisionFilterValue(division)|url_encode }}" rel="nofollow" class="btn btn-sm rounded-pill {{ chosen ? 'btn-primary' : 'btn-outline-secondary' }}"{% if chosen %} aria-current="page"{% endif %} title="{{ division.name }}" data-official-division-chip="{{ division.id }}">{{ division.name }}</a>
-    {% endfor %}
-    <a href="{{ round_url }}?division=all" rel="nofollow" class="btn btn-sm rounded-pill {{ official.allTogether ? 'btn-primary' : 'btn-outline-secondary' }}"{% if official.allTogether %} aria-current="page"{% endif %} data-official-division-chip="all">{{ 'round_results.division.all_together'|trans }}</a>
+{% set round_url = path(round_route, round_route_params|merge({roundSlug: round.slug})) %}
+<nav class="dropdown mb-2" aria-label="{{ 'round_results.division.filter_label'|trans }}" data-official-divisions>
+    <button type="button" class="btn btn-outline-secondary dropdown-toggle d-inline-flex align-items-center mw-100" data-bs-toggle="dropdown" aria-expanded="false">
+        <span class="text-truncate">{{ official.division is not null ? official.division.name : (official.allTogether ? 'round_results.division.all_together' : 'round_results.division.by_division')|trans }}</span>
+    </button>
+    <ul class="dropdown-menu action-list" {{ include('action_list/_attributes.html.twig', {title: 'round_results.division.filter_label'|trans}, with_context = false) }}>
+        {{ include('action_list/_choice.html.twig', {
+            label: 'round_results.division.by_division'|trans,
+            chosen: official.bySections,
+            url: round_url,
+            attributes: {'data-official-division-chip': 'by-division'},
+        }, with_context = false) }}
+        {% for division in official.divisionChips %}
+            {{ include('action_list/_choice.html.twig', {
+                label: division.name,
+                chosen: official.division is not null and official.division.id == division.id,
+                url: round_url ~ '?division=' ~ official.divisionFilterValue(division)|url_encode,
+                rel: 'nofollow',
+                attributes: {'data-official-division-chip': division.id},
+            }, with_context = false) }}
+        {% endfor %}
+        {{ include('action_list/_choice.html.twig', {
+            label: 'round_results.division.all_together'|trans,
+            chosen: official.allTogether,
+            url: round_url ~ '?division=all',
+            rel: 'nofollow',
+            attributes: {'data-official-division-chip': 'all'},
+        }, with_context = false) }}
+    </ul>
 </nav>
 {% if official.division is not null %}
     <p class="small text-muted mb-2" data-official-division-count="{{ official.rankedCount }}">{{ 'round_results.division.ranked'|trans({'%count%': official.rankedCount, '%division%': official.division.name}) }}</p>

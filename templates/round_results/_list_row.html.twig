@@ -12,7 +12,7 @@
       - facts (markup): a `times-fact` each
       - puzzles (markup, optional): the puzzles a pick round's entry chose; actions (markup, optional): buttons
       - gap (null|TimeGap): null = nobody is behind anybody here, pieces placed for example
-      - value (markup), unfinished (bool, optional): the value is no time
+      - value (markup; empty = nothing stands there), unfinished (bool, optional): the value is no time
 -#}
 {%- set named = people|filter(person => (person.anonymousSlot ?? null) is null) -%}
 {%- set nobody_claimed = named is empty -%}
@@ -54,5 +54,5 @@
         {%- endif %}
 
     </td>
-    <td class="times-time" role="cell"><span class="lb-time-value">{{ value }}</span></td>
+    <td class="times-time" role="cell">{% if value|default('') is not empty %}<span class="lb-time-value">{{ value }}</span>{% endif %}</td>
 </tr>

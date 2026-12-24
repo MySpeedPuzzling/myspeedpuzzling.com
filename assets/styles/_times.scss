@@ -1963,6 +1963,56 @@ $times-picture: 52px;
     }
 }
 
+// People of an event (components/CompetitionParticipants.html.twig): no gaps, so the column's name stands on a phone too, and a
+// round among the facts is dark words after its dot
+.times-list-people {
+    .times-head {
+        display: grid;
+        grid-template-columns: var(--times-columns);
+        column-gap: .5rem;
+
+        > .times-time {
+            @include times-seen-again;
+            grid-column: value / end;
+            text-align: right;
+        }
+    }
+
+    .times-facts {
+        gap: 0 .75rem;
+    }
+}
+
+.times-fact-round {
+    color: $gray-900;
+}
+
+// "This is me" where a time would stand: beside the name and the rounds
+.times-row-event > .times-time .btn {
+    position: relative;
+    font-size: $btn-font-size-sm;
+    white-space: nowrap;
+
+    &::after {
+        position: absolute;
+        inset: -.375rem 0;
+        content: "";
+    }
+}
+
+@container times (max-width: #{$times-wide - 0.02}) {
+    .times-row-event:has(> .times-time .btn) {
+        > .times-time {
+            grid-row: 1 / span 2;
+            align-self: center;
+        }
+
+        .times-facts {
+            grid-column-end: fastest;
+        }
+    }
+}
+
 // A phone's row without a fact: its button and its gaps share a line. When both do not fit, the gaps stay above the button
 @container times (max-width: #{$times-wide - 0.02}) {
     .times-row-event:has(.times-facts:empty):not(.times-row-several, :has(.times-puzzles)) {

@@ -1,22 +1,29 @@
+{#
+    Who takes part (docs/features/list-of-times.md "Participants of an event"): people linked to a profile as a list of times - by
+    their average, which is not a result of the event, so the page says what it is and the first three have no medal -, then
+    the names nobody is linked to yet. The rounds and the filters stay while they leave nobody.
+#}
 <div {{ attributes }}>
-    {% set hasParticipants = this.connectedParticipants|length > 0 or this.notConnectedParticipants|length > 0 %}
+    {% set connected = this.connectedParticipants|length %}
+    {% set not_connected = this.notConnectedParticipants|length %}
+    {% set viewer_id = logged_user.profile is not null ? logged_user.profile.playerId : null %}
+    {% set several_rounds = this.competitionRounds|length > 1 %}
 
-    {% if not hasParticipants %}
-        <div class="text-center mt-5 mb-4 py-4">
-            <i class="bi bi-people fs-1 text-muted"></i>
-            <p class="mt-3 mb-0 text-muted">{{ 'events.no_participants_message'|trans }}</p>
-        </div>
+    {% if connected == 0 and not_connected == 0 and this.filtersOn == 0 %}
+        {{ include('_nothing_here.html.twig', {rows: 'people', title: 'events.no_participants_message'|trans, text: 'events.no_participants_text'|trans}, with_context = false) }}
     {% else %}
-        {% if this.notConnectedParticipants|length > 0 %}
-            <p class="mt-5">
-                <a href="{{ path('join_competition', {'competitionId': competitionId}) }}" class="btn btn-sm btn-outline-primary">
-                    <i class="bi-people"></i>
-                    {{ 'my_profile.wjpc_connection'|trans }}
+        {% if not_connected > 0 %}
+            <p>
+                <a href="{{ path('join_competition', {'competitionId': competitionId}) }}" class="btn btn-sm btn-outline-secondary">
+                    <i class="bi bi-link-45deg me-1" aria-hidden="true"></i>{{ 'my_profile.wjpc_connection'|trans }}
                 </a>
             </p>
         {% endif %}
 
-        <h2 class="h3 d-inline-block position-relative zindex-1 zindex-sm-5">{{ 'wjpc2024.connected_participants'|trans }} ({{ this.connectedParticipants|length }})</h2>
+        {% if connected > 0 or not_connected == 0 %}
+            {% set connected_title %}{{ 'wjpc2024.connected_participants'|trans }} <span class="part-count">{{ connected|locale_number }}</span>{% endset %}
+            {{ include('_part_head.html.twig', {title: connected_title, note: this.hasAverages ? 'wjpc2024.order_note'|trans}, with_context = false) }}
+        {% endif %}
 
         {% if this.competitionRounds|length > 0 %}
             <div class="ev-participants-filters mb-3">
@@ -40,18 +47,27 @@
             </div>
         {% endif %}
 
-        {% if this.connectedParticipants|length > 0 %}
+        {% if connected == 0 and not_connected == 0 %}
+            {{ include('_nothing_found.html.twig', {
+                rows: 'people',
+                fits: 'people',
+                filters: this.filtersOn,
+                clear: {attributes: {'data-action': 'live#action', 'data-live-action-param': 'clearFilters'}},
+            }, with_context = false) }}
+        {% endif %}
+
+        {% if connected > 0 %}
             {% if this.member %}
                 <div class="card card-body p-2 pt-1 mb-3">
                     <div style="height: 200px;" data-controller="time-chart" class="position-relative">
                         {{ render_chart(this.chart) }}
 
                         <button
-                            class="d-none position-absolute btn btn-sm btn-outline-primary zoom-reset"
+                            class="d-none position-absolute btn btn-sm btn-outline-secondary zoom-reset"
                             data-action="time-chart#resetZoom"
                             data-time-chart-target="zoomButton"
                         >
-                            <i class="bi-zoom-out"></i>
+                            <i class="bi bi-zoom-out" aria-hidden="true"></i>
                         </button>
                     </div>
                 </div>
@@ -60,83 +76,78 @@
                     {{ include('members_only/_glass.html.twig', {feature: 'event_times', size: 'tall', testid: 'event-chart-locked'}, with_context = false) }}
                 </div>
             {% endif %}
+
+            <div class="times-list times-list-event times-list-people{{ not this.hasAverages ? ' times-list-unranked' }} mb-4">
+                <table class="times-table" role="table" aria-label="{{ 'wjpc2024.connected_participants'|trans }}" style="--times-digits: {{ connected|plain_number|length }}">
+                    {% if this.hasAverages %}
+                        <thead role="rowgroup">
+                            <tr class="times-head" role="row">
+                                <th class="times-place" scope="col" role="columnheader">#</th>
+                                <th class="times-people" scope="col" role="columnheader">{{ 'puzzler_name'|trans }}</th>
+                                <th class="times-time" scope="col" role="columnheader">{{ 'wjpc2024.average'|trans }}</th>
+                            </tr>
+                        </thead>
+                    {% endif %}
+                    <tbody role="rowgroup">
+                    {% for participant in this.connectedParticipants %}
+                        {%- set person = participant.playerId is not null
+                            ? {playerId: participant.playerId, playerName: participant.playerName, playerCountry: participant.playerCountry}
+                            : {playerId: null, playerName: participant.participantName, playerCountry: participant.playerCountry} -%}
+                        {%- set facts -%}
+                            {#- A private player this viewer may not see: the event's name only - no link, code or id (participant-names-privacy.md) -#}
+                            {%- if participant.playerId is not null and participant.participantName|trim|lower != participant.playerName|trim|lower %}<span class="times-fact" data-participant-event-name>{{ participant.participantName }}</span>{% endif -%}
+                            {%- if several_rounds -%}
+                                {%- for round_id in this.participantsRounds[participant.participantId] ?? [] %}<span class="times-fact times-fact-round">{{ include('event_parts/_round_dot.html.twig', {round: this.competitionRounds[round_id]}, with_context = false) }}</span>{% endfor -%}
+                            {%- endif -%}
+                            {%- if participant.averageTime is not null %}
+                                <span class="times-fact">{{ 'wjpc2024.best'|trans({'%time%': participant.fastestTime|plainTime}) }} · {{ 'wjpc2024.solved'|trans({'%count%': participant.solvedPuzzleCount}) }}</span>
+                            {% endif -%}
+                        {%- endset -%}
+                        {{ include('round_results/_list_row.html.twig', {
+                            attributes: {'data-connected-participant': ''},
+                            ranked: this.hasAverages,
+                            place: participant.averageTime is not null ? include('round_results/_place.html.twig', {place: loop.index, medals: false}, with_context = false),
+                            own: viewer_id is not null and participant.playerId == viewer_id,
+                            people: [person],
+                            show_tier: false,
+                            with_card: participant.opensPlayerCard,
+                            facts: facts,
+                            value: participant.averageTime is not null ? participant.averageTime|puzzlingTime,
+                        }, with_context = false) }}
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
         {% endif %}
 
-        <div class="table-responsive custom-table-wrapper mt-3 mb-3">
-            <table class="table custom-table table-striped table-hover mb-0">
-                <tbody>
-                {% for participant in this.connectedParticipants %}
-                    <tr
-                        class="{{ logged_user.profile is not null and participant.playerId is not null and participant.playerId is same as logged_user.profile.playerId ? 'table-active-player' }}"
-                    >
-                        <td class="text-center" style="width: 35px;">
-                            {{ loop.index }}
-                        </td>
+        {% if not_connected > 0 %}
+            {% set not_connected_title %}{{ 'wjpc2024.not_connected_participants'|trans }} <span class="part-count">{{ not_connected|locale_number }}</span>{% endset %}
+            {{ include('_part_head.html.twig', {title: not_connected_title}, with_context = false) }}
 
-                        <td class="fs-sm">
-                            {% if participant.playerCountry %}<small class="shadow-custom me-1 fi fi-{{ participant.playerCountry.name }}"></small> {% endif %}
-                            {%- if participant.playerId is not null -%}
-                                <a href="{{ path('player_profile', {'playerId': participant.playerId}) }}"{{ player_card(participant.playerId, hidden: not participant.opensPlayerCard) }} class="text-decoration-underline wjpc-participant-name">{{ participant.playerName }}</a><br>
-                                {{ participant.participantName }}<br>
-                            {%- else -%}
-                                {#- A private player this viewer may not see: the event's name only - no link, code or id (participant-names-privacy.md) -#}
-                                {{ participant.participantName }}<br>
-                            {%- endif %}
-                        </td>
-
-                        <td style="width: 1px;">
-                            {% for participant_round in this.participantsRounds[participant.participantId] ?? [] %}
-                                <span class="badge text-light" style="background: {{ this.competitionRounds[participant_round].color }} !important;color: {{ this.competitionRounds[participant_round].textColor }} !important;">{{ this.competitionRounds[participant_round].name }}</span>
-                            {% endfor %}
-                        </td>
-
-                        <td class="text-end text-nowrap" style="line-height: 120%;">
-                            {% if participant.isPrivate %}
-                                <small class="text-muted">{{ 'wjpc2024.average'|trans }}:</small> -<br>
-                                <small class="text-muted">{{ 'wjpc2024.fastest'|trans }}:</small> <span class="text-muted">-</span><br>
-                                <small class="text-muted">{{ 'wjpc2024.puzzle_solved'|trans }}:</small> -
-                            {% else %}
-                                <small class="text-muted">{{ 'wjpc2024.average'|trans }}:</small> {{ participant.averageTime ? (participant.averageTime|puzzlingTime) : '-' }}<br>
-                                <small class="text-muted">{{ 'wjpc2024.fastest'|trans }}:</small> <span class="text-muted">{{ participant.fastestTime ? (participant.fastestTime|puzzlingTime) : '-' }}</span><br>
-                                <small class="text-muted">{{ 'wjpc2024.puzzle_solved'|trans }}:</small> {{ participant.solvedPuzzleCount }}
-                            {% endif %}
-                        </td>
-                    </tr>
-                {% endfor %}
-                </tbody>
-            </table>
-        </div>
-
-
-        {% if this.notConnectedParticipants %}
-            <h2 class="h3 mt-4">{{ 'wjpc2024.not_connected_participants'|trans }} ({{ this.notConnectedParticipants|length }})</h2>
-
-            <div class="table-responsive custom-table-wrapper mt-3 mb-3">
-                <table class="table custom-table table-striped table-hover mb-0">
-                    <tbody>
+            <div class="times-list times-list-event times-list-people times-list-unranked mb-3">
+                <table class="times-table" role="table" aria-label="{{ 'wjpc2024.not_connected_participants'|trans }}">
+                    <tbody role="rowgroup">
                     {% for participant in this.notConnectedParticipants %}
-                        <tr>
-                            <td class="fs-sm">
-                                {{ participant.name }}
-                                {% if participant.countryCode %}
-                                    <small class="shadow-custom fi fi-{{ participant.countryCode.name }}"></small>
-                                {% endif %}
-                            </td>
-
-                            <td style="width: 1px;">
-                                {% for participant_round in this.participantsRounds[participant.id] ?? [] %}
-                                    <span class="badge text-light" style="background: {{ this.competitionRounds[participant_round].color }} !important;color: {{ this.competitionRounds[participant_round].textColor }} !important;">{{ this.competitionRounds[participant_round].name }}</span>
-                                {% endfor %}
-                            </td>
-                            {% if this.viewerMayClaim %}
+                        {%- set facts -%}
+                            {%- if several_rounds -%}
+                                {%- for round_id in this.participantsRounds[participant.id] ?? [] %}<span class="times-fact times-fact-round">{{ include('event_parts/_round_dot.html.twig', {round: this.competitionRounds[round_id]}, with_context = false) }}</span>{% endfor -%}
+                            {%- endif -%}
+                        {%- endset -%}
+                        {%- set this_is_me -%}
+                            {%- if this.viewerMayClaim -%}
                                 {#- The join page with this name pre-selected - a GET that never links (participant-linking.md §6.3) -#}
-                                <td class="text-end text-nowrap" style="width: 1px;">
-                                    <a href="{{ path('join_competition', {'competitionId': competitionId, 'participant': participant.id}) }}" class="btn btn-sm btn-outline-primary py-0" data-participant-this-is-me="{{ participant.id }}">
-                                        {{ 'participant_linking.find.this_is_me'|trans }}
-                                    </a>
-                                </td>
-                            {% endif %}
-                        </tr>
+                                <a href="{{ path('join_competition', {'competitionId': competitionId, 'participant': participant.id}) }}" class="btn btn-sm btn-outline-secondary" data-participant-this-is-me="{{ participant.id }}">{{ 'participant_linking.find.this_is_me'|trans }}</a>
+                            {%- endif -%}
+                        {%- endset -%}
+                        {{ include('round_results/_list_row.html.twig', {
+                            attributes: {},
+                            ranked: false,
+                            own: false,
+                            people: [{playerId: null, playerName: participant.name, playerCountry: participant.countryCode}],
+                            show_tier: false,
+                            facts: facts,
+                            value: this_is_me|trim is not empty ? this_is_me,
+                        }, with_context = false) }}
                     {% endfor %}
                     </tbody>
                 </table>

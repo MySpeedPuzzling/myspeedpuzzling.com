@@ -6,6 +6,8 @@ namespace SpeedPuzzling\Web\Results;
 
 use SpeedPuzzling\Web\Results\League\LeagueLink;
 use DateTimeImmutable;
+use DateTimeZone;
+use SpeedPuzzling\Web\Value\EventTime;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\RoundDay;
 use SpeedPuzzling\Web\Value\RoundPuzzleFormat;
@@ -66,6 +68,22 @@ readonly final class EditionRoundDetail
         // broadcast", venue-parts.md §3 "As built: B") - null otherwise
         public null|string $broadcastYoutubeUrl = null,
     ) {
+    }
+
+    /**
+     * The start in the round's own zone: what its pages write as the day
+     */
+    public function localStartsAt(): DateTimeImmutable
+    {
+        return $this->startsAt->setTimezone(new DateTimeZone($this->timezone));
+    }
+
+    /**
+     * Its time with the zone named, as the detail pages say it - null while only the day (or the week) is known
+     */
+    public function startTime(): null|EventTime
+    {
+        return $this->startTimeKnown ? EventTime::fromRound($this) : null;
     }
 
     /**

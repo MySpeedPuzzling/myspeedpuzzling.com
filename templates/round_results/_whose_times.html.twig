@@ -1,0 +1,16 @@
+{#-
+    Whose times a round without published official results lists, above them: what puzzlers logged - then the organiser's own
+    results are one tap away -, or the organizer's results sheet (docs/features/event-results-import/), the official ones.
+    Part of round_results.html.twig and event_parts/_round_results_inline.html.twig. Expects: page, unofficial_label (bool),
+    organizer_results (bool), level (optional: of the heading, 3 inside a part with a name of its own).
+-#}
+{% if unofficial_label %}
+    <div class="mb-3" data-round-unofficial>
+        {% embed '_status_line.html.twig' with {icon: 'info', text: 'series_pages.round_results.unofficial_label'|trans, official: page.officialResultsLink} only %}
+            {% block action %}{% if official %}<span aria-hidden="true">· </span><a class="status-line-link text-nowrap" href="{{ official }}" target="_blank" rel="noopener" data-round-official-link>{{ 'round_results.official_results'|trans }}<span aria-hidden="true"> ↗</span></a>{% endif %}{% endblock %}
+        {% endembed %}
+    </div>
+{% endif %}
+{% if organizer_results %}
+    <div data-round-organizer-results>{{ include('_part_head.html.twig', {title: 'round_results.official.heading'|trans, note: 'round_results.official.source'|trans, level: level|default(2)}, with_context = false) }}</div>
+{% endif %}

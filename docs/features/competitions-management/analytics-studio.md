@@ -625,11 +625,11 @@ Every link is `rel="nofollow"` and uses only data the page already has.
   (a "Studio" button per round row - rounds already loaded), `manage_round_stopwatch` page and
   `online_control_room` (next to the existing "Displays" link) - each "Open the commentator studio". Their tests assert
   the link and unchanged statement counts.
-- **Public round page** (`round_results.html.twig`, S4): one line under the round header "Commentator studio →"
-  built from `round_route_params` + `round.slug` (0 statements). `OfficialRoundResultsGoldenTest` stays green
+- **Public round page** (`round_results.html.twig`, S4): a quiet grey link, the last one in the row with the other
+  rounds (since 2026-12-24, before a line of its own under the header), built from `round_route_params` + `round.slug` (0 statements). `OfficialRoundResultsGoldenTest` stays green
   **without regenerating the golden**: the test strips the single `[data-analytics-studio-link]` element before comparing, and a
   new assertion checks the link is the only difference. `DetailPagesQueryBudgetTest` numbers unchanged.
-- **Event / edition page** rounds list (S4): a "Studio" link next to "Results" for slugged rounds (the rounds are
+- **Event / edition page** rounds list (S4): a quiet link, last after "Results" and "Add my time", for slugged rounds (the rounds are
   already loaded; `DetailPagesQueryBudgetTest` unchanged).
 - Not linked from: competitor pages (competitors, not commentators), standings, bracket, sitemap.
 

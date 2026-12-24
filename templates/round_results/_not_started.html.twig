@@ -1,0 +1,5 @@
+{#- The round is still to come: once, under its puzzles. Expects the page context (round) -#}
+{{ include('_status_line.html.twig', {
+    icon: 'time',
+    text: round.dayKnown ? 'round_results.not_started'|trans({'%when%': round.startsAt|ago}) : 'round_results.not_started_week'|trans({'%date%': week_first_day(round.startsAt, round.timezone, 'MMMd')}),
+}, with_context = false) }}

@@ -185,7 +185,8 @@ round_results:
     add_my_time: "Add my time"
     not_started: "This round starts %when%. Results appear here as soon as puzzlers add their times."
     not_started_week: "This round is played in the week of %date%. Results appear here as soon as puzzlers add their times."
-    no_results: "No results yet. Did you compete in this round? Add your time and it will show up here."
+    no_results: "No results yet"
+    no_results_text: "Did you compete in this round? Add your time and it will show up here."
     no_puzzle_yet: "The puzzle for this round has not been revealed yet."
     no_puzzles_yet: "The puzzles of this round have not been revealed yet."
     column_result: "Result"
@@ -1043,7 +1044,8 @@ events:
     edition_date: "Date"
     no_editions_yet: "No editions yet."
     add_my_time: "Add my time from this event"
-    no_participants_message: "No participants list available yet. Would you love to see how you compare with other competitors? Kindly ask the event organizer to upload the participants list — it makes the experience so much better for everyone!"
+    no_participants_message: "No participants list available yet"
+    no_participants_text: "The organiser can add it, then you can compare yourself with the others."
 
 # Events page - list (workstream A, docs/features/events-page/)
 events_page:
@@ -3097,9 +3099,10 @@ wjpc2024:
     title: "WJPC 2024"
     connected_participants: "Connected participants"
     not_connected_participants: "Participants"
-    puzzle_solved: "Puzzle solved"
-    average: "Avg"
-    fastest: "Top"
+    order_note: "Ordered by their average solo time on 500 pieces in the last 3 months."
+    average: "Average"
+    best: "Best %time%"
+    solved: "%count% solved"
     no_participant_matches_filters: "No participant matches search query"
     filter_by_name: "Search by name"
 
@@ -11928,14 +11931,13 @@ leaderboards:
         level: "Lv %level%"
         achievements: "1 achievement|%count% achievements"
         karma_total: "%count% in total"
-    empty_country: "Nobody from %country% here yet. Be the first!"
+    empty_country: "Nobody from %country% here yet"
     rating:
         gap: "%value% rating points"
         private_note: "Your profile is private, so you are not listed on the leaderboards."
-        empty_country: "Nobody from %country% has an MSP Rating yet. Yours could be the first."
     times:
         empty: "No times yet. Add yours and be the first on this board."
-        empty_country: "No times from %country% yet. Add yours and be the first from %country% on this board."
+        empty_country: "No times from %country% yet"
         around_you: "See the full board around you"
         goal: "%gap% faster for the top %rank%"
         private_note: "Your profile is private, so your solo times are not listed on the leaderboards."

@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Tests\Component;
 
 use SpeedPuzzling\Web\Component\CompetitionParticipants;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\OfficialResultsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -97,20 +98,50 @@ final class CompetitionParticipantsFilterTest extends WebTestCase
     public function testAWrongAddressShowsTheWholeList(): void
     {
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
-        $everybody = $this->browser->request('GET', self::EVENT)->filter('.wjpc-participant-name')->count();
+        $everybody = $this->browser->request('GET', self::EVENT)->filter('[data-connected-participant]')->count();
         self::assertGreaterThan(0, $everybody);
 
         foreach (['rounds=abc', 'rounds[]=', 'rounds[]=abc', 'rounds[][a]=b', 'rounds[]=018d0000-0000-0000-0000-00000000ffff', 'first_tries[]=1', 'first_tries=', 'first_tries=0'] as $query) {
             $page = $this->browser->request('GET', self::EVENT . '?' . $query);
 
             self::assertResponseIsSuccessful($query);
-            self::assertCount($everybody, $page->filter('.wjpc-participant-name'), $query);
+            self::assertCount($everybody, $page->filter('[data-connected-participant]'), $query);
             self::assertCount(0, $page->filter('[data-live-round-id-param].text-light'), $query);
             self::assertSame(['First tries' => 'false'], $this->pills($page), $query);
         }
 
         // Live reads any other word as a yes: the pill says so, and a tap switches it off
         self::assertSame(['First tries' => 'true'], $this->pills($this->browser->request('GET', self::EVENT . '?first_tries=xyz')));
+    }
+
+    public function testARoundWithNobodyKeepsTheRoundsAndClearAllBringsEverybodyBack(): void
+    {
+        $list = $this->createLiveComponent('CompetitionParticipants', ['competitionId' => OfficialResultsFixture::COMPETITION_RESULTS_CUP], $this->browser);
+        $people = $list->render()->crawler()->filter('.times-list tbody tr')->count();
+        self::assertGreaterThan(0, $people);
+
+        $list->call('filterRound', ['roundId' => OfficialResultsFixture::ROUND_PAIRS_FINAL]);
+        $empty = $list->render()->crawler();
+        self::assertCount(0, $empty->filter('.times-list tbody tr'));
+        self::assertCount(5, $empty->filter('[data-live-round-id-param]'));
+        self::assertSame('Clear all', trim($empty->filter('[data-live-action-param="clearFilters"]')->text()));
+
+        $list->call('clearFilters');
+        self::assertCount($people, $list->render()->crawler()->filter('.times-list tbody tr'));
+    }
+
+    public function testTheAverageIsSaidToBeNoResultOfTheEvent(): void
+    {
+        $page = $this->browser->request('GET', '/en/events/results-cup');
+
+        self::assertStringContainsString('average solo time on 500 pieces in the last 3 months', $page->filter('.ev-participants .part-head-note')->text());
+        self::assertCount(0, $page->filter('.ev-participants .lb-rank-podium'));
+
+        // Without an average: no place and nothing where the time stands
+        $without = $page->filter('[data-connected-participant]')->reduce(static fn (Crawler $row): bool => $row->filter('.lb-time-value')->count() === 0);
+        self::assertGreaterThan(0, $without->count());
+        self::assertSame('', trim($without->first()->filter('.times-place')->text()));
+        self::assertSame('', trim($without->first()->filter('.times-time')->text()));
     }
 
     public function testSearchEnginesHearOfTheAddressWithoutFiltersOnly(): void

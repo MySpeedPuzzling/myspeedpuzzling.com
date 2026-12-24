@@ -70,7 +70,7 @@ final class OfficialRoundResultsGoldenTest extends WebTestCase
     {
         self::assertSame(1, substr_count($html, 'data-analytics-studio-link'), 'One analytics studio link on the round page');
 
-        $element = '~<p class="small mt-n2 mb-3" data-analytics-studio-link><a href="([^"]+)" rel="nofollow" class="text-nowrap">.*?</a></p>~s';
+        $element = '~<a class="ev-round-link-quiet" href="([^"]+)" rel="nofollow" data-analytics-studio-link>[^<]+</a>~';
         self::assertSame(1, preg_match($element, $html, $match), 'The link is a single element');
         self::assertSame('/en/events/results-cup/analytics-studio/' . $round, $match[1]);
 

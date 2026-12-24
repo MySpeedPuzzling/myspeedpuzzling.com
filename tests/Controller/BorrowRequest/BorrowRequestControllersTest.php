@@ -128,10 +128,11 @@ final class BorrowRequestControllersTest extends WebTestCase
 
         $itemId = $this->connection()->fetchOne('SELECT id FROM borrow_request_item WHERE request_id = :id', ['id' => $requestId]);
         self::assertIsString($itemId);
-        $this->browser->request('POST', $url, [
-            '_token' => 'csrf-token',
-            'answers' => [$itemId => 'yes'],
-        ], server: ['HTTP_ORIGIN' => self::SAME_ORIGIN]);
+        // The three answers of the page itself, none chosen beforehand
+        self::assertSame(['yes', 'not_owned', 'declined'], $crawler->filter('input[type="radio"][name="answers[' . $itemId . ']"]')->extract(['value']));
+        self::assertCount(0, $crawler->filter('input[type="radio"][checked]'));
+        $form = $crawler->filter('[data-testid="borrow-request-answer-form"]')->form();
+        $this->browser->submit($form, ['answers[' . $itemId . ']' => 'yes'], ['HTTP_ORIGIN' => self::SAME_ORIGIN]);
 
         // A yes leads into the chat with the asker
         $conversationId = $this->connection()->fetchOne('SELECT id FROM conversation WHERE initiator_id = :owner AND recipient_id = :asker', ['owner' => $this->owner, 'asker' => $this->asker]);

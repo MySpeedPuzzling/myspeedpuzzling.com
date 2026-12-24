@@ -93,7 +93,7 @@ final class PartnerFinderGateControllerTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertCount(0, $crawler->filter('.pfg-card'));
-        self::assertSelectorExists('.pfg-popular-empty');
+        self::assertSelectorExists('[data-testid="partner-finder-nobody-listed"]');
         self::assertCount(1, $crawler->filter('#pfg-event option[value="' . PartnerFinderFixture::COMPETITION_PARTNER_FINDER_OPEN . '"]'));
     }
 

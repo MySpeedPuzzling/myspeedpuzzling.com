@@ -68,6 +68,23 @@ final class PartnerFinderPagesTest extends WebTestCase
         self::assertCount(1, $crawler->filter('.pf-seg-option[data-kind="group"]'));
     }
 
+    public function testListMeStandsOnceAlsoWithNobodyListed(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+
+        $crawler = $browser->request('GET', self::FINDER);
+        self::assertCount(1, $crawler->filter('.pf-list-me'));
+        self::assertCount(1, $crawler->filter('a[href$="/list-me"]'));
+
+        // Nobody listed: the button moves into the empty list, to the words that say why
+        self::getContainer()->get(Connection::class)->executeStatement('UPDATE partner_listing SET closed_at = ' . TestClock::SQL_NOW . ' WHERE closed_at IS NULL');
+        $crawler = $browser->request('GET', self::FINDER);
+        self::assertCount(0, $crawler->filter('.pf-list-me'));
+        self::assertCount(1, $crawler->filter('.nothing-here a[href$="/list-me"]'));
+        self::assertCount(1, $crawler->filter('a[href$="/list-me"]'));
+    }
+
     public function testTheSenderSeesSent(): void
     {
         $browser = self::createClient();

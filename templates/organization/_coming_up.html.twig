@@ -14,11 +14,12 @@
         {%- if coming_count > 0 %} <span class="ev-section-n">{{ coming_count }}</span>{% endif -%}
     </h2>
     {% if coming_count == 0 %}
-        <div class="ev-org-empty" data-org-nothing-planned>
-            <p class="ev-org-empty-text">{{ 'organization_page.nothing_planned'|trans }}</p>
-            {% if can_manage %}
-                <a class="btn btn-outline-secondary" href="{{ path('event_wizard', {organization: organization.id}) }}">{{ 'organization_page.add_event'|trans }}</a>
-            {% endif %}
+        <div data-org-nothing-planned>
+            {{ include('_status_line.html.twig', {
+                icon: 'event',
+                text: 'organization_page.nothing_planned'|trans,
+                link: can_manage ? {url: path('event_wizard', {organization: organization.id}), label: 'organization_page.add_event'|trans} : null,
+            }, with_context = false) }}
         </div>
     {% endif %}
     {% if page.live is not empty %}

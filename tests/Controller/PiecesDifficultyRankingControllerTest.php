@@ -92,7 +92,7 @@ final class PiecesDifficultyRankingControllerTest extends WebTestCase
         // The rows say nothing of a difficulty the visitor may not see - one members call to action beside the list does
         self::assertCount(0, $crawler->filter('#difficulty-ranking button, #difficulty-ranking svg.diff-icon'));
         self::assertCount(1, $crawler->filter('main aside button[data-bs-target="#membersExclusiveModal"]'));
-        self::assertStringContainsString('Full ranking of 55 puzzles with difficulty scores', $crawler->filter('main')->text());
+        self::assertCount(1, $crawler->filter('[data-members-glass="difficulty_ranking"]'));
     }
 
     public function testTheListComesBeforeTheExplanation(): void
@@ -234,7 +234,7 @@ final class PiecesDifficultyRankingControllerTest extends WebTestCase
         self::assertStringContainsString('19% easier than average', $main);
         self::assertStringContainsString('Top 100 of 105 rated puzzles', $main);
 
-        self::assertStringNotContainsString('Full ranking of', $main);
+        self::assertCount(0, $crawler->filter('[data-members-glass]'));
         self::assertCount(0, $crawler->filter('#difficulty-ranking button[data-bs-target="#membersExclusiveModal"]'));
     }
 

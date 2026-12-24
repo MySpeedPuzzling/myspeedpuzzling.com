@@ -1013,7 +1013,7 @@ comparison:
   "upcoming_editions": "Nadcházející edice"
   "past_editions": "Minulé edice"
   "edition_date": "Datum"
-  "no_editions_yet": "Zatím žádné edice."
+  "no_editions_yet": "Zatím žádné edice"
   "add_my_time": "Přidat můj čas z této události"
   "no_participants_message": "Seznam účastníků zatím není k dispozici"
   no_participants_text: "Organizátor ho může přidat a ty se pak můžeš porovnat s ostatními."
@@ -8368,10 +8368,6 @@ difficulty_ranking:
     median_solo: "Medián %time%"
     solo_solves: "%count% sólo složení"
     difficulty_locked: "Obtížnost – jen pro členy"
-    members_cta:
-        title: "Celý žebříček %total% puzzlí s hodnocením obtížnosti"
-        text: "Členové vidí celý žebříček s obtížností každého puzzle – a navíc obtížnost, osobní predikci času a další statistiky na stránce každého puzzle."
-        button: "Odemknout celý žebříček"
     members_scope: "Top %count% z %total% ohodnocených puzzlí, u každého jeho obtížnost."
     members_scope_all: "Všech %total% ohodnocených puzzlí, u každého jeho obtížnost."
     all_pieces: "Všechna puzzle s %pieces% dílky"
@@ -18961,8 +18957,10 @@ participant_claim_invitation:
 participant_claim_link:
     page:
         title: "Propoj svůj profil MySpeedPuzzling"
-        not_valid: "Tento odkaz už neplatí. Požádej organizátora o nový."
-        too_many: "Příliš mnoho pokusů za krátkou dobu – počkej prosím minutu a otevři odkaz znovu."
+        not_valid: "Tento odkaz už nefunguje"
+        not_valid_help: "Požádej organizátora o nový."
+        too_many: "Příliš mnoho pokusů za krátkou dobu"
+        too_many_help: "Počkej prosím minutu a otevři odkaz znovu."
         draft_team: "Tento odkaz bude fungovat, jakmile bude akce zveřejněna."
         no_profile: "Tvůj účet zatím nemá hráčský profil, takže není co propojit. Napiš nám prosím a vyřešíme to."
         is_this_you: "%name% – jsi to ty?"
@@ -19105,6 +19103,7 @@ participant_linking:
         card_on_list: "Na seznamu účastníků od organizátora"
         card_yes: "Ano, to jsem já"
         card_no: "Ne – jdu sám/sama za sebe"
+        card_no_past: "Ne – zapsat mě samostatně"
         card_find: "Najít své jméno na seznamu"
         same_name: "Na seznamu je více lidí se jménem %name% (%count%) – vyber to svoje."
         this_is_me: "To jsem já"
@@ -26603,6 +26602,9 @@ members_only:
     puzzle_insights:
         title: "Jaké je tohle puzzle"
         text: "Členové vidí, jak je těžké a proč"
+    difficulty_ranking:
+        title: "Jak obtížné je každé puzzle"
+        text: "Členové vidí až 100 puzzlí, každé s jeho obtížností."
     stopwatch_rank:
         title: "Tvoje pořadí už při skládání"
         text: "Členové vidí, čí čas je další na řadě"

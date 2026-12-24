@@ -5,18 +5,20 @@
 
     [Yes, that's me] is the join page's pick (POST join_competition, participant_id) - linked at once, or a request the
     organiser confirms (the event's claim policy decides, the page then says "Waiting for the organiser"). [No - I'm going
-    as myself] joins under the viewer's own name. On an event that manages registration both are the join page's own
+    as myself] ("No - add me as myself" once the event is over) joins under the viewer's own name. On an event that manages registration both are the join page's own
     forms with the event's token, and the viewer's own registration is let go of only as the join page says.
 
     - competition_id
     - candidate: SpeedPuzzling\Web\Results\ParticipantClaimCandidate
     - registration: null|SpeedPuzzling\Web\Results\EventRegistration (managed events)
+    - is_past: the event is over
 #}
 {% set managed = registration is not null %}
+{% set words_no = (is_past ? 'participant_linking.find.card_no_past' : 'participant_linking.find.card_no')|trans %}
 {% set register_csrf_id = constant('SpeedPuzzling\\Web\\Controller\\JoinCompetitionController::REGISTER_CSRF_PREFIX') ~ competition_id %}
-<div class="card shadow-sm mb-2 participant-claim-card" data-participant-claim-card="{{ candidate.participantId }}">
+<div class="card mb-2 participant-claim-card" data-participant-claim-card="{{ candidate.participantId }}">
     <div class="card-body p-3">
-        <h3 class="h6 mb-2">{{ 'participant_linking.find.card_title'|trans }}</h3>
+        {{ include('_part_head.html.twig', {title: 'participant_linking.find.card_title'|trans, level: 3}, with_context = false) }}
         <p class="mb-0 fw-semibold" data-participant-claim-name>
             {% if candidate.country %}<span class="shadow-custom fi fi-{{ candidate.country.name }} me-1" aria-hidden="true"></span>{% endif %}{{ candidate.name }}
         </p>
@@ -50,7 +52,7 @@
             <form method="post" action="{{ path('join_competition', {'competitionId': competition_id}) }}" class="mb-2">
                 <input type="hidden" name="self_join" value="1">
                 <button type="submit" class="btn btn-outline-secondary w-100" style="min-height: 44px;" data-participant-claim-no>
-                    {{ 'participant_linking.find.card_no'|trans }}
+                    {{ words_no }}
                 </button>
             </form>
         {% elseif not registration.isRegistered and registration.isOpen and not registration.isFull %}
@@ -59,7 +61,7 @@
                 <input type="hidden" name="self_join" value="1">
                 <input type="hidden" name="_token" value="{{ csrf_token(register_csrf_id) }}">
                 <button type="submit" class="btn btn-outline-secondary w-100" style="min-height: 44px;" data-participant-claim-no>
-                    {{ 'participant_linking.find.card_no'|trans }}
+                    {{ words_no }}
                 </button>
             </form>
         {% endif %}

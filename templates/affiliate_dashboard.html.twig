@@ -11,20 +11,15 @@
         <div class="row">
             <div class="col-lg-7">
                 <div class="card">
-                    <div class="card-body text-center py-5">
-                        {{ own_icon('gift', 'line', 'bi fs-1 text-primary mb-3 d-block') }}
-                        <h2 class="part-title mb-3">{{ 'referral.dashboard.join_title'|trans }}</h2>
-                        <p class="text-muted mb-4">
-                            {{ 'referral.dashboard.join_description'|trans }}
-                        </p>
+                    <div class="card-body">
+                        {{ include('_part_head.html.twig', {title: 'referral.dashboard.join_title'|trans}, with_context = false) }}
+                        <p>{{ 'referral.dashboard.join_description'|trans }}</p>
                         {% if logged_user.profile.activeMembership %}
                             <form method="post" action="{{ path('affiliate_dashboard') }}">
-                                <button type="submit" class="btn btn-primary btn-lg">
-                                    {{ own_icon('gift', 'line', 'bi me-1') }} {{ 'referral.dashboard.join_button'|trans }}
-                                </button>
+                                <button type="submit" class="btn btn-primary">{{ 'referral.dashboard.join_button'|trans }}</button>
                             </form>
                         {% else %}
-                            <p class="text-muted small mb-3">{{ 'referral.dashboard.members_only'|trans }}</p>
+                            <p>{{ 'referral.dashboard.members_only'|trans }}</p>
                             <a href="{{ path('membership') }}" class="btn btn-primary">
                                 {{ 'referral.dashboard.become_member'|trans }}
                             </a>

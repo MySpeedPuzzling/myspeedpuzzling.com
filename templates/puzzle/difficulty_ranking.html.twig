@@ -166,15 +166,8 @@
 
         <aside class="col-lg-4">
             {% if not ranking.withDifficulty %}
-                <div class="card border-0 bg-secondary mb-4">
-                    <div class="card-body text-center py-4">
-                        <svg class="diff-icon mb-2" width="32" height="32" style="color: var(--diff-locked)" aria-hidden="true"><use href="/difficulty-icons-sprite.svg#diff-locked"/></svg>
-                        <h2 class="part-title mb-2">{{ 'difficulty_ranking.members_cta.title'|trans(trans_parameters) }}</h2>
-                        <p class="mb-3">{{ 'difficulty_ranking.members_cta.text'|trans }}</p>
-                        <button type="button" class="btn btn-primary text-wrap" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal">
-                            <i class="bi bi-unlock me-1"></i>{{ 'difficulty_ranking.members_cta.button'|trans }}
-                        </button>
-                    </div>
+                <div class="mb-4">
+                    {{ include('members_only/_glass.html.twig', {feature: 'difficulty_ranking', size: 'tall', testid: 'difficulty-ranking-locked'}, with_context = false) }}
                 </div>
             {% endif %}
 

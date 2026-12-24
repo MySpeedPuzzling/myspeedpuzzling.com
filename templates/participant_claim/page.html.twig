@@ -14,83 +14,79 @@
 {% block title %}{{ 'participant_claim_link.page.title'|trans }}{% endblock %}
 
 {% block content %}
-    <div class="row justify-content-center">
-        <div class="col-md-8 col-lg-6">
-            <div class="card shadow-sm my-4" data-claim-state="{{ state }}">
-                <div class="card-body p-4">
-                    {% if page is null %}
-                        <h1 class="page-title mb-3">{{ 'participant_claim_link.page.title'|trans }}</h1>
-                        <p class="mb-0" data-claim-message>
-                            {{ (state == 'too_many' ? 'participant_claim_link.page.too_many' : 'participant_claim_link.page.not_valid')|trans }}
-                        </p>
-                    {% else %}
-                        <p class="text-muted small mb-1" data-claim-event>
-                            {{ page.competitionName }}
-                            {% if page.dateFrom %}
-                                · {{ event_dates(page.dateFrom, page.dateTo) }}
-                            {% endif %}
-                            {% if page.location %} · {{ page.location }}{% endif %}
-                        </p>
-                        <h1 class="page-title mb-3" data-claim-name>
-                            {% if page.participantCountry %}<span class="fi fi-{{ page.participantCountry }} me-1" aria-hidden="true"></span>{% endif %}
-                            {{ page.participantName }}
-                        </h1>
-
-                        {% if state == 'draft_team' %}
-                            <p class="mb-0" data-claim-message>{{ 'participant_claim_link.page.draft_team'|trans }}</p>
-                        {% elseif state == 'no_profile' %}
-                            <p class="mb-0" data-claim-message>{{ 'participant_claim_link.page.no_profile'|trans }}</p>
-                        {% elseif state == 'guest' %}
-                            <p data-claim-message>{{ 'participant_claim_link.page.is_this_you'|trans({'%name%': page.participantName}) }}</p>
-                            <p class="text-muted small">{{ 'participant_claim_link.page.guest_help'|trans }}</p>
-                            <div class="d-flex flex-wrap gap-2">
-                                <a href="{{ path('login', {return: return_path}) }}" class="btn btn-primary" data-claim-sign-in>{{ 'participant_claim_link.page.sign_in'|trans }}</a>
-                                <a href="{{ path('register', {return: return_path}) }}" class="btn btn-outline-primary" data-claim-register>{{ 'participant_claim_link.page.create_account'|trans }}</a>
-                            </div>
-                        {% elseif state == 'unlinked' %}
-                            <p data-claim-message>{{ 'participant_claim_link.page.is_this_you'|trans({'%name%': page.participantName}) }}</p>
-                            <form method="post" action="{{ path('participant_claim_confirm', {token: token}) }}">
-                                <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
-                                <button type="submit" class="btn btn-primary" data-claim-confirm>{{ 'participant_claim_link.page.confirm'|trans }}</button>
-                            </form>
-                        {% elseif state == 'already_yours' %}
-                            <p data-claim-message><i class="bi bi-check-circle-fill text-success me-1" aria-hidden="true"></i>{{ 'participant_claim_link.page.already_yours'|trans }}</p>
-                            <a href="{{ event_url }}#taking-part" class="btn btn-primary" data-claim-open-event>{{ 'participant_claim_link.page.open_event'|trans }}</a>
-                        {% elseif state == 'belongs_to_other' %}
-                            <p data-claim-message>{{ 'participant_claim_link.page.belongs_to_other'|trans }}</p>
-                            <form method="post" action="{{ path('participant_claim_confirm', {token: token}) }}">
-                                <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
-                                <input type="hidden" name="action" value="dispute">
-                                {% if page.viewerOtherPaid %}
-                                    {# Approved, the dispute lets go of the viewer's own paid registration - only on their yes #}
-                                    <div class="mb-3" data-claim-release-paid>
-                                        {% embed '_notice.html.twig' with {kind: 'waiting', inside: true, text: 'participant_claim_link.page.other_paid'|trans({'%other%': page.viewerOtherName}), words: 'participant_claim_link.page.release_paid_confirm'|trans} only %}
-                                            {% block body %}
-                                                {{ include('form/_choice.html.twig', {id: 'claim-release-paid', name: 'release_paid', required: true, words: words}, with_context: false) }}
-                                            {% endblock %}
-                                        {% endembed %}
-                                    </div>
-                                {% endif %}
-                                <button type="submit" class="btn btn-outline-primary" data-claim-dispute>{{ 'participant_claim_link.page.dispute'|trans }}</button>
-                            </form>
-                        {% elseif state == 'other_participant' %}
-                            <p data-claim-message>{{ 'participant_claim_link.page.other_participant'|trans({'%other%': page.viewerOtherName, '%name%': page.participantName}) }}</p>
-                            {% if page.viewerOtherPaid %}
-                                <p class="text-muted small" data-claim-paid-note>{{ 'participant_claim_link.page.other_paid'|trans({'%other%': page.viewerOtherName}) }}</p>
-                            {% endif %}
-                            <form method="post" action="{{ path('participant_claim_confirm', {token: token}) }}">
-                                <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
-                                <input type="hidden" name="switch" value="1">
-                                {% if page.viewerOtherPaid %}
-                                    {# The note above said it: "Switch" is the yes to letting go of the paid registration #}
-                                    <input type="hidden" name="release_paid" value="1" data-claim-release-paid>
-                                {% endif %}
-                                <button type="submit" class="btn btn-primary" data-claim-switch>{{ 'participant_claim_link.page.switch'|trans({'%name%': page.participantName}) }}</button>
-                            </form>
-                        {% endif %}
-                    {% endif %}
-                </div>
-            </div>
+    {% if page is null %}
+        <div data-claim-state="{{ state }}" data-claim-message>
+            {{ include('_one_thing.html.twig', {
+                glyph: 'bi bi-exclamation-triangle',
+                tone: 'warn',
+                title: (state == 'too_many' ? 'participant_claim_link.page.too_many' : 'participant_claim_link.page.not_valid')|trans,
+                text: (state == 'too_many' ? 'participant_claim_link.page.too_many_help' : 'participant_claim_link.page.not_valid_help')|trans,
+                button: state == 'too_many' ? null : {url: path('homepage'), label: 'one_thing.to_site'|trans},
+            }, with_context = false) }}
         </div>
-    </div>
+    {% else %}
+        {% set name -%}
+            <span data-claim-name>{% if page.participantCountry %}<span class="fi fi-{{ page.participantCountry }} me-2" aria-hidden="true"></span>{% endif %}{{ page.participantName }}</span>
+        {%- endset %}
+        {% set event_name %}<span data-claim-event>{{ page.competitionName }}</span>{% endset %}
+        <div class="pb-4" data-claim-state="{{ state }}">
+            {{ include('_page_head.html.twig', {
+                title: name,
+                facts: [event_name, page.dateFrom ? event_dates(page.dateFrom, page.dateTo), page.location],
+            }, with_context = false) }}
+
+            {% if state == 'draft_team' %}
+                <p class="mb-0" data-claim-message>{{ 'participant_claim_link.page.draft_team'|trans }}</p>
+            {% elseif state == 'no_profile' %}
+                <p class="mb-0" data-claim-message>{{ 'participant_claim_link.page.no_profile'|trans }}</p>
+            {% elseif state == 'guest' %}
+                <p data-claim-message>{{ 'participant_claim_link.page.is_this_you'|trans({'%name%': page.participantName}) }}</p>
+                <p class="text-muted small">{{ 'participant_claim_link.page.guest_help'|trans }}</p>
+                <div class="d-flex flex-wrap gap-2">
+                    <a href="{{ path('login', {return: return_path}) }}" class="btn btn-primary" data-claim-sign-in>{{ 'participant_claim_link.page.sign_in'|trans }}</a>
+                    <a href="{{ path('register', {return: return_path}) }}" class="btn btn-outline-primary" data-claim-register>{{ 'participant_claim_link.page.create_account'|trans }}</a>
+                </div>
+            {% elseif state == 'unlinked' %}
+                <p data-claim-message>{{ 'participant_claim_link.page.is_this_you'|trans({'%name%': page.participantName}) }}</p>
+                <form method="post" action="{{ path('participant_claim_confirm', {token: token}) }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
+                    <button type="submit" class="btn btn-primary" data-claim-confirm>{{ 'participant_claim_link.page.confirm'|trans }}</button>
+                </form>
+            {% elseif state == 'already_yours' %}
+                <p data-claim-message><i class="bi bi-check-circle-fill text-success me-1" aria-hidden="true"></i>{{ 'participant_claim_link.page.already_yours'|trans }}</p>
+                <a href="{{ event_url }}#taking-part" class="btn btn-primary" data-claim-open-event>{{ 'participant_claim_link.page.open_event'|trans }}</a>
+            {% elseif state == 'belongs_to_other' %}
+                <p data-claim-message>{{ 'participant_claim_link.page.belongs_to_other'|trans }}</p>
+                <form method="post" action="{{ path('participant_claim_confirm', {token: token}) }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
+                    <input type="hidden" name="action" value="dispute">
+                    {% if page.viewerOtherPaid %}
+                        {# Approved, the dispute lets go of the viewer's own paid registration - only on their yes #}
+                        <div class="mb-3" data-claim-release-paid>
+                            {% embed '_notice.html.twig' with {kind: 'waiting', inside: true, text: 'participant_claim_link.page.other_paid'|trans({'%other%': page.viewerOtherName}), words: 'participant_claim_link.page.release_paid_confirm'|trans} only %}
+                                {% block body %}
+                                    {{ include('form/_choice.html.twig', {id: 'claim-release-paid', name: 'release_paid', required: true, words: words}, with_context: false) }}
+                                {% endblock %}
+                            {% endembed %}
+                        </div>
+                    {% endif %}
+                    <button type="submit" class="btn btn-outline-primary" data-claim-dispute>{{ 'participant_claim_link.page.dispute'|trans }}</button>
+                </form>
+            {% elseif state == 'other_participant' %}
+                <p data-claim-message>{{ 'participant_claim_link.page.other_participant'|trans({'%other%': page.viewerOtherName, '%name%': page.participantName}) }}</p>
+                {% if page.viewerOtherPaid %}
+                    <p class="text-muted small" data-claim-paid-note>{{ 'participant_claim_link.page.other_paid'|trans({'%other%': page.viewerOtherName}) }}</p>
+                {% endif %}
+                <form method="post" action="{{ path('participant_claim_confirm', {token: token}) }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
+                    <input type="hidden" name="switch" value="1">
+                    {% if page.viewerOtherPaid %}
+                        {# The note above said it: "Switch" is the yes to letting go of the paid registration #}
+                        <input type="hidden" name="release_paid" value="1" data-claim-release-paid>
+                    {% endif %}
+                    <button type="submit" class="btn btn-primary" data-claim-switch>{{ 'participant_claim_link.page.switch'|trans({'%name%': page.participantName}) }}</button>
+                </form>
+            {% endif %}
+        </div>
+    {% endif %}
 {% endblock %}

@@ -6,35 +6,17 @@
     leaderboard-chart draws the dashed day lines (none for now). Both controllers are eager.
 -#}
 {%- set history = story.history -%}
-<dl class="msp-story-stats">
-    <div class="msp-story-stat">
-        <dt>{{ 'msp_rating.card.place'|trans }}</dt>
-        <dd>
-            <span class="msp-story-value">#{{ story.rank|plain_number }}</span>
-            <span class="msp-story-sub">{{ 'msp_rating.card.of_total'|trans({'%total%': story.total|plain_number}) }}</span>
-            {{ include('leaderboards/_rating_move.html.twig', {move: story.move, part: 'places'}) }}
-        </dd>
-    </div>
-    <div class="msp-story-stat">
-        <dt>{{ 'msp_rating.card.rating'|trans }}</dt>
-        <dd>
-            <span class="msp-story-value">{{ story.rating|plain_number }}</span>
-            {{ include('leaderboards/_rating_move.html.twig', {move: story.move, part: 'points'}) }}
-        </dd>
-    </div>
-    <div class="msp-story-stat">
-        <dt>{{ 'msp_rating.card.best_place'|trans }}</dt>
-        <dd>
-            {%- if history.bestPlace is not null -%}
-                <span class="msp-story-value">#{{ history.bestPlace|plain_number }}</span>
-                <span class="msp-story-sub">{{ history.bestPlaceOn|events_date('yMMMd') }}</span>
-            {%- else -%}
-                <span class="msp-story-value" aria-hidden="true">–</span>
-            {%- endif -%}
-        </dd>
-    </div>
-</dl>
+{% set place %}#{{ story.rank|plain_number }} {{ include('leaderboards/_rating_move.html.twig', {move: story.move, part: 'places'}) }}{% endset %}
+{% set rating %}{{ story.rating|plain_number }} {{ include('leaderboards/_rating_move.html.twig', {move: story.move, part: 'points', arrow: true}) }}{% endset %}
+{% set best_place %}{% if history.bestPlace is not null %}#{{ history.bestPlace|plain_number }}{% else %}<span aria-hidden="true">–</span><span class="visually-hidden">{{ 'players.card.none'|trans }}</span>{% endif %}{% endset %}
+{# No icons: the rating has no drawing of its own, and all of a card have one or none #}
+{{ include('_numbers.html.twig', {items: [
+    {label: 'msp_rating.card.place'|trans, value: place, sub: 'msp_rating.card.of_total'|trans({'%total%': story.total|plain_number})},
+    {label: 'msp_rating.card.rating'|trans, value: rating},
+    {label: 'msp_rating.card.best_place'|trans, value: best_place, sub: history.bestPlace is not null ? history.bestPlaceOn|events_date('yMMMd')},
+]}, with_context = false) }}
 
+<div class="msp-story-days">
 {% if story.ratingChart is not null %}
     <div class="msp-story-charts">
         <figure class="msp-story-chart">
@@ -70,3 +52,4 @@
         {% block body %}{{ include('msp_rating/_what_counts_list.html.twig') }}{% endblock %}
     {% endembed %}
 {% endif %}
+</div>

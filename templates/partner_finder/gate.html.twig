@@ -53,8 +53,11 @@
             <h2 class="pfg-picker-title" id="pfg-picker-title">{{ 'partner_finder.gate.picker.title'|trans }}</h2>
 
             {% if gate.events is empty %}
-                <p class="pfg-picker-empty">{{ 'partner_finder.gate.picker.empty'|trans }}</p>
-                <a class="btn btn-outline-primary btn-sm" href="{{ path('events') }}">{{ 'partner_finder.gate.picker.all_events'|trans }}</a>
+                {{ include('_status_line.html.twig', {
+                    icon: 'event',
+                    text: 'partner_finder.gate.picker.empty'|trans,
+                    link: {url: path('events'), label: 'partner_finder.gate.picker.all_events'|trans},
+                }, with_context = false) }}
             {% else %}
                 <form class="pfg-picker-form" action="{{ path('partner_finder') }}" method="get"
                     data-controller="partner-finder-gate"
@@ -95,7 +98,7 @@
             <h2 class="pfg-section-title" id="pfg-popular-title">{{ 'partner_finder.gate.popular.title'|trans }}</h2>
 
             {% if most_looking is empty %}
-                <p class="pfg-popular-empty">{{ 'partner_finder.gate.popular.empty'|trans }}</p>
+                {{ include('_status_line.html.twig', {icon: 'pplus', text: 'partner_finder.gate.popular.empty'|trans, testid: 'partner-finder-nobody-listed'}, with_context = false) }}
             {% else %}
                 <ul class="pfg-cards">
                     {% for row in most_looking %}

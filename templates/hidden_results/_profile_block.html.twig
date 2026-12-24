@@ -2,9 +2,8 @@
     "Hidden for now" (docs/features/hidden-results.md §6) - the player's OWN profile only (PlayerProfileController loads
     hidden_results only there). The tracker's rows carry the actions; a co-puzzler's rows are read-only.
 #}
-<section id="hidden-results" class="card card-body shadow mb-3" data-testid="hidden-results">
-    <h2 class="part-title mb-1">{{ 'hidden_results.block.title'|trans }}</h2>
-    <p class="text-muted fs-sm mb-2">{{ 'hidden_results.block.intro'|trans }}</p>
+<section id="hidden-results" class="card card-body mb-3" data-testid="hidden-results">
+    {{ include('_part_head.html.twig', {title: 'hidden_results.block.title'|trans, note: 'hidden_results.block.intro'|trans}, with_context = false) }}
 
     <ul class="list-unstyled mb-0">
         {% for row in hidden_results %}

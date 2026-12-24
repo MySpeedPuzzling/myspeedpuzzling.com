@@ -1187,7 +1187,7 @@ loading_place:
   "upcoming_editions": "Próximas ediciones"
   "past_editions": "Ediciones pasadas"
   "edition_date": "Fecha"
-  "no_editions_yet": "Aún no hay ediciones."
+  "no_editions_yet": "Aún no hay ediciones"
   "add_my_time": "Añadir mi tiempo de este evento"
   "no_participants_message": "Aún no hay lista de participantes disponible"
   no_participants_text: "El organizador puede añadirla y entonces podrás compararte con los demás."
@@ -8289,10 +8289,6 @@ difficulty_ranking:
     median_solo: "Mediana %time%"
     solo_solves: "%count% resolución en solo|%count% resoluciones en solo"
     difficulty_locked: "Dificultad – solo para miembros"
-    members_cta:
-        title: "Clasificación completa de %total% puzzles con su dificultad"
-        text: "Los miembros ven la clasificación completa con la dificultad de cada puzzle, además de la dificultad, predicciones de tiempo personales y más información en la página de cada puzzle."
-        button: "Desbloquear la clasificación completa"
     members_scope: "Top %count% de %total% puzzles valorados, cada uno con su dificultad."
     members_scope_all: "Los %total% puzzles valorados, cada uno con su dificultad."
     all_pieces: "Todos los puzzles de %pieces% piezas"
@@ -18965,8 +18961,10 @@ participant_claim_invitation:
 participant_claim_link:
     page:
         title: "Vincula tu perfil de MySpeedPuzzling"
-        not_valid: "Este enlace ya no es válido. Pide uno nuevo al organizador."
-        too_many: "Demasiados intentos en poco tiempo; espera un minuto y vuelve a abrir el enlace."
+        not_valid: "Este enlace ya no funciona"
+        not_valid_help: "Pide uno nuevo al organizador."
+        too_many: "Demasiados intentos en poco tiempo"
+        too_many_help: "Espera un minuto y vuelve a abrir el enlace."
         draft_team: "Este enlace funcionará cuando se publique el evento."
         no_profile: "Tu cuenta aún no tiene perfil de jugador, así que no hay nada que vincular. Ponte en contacto con nosotros y lo resolveremos."
         is_this_you: "%name%: ¿eres tú?"
@@ -19109,6 +19107,7 @@ participant_linking:
         card_on_list: "En la lista de participantes del organizador"
         card_yes: "Sí, soy yo"
         card_no: "No, voy por mi cuenta"
+        card_no_past: "No, añadirme por mi cuenta"
         card_find: "Buscar mi nombre en la lista"
         same_name: "En la lista hay %count% personas llamadas %name%; elige la tuya."
         this_is_me: "Soy yo"
@@ -26606,6 +26605,9 @@ members_only:
     puzzle_insights:
         title: "Cómo es este puzzle"
         text: "Los miembros ven lo difícil que es y por qué"
+    difficulty_ranking:
+        title: "La dificultad de cada puzzle"
+        text: "Los miembros ven hasta 100 puzzles, cada uno con su dificultad."
     stopwatch_rank:
         title: "Tu puesto mientras haces el puzzle"
         text: "Los miembros ven de quién es el siguiente tiempo"

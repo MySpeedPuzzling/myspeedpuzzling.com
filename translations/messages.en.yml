@@ -1030,7 +1030,7 @@ events:
     upcoming_editions: "Upcoming editions"
     past_editions: "Past editions"
     edition_date: "Date"
-    no_editions_yet: "No editions yet."
+    no_editions_yet: "No editions yet"
     add_my_time: "Add my time from this event"
     no_participants_message: "No participants list available yet"
     no_participants_text: "The organiser can add it, then you can compare yourself with the others."
@@ -8796,10 +8796,6 @@ difficulty_ranking:
     median_solo: "Median %time%"
     solo_solves: "%count% solo solve|%count% solo solves"
     difficulty_locked: "Difficulty rating – for members"
-    members_cta:
-        title: "Full ranking of %total% puzzles with difficulty scores"
-        text: "Members see the whole ranking with the difficulty rating of every puzzle – plus difficulty, personal time predictions and more insights on every puzzle page."
-        button: "Unlock the full ranking"
     members_scope: "Top %count% of %total% rated puzzles, each with its difficulty rating."
     members_scope_all: "All %total% rated puzzles, each with its difficulty rating."
     all_pieces: "All %pieces%-piece puzzles"
@@ -19213,8 +19209,10 @@ participant_claim_invitation:
 participant_claim_link:
     page:
         title: "Link your MySpeedPuzzling profile"
-        not_valid: "This link is not valid any more. Ask the organiser for a new one."
-        too_many: "Too many tries in a short time - please wait a minute and open the link again."
+        not_valid: "This link no longer works"
+        not_valid_help: "Ask the organiser for a new one."
+        too_many: "Too many tries in a short time"
+        too_many_help: "Please wait a minute and open the link again."
         draft_team: "This link works once the event is published."
         no_profile: "Your account has no player profile yet, so there is nothing to link. Please contact us and we will sort it out."
         is_this_you: "%name% - is this you?"
@@ -19358,6 +19356,7 @@ participant_linking:
         card_on_list: "On the organiser's participant list"
         card_yes: "Yes, that's me"
         card_no: "No - I'm going as myself"
+        card_no_past: "No - add me as myself"
         card_find: "Find my name on the list"
         same_name: "%count% people on the list are called %name% - pick yours."
         this_is_me: "This is me"
@@ -26864,6 +26863,9 @@ members_only:
     puzzle_insights:
         title: "What this puzzle is like"
         text: "Members see how hard it is, and why"
+    difficulty_ranking:
+        title: "How difficult every puzzle is"
+        text: "Members see up to 100 puzzles, each with its difficulty."
     stopwatch_rank:
         title: "Your place while you puzzle"
         text: "Members see whose time comes next"

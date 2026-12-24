@@ -1129,7 +1129,7 @@ loading_place:
   "upcoming_editions": "今後のエディション"
   "past_editions": "過去のエディション"
   "edition_date": "日付"
-  "no_editions_yet": "まだエディションがありません。"
+  "no_editions_yet": "まだエディションがありません"
   "add_my_time": "このイベントのタイムを追加"
   "no_participants_message": "参加者リストはまだ利用できません"
   no_participants_text: "主催者が追加すると、他の参加者と自分を比べられます。"
@@ -8278,10 +8278,6 @@ difficulty_ranking:
     median_solo: "中央値 %time%"
     solo_solves: "ソロ記録%count%件"
     difficulty_locked: "難易度 – メンバー限定"
-    members_cta:
-        title: "%total%個のパズルの完全ランキング（難易度つき）"
-        text: "メンバーは、すべてのパズルの難易度つき完全ランキングを見られます。さらに各パズルのページで、難易度やあなたの予測タイムなどのインサイトも確認できます。"
-        button: "完全ランキングを見る"
     members_scope: "評価済み%total%個のうち上位%count%個（各パズルの難易度つき）"
     members_scope_all: "評価済みの全%total%個（各パズルの難易度つき）"
     all_pieces: "%pieces%ピースパズルをすべて見る"
@@ -18954,8 +18950,10 @@ participant_claim_invitation:
 participant_claim_link:
     page:
         title: "MySpeedPuzzling プロフィールを連携"
-        not_valid: "このリンクはもう有効ではありません。主催者に新しいリンクを依頼してください。"
-        too_many: "短時間に試行が多すぎます。1分ほど待ってから、もう一度リンクを開いてください。"
+        not_valid: "このリンクは使えなくなりました"
+        not_valid_help: "主催者に新しいリンクを依頼してください。"
+        too_many: "短時間に試行が多すぎます"
+        too_many_help: "1分ほど待ってから、もう一度リンクを開いてください。"
         draft_team: "このリンクはイベントが公開されると使えるようになります。"
         no_profile: "お使いのアカウントにはまだプレイヤープロフィールがないため、連携できるものがありません。お問い合わせいただければ対応します。"
         is_this_you: "%name% さんはあなたですか？"
@@ -19098,6 +19096,7 @@ participant_linking:
         card_on_list: "主催者の参加者リストに掲載"
         card_yes: "はい、私です"
         card_no: "いいえ、自分として参加します"
+        card_no_past: "いいえ、自分として追加します"
         card_find: "リストで自分の名前を探す"
         same_name: "リストに %name% という名前の人が %count% 人います。あなたの名前を選んでください。"
         this_is_me: "私です"
@@ -26567,6 +26566,9 @@ members_only:
     puzzle_insights:
         title: "このパズルの特徴"
         text: "メンバーは難しさとその理由を見られます"
+    difficulty_ranking:
+        title: "すべてのパズルの難易度"
+        text: "メンバーは最大100個のパズルを、それぞれの難易度つきで見られます。"
     stopwatch_rank:
         title: "パズル中のあなたの順位"
         text: "メンバーは次が誰のタイムかわかります"

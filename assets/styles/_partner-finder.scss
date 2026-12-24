@@ -557,31 +557,7 @@ a.pf-listing-name {
     font-size: .75rem;
 }
 
-// Empty / no match / capped / privacy
-.pf-empty {
-    padding: 2rem 1rem;
-    border: 1px dashed $pf-border;
-    border-radius: .75rem;
-    text-align: center;
-}
-
-.pf-empty-icon {
-    color: $primary;
-    font-size: 1.75rem;
-}
-
-.pf-empty-title {
-    margin: .5rem 0 .25rem;
-    color: $pf-ink;
-    font-weight: 600;
-}
-
-.pf-empty-text {
-    margin: 0 0 .75rem;
-    color: $gray-700;
-    font-size: $font-size-sm;
-}
-
+// No match / capped / privacy
 .pf-capped,
 // Guest teaser
 .pf-teaser {

@@ -122,7 +122,7 @@ final class PlayerProfileRenderCharacterizationTest extends WebTestCase
         return [
             'h1' => self::texts($crawler->filter('h1')),
             'chips' => self::texts($crawler->filter('.player-chip')),
-            'private_alert' => self::texts($crawler->filter('.alert-secondary')->reduce(static fn (Crawler $alert): bool => $alert->filter('.own-icon')->count() > 0)),
+            'private_alert' => self::texts($crawler->filter('[data-testid="private-profile"]')),
             'standing' => self::texts($crawler->filter('.profile-standing .card')),
             'rating_history_frame' => $crawler->filter('turbo-frame#msp-rating-history')->count(),
             'chart' => $chart->count() === 0 ? null : [

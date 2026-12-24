@@ -191,15 +191,10 @@ $pfg-coral-line: mix($primary, $white, 28%);
     display: none;
 }
 
-.pfg-picker-help,
-.pfg-picker-empty {
+.pfg-picker-help {
     margin: .5rem 0 0;
     color: $pfg-soft-ink;
     font-size: $font-size-sm;
-}
-
-.pfg-picker-empty {
-    margin: 0 0 .75rem;
 }
 
 .pfg-picker-form .ts-dropdown .ts-dropdown-content {
@@ -312,15 +307,6 @@ $pfg-coral-line: mix($primary, $white, 28%);
 
 .pfg-popular {
     margin-bottom: 1rem;
-}
-
-.pfg-popular-empty {
-    margin: 0;
-    padding: 1rem;
-    border: 1px dashed $pfg-line;
-    border-radius: .75rem;
-    color: $pfg-soft-ink;
-    font-size: $font-size-sm;
 }
 
 .pfg-cards {

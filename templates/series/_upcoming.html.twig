@@ -8,12 +8,14 @@
     Variables: page (SeriesPage), series
 #}
 {% if page.isEmpty %}
-    <section class="ev-detail-section ev-series-empty" aria-labelledby="series-upcoming-title" data-series-empty>
+    <section class="ev-detail-section" aria-labelledby="series-upcoming-title" data-series-empty>
         <h2 class="visually-hidden" id="series-upcoming-title">{{ 'series_page.upcoming'|trans }}</h2>
-        <p class="ev-series-empty-text">{{ 'events.no_editions_yet'|trans }}</p>
-        {% if is_granted('IS_AUTHENTICATED_REMEMBERED') and is_granted('COMPETITION_SERIES_EDIT', series.id) %}
-            <a class="btn btn-outline-secondary" href="{{ path('event_wizard_series_next_dates', {seriesId: series.id}) }}">{{ 'event_wizard_series.next_dates.button'|trans }}</a>
-        {% endif %}
+        {% set may_add = is_granted('IS_AUTHENTICATED_REMEMBERED') and is_granted('COMPETITION_SERIES_EDIT', series.id) %}
+        {{ include('_nothing_here.html.twig', {
+            rows: 'events',
+            title: 'events.no_editions_yet'|trans,
+            button: may_add ? {url: path('event_wizard_series_next_dates', {seriesId: series.id}), label: 'event_wizard_series.next_dates.button'|trans} : null,
+        }, with_context = false) }}
     </section>
 {% elseif page.months is not empty or page.ongoing is not empty or page.dateNotSet is not empty or page.next is null %}
     {% set upcoming_count = page.upcomingCount %}

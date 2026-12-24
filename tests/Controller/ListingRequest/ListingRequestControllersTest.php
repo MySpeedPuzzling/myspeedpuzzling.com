@@ -119,10 +119,11 @@ final class ListingRequestControllersTest extends WebTestCase
         self::assertStringContainsString('Ship to Brno?', (string) $this->browser->getResponse()->getContent());
 
         $itemId = $this->itemIdFor($requestId, $this->lighthouse);
-        $this->browser->request('POST', $url, [
-            '_token' => 'csrf-token',
-            'answers' => [$itemId => 'yes'],
-        ], server: ['HTTP_ORIGIN' => self::SAME_ORIGIN]);
+        // The three answers of the page itself, none chosen beforehand
+        self::assertSame(['yes', 'gone', 'declined'], $crawler->filter('input[type="radio"][name="answers[' . $itemId . ']"]')->extract(['value']));
+        self::assertCount(0, $crawler->filter('input[type="radio"][checked]'));
+        $form = $crawler->filter('[data-testid="listing-request-answer-form"]')->form();
+        $this->browser->submit($form, ['answers[' . $itemId . ']' => 'yes'], ['HTTP_ORIGIN' => self::SAME_ORIGIN]);
 
         // A yes leads into the chat with the buyer, the listing is reserved for them
         $conversationId = $this->connection()->fetchOne('SELECT id FROM conversation WHERE initiator_id = :seller AND recipient_id = :buyer', ['seller' => $this->seller, 'buyer' => $this->buyer]);
@@ -152,6 +153,30 @@ final class ListingRequestControllersTest extends WebTestCase
         $this->browser->request('GET', '/en/notifications');
         $this->assertResponseIsSuccessful();
         self::assertStringContainsString('answered your request', (string) $this->browser->getResponse()->getContent());
+    }
+
+    public function testTheFactsOfARequestEndWithoutADot(): void
+    {
+        $this->askFor($this->buyer, [$this->seller => [$this->lighthouse]]);
+        $url = '/en/sell-swap-requests/' . $this->requestIdOf($this->buyer, $this->seller);
+
+        // The buyer gets the way to the seller's list, unless the seller's profile is private; the seller never needs it
+        TestingLogin::asPlayer($this->browser, $this->buyer);
+        $this->assertFacts($url, 3);
+        $this->connection()->executeStatement('UPDATE player SET is_private = true WHERE id = :id', ['id' => $this->seller]);
+        $this->assertFacts($url, 2);
+
+        TestingLogin::asPlayer($this->browser, $this->seller);
+        $this->assertFacts($url, 2);
+    }
+
+    private function assertFacts(string $url, int $count): void
+    {
+        $facts = $this->browser->request('GET', $url)->filter('.page-head-facts');
+        $this->assertResponseIsSuccessful();
+        self::assertCount($count, $facts->children());
+        self::assertCount($count - 1, $facts->filter('.facts-dot'));
+        self::assertStringEndsNotWith('·', trim($facts->text()));
     }
 
     public function testABuyerTheSellerBlocksIsNowhereOnTheSellersRequests(): void

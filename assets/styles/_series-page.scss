@@ -170,23 +170,6 @@ a.ev-next-title {
 }
 
 // A series without editions
-.ev-series-empty {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: .75rem 1rem;
-    padding: 1rem;
-    border: 1px dashed $gray-400;
-    border-radius: 12px;
-    background: $ev-sunken;
-}
-
-.ev-series-empty-text {
-    margin: 0;
-    color: $ev-ink-2;
-    font-size: .9375rem;
-}
-
 // ---- Past by year -------------------------------------------------------------------------------------------------------
 
 .ev-series-year + .ev-series-year {

@@ -29,6 +29,9 @@ with its neighbours, "139 more"): `puzzle-leaderboard-chart.md`.
 - **Names** (DESIGN.md "The Full Name Rule"): a name is cut only when it is alone on its line and still too long. About 22 letters
   fit beside every column, with "You" too. A team stands two to a line only where both names fit whole, else each has a line of
   its own. So the two gap columns are as narrow as their numbers; the words of the first one begin above the column before it.
+- **Room for the date**: a day with its year ("28. Sept. 2024", "2024年10月28日") and a gap over ten hours ("12:15:05") stand side by
+  side in every language; the facts give the room, never the names. A change of these widths is measured in all six languages, solo
+  and pairs, at 780 and 1000 px: at least 8 px between a text and the next one, and no text out of its row.
 - **One's own row**: pale coral, a coral edge, "You". From place 11 down "#143 of 1,891 · top 7.6 %" stands above the list with
   "My row", which goes there.
 - No medals. Zeros at the start of a time stay, a gap has none.

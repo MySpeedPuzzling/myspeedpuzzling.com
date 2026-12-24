@@ -8,7 +8,7 @@
 {% set shown = this.isMember ? 3 : 1 %}
 {% set range = 0.25 %}
 <section class="ins-sec" id="insights-skills" data-testid="insights-section-skills">
-    {{ include('insights/_section_head.html.twig', {question: 'insights.skills.question', title: 'insights.skills.title', badge: 'mixed', badge_text: 'insights.badge.skills'}) }}
+    {{ include('insights/_section_head.html.twig', {question: 'insights.skills.question', title: 'insights.skills.title', badge_text: 'insights.badge.skills'}) }}
 
     <p class="ins-take">
         {%- if map.notSureYet -%}

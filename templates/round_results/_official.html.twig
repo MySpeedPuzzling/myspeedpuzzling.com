@@ -60,7 +60,7 @@
                                         {{ include('_label.html.twig', {label: qualified, attributes: {title: 'official_results.qualified'|trans, 'data-official-qualified': ''}}, with_context = false) }}
                                     {%- endif -%}
                                     {%- if entry.division is not null and not by_division -%}
-                                        <span class="badge rounded-pill text-bg-light border fw-normal" title="{{ entry.division.name }}" data-official-division-badge>{{ 'round_results.division.place'|trans({'%division%': entry.division.label(), '%place%': entry.divisionRank is not null ? entry.divisionRank|format_number({}, 'ordinal') : '–'}) }}</span>
+                                        {{ include('_label.html.twig', {label: 'round_results.division.place'|trans({'%division%': entry.division.label(), '%place%': entry.divisionRank is not null ? entry.divisionRank|format_number({}, 'ordinal') : '–'}), attributes: {title: entry.division.name, 'data-official-division-badge': ''}}, with_context = false) }}
                                     {%- endif -%}
                                 </div>
                             {% endif %}{% if entry.puzzleChips is not empty %}{{ include('round_results/_entry_puzzles.html.twig') }}{% endif %}

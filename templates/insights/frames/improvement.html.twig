@@ -11,7 +11,7 @@
 {% set is_member = context.isMember %}
 <turbo-frame id="{{ context.frameId }}">
 <section class="ins-sec" id="insights-improvement" data-testid="insights-section-improvement">
-    {{ include('insights/_section_head.html.twig', {question: 'insights.improvement.question', title: 'insights.improvement.title', badge: 'member', badge_text: 'insights.badge.members'}) }}
+    {{ include('insights/_section_head.html.twig', {question: 'insights.improvement.question', title: 'insights.improvement.title', badge_text: 'insights.badge.members'}) }}
 
     {% if main is null %}
         <p class="ins-take">{{ 'insights.improvement.none'|trans }}</p>

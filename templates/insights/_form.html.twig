@@ -2,7 +2,7 @@
 {% import 'insights/_macros.html.twig' as ins %}
 {% set form = this.report.form %}
 <section class="ins-sec" id="insights-form" data-testid="insights-section-form">
-    {{ include('insights/_section_head.html.twig', {question: 'insights.form.question', title: 'insights.form.title', badge: 'mixed', badge_text: 'insights.badge.form'}) }}
+    {{ include('insights/_section_head.html.twig', {question: 'insights.form.question', title: 'insights.form.title', badge_text: 'insights.badge.form'}) }}
 
     {% if form.notSureYet %}
         <p class="ins-take">{{ 'insights.form.not_sure_yet'|trans }}</p>

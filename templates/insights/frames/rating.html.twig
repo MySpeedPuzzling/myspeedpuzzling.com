@@ -16,7 +16,7 @@
 {% set show_moves = predictions and o.movesCount > 0 %}
 <turbo-frame id="{{ context.frameId }}">
 <section class="ins-sec" id="insights-rating" data-testid="insights-section-rating">
-    {{ include('insights/_section_head.html.twig', {question: 'insights.rating.question', title: 'insights.rating.title', badge: 'member', badge_text: 'insights.badge.members'}) }}
+    {{ include('insights/_section_head.html.twig', {question: 'insights.rating.question', title: 'insights.rating.title', badge_text: 'insights.badge.members'}) }}
 
     {% if standing == 'private' %}
         <p class="ins-take" data-testid="insights-rating-private">{{ 'insights.rating.private'|trans }}</p>
@@ -167,7 +167,7 @@
 </section>
 
 <section class="ins-sec" id="insights-forecast" data-testid="insights-section-forecast">
-    {{ include('insights/_section_head.html.twig', {question: 'insights.forecast.question', title: 'insights.forecast.title', badge: 'member', badge_text: 'insights.badge.members'}) }}
+    {{ include('insights/_section_head.html.twig', {question: 'insights.forecast.question', title: 'insights.forecast.title', badge_text: 'insights.badge.members'}) }}
 
     {% if not has_entries %}
         <p class="ins-take">{{ 'insights.forecast.none'|trans }}</p>

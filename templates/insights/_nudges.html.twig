@@ -2,7 +2,7 @@
 {% set nudges = this.report.nudges %}
 {% if nudges is not empty %}
     <section class="ins-sec" id="insights-sharper" data-testid="insights-section-nudges">
-        {{ include('insights/_section_head.html.twig', {question: 'insights.nudges.question', title: 'insights.nudges.title', badge: 'free', badge_text: 'insights.badge.everyone'}) }}
+        {{ include('insights/_section_head.html.twig', {question: 'insights.nudges.question', title: 'insights.nudges.title', badge_text: 'insights.badge.everyone'}) }}
 
         <ol class="ins-nudges">
             {% for nudge in nudges %}

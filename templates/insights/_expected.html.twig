@@ -8,7 +8,7 @@
 {% set expected = report.expectedVsActual %}
 {% set accuracy = report.predictionAccuracy %}
 <section class="ins-sec" id="insights-expected" data-testid="insights-section-expected">
-    {{ include('insights/_section_head.html.twig', {question: 'insights.expected.question', title: 'insights.expected.title', badge: 'member', badge_text: 'insights.badge.members'}) }}
+    {{ include('insights/_section_head.html.twig', {question: 'insights.expected.question', title: 'insights.expected.title', badge_text: 'insights.badge.members'}) }}
 
     {% if report.predictionsOff %}
         <p class="ins-take" data-testid="insights-predictions-off">

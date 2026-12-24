@@ -22,7 +22,7 @@
     {% for anchor in frame.anchors %}
         {% set key = heads[anchor].key %}
         <section class="ins-sec ins-sec--loading" id="{{ anchor }}" data-testid="insights-lazy-{{ key }}" aria-busy="true">
-            {{ include('insights/_section_head.html.twig', {question: 'insights.' ~ key ~ '.question', title: 'insights.' ~ key ~ '.title', badge: 'member', badge_text: 'insights.badge.members'}) }}
+            {{ include('insights/_section_head.html.twig', {question: 'insights.' ~ key ~ '.question', title: 'insights.' ~ key ~ '.title', badge_text: 'insights.badge.members'}) }}
             {% set shapes %}
                 <div class="ins-loading-box{{ key == 'shelf' ? ' ins-loading-box--picks' }}">
                     <i class="ls-bar"></i><i class="ls-bar"></i>

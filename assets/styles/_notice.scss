@@ -251,6 +251,16 @@
     display: none;
 }
 
+// One above what it is about (the scanner's message over the pickers)
+.notice-by-script.is-above > .notice.is-inside {
+    margin: 0 0 1rem;
+}
+
+// "Change the number" ends the scanner's message: its 48 px are mostly air, like those of a notice's own link
+.notice-words .shared-code__link:last-child {
+    margin-bottom: -.75rem;
+}
+
 // A browser without :has() cannot hide it: there the words stand alone, so nothing is left when they are hidden
 @supports not selector(:has(*)) {
     .notice-by-script > .notice.is-inside {

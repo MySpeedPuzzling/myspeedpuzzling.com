@@ -237,7 +237,12 @@
                             <h5>{{ 'edit_time_puzzle.title'|trans }}</h5>
                         {% endif %}
 
-                        <div data-time-form-autocomplete-target="scannerMessage" class="alert alert-warning d-none small mb-3"></div>
+                        {# The script writes the words and shows or hides them, the notice around them follows (_notice.scss) #}
+                        <div class="notice-by-script is-above">
+                            {% embed '_notice.html.twig' with {kind: 'waiting', icon: 'bi-upc-scan', inside: true} only %}
+                                {% block body %}<div data-time-form-autocomplete-target="scannerMessage" class="d-none"></div>{% endblock %}
+                            {% endembed %}
+                        </div>
                         {% if any_puzzle %}<div data-time-form-autocomplete-target="sharedStatus" class="visually-hidden" role="status"></div>{% endif %}
 
                         {% if any_puzzle %}

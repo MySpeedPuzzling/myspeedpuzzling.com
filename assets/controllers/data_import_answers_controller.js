@@ -1,6 +1,7 @@
 /* stimulusFetch: 'lazy' */
 import { Controller } from '@hotwired/stimulus';
 import * as Turbo from '@hotwired/turbo';
+import { createNotice } from '../notice.js';
 
 /**
  * Answers of the import's screens that are shown in place (docs/features/data-import/pairing-screens.md "Answers in
@@ -651,12 +652,9 @@ export default class extends Controller {
             return;
         }
 
-        const line = (className) => {
-            const element = document.createElement('div');
-            element.className = className;
+        const marked = (element) => {
             element.setAttribute('data-import-answers-failed', '');
             element.setAttribute('data-testid', 'import-answer-failed');
-            element.textContent = this.failedValue;
 
             return element;
         };
@@ -664,21 +662,23 @@ export default class extends Controller {
 
         if (said !== null && said.contains(scope)) {
             // "Undo the last one" itself failed: said beside it - the button stays, to be tapped again
-            const inLine = line('alert alert-warning fs-sm py-2 mt-2 mb-0');
+            const inLine = marked(createNotice('problem', this.failedValue));
             inLine.setAttribute('role', 'alert');
             scope.append(inLine);
         } else {
             // In the line that stays in view - instead of what the answer before did, until the next answer - so it
             // is seen wherever the card is; and a card keeps its own line under its buttons
             if (said !== null) {
-                const inView = line('bg-body border-top border-warning py-2 px-3 fs-sm fw-medium text-center');
+                const inView = marked(document.createElement('div'));
+                inView.className = 'bg-body border-top border-warning py-2 px-3 fs-sm fw-medium text-center';
+                inView.textContent = this.failedValue;
                 inView.style.pointerEvents = 'auto';
                 inView.setAttribute('role', 'alert');
                 said.replaceChildren(inView);
             }
 
             if (scope.hasAttribute('data-import-answers-scope')) {
-                scope.append(line('alert alert-warning fs-sm py-2 mt-2 mb-0'));
+                scope.append(marked(createNotice('problem', this.failedValue)));
             }
         }
 

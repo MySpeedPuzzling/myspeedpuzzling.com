@@ -11,6 +11,7 @@ import {
     probePhoto,
     saveFailureKind,
 } from '../photo_readability.js';
+import { addNoticeActions, createNotice } from '../notice.js';
 import { scrollBehavior } from '../reduced_motion.js';
 import { progressLine } from '../progress_line.js';
 
@@ -623,11 +624,10 @@ export default class extends Controller {
             return;
         }
 
-        const note = document.createElement('div');
-        note.className = 'alert alert-warning small py-2 px-3 mb-2';
+        const note = createNotice('waiting', text);
+        note.classList.add('mb-2');
         note.setAttribute('data-photo-unreadable', '');
         note.setAttribute('role', 'alert');
-        note.textContent = text;
         anchor.before(note);
 
         // Picking another photo takes the note away
@@ -914,11 +914,11 @@ export default class extends Controller {
                     text = other;
 
                     if (failure === 'either' && this.tryAgainTextValue !== '') {
-                        actions.push({ text: this.tryAgainTextValue, primary: true, marker: 'data-save-try-again', run: (event) => this.tryAgain(event) });
+                        actions.push({ text: this.tryAgainTextValue, marker: 'data-save-try-again', run: (event) => this.tryAgain(event) });
                     }
 
                     if (!offer.required && offer.photos.length > 0 && this.saveWithoutPhotoTextValue !== '') {
-                        actions.push({ text: this.saveWithoutPhotoTextValue, primary: failure === 'photo', marker: 'data-save-without-photo', run: (event) => this.saveWithoutPhotos(event) });
+                        actions.push({ text: this.saveWithoutPhotoTextValue, marker: 'data-save-without-photo', run: (event) => this.saveWithoutPhotos(event) });
                     }
                 }
             }
@@ -933,28 +933,22 @@ export default class extends Controller {
 
         this.removeSaveFailed();
 
-        const note = document.createElement('div');
-        note.className = 'alert alert-danger mb-3';
+        const note = createNotice('problem', text);
+        note.classList.add('mb-3');
         note.setAttribute('data-save-failed', '');
         note.setAttribute('role', 'alert');
-        note.textContent = text;
 
         if (actions.length > 0) {
             try {
-                const buttons = document.createElement('div');
-                buttons.className = 'd-flex flex-wrap gap-2 mt-2';
-
-                for (const action of actions) {
+                addNoticeActions(note, actions.map((action) => {
                     const button = document.createElement('button');
                     button.type = 'button';
-                    button.className = 'btn btn-sm ' + (action.primary ? 'btn-danger' : 'btn-outline-danger');
                     button.setAttribute(action.marker, '');
                     button.textContent = action.text;
                     button.addEventListener('click', action.run);
-                    buttons.append(button);
-                }
 
-                note.append(buttons);
+                    return button;
+                }));
             } catch (error) {
                 // The message alone then
             }
@@ -973,11 +967,10 @@ export default class extends Controller {
             return;
         }
 
-        const note = document.createElement('div');
-        note.className = 'alert alert-info mb-3';
+        const note = createNotice('info', this.stillSavingTextValue, 'bi-hourglass-split');
+        note.classList.add('mb-3');
         note.setAttribute('data-still-saving', '');
         note.setAttribute('role', 'status');
-        note.textContent = this.stillSavingTextValue;
         this.submitTarget.before(note);
     }
 

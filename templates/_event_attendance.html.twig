@@ -16,17 +16,16 @@
     manages registration above its registration card.
 #}
 {% if attendance.pendingRequestParticipantName is not null %}
-    <div class="alert alert-warning small py-2 px-3 mb-2 d-flex flex-wrap align-items-center gap-2" role="status" data-participant-link-pending>
-        <span class="me-auto">
-            <i class="bi bi-hourglass-split me-1" aria-hidden="true"></i>
-            {{ 'participant_linking.attendance.waiting'|trans({'%name%': '<strong>' ~ attendance.pendingRequestParticipantName|e ~ '</strong>'})|raw }}
-        </span>
-        <form method="post" action="{{ path('withdraw_participant_link_request', {'competitionId': competition_id}) }}" class="d-inline">
-            <input type="hidden" name="_token" value="{{ csrf_token('participant-link-withdraw-' ~ competition_id|lower) }}">
-            <button type="submit" class="btn btn-sm btn-outline-secondary" data-participant-link-withdraw>
-                {{ 'participant_linking.attendance.take_back'|trans }}
-            </button>
-        </form>
+    <div class="w-100" role="status" data-participant-link-pending>
+        {% embed '_notice.html.twig' with {kind: 'waiting', icon: 'wait', name: attendance.pendingRequestParticipantName, competition_id: competition_id} only %}
+            {% block body %}<p>{{ 'participant_linking.attendance.waiting'|trans({'%name%': '<strong>' ~ name|e ~ '</strong>'})|raw }}</p>{% endblock %}
+            {% block actions %}
+                <form method="post" action="{{ path('withdraw_participant_link_request', {'competitionId': competition_id}) }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('participant-link-withdraw-' ~ competition_id|lower) }}">
+                    <button type="submit" class="btn btn-outline-secondary" data-participant-link-withdraw>{{ 'participant_linking.attendance.take_back'|trans }}</button>
+                </form>
+            {% endblock %}
+        {% endembed %}
     </div>
 {% endif %}
 {% if attendance.claimCandidate is not null %}

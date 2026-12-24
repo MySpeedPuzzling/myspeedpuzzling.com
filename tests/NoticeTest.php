@@ -23,10 +23,6 @@ final class NoticeTest extends WebTestCase
      */
     private const array STILL_ALERTS = [
         '_flash_before.html.twig',
-        '_competition_registration_confirm.html.twig',
-        '_event_attendance.html.twig',
-        '_event_claim_card.html.twig',
-        '_event_registration_card.html.twig',
         'admin/_escalation.html.twig',
         'admin/_moderation_presence.html.twig',
         'admin/_picture_proposal_card.html.twig',
@@ -57,7 +53,6 @@ final class NoticeTest extends WebTestCase
         'admin/suspicious_times/queue.html.twig',
         'admin/unknown_barcodes.html.twig',
         'admin/vouchers.html.twig',
-        'choose_registration_rounds.html.twig',
         'compete/_in_app_notice.html.twig',
         'competition/_participant_import_plan.html.twig',
         'competition/_start_time_hint.html.twig',
@@ -66,13 +61,8 @@ final class NoticeTest extends WebTestCase
         'competition_toolkit/_stopwatch_reveal.html.twig',
         'competition_toolkit/display_control.html.twig',
         'competition_toolkit/display_editor.html.twig',
-        'competitor_page/list.html.twig',
         'components/MultiscanTray.html.twig',
         'data_import/_saved_notice.html.twig',
-        'event_parts/_round_results_inline.html.twig',
-        'event_photos/page.html.twig',
-        'event_result_claim/_error.html.twig',
-        'join_competition.html.twig',
         'live_results/live_results.html.twig',
         'official_results/_advance_dialog.html.twig',
         'online_advance/ask.html.twig',
@@ -87,7 +77,6 @@ final class NoticeTest extends WebTestCase
         'online_venue/page.html.twig',
         'online_venue/send_time.html.twig',
         'online_venue/waiting.html.twig',
-        'participant_claim/page.html.twig',
         'participants_sheet/_setup_checklist.html.twig',
         'participants_sheet/page.html.twig',
         'player_profile.html.twig',
@@ -97,7 +86,6 @@ final class NoticeTest extends WebTestCase
         'results_import/page.html.twig',
         'review_results/_suspicious_times.html.twig',
         'review_results/index.html.twig',
-        'round_results.html.twig',
         'seating/_table_labels.html.twig',
     ];
 

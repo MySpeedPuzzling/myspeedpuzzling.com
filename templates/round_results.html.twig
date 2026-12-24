@@ -129,7 +129,7 @@
 
     {# Revealed by this round, but another round keeps the puzzle secret on the whole site longer - left out until then #}
     {% for still_secret in page.stillSecret %}
-        <p class="alert alert-info small" data-still-secret>{{ still_secret }}</p>
+        <div data-still-secret>{{ include('_notice.html.twig', {kind: 'info', icon: 'hidden', text: still_secret}, with_context = false) }}</div>
     {% endfor %}
 
     {% if page.officialResults is not null %}{{ include('round_results/_official.html.twig') }}{% elseif page.relayResults is not empty %}{{ include('round_results/_relay.html.twig') }}{% else %}{% for puzzle in round.puzzles %}

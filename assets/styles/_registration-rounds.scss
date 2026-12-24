@@ -398,8 +398,9 @@
     display: none;
 }
 
-// A round in the list: on a phone its marks stand under its words, the arrow stays at the right edge
-.rr-row {
+// A round in the organiser's list: on a phone its marks stand under its words, the arrow stays at the right edge. Never the
+// row of the choice page, whose columns are above
+:where(.mng-row).rr-row {
     @include media-breakpoint-down(md) {
         display: grid;
         grid-template-columns: auto minmax(0, 1fr) auto;

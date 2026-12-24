@@ -7,8 +7,8 @@
       - error: null|string - why the claim was refused
       - in_modal: bool
 #}
-{{ include('event_result_claim/_result_summary.html.twig') }}
 {{ include('event_result_claim/_error.html.twig') }}
+{{ include('event_result_claim/_result_summary.html.twig') }}
 
 {% if context.isClaimer(viewer_id) %}
     <p class="fs-sm mb-0" data-testid="event-result-already-yours">{{ (context.isSolo ? 'event_result_solo.already_yours' : 'event_result_claim.claim.already_yours')|trans }}</p>

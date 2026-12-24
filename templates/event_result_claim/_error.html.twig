@@ -1,3 +1,4 @@
+{# First in the window, right under its head (DESIGN.md "The One Notice Rule") #}
 {% if error is not null %}
-    <div class="alert alert-danger fs-sm" role="alert" data-testid="event-result-claim-error">{{ error }}</div>
+    <div class="mb-3" role="alert">{{ include('_notice.html.twig', {kind: 'problem', inside: in_modal, text: error, testid: 'event-result-claim-error'}, with_context = false) }}</div>
 {% endif %}

@@ -7,8 +7,8 @@
       - error: null|string
       - in_modal: bool
 #}
-{{ include('event_result_claim/_result_summary.html.twig') }}
 {{ include('event_result_claim/_error.html.twig') }}
+{{ include('event_result_claim/_result_summary.html.twig') }}
 
 <p class="fs-sm">
     {{ (context.isSolo ? 'event_result_solo.remove_intro' : 'event_result_claim.remove.intro')|trans({'%player%': claimer.isPrivate ? 'secret_puzzler_name'|trans : player_display_name(claimer.playerName, claimer.playerCode)}) }}

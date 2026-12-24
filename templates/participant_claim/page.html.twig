@@ -63,14 +63,12 @@
                                 <input type="hidden" name="action" value="dispute">
                                 {% if page.viewerOtherPaid %}
                                     {# Approved, the dispute lets go of the viewer's own paid registration - only on their yes #}
-                                    <div class="alert alert-warning small py-2" data-claim-release-paid>
-                                        <p class="mb-2">{{ 'participant_claim_link.page.other_paid'|trans({'%other%': page.viewerOtherName}) }}</p>
-                                        {{ include('form/_choice.html.twig', {
-                                            id: 'claim-release-paid',
-                                            name: 'release_paid',
-                                            required: true,
-                                            words: 'participant_claim_link.page.release_paid_confirm'|trans,
-                                        }, with_context: false) }}
+                                    <div class="mb-3" data-claim-release-paid>
+                                        {% embed '_notice.html.twig' with {kind: 'waiting', inside: true, text: 'participant_claim_link.page.other_paid'|trans({'%other%': page.viewerOtherName}), words: 'participant_claim_link.page.release_paid_confirm'|trans} only %}
+                                            {% block body %}
+                                                {{ include('form/_choice.html.twig', {id: 'claim-release-paid', name: 'release_paid', required: true, words: words}, with_context: false) }}
+                                            {% endblock %}
+                                        {% endembed %}
                                     </div>
                                 {% endif %}
                                 <button type="submit" class="btn btn-outline-primary" data-claim-dispute>{{ 'participant_claim_link.page.dispute'|trans }}</button>

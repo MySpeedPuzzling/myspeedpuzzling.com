@@ -2432,7 +2432,7 @@ notifications:
     title: "Notifications"
     group_time_edited: "edited your shared result for"
     group_time_edited_now: "the time is now"
-    no_notifications: "Your notifications will be here. Add puzzlers to your favorites and their new times are here."
+    no_notifications: "Your notifications will be here. Add puzzlers to your favorites to see their new times here."
     show_all: "Show all"
     show_new: "Show new"
     show_all_more_new: "Show all, %number% more new"
@@ -5244,7 +5244,7 @@ rating:
 
 marketplace:
     on_your_wishlist: "On your wishlist"
-    no_wishlist_results: "None of your wishlist puzzles are offered right now."
+    no_wishlist_results: "None of your wishlist puzzles are offered right now"
     go_to_wishlist: "Go to my wishlist"
     title: "Marketplace"
     meta:
@@ -26840,7 +26840,7 @@ nothing_here:
     ignored: "You don't ignore anybody"
     notifications:
         title: "Your notifications will be here"
-        text: "Add puzzlers to your favorites and their new times are here."
+        text: "Add puzzlers to your favorites to see their new times here."
     blocked:
         title: "You haven't blocked anybody"
         text: "You can block somebody in the menu next to their name."

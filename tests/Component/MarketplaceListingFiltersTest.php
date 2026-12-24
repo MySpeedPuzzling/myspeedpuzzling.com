@@ -154,7 +154,7 @@ final class MarketplaceListingFiltersTest extends WebTestCase
         // A signed-in puzzler with an empty wish list
         $crawler = $this->listing($this->signedIn(PlayerFixture::PLAYER_ADMIN), ['onMyWishlist' => true])->render()->crawler();
 
-        self::assertSame('None of your wishlist puzzles are offered right now.', $crawler->filter('.nothing-here-title')->text());
+        self::assertSame('None of your wishlist puzzles are offered right now', $crawler->filter('.nothing-here-title')->text());
         self::assertSame('Clear all', $crawler->filter('button.nothing-here-button')->text());
         self::assertSame('Go to my wishlist', $crawler->filter('a.nothing-here-quiet')->text());
     }

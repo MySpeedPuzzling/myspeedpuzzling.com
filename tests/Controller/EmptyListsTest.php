@@ -138,7 +138,7 @@ final class EmptyListsTest extends WebTestCase
             '/en/player-profile/' . $id => ['profile-galleries-empty', 'Choose “On my profile” for a gallery to show it here.', []],
             '/en/activity-calendar/' . $id . '?year=2016&month=2' => ['calendar-month-empty', 'No puzzles in the calendar this month.', []],
             '/en/notifications?filter=you' => ['notifications-empty-filter', 'Nothing about you yet. Applause, comments and messages about your puzzling will be here.', []],
-            '/en/notifications-dropdown' => ['bell-empty', 'Your notifications will be here. Add puzzlers to your favorites and their new times are here. Find puzzlers', ['/en/puzzlers']],
+            '/en/notifications-dropdown' => ['bell-empty', 'Your notifications will be here. Add puzzlers to your favorites to see their new times here. Find puzzlers', ['/en/puzzlers']],
             ] as $page => [$testId, $words, $links]
         ) {
             $line = $browser->request('GET', $page, server: str_ends_with($page, 'dropdown') ? ['HTTP_TURBO_FRAME' => 'notifications-dropdown'] : [])->filter('[data-testid="' . $testId . '"]');

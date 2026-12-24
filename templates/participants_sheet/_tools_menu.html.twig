@@ -7,21 +7,21 @@
     <button type="button" class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" data-participants-sheet-tools>
         <i class="bi bi-tools" aria-hidden="true"></i><span class="participants-sheet-bar__label">{{ 'participants_sheet.tools.button'|trans }}</span>
     </button>
-    <ul class="dropdown-menu dropdown-menu-end">
+    <ul class="dropdown-menu dropdown-menu-end action-list" {{ include('action_list/_attributes.html.twig', {title: competition.name}, with_context = false) }}>
         <li><h2 class="dropdown-header">{{ 'participants_sheet.tools.group_file'|trans }}</h2></li>
         <li>
             <button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#participants-sheet-import" data-sheet-tool="import">
-                <i class="bi bi-upload me-2" aria-hidden="true"></i>{{ 'participants_sheet.tools.import'|trans }}
+                {{ include('action_list/_line.html.twig', {icon: 'import', label: 'participants_sheet.tools.import'|trans}, with_context = false) }}
             </button>
         </li>
         <li>
             <a class="dropdown-item" href="{{ urls.export }}" data-turbo="false" download data-sheet-tool="export">
-                <i class="bi bi-download me-2" aria-hidden="true"></i>{{ 'competition.participants.export_current'|trans }}
+                {{ include('action_list/_line.html.twig', {icon: 'export', label: 'competition.participants.export_current'|trans}, with_context = false) }}
             </a>
         </li>
         <li>
             <a class="dropdown-item" href="{{ path('download_competition_participant_template') }}" data-turbo="false" download data-sheet-tool="template">
-                <i class="bi bi-file-earmark-spreadsheet me-2" aria-hidden="true"></i>{{ 'competition.participants.download_template'|trans }}
+                {{ include('action_list/_line.html.twig', {icon: 'bi-file-earmark-spreadsheet', label: 'competition.participants.download_template'|trans}, with_context = false) }}
             </a>
         </li>
         <li><hr class="dropdown-divider"></li>
@@ -29,20 +29,20 @@
         {% if competition.registrationManaged %}
             <li>
                 <a class="dropdown-item" href="{{ path('manage_competition_registration', {competitionId: competition.id}|merge(back_here)) }}" data-sheet-tool="registration">
-                    <i class="bi bi-ticket-perforated me-2" aria-hidden="true"></i>{{ 'competition_registration.settings.title'|trans }}
+                    {{ include('action_list/_line.html.twig', {icon: 'bi-ticket-perforated', label: 'competition_registration.settings.title'|trans}, with_context = false) }}
                 </a>
             </li>
             {% if competition.registrationByRound %}
                 <li>
                     <a class="dropdown-item" href="{{ path('registrations_by_round', {competitionId: competition.id}) }}" data-sheet-tool="registrations-by-round">
-                        <i class="bi bi-list-check me-2" aria-hidden="true"></i>{{ 'round_registration.manage.title'|trans }}
+                        {{ include('action_list/_line.html.twig', {icon: 'bi-list-check', label: 'round_registration.manage.title'|trans}, with_context = false) }}
                     </a>
                 </li>
             {% endif %}
             {% if not competition.isOnline %}
                 <li>
                     <a class="dropdown-item" href="{{ path('competition_check_in', {competitionId: competition.id}) }}" data-sheet-tool="check-in">
-                        <i class="bi bi-person-check me-2" aria-hidden="true"></i>{{ 'competition_registration.check_in.title'|trans }}
+                        {{ include('action_list/_line.html.twig', {icon: 'bi-person-check', label: 'competition_registration.check_in.title'|trans}, with_context = false) }}
                     </a>
                 </li>
             {% endif %}
@@ -50,35 +50,35 @@
         {% if not competition.isOnline %}
             <li>
                 <a class="dropdown-item" href="{{ path('competition_name_tags', {competitionId: competition.id}) }}" target="_blank" rel="noopener" data-sheet-tool="name-tags">
-                    <i class="bi bi-person-badge me-2" aria-hidden="true"></i>{{ 'name_tags.button'|trans }}
+                    {{ include('action_list/_line.html.twig', {icon: 'bi-person-badge', label: 'name_tags.button'|trans}, with_context = false) }}
                 </a>
             </li>
         {% endif %}
         <li>
             <a class="dropdown-item" href="{{ path('competition_referees', {competitionId: competition.id}|merge(back_here)) }}" data-sheet-tool="referees">
-                <i class="bi bi-person-lines-fill me-2" aria-hidden="true"></i>{{ 'competition_referees.button'|trans }}
+                {{ include('action_list/_line.html.twig', {icon: 'bi-person-lines-fill', label: 'competition_referees.button'|trans}, with_context = false) }}
             </a>
         </li>
         <li><hr class="dropdown-divider"></li>
         <li><h2 class="dropdown-header">{{ 'participants_sheet.tools.group_go_to'|trans }}</h2></li>
         <li>
             <a class="dropdown-item" href="{{ path('competition_results_overview', {competitionId: competition.id}) }}" data-sheet-tool="results">
-                <i class="bi bi-clipboard-data me-2" aria-hidden="true"></i>{{ 'results_desk.overview.button'|trans }}
+                {{ include('action_list/_line.html.twig', {icon: 'bi-clipboard-data', label: 'results_desk.overview.button'|trans}, with_context = false) }}
             </a>
         </li>
         <li>
             <a class="dropdown-item" href="{{ path('manage_competition_rounds', {competitionId: competition.id}|merge(back_here)) }}" data-sheet-tool="rounds">
-                <i class="bi bi-list-ol me-2" aria-hidden="true"></i>{{ 'competition.manage_rounds'|trans }}
+                {{ include('action_list/_line.html.twig', {icon: 'bi-list-ol', label: 'competition.manage_rounds'|trans}, with_context = false) }}
             </a>
         </li>
         <li>
             <a class="dropdown-item" href="{{ competition.eventUrl }}" data-sheet-tool="event">
-                <i class="bi bi-box-arrow-up-right me-2" aria-hidden="true"></i>{{ 'participants_sheet.tools.event_page'|trans }}
+                {{ include('action_list/_line.html.twig', {icon: 'event', label: 'participants_sheet.tools.event_page'|trans}, with_context = false) }}
             </a>
         </li>
         <li>
             <a class="dropdown-item" href="{{ competition.editUrl }}" data-sheet-tool="edit">
-                <i class="bi bi-pencil me-2" aria-hidden="true"></i>{{ 'events_organizer.menu.manage_event'|trans }}
+                {{ include('action_list/_line.html.twig', {icon: 'edit', label: 'events_organizer.menu.manage_event'|trans}, with_context = false) }}
             </a>
         </li>
     </ul>

@@ -155,7 +155,7 @@ final class HandTypedColourGuardTest extends TestCase
         'assets/displays/render.js' => 21,
         'assets/displays/sample_data.js' => 2,
         'assets/displays/schema.js' => 6,
-        'assets/styles/_live-event-pill.scss' => 17,
+        'assets/styles/_live-event-pill.scss' => 9,
         'assets/styles/_online-stage-watch.scss' => 3,
         'assets/styles/_results-desk.scss' => 5,
         'assets/styles/compete.scss' => 109,

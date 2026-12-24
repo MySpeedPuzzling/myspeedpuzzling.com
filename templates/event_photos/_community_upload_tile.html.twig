@@ -58,35 +58,42 @@
             <button type="button" class="btn btn-hit" data-bs-toggle="dropdown" aria-expanded="false" aria-label="{{ 'event_photos.community.menu'|trans }}" data-testid="event-photos-upload-menu">
                 <i class="bi {{ is_android() ? 'bi-three-dots-vertical' : 'bi-three-dots' }}" aria-hidden="true"></i>
             </button>
-            <div class="dropdown-menu dropdown-menu-end">
-                {%- if photo.mine -%}
-                    <form method="post" action="{{ path('event_photo_delete', {photoId: photo.id}) }}" data-turbo-action="replace" data-turbo-confirm="{{ 'event_photos.community.delete_confirm'|trans }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'event_photos.community.delete'|trans }}">
-                        <input type="hidden" name="_token" value="{{ csrf_token('event_photos_upload_' ~ competition_id|lower) }}">
-                        <input type="hidden" name="return" value="{{ back }}">
-                        <button type="submit" class="dropdown-item text-danger" data-testid="event-photos-upload-delete"><i class="bi bi-trash3 me-2" aria-hidden="true"></i>{{ 'event_photos.community.delete'|trans }}</button>
-                    </form>
-                {%- endif -%}
+            <ul class="dropdown-menu dropdown-menu-end action-list" {{ include('action_list/_attributes.html.twig', {title: credit, note: result_date(photo.uploadedAt)}, with_context = false) }}>
                 {%- if is_team -%}
-                    <form method="post" action="{{ path(photo.hidden ? 'event_photo_unhide' : 'event_photo_hide', {photoId: photo.id}) }}" data-turbo-action="replace">
-                        <input type="hidden" name="_token" value="{{ csrf_token('event_photos_manage_' ~ competition_id|lower) }}">
-                        <input type="hidden" name="return" value="{{ back }}">
-                        <button type="submit" class="dropdown-item{{ photo.hidden ? '' : ' text-danger' }}" data-testid="event-photos-upload-{{ photo.hidden ? 'show' : 'hide' }}"><i class="bi bi-{{ photo.hidden ? 'eye' : 'eye-slash' }} me-2" aria-hidden="true"></i>{{ (photo.hidden ? 'event_photos.community.show_again' : 'event_photos.community.hide')|trans }}</button>
-                    </form>
+                    <li>
+                        <form method="post" action="{{ path(photo.hidden ? 'event_photo_unhide' : 'event_photo_hide', {photoId: photo.id}) }}" data-turbo-action="replace">
+                            <input type="hidden" name="_token" value="{{ csrf_token('event_photos_manage_' ~ competition_id|lower) }}">
+                            <input type="hidden" name="return" value="{{ back }}">
+                            <button type="submit" class="dropdown-item" data-testid="event-photos-upload-{{ photo.hidden ? 'show' : 'hide' }}">{{ include('action_list/_line.html.twig', {icon: photo.hidden ? 'bi-eye' : 'hidden', label: (photo.hidden ? 'event_photos.community.show_again' : 'event_photos.community.hide')|trans}, with_context = false) }}</button>
+                        </form>
+                    </li>
                 {%- endif -%}
                 {%- if may_report -%}
                     {%- if viewer_id is null -%}
-                        <a class="dropdown-item" href="{{ path('login', {return: report_url}) }}" rel="nofollow" data-testid="event-photos-upload-report"><i class="bi bi-flag me-2" aria-hidden="true"></i>{{ 'event_photos.community.report'|trans }}</a>
-                        <p class="dropdown-item-text ep-upload-menu-note small text-muted mb-0" data-testid="event-photos-upload-report-without-account">{{ 'event_photos.page.report_without_account'|trans({'%email%': constant('SpeedPuzzling\\Web\\Value\\SupportContact::EMAIL')}) }}</p>
+                        <li><a class="dropdown-item" href="{{ path('login', {return: report_url}) }}" rel="nofollow" data-testid="event-photos-upload-report">{{ include('action_list/_line.html.twig', {icon: 'bi-flag', label: 'event_photos.community.report'|trans}, with_context = false) }}</a></li>
+                        <li><p class="dropdown-item-text ep-upload-menu-note small text-muted mb-0" data-testid="event-photos-upload-report-without-account">{{ 'event_photos.page.report_without_account'|trans({'%email%': constant('SpeedPuzzling\\Web\\Value\\SupportContact::EMAIL')}) }}</p></li>
                     {%- else -%}
-                        <a class="dropdown-item" href="{{ report_url }}" data-turbo-frame="modal-frame" rel="nofollow" data-testid="event-photos-upload-report"><i class="bi bi-flag me-2" aria-hidden="true"></i>{{ 'event_photos.community.report'|trans }}</a>
-                        <form method="post" action="{{ path('block_by_content', {type: 'event_photo', subjectId: photo.id}) }}" data-turbo-action="replace" data-turbo-confirm="{{ 'blocklist.block_confirm'|trans }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'blocklist.block'|trans }}">
-                            <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\Blocklist\\BlockByContentController::CSRF_TOKEN_ID')) }}">
-                            <input type="hidden" name="return" value="{{ back }}">
-                            <button type="submit" class="dropdown-item" data-testid="event-photos-upload-block"><i class="bi bi-slash-circle me-2" aria-hidden="true"></i>{{ 'blocklist.block_player'|trans }}</button>
-                        </form>
+                        <li><a class="dropdown-item" href="{{ report_url }}" data-turbo-frame="modal-frame" rel="nofollow" data-testid="event-photos-upload-report">{{ include('action_list/_line.html.twig', {icon: 'bi-flag', label: 'event_photos.community.report'|trans}, with_context = false) }}</a></li>
+                        <li>
+                            <form method="post" action="{{ path('block_by_content', {type: 'event_photo', subjectId: photo.id}) }}" data-turbo-action="replace" data-turbo-confirm="{{ 'blocklist.block_confirm'|trans }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'blocklist.block'|trans }}">
+                                <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\Blocklist\\BlockByContentController::CSRF_TOKEN_ID')) }}">
+                                <input type="hidden" name="return" value="{{ back }}">
+                                <button type="submit" class="dropdown-item" data-testid="event-photos-upload-block">{{ include('action_list/_line.html.twig', {icon: 'bi-slash-circle', label: 'blocklist.block_player'|trans}, with_context = false) }}</button>
+                            </form>
+                        </li>
                     {%- endif -%}
                 {%- endif -%}
-            </div>
+                {%- if photo.mine -%}
+                    {%- if is_team %}<li><hr class="dropdown-divider"></li>{% endif -%}
+                    <li>
+                        <form method="post" action="{{ path('event_photo_delete', {photoId: photo.id}) }}" data-turbo-action="replace" data-turbo-confirm="{{ 'event_photos.community.delete_confirm'|trans }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'event_photos.community.delete'|trans }}">
+                            <input type="hidden" name="_token" value="{{ csrf_token('event_photos_upload_' ~ competition_id|lower) }}">
+                            <input type="hidden" name="return" value="{{ back }}">
+                            <button type="submit" class="dropdown-item action-list-danger" data-testid="event-photos-upload-delete">{{ include('action_list/_line.html.twig', {icon: 'bi-trash', label: 'event_photos.community.delete'|trans}, with_context = false) }}</button>
+                        </form>
+                    </li>
+                {%- endif -%}
+            </ul>
         </div>
     </div>
     {%- if photo.mine and photo.hidden and not is_team -%}

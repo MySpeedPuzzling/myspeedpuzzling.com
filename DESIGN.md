@@ -344,7 +344,8 @@ is tall enough for a finger, in `ink` with a `text` icon.
   rounds: words only, never a mix.
 - Until March 2027 the lists of the organiser pages (`.mng-menu-list`) have this look but open beside the button on a phone too (`docs/TODO.md`). The events page's ⋯ comes from the bottom.
 - The button for what can be done with a thing is ⋯, in grey. Where one thing is chosen it says in words what is chosen, with a small arrow.
-- For members only: a lock at the end. A second line under the words and "New" at the end are the only other things in a line.
+- For members only: a lock at the end. A second line under the words and "New" at the end are the only other things in a line. One
+  exception: the live event pill has the live dot in the icon's place and the event's time at the end.
 
 **The One Look Per Choice Rule.** *One of a few* (Solo / Pair / Team, Week / Month): a grey track; the chosen one is a white
 plate with a coral edge and a soft shadow, on Android tinted in Material's joined shape. An icon above the word where one helps

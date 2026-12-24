@@ -1,5 +1,6 @@
 import { Controller } from '@hotwired/stimulus';
 import { canStartPull, PullGesture } from '../pull_to_refresh.js';
+import { UnsavedTyping } from '../unsaved_typing.js';
 
 const STALE_THRESHOLD_MS = 15 * 60 * 1000; // 15 minutes
 const PULL_THRESHOLD = 70; // px to trigger refresh
@@ -30,6 +31,9 @@ export default class extends Controller {
             document.addEventListener('change', this._onFormTouched, true);
         }
 
+        this._unsaved = new UnsavedTyping();
+        this._unsaved.start();
+
         this._lastHiddenAt = null;
         this._onVisibilityChange = this._handleVisibilityChange.bind(this);
         this._onPageShow = this._handlePageShow.bind(this);
@@ -43,6 +47,7 @@ export default class extends Controller {
     }
 
     disconnect() {
+        this._unsaved.stop();
         document.removeEventListener('input', this._onFormTouched, true);
         document.removeEventListener('change', this._onFormTouched, true);
         document.removeEventListener('visibilitychange', this._onVisibilityChange);
@@ -115,7 +120,9 @@ export default class extends Controller {
     }
 
     _handlePageShow(event) {
-        if (event.persisted) {
+        // Brought back whole, as it was left: loaded again, so a list never misses what was added since - but never over
+        // something typed and not sent
+        if (event.persisted && !this._unsaved.any) {
             window.location.reload();
         }
     }

@@ -98,7 +98,7 @@
         {% if collection_id is not null %}
             <p class="fs-sm text-muted mb-2" data-testid="collection-sharing-level-help">{{ (can_add ? 'collection_sharing.level.help' : 'collection_sharing.level.paused')|trans }}</p>
         {% endif %}
-        <ul class="list-group" data-testid="collection-sharing-list">
+        <ul class="card list-group list-group-flush" data-testid="collection-sharing-list">
             {% for viewer in viewers %}
                 {# A viewer private to the owner (chosen by their code) is a masked row: no name, picture, country or profile link #}
                 {% set viewer_name = viewer.isPrivate ? ('secret_puzzler_name'|trans ~ ' #' ~ viewer.playerCode|upper) : player_display_name(viewer.playerName, viewer.playerCode) %}

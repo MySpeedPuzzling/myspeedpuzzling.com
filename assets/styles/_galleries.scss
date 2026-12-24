@@ -75,12 +75,11 @@
 }
 
 .gallery-manage-tile {
+    @include white-card;
+
     display: flex;
     flex-direction: column;
     min-width: 0;
-    border: 1px solid $gray-200;
-    border-radius: .75rem;
-    background: #fff;
     overflow: hidden;
     cursor: grab;
     -webkit-user-select: none;

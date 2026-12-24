@@ -28,7 +28,7 @@
         {% if conversations is empty %}
             {{ include('_nothing_here.html.twig', {rows: 'people', title: 'nothing_here.conversations'|trans}, with_context = false) }}
         {% else %}
-            <div class="list-group shadow-custom">
+            <div class="card list-group list-group-flush">
                 {% for conversation in conversations %}
                     {{ include('messaging/_conversation_list_item.html.twig') }}
                 {% endfor %}

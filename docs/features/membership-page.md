@@ -20,7 +20,7 @@ The same partial renders the full grouped list on the membership page (`mode: 'g
 active players) and the shortcut tiles on the free trial's welcome page `free_trial_started` (`mode: 'shortcuts'`,
 the lines marked `shortcut: true`). The three-line summary
 `templates/membership/_benefit_highlights.html.twig` is shared by the page's hero and the members-only modal
-(`#membersExclusiveModal` in `base.html.twig`) - keep it to the three strongest reasons.
+(`#membersExclusiveModal`, `membership/_members_only_window.html.twig`) - keep it to the three strongest reasons.
 
 ## Page structure
 

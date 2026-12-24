@@ -75,12 +75,12 @@ A setting that saves at once is not a form: it stays a row with its switch on th
 
 | Input | |
 |---|---|
-| `main`, `main_attributes` | the words of the main button; targets of `submit-prevention`, a name, `form` |
-| `second` | another answer than the main button, `{words, attributes}`: a white outlined button that sends this form, or the one its `form` names |
+| `main`, `main_attributes` | the words of the main button; targets of `submit-prevention`, a name, `form`. `main_href`: it is a link. Without `main` a window can only be closed |
+| `second` | another answer than the main button, `{words, attributes}`: a white outlined button that sends this form, or the one its `form` names; `{words, href}`: a link |
 | `cancel` | the way out, it changes nothing: `{href}` a link, `{attributes: {'data-bs-dismiss': 'modal'}}` a button; `words` instead of "Cancel" |
 | `delete` | `{words, form}`: sends the small `<form id="…">` that stands after this one and asks first (`data-turbo-confirm`). `{words, href, attributes}`: a link or a window that asks. `{markup}`: something ready |
 | `form` or `wrong` | after a refused form: "2 things are missing. Go to the first one" above the button |
-| `class`, `attributes` | of the block |
+| `class`, `attributes` | of the block; `form-end-column` keeps three answers of a small window under each other on a computer too |
 
 Its buttons are the family's (44px, 48 on Android, round ends).
 

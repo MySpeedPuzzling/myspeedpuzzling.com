@@ -563,46 +563,7 @@
             {{ include(announcement.template()) }}
         {% endif %}
 
-        <div class="modal fade" tabindex="-1" role="dialog" id="membersExclusiveModal">
-            <div class="modal-dialog modal-dialog-centered" role="document">
-                <div class="modal-content">
-                    <div class="modal-header">
-                        <h5 class="modal-title">{{ 'membership.modal.title'|trans }}</h5>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'forms.close'|trans }}"></button>
-                    </div>
-                    <div class="modal-body">
-                        <p>{{ 'membership.modal.text'|trans }}</p>
-                        <div class="mb-3">{{ include('membership/_benefit_highlights.html.twig') }}</div>
-
-                        {% if logged_user.profile and is_web() and logged_user.profile.canStartFreeTrial %}
-                            {# Never had a membership: the locked feature they just clicked is one click away (docs/features/free-trial/README.md) #}
-                            <p class="fw-medium">{{ 'free_trial.modal.text'|trans({'%days%': constant('SpeedPuzzling\\Web\\Value\\FreeTrial::DAYS')}) }}</p>
-
-                            {{ include('membership/_free_trial_start_form.html.twig', {
-                                source: 'members_modal',
-                                label: 'free_trial.modal.button'|trans({'%days%': constant('SpeedPuzzling\\Web\\Value\\FreeTrial::DAYS')}),
-                                return: app.request.requestUri,
-                                form_class: 'me-2 mb-2',
-                            }) }}
-
-                            <a href="{{ path('membership') }}" class="btn btn-outline-primary btn-sm me-2 mb-2">{{ 'free_trial.modal.secondary'|trans }}</a>
-                        {% elseif logged_user.profile and sells_membership() %}
-                            {% if is_web() and logged_user.profile.freeTrialAvailable %}
-                                <p class="small text-muted">{{ include('membership/_free_trial_unlock_sentence.html.twig', {profile: logged_user.profile}) }}</p>
-                            {% endif %}
-
-                            <a href="{{ path('membership') }}" class="btn btn-primary d-inline-block me-2 btn-shadow" type="submit"><i class="bi-person-circle"></i> {{ 'membership.modal.cta'|trans }}</a>
-                        {% elseif logged_user.profile %}
-                            {# Older app binaries: what members get, no way to it (docs/features/mobile-apps/README.md D5) #}
-                        {% else %}
-                            <a href="{{ path('login') }}" class="btn btn-primary d-inline-block me-2 btn-shadow" type="submit"><i class="bi-person"></i> {{ 'menu.sign_in'|trans }}</a>
-                        {% endif %}
-
-                        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">{{ (sells_membership() ? 'membership.modal.no_thanks' : 'forms.close')|trans }}</button>
-                    </div>
-                </div>
-            </div>
-        </div>
+        {{ include('membership/_members_only_window.html.twig') }}
 
         {# The one sheet of the personal time estimates on list rows (docs/features/insights/estimates.md) - members only #}{% if logged_user.profile is not null and logged_user.profile.activeMembership %}{{ include('insights/estimate/_sheet.html.twig') }}{# the line-up sheet: for a member with line-ups, and on the puzzle page for everybody (its Pair / Team tab offers "Choose people…" to a member without line-ups too) #}{% if is_web() and not logged_user.profile.timePredictionsOptedOut and (logged_user.profile.hasLineUps or app.request.attributes.get('_canonical_route', currentRoute) == 'puzzle_detail') %}{{ include('insights/line_up/_sheet.html.twig') }}{% endif %}{% endif %}{% if old_global_search %}<div class="global-search-overlay" data-global-search-target="overlay"></div>{% endif %}{% if site_search_web and currentRoute != 'site_search' %}{{ include('site_search/_overlay.html.twig') }}{% endif %}
 

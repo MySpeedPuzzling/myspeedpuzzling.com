@@ -210,6 +210,17 @@ final class FieldMarkTest extends KernelTestCase
         self::assertSame(['Lend', 'Borrow <it> myself'], $two->filter('button[type="submit"]')->each(static fn (Crawler $button): string => $button->text()));
         self::assertCount(1, $two->filter('.btn-outline-secondary.form-end-second[name="myself"][value="1"][formnovalidate]'));
         self::assertCount(0, $two->filter('.form-end-cancel'));
+
+        // A window that leads somewhere: links, and one that can only be closed
+        $links = new Crawler($twig->render('form/_end.html.twig', [
+            'main' => 'Become member',
+            'main_href' => '/membership',
+            'second' => ['words' => 'What do I get?', 'href' => '/more'],
+        ]));
+        self::assertSame(['/membership', '/more'], $links->filter('a.form-end-main, a.form-end-second')->each(static fn (Crawler $link): null|string => $link->attr('href')));
+        self::assertCount(0, $links->filter('button'));
+        $closing = new Crawler($twig->render('form/_end.html.twig', ['cancel' => ['attributes' => ['data-bs-dismiss' => 'modal'], 'words' => 'Close']]));
+        self::assertSame(['Close'], $closing->filter('.btn')->each(static fn (Crawler $button): string => $button->text()));
     }
 
     /**

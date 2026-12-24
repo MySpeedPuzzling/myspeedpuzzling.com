@@ -1,26 +1,36 @@
 {#
-    Where one is in a wizard: the steps on the left from 992 px, "Step 2 of 6" with a bar below it. A step that can be opened
-    is a link; one left out on the way says "later" and leaves a gap in the bar. `items` (list of {label, url|null, done}), `position` (1-based), `hook` (the data-* prefix), `name` (what is
-    being set up, null before it exists; only the bar says it, the breadcrumb does on a wide screen), `part` (progress | list)
+    Where one is in a wizard, in the look of _steps.html.twig (docs/design-system/progress.md): the steps under each other on
+    the left from 992 px, the row of circles with "Step 2 of 6" below it. In the list a step that can be opened is a link;
+    the circles never are: a tap beside a field would throw away what was typed. A step left out on the way says "later"
+    and has no tick. `items` (list of {label, url|null, done}), `position` (1-based), `hook` (the
+    data-* prefix), `name` (what is being set up, null before it exists; only the row says it, the breadcrumb does on a wide
+    screen), `part` (progress | list)
 #}
-{%- set total = items|length -%}
-{%- set step_of = 'event_wizard.step_of'|trans({'%position%': position, '%total%': total}) -%}
+{%- set step_of = 'event_wizard.step_of'|trans({'%position%': position, '%total%': items|length}) -%}
 {%- if part == 'progress' -%}
-<div class="wz-progress" data-{{ hook }}-bar>
+{%- set steps = [] -%}
+{%- for item in items -%}
+    {%- set current = loop.index == position -%}
+    {%- set steps = steps|merge([{
+        label: item.label,
+        spoken: 'event_wizard.step_of'|trans({'%position%': loop.index, '%total%': loop.length}) ~ ', ' ~ item.label ~ (current ? '' : (item.done ? ', ' ~ 'data_import.flow.state.done'|trans : (loop.index < position ? ', ' ~ 'event_wizard.step_later'|trans : ''))),
+        closed: item.url is null,
+        done: item.done,
+        current: current,
+    }]) -%}
+{%- endfor -%}
+<nav class="wz-progress" aria-label="{{ 'event_wizard.steps'|trans }}" data-{{ hook }}-bar>
     {% if name|default is not empty %}<div class="wz-progress-name">{{ name }}</div>{% endif %}
-    <div class="wz-progress-line"><span>{{ step_of }}</span><span>{{ items[position - 1].label|default('') }}</span></div>
-    <div class="wz-progress-bar" role="progressbar" aria-valuenow="{{ position }}" aria-valuemin="1" aria-valuemax="{{ total }}" aria-label="{{ step_of }}">
-        {% for item in items %}<span{{ loop.index == position or (loop.index < position and item.done) ? ' class="is-done"' }}></span>{% endfor %}
-    </div>
-</div>
+    {{ include('_steps.html.twig', {items: steps, title: items[position - 1].label|default(''), side: step_of, testid: 'wizard-steps'}, with_context = false) }}
+</nav>
 {%- else -%}
 <nav class="wz-steps" aria-label="{{ 'event_wizard.steps'|trans }}" data-{{ hook }}-rail>
     <ol>
         {% for item in items %}
             {%- set current = loop.index == position -%}
-            <li class="wz-step{{ current ? ' is-current' : (item.done ? ' is-done') }}"{% if current %} aria-current="step"{% endif %}>
+            <li class="wz-step{{ current ? ' is-current' : (item.done ? ' is-done' : (item.url is null ? ' is-closed')) }}"{% if current %} aria-current="step"{% endif %}>
                 {%- set line -%}
-                    <span class="wz-step-mark">{% if item.done and not current %}<i class="ci-check" aria-hidden="true"></i>{% else %}{{ loop.index }}{% endif %}</span>
+                    <span class="step-row__mark">{% if item.done and not current %}<i class="bi bi-check-lg" aria-hidden="true"></i><span class="visually-hidden">{{ 'data_import.flow.state.done'|trans }}</span>{% else %}{{ loop.index }}{% endif %}</span>
                     <span>{{ item.label }}{% if not item.done and loop.index < position %} <small class="wz-step-later">{{ 'event_wizard.step_later'|trans }}</small>{% endif %}</span>
                 {%- endset -%}
                 {% if item.url is not null and not current %}<a class="wz-step-line" href="{{ item.url }}">{{ line }}</a>{% else %}<span class="wz-step-line">{{ line }}</span>{% endif %}

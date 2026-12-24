@@ -6086,6 +6086,7 @@ round_registration:
         checkbox: "Rozumím, že se tyto registrace smažou"
         who: "kdo je v tomto kole"
     places_taken: "Obsazeno %taken% z %capacity% míst"
+    full: "Plno"
 
 competition_registration:
   status:

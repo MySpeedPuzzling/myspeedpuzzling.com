@@ -6572,6 +6572,7 @@ round_registration:
         checkbox: "I understand that these registrations will be deleted"
         who: "see who is in this round"
     places_taken: "%taken% of %capacity% places taken"
+    full: "Full"
 
 competition_registration:
     status:

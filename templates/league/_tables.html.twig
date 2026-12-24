@@ -206,9 +206,7 @@
             <div class="lg-status">
                 <div class="lg-progress" data-league-state="{{ final ? 'final' : 'running' }}">
                     {% if weeks is not empty %}
-                        <span class="lg-progress-bar" aria-hidden="true">
-                            {%- for week in weeks %}<span class="lg-progress-step{{ week.counted ? ' is-counted' }}"></span>{% endfor -%}
-                        </span>
+                        {{ include('_progress.html.twig', {percent: final ? 100 : (table.weeksCounting > 0 ? table.weeksCounted / table.weeksCounting * 100 : 0), class: 'lg-progress-weeks'}, with_context = false) }}
                     {% endif %}
                     <span>
                         {% if final %}

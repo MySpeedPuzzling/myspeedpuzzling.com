@@ -115,6 +115,7 @@ final class CompetitionRegistrationControllerTest extends WebTestCase
 
         $browser->followRedirect();
         self::assertSelectorTextContains('[data-registration-card]', '#1');
+        self::assertSelectorTextSame('[data-registration-card] .progress-line__number', 'Full');
     }
 
     public function testRegistrationClosedMeanwhileIsRefused(): void

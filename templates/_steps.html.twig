@@ -8,6 +8,8 @@
         label       the step's name
         spoken      what a screen reader hears for it; left out: the label
         url         where it leads; null = it can not be opened yet: grey, no link
+        closed      only where no step is a link although some could be opened (a form that would lose what was typed): says
+                    itself which ones are still ahead
         done        passed: a tick
         current     the one you are on; it keeps its number
         open        something waits here
@@ -32,7 +34,7 @@
             </span>
             {%- if not below and item.waiting|default('') != '' %}<span class="step-row__waiting" aria-hidden="true">{{ item.waiting }}</span>{% endif -%}
         {%- endset -%}
-        <li class="step-row__step{{ current ? ' is-current' : (done ? ' is-done' : (item.open|default(false) ? ' is-open')) }}{{ done ? ' is-passed' }}{{ url is null and not current and not done ? ' is-closed' }}"
+        <li class="step-row__step{{ current ? ' is-current' : (done ? ' is-done' : (item.open|default(false) ? ' is-open')) }}{{ done ? ' is-passed' }}{{ (item.closed ?? (url is null)) and not current and not done ? ' is-closed' }}"
             {%- for name, value in item.attributes|default({}) %} {{ name }}="{{ value }}"{% endfor %}>
             {%- if url is not null -%}
                 <a class="step-row__hit" href="{{ url }}" aria-label="{{ item.spoken|default(item.label) }}"{% if current %} aria-current="step"{% endif %}>{{ mark }}</a>

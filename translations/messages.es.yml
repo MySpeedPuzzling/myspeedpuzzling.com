@@ -6021,6 +6021,7 @@ round_registration:
         checkbox: "Entiendo que estas inscripciones se eliminarán"
         who: "ver quién está en esta ronda"
     places_taken: "%taken% de %capacity% plazas ocupadas"
+    full: "Completo"
 
 competition_registration:
   status:

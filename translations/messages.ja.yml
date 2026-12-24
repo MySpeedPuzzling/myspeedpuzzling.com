@@ -6010,6 +6010,7 @@ round_registration:
         checkbox: "これらの登録が削除されることを理解しました"
         who: "このラウンドの人を見る"
     places_taken: "%capacity%枠中%taken%枠が埋まっています"
+    full: "満員"
 
 competition_registration:
   status:

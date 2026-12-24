@@ -614,21 +614,9 @@ abbr.lg-usual {
     align-items: center;
 }
 
-.lg-progress-bar {
-    display: inline-flex;
+.lg-progress-weeks {
     flex: 0 0 auto;
-    gap: 3px;
-}
-
-.lg-progress-step {
-    width: 14px;
-    height: 5px;
-    border-radius: 3px;
-    background: #d5d9e0;
-
-    &.is-counted {
-        background: $lg-coral-ink;
-    }
+    width: 12.5rem;
 }
 
 .lg-chips {
@@ -679,6 +667,10 @@ abbr.lg-usual {
         flex-direction: column;
         gap: .375rem;
         align-items: flex-start;
+    }
+
+    .lg-progress-weeks {
+        width: 100%;
     }
 
     .lg-chips {
@@ -1621,11 +1613,13 @@ summary.lg-row-line {
         color: #e9ecf2;
     }
 
-    .lg-progress-step {
-        background: #3a404b;
+    .lg-progress-weeks {
+        .progress-line__track {
+            background: #3a404b;
+        }
 
-        &.is-counted {
-            background: #ff8a8b;
+        .progress-line__fill {
+            background: #aab1bf;
         }
     }
 

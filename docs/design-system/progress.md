@@ -45,8 +45,17 @@ of the step and "Step 3 of 5":
 When several steps wait, or more than 999 answers, the words stand in one line below as links ("Check: 2 waiting"): under the
 circles they would run into each other. The step you are on never says how much waits, its page does.
 
+Both wizards (`event_wizard/_steps.html.twig`) use the row on a phone, without links because leaving a step does not save it
+(`closed` says which steps are still ahead), and the same marks under each other with links on a computer. With
+six or seven steps at 320 px the targets get up to 2 px narrower, the circles stay.
+
 A list that explains the same steps in words ("Where you are" of an import) has the same marks small and without the number
 (`step-row__mark--small`): grey with a tick, coral edge where something waits, light edge for later.
+
+## On the organisers' pages
+
+Grey as well: results entered, nights published, places taken (`organizer/_progress.html.twig`, the results overview, the
+registrations by round), the weeks of a league. A round without a free place says "Full". The Results desk still draws its own.
 
 ## A script that moves the bar
 

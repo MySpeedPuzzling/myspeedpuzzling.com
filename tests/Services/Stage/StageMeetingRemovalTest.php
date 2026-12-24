@@ -39,8 +39,9 @@ use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
  * Whoever stops standing on the Stage is out of the day's public stage meeting, by the server (StageMeetingRemoval,
  * venue-parts.md §3 "As built: S") - a page that keeps publishing its puzzle camera there reaches no spectator: a host's
  * Thank you, the guest's Leave, their round's countdown (now, or at the moment a start further ahead makes them solving),
- * a host's mute. Only the stage meeting: the hall keeps them. Who stands stays in: their own microphone off, "Mute
- * everyone" and a closed lounge leave a guest on the Stage, muted (StageGuests - the joined invitation, never the voice). The meeting's key is refused to anybody
+ * a host's mute. Only the stage meeting: the hall keeps them. Who stands stays in: their own microphone off keeps a guest
+ * on the Stage, muted (StageGuests - the joined invitation, never the voice); "Mute everyone" and a closed lounge skip a
+ * standing guest's voice (ChangeOnlineLoungeHandler::standingGuests()). The meeting's key is refused to anybody
  * not standing at that moment, also when standing ended while the key was made; a refused delete is tried again while
  * they do not stand (anybody while spectators are off).
  */
@@ -157,7 +158,7 @@ final class StageMeetingRemovalTest extends WebTestCase
         $this->assertKeyRefused();
     }
 
-    public function testMuteEveryoneKeepsTheGuestOnTheStageMuted(): void
+    public function testMuteEveryoneKeepsTheGuestOnTheStage(): void
     {
         TestingLogin::asPlayer($this->browser, self::HOST);
         $this->browser->request('POST', '/en/online-competitions/' . StageWatchScene::COMPETITION . '/moderation/act', [

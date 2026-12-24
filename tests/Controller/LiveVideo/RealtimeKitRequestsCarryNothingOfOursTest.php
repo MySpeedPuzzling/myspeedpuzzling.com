@@ -150,6 +150,8 @@ final class RealtimeKitRequestsCarryNothingOfOursTest extends WebTestCase
         $guestVideo = $keys->identityOf($today, self::GUEST);
         self::assertNotNull($guestVideo);
         $inviteId = Uuid::uuid7()->toString();
+        // Their phone got ready and beats: they can go on air (StageGuestRules `camera_not_ready`)
+        self::cameraDeviceHere(self::getContainer(), self::GUEST, self::ROUND);
         $bus->dispatch(new AskToStage($inviteId, self::COMPETITION, $todaysHall, self::ROUND, self::GUEST, $guestVideo, PlayerFixture::PLAYER_ADMIN));
         $bus->dispatch(new AnswerStageInvite(self::COMPETITION, $todaysHall, $inviteId, self::GUEST, StageGuestAnswer::Join, $guestVideo, self::ROUND, self::GUEST));
         self::getContainer()->get(EntityManagerInterface::class)->clear();

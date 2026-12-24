@@ -312,7 +312,8 @@ changing behaviour; update both when behaviour changes.
   `online_stage_settings` (card on Online timing); public meeting `stage:{event}:{day}`, never `askable()`; `k:` =
   commentator seat. Seams: B's scenes `stage_scenes_host.js` + `_scenes.html.twig`, S's `stage_public_room.js`.
   - Stage (A) (venue-parts.md §3 "As built: A - Stage"): a guest stands without a host and with the Lounge closed
-    (`StageGuests::isWithinWindow()`; the Lounge's Mute everyone / Close skip them); the answer's `voices` = the only
+    (`StageGuests::isWithinWindow()`; the Lounge's Mute everyone / Close skip them); standing = the joined invitation,
+    never the voice: their own Mute keeps them on, muted (`muted` / `me.muted`), a host's mute ends it (`RemovedGuestsLeave`); the answer's `voices` = the only
     stage voices a page plays (`host_voices.js` list), `standing` publishes camera + mic by a read after the join
     (`standsNow()`); `audience` = `StageAudience` (45 s); prompt = own `<dialog>` above the result's; call layout =
     `stage_call.js` (panel + hosts' preview); "Hear the stage" reads `…/stage?hear=1`, never the Lounge; hosts'

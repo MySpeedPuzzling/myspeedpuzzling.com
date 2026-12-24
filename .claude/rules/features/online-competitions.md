@@ -90,6 +90,8 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   format) set by `OnlineExtraTime` (2-min grace for an explicit stop told in time - pieces are never a stop; its undo
   voids the pieces); every clock of an online round's run reads `extra_minutes` (`ofOnlineRound()`); four ranking groups in `OfficialResultsRanking` + JS twin; leagues
   strip the mark. A rule that waits for the round's end decides whether it is the limit or the extra time's end.
+  The phone (extra-time.md "As built: PR 3"): `view.screen` stays `ended` at the limit - "still competing" also asks
+  `view.inExtraTime`; the stop that stands = `pageStop()`; `extraEndsAtMs` / `runStops` only with extra time.
 - **Finished / Done counts a completed tap, at its touch** (`FinishTap`, compete_flow.js; round, practice and advance pages):
   pointerdown only keeps its moment, the click records the finish at it (within `FINISH_TAP_MS`), pointercancel (a scroll
   begun on the button) drops it; a click alone (keyboard) = now. Never a finish on pointerdown (a tester's scroll did, 2026-12-22).

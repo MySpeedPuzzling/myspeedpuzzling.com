@@ -17,7 +17,9 @@ use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Results\RecordedOnlineEntryEvents;
 use SpeedPuzzling\Web\Results\RecordedRoundResults;
 use SpeedPuzzling\Web\Results\RoundResultEntry;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccess;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineRoundEndSafetyNet;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineRoundState;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\OnlineReviewSeeding;
@@ -48,6 +50,8 @@ use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
  *
  * The fixture's round has a 60-minute limit; the test clock stands still, so a round "started 65 minutes ago" is 5
  * minutes into its extra time.
+ *
+ * @phpstan-import-type OnlineState from OnlineRoundState
  */
 final class ExtraTimeTest extends KernelTestCase
 {
@@ -292,6 +296,34 @@ final class ExtraTimeTest extends KernelTestCase
         self::assertSame($limitMs, $publishing->endsAtMs);
     }
 
+    /**
+     * The phone's state (PR 3): the end of the extra time and every "I have not finished" of the run with its undo, of
+     * every device - only in a round with extra time; every other round keeps its keys
+     */
+    public function testThePhonesStateCarriesTheExtraTimeEndAndTheStops(): void
+    {
+        $this->setUpRound(extraMinutes: 10);
+        $startMs = $this->startOnlineRound(65 * 60);
+        $limitMs = $startMs + self::LIMIT_MS;
+        $olivia = $this->onlineEntryOf(self::OLIVIA);
+        $first = $this->phoneEvent($olivia, OnlineEventType::TimeUpStopped, $limitMs + 10_000);
+        $this->phoneEvent($olivia, OnlineEventType::TimeUpStoppedUndone, $limitMs + 20_000, ['eventId' => $first]);
+        $second = $this->phoneEvent($olivia, OnlineEventType::TimeUpStopped, $limitMs + 30_000, deviceId: 'phone-b');
+
+        $state = $this->phoneState();
+        self::assertSame($limitMs, $state['round']['endsAtMs'] ?? null, 'ended = the limit, as for every reader');
+        self::assertSame($limitMs + 600_000, $state['round']['extraEndsAtMs'] ?? null);
+        self::assertSame([
+            ['eventId' => strtolower($first), 'momentMs' => $limitMs + 10_000, 'deviceId' => OnlineRoundsFixture::DEVICE_CONNECTED, 'undone' => true],
+            ['eventId' => strtolower($second), 'momentMs' => $limitMs + 30_000, 'deviceId' => 'phone-b', 'undone' => false],
+        ], $state['entry']['runStops'] ?? null);
+
+        $this->setUpRound(extraMinutes: null);
+        $state = $this->phoneState();
+        self::assertArrayNotHasKey('extraEndsAtMs', $state['round'] ?? []);
+        self::assertArrayNotHasKey('runStops', $state['entry'] ?? []);
+    }
+
     public function testTheMarkGoesWithARankedResultOnly(): void
     {
         $this->setUpRound(extraMinutes: 10);
@@ -322,6 +354,17 @@ final class ExtraTimeTest extends KernelTestCase
         self::assertSame([200, true], $this->officialPieces(self::OLIVIA));
         $this->record([$this->change($olivia, RoundResultField::ExtraTime, true, false)]);
         self::assertSame([200, false], $this->officialPieces(self::OLIVIA));
+    }
+
+    /**
+     * @return OnlineState
+     */
+    private function phoneState(): array
+    {
+        $this->entityManager()->clear();
+        $access = self::getContainer()->get(OnlineAccess::class)->forToken(OnlineRoundsFixture::TOKEN_CONNECTED);
+
+        return self::getContainer()->get(OnlineRoundState::class)->forParticipant($access);
     }
 
     private function setUpRound(null|int $extraMinutes, bool $publishesItself = false): OnlineRound

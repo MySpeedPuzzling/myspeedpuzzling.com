@@ -12104,6 +12104,12 @@ compete:
         keep_puzzling: "Není složené? Skládejte dál"
         keep_puzzling_hint: "Až bude složené, klepněte znovu na Hotovo - počítá se první dokončení, kdy je puzzle celé."
         round_clock: "Čas kola"
+    extra:
+        time_up: "Čas vypršel"
+        left: "ještě nejvýš %time%"
+        not_finished: "Nemám hotovo"
+        still_going: "Zpět, skládám dál"
+        still_going_seconds: "Zpět, skládám dál (%seconds%)"
     timeup:
         title: "Čas vypršel"
         stop: "Přestaňte skládat."

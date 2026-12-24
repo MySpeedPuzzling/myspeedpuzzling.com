@@ -12351,6 +12351,12 @@ compete:
         keep_puzzling: "Not complete? Keep puzzling"
         keep_puzzling_hint: "Tap Finished again when it is - the first finish with a complete puzzle counts."
         round_clock: "Round clock"
+    extra:
+        time_up: "Time is up"
+        left: "up to %time% more"
+        not_finished: "I have not finished"
+        still_going: "Back, I'm still going"
+        still_going_seconds: "Back, I'm still going (%seconds%)"
     timeup:
         title: "Time's up"
         stop: "Stop puzzling."

@@ -12096,6 +12096,12 @@ compete:
         keep_puzzling: "未完成なので続ける"
         keep_puzzling_hint: "完成したら、もう一度「完成」をタップしてください。パズルが完成している最初の「完成」が有効になります。"
         round_clock: "ラウンドの時計"
+    extra:
+        time_up: "時間です"
+        left: "あと最大%time%"
+        not_finished: "完成していません"
+        still_going: "戻って続ける"
+        still_going_seconds: "戻って続ける（%seconds%）"
     timeup:
         title: "時間切れ"
         stop: "パズルの手を止めてください。"

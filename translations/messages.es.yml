@@ -12105,6 +12105,12 @@ compete:
         keep_puzzling: "¿No está completo? Sigue armando"
         keep_puzzling_hint: "Vuelve a tocar «Terminado» cuando lo esté: cuenta el primer final con el puzzle completo."
         round_clock: "Reloj de la ronda"
+    extra:
+        time_up: "Se acabó el tiempo"
+        left: "hasta %time% más"
+        not_finished: "No he terminado"
+        still_going: "Volver, sigo armando"
+        still_going_seconds: "Volver, sigo armando (%seconds%)"
     timeup:
         title: "Se acabó el tiempo"
         stop: "Deja de armar."

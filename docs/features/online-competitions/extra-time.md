@@ -95,11 +95,49 @@ the second safety net and publishing from the extra time's end with no host, not
 off unchanged, the `extra_time` field's rules), `tests/Value/OnlineExtraTimeTest.php`, `RoundClockTest`,
 `OfficialResultsRankingTest`, the parity test, `OnlineTimingInternalApiTest::testExtraTimeIsSetOffAndLockedFromTheStart`.
 
+## As built: PR 3, the phone (2026-12-24)
+
+**The state.** `round.extraEndsAtMs` (= `RoundClock::$extraEndsAtMs`: the limit + the minutes, or a host's stop inside
+the extra time) and `entry.runStops` (every `timeup.stopped` of the run, any device: `{eventId, momentMs, deviceId,
+undone}`) - **both only in a round with extra time**, so every other round's state keeps its keys. A stop and its undo
+signal the entry's other devices (`RecordOnlineEntryEventsHandler`, as a Done does). `round_state.js` `readClock()` takes
+the extra end from the state only (practice and a solve in advance keep the hard limit); `deriveView()` stays `ended` at the limit,
+as the server says, and adds `inExtraTime`, `extraLeftMs`, `totalMs` - a reader that means "still competing" asks
+`view.inExtraTime` too (heartbeat, state check, video, the pairing and desk polls, camera lost, the reload event,
+"keep this page open").
+
+**The screens** (`compete_flow.js` `screenFor()`, extra branch):
+- At the limit the page stays on the round screen: **one alarm** (`away.alarm()`, today's time's-up rule: the device
+  with the sound, through the silent switch - not the start beeps' switch, the 2-minute grace needs the signal; not when
+  the page came more than 10 s after the limit) and, on the same terms, an end photo at the limit; the clock runs on as the total time in the warning
+  colour, "Time is up · up to 1:48 more" under it (one line, fits 360 px in every locale). Finished stays, unchanged.
+- **"I have not finished"** (`btn-outline-secondary` under Finished, a completed tap like Finished - `FinishTap`, never
+  on pointerdown; ignored for 1.5 s after the limit) sends `timeup.stopped` at once and opens the pieces question
+  without "Stop puzzling.". **"Back, I'm still going"** sends `timeup.stopped.undone` (the pieces go with it, as on the
+  server) and is offered until the pieces are sent and for 10 s after (a countdown in its label), never in the first
+  1.5 s after the stop. A Finished tap right after it counts (never swallowed - a wrong one has its undo). The
+  stop that stands is `pageStop()`: the state's `runStops` + this device's own + its taken-back ones, the latest not
+  undone - so every device of a pair/team asks for the pieces and only one stop is sent. Pieces sent in the extra time
+  count only while a stop from before them stands (`localPiecesStand()`): another device's way back drops them on this
+  one too, so a new stop or the extra time's end asks again.
+- A device not ready in the extra time (a new phone, a reload) gets ready and takes over as in a running round
+  (`autoReadyStep()`, the lobby / "I'm ready", "Use this device instead") until the extra time's end.
+- A Finished tap in the extra time = the round's usual finish screen with its undo, then "Thank you!". A finish within
+  the limit goes to "Thank you!" at the limit once its undo window passed, as without extra time; a person's decision
+  too.
+- **The extra time's end** = today's time's up: the alarm (sound device only; not for someone already on the pieces
+  question by their own stop, nor "Stop puzzling.") and an end photo at the extra end, then the pieces question.
+- Never shown: the group, the grace. Practice keeps the hard limit (no practice button in the extra time).
+
+**Tests.** `tests/online-extra-time-harness.mjs` (`OnlineExtraTimeScriptTest`: the view, the screens with the setting on
+and off, stop / undo / two devices, sound gating, the real `finish()` in the extra time and after the way back),
+`ExtraTimeTest::testThePhonesStateCarriesTheExtraTimeEndAndTheStops`,
+`TwoDevicesTest::testAStopAndItsUndoReachTheOtherDevice`. The characterisation tests stay untouched.
+
 ## Left for later PRs
 
-- **PR 3, the phone:** the time-up screen with "I have not finished" (`timeup.stopped`) and its undo, the extra time
-  clock and the second alarm, the leave guard, practice; the live board's "still going" state, its tag and ranking with
-  the mark.
+- **PR 3 left over:** the live board's "still going" state, its tag and ranking with the mark (`OnlineBoard`); a leave
+  guard (the compete page has none today); practice with a short extra time.
 - **PR 4, the hosts' pages:** the settings row (until then the internal API), the control room and review ("Extra time"
   badge, both moments on the timeline - the timeline already names the two new events), displays, the studio's live
   results; the lounge's "still solving" during the extra time (`LoungeAccess` still reads the limit).

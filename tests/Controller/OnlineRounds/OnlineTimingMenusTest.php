@@ -216,8 +216,8 @@ final class OnlineTimingMenusTest extends WebTestCase
             '/en/online-rounds/' . self::ROUND . '/control' => 'Control room',
             '/en/online-rounds/' . self::ROUND . '/review' => 'Review',
         ];
-        // The shared "Back to …" button (_return_back_button.html.twig) - the one starting with its arrow
-        $backOf = static fn (Crawler $crawler): Crawler => $crawler->filter('a.btn-outline-secondary')->reduce(static fn (Crawler $link): bool => $link->filter('i.bi-chevron-left')->count() === 1);
+        // The round arrow in front of the trail (_back_round.html.twig)
+        $backOf = static fn (Crawler $crawler): Crawler => $crawler->filter('a.page-crumbs-back');
 
         foreach ($pages as $page => $name) {
             $crawler = $browser->request('GET', $page);
@@ -231,6 +231,7 @@ final class OnlineTimingMenusTest extends WebTestCase
             $back = $backOf($crawler);
             self::assertCount(1, $back, $page);
             self::assertSame('/en/events', $back->attr('href'), $page);
+            self::assertSame('Back to Events', $back->attr('aria-label'), $page);
         }
     }
 

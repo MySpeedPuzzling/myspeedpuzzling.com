@@ -667,6 +667,12 @@ $times-picture: 52px;
     }
 }
 
+// Cut at the sides only, the pencil's 44 px to hit reach over the line. Here and not in _leaderboard.scss: the tables
+// embedded in other sites use that file too
+.lb-parts {
+    overflow: clip visible;
+}
+
 .times-my-place {
     display: flex;
     align-items: center;

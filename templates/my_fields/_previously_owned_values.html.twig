@@ -8,7 +8,7 @@
 {% set filled = own_field_values.filledOn(entry_id) %}
 {% if filled is not empty %}
     <section class="mb-3" data-testid="previously-owned-my-fields">
-        <h2 class="h6 mb-2"><i class="bi bi-lock me-1 text-muted" aria-hidden="true"></i>{{ 'previously_owned.sheet.my_fields'|trans }}</h2>
+        <h2 class="h6 mb-2">{{ own_icon('hidden', 'line', 'bi me-1 text-muted') }}{{ 'previously_owned.sheet.my_fields'|trans }}</h2>
         <dl class="previously-owned-details mb-0">
             {% for entry in filled %}
                 <dt>{{ my_field_label(entry.field) }}</dt>

@@ -58,7 +58,7 @@
                     </span>
                 {% elseif conv_rating.canRate %}
                     <a href="{{ path('rate_transaction', {soldSwappedItemId: conv_rating.soldSwappedItemId, return: path('conversation_detail', {conversationId: conversation.conversationId})}) }}"
-                       class="btn btn-outline-warning btn-sm mt-1 position-relative" style="font-size: 0.65rem; z-index: 1;"
+                       class="btn btn-outline-primary btn-sm btn-hit mt-1" style="z-index: 1;"
                        data-turbo="true"
                        data-turbo-frame="modal-frame">
                         <i class="bi bi-star me-1"></i>{{ 'messaging.rate_pending'|trans }}

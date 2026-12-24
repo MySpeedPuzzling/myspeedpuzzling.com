@@ -27,8 +27,8 @@ use Symfony\Component\Messenger\Stamp\DelayStamp;
  * "As built: S") - the server's half; the guest's page leaves by itself too (stage_public_room.js), and nothing relies
  * on it: an old page, a page that went wrong, keeps publishing its puzzle camera where a spectator's key can subscribe.
  *
- * **A reconcile, not "remove this person"**: standing is derived, never written (StageGuests - the voice their Join
- * opened, the lounge, their round's clock), so a round's start has no write that says "the guest left". tidy() asks
+ * **A reconcile, not "remove this person"**: standing is derived, never written (StageGuests - their joined invitation,
+ * their page there, their round's clock; never the voice: muted, they stand on), so a round's start has no write that says "the guest left". tidy() asks
  * StageGuests who of the meeting's participant members stands now and deletes the others there (RemoveFromLiveVideo with
  * the stage scope - the hall and every other room stay). So a stale or second Thank you never takes out somebody who
  * stands again on a newer invitation, and a caller need not know why standing ended.
@@ -39,9 +39,10 @@ use Symfony\Component\Messenger\Stamp\DelayStamp;
  * - a round's clock moved - a start now or a countdown (RoundStopwatchLiveUpdates, the website's and API v1's), and for a
  *   start further ahead than LoungeAccess::SOLVING_BEFORE_START_MS once more when standing ends by the clock alone
  *   (TidyStageMeeting, delayed to that moment);
- * - a host's mute, "Mute everyone" and closing the lounge (OnlineModerationActController), a mute from the control room
- *   (OnlineLiveVideoVoiceController), the guest's own microphone off or "Raise hand" (ApiLoungeVoiceController) - the
- *   voice their Join opened counts no more; a Done taken back thanks them (LoungeSolvingAgain → StageGuestActs);
+ * - a host's mute (OnlineModerationActController), a mute from the control room (OnlineLiveVideoVoiceController) - both
+ *   end the stage invitation (RemovedGuestsLeave, `stageOnly`); a Done taken back thanks them (LoungeSolvingAgain →
+ *   StageGuestActs). "Mute everyone" and closing the lounge tidy too and leave the guests in, as their own microphone
+ *   off or "Raise hand" does (ApiLoungeVoiceController, no tidy);
  * - the guest's own key, right after its participant was made (LiveVideoKeys::stageGuest(), `$asItIsNow`: a Thank you
  *   or a countdown meanwhile).
  * A ban or a take-out deletes their participants in every room already (LoungeRemoval, the ban), "Allow spectators" off

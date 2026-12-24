@@ -15,7 +15,7 @@
     {% endembed %}
 {% else %}
     <p class="fs-sm text-muted d-flex gap-2 mb-2" data-testid="{{ testid|default('import-explain') }}">
-        <i class="bi bi-info-circle flex-shrink-0" aria-hidden="true"></i>
+        {{ own_icon('info', 'line', 'bi flex-shrink-0') }}
         <span>{{ text }}{% if more|default('') != '' %} {{ more }}{% endif %}</span>
     </p>
 {% endif %}

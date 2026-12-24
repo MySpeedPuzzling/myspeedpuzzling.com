@@ -12,10 +12,9 @@
 
     <div class="row justify-content-center">
         <div class="col-md-10 col-lg-8">
-            <div class="card shadow-lg">
-                <div class="card-header">
-                    <h3 class="mb-0">{{ 'sell_swap_list.settings.title'|trans }}</h3>
-                </div>
+            {{ include('_page_head.html.twig', {title: 'sell_swap_list.settings.title'|trans}, with_context = false) }}
+
+            <div class="card">
                 <div class="card-body">
                     {{ form_start(form) }}
 

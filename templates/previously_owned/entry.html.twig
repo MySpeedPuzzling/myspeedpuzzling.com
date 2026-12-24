@@ -11,8 +11,9 @@
 <div class="row justify-content-center">
     <div class="col-12 col-md-8 col-lg-6">
         <a href="{{ path('my_data_previously_owned') }}" class="web-back btn btn-outline-secondary btn-back btn-sm mb-3"><i class="bi bi-chevron-left me-1" aria-hidden="true"></i>{{ 'previously_owned.title'|trans }}</a>
+        {{ include('_page_head.html.twig', {title: 'previously_owned.sheet.title'|trans}, with_context = false) }}
+
         <div class="card">
-            <div class="card-header"><h1 class="page-title">{{ 'previously_owned.sheet.title'|trans }}</h1></div>
             <div class="card-body">
                 {{ include('previously_owned/_entry.html.twig', {entry: entry}, with_context = false) }}
             </div>

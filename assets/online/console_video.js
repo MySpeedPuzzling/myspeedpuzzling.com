@@ -1439,12 +1439,14 @@ export class ConsoleVideo {
         }
 
         const serverNow = this.serverNow();
-        const state = stageTileView(this.stage, participantId, stageFree(view?.finished === true, this.roundView()), serverNow);
+        // Their phone can go on air: ready in this round and not offline (review_control.js participantView())
+        const cameraReady = (typeof view?.readiness === 'string' && view.readiness !== 'ready') || view?.online === false ? false : null;
+        const state = stageTileView(this.stage, participantId, stageFree(view?.finished === true, this.roundView()), serverNow, cameraReady);
         const busy = this.busyStage.has(participantId);
         const error = this.stageErrors.get(participantId) ?? null;
         const errorText = error !== null && error.until > Date.now() ? error.text : '';
         const chipText = state.status === null ? '' : this.t(`video_stage_${state.status}`, { time: formatRemaining(state.remainingMs) });
-        const key = JSON.stringify([state.status, state.canBring, state.full, state.canWithdraw, state.canThank, busy, errorText]);
+        const key = JSON.stringify([state.status, state.canBring, state.full, state.noCamera, state.canWithdraw, state.canThank, busy, errorText]);
 
         if (holder.studioKey === key) {
             if (holder.studioChip && holder.studioChip.textContent !== chipText) {
@@ -1468,11 +1470,19 @@ export class ConsoleVideo {
         }
 
         if (state.canBring) {
-            nodes.push(this.stageButton('stage-bring', participantId, this.t('video_stage_bring'), 'btn-outline-primary', busy || state.full, 'bi-easel'));
+            const bring = this.stageButton('stage-bring', participantId, this.t('video_stage_bring'), 'btn-outline-primary', busy || state.full || state.noCamera, 'bi-easel');
+
+            if (state.noCamera) {
+                bring.title = this.t('video_stage_no_camera');
+            }
+
+            nodes.push(bring);
         }
 
         if (state.full) {
             nodes.push(this.stageNote(this.t('video_stage_full'), 'text-muted'));
+        } else if (state.noCamera) {
+            nodes.push(this.stageNote(this.t('video_stage_no_camera'), 'text-muted'));
         }
 
         if (state.canWithdraw) {

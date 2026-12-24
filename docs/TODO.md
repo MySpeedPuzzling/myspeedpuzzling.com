@@ -4,11 +4,15 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Filters, fine-tuning (`docs/design-system/filters.md`, 2026-12-24)
+- [ ] On a computer the box of a filter stays where it opened, although its pill has moved to the front of the row
+- [ ] The wishlist: how many puzzles are on the marketplace and ship to me, a number "(62)" beside the filter, is gone - look whether the pills or the sheet should have it
+
 ## Design rollout, device walks (`docs/design-system/progress.md`, 2026-12-24)
 - [ ] A real photo upload in both apps, on the add form and on the edit form: the bar on the photo's tile and under the box photo moves, the result is saved with its photo
 - [ ] A lost save in both apps, on the add form with a photo picked (turn on airplane mode, tap Save): the message stands right above Save with everything still filled in, and back online the save goes through once
 - [ ] A lost search in both apps (`assets/live_lost_request.js`): turn on airplane mode while a puzzle search waits - one message, never together with the apps' "no connection" page; back online, typing on brings the rows
-- [ ] Filters kept on Back in both apps: an event's participants and the puzzle database, a filter on, open a row, Back
+- [ ] Filters kept on Back in both apps: an event's participants, the puzzle database and a collection, a filter on, open a row, Back
 - [ ] Android Back with a window over a window (the time question over the edit form): it closes only the upper one, the form keeps what was typed
 - [ ] The spreadsheet import on a phone in both apps: lines between the rows and grey examples on "What will be added", the rows that wait and the undo page
 - [ ] Scanning several boxes, a new puzzle: the row after its photo was taken (picture, turn, take again) on a small phone
@@ -43,6 +47,15 @@ that would otherwise be forgotten. Newest section on top.
 - [x] PR 2: device pickers, the microphone meter, "You're muted", mirror (§3 "As built: choose camera and microphone")
 - [ ] The co-host layout; the compete page's `beeps.resume()` on return (after the A2/A3 PR)
 - [ ] Real iPhone / Android walk of the bar's ▾: the web views' real camera labels and facings (no camera is marked when a phone does not report its `facingMode`), a Bluetooth headset plugged in and out mid-call
+
+## The Stage (A) (`docs/features/online-competitions/venue-parts.md` §3 "As built: A - Stage", 2026-12-24)
+- [ ] Control room: the camera tiles keep their order when somebody finishes (sandbox walk §12.6 - a click landed on the wrong tile)
+- [x] The Stage's results: the "Extra time" tag and the four groups' order
+- [ ] The guest's prompt: "The stage is public…" once Spectators (S) makes the switch work
+- [ ] Once Spectators (#1405) is on main: the guest lifecycle (Thank you, Leave, an undone Done, a guest live without a host) calls its service that takes a guest out of the public stage meeting
+- [ ] A draft event has no Stage (`OnlineStageView`, A0): decide whether an organiser's test run on a draft should have one
+- [ ] The guest's "N watching" leaves out the hosts who watch the preview: decide whether they count
+- [ ] Real iPhone / Android walk: the prompt over the result sheet (bottom sheet / centred dialog), "Watch the stage here" on a pair's second phone
 
 ## The puzzler's page in the background (`docs/features/online-competitions/join-link.md` "As built: the puzzler's page in the background", 2026-12-22)
 - [ ] Real iPhone (Safari and our app): app switch, lock, Control Center, App Switcher - does the away beat arrive, does

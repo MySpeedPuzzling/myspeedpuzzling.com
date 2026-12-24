@@ -5,6 +5,7 @@ import { PeopleDirectory, readPeople } from '../online/people.js';
 import { HostPublisher } from '../online/host_publisher.js';
 import { drawLoungeSound, LoungeSound, soundWanted, storeChoice, storedChoice } from '../online/lounge_sound.js';
 import { LIVE_PUZZLES_COMPUTER, stageLayout } from '../online/stage_layout.js';
+import { callView } from '../online/stage_call.js';
 import { keepFresh, nextStep, patchChildren, patchMain, patchSlideList, shareScreen, slidePicture } from '../online/stage_host_draw.js';
 import { drawStageResults, stageResults } from '../online/stage_results.js';
 import { STRIP_LAYER } from '../online/compete_video.js';
@@ -192,7 +193,7 @@ export default class extends Controller {
         if (this.hasLoungeSwitchTarget) {
             this.sound = new LoungeSound({ box: this.roomTarget, day: this.dayValue, playsHosts: true, onChange: () => this.renderSound(), ask: () => this.read() });
             // What this browser was told last time - without a tap it never takes the sound from another window
-            this.sound.setOn(soundWanted({ stored: storedChoice(deviceStorage()), joined: false }));
+            this.sound.setOn(soundWanted({ stored: storedChoice(deviceStorage()) }));
         }
 
         this.live = new VenueLive({
@@ -377,6 +378,8 @@ export default class extends Controller {
         const wasMuted = this.micShouldBeMuted();
         this.state = state;
         this.sound?.setLounge(state.lounge, reading);
+        // The Stage's voices: a guest on it is heard here whatever "Listen to the Lounge" says
+        this.sound?.setStageVoices(state.voices);
         // The day's round now: its puzzle as its puzzlers see it (StageHostView `puzzle`, the public rule)
         this.puzzle?.took(state);
 
@@ -752,12 +755,11 @@ export default class extends Controller {
         this.render();
     }
 
-    /** The host talks with people from here: the lounge is heard, unless this browser was told otherwise */
+    /**
+     * The host talks from here: the stage's voices come to this window (the other hosts, the guests) - the Lounge only as
+     * "Listen to the Lounge" says, off unless this browser turned it on (Jan, 12-24: a join never turns it on)
+     */
     joinedWithSound() {
-        if (soundWanted({ stored: storedChoice(deviceStorage()), joined: true })) {
-            this.sound?.setOn(true, { tap: true });
-        }
-
         this.sound?.takeOver();
     }
 
@@ -968,7 +970,10 @@ export default class extends Controller {
             return;
         }
 
-        this.liveBadgeTarget.textContent = this.t(state.live ? 'on_air_badge' : 'off_air_badge');
+        // A guest alone on the stage is on air too (StageOnAir::forStage()): "Hosts on air" only while a host is in the call -
+        // the preview's `cameras` (a host listed whose page went away is not)
+        const hostsInCall = (state.stage?.cameras ?? []).length > 0;
+        this.liveBadgeTarget.textContent = this.t(state.live ? (hostsInCall ? 'on_air_badge' : 'people_on_air_badge') : 'off_air_badge');
         this.liveBadgeTarget.classList.toggle('is-live', state.live === true);
         // Back / Next step through the slides - nothing to step through without one
         const hasSlides = (state.slides ?? []).length > 0;
@@ -1022,7 +1027,7 @@ export default class extends Controller {
         }
 
         const guests = Array.isArray(this.state?.guests) ? this.state.guests : [];
-        const key = JSON.stringify(guests.map((guest) => [guest.inviteId, guest.onStage, guest.name]));
+        const key = JSON.stringify(guests.map((guest) => [guest.inviteId, guest.onStage, guest.muted === true, guest.name]));
 
         if (key === this.guestsKey) {
             return;
@@ -1038,7 +1043,8 @@ export default class extends Controller {
             name.textContent = guest.name;
             const status = document.createElement('span');
             status.className = 'small text-body-secondary';
-            status.textContent = this.t(guest.onStage ? 'guest_on_stage' : 'guest_waiting');
+            // Their own microphone off: still on the stage, nobody hears them (StageGuests)
+            status.textContent = this.t(guest.onStage ? (guest.muted === true ? 'guest_on_stage_muted' : 'guest_on_stage') : 'guest_waiting');
             const thank = document.createElement('button');
             thank.type = 'button';
             thank.className = 'btn btn-sm btn-outline-secondary ms-auto';
@@ -1236,12 +1242,14 @@ export default class extends Controller {
         }
 
         const isLive = state.stage?.scene === 'live';
-        const layout = stageLayout({
+        const drawn = stageLayout({
             stage: state.stage,
             video: this.videoValue ? { inHall: this.session !== null, unreachable: false, ...(isLive ? { cameras: this.list.filter((one) => one.camera).map((one) => one.identity) } : {}) } : null,
             wall: isLive ? this.wallRefs() : [],
             puzzleSlots: LIVE_PUZZLES_COMPUTER,
         });
+        // A guest on the Stage: the call as the phones draw it - every tile inside the box, named (stage_call.js, §12.3)
+        const layout = callView(drawn) ?? drawn;
         this.previewLineTarget.textContent = !layout.show
             ? this.t(state.live || !this.hasGoLiveTarget ? 'preview_empty' : 'preview_off_air')
             : (state.stage?.fallback === true ? this.t('fallback') : (layout.line !== null ? this.t('video_down')
@@ -1249,7 +1257,19 @@ export default class extends Controller {
                 : ((state.stage?.scene === 'results' || isLive) && typeof state.results?.round === 'string' ? this.t('results_own_round') : '')));
 
         if (!layout.show) {
-            this.previewTarget.replaceChildren();
+            // Nobody on the Stage: the event's logo above "The stage is empty" - the same picture from one answer to the next
+            if (layout.empty && typeof layout.logo === 'string') {
+                if (this.previewLogo === undefined) {
+                    this.previewLogo = slidePicture(document, layout.logo);
+                    this.previewLogo.alt = '';
+                    this.previewLogo.className = 'online-stage-preview-logo';
+                }
+
+                keepFresh(this.previewLogo, layout.logo);
+                patchChildren(this.previewTarget, [this.previewLogo]);
+            } else {
+                this.previewTarget.replaceChildren();
+            }
             this.releasePuzzles([]);
             this.drawHostTiles();
 
@@ -1274,17 +1294,40 @@ export default class extends Controller {
 
         const main = layout.main;
         const kind = main.kind === 'video' ? (main.screen ? 'screen' : 'camera') : null;
-        const results = main.kind === 'results' ? this.resultRows() : null;
-        if (main.kind === 'person') {
+        const results = main.kind === 'results' || (main.kind === 'call' && this.state.results !== null && this.state.results !== undefined) ? this.resultRows() : null;
+        if (main.kind === 'person' || main.kind === 'call') {
             this.offPeople ??= this.people.onChange(() => this.renderPreview());
         }
 
         const personName = main.kind === 'person' ? (this.people.host(main.video)?.name ?? '') : '';
-        const key = results !== null ? `results|${JSON.stringify([this.state.results?.round ?? null, results])}` : main.kind === 'slide' ? `slide|${main.slide.id}`
+        const key = main.kind === 'call' ? `call|${JSON.stringify([main.people.map((person) => person.video), results])}`
+            : results !== null ? `results|${JSON.stringify([this.state.results?.round ?? null, results])}` : main.kind === 'slide' ? `slide|${main.slide.id}`
             : (main.kind === 'video' ? `video|${main.video}|${kind}` : (main.kind === 'person' ? `person|${main.video}|${main.away}|${personName}`
                 : (main.kind === 'pair' ? `pair|${main.hosts.map((host) => host.video).join('|')}` : `words|${main.kind}`)));
         this.previewBox.classList.toggle('is-pair', main.kind === 'pair');
+        this.previewBox.classList.toggle('is-call', main.kind === 'call');
         patchMain(this.previewBox, key, () => {
+            if (main.kind === 'call') {
+                // Everybody on the Stage as equal tiles inside the box, each named - the results under them
+                const call = document.createElement('div');
+                call.className = 'online-stage-preview-call';
+                call.dataset.people = String(main.people.length);
+                call.append(...main.people.map((person) => this.hostTile(person.video)));
+
+                if (results === null) {
+                    return [call];
+                }
+
+                const title = document.createElement('p');
+                title.className = 'online-stage-results-title';
+                title.textContent = [this.t('results'), this.state.results?.round ?? ''].filter((part) => part !== '').join(' - ');
+                const list = document.createElement('div');
+                list.className = 'online-stage-preview-call-results';
+                list.append(title, drawStageResults(document, results, { block: 'online-stage', empty: this.t('no_results'), extraTime: this.t('extra_time') }));
+
+                return [call, list];
+            }
+
             if (main.kind === 'pair') {
                 // Two hosts as the phones show them: two equal tiles, in the layout's order
                 const pair = document.createElement('div');
@@ -1326,7 +1369,7 @@ export default class extends Controller {
                 title.className = 'online-stage-results-title';
                 title.textContent = [this.t('results'), this.state.results?.round ?? ''].filter((part) => part !== '').join(' - ');
 
-                return [title, drawStageResults(document, results, { block: 'online-stage', empty: this.t('no_results') })];
+                return [title, drawStageResults(document, results, { block: 'online-stage', empty: this.t('no_results'), extraTime: this.t('extra_time') })];
             }
 
             const words = document.createElement('p');
@@ -1336,13 +1379,15 @@ export default class extends Controller {
             return [words];
         });
 
-        this.previewBox.classList.toggle('is-results', results !== null);
+        this.previewBox.classList.toggle('is-results', results !== null && main.kind !== 'call');
 
         if (main.kind === 'video') {
             // Its track may have changed (a host joined again): videoOf attaches it to the same element
             this.videoOf(main.video, kind);
         } else if (main.kind === 'pair') {
             main.hosts.forEach((host) => this.hostTile(host.video));
+        } else if (main.kind === 'call') {
+            main.people.forEach((person) => this.hostTile(person.video));
         } else if (main.kind === 'slide') {
             keepFresh(this.previewBox.children[0], main.slide.url);
         }
@@ -1404,7 +1449,8 @@ export default class extends Controller {
             }
 
             const muted = this.hostMuted(identity);
-            const name = this.people.host(identity)?.name ?? '';
+            // A host by the hosts' names, a guest on the Stage by the organiser's name for them (the people answer)
+            const name = this.people.host(identity)?.name ?? this.people.person(identity)?.name ?? '';
 
             if (tile.name.textContent !== name) {
                 tile.name.textContent = name;

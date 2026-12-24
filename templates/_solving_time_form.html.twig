@@ -460,7 +460,7 @@
                                     {% if kept_photo is not null %}
                                         <div class="file-drop-icon">{{ include('photo_stash/_kept_photo_preview.html.twig', {photo: kept_photo}) }}</div>
                                     {% else %}
-                                        <div class="file-drop-icon ci-cloud-upload"></div>
+                                        <div class="file-drop-icon"><i class="bi bi-cloud-arrow-up" aria-hidden="true"></i></div>
                                     {% endif %}
                                     <span class="file-drop-message" data-kept-photo-target="message">{{ kept_photo is not null ? kept_photo.fileName : (is_native_app() ? 'native_app.forms.drop_photo' : 'forms.drop_file')|trans }}</span>
                                     {{ form_widget(solving_time_form.puzzlePhoto, {'attr': {'class': 'file-drop-input', 'aria-describedby': solving_time_form.puzzlePhoto.vars.id ~ (photo_wrong ? '_error1' : '_help')}|merge(photo_wrong ? {'aria-invalid': 'true'} : {})}) }}
@@ -691,7 +691,7 @@
                                     <img class="rounded-2" style="max-width: 200px;max-height: 200px;" alt="{{ 'puzzle_img_alt'|trans({'%puzzle%': solved_puzzle.manufacturerName ~ ' ' ~ solved_puzzle.puzzleName}) }}" src="{{ solved_puzzle.finishedPuzzlePhoto|thumbnail('puzzle_medium') }}">
                                 </div>
                             {% endif %}
-                            {% if kept_photo is null %}<i class="ci-cloud-upload"></i>{% endif %}
+                            {% if kept_photo is null %}<i class="bi bi-cloud-arrow-up" aria-hidden="true"></i>{% endif %}
                         </div>
 
                         <span class="file-drop-message" data-kept-photo-target="message">{{ kept_photo is not null ? kept_photo.fileName : (is_native_app() ? 'native_app.forms.drop_photo' : 'forms.drop_file')|trans }}</span>

@@ -1,0 +1,23 @@
+{#
+    What a list filtered in the browser says when nothing of it is left (_list.html.twig): because of the filters, of what was
+    typed, or of both. collection_filter_controller.js shows the right one and writes its words.
+
+    Inputs:
+      - rows, fits: see _nothing_found.html.twig
+#}
+{%- set clear = {attributes: {'data-action': 'collection-filter#clearFilters'}} -%}
+{%- set clear_search = {
+    label: 'filters.clear_search'|trans,
+    attributes: {'data-controller': 'search-field', 'data-search-field-for-value': 'list-search', 'data-action': 'search-field#clear'},
+} -%}
+<div class="hidden" data-collection-filter-target="noResults">
+    {% for why, given in {
+        filters: {in_browser: 8, clear: clear},
+        search: {in_browser: 0, query: '%query%', clear_search: clear_search},
+        both: {in_browser: 8, query: '%query%', clear: clear, clear_search: clear_search},
+    } %}
+        <div data-nothing-because="{{ why }}" hidden>
+            {{ include('_nothing_found.html.twig', {rows: rows, fits: fits}|merge(given), with_context = false) }}
+        </div>
+    {% endfor %}
+</div>

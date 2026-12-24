@@ -61,7 +61,7 @@
 
             {% if conflict.earlierUnmarkedSolvedAt is not null %}
                 <p class="fs-sm text-muted mb-2" data-testid="first-try-earlier-unmarked">
-                    <i class="bi bi-info-circle me-1"></i>{{ 'first_try.page.earlier_unmarked'|trans({'%date%': conflict.earlierUnmarkedSolvedAt|format_date('medium')}) }}
+                    {{ own_icon('info', 'line', 'bi me-1') }}{{ 'first_try.page.earlier_unmarked'|trans({'%date%': conflict.earlierUnmarkedSolvedAt|format_date('medium')}) }}
                 </p>
             {% endif %}
 

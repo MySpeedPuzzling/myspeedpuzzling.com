@@ -263,22 +263,12 @@
     }
 }
 
+// The dots between its facts: .facts-line--auto
 .ev-org-card-line {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: .125rem .5rem;
-    min-width: 0;
-    margin: .25rem 0 0;
+    margin-top: .25rem;
+    margin-bottom: 0;
     color: $ev-ink-2;
     font-size: .8125rem;
-
-    // The dot ends the part it follows - a wrapped line never starts with one
-    > *:not(:last-child)::after {
-        content: "·";
-        margin-left: .5rem;
-        color: $ev-muted;
-    }
 
     .ev-place-online {
         color: $ev-sky-ink;
@@ -408,21 +398,13 @@
     overflow-wrap: anywhere;
 }
 
+// The dots between them: .facts-line--auto
 .ev-org-dir-facts,
 .ev-org-dir-counts {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: .125rem .5rem;
-    margin: .125rem 0 0;
+    margin-top: .125rem;
+    margin-bottom: 0;
     color: $ev-ink-2;
     font-size: .8125rem;
-
-    > * + *::before {
-        content: "·";
-        margin-right: .5rem;
-        color: $ev-muted;
-    }
 }
 
 .ev-org-dir-counts {

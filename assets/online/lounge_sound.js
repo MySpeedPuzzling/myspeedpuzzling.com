@@ -28,7 +28,9 @@ import { levelOf } from './mic_level.js';
 
 const EVERY_HOST = 'h:*';
 const AUDIO_PLAYBACK_CHANGED = 'audioPlaybackChanged';
-const STORAGE_KEY = 'msp:stage:lounge-sound';
+// "Listen to the Lounge" (venue-parts.md §3 "As built: A - Stage"): off until the host turns it on - the key of before
+// (`msp:stage:lounge-sound`, on by itself at a join) is not read
+const STORAGE_KEY = 'msp:stage:listen-lounge';
 // A lock is granted a moment after it is asked for - only what lasts is "in your other window"
 export const ELSEWHERE_AFTER_MS = 500;
 export const LEVEL_EVERY_MS = 200;
@@ -61,9 +63,9 @@ export function storeChoice(storage, on) {
     }
 }
 
-/** The stage page's switch: on by itself once the host joined with sound, unless this browser was told otherwise */
-export function soundWanted({ stored, joined }) {
-    return stored === null ? joined === true : stored === 'on';
+/** The stage page's switch "Listen to the Lounge": off unless this browser turned it on - joining the stage changes nothing */
+export function soundWanted({ stored }) {
+    return stored === 'on';
 }
 
 /** The text beside the switch: what is heard, or why nothing is. `connection`: the link's state */
@@ -252,6 +254,21 @@ export class LoungeSound {
         this.turn = new SoundTurn({ locks, name: `msp-lounge-sound:${day}`, onChange: ({ taken }) => this.turned(taken) });
         this.hostsTurn = playsHosts ? new SoundTurn({ locks, name: `msp-hosts-sound:${day}`, onChange: () => this.sync() }) : null;
         this.hostsTurn?.ask();
+        // The Stage's voices (its answer's `voices`, the host page's state): played with the other hosts, whatever the
+        // Lounge's switch - people on the stage are always heard
+        this.stageVoices = [];
+    }
+
+    /** The Stage's voices now (OnlineStageController's state `voices`) - a guest standing there is heard by this */
+    setStageVoices(voices) {
+        const next = Array.isArray(voices) ? voices.filter((identity) => typeof identity === 'string') : [];
+
+        if (this.closed || JSON.stringify(next) === JSON.stringify(this.stageVoices)) {
+            return;
+        }
+
+        this.stageVoices = next;
+        this.sync();
     }
 
     /** `tap`: the host asked for it here and now - the sound comes to this window */
@@ -424,7 +441,8 @@ export class LoungeSound {
             open: this.lounge?.open ?? null,
             stale: this.stale,
             elsewhere: this.on && this.elsewhere,
-            playing: [...this.voices.values()].filter(({ entry }) => entry.kind === 'participant').length,
+            // The Lounge's voices only - a guest on the stage is the stage's
+            playing: [...this.voices.values()].filter(({ entry }) => entry.kind === 'participant' && !this.stageVoices.includes(entry.identity)).length,
             blocked: this.voices.size > 0 && this.session?.room?.canPlaybackAudio === false,
             speaking: this.speaking,
         };
@@ -481,13 +499,16 @@ export class LoungeSound {
 
     /** Whom this window plays now: entry → at volume 0? */
     wanted() {
-        const hosts = this.hostsTurn?.mine === true ? hostVoices(this.list.filter((entry) => entry.kind === 'moderator'), true) : new Map();
+        const stageTurn = this.hostsTurn?.mine === true;
+        const hosts = stageTurn ? hostVoices(this.list.filter((entry) => entry.kind === 'moderator'), true) : new Map();
+        // A guest on the stage: with the hosts, never by the Lounge's switch
+        const guests = stageTurn ? this.list.filter((entry) => entry.kind === 'participant' && entry.microphone && this.stageVoices.includes(entry.identity)) : [];
         const heard = this.heard();
         const lounge = this.playsHere()
-            ? this.list.filter((entry) => entry.kind === 'participant' && entry.microphone && mayBeHeardIn(entry.identity, heard))
+            ? this.list.filter((entry) => entry.kind === 'participant' && entry.microphone && mayBeHeardIn(entry.identity, heard) && !this.stageVoices.includes(entry.identity))
             : [];
 
-        return new Map([...hosts, ...lounge.map((entry) => [entry, { silent: false }])]);
+        return new Map([...hosts, ...[...guests, ...lounge].map((entry) => [entry, { silent: false }])]);
     }
 
     sync() {
@@ -516,7 +537,7 @@ export class LoungeSound {
     apply() {
         // Before anything else: the session silences a voice taken away at once, RealtimeKit sends it for a while longer
         const heard = this.heard();
-        const voices = heard.length === 0 ? [EVERY_HOST] : heard;
+        const voices = [...new Set([...(heard.length === 0 ? [EVERY_HOST] : heard), ...this.stageVoices])];
 
         if (this.session !== null && JSON.stringify(voices) !== this.told) {
             this.told = JSON.stringify(voices);

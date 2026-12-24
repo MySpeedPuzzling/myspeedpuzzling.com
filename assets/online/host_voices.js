@@ -3,9 +3,9 @@
  * heard") - the one place that decides it. A host's microphone is one of two things, told by the id its page has in the hall:
  *
  * - **call** (`h:{random}call`): push-to-talk from the control room. Always heard, by everybody, whatever the stage does.
- * - **stage** (`h:{random}`): everything else. Heard only while the server's last answer says the stage is on air - and
- *   while somebody solves, the page asks for that answer only with "Hear the talk" on (lounge_talk_panel.js). No answer
- *   yet = not heard, not even received.
+ * - **stage** (`h:{random}`): everything else. Heard only while the server's last answer lists it in the stage's `voices`
+ *   (a host standing on the Stage) - and while somebody solves, the page asks for that answer only with "Hear the stage"
+ *   on (lounge_talk_panel.js). No answer yet = not heard, not even received.
  *
  * The id is our server's, made with the key (LiveVideoIdentity::call()): nobody but a host gets a key with either, and
  * nothing a page says in the room changes it. The control room asks for its key as a call; a page that does not say is the
@@ -37,22 +37,31 @@ export function mayBeHeardIn(identity, voices) {
 const isOpen = (entry) => entry.microphone.isMuted !== true;
 
 /**
- * @param {object[]} hosts     the hall's moderators (session entries)
- * @param {boolean} stageLive  the server's last answer says this person hears the stage now
+ * Whether a stage microphone (not a call) is played: `stage` is either the server's list of the stage's voices (the
+ * stage answer's `voices`, venue-parts.md §3 "As built: A - Stage" - the hosts standing on the Stage, never one who only
+ * has a page in the hall) or, from a page that has no list (the control room, the hosts' Lounge), true = every host
+ */
+function stageHeard(identity, stage) {
+    return Array.isArray(stage) ? stage.includes(identity) : stage === true;
+}
+
+/**
+ * @param {object[]} hosts             the hall's moderators (session entries)
+ * @param {boolean|string[]} stage     the server's `voices` of the stage (only those), or true / false for every host
  * @returns {Map<object, {silent: boolean}>}  whom the page receives - `silent`: at volume 0
  */
-export function hostVoices(hosts, stageLive) {
+export function hostVoices(hosts, stage) {
     const withVoice = hosts.filter((entry) => entry.microphone);
     const calling = new Set(withVoice.filter((entry) => isCall(entry.identity) && isOpen(entry)).map((entry) => hostPerson(entry.identity)));
 
     return new Map(withVoice
-        .filter((entry) => isCall(entry.identity) || stageLive === true)
+        .filter((entry) => isCall(entry.identity) || stageHeard(entry.identity, stage))
         .map((entry) => [entry, { silent: !isCall(entry.identity) && calling.has(entry.identity) }]));
 }
 
 /** The names of the hosts whose voice this page plays right now, each once */
-export function speakingHosts(hosts, stageLive) {
-    const open = [...hostVoices(hosts, stageLive)].filter(([entry, { silent }]) => isOpen(entry) && !silent);
+export function speakingHosts(hosts, stage) {
+    const open = [...hostVoices(hosts, stage)].filter(([entry, { silent }]) => isOpen(entry) && !silent);
 
     return [...new Set(open.map(([entry]) => entry.name || '').filter((name) => name !== ''))];
 }

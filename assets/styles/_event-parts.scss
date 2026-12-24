@@ -146,8 +146,9 @@ $ev-sticky-top: calc(var(--header-height, 101px) + var(--ev-toolbar-height, 0px)
         }
     }
 
-    // A time with a long zone name may be wider than a phone
-    .ev-time {
+    // A time with a long zone name and a place with a long venue may be wider than a phone
+    .ev-time,
+    .ev-place:not(.ev-place-online) {
         white-space: normal;
     }
 
@@ -372,36 +373,18 @@ $ev-sticky-top: calc(var(--header-height, 101px) + var(--ev-toolbar-height, 0px)
 }
 
 .ev-place {
-    display: inline-flex;
-    align-items: baseline;
-    min-width: 0;
-    max-width: 100%;
-    white-space: nowrap;
+    white-space: normal;
+    overflow-wrap: anywhere;
 
     .ev-flag {
-        align-self: center;
         margin-right: .3125rem;
     }
 }
 
-// "Online" has no part to shorten - it keeps its width, the time beside it wraps instead (a phone at 360 px)
+// "[flag] Online" has nothing to wrap: the flag never stays behind at a line's end, the time beside it wraps instead
 .ev-place-online {
     flex: none;
-}
-
-.ev-place-city {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.ev-place-country {
-    flex: none;
-}
-
-// The space after the city's comma (a flex item's leading space does not render)
-.ev-place-city + .ev-place-country {
-    margin-left: .25em;
+    white-space: nowrap;
 }
 
 .ev-row-side {
@@ -618,10 +601,8 @@ $ev-sticky-top: calc(var(--header-height, 101px) + var(--ev-toolbar-height, 0px)
 .ev-line-place {
     grid-area: place;
     min-width: 0;
-    overflow: hidden;
     color: $ev-muted;
     font-size: .8125rem;
-    white-space: nowrap;
 }
 
 .ev-line-end {

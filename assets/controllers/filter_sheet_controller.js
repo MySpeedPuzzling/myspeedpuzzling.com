@@ -9,6 +9,8 @@ const FLICK_MIN = 24;
 // Where `.offcanvas-lg` is no sheet any more
 const WIDE = '(min-width: 992px)';
 const PANEL_GAP = 8;
+// What the site's header covers while a page is scrolled, and a little air
+const HEADER_ROOM = 140;
 
 /**
  * Undoes Bootstrap's ScrollBarHelper.hide() (body overflow hidden, the scrollbar's width as padding on the body and the
@@ -318,7 +320,7 @@ export default class extends Controller {
         this.opener = key;
         sheet.classList.add('is-panel-open');
         sheet.setAttribute('role', 'dialog');
-        // As high as the screen below the pill, but never less than a few filters: then the page scrolls
+        // As high as the screen below the pill, but never less than a few filters: then the page moves up (intoView())
         sheet.style.setProperty('--filter-panel-room', `${Math.max(320, Math.round(window.innerHeight - box.bottom - PANEL_GAP * 3))}px`);
         sheet.style.top = `${Math.round(box.bottom - place.top + PANEL_GAP)}px`;
         sheet.style.left = `${Math.round(Math.max(0, Math.min(box.left - place.left, place.width - sheet.offsetWidth)))}px`;
@@ -330,6 +332,18 @@ export default class extends Controller {
 
         if (!this.focusPicker(only)) {
             sheet.focus({ preventScroll: true });
+        }
+
+        this.intoView(sheet, box);
+    }
+
+    // Filters low on the screen (under a profile's head): as far up as the panel needs, its pill never under the header
+    intoView(sheet, pill) {
+        const missing = Math.ceil(sheet.getBoundingClientRect().bottom + PANEL_GAP * 2 - window.innerHeight);
+        const top = Math.min(missing, Math.floor(pill.top - HEADER_ROOM));
+
+        if (top > 0) {
+            window.scrollBy({ top, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
         }
     }
 
@@ -398,7 +412,7 @@ export default class extends Controller {
             return null;
         }
 
-        const openers = [...this.barTarget.querySelectorAll('[data-filter-opens]')];
+        const openers = [...this.barTarget.querySelectorAll('[data-filter-opens]:not([hidden])')];
 
         const same = openers.filter((element) => element.dataset.filterOpens === key);
 
@@ -605,6 +619,13 @@ export default class extends Controller {
         });
 
         this.markAny();
+        this.redrawn();
+    };
+
+    /**
+     * The row was drawn again: by the server, or by the script of a list filtered in the browser (list_filter_pills.js)
+     */
+    redrawn() {
         this.syncExpanded();
 
         const chosen = this.chosenPills();
@@ -621,12 +642,14 @@ export default class extends Controller {
         }
 
         // The × that was pressed left with its pill: the focus stays in the row
-        if (this.opener === null && this.pressedInRow && (document.activeElement === null || document.activeElement === document.body)) {
+        const active = document.activeElement;
+
+        if (this.opener === null && this.pressedInRow && (active === null || active === document.body || active.getClientRects().length === 0)) {
             this.focusOpener('');
         }
 
         this.pressedInRow = false;
-    };
+    }
 
     watchClose() {
         if (typeof window.CloseWatcher !== 'function' || this.closeWatcher !== null) {

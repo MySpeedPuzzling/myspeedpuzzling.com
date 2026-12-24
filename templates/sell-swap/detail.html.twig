@@ -96,62 +96,31 @@
     {% endif %}
 
     {% if items|length > 3 %}
-        <div class="filters mb-3">
-            <div class="row gx-2 align-items-center">
-                <div class="col-12 col-sm-6 col-lg-3 mb-2">
-                    <div class="position-relative">
-                        <input class="form-control" type="text"
-                               data-collection-filter-target="search"
-                               data-action="input->collection-filter#filter"
-                               placeholder="{{ 'filters.text_search_placeholder'|trans }}">
-                    </div>
-                </div>
-
-                <div class="col-6 col-sm-3 col-lg-2 mb-2">
-                    <select class="form-select" data-collection-filter-target="manufacturer" data-action="change->collection-filter#filter">
-                        <option value="">{{ 'filters.manufacturer_placeholder'|trans }}</option>
-                    </select>
-                </div>
-
-                {{ include('_artist_filter_client.html.twig', {wrapper_class: 'col-6 col-sm-3 col-lg-2 mb-2'}) }}
-
-                <div class="col-6 col-sm-3 col-lg-2 mb-2">
-                    <select class="form-select"
-                            data-collection-filter-target="listingTypeSelect"
-                            data-action="change->collection-filter#filter">
-                        <option value="all">{{ 'sell_swap_list.filter.all_types'|trans }}</option>
-                        <option value="swap">{{ 'sell_swap_list.listing_type.swap'|trans }}</option>
-                        <option value="sell">{{ 'sell_swap_list.listing_type.sell'|trans }}</option>
-                        <option value="free">{{ 'sell_swap_list.listing_type.free'|trans }}</option>
-                    </select>
-                </div>
-
-                <div class="col-6 col-sm-3 col-lg-2 mb-2">
-                    <input type="number" class="form-control" placeholder="{{ 'sell_swap_list.filter.min_price'|trans }}"
-                           data-collection-filter-target="priceMin"
-                           data-action="input->collection-filter#filter">
-                </div>
-
-                <div class="col-6 col-sm-3 col-lg-2 mb-2">
-                    <input type="number" class="form-control" placeholder="{{ 'sell_swap_list.filter.max_price'|trans }}"
-                           data-collection-filter-target="priceMax"
-                           data-action="input->collection-filter#filter">
-                </div>
-
-                <div class="col-12 mb-2">
-                    {{ include('_pieces_filter_client.html.twig') }}
-                </div>
-
-                {{ include('_difficulty_filter_chips.html.twig') }}
-                {{ include('_difficulty_sort.html.twig') }}
-            </div>
-        </div>
-    {% endif %}
-
-    {% if items|length > 3 %}
-        <div class="mb-2">
-            <small class="text-muted">{{ 'total_found'|trans({'%count%': '<span data-collection-filter-target="visibleCount">' ~ items|length ~ '</span>'})|raw }}</small>
-        </div>
+        {{ include('filters/_list.html.twig', {
+            items: items,
+            insights: puzzle_insights,
+            with_difficulty: insights_with_difficulty,
+            unit: 'offers',
+            choices: [{
+                key: 'offer',
+                icon: 'swap',
+                label: 'marketplace.filter.offer'|trans,
+                target: 'listingType',
+                param: 'offer',
+                offered: items|map(item => item.listingType.value)|reduce((types, type) => type in types ? types : types|merge([type]), [])|length > 1,
+                words: {
+                    sell: 'marketplace.listing_type.sell'|trans,
+                    swap: 'marketplace.listing_type.swap'|trans,
+                    free: 'marketplace.listing_type.free'|trans,
+                },
+            }],
+            price: items|map(item => item.price ?? 0)|reduce((prices, price) => price in prices ? prices : prices|merge([price]), [])|length > 1,
+            sorts: insights_with_difficulty ? {
+                '': 'sorting.default_order'|trans,
+                easiest: 'sorting.easiest'|trans,
+                hardest: 'sorting.hardest'|trans,
+            } : {},
+        }, with_context = false) }}
     {% endif %}
 
     <div id="sellswap-list-container">
@@ -173,9 +142,7 @@
         </div>
         {{ include('_rows_in_steps.html.twig', {total: items|length}, with_context = false) }}
 
-        <div class="hidden" data-collection-filter-target="noResults">
-            {{ include('_nothing_here.html.twig', {rows: 'offers', title: 'filters.no_puzzle_matches_filters'|trans}, with_context = false) }}
-        </div>
+        {{ include('filters/_list_nothing_found.html.twig', {rows: 'offers', fits: 'offers'}, with_context = false) }}
     {% endif %}
     </div>
 

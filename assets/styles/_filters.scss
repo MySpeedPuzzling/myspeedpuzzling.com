@@ -292,6 +292,15 @@
     }
 }
 
+// Filtered in the browser (list_filter_pills.js): "Clear all" is in the page from the start and shows once something is on, and
+// not while nothing is found - the empty place has its own then
+.filter-place--script {
+    &:not(.is-filtered) .filter-row .filter-clear,
+    &.finds-nothing .filter-row .filter-clear {
+        display: none !important;
+    }
+}
+
 // In a card (`p-2`) the row slides to the card's edges, not past them to the phone's
 .filter-place--card {
     --#{$prefix}gutter-x: 1rem;

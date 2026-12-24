@@ -19,8 +19,8 @@ date, so the owner confirms first, and the box changing hands is recorded afterw
 - One statement for the page: `GetWishlistMarketplaceAvailability::forPuzzles()`.
 - The owner's notice (`wishlist/_offers_notice.html.twig`, after the account's e-mail notice): "N of your M wishlist puzzles are on the marketplace" → `marketplace?onMyWishlist=1`
   (+ `shipToMyCountry=1` when some ship to them).
-- Client-side filter chips (`collection_filter_controller.js`, `availability` target): On the marketplace, Ships to
-  me, A favorite has it (owner only). Cards carry `data-offers` / `data-ships-to-me` / `data-favorites`.
+- Client-side filters, a yes-or-no pill each (`filters/_list.html.twig`, `availability` target): On the marketplace, Ships to
+  me, A favorite has it (owner only) - each only while some of the puzzles, not all, have it. Cards carry `data-offers` / `data-ships-to-me` / `data-favorites`.
 
 **On a collection of the type Wishlist** (`collections/types-and-look.md` "The Wishlist type") its owner sees the same: offers,
 favorites, asks, notice, chips and "Ask to borrow". Whoever else may see that collection sees the puzzles alone.

@@ -6,37 +6,38 @@
 
 {% block content %}
 <div class="container py-4">
-    <div class="card mx-auto" style="max-width: 500px;">
-        <div class="card-header">
-            <h5 class="mb-0">{{ 'sell_swap_list.add.title'|trans }}</h5>
-        </div>
-        <div class="card-body">
-            {% if not logged_user.profile.activeMembership %}
-                <div class="text-center py-3">
-                    <div class="mb-3">
-                        <i class="ci-locked fs-1 text-muted"></i>
-                    </div>
-                    <h5 class="text-muted">{{ 'sell_swap_list.membership_required.title'|trans }}</h5>
-                    <p class="text-muted small">{{ 'sell_swap_list.membership_required.message'|trans }}</p>
-                    {% if sells_membership() %}
-                        <a href="{{ path('membership') }}" class="btn btn-primary">
-                            <i class="ci-locked me-1"></i>{{ 'membership.members_exclusive_button'|trans }}
+    <div class="mx-auto" style="max-width: 500px;">
+        {{ include('_page_head.html.twig', {title: 'sell_swap_list.add.title'|trans}, with_context = false) }}
+
+        <div class="card">
+            <div class="card-body">
+                {% if not logged_user.profile.activeMembership %}
+                    <div class="text-center py-3">
+                        <div class="mb-3">
+                            {{ own_icon('lock', 'line', 'bi fs-1 text-muted') }}
+                        </div>
+                        <h5 class="text-muted">{{ 'sell_swap_list.membership_required.title'|trans }}</h5>
+                        <p class="text-muted small">{{ 'sell_swap_list.membership_required.message'|trans }}</p>
+                        {% if sells_membership() %}
+                            <a href="{{ path('membership') }}" class="btn btn-primary">
+                                {{ own_icon('lock', 'line', 'bi me-1') }}{{ 'membership.members_exclusive_button'|trans }}
+                            </a>
+                        {% endif %}
+                        <a href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}" class="btn btn-secondary">
+                            {{ 'forms.cancel'|trans }}
                         </a>
-                    {% endif %}
-                    <a href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}" class="btn btn-secondary">
-                        {{ 'forms.cancel'|trans }}
-                    </a>
-                </div>
-            {% elseif is_in_sell_swap_list %}
-                <div class="mb-3">{{ include('_notice.html.twig', {kind: 'info', inside: true, icon: 'offer', text: 'sell_swap_list.already_in_list'|trans}, with_context = false) }}</div>
-                <form action="{{ path('sellswap_remove', {puzzleId: puzzle.puzzleId}) }}" data-turbo-confirm="{{ 'sell_swap_list.remove.confirm'|trans }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'sell_swap_list.remove.confirm_button'|trans }}"
-                      method="post">
-                    <input type="hidden" name="context" value="page">
-                    {{ include('form/_end.html.twig', {main: 'sell_swap_list.remove.button'|trans, main_attributes: {class: ['btn-delete']}, cancel: {href: path('puzzle_detail', {puzzleId: puzzle.puzzleId})}}, with_context: false) }}
-                </form>
-            {% else %}
-                {{ include('sell-swap/_add_item_form.html.twig', {in_modal: false}) }}
-            {% endif %}
+                    </div>
+                {% elseif is_in_sell_swap_list %}
+                    <div class="mb-3">{{ include('_notice.html.twig', {kind: 'info', inside: true, icon: 'offer', text: 'sell_swap_list.already_in_list'|trans}, with_context = false) }}</div>
+                    <form action="{{ path('sellswap_remove', {puzzleId: puzzle.puzzleId}) }}" data-turbo-confirm="{{ 'sell_swap_list.remove.confirm'|trans }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'sell_swap_list.remove.confirm_button'|trans }}"
+                          method="post">
+                        <input type="hidden" name="context" value="page">
+                        {{ include('form/_end.html.twig', {main: 'sell_swap_list.remove.button'|trans, main_attributes: {class: ['btn-delete']}, cancel: {href: path('puzzle_detail', {puzzleId: puzzle.puzzleId})}}, with_context: false) }}
+                    </form>
+                {% else %}
+                    {{ include('sell-swap/_add_item_form.html.twig', {in_modal: false}) }}
+                {% endif %}
+            </div>
         </div>
     </div>
 </div>

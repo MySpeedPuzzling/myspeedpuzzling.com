@@ -174,6 +174,91 @@ $btn-one-line: '.btn-group > *, .btn-group-vertical > *, .input-group > *, .page
   }
 }
 
+// 44 px to hit, 48 in the Android app, whatever it looks like. Never on two that stand closer than that
+@mixin button-hit-area {
+  position: relative;
+
+  // Not ::after, that is the arrow of a .dropdown-toggle
+  &::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, var(--btn-circle, 44px));
+    height: max(100%, var(--btn-circle, 44px));
+    transform: translate(-50%, -50%);
+  }
+}
+
+.btn-hit {
+  @include button-hit-area;
+}
+
+// A row of them that can wrap: the lines just far enough apart that no two hit areas overlap (a .btn-sm is 35 px high)
+.btn-hit-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5625rem .5rem;
+
+  :where(html.platform-android) & {
+    row-gap: .8125rem;
+  }
+}
+
+// The quietest button: plain words. Only for a way out that changes nothing ("Not now", "Keep") beside or under another
+// button, and for "Select all"; what leads to another page is a link. In a form it is the `cancel` of form/_end.html.twig
+.btn-quiet {
+  --#{$prefix}btn-color: #{$gray-900};
+  --#{$prefix}btn-hover-color: #{$gray-900};
+  --#{$prefix}btn-hover-bg: #{$gray-200};
+  --#{$prefix}btn-active-color: #{$gray-900};
+  --#{$prefix}btn-active-bg: #{$gray-200};
+  --#{$prefix}btn-disabled-color: #{$gray-700};
+  @include button-hit-area;
+
+  &:focus-visible {
+    box-shadow: 0 0 0 .2rem rgba($primary, .35);
+  }
+}
+
+// A word in a sentence or a row that does something: it looks like a link, whether it is an <a> or a <button>.
+// `--quiet`: what can be done but need not be, dark and underlined
+.link-button {
+  @include button-hit-area;
+  display: inline;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: $link-color;
+  font: inherit;
+  text-align: inherit;
+  text-decoration: $link-decoration;
+
+  &:hover {
+    color: $link-hover-color;
+  }
+
+  &:focus-visible {
+    border-radius: 4px;
+    outline: 2px solid $primary;
+    outline-offset: 2px;
+  }
+
+  &--quiet {
+    color: $gray-900;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+
+    &:hover {
+      color: $primary-ink;
+    }
+  }
+
+  :where(html.platform-android) & {
+    --btn-circle: 48px;
+  }
+}
+
 // The theme has no focus ring ($input-btn-focus-width: 0): the keyboard's focus gets one of its own, on this button
 // only - a mouse never shows it
 .btn-outline-primary {

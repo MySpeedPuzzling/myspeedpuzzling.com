@@ -127,7 +127,7 @@
                 <div class="d-flex gap-2">
                     <input type="search" id="import-puzzle-search-input" name="search" value="{{ searched ?? card.name }}" class="form-control" maxlength="200" autocomplete="off" enterkeyhint="search" data-testid="import-chooser-search-input">
                     <button type="submit" class="btn btn-icon btn-outline-primary" data-testid="import-chooser-search-button">
-                        <i class="bi bi-search" aria-hidden="true"></i><span class="visually-hidden">{{ 'data_import.puzzles.chooser.search_button'|trans }}</span>
+                        {{ own_icon('search', 'line', 'bi') }}<span class="visually-hidden">{{ 'data_import.puzzles.chooser.search_button'|trans }}</span>
                     </button>
                 </div>
             </form>

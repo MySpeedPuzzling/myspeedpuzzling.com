@@ -87,7 +87,7 @@ final class EventDetailControllerTest extends WebTestCase
         $browser->request('GET', '/en/events/wjpc-2024');
 
         $this->assertResponseIsSuccessful();
-        $this->assertSelectorTextContains('span.btn-success', "You're going!");
+        $this->assertSelectorTextContains('[data-testid="you-are-going"]', "You're going!");
         $this->assertSelectorTextContains(
             sprintf('a.btn-outline-secondary[href="/en/join-event/%s"]', CompetitionFixture::COMPETITION_WJPC_2024),
             'Change',
@@ -104,7 +104,7 @@ final class EventDetailControllerTest extends WebTestCase
         $browser->request('GET', '/en/events/wjpc-2024');
 
         $this->assertResponseIsSuccessful();
-        $this->assertSelectorNotExists('span.btn-success');
+        $this->assertSelectorNotExists('[data-testid="you-are-going"]');
         $this->assertSelectorTextContains(
             sprintf('a.btn-primary[href="/en/join-event/%s"]', CompetitionFixture::COMPETITION_WJPC_2024),
             "I'm going!",

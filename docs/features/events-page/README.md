@@ -101,8 +101,8 @@ whole, without its dot (mixin `ev-flow`).
   equals the series name (case-insensitive, as `CompetitionReference::displayName()`). Never cut: it wraps, long words
   break (`ev-whole-name`). The whole row opens its page.
 - **The viewer's own event** (Going): a coral tint, a coral edge on the left, a white tile (`ev-row-going`).
-- **Place**: `[flag] City, Country`. The city is cut with an ellipsis when too long; the country is always shown in
-  full; a location that already contains the country name shows the country only. The flag (`fi fi-xx`) is never the
+- **Place**: `[flag] City, Country`. It wraps like text and is never cut (the city may be a long
+  venue); a location that already contains the country name shows the country only. The flag (`fi fi-xx`) is never the
   only sign of the country. Online occurrences say "Online"; one with a country (`location_country_code`, which also
   sets its clock) shows that country's flag before it - `[flag] Online` (Jan 2026-12-12: an organisation's virtual events only
   Canadian residents may enter) - with the country's name visually hidden after the word, flag and word on one line.

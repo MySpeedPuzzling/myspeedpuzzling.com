@@ -160,7 +160,7 @@
 
                 {#- A "Link my results" link waiting for its event's approval - only ever set for whoever may change the time -#}
                 {% if attempt.waitingEventName is not null and attempt.isEditableBy(viewer_id) %}
-                    <p class="fs-xs text-muted mb-0 mt-1" data-waiting-event-link><i class="ci-time me-1" aria-hidden="true"></i>{{ 'event_wizard_backfill.link.waiting_for'|trans({'%event%': attempt.waitingEventName}) }}</p>
+                    <p class="fs-xs text-muted mb-0 mt-1" data-waiting-event-link>{{ own_icon('wait', 'line', 'bi me-1') }}{{ 'event_wizard_backfill.link.waiting_for'|trans({'%event%': attempt.waitingEventName}) }}</p>
                 {% endif %}
 
                 {#- Several rounds of its event hold its puzzle and the player chose none - only ever set for whoever may change the time -#}

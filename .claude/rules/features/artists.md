@@ -89,7 +89,7 @@ tools). Design of record: `docs/features/artists/README.md` (all six phases, Jan
   PuzzleArtists::sqlHidden()`** (lists show picture-hidden puzzles - the filter must not): `/puzzle` (`?artist=`,
   `PuzzleSearchCriteria::$artistId`, `SearchPuzzle`), marketplace (`artist`, options = artists of published listings),
   profile results (`PlayerSolvedPuzzles::$artist`, one `GetArtists::ofPuzzles()` batch for the whole history), the five
-  puzzle lists client-side (`data-artists` from `GetPuzzleListInsights`, `_artist_filter_client.html.twig`). Public
+  puzzle lists client-side (`data-artists` from `GetPuzzleListInsights`, `filters/_list.html.twig`). Public
   options only through `GetArtists::forFilter()` (≥ 1 non-secret puzzle; endpoint `artist_filter_options`, guests too,
   tomselect-sync `searchUrl`). The puzzle text search finds an artist's name from 3 characters
   (`PuzzleTextSearch::artistTest()`, `= ANY(ARRAY(…))` to keep the trigram BitmapOr, gated by `codesPublic()`, score

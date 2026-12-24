@@ -64,7 +64,7 @@ export default class extends Controller {
             const next = [...cards.slice(at + 1), ...cards.slice(0, at).reverse()].find((card) => card.style.display !== 'none' && !card.classList.contains('row-waits'));
 
             return next?.querySelector(`[data-${this.identifier}-target="focus"]`)
-                ?? document.querySelector('[data-collection-filter-target="lentChip"]:checked');
+                ?? document.querySelector('.filter-pill--chosen .filter-pill-open');
         }
 
         // A row below the list has gone with its button, maybe the last one there: on to the nearest button before it

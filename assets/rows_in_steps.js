@@ -24,9 +24,13 @@ const WAITS = 'row-waits';
 export class RowsInSteps {
     constructor(end) {
         this.end = end;
-        this.key = window.isNativeApp ? `msp-rows-in-steps:${session.restorationIdentifier}:${location.pathname}${location.search}` : null;
         this.limit = this.kept() ?? ROWS_IN_A_STEP;
         this.rows = [];
+    }
+
+    // By the address of the moment: the filters are in it (collection_filter_controller.js)
+    get key() {
+        return window.isNativeApp ? `msp-rows-in-steps:${session.restorationIdentifier}:${location.pathname}${location.search}` : null;
     }
 
     /** The rows that match, in the order a person sees them: [{ cards: [element, …], puzzles: 1 }, …] */

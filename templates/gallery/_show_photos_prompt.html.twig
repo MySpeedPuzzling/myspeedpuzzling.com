@@ -5,14 +5,16 @@
     owner's own tracked finishes with "Show to others" off; (b) and (c) are one line each, never counted. "Keep them only
     mine" writes nothing (a stored "off" would change what "Show all older photos" does in Edit profile).
 
-    Variables: gallery_id, readiness (GalleryShareReadiness), in_modal (bool: a dialog with ×), in_frame (bool: the
+    Variables: gallery_id, readiness (GalleryShareReadiness), in_modal (bool: a dialog with its head and ×; the page has its own _page_head), in_frame (bool: the
     answer goes through `modal-frame`, which closes and refreshes the page), csrf
 #}
 {% set in_modal = in_modal ?? true %}
-<div class="{{ in_modal ? 'modal-header' : 'card-header' }}">
-    <h5 class="{{ in_modal ? 'modal-title' : 'mb-0' }}" id="gallery-show-photos-title">{{ 'gallery.show_photos.title'|trans }}</h5>
-    {% if in_modal %}<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'forms.close'|trans }}"></button>{% endif %}
+{% if in_modal %}
+<div class="modal-header">
+    <h5 class="modal-title" id="gallery-show-photos-title">{{ 'gallery.show_photos.title'|trans }}</h5>
+    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'forms.close'|trans }}"></button>
 </div>
+{% endif %}
 <div class="{{ in_modal ? 'modal-body' : 'card-body' }}" data-testid="gallery-show-photos">
     <p class="fw-medium mb-2" data-testid="gallery-show-photos-counts">{{ 'gallery.show_photos.photos'|trans({'%count%': readiness.switchablePhotos}) }} · {{ 'gallery.show_photos.finishes'|trans({'%count%': readiness.switchableFinishes()}) }}</p>
     <p class="mb-2">{{ 'gallery.show_photos.everywhere'|trans }}</p>

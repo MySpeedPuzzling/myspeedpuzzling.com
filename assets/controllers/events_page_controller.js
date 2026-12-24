@@ -458,7 +458,7 @@ export default class extends Controller {
             const callout = agenda.querySelector('[data-ev-home-callout]');
 
             if (callout) {
-                callout.hidden = searching || !(scope === 'all' || scope === callout.dataset.evHomeCallout);
+                callout.hidden = searching || scope !== 'all';
             }
         }
 
@@ -769,7 +769,8 @@ export default class extends Controller {
         }
 
         const month = last ? formatDate(last.f, this.locale, 'yMMMM') : '';
-        this.setText(empty.querySelector('[data-ev-empty-last]'), last ? this.t('lastOne', { name: last.n, month }) : this.t('noneYet'));
+        const text = empty.querySelector('[data-ev-empty-last]');
+        this.setText(text, `${last ? this.t('lastOne', { name: last.n, month }) : this.t('noneYet')} ${text.dataset.evEmptyLast}`);
     }
 
     // ---- archive ---------------------------------------------------------------------------------------------------

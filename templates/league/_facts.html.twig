@@ -35,7 +35,7 @@
         </li>
     {% endif %}
     <li data-league-fact="teams">
-        <i class="bi bi-people" aria-hidden="true"></i>
+        {% if noun == 'solo' %}<i class="bi bi-people" aria-hidden="true"></i>{% else %}{{ own_icon(noun == 'duo' ? 'pair' : 'team', 'line', 'bi') }}{% endif %}
         <span>
             {{- ('league_public.facts.' ~ noun)|league_trans({'%count%': season.teamsInTables}) -}}
             {%- if season.divisions > 1 %} {{ 'league_public.facts.in_divisions'|trans({'%count%': season.divisions}) }}{% endif -%}

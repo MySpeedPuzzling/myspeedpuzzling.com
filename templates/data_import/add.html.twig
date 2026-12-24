@@ -31,19 +31,17 @@
     {% endif %}
 
     {% if add.paused %}
-        <div class="alert alert-info fs-sm d-flex gap-2" data-testid="import-add-paused">
-            <i class="bi bi-pause-circle flex-shrink-0" aria-hidden="true"></i>
-            <span>{{ 'data_import.add.paused'|trans }}</span>
-        </div>
+        {{ include('_notice.html.twig', {kind: 'waiting', icon: 'bi-pause-circle', text: 'data_import.add.paused'|trans, testid: 'import-add-paused'}, with_context = false) }}
     {% endif %}
 
     {% if add.runningBatchId is not null %}
-        <div class="alert alert-info fs-sm" data-testid="import-add-running">
-            <p class="mb-2">{{ 'data_import.add.ready.adding'|trans }}</p>
-            <a href="{{ path('data_import_batch', {importId: import.importId, batchId: add.runningBatchId}) }}" class="btn btn-primary text-wrap d-inline-flex align-items-center" style="min-height: 44px;" data-testid="import-add-follow">
-                <i class="bi bi-activity me-1" aria-hidden="true"></i>{{ 'data_import.add.ready.follow'|trans }}
-            </a>
-        </div>
+        {{ include('_notice.html.twig', {
+            kind: 'waiting',
+            icon: 'wait',
+            text: 'data_import.add.ready.adding'|trans,
+            button: {url: path('data_import_batch', {importId: import.importId, batchId: add.runningBatchId}), label: 'data_import.add.ready.follow'|trans, primary: true, attributes: {'data-testid': 'import-add-follow'}},
+            testid: 'import-add-running',
+        }, with_context = false) }}
     {% endif %}
 
     {# The page follows what still happens by itself - rows being read, puzzles being matched - and is loaded again
@@ -64,10 +62,14 @@
         {# A sheet the player just changed is read again in the background: none of its rows is ready - or counted in
            the button - until it is settled (DataImportRowRepository::sqlReadyRows()) #}
         {% if add.sheetsNotSetUp > 0 %}
-            <p class="alert alert-info fs-sm py-2 d-flex flex-wrap align-items-center gap-2" role="status" data-testid="import-add-reading-again">
-                <span>{{ 'data_import.add_review.reading_again'|trans }}</span>
-                <a href="{{ path('data_import_add', {importId: import.importId}) }}" class="d-inline-flex align-items-center fw-medium" style="min-height: 44px;" rel="nofollow">{{ 'data_import.add_list.refresh'|trans }}</a>
-            </p>
+            <div class="mb-3" role="status">{{ include('_notice.html.twig', {
+                kind: 'waiting',
+                icon: 'wait',
+                inside: true,
+                text: 'data_import.add_review.reading_again'|trans,
+                link: {url: path('data_import_add', {importId: import.importId}), label: 'data_import.add_list.refresh'|trans, attributes: {rel: 'nofollow'}},
+                testid: 'import-add-reading-again',
+            }, with_context = false) }}</div>
         {% endif %}
         {% if add.rowsReady == 0 %}
             {% if all_added %}

@@ -25,12 +25,12 @@
         <i class="bi bi-pause-circle me-1" aria-hidden="true"></i>{{ 'data_import.add.paused_running'|trans }}
     </p>
     <p class="fs-sm text-muted mb-0 mt-2">{{ 'data_import.batch.leave'|trans }}</p>
-    <div class="alert alert-warning fs-sm mt-3 mb-0" data-data-import-adding-target="stale" role="status" hidden>
-        <p class="mb-2">{{ 'data_import.reading.stale'|trans }}</p>
-        <a href="{{ refresh_url }}" class="btn btn-outline-primary text-wrap d-inline-flex align-items-center" style="min-height: 44px;" data-turbo="false">
-            <i class="bi bi-arrow-clockwise me-1" aria-hidden="true"></i>{{ 'data_import.reading.refresh'|trans }}
-        </a>
-    </div>
+    <div class="mt-3" data-data-import-adding-target="stale" role="status" hidden>{{ include('_notice.html.twig', {
+        kind: 'waiting',
+        inside: true,
+        text: 'data_import.reading.stale'|trans,
+        button: {url: refresh_url, label: 'data_import.reading.refresh'|trans, attributes: {'data-turbo': 'false'}},
+    }, with_context = false) }}</div>
     <noscript>
         <a href="{{ refresh_url }}" class="btn btn-outline-primary mt-2" style="min-height: 44px;">{{ 'data_import.reading.refresh'|trans }}</a>
     </noscript>

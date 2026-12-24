@@ -9,9 +9,7 @@
 {% set error = error|default(null) %}
 {% set notice = notice|default(null) %}
 {% if group is null %}
-    <div class="alert alert-success fs-sm d-flex gap-2 mb-3" id="group-{{ group_key }}" style="scroll-margin-top: 90px;" role="status" data-testid="import-to-fix-done">
-        <i class="bi bi-check-circle flex-shrink-0" aria-hidden="true"></i><span>{{ notice }}</span>
-    </div>
+    <div id="group-{{ group_key }}" style="scroll-margin-top: 90px;" role="status">{{ include('_notice.html.twig', {kind: 'done', text: notice, testid: 'import-to-fix-done'}, with_context = false) }}</div>
 {% else %}
     {% set answer_url = path('data_import_rows_answer', {importId: import_id}) %}
     {% set list_url = path('data_import_to_fix', page > 1 ? {importId: import_id, page: page} : {importId: import_id}) %}
@@ -20,7 +18,7 @@
          data-testid="import-to-fix-group" data-code="{{ group.code }}" data-field="{{ group.field }}" data-rows="{{ group.rows }}">
         <div class="card-body">
             {% if notice is not null %}
-                <p class="alert alert-success fs-sm py-2" role="status" data-testid="import-to-fix-done">{{ notice }}</p>
+                <div class="mb-3" role="status">{{ include('_notice.html.twig', {kind: 'done', inside: true, text: notice, testid: 'import-to-fix-done'}, with_context = false) }}</div>
             {% endif %}
             <div class="d-flex justify-content-between align-items-start gap-2">
                 <h2 class="part-title mb-1">

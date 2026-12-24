@@ -24,14 +24,13 @@
             {% if stands|default(false) %}
                 {# "These times are right" stands for the whole file: what it covers this time is still said before
                    every "Add", with the way to change it - the answer removes the round trip, not what is shown #}
-                <div class="alert alert-info fs-sm d-flex flex-wrap align-items-center gap-2 mb-2" data-testid="import-add-times-stands" data-unusual="{{ unusual|length }}">
-                    <span><i class="bi bi-check-circle me-1" aria-hidden="true"></i>{{ 'data_import.once.times.stands'|trans({'%number%': unusual|length|format_number, '%checked%': checked|format_number}) }}</span>
-                    <form action="{{ path('data_import_standing_answer_change', {importId: import.importId}) }}" method="post" data-turbo-frame="_top">
-                        <input type="hidden" name="_token" value="{{ csrf }}">
-                        <input type="hidden" name="code" value="unusual_time">
-                        <button type="submit" class="btn btn-link text-wrap p-0" style="min-height: 44px;" data-testid="import-add-times-change">{{ 'data_import.once.change'|trans }}</button>
-                    </form>
-                </div>
+                <form action="{{ path('data_import_standing_answer_change', {importId: import.importId}) }}" method="post" class="mb-3" data-turbo-frame="_top" data-testid="import-add-times-stands" data-unusual="{{ unusual|length }}">
+                    <input type="hidden" name="_token" value="{{ csrf }}">
+                    <input type="hidden" name="code" value="unusual_time">
+                    {% embed '_notice.html.twig' with {kind: 'done', inside: true, text: 'data_import.once.times.stands'|trans({'%number%': unusual|length|format_number, '%checked%': checked|format_number})} only %}
+                        {% block actions %}<button type="submit" class="notice-link" data-testid="import-add-times-change">{{ 'data_import.once.change'|trans }}</button>{% endblock %}
+                    {% endembed %}
+                </form>
             {% endif %}
             {% if unusual is empty %}
                 <p class="fs-sm text-muted mb-0" data-testid="import-add-times-none">

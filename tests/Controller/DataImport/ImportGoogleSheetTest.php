@@ -279,7 +279,7 @@ final class ImportGoogleSheetTest extends WebTestCase
         $this->assertResponseIsSuccessful();
         $failed = $crawler->filter('[data-testid="import-fetch-failed"]');
         self::assertStringContainsString($sentence, $failed->text());
-        self::assertCount(1, $failed->filter('[data-testid="fetch-again"]'));
+        self::assertSame(['fetch-again'], $crawler->filter('#main-content .btn-primary')->extract(['data-testid']), 'The one step of the screen is the one coral button.');
         self::assertStringNotContainsString('data_import.', (string) $this->browser->getResponse()->getContent());
     }
 

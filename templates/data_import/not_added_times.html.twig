@@ -37,9 +37,7 @@
                         <p class="fs-sm mb-1" data-testid="import-group-times-slower">{{ 'data_import.group.times.slower_range'|trans({'%from%': summary.slowerFrom|format_number({max_fraction_digit: 1}), '%to%': summary.slowerTo|format_number({max_fraction_digit: 1})}) }}</p>
                     {% endif %}
                     {% if summary.most is not null %}
-                        <p class="alert alert-info fs-sm mt-2 mb-2" data-testid="import-group-times-most">
-                            <i class="bi bi-info-circle me-1" aria-hidden="true"></i>{{ ('data_import.group.times.most_' ~ summary.most)|trans }}
-                        </p>
+                        <div class="mb-3">{{ include('_notice.html.twig', {kind: 'info', inside: true, text: ('data_import.group.times.most_' ~ summary.most)|trans, testid: 'import-group-times-most'}, with_context = false) }}</div>
                     {% endif %}
                     {% if summary.examples is not empty %}
                         <p class="fs-sm fw-medium mt-2 mb-2">{{ 'data_import.group.times.examples'|trans }}</p>

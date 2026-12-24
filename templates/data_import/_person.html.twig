@@ -38,32 +38,30 @@
 
     {# Answered in an earlier file: the name stays a guest for adding until the player says "still right" here #}
     {% if person.rememberedChoice is not null %}
-        <form action="{{ path('data_import_people_decide', {importId: import.importId}) }}" method="post" class="alert alert-primary py-2 mb-2" data-import-answer data-testid="import-person-remembered" data-remembered="{{ person.rememberedChoice.value }}" data-player="{{ person.rememberedPlayerId }}">
+        <form action="{{ path('data_import_people_decide', {importId: import.importId}) }}" method="post" class="mb-3" data-import-answer data-testid="import-person-remembered" data-remembered="{{ person.rememberedChoice.value }}" data-player="{{ person.rememberedPlayerId }}">
             <input type="hidden" name="_token" value="{{ csrf }}">
             <input type="hidden" name="person" value="{{ person.personId }}">
-            <p class="fs-sm mb-2">
-                {%- if person.rememberedChoice.value == 'me' -%}
-                    {{ 'data_import.people.remembered.me'|trans({'%name%': person.name}) }}
-                {%- else -%}
-                    {{ 'data_import.people.remembered.player'|trans({'%name%': person.name, '%player%': player_display_name(person.rememberedPlayerName, person.rememberedPlayerCode) ?? '#'}) }}
-                {%- endif -%}
-            </p>
-            <button type="submit" name="answer" value="remembered" class="btn btn-outline-primary text-wrap" style="min-height: 44px;" data-testid="import-person-remembered-yes">{{ 'data_import.people.remembered.yes'|trans }}</button>
+            {% set question = person.rememberedChoice.value == 'me'
+                ? 'data_import.people.remembered.me'|trans({'%name%': person.name})
+                : 'data_import.people.remembered.player'|trans({'%name%': person.name, '%player%': player_display_name(person.rememberedPlayerName, person.rememberedPlayerCode) ?? '#'}) %}
+            {% embed '_notice.html.twig' with {kind: 'waiting', inside: true, icon: 'bi-person-check', text: question} only %}
+                {% block actions %}<button type="submit" name="answer" value="remembered" class="btn btn-outline-secondary" data-testid="import-person-remembered-yes">{{ 'data_import.people.remembered.yes'|trans }}</button>{% endblock %}
+            {% endembed %}
         </form>
     {% elseif person.isOwnName %}
         {# The importing player's own name: asked, never assumed #}
-        <form action="{{ path('data_import_people_decide', {importId: import.importId}) }}" method="post" class="alert alert-primary py-2 mb-2" data-import-answer data-testid="import-person-own-name">
+        <form action="{{ path('data_import_people_decide', {importId: import.importId}) }}" method="post" class="mb-3" data-import-answer data-testid="import-person-own-name">
             <input type="hidden" name="_token" value="{{ csrf }}">
             <input type="hidden" name="person" value="{{ person.personId }}">
-            <p class="fs-sm mb-2">{{ 'data_import.people.own_name.question'|trans({'%name%': person.name}) }}</p>
-            <button type="submit" name="answer" value="me" class="btn btn-outline-primary text-wrap" style="min-height: 44px;" data-testid="import-person-own-name-yes">{{ 'data_import.people.own_name.yes'|trans }}</button>
+            {% set question = 'data_import.people.own_name.question'|trans({'%name%': person.name}) %}
+            {% embed '_notice.html.twig' with {kind: 'waiting', inside: true, icon: 'bi-person-check', text: question} only %}
+                {% block actions %}<button type="submit" name="answer" value="me" class="btn btn-outline-secondary" data-testid="import-person-own-name-yes">{{ 'data_import.people.own_name.yes'|trans }}</button>{% endblock %}
+            {% endembed %}
         </form>
     {% endif %}
 
     {% if refused_person_id == person.personId %}
-        <div class="alert alert-warning fs-sm py-2" role="alert" data-testid="import-person-refused" data-import-answers-attention>
-            {{ ('data_import.people.refused.' ~ (refusal in ['unknown_player', 'invalid'] ? refusal : 'invalid'))|trans }}
-        </div>
+        <div class="mb-3" role="alert" data-testid="import-person-refused" data-import-answers-attention>{{ include('_notice.html.twig', {kind: 'problem', inside: true, text: ('data_import.people.refused.' ~ (refusal in ['unknown_player', 'invalid'] ? refusal : 'invalid'))|trans}, with_context = false) }}</div>
     {% endif %}
 
     <form action="{{ path('data_import_people_decide', {importId: import.importId}) }}" method="post" class="border-top pt-2" data-import-answer data-testid="import-person-form">

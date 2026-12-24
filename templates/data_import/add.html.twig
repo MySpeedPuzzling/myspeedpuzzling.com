@@ -347,7 +347,7 @@
     {# --- What adding does: open before the import's first Add, folded afterwards --- #}
     {% if not nothing_left and not all_added %}
     {% embed '_fold.html.twig' with {fold: {title: 'data_import.add_review.what_adding_does'|trans, card: true, class: 'mb-3 fs-sm', open: not add.hasAdded, test_id: 'import-add-what'}} %}
-        {% block lead %}<i class="bi bi-info-circle text-muted" aria-hidden="true"></i>{% endblock %}
+        {% block lead %}{{ own_icon('info', 'line', 'bi text-muted') }}{% endblock %}
         {% block body %}
         {% if add.onlyKeeps %}
             {# Nothing of this tap goes to the profile or a leaderboard: what keeping does #}
@@ -369,7 +369,7 @@
                 <p class="fw-semibold mb-1" data-testid="import-add-nothing-reason" data-reason="on_profile"><i class="bi bi-check2-circle text-success me-1" aria-hidden="true"></i>{{ 'data_import.add.nothing_to_add'|trans }}</p>
             {% else %}
                 {# Not everything is on the profile: said neutrally, with what the rows are instead #}
-                <p class="fw-semibold mb-1" data-testid="import-add-nothing-reason" data-reason="mixed"><i class="bi bi-info-circle text-muted me-1" aria-hidden="true"></i>{{ 'data_import.add.nothing_right_now'|trans }}</p>
+                <p class="fw-semibold mb-1" data-testid="import-add-nothing-reason" data-reason="mixed">{{ own_icon('info', 'line', 'bi text-muted me-1') }}{{ 'data_import.add.nothing_right_now'|trans }}</p>
                 <ul class="fs-sm mb-2 ps-3" data-testid="import-add-nothing-why">
                     {% if add.onProfileAlready > 0 %}<li>{{ 'data_import.add.known.title'|trans({'%number%': add.onProfileAlready|format_number}) }}</li>{% endif %}
                     {% if add.repeats > 0 %}<li>{{ 'data_import.add.nothing_why.repeats'|trans({'%number%': add.repeats|format_number}) }}</li>{% endif %}
@@ -412,7 +412,7 @@
         {{ include('data_import/_flow_footer.html.twig', {import: import}, with_context = false) }}
     {% elseif add.undecided > 0 %}
         {# Nothing is ready: the way on is the step that holds the rows back #}
-        {{ include('data_import/_flow_footer.html.twig', {import: import, primary: {label: 'data_import.puzzles.open'|trans, url: path('data_import_puzzles', {importId: import.importId}), icon: 'bi-puzzle', testid: 'import-flow-primary'}}, with_context = false) }}
+        {{ include('data_import/_flow_footer.html.twig', {import: import, primary: {label: 'data_import.puzzles.open'|trans, url: path('data_import_puzzles', {importId: import.importId}), icon: 'puzzle', testid: 'import-flow-primary'}}, with_context = false) }}
     {% elseif add.needLook > 0 %}
         {{ include('data_import/_flow_footer.html.twig', {import: import, primary: {label: 'data_import.flow.primary.rows'|trans({'%count%': add.needLook, '%number%': add.needLook|format_number}), url: path('data_import_to_fix', {importId: import.importId}), testid: 'import-flow-primary'}}, with_context = false) }}
     {% else %}

@@ -72,7 +72,7 @@
                     </button>
                 </form>
                 <a href="{{ chooser }}" class="btn btn-outline-primary d-inline-flex align-items-center text-wrap" style="min-height: 44px;" data-testid="import-puzzle-change">
-                    <i class="bi bi-pencil me-1" aria-hidden="true"></i>{{ 'data_import.puzzles.card.change'|trans }}
+                    {{ own_icon('edit', 'line', 'bi me-1') }}{{ 'data_import.puzzles.card.change'|trans }}
                 </a>
             {% elseif group == 'probably' and card.canBeTickedInAGroup %}
                 <form action="{{ path('data_import_puzzles_decide', {importId: import_id}) }}" method="post" class="d-inline" data-import-answer>

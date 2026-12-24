@@ -249,7 +249,7 @@
                         {%- if counts.bringing > 0 %} · {{ 'marketplace_events.marketplace.coming'|trans({'%count%': counts.bringing}) }}{% endif -%}
                         {%- if counts.toAsk > 0 %} · {{ 'marketplace_events.marketplace.to_ask'|trans({'%count%': counts.toAsk}) }}{% endif -%}
                     </div>
-                    <div class="mpe-context-meta"><i class="bi bi-people me-1"></i>{{ 'marketplace_events.marketplace.context_hint'|trans }}</div>
+                    <div class="mpe-context-meta"><i class="bi bi-people me-1" aria-hidden="true"></i>{{ 'marketplace_events.marketplace.context_hint'|trans }}</div>
                 </div>
                 <button type="button" class="btn-close btn-close-white flex-shrink-0" aria-label="{{ 'marketplace_events.marketplace.any_event'|trans }}" title="{{ 'marketplace_events.marketplace.any_event'|trans }}" data-action="live#action" data-live-action-param="clearEvent"></button>
             </div>
@@ -276,7 +276,7 @@
                 </a>
             {% else %}
                 <button type="button" class="btn btn-outline-primary btn-xs" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal">
-                    <i class="ci-locked me-1"></i>{{ 'marketplace.manage_my_offers'|trans }}
+                    {{ own_icon('lock', 'line', 'bi me-1') }}{{ 'marketplace.manage_my_offers'|trans }}
                 </button>
             {% endif %}
         </div>

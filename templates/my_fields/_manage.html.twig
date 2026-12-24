@@ -66,7 +66,7 @@
                     <div class="d-flex flex-wrap gap-2 mt-3">
                         {% if field.standard is null %}
                             <a href="{{ path('my_fields_edit', {fieldId: field.fieldId}) }}" class="btn btn-outline-primary text-wrap d-inline-flex align-items-center" style="min-height: 44px;">
-                                <i class="ci-edit me-1"></i>{{ 'my_fields.edit'|trans }}
+                                {{ own_icon('edit', 'line', 'bi me-1') }}{{ 'my_fields.edit'|trans }}
                             </a>
                         {% endif %}
                         <form action="{{ path('my_fields_archive', {fieldId: field.fieldId}) }}" method="post">

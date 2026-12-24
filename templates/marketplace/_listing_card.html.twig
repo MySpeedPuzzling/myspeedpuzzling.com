@@ -172,11 +172,11 @@
                data-testid="listing-ask-to-bring"
                data-turbo="true"
                data-turbo-frame="modal-frame">
-                <i class="bi bi-chat-dots me-1"></i>{{ 'marketplace_events.label.ask_to_bring'|trans }}
+                {{ own_icon('chat', 'line', 'bi me-1') }}{{ 'marketplace_events.label.ask_to_bring'|trans }}
             </a>
         {% else %}
             <a href="{{ path('login', {return: marketplaceReturnUrl|default(path('marketplace'))}) }}" rel="nofollow" class="btn btn-primary btn-xs w-100 offer-ask" data-testid="listing-ask-to-bring">
-                <i class="bi bi-chat-dots me-1"></i>{{ 'marketplace_events.label.ask_to_bring'|trans }}
+                {{ own_icon('chat', 'line', 'bi me-1') }}{{ 'marketplace_events.label.ask_to_bring'|trans }}
             </a>
         {% endif %}
     {% endif %}

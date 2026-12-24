@@ -10,7 +10,7 @@
 #}
 <li>
     <a class="dropdown-item" href="{{ edit_url }}"{% if edit_in_window %} data-turbo="true" data-turbo-frame="modal-frame"{% endif %}>
-        {{ include('action_list/_line.html.twig', {icon: 'bi-pencil', label: edit_label}, with_context = false) }}
+        {{ include('action_list/_line.html.twig', {icon: 'edit', label: edit_label}, with_context = false) }}
     </a>
 </li>
 <li>

@@ -382,6 +382,26 @@ final class GetPuzzleSummaryTest extends KernelTestCase
         self::assertSame(['WJPC 2024'], $this->displayNames($this->query->forPuzzle(PuzzleFixture::PUZZLE_1000_04)->usedAt));
     }
 
+    public function testASeriesIsNotNamedByItsTagWhileAnEditionKeepsThePuzzleSecret(): void
+    {
+        $this->database->executeStatement(
+            'UPDATE competition_series SET tag_id = :tagId WHERE id = :seriesId',
+            ['tagId' => TagFixture::TAG_ONLINE, 'seriesId' => CompetitionSeriesFixture::SERIES_OFFLINE],
+        );
+        $this->tagPuzzle(TagFixture::TAG_ONLINE, PuzzleFixture::PUZZLE_1000_04);
+        self::assertSame(['Puzzle Meetup Prague'], $this->displayNames($this->query->forPuzzle(PuzzleFixture::PUZZLE_1000_04)->usedAt));
+
+        $this->database->executeStatement(
+            "INSERT INTO competition_round_puzzle (id, round_id, puzzle_id, hide_until_round_starts, hide_mode, reveal_mode) VALUES (:id, :roundId, :puzzleId, true, 'entirely', 'manual')",
+            [
+                'id' => Uuid::uuid7()->toString(),
+                'roundId' => CompetitionSeriesFixture::ROUND_OFFLINE_SOLO,
+                'puzzleId' => PuzzleFixture::PUZZLE_1000_04,
+            ],
+        );
+        self::assertSame([], $this->query->forPuzzle(PuzzleFixture::PUZZLE_1000_04)->usedAt);
+    }
+
     public function testEmbargoedPuzzleIsNotListedByItsRounds(): void
     {
         $this->database->executeStatement(

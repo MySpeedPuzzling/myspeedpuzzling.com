@@ -21,6 +21,7 @@ use SpeedPuzzling\Web\Query\GetPuzzleChangeRequests;
 use SpeedPuzzling\Web\Query\GetPuzzleMergeReviewQueue;
 use SpeedPuzzling\Web\Query\GetPuzzleOverview;
 use SpeedPuzzling\Web\Query\GetPuzzleSummary;
+use SpeedPuzzling\Web\Query\GetTags;
 use SpeedPuzzling\Web\Query\SearchPuzzle;
 use SpeedPuzzling\Web\Results\ManufacturerOverview;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
@@ -118,7 +119,7 @@ final class SecretPuzzleQueriesTest extends KernelTestCase
         self::assertContains($puzzleId, $ids($revealAt));
     }
 
-    public function testAPuzzleHiddenByTheRoundOnlyStaysOffTheEventsTagListAndItsUsedAt(): void
+    public function testAPuzzleHiddenByTheRoundOnlyIsTiedToTheEventNowhere(): void
     {
         // A public catalogue puzzle, tagged with the event's tag, kept secret on the event page by its round only
         $puzzleId = PuzzleFixture::PUZZLE_2000;
@@ -157,10 +158,33 @@ final class SecretPuzzleQueriesTest extends KernelTestCase
             new GetPuzzleSummary($connection, new MockClock($at))->forPuzzle($puzzleId)->usedAt,
         );
 
-        self::assertNotContains($puzzleId, $tagList($revealAt->modify('-1 second')));
-        self::assertNotContains('wjpc-2024', $usedAt($revealAt->modify('-1 second')));
+        // The puzzle itself is public, so its page and list rows are there - without the tag; the Competition filter does
+        // not find it, neither in the list nor in its count
+        $tagsOf = static function (DateTimeImmutable $at) use ($connection, $puzzleId): array {
+            $tags = new GetTags($connection, new MockClock($at));
+
+            return array_map(static fn ($tag): string => $tag->tagId, [...$tags->forPuzzle($puzzleId), ...$tags->allGroupedPerPuzzle([$puzzleId])[$puzzleId] ?? []]);
+        };
+        $filtered = static function (DateTimeImmutable $at) use ($connection): array {
+            $search = new SearchPuzzle($connection, new MockClock($at));
+            $ids = array_map(
+                static fn ($overview): string => $overview->puzzleId,
+                $search->byUserInput(null, null, PiecesRange::any(), TagFixture::TAG_WJPC, limit: 100),
+            );
+            self::assertCount($search->countByUserInput(null, null, PiecesRange::any(), TagFixture::TAG_WJPC), $ids);
+
+            return $ids;
+        };
+        $before = $revealAt->modify('-1 second');
+
+        self::assertNotContains($puzzleId, $tagList($before));
+        self::assertNotContains('wjpc-2024', $usedAt($before));
+        self::assertNotContains(TagFixture::TAG_WJPC, $tagsOf($before));
+        self::assertNotContains($puzzleId, $filtered($before));
         self::assertContains($puzzleId, $tagList($revealAt));
         self::assertContains('wjpc-2024', $usedAt($revealAt));
+        self::assertSame([TagFixture::TAG_WJPC, TagFixture::TAG_WJPC], $tagsOf($revealAt));
+        self::assertContains($puzzleId, $filtered($revealAt));
     }
 
     public function testTheEventPagesSolvedPuzzlesObeyTheRoundsReveal(): void

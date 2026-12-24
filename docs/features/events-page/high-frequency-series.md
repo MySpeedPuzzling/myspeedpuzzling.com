@@ -490,8 +490,9 @@ Used at
   <category>"), linking `edition_detail` / `event_detail` with `#round-<id>`.
 - Competition and series tags of publicly visible items not already covered by a round line: "<event>" / "<series>",
   linking its page.
-- A tag with no publicly visible event or series behind it: its name alone, last, for everybody in the header's Details
-  (`tag.competition is null`, `GetTags`) - never in "About this puzzle", which leaves an event waiting for approval out.
+- A tag with no event or series behind it at all: its name alone, last, for everybody in the header's Details
+  (`tag.competition is null`) - never in "About this puzzle". `GetTags` leaves out a tag of an event that is not public or
+  that still keeps the puzzle secret, for everybody.
   **Never computed as "the tags without a line"**: an event that still keeps the puzzle secret has no line either.
 - **Secret rules**: a round row that still hides the puzzle (`RoundPuzzleReveal::sqlHidden()`, `hide_until`) is left
   out; drafts, pending and rejected items never appear. One statement - the existing `GetPuzzleSummary` query.

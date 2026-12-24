@@ -495,8 +495,8 @@ SQL,
 
     /**
      * One record per puzzle (secret ones left out, unapproved included): pieces, brand, approval, when added, whether it
-     * has an EAN, its competition tags (`tag_puzzle` - a tag of drafts only is left out like everywhere, GetTags), its
-     * artists in order, and the stored difficulty (puzzle_difficulty, null = not computed). Never a name, a code, a
+     * has an EAN, its competition tags (`tag_puzzle` - a tag of an event that is not public is left out like everywhere,
+     * GetTags), its artists in order, and the stored difficulty (puzzle_difficulty, null = not computed). Never a name, a code, a
      * picture or who added it. The chunk of puzzles is picked first (primary key), the tags and artists are read for
      * that chunk only.
      *
@@ -506,7 +506,7 @@ SQL,
     {
         $iso = self::ISO_UTC;
         $hidden = self::secretPuzzleExcluded('p');
-        $notOnlyOfDrafts = GetTags::sqlNotOnlyOfDrafts('t');
+        $mayBeNamed = GetTags::sqlMayBeNamed('t');
         $after = self::NIL_UUID;
 
         do {
@@ -531,7 +531,7 @@ SELECT
         SELECT COALESCE(json_agg(tp.tag_id::text ORDER BY tp.tag_id), '[]')
         FROM tag_puzzle tp
         JOIN tag t ON t.id = tp.tag_id
-        WHERE tp.puzzle_id = chunk.id AND {$notOnlyOfDrafts}
+        WHERE tp.puzzle_id = chunk.id AND {$mayBeNamed}
     ) AS tag_ids,
     (
         SELECT COALESCE(json_agg(pa.artist_id::text ORDER BY pa.position, pa.artist_id), '[]')

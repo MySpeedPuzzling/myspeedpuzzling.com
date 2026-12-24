@@ -1292,7 +1292,7 @@ What each export decides:
   listing's comment, its photos or the seller's shipping/contact settings. There is no "lend" listing type - lending is
   the `lends` export.
 - **`catalogue`:** every puzzle but the secret ones, unapproved included. `tagIds` = `tag_puzzle` (the competition tags;
-  a tag of drafts only is left out like everywhere - `GetTags::sqlNotOnlyOfDrafts()`); the picture tags
+  a tag of an event that is not public is left out like everywhere - `GetTags::sqlMayBeNamed()`); the picture tags
   (`puzzle_tag`, derived by the image pipeline, not shown publicly) are **not** exported. `hasEan` instead of the
   EANs (a puzzle can carry several, stored as one list). Never a name, a code, a picture or who added it.
 - **`decisions`:** labels only - never who decided, a note, a rejection reason or a proposed value. Records come by

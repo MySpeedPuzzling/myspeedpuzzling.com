@@ -1,6 +1,6 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}{{ 'sell_swap_list.title'|trans }}{% if not isOwnProfile %} - {{ profile_name(player) }}{% endif %}{% endblock %}
+{% block title %}{{ 'sell_swap_list.title'|trans }}{% if not isOwnProfile %} - {{ profile_head_name(player) }}{% endif %}{% endblock %}
 
 {% block content %}
 {% set can_select = isOwnProfile and logged_user.profile is not null and logged_user.profile.activeMembership %}

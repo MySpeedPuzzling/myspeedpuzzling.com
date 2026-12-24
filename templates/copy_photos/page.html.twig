@@ -18,7 +18,7 @@
 </div>
 
 <div class="mx-auto" style="max-width: 720px;">
-    <h1 class="h3 mb-3">{{ section.puzzleName }}</h1>
+    <h1 class="page-title mb-3">{{ section.puzzleName }}</h1>
 
     <div class="card card-body shadow-sm">
         {{ include('copy_photos/_section.html.twig', {item_id: item_id, copy_photos_section: section, is_modal: false, copy_photos_return: path('copy_photos_section', {collectionItemId: item_id})}) }}

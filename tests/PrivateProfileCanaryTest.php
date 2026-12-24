@@ -1596,6 +1596,56 @@ final class PrivateProfileCanaryTest extends WebTestCase
     }
 
     /**
+     * The other pages of one player, opened by the friend she allowed: her name is on the page, never in its head - the
+     * page's title follows the player's own setting (`profile_head_name()`), it lands in tabs, history and previews. Her
+     * rating card is not here: the ranking has a private player for nobody.
+     */
+    public function testTheHeadsOfHerOtherPagesStayAnonymousForTheFriend(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        $collection = Uuid::uuid7()->toString();
+        $database->executeStatement(
+            "UPDATE player SET wish_list_visibility = 'public', solved_puzzles_visibility = 'public', unsolved_puzzles_visibility = 'public',
+                puzzle_collection_visibility = 'public', lend_borrow_list_visibility = 'public' WHERE id = :id",
+            ['id' => self::OWNER],
+        );
+        $database->executeStatement(
+            "INSERT INTO collection (id, player_id, name, description, visibility, created_at) VALUES (:id, :owner, 'Rainy days', NULL, 'public', " . TestClock::SQL_NOW . ')',
+            ['id' => $collection, 'owner' => self::OWNER],
+        );
+        // Achievements open for members only
+        $database->executeStatement(
+            "INSERT INTO membership (id, player_id, created_at, granted_until) VALUES (:id, :player, " . TestClock::SQL_NOW . ', ' . TestClock::SQL_NOW . " + INTERVAL '1 year')",
+            ['id' => Uuid::uuid7()->toString(), 'player' => self::OWNER],
+        );
+        TestingLogin::asPlayer($browser, self::FRIEND);
+
+        $pages = [
+            '/en/activity-calendar/' . self::OWNER,
+            '/en/player-statistics/' . self::OWNER,
+            '/en/player-achievements/' . self::OWNER,
+            '/en/player-profile/' . self::OWNER . '/galleries',
+            self::HER_CARD,
+            '/en/puzzle-library/' . self::OWNER,
+            '/en/puzzle-collection/' . self::OWNER,
+            '/en/solved-puzzles/' . self::OWNER,
+            '/en/unsolved-puzzles/' . self::OWNER,
+            '/en/wish-list/' . self::OWNER,
+            '/en/sell-swap-list/' . self::OWNER,
+            '/en/lend-borrow-list/' . self::OWNER,
+            '/en/collection/' . $collection,
+        ];
+
+        foreach ($pages as $url) {
+            $crawler = $browser->request('GET', $url);
+            self::assertResponseIsSuccessful($url);
+            self::assertStringNotContainsString(self::OWNER_NAME, $crawler->filter('head')->html(), $url);
+            self::assertStringContainsString(self::OWNER_NAME, $crawler->filter('body')->html(), $url . ' does not name her to the friend - no canary.');
+        }
+    }
+
+    /**
      * Her short link /@code (docs/features/profile-link.md): what chat apps read says nothing of her, also when the
      * friend's own browser asks with such a user agent
      */

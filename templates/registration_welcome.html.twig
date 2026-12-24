@@ -16,7 +16,7 @@
         <div class="text-center">
             <img class="onboarding-welcome-puzzlie" src="{{ asset('img/puzzlie-1.png') }}" alt="" width="1000" height="949">
 
-            <h1 class="h3 mb-1">
+            <h1 class="page-title mb-1">
                 {% if logged_user.profile is not null and logged_user.profile.playerName is not null %}
                     {{ 'onboarding.welcome.title_named'|trans({'%name%': logged_user.profile.playerName}) }}
                 {% else %}
@@ -24,7 +24,7 @@
                 {% endif %}
             </h1>
 
-            <p class="fs-lg mb-3">{{ 'onboarding.welcome.question'|trans }}</p>
+            <p class="mb-3">{{ 'onboarding.welcome.question'|trans }}</p>
         </div>
 
         {# "Import your data from elsewhere" is one of the choices (docs/features/data-import/entry-points.md). Signed up

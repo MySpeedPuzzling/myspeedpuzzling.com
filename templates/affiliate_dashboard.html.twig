@@ -5,7 +5,7 @@
 {% block content %}
     {{ include('_return_back_button.html.twig') }}
 
-    <h1 class="h2 mb-4">{{ 'referral.dashboard.title'|trans }}</h1>
+    <h1 class="page-title mb-3">{{ 'referral.dashboard.title'|trans }}</h1>
 
     {% if logged_user.profile.referralProgramJoinedAt is null %}
         <div class="row">
@@ -13,7 +13,7 @@
                 <div class="card shadow">
                     <div class="card-body text-center py-5">
                         {{ own_icon('gift', 'line', 'bi fs-1 text-primary mb-3 d-block') }}
-                        <h2 class="h4 mb-3">{{ 'referral.dashboard.join_title'|trans }}</h2>
+                        <h2 class="part-title mb-3">{{ 'referral.dashboard.join_title'|trans }}</h2>
                         <p class="text-muted mb-4">
                             {{ 'referral.dashboard.join_description'|trans }}
                         </p>
@@ -41,7 +41,7 @@
                 {# Referral link card #}
                 <div class="card shadow mb-3">
                     <div class="card-body">
-                        <h3 class="h5 mb-3">{{ 'referral.dashboard.your_referral_link'|trans }}</h3>
+                        <h2 class="part-title mb-3">{{ 'referral.dashboard.your_referral_link'|trans }}</h2>
 
                         <div data-controller="clipboard">
                             <div class="input-group">
@@ -96,7 +96,7 @@
                 <div class="card shadow mb-3" id="clicks">
                     <div class="card-body">
                         <div class="d-flex flex-wrap align-items-baseline justify-content-between gap-2 mb-1">
-                            <h3 class="h5 mb-0">{{ 'referral.dashboard.clicks.title'|trans }}</h3>
+                            <h2 class="part-title">{{ 'referral.dashboard.clicks.title'|trans }}</h2>
                             <span class="text-muted small">{{ 'referral.dashboard.clicks.total'|trans({'%count%': clicksTotal}) }}</span>
                         </div>
 
@@ -139,10 +139,10 @@
                 {% if supporters.total_count > 0 %}
                     <div class="card shadow">
                         <div class="card-body">
-                            <h3 class="h5 mb-3">
+                            <h2 class="part-title mb-3">
                                 {{ 'referral.dashboard.your_supporters'|trans }}
                                 {{ include('_label.html.twig', {kind: 'count', label: supporters.total_count, class: 'ms-1'}, with_context = false) }}
-                            </h3>
+                            </h2>
 
                             {% if supporters.public_supporters|length < supporters.total_count %}
                                 <p class="text-muted small mb-2">
@@ -179,7 +179,7 @@
             <div class="col-lg-4 offset-lg-1">
                 <div class="card">
                     <div class="card-body">
-                        <h4 class="h6 mb-3">{{ 'referral.dashboard.how_it_works_title'|trans }}</h4>
+                        <h2 class="part-title mb-3">{{ 'referral.dashboard.how_it_works_title'|trans }}</h2>
                         <ul class="list-unstyled mb-0">
                             <li class="d-flex gap-2 mb-2">
                                 <span class="badge bg-primary rounded-circle d-flex align-items-center justify-content-center flex-shrink-0" style="width: 24px; height: 24px;">1</span>

@@ -2,7 +2,7 @@
 
 {# An organization's collection names the organization, never who holds it (docs/features/collections/organization-collections.md O13) #}
 
-{% block title %}{{ collection.name }}{% if organization|default(null) is not null %} - {{ organization.name }}{% elseif logged_user.profile is null or logged_user.profile.playerId != collection.playerId %} - {{ profile_name(player) }}{% endif %}{% endblock %}
+{% block title %}{{ collection.name }}{% if organization|default(null) is not null %} - {{ organization.name }}{% elseif logged_user.profile is null or logged_user.profile.playerId != collection.playerId %} - {{ profile_head_name(player) }}{% endif %}{% endblock %}
 
 {% block content %}
 {% set organization = organization|default(null) %}

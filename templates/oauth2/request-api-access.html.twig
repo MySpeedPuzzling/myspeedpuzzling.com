@@ -6,8 +6,8 @@
 
 {% block content %}
     <div class="col-lg-8 mx-auto">
-        <h1 class="mb-4">{{ 'request_api_access.heading'|trans }}</h1>
-        <p class="text-muted mb-4">{{ 'request_api_access.description'|trans }}</p>
+        <h1 class="page-title mb-1">{{ 'request_api_access.heading'|trans }}</h1>
+        <p class="page-intro">{{ 'request_api_access.description'|trans }}</p>
 
         {% form_theme form 'form/fields.html.twig' %}
         {{ form_start(form) }}

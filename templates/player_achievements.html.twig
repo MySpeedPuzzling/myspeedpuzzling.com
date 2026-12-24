@@ -6,7 +6,7 @@
 {% set page_return = safe_return_url(app.request.query.get('return')) is not null ? {return: app.request.query.get('return'), return_title: app.request.query.get('return_title')|default('')} : {} %}
 {% set sheet_return = {return: app.request.requestUri, return_title: is_own ? 'badges.my_title'|trans : 'badges.medal.player_achievements'|trans({'%name%': player_name})} %}
 
-{% block title %}{{ 'badges.player_page_meta_title'|trans({'%name%': player_name}) }}{% endblock %}
+{% block title %}{{ 'badges.player_page_meta_title'|trans({'%name%': profile_head_name(player)}) }}{% endblock %}
 
 {#
     A player's achievements (PlayerAchievementsController): the catalogue's layout (_achievements_layout.html.twig,

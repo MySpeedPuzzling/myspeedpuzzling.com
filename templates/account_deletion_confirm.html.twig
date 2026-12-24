@@ -6,7 +6,7 @@
 {% block content %}
     <div class="row gy-3 pb-4">
         <div class="col-lg-7 col-md-8">
-            <h1 class="h2">{{ 'account_deletion.confirm.headline'|trans }}</h1>
+            <h1 class="page-title mb-3">{{ 'account_deletion.confirm.headline'|trans }}</h1>
 
             {% if signed_in_as|default(null) %}
                 {# Signed in to another account, Continue given (ConfirmAccountDeletionController): that one stays #}
@@ -66,8 +66,8 @@
 
             {% if player_id is not null %}
                 <div class="card card-body mb-4">
-                    <h2 class="h6 mb-2">
-                        {{ own_icon('export', 'line', 'bi me-1') }}{{ 'account_deletion.confirm.export_title'|trans }}
+                    <h2 class="part-title mb-2">
+                        {{ 'account_deletion.confirm.export_title'|trans }}
                     </h2>
                     <p class="fs-sm mb-3">{{ 'account_deletion.confirm.export_text'|trans }}</p>
                     <p class="mb-0">

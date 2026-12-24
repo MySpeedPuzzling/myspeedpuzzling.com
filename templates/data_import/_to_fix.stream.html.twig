@@ -26,9 +26,7 @@
         {% if left_out.total > 0 %}
             <turbo-stream action="replace" target="left-out-row-{{ taken_in_row }}">
                 <template>
-                    <div class="alert alert-success fs-sm d-flex gap-2 my-2" role="status" data-testid="import-to-fix-done">
-                        <i class="bi bi-check-circle flex-shrink-0" aria-hidden="true"></i><span>{{ notice }}</span>
-                    </div>
+                    <div class="my-2" role="status">{{ include('_notice.html.twig', {kind: 'done', inside: true, text: notice, testid: 'import-to-fix-done'}, with_context = false) }}</div>
                 </template>
             </turbo-stream>
             <turbo-stream action="update" target="import-to-fix-left-out-title">

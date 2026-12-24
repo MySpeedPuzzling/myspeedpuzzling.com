@@ -314,7 +314,7 @@ final class ImportQuestionsOnceTest extends WebTestCase
         // What the answer covers this time is still said before the "Add", with "Change"
         $stands = $this->browser->request('GET', '/en/import/' . $importId . '/add/times')->filter('[data-testid="import-add-times-stands"]');
         self::assertSame('2', $stands->attr('data-unusual'));
-        self::assertSame('Unusual times among the first 2 results: 2. They are added as they are - your answer for this file.', self::spaced($stands->filter('span')->text()));
+        self::assertSame('Unusual times among the first 2 results: 2. They are added as they are - your answer for this file.', self::spaced($stands->filter('.notice-words')->text()));
         self::assertCount(1, $stands->filter('[data-testid="import-add-times-change"]'));
         self::assertCount(0, $this->browser->getCrawler()->filter('[data-testid="import-add-unusual-right"], [data-testid="import-add-times-group"]'));
 

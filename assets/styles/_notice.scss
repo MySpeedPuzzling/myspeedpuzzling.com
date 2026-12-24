@@ -241,7 +241,7 @@
 }
 
 // The only words of a notice, hidden by a script that knows nothing of the card around them
-.notice:has(> .notice-main > .notice-words > .d-none:only-child) {
+.notice:has(> .notice-main > .notice-words > :is(.d-none, [hidden]):only-child) {
     display: none;
 }
 

@@ -72,14 +72,21 @@
                    {% if accept %}accept="{{ accept }}" {% endif %}required data-data-import-upload-target="input" aria-describedby="data-import-file-help">
             <div id="data-import-file-help" class="form-text">{{ 'data_import.new.file_help'|trans({'%megabytes%': max_megabytes}) }}</div>
 
-            <div class="alert alert-danger fs-sm mt-3 mb-0" role="alert" data-data-import-upload-target="error" data-testid="import-refusal"{{ refusal is null ? ' hidden' }}>{{ refusal }}</div>
-
-            {# The file is up but the check could not be reached - never a dead end: the import's page finishes it #}
-            <div class="alert alert-warning fs-sm mt-3 mb-0" role="alert" data-data-import-upload-target="arrived" data-testid="import-arrived" hidden>
-                {{ 'data_import.new.arrived'|trans }}
-                <a href="{{ path('data_imports') }}" class="alert-link" data-data-import-upload-target="arrivedLink">{{ 'data_import.new.arrived_link'|trans }}</a>
+            {# The script writes the words and shows or hides them, the notice around them follows (_notice.scss) #}
+            <div class="notice-by-script">
+                {% embed '_notice.html.twig' with {kind: 'problem', inside: true, refusal: refusal} only %}
+                    {% block body %}<p role="alert" data-data-import-upload-target="error" data-testid="import-refusal"{{ refusal is null ? ' hidden' }}>{{ refusal }}</p>{% endblock %}
+                {% endembed %}
             </div>
-
+            {# The file is up but the check could not be reached - never a dead end: the import's page finishes it #}
+            <div class="mt-3" role="alert" data-data-import-upload-target="arrived" data-testid="import-arrived" hidden>
+                {{ include('_notice.html.twig', {
+                    kind: 'waiting',
+                    inside: true,
+                    text: 'data_import.new.arrived'|trans,
+                    link: {url: path('data_imports'), label: 'data_import.new.arrived_link'|trans, attributes: {'data-data-import-upload-target': 'arrivedLink'}},
+                }, with_context = false) }}
+            </div>
             <div class="mt-3" data-data-import-upload-target="progress" hidden>
                 {% set upload_name %}<span role="status" data-data-import-upload-target="status"></span>{% endset %}
                 {% set upload_number %}<span data-data-import-upload-target="number"></span>{% endset %}
@@ -90,9 +97,6 @@
         </form>
     </div>
 
-    <div class="alert alert-info fs-sm d-flex gap-2">
-        <i class="bi bi-info-circle flex-shrink-0"></i>
-        <span>{{ 'data_import.nothing_until_add'|trans }} {{ 'data_import.new.kept_note'|trans({'%days%': keep_days}) }}</span>
-    </div>
+    {{ include('_notice.html.twig', {kind: 'info', text: 'data_import.nothing_until_add'|trans ~ ' ' ~ 'data_import.new.kept_note'|trans({'%days%': keep_days})}, with_context = false) }}
 </div>
 {% endblock %}

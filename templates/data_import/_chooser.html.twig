@@ -36,17 +36,20 @@
 
     {% if ask_other_pieces is not null %}
         {# A puzzle of another piece count was tapped: asked once more, by the server - only "Yes" takes it #}
-        <div class="alert alert-warning" role="alert" data-testid="import-chooser-ask-pieces" data-import-answers-dismissable>
-            <p class="fw-semibold mb-2">{{ 'data_import.puzzles.pieces_differ_confirm'|trans({'%file%': card.piecesCount|format_number, '%puzzle%': ask_other_pieces.piecesCount|format_number}) }}</p>
-            {{ include('data_import/_catalogue_puzzle.html.twig', {puzzle: ask_other_pieces, file_pieces: card.piecesCount}, with_context = false) }}
-            <form action="{{ decide }}" method="post" data-import-answer class="d-flex flex-wrap gap-2 mt-3">
-                {{ _self.hidden(card, csrf, flow, done) }}
+        {% set hidden_fields %}{{ _self.hidden(card, csrf, flow, done) }}{% endset %}
+        {% set other_puzzle %}{{ include('data_import/_catalogue_puzzle.html.twig', {puzzle: ask_other_pieces, file_pieces: card.piecesCount}, with_context = false) }}{% endset %}
+        <div role="alert" data-testid="import-chooser-ask-pieces" data-import-answers-dismissable>
+            <form action="{{ decide }}" method="post" data-import-answer>
+                {{ hidden_fields }}
                 <input type="hidden" name="catalogue" value="{{ ask_other_pieces.puzzleId }}">
                 <input type="hidden" name="confirmed_other_pieces" value="1">
-                <button type="submit" name="action" value="catalogue" class="btn btn-primary text-wrap" style="min-height: 44px;" data-testid="import-chooser-ask-pieces-yes">
-                    <i class="bi bi-check-lg me-1" aria-hidden="true"></i>{{ 'data_import.puzzles.chooser.confirm_yes'|trans }}
-                </button>
-                <a href="{{ path('data_import_puzzle_choose', {importId: import.importId, importPuzzleId: card.importPuzzleId}|merge(flow is not null ? {flow: flow, done: done} : {})) }}" class="btn btn-outline-secondary d-inline-flex align-items-center text-wrap" style="min-height: 44px;" data-action="data-import-answers#dismiss" data-testid="import-chooser-ask-pieces-no">{{ 'data_import.puzzles.chooser.confirm_no'|trans }}</a>
+                {% embed '_notice.html.twig' with {kind: 'waiting', title: 'data_import.puzzles.pieces_differ_confirm'|trans({'%file%': card.piecesCount|format_number, '%puzzle%': ask_other_pieces.piecesCount|format_number}), other_puzzle: other_puzzle, back: path('data_import_puzzle_choose', {importId: import.importId, importPuzzleId: card.importPuzzleId}|merge(flow is not null ? {flow: flow, done: done} : {}))} only %}
+                    {% block body %}<div class="mt-2">{{ other_puzzle }}</div>{% endblock %}
+                    {% block actions %}
+                        <button type="submit" name="action" value="catalogue" class="btn btn-outline-secondary" data-testid="import-chooser-ask-pieces-yes">{{ 'data_import.puzzles.chooser.confirm_yes'|trans }}</button>
+                        <a href="{{ back }}" class="notice-link" data-action="data-import-answers#dismiss" data-testid="import-chooser-ask-pieces-no">{{ 'data_import.puzzles.chooser.confirm_no'|trans }}</a>
+                    {% endblock %}
+                {% endembed %}
             </form>
         </div>
     {% endif %}
@@ -67,18 +70,15 @@
     </div>
 
     {% if card.isDecided %}
-        <div class="alert alert-success d-flex flex-column gap-2" data-testid="import-chooser-decided">
-            <div class="fw-medium"><i class="bi bi-check-circle me-1" aria-hidden="true"></i>{{ 'data_import.puzzles.chooser.decided_as'|trans }} {{ ('data_import.puzzles.card.state.' ~ card.choice)|trans }}</div>
-            {% if card.decided is not null %}
-                {{ include('data_import/_catalogue_puzzle.html.twig', {puzzle: card.decided, file_pieces: card.piecesCount}, with_context = false) }}
-            {% endif %}
-            <form action="{{ decide }}" method="post" data-import-answer>
-                {{ _self.hidden(card, csrf, flow, done) }}
-                <button type="submit" name="action" value="undecided" class="btn btn-outline-secondary text-wrap" style="min-height: 44px;" data-testid="import-chooser-take-back">
-                    <i class="bi bi-x-lg me-1" aria-hidden="true"></i>{{ 'data_import.puzzles.chooser.take_back'|trans }}
-                </button>
-            </form>
-        </div>
+        {% set hidden_fields %}{{ _self.hidden(card, csrf, flow, done) }}{% endset %}
+        {% set decided_puzzle %}{% if card.decided is not null %}<div class="mt-2">{{ include('data_import/_catalogue_puzzle.html.twig', {puzzle: card.decided, file_pieces: card.piecesCount}, with_context = false) }}</div>{% endif %}{% endset %}
+        <form action="{{ decide }}" method="post" data-import-answer data-testid="import-chooser-decided">
+            {{ hidden_fields }}
+            {% embed '_notice.html.twig' with {kind: 'done', title: 'data_import.puzzles.chooser.decided_as'|trans ~ ' ' ~ ('data_import.puzzles.card.state.' ~ card.choice)|trans, decided_puzzle: decided_puzzle} only %}
+                {% block body %}{{ decided_puzzle }}{% endblock %}
+                {% block actions %}<button type="submit" name="action" value="undecided" class="notice-link" data-testid="import-chooser-take-back">{{ 'data_import.puzzles.chooser.take_back'|trans }}</button>{% endblock %}
+            {% endembed %}
+        </form>
     {% endif %}
 
     {# What it could be: the whole card is the button - a tap is the answer, nothing is chosen beforehand #}

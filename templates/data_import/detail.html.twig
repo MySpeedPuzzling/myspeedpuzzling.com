@@ -28,15 +28,12 @@
     {% if import_flow.stage == 'file' %}
         <h1 class="page-title mb-3" data-testid="import-flow-headline">{{ include('data_import/_flow_text.html.twig', {text: import_flow.headline}, with_context = false) }}</h1>
     {% if status == 'uploading' %}
-        <div class="alert alert-warning fs-sm" data-testid="import-not-finished">
-            <p class="mb-2">{{ 'data_import.detail.not_finished'|trans }}</p>
-            <form action="{{ path('data_import_upload_finish', {importId: import.importId}) }}" method="post">
-                <input type="hidden" name="_token" value="{{ csrf }}">
-                <button type="submit" class="btn btn-primary text-wrap" style="min-height: 44px;" data-testid="finish-upload">
-                    <i class="bi bi-arrow-repeat me-1"></i>{{ 'data_import.detail.finish'|trans }}
-                </button>
-            </form>
-        </div>
+        <form action="{{ path('data_import_upload_finish', {importId: import.importId}) }}" method="post" data-testid="import-not-finished">
+            <input type="hidden" name="_token" value="{{ csrf }}">
+            {% embed '_notice.html.twig' with {kind: 'waiting', text: 'data_import.detail.not_finished'|trans} only %}
+                {% block actions %}<button type="submit" class="btn btn-outline-secondary" data-testid="finish-upload">{{ 'data_import.detail.finish'|trans }}</button>{% endblock %}
+            {% endembed %}
+        </form>
     {% elseif status == 'fetching' or status == 'uploaded' or status == 'reading' %}
         {#
             A Google sheet is being fetched (the state line only - no numbers yet), or the file waits for the worker or is being read: the line moves by the player's private Mercure topic and,
@@ -66,52 +63,36 @@
             </div>
             <p class="fs-sm text-muted mb-0 mt-2">{{ 'data_import.reading.leave'|trans }}</p>
             {# Shown by the script when the progress could not be asked for ten minutes #}
-            <div class="alert alert-warning fs-sm mt-3 mb-0" data-data-import-progress-target="stale" data-testid="import-reading-stale" role="status" hidden>
-                <p class="mb-2">{{ 'data_import.reading.stale'|trans }}</p>
-                <a href="{{ path('data_import_detail', {importId: import.importId}) }}" class="btn btn-outline-primary text-wrap d-inline-flex align-items-center" style="min-height: 44px;" data-turbo="false">
-                    <i class="bi bi-arrow-clockwise me-1"></i>{{ 'data_import.reading.refresh'|trans }}
-                </a>
-            </div>
+            <div class="mt-3" data-data-import-progress-target="stale" data-testid="import-reading-stale" role="status" hidden>{{ include('_notice.html.twig', {
+                kind: 'waiting',
+                inside: true,
+                text: 'data_import.reading.stale'|trans,
+                button: {url: path('data_import_detail', {importId: import.importId}), label: 'data_import.reading.refresh'|trans, attributes: {'data-turbo': 'false'}},
+            }, with_context = false) }}</div>
             <noscript>
                 <a href="{{ path('data_import_detail', {importId: import.importId}) }}" class="btn btn-outline-primary mt-2" style="min-height: 44px;">{{ 'data_import.reading.refresh'|trans }}</a>
             </noscript>
         </div>
     {% elseif status == 'fetch_failed' %}
-        <div class="alert alert-warning" data-testid="import-fetch-failed" data-reason="{{ import.fetchFailure }}">
-            <h2 class="h6 alert-heading"><i class="bi bi-exclamation-triangle me-1"></i>{{ 'data_import.fetch_failed.title'|trans }}</h2>
-            <p class="fs-sm mb-3">{{ ('data_import.fetch_failed.' ~ import.fetchFailure)|trans(limits) }}</p>
-            {% if import.fetchFailure == 'not_shared' %}
-                <p class="fs-sm mb-3">{{ 'data_import.google.share_hint'|trans }} <span class="fw-semibold">{{ 'data_import.google.share_steps'|trans }}</span></p>
-            {% endif %}
-            <div class="d-flex flex-wrap gap-2">
-                <form action="{{ path('data_import_fetch_again', {importId: import.importId}) }}" method="post">
-                    <input type="hidden" name="_token" value="{{ csrf }}">
-                    <button type="submit" class="btn btn-primary text-wrap" style="min-height: 44px;" data-testid="fetch-again">
-                        <i class="bi bi-arrow-repeat me-1"></i>{{ 'data_import.read_failed.try_again'|trans }}
-                    </button>
-                </form>
-                <a href="{{ path('data_import_new') }}" class="btn btn-outline-primary text-wrap d-inline-flex align-items-center" style="min-height: 44px;">
-                    <i class="bi bi-upload me-1"></i>{{ 'data_import.fetch_failed.upload_instead'|trans }}
-                </a>
-            </div>
+        <div data-testid="import-fetch-failed" data-reason="{{ import.fetchFailure }}">
+            {% embed '_notice.html.twig' with {kind: 'problem', title: 'data_import.fetch_failed.title'|trans, text: ('data_import.fetch_failed.' ~ import.fetchFailure)|trans(limits), import_id: import.importId, csrf: csrf, not_shared: import.fetchFailure == 'not_shared'} only %}
+                {% block body %}
+                    {% if not_shared %}<p>{{ 'data_import.google.share_hint'|trans }} <span class="fw-semibold">{{ 'data_import.google.share_steps'|trans }}</span></p>{% endif %}
+                {% endblock %}
+                {% block actions %}
+                    <form action="{{ path('data_import_fetch_again', {importId: import_id}) }}" method="post"><input type="hidden" name="_token" value="{{ csrf }}"><button type="submit" class="btn btn-outline-secondary" data-testid="fetch-again">{{ 'data_import.read_failed.try_again'|trans }}</button></form>
+                    <a href="{{ path('data_import_new') }}" class="notice-link">{{ 'data_import.fetch_failed.upload_instead'|trans }}</a>
+                {% endblock %}
+            {% endembed %}
         </div>
     {% elseif status == 'read_failed' %}
-        <div class="alert alert-warning" data-testid="import-read-failed" data-reason="{{ import.readFailure }}">
-            <h2 class="h6 alert-heading"><i class="bi bi-exclamation-triangle me-1"></i>{{ 'data_import.read_failed.title'|trans }}</h2>
-            <p class="fs-sm mb-3">{{ ('data_import.read_failed.' ~ import.readFailure)|trans(limits) }}</p>
-            <div class="d-flex flex-wrap gap-2">
-                {% if import.fileKept %}
-                    <form action="{{ path('data_import_read_again', {importId: import.importId}) }}" method="post">
-                        <input type="hidden" name="_token" value="{{ csrf }}">
-                        <button type="submit" class="btn btn-primary text-wrap" style="min-height: 44px;" data-testid="read-again">
-                            <i class="bi bi-arrow-repeat me-1"></i>{{ 'data_import.read_failed.try_again'|trans }}
-                        </button>
-                    </form>
-                {% endif %}
-                <a href="{{ path('data_import_new') }}" class="btn {{ import.fileKept ? 'btn-outline-primary' : 'btn-primary' }} text-wrap d-inline-flex align-items-center" style="min-height: 44px;">
-                    <i class="bi bi-upload me-1"></i>{{ 'data_import.read_failed.upload_again'|trans }}
-                </a>
-            </div>
+        <div data-testid="import-read-failed" data-reason="{{ import.readFailure }}">
+            {% embed '_notice.html.twig' with {kind: 'problem', title: 'data_import.read_failed.title'|trans, text: ('data_import.read_failed.' ~ import.readFailure)|trans(limits), import_id: import.importId, csrf: csrf, file_kept: import.fileKept} only %}
+                {% block actions %}
+                    {% if file_kept %}<form action="{{ path('data_import_read_again', {importId: import_id}) }}" method="post"><input type="hidden" name="_token" value="{{ csrf }}"><button type="submit" class="btn btn-outline-secondary" data-testid="read-again">{{ 'data_import.read_failed.try_again'|trans }}</button></form>{% endif %}
+                    <a href="{{ path('data_import_new') }}" class="{{ file_kept ? 'notice-link' : 'btn btn-outline-secondary' }}">{{ 'data_import.read_failed.upload_again'|trans }}</a>
+                {% endblock %}
+            {% endembed %}
         </div>
     {% endif %}
     {% endif %}

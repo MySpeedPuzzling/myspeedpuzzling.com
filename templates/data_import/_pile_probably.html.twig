@@ -34,18 +34,22 @@
     {# The end of this part: what was left for later still waits - and what needs a closer look comes next #}
     <div data-testid="import-grid-end" data-part="{{ part }}" data-waiting="{{ waiting }}">
         {% if waiting > 0 %}
-            <p class="alert alert-info fs-sm mb-2" data-testid="import-grid-left-for-later">
-                {{ 'data_import.puzzles.bulk.grid.left_for_later'|trans({'%count%': waiting, '%number%': waiting|format_number}) }}
-                <a href="{{ path('data_import_puzzle_group', here) }}" class="alert-link d-inline-flex align-items-center" style="min-height: 44px;" rel="nofollow" data-testid="import-grid-again">{{ 'data_import.puzzles.bulk.grid.again'|trans }}</a>
-            </p>
+            {{ include('_notice.html.twig', {
+                kind: 'info',
+                text: 'data_import.puzzles.bulk.grid.left_for_later'|trans({'%count%': waiting, '%number%': waiting|format_number}),
+                link: {url: path('data_import_puzzle_group', here), label: 'data_import.puzzles.bulk.grid.again'|trans, attributes: {rel: 'nofollow', 'data-testid': 'import-grid-again'}},
+                testid: 'import-grid-left-for-later',
+            }, with_context = false) }}
         {% elseif not is_same and counts.same > 0 %}
             {# Nothing to look at closer - but tiles of the grid were left for later: they still wait, said with the way to them #}
-            <p class="alert alert-info fs-sm mb-2" data-testid="import-grid-left-for-later">
-                {{ 'data_import.puzzles.bulk.grid.left_for_later'|trans({'%count%': counts.same, '%number%': counts.same|format_number}) }}
-                <a href="{{ path('data_import_puzzle_group', {importId: import.importId, group: 'probably', part: 'same'}) }}" class="alert-link d-inline-flex align-items-center" style="min-height: 44px;" rel="nofollow" data-testid="import-grid-again">{{ 'data_import.puzzles.bulk.grid.again'|trans }}</a>
-            </p>
+            {{ include('_notice.html.twig', {
+                kind: 'info',
+                text: 'data_import.puzzles.bulk.grid.left_for_later'|trans({'%count%': counts.same, '%number%': counts.same|format_number}),
+                link: {url: path('data_import_puzzle_group', {importId: import.importId, group: 'probably', part: 'same'}), label: 'data_import.puzzles.bulk.grid.again'|trans, attributes: {rel: 'nofollow', 'data-testid': 'import-grid-again'}},
+                testid: 'import-grid-left-for-later',
+            }, with_context = false) }}
         {% else %}
-            <p class="alert alert-success fs-sm mb-2" data-testid="import-pile-nothing-left"><i class="bi bi-check-circle me-1" aria-hidden="true"></i>{{ 'data_import.puzzles.bulk.nothing_left'|trans }}</p>
+            {{ include('_notice.html.twig', {kind: 'done', text: 'data_import.puzzles.bulk.nothing_left'|trans, testid: 'import-pile-nothing-left'}, with_context = false) }}
         {% endif %}
     </div>
 

@@ -57,7 +57,7 @@
             </div>
         </div>
     {% else %}
-        <div class="alert alert-info fs-sm" data-testid="import-layouts-empty">{{ 'data_import.layouts.empty'|trans }}</div>
+        {{ include('_notice.html.twig', {kind: 'info', text: 'data_import.layouts.empty'|trans, testid: 'import-layouts-empty'}, with_context = false) }}
     {% endfor %}
 
     <a href="{{ back ?? path('data_imports') }}" class="web-back btn btn-link px-0" style="min-height: 44px;">

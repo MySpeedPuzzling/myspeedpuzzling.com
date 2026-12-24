@@ -85,7 +85,7 @@
             <div class="card card-body">
                 <ul class="list-unstyled fs-sm mb-0">
                     {% for pieces, best in stats.best %}
-                        <li>
+                        <li{% if loop.last %} class="mb-0"{% endif %}>
                             <span class="text-muted">{{ 'pieces_count'|trans({'%count%': pieces})|raw }}:</span>
                             <strong>{{ best.time|puzzlingTime }}</strong>
                             – <a href="{{ puzzle_path_from_result(best.puzzleId, team.isPair ? 'duo' : 'team') }}">{{ best.manufacturerName }} {{ best.puzzleName }}</a>

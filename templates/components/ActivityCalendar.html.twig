@@ -195,13 +195,13 @@
                     {% set current_streak %}{{ own_icon('streak', this.streak.puzzledToday ? 'on' : 'line', 'bi me-1') }}{{ this.streak.current }}{% endset %}
                     {% set longest_streak %}{{ own_icon('streak', 'line', 'bi me-1') }}{{ this.streak.longest }}{% endset %}
                     {{ include('_part_head.html.twig', {title: 'activity_calendar.streak_title'|trans, level: 3}, with_context = false) }}
-                    {{ include('_numbers.html.twig', {class: 'mb-3', items: (this.isCurrentMonth ? [{label: 'activity_calendar.current_streak'|trans, value: current_streak}] : [])|merge([
+                    {{ include('_numbers.html.twig', {items: (this.isCurrentMonth ? [{label: 'activity_calendar.current_streak'|trans, value: current_streak}] : [])|merge([
                         {label: 'activity_calendar.longest_streak'|trans, value: longest_streak},
                     ])}, with_context = false) }}
                 {% endif %}
 
-                {{ include('_part_head.html.twig', {title: 'activity_calendar.day_of_week_heatmap'|trans, note: 'activity_calendar.day_of_week_hint'|trans, level: 3}, with_context = false) }}
-                <div class="card mb-3">
+                {{ include('_part_head.html.twig', {title: 'activity_calendar.day_of_week_heatmap'|trans, note: 'activity_calendar.day_of_week_hint'|trans, level: 3, class: this.streakOptedOut ? '' : 'mt-4'}, with_context = false) }}
+                <div class="card">
                     <div class="card-body">
                         <div class="d-flex align-items-stretch gap-1">
                             {% for dowKey, count in this.dowBuckets %}
@@ -219,7 +219,7 @@
                     </div>
                 </div>
 
-                {{ include('_part_head.html.twig', {title: 'activity_calendar.hour_of_day_chart'|trans, note: 'activity_calendar.hour_of_day_hint'|trans, level: 3}, with_context = false) }}
+                {{ include('_part_head.html.twig', {title: 'activity_calendar.hour_of_day_chart'|trans, note: 'activity_calendar.hour_of_day_hint'|trans, level: 3, class: 'mt-4'}, with_context = false) }}
                 <div class="card">
                     <div class="card-body">
                         <div style="position: relative; height: 280px;">

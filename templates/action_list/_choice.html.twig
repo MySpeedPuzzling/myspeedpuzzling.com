@@ -6,11 +6,12 @@
       - url (string) | attributes (array<string, string>): a link, or a button with these attributes
       - submit (bool, optional): the button sends the form around it
       - rel (string, optional): of the link
+      - note (null|string, optional): small and grey under the words
       - end (null|string of HTML, optional): something small at the end (a flag)
 #}
 <li><{{ url is defined ? 'a' : 'button' }} class="dropdown-item"
     {%- if url is defined %} href="{{ url }}"{% if rel is defined %} rel="{{ rel }}"{% endif %}{% else %} type="{{ submit|default(false) ? 'submit' : 'button' }}"{% endif %}
     {%- for name, value in attributes|default({}) %} {{ name }}="{{ value }}"{% endfor %}
     {%- if chosen %} aria-current="{{ url is defined ? 'page' : 'true' }}"{% endif %}>
-    {{- include('action_list/_line.html.twig', {chosen: chosen, label: label, end: end|default(null)}, with_context = false) -}}
+    {{- include('action_list/_line.html.twig', {chosen: chosen, label: label, note: note|default(null), end: end|default(null)}, with_context = false) -}}
 </{{ url is defined ? 'a' : 'button' }}></li>

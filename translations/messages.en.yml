@@ -5631,7 +5631,6 @@ puzzle_intelligence:
         progress_not_counted_yet_help: "A puzzle counts once at least 20 puzzlers have a first-try time on it - your first attempts there will count then."
         search_placeholder: "Search by name..."
         all_countries: "All countries"
-        no_results: "No players match your filters."
         only_favorites: "Only favorites"
         recalculation_countdown: "Recalculates every 15 minutes. Next in"
     info:
@@ -9804,6 +9803,7 @@ api_usage:
         own: "Your app"
     own_app_note: "Your app's requests, added up over all its users and its own calls with client credentials."
     requests: "Requests"
+    requests_count: "{0}no requests|{1}1 request|]1,Inf[%number% requests"
     failed: "Failed"
     peak_per_minute: "Busiest minute"
     last_request: "Last request"

@@ -9,6 +9,10 @@ A push to `main` touching only `docs/**`, `.claude/**` or a root `*.md` (TODO it
 nothing - no test reads those files and the image leaves them out (`.dockerignore`). A push mixing them with
 code runs as usual. Pull requests always run.
 
+A newer push to a pull request cancels its older run (workflow-level `concurrency`, group `CI-<ref>`). A run on
+`main` has a group of its own (`CI-<run id>`), so this never cancels it or makes it wait. Only its `docker` and
+deploy jobs take turns, in job-level groups (a waiting job gives way to a newer one).
+
 ## Jobs
 
 | job | runs on | what |
@@ -119,7 +123,8 @@ listing texts and artwork, checked by `store-listings.yml`) there, which no buil
 if they ever become required checks, the path filter must move into a job that always runs and succeeds when nothing
 relevant changed (a workflow skipped by `paths` leaves a required check pending forever).
 
-- **Concurrency**: a newer push to the same branch/PR cancels the build in flight (`<workflow>-<ref>` group). macOS
+- **Concurrency**: a newer push to the same branch/PR cancels the build in flight (`<workflow>-<ref>` group) - on
+  `main` too, unlike `test.yml`. macOS
   runners are the scarce part - 5 at once on the free plan, and on 2026-12-02 several jobs were cancelled after 15-40
   min with "The job was not acquired by Runner of type hosted" when many mobile branches pushed together. A release run
   (`workflow_dispatch`: TestFlight, Play) has a group of its own (`run_id`): never cancelled, never cancels.

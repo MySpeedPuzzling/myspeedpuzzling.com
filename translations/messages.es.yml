@@ -25950,6 +25950,7 @@ online_stage:
     fallback: "La cámara de quien hablaba ya no está: se muestra la cámara de otro anfitrión."
     held: "Reservada hasta que haya empezado la primera ronda del día."
     on_air_badge: "Anfitriones en el aire"
+    people_on_air_badge: "En el aire"
     off_air_badge: "Anfitriones fuera del aire"
     tabs:
         label: "Escenario y emisión pública"

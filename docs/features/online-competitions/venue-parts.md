@@ -1302,7 +1302,7 @@ camera and microphone" below), the co-host layout after them ("two hosts" below)
   web, iOS and Android looks, the two-line weak hint; control room with the call open): the end of the page 12 px above
   the bar every time.
   - **"Hosts" or "me"** (review of #1138): the stage's own switch says whom it is about - pill "Hosts on air" / "Hosts
-    off air", button "Put hosts on air" / "Take hosts off air" (the hosts are heard or not, slides still show); the bar
+    off air" (a guest alone on the stage: "On air", `people_on_air_badge` - Track 1), button "Put hosts on air" / "Take hosts off air" (the hosts are heard or not, slides still show); the bar
     is only about you - "Hide me" / "Show me" (tooltip "Hide just you - …") and Leave. The guard's "You're on air." is
     about you too.
   - **Microphone** (Cmd/Ctrl+D) and **Camera** (Cmd/Ctrl+E; never while typing - `call_keys.js`): the publication muted /

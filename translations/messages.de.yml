@@ -25947,6 +25947,7 @@ online_stage:
     fallback: "Die Kamera des Sprechers ist weg - die Kamera eines anderen Gastgebers wird gezeigt."
     held: "Zurückgehalten, bis die erste Runde des Tages begonnen hat."
     on_air_badge: "Gastgeber auf Sendung"
+    people_on_air_badge: "Auf Sendung"
     off_air_badge: "Gastgeber nicht auf Sendung"
     tabs:
         label: "Bühne und öffentliche Übertragung"

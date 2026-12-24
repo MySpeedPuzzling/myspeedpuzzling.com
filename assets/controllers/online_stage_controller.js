@@ -970,7 +970,10 @@ export default class extends Controller {
             return;
         }
 
-        this.liveBadgeTarget.textContent = this.t(state.live ? 'on_air_badge' : 'off_air_badge');
+        // A guest alone on the stage is on air too (StageOnAir::forStage()): "Hosts on air" only while a host is in the call -
+        // the preview's `cameras` (a host listed whose page went away is not)
+        const hostsInCall = (state.stage?.cameras ?? []).length > 0;
+        this.liveBadgeTarget.textContent = this.t(state.live ? (hostsInCall ? 'on_air_badge' : 'people_on_air_badge') : 'off_air_badge');
         this.liveBadgeTarget.classList.toggle('is-live', state.live === true);
         // Back / Next step through the slides - nothing to step through without one
         const hasSlides = (state.slides ?? []).length > 0;

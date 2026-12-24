@@ -25911,6 +25911,7 @@ online_stage:
     fallback: "話していた人のカメラが切れたため、別の主催者のカメラを表示しています。"
     held: "その日の最初のラウンドが始まるまで表示しません。"
     on_air_badge: "主催者オンエア中"
+    people_on_air_badge: "オンエア中"
     off_air_badge: "主催者オフエア"
     tabs:
         label: "ステージと公開配信"

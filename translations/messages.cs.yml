@@ -25947,6 +25947,7 @@ online_stage:
     fallback: "Kamera mluvčího zmizela - ukazuje se kamera jiného pořadatele."
     held: "Schované, dokud nezačne první kolo dne."
     on_air_badge: "Pořadatelé ve vysílání"
+    people_on_air_badge: "Ve vysílání"
     off_air_badge: "Pořadatelé mimo vysílání"
     tabs:
         label: "Scéna a veřejné vysílání"

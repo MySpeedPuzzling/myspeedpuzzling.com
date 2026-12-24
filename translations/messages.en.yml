@@ -26211,6 +26211,7 @@ online_stage:
     fallback: "The speaker's camera is gone - another host's camera shows."
     held: "Held back until the day's first round has started."
     on_air_badge: "Hosts on air"
+    people_on_air_badge: "On air"
     off_air_badge: "Hosts off air"
     tabs:
         label: "Stage and public broadcast"

@@ -25943,6 +25943,7 @@ online_stage:
     fallback: "La caméra de l'intervenant a disparu : la caméra d'un autre animateur s'affiche."
     held: "Retenue jusqu'à ce que la première manche du jour ait commencé."
     on_air_badge: "Animateurs à l'antenne"
+    people_on_air_badge: "À l'antenne"
     off_air_badge: "Animateurs hors antenne"
     tabs:
         label: "Scène et diffusion publique"

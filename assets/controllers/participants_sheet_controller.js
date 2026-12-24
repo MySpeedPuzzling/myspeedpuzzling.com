@@ -1392,17 +1392,17 @@ export default class extends Controller {
         const items = problems.map((problem) => {
             const where = this.describeProblem(problem);
             const conflict = problem.status === 'conflict';
-            const buttons = [`<button type="button" class="btn btn-sm btn-outline-secondary" data-problem-action="show" data-problem="${escapeHtml(problem.id)}">${escapeHtml(core.t('problem_show'))}</button>`];
+            const buttons = [`<button type="button" class="btn btn-sm btn-outline-secondary btn-hit" data-problem-action="show" data-problem="${escapeHtml(problem.id)}">${escapeHtml(core.t('problem_show'))}</button>`];
 
             if (conflict) {
-                buttons.push(`<button type="button" class="btn btn-sm btn-outline-danger" data-problem-action="keep" data-problem="${escapeHtml(problem.id)}">${escapeHtml(core.t('problem_keep_mine'))}</button>`);
-                buttons.push(`<button type="button" class="btn btn-sm btn-outline-secondary" data-problem-action="theirs" data-problem="${escapeHtml(problem.id)}">${escapeHtml(core.t('problem_use_theirs'))}</button>`);
+                buttons.push(`<button type="button" class="btn btn-sm btn-outline-secondary btn-hit" data-problem-action="keep" data-problem="${escapeHtml(problem.id)}">${escapeHtml(core.t('problem_keep_mine'))}</button>`);
+                buttons.push(`<button type="button" class="btn btn-sm btn-outline-secondary btn-hit" data-problem-action="theirs" data-problem="${escapeHtml(problem.id)}">${escapeHtml(core.t('problem_use_theirs'))}</button>`);
             } else {
                 if (problem.kind === 'results') {
-                    buttons.push(`<button type="button" class="btn btn-sm btn-outline-secondary" data-problem-action="retry" data-problem="${escapeHtml(problem.id)}">${escapeHtml(core.t('problem_try_again'))}</button>`);
+                    buttons.push(`<button type="button" class="btn btn-sm btn-outline-secondary btn-hit" data-problem-action="retry" data-problem="${escapeHtml(problem.id)}">${escapeHtml(core.t('problem_try_again'))}</button>`);
                 }
 
-                buttons.push(`<button type="button" class="btn btn-sm btn-outline-secondary" data-problem-action="dismiss" data-problem="${escapeHtml(problem.id)}">${escapeHtml(core.t('problem_dismiss'))}</button>`);
+                buttons.push(`<button type="button" class="btn btn-sm btn-outline-secondary btn-hit" data-problem-action="dismiss" data-problem="${escapeHtml(problem.id)}">${escapeHtml(core.t('problem_dismiss'))}</button>`);
             }
 
             const icon = conflict ? 'bi-people' : 'bi-exclamation-octagon';

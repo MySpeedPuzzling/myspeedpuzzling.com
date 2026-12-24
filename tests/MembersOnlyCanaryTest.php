@@ -75,8 +75,7 @@ final class MembersOnlyCanaryTest extends WebTestCase
         // Forms and actions, nothing to show through glass
         '_solving_time_form.html.twig',
         '_difficulty_filter_live.html.twig',
-        'collections/_add_form.html.twig',
-        'collections/_move_form.html.twig',
+        'collections/_main_collection_only.html.twig',
         'collections/modal.html.twig',
         'collections/move_modal.html.twig',
         'comparison/_swap_modal.html.twig',

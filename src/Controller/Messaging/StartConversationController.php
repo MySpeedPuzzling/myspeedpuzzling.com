@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Query\GetPlayerProfile;
 use SpeedPuzzling\Web\Repository\ConversationRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Services\MercureTopicCollector;
+use SpeedPuzzling\Web\Services\MessageRecipients;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\ConversationStatus;
 use SpeedPuzzling\Web\Value\PrefetchRequest;
@@ -34,6 +35,7 @@ final class StartConversationController extends AbstractController
         readonly private MessageBusInterface $messageBus,
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private GetPlayerProfile $getPlayerProfile,
+        readonly private MessageRecipients $messageRecipients,
         readonly private TranslatorInterface $translator,
         readonly private ConversationRepository $conversationRepository,
         readonly private PlayerRepository $playerRepository,
@@ -54,7 +56,7 @@ final class StartConversationController extends AbstractController
         $loggedPlayer = $this->retrieveLoggedUserProfile->getProfile();
         assert($loggedPlayer !== null);
 
-        $recipient = $this->getPlayerProfile->byId($recipientId);
+        $recipient = $this->messageRecipients->ofNewMessage($this->getPlayerProfile->byId($recipientId), $loggedPlayer->playerId);
         $isModal = $request->headers->get('Turbo-Frame') === 'modal-frame';
 
         $loggedPlayerEntity = $this->playerRepository->get($loggedPlayer->playerId);

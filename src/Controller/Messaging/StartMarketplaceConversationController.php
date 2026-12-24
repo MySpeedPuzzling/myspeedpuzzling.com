@@ -21,6 +21,7 @@ use SpeedPuzzling\Web\Results\PlayerProfile;
 use SpeedPuzzling\Web\Results\PuzzleOverview;
 use SpeedPuzzling\Web\Services\EventDateFormatter;
 use SpeedPuzzling\Web\Services\MercureTopicCollector;
+use SpeedPuzzling\Web\Services\MessageRecipients;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\ConversationStatus;
 use SpeedPuzzling\Web\Value\PrefetchRequest;
@@ -42,6 +43,7 @@ final class StartMarketplaceConversationController extends AbstractController
         readonly private SellSwapListItemRepository $sellSwapListItemRepository,
         readonly private GetPuzzleOverview $getPuzzleOverview,
         readonly private GetPlayerProfile $getPlayerProfile,
+        readonly private MessageRecipients $messageRecipients,
         readonly private TranslatorInterface $translator,
         readonly private ConversationRepository $conversationRepository,
         readonly private PlayerRepository $playerRepository,
@@ -67,14 +69,14 @@ final class StartMarketplaceConversationController extends AbstractController
         $sellSwapListItem = $this->sellSwapListItemRepository->get($sellSwapListItemId);
         $puzzle = $this->getPuzzleOverview->byId($sellSwapListItem->puzzle->id->toString());
         $recipientId = $sellSwapListItem->player->id->toString();
-        $recipient = $this->getPlayerProfile->byId($recipientId);
+        $recipient = $this->messageRecipients->ofOffer($this->getPlayerProfile->byId($recipientId));
         $isModal = $request->headers->get('Turbo-Frame') === 'modal-frame';
 
         // When the seller opens the conversation link, redirect to conversation with the reservee
         if ($recipientId === $loggedPlayer->playerId) {
             if ($sellSwapListItem->reservedForPlayerId !== null) {
                 $recipientId = $sellSwapListItem->reservedForPlayerId->toString();
-                $recipient = $this->getPlayerProfile->byId($recipientId);
+                $recipient = $this->messageRecipients->ofOffer($this->getPlayerProfile->byId($recipientId));
             } else {
                 $this->addFlash('warning', $this->translator->trans('messaging.cannot_contact_yourself'));
 

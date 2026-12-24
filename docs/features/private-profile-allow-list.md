@@ -74,6 +74,10 @@ sees "Hidden Puzzler" somewhere is a bug report; a stranger who sees a name is a
 Left as is, deliberately (the player acts in public or bilaterally): marketplace seller / reserved
 for, transaction ratings, feature-request author, conversations, lending counterparties, organiser
 tooling, own data export.
+**A message nobody answered is not a conversation yet** (2026-12-25): the "New message" page and window show a
+player hidden from the writer as "Hidden Puzzler #CODE" without picture and flag (`MessageRecipients::ofNewMessage()`),
+until that player accepted a conversation with them or wrote a message of their own
+(`HasExistingConversation::withPartOf()`). A message about an offer names the seller as before.
 The "Marketplace at events" card on event pages (seller avatars, `GetEventOffers`) follows the marketplace
 seller rule - the same page already lists the participants (docs/features/marketplace/11-events.md).
 

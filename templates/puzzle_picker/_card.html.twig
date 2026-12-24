@@ -1,5 +1,6 @@
 {# One picker card: puzzle basics, my history on it, community numbers, insights (members), CTAs.
-   Expects: suggestion (PuzzlePickerSuggestion), position (1-based, for eager image loading), criteria,
+   Expects: suggestion (PuzzlePickerSuggestion), position (1-based: the first card's picture loads at once
+   and only its button is coral), criteria,
    estimates (null|PersonalEstimates - set for every signed-in viewer: the one-line estimate is the card's time) #}
 {% from 'puzzle_intelligence/_macros.html.twig' import difficulty_icon %}
 {% set puzzle_full_name = (suggestion.manufacturerName is not null ? suggestion.manufacturerName ~ ' ' : '') ~ suggestion.puzzleName %}
@@ -163,14 +164,14 @@
 
     <div class="d-flex flex-wrap align-items-center gap-2">
         {% if is_authenticated %}
-            <a class="btn btn-primary btn-sm" rel="nofollow" href="{{ path('stopwatch_puzzle', {puzzleId: suggestion.puzzleId}) }}">
+            <a class="btn {{ position == 1 ? 'btn-primary' : 'btn-outline-primary' }} btn-sm" rel="nofollow" href="{{ path('stopwatch_puzzle', {puzzleId: suggestion.puzzleId}) }}">
                 {{ own_icon('time', 'line', 'bi me-1') }}{{ 'start_solving'|trans }}
             </a>
             <a class="btn btn-outline-primary btn-sm" rel="nofollow" href="{{ path('puzzle_add', {puzzleId: suggestion.puzzleId}) }}">
                 <i class="bi bi-plus-lg me-1"></i>{{ 'add_solving'|trans }}
             </a>
         {% else %}
-            <a class="btn btn-primary btn-sm" rel="nofollow" href="{{ path('login', {return: event_collection|default(null) ? app.request.requestUri : path('puzzle_picker')}) }}">
+            <a class="btn {{ position == 1 ? 'btn-primary' : 'btn-outline-primary' }} btn-sm" rel="nofollow" href="{{ path('login', {return: event_collection|default(null) ? app.request.requestUri : path('puzzle_picker')}) }}">
                 <i class="bi bi-person me-1"></i>{{ 'puzzle_picker.card.sign_in_to_solve'|trans }}
             </a>
         {% endif %}

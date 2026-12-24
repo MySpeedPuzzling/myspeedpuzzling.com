@@ -42,6 +42,11 @@ together in one `<div data-controller="filter-sheet" class="filter-place">`.
   one always holds (the comparison's "Puzzles to show"), there is no "Any" and the usual one has the empty value.
 - A yes/no filter is a line with a switch (`switch: {id, model, on}`, in a form
   `{id, name, on}`), the same one that is a whole pill in the row.
+- **A switch that opens a field** ("Custom range" and its from - to, "I have" and its minutes): `_switch_with_field.html.twig`, for a
+  filter that needs more than one tap. While it is off its fields are hidden and disabled, so nothing of them is sent. Where one of a
+  few choices needs a field (slower or faster than predicted, and by how many minutes), the choices open it (`opens_field`), "Any"
+  closes it.
+- A choice of difficulty has its small icon before the words (`levels`).
 - **Filters that are the page's address without a Live component** ("What should I solve next?"): the sheet is a GET form
   (`form`), its button sends it and stays in sight in the panel on a computer too, because nothing counts before that. A chosen
   pill's × (`FilterPill::chosen(removeUrl:)`) and "Clear all" (`clear_url`) are links with `rel="nofollow"`,

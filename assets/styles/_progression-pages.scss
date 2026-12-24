@@ -231,6 +231,12 @@ $progression-muted: #5b616d;
     scroll-margin-top: calc(var(--header-height, 101px) + .75rem);
 }
 
+// Its formulas keep their own lines and wrap where the tile ends: nothing cut, nothing to scroll sideways
+.methodology-formula {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
 // --- Leaderboards tab row (templates/_leaderboards_nav.html.twig) ------------------------------------------------
 // The shared tabs (_tabs.scss), stuck under the site header so the boards
 // stay one tap apart however far down a board you are. White behind them: rows scroll underneath.

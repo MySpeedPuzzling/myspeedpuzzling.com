@@ -38,6 +38,7 @@ final class CardFrameGuardTest extends TestCase
         '_feedback_screenshots.html.twig' => [1, self::PICTURE],
         '_solving_time_form.html.twig' => [1, 'the new collection in the add form, decided with the form'],
         'data_import/_puzzle_tile.html.twig' => [1, self::PICTURE],
+        'data_import/add_list.html.twig' => [1, 'a row that is not imported lies flat among the cards'],
         'data_import/guide/_puzzle.html.twig' => [1, self::PICTURE],
         'first_try/_conflicts.html.twig' => [2, self::CHOICE],
         'membership/_free_trial_offer.html.twig' => [1, self::TRIAL],
@@ -92,6 +93,7 @@ final class CardFrameGuardTest extends TestCase
         self::assertSame(1, self::boxesByHand('<p class="p-2 rounded-2 bg-faded-primary">'));
         self::assertSame(1, self::boxesByHand('<div class="border rounded p-2 {{ empty ? \'d-none\' }}">'));
         self::assertSame(1, self::boxesByHand('<pre class="bg-secondary rounded">'));
+        self::assertSame(1, self::boxesByHand('<div class="card bg-light border-0 mb-3">'));
 
         self::assertSame(0, self::boxesByHand('<div class="grey-tile p-2">'));
         self::assertSame(0, self::boxesByHand('<div class="border-top rounded">'));
@@ -140,7 +142,11 @@ final class CardFrameGuardTest extends TestCase
         $markup = (string) preg_replace('/\{#.*?#\}/s', '', $template);
         preg_match_all('/<(?!img|button|input|code|svg)\w+(?:[^<>"]|"[^"]*")*?\sclass="((?:\{\{.*?\}\}|\{%.*?%\}|[^"{])*)"/s', $markup, $elements);
 
-        return count(array_filter($elements[1], static fn (string $classes): bool => preg_match('/(?<![\w-])rounded(-[1-4])?(?![\w-])/', $classes) === 1
+        // .bg-light is white in our theme: a card with it is no grey box, only text with an indent
+        $whiteCards = array_filter($elements[1], static fn (string $classes): bool => preg_match('/(?<![\w-])card(?![\w-])/', $classes) === 1
+            && preg_match('/(?<![\w-])bg-light(?![\w-])/', $classes) === 1);
+
+        return count($whiteCards) + count(array_filter($elements[1], static fn (string $classes): bool => preg_match('/(?<![\w-])rounded(-[1-4])?(?![\w-])/', $classes) === 1
             && preg_match('/(?<![\w-])(border|bg-(white|body|light|secondary)|bg-faded-\w+|bg-\w+-subtle)(?![\w-])/', $classes) === 1
             && preg_match('/(?<![\w-])(card|btn|badge|alert|form-control|dropdown-menu)(?![\w-])/', $classes) !== 1));
     }

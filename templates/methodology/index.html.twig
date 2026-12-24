@@ -66,41 +66,37 @@
             {{ include('_part_head.html.twig', {title: '1. ' ~ 'puzzle_intelligence.methodology.section_baseline_title'|trans}, with_context = false) }}
             <p>{{ 'puzzle_intelligence.methodology.section_baseline_desc'|trans|raw }}</p>
 
-            <div class="card bg-light border-0 mb-3">
-                <div class="card-body py-2">
-                    <div class="row align-items-center fs-sm">
-                        <div class="col-md-6">
-                            <p class="mb-2 fw-medium">{{ 'puzzle_intelligence.methodology.baseline_decay_title'|trans }}</p>
-                            <p class="mb-2 text-muted">{{ 'puzzle_intelligence.methodology.baseline_decay_desc'|trans }}</p>
-                            {% set baseline_decay = [
-                                {upTo: 3, percent: 100},
-                                {months: 6, percent: 80},
-                                {months: 12, percent: 51},
-                                {months: 18, percent: 33},
-                                {months: 24, percent: 21},
-                            ] %}
-                            {% for item in baseline_decay %}
-                                {{ _self.weight(item) }}
-                            {% endfor %}
+            <div class="mb-4">
+                <div class="row align-items-center fs-sm">
+                    <div class="col-md-6">
+                        <p class="mb-2 fw-medium">{{ 'puzzle_intelligence.methodology.baseline_decay_title'|trans }}</p>
+                        <p class="mb-2 text-muted">{{ 'puzzle_intelligence.methodology.baseline_decay_desc'|trans }}</p>
+                        {% set baseline_decay = [
+                            {upTo: 3, percent: 100},
+                            {months: 6, percent: 80},
+                            {months: 12, percent: 51},
+                            {months: 18, percent: 33},
+                            {months: 24, percent: 21},
+                        ] %}
+                        {% for item in baseline_decay %}
+                            {{ _self.weight(item) }}
+                        {% endfor %}
+                    </div>
+                    <div class="col-md-6">
+                        <div class="grey-tile p-2 text-center mb-2">
+                            <code class="fs-sm">effective_age = max(0, age_in_months - 3)</code><br>
+                            <code class="fs-sm">weight = exp(-effective_age / 13.5)</code>
                         </div>
-                        <div class="col-md-6">
-                            <div class="grey-tile p-2 text-center mb-2">
-                                <code class="fs-sm">effective_age = max(0, age_in_months - 3)</code><br>
-                                <code class="fs-sm">weight = exp(-effective_age / 13.5)</code>
-                            </div>
-                            <p class="mb-0 text-muted fs-sm">{{ 'puzzle_intelligence.methodology.baseline_decay_formula_note'|trans|raw }}</p>
-                        </div>
+                        <p class="mb-0 text-muted fs-sm">{{ 'puzzle_intelligence.methodology.baseline_decay_formula_note'|trans|raw }}</p>
                     </div>
                 </div>
             </div>
 
             <p class="fs-sm">{{ 'puzzle_intelligence.methodology.section_baseline_minimum'|trans|raw }}</p>
 
-            <div class="card bg-light border-0 mt-3">
-                <div class="card-body py-2 fs-sm">
-                    <p class="mb-1 fw-medium"><i class="bi bi-diagram-3 me-1"></i> {{ 'puzzle_intelligence.methodology.baseline_exotic_title'|trans }}</p>
-                    <p class="mb-0 text-muted">{{ 'puzzle_intelligence.methodology.baseline_exotic_desc'|trans|raw }}</p>
-                </div>
+            <div class="fs-sm mt-4">
+                <p class="mb-1 fw-medium"><i class="bi bi-diagram-3 me-1"></i> {{ 'puzzle_intelligence.methodology.baseline_exotic_title'|trans }}</p>
+                <p class="mb-0 text-muted">{{ 'puzzle_intelligence.methodology.baseline_exotic_desc'|trans|raw }}</p>
             </div>
         </div>
     </div>
@@ -111,23 +107,17 @@
             {{ include('_part_head.html.twig', {title: '2. ' ~ 'puzzle_intelligence.methodology.section_difficulty_title'|trans}, with_context = false) }}
             <p>{{ 'puzzle_intelligence.methodology.section_difficulty_desc'|trans|raw }}</p>
 
-            <div class="card bg-light border-0 mb-3">
-                <div class="card-body py-2">
-                    <div class="row fs-sm">
-                        <div class="col-md-6">
-                            <p class="mb-1 fw-medium">{{ 'puzzle_intelligence.methodology.difficulty_example_baseline'|trans }} <strong>55 min</strong></p>
-                            <p class="mb-1">{{ 'puzzle_intelligence.methodology.difficulty_example_time'|trans }} <strong>63 min</strong></p>
-                            <p class="mb-1">{{ 'puzzle_intelligence.methodology.difficulty_example_index'|trans }} 63 / 55 = <strong>{{ 1.15|format_number }}</strong></p>
-                            <p class="mb-0 text-muted">&rarr; {{ 'puzzle_intelligence.methodology.difficulty_example_meaning'|trans }}</p>
-                        </div>
-                        <div class="col-md-6">
-                            <div class="grey-tile p-2 text-center mb-2">
-                                <code class="fs-sm">difficulty_index = solve_time / player_baseline</code>
-                            </div>
-                            <div class="grey-tile p-2 text-center">
-                                <code class="fs-sm">puzzle_difficulty = median(all player indices)</code>
-                            </div>
-                        </div>
+            <div class="grey-tile mb-3">
+                <div class="row fs-sm">
+                    <div class="col-md-6">
+                        <p class="mb-1 fw-medium">{{ 'puzzle_intelligence.methodology.difficulty_example_baseline'|trans }} <strong>55 min</strong></p>
+                        <p class="mb-1">{{ 'puzzle_intelligence.methodology.difficulty_example_time'|trans }} <strong>63 min</strong></p>
+                        <p class="mb-1">{{ 'puzzle_intelligence.methodology.difficulty_example_index'|trans }} 63 / 55 = <strong>{{ 1.15|format_number }}</strong></p>
+                        <p class="mb-0 text-muted">&rarr; {{ 'puzzle_intelligence.methodology.difficulty_example_meaning'|trans }}</p>
+                    </div>
+                    <div class="col-md-6">
+                        <p class="mt-2 mt-md-0 mb-1"><code class="fs-sm">difficulty_index = solve_time / player_baseline</code></p>
+                        <p class="mb-0"><code class="fs-sm">puzzle_difficulty = median(all player indices)</code></p>
                     </div>
                 </div>
             </div>
@@ -137,7 +127,7 @@
 
             {% embed '_fold.html.twig' with {fold: {title: 'puzzle_intelligence.methodology.show_formula'|trans, more: true, less: 'puzzle_intelligence.methodology.hide_formula'|trans, id: 'difficultyFormula'}} %}
                 {% block body %}
-<pre class="grey-tile p-3 fs-sm"><code>{{ 'puzzle_intelligence.methodology.formula_player'|trans }}
+<pre class="methodology-formula grey-tile p-3 fs-sm"><code>{{ 'puzzle_intelligence.methodology.formula_player'|trans }}
   difficulty_index = seconds_to_solve / player_baseline
 
   {{ 'puzzle_intelligence.methodology.formula_counts'|trans }}
@@ -181,41 +171,37 @@ puzzle_difficulty = median(all qualifying indices)
             {{ include('_part_head.html.twig', {title: '3. ' ~ 'puzzle_intelligence.methodology.section_skill_title'|trans}, with_context = false) }}
             <p>{{ 'puzzle_intelligence.methodology.section_skill_desc'|trans|raw }}</p>
 
-            <div class="card bg-light border-0 mb-3">
-                <div class="card-body py-2 fs-sm">
-                    <p class="mb-1 fw-medium">{{ 'puzzle_intelligence.methodology.skill_example_title'|trans }}</p>
-                    <p class="mb-1">{{ 'puzzle_intelligence.methodology.skill_example_desc'|trans|raw }}</p>
-                    <p class="mb-1">{{ 'puzzle_intelligence.methodology.skill_example_slower'|trans|raw }}</p>
-                    <p class="mb-1">{{ 'puzzle_intelligence.methodology.skill_example_difficulty'|trans|raw }}</p>
-                    <p class="mb-1">{{ 'puzzle_intelligence.methodology.skill_example_weighted'|trans|raw }}</p>
-                    <p class="mb-1">{{ 'puzzle_intelligence.methodology.skill_example_age'|trans|raw }}</p>
-                    <p class="mb-0 text-muted">{{ 'puzzle_intelligence.methodology.skill_example_result'|trans }}</p>
-                </div>
+            <div class="grey-tile fs-sm mb-3">
+                <p class="mb-1 fw-medium">{{ 'puzzle_intelligence.methodology.skill_example_title'|trans }}</p>
+                <p class="mb-1">{{ 'puzzle_intelligence.methodology.skill_example_desc'|trans|raw }}</p>
+                <p class="mb-1">{{ 'puzzle_intelligence.methodology.skill_example_slower'|trans|raw }}</p>
+                <p class="mb-1">{{ 'puzzle_intelligence.methodology.skill_example_difficulty'|trans|raw }}</p>
+                <p class="mb-1">{{ 'puzzle_intelligence.methodology.skill_example_weighted'|trans|raw }}</p>
+                <p class="mb-1">{{ 'puzzle_intelligence.methodology.skill_example_age'|trans|raw }}</p>
+                <p class="mb-0 text-muted">{{ 'puzzle_intelligence.methodology.skill_example_result'|trans }}</p>
             </div>
 
             {# Skill recency weighting with progress bars #}
-            <div class="card bg-light border-0 mb-3">
-                <div class="card-body py-2 fs-sm">
-                    <p class="mb-1 fw-medium">{{ own_icon('period', 'line', 'bi me-1') }} {{ 'puzzle_intelligence.methodology.skill_decay_title'|trans }}</p>
-                    <p class="mb-2 text-muted">{{ 'puzzle_intelligence.methodology.skill_decay_desc'|trans }}</p>
-                    <div class="row">
-                        <div class="col-md-6">
-                            {% set skill_decay = [
-                                {upTo: 6, percent: 100},
-                                {months: 12, percent: 78},
-                                {months: 18, percent: 61},
-                                {months: 24, percent: 47},
-                                {months: 36, percent: 29},
-                            ] %}
-                            {% for item in skill_decay %}
-                                {{ _self.weight(item) }}
-                            {% endfor %}
-                        </div>
-                        <div class="col-md-6">
-                            <div class="grey-tile p-2 text-center">
-                                <code class="fs-sm">effective_age = max(0, age_months - 6)</code><br>
-                                <code class="fs-sm">age_weight = exp(-effective_age / 24)</code>
-                            </div>
+            <div class="fs-sm mb-4">
+                <p class="mb-1 fw-medium">{{ own_icon('period', 'line', 'bi me-1') }} {{ 'puzzle_intelligence.methodology.skill_decay_title'|trans }}</p>
+                <p class="mb-2 text-muted">{{ 'puzzle_intelligence.methodology.skill_decay_desc'|trans }}</p>
+                <div class="row">
+                    <div class="col-md-6">
+                        {% set skill_decay = [
+                            {upTo: 6, percent: 100},
+                            {months: 12, percent: 78},
+                            {months: 18, percent: 61},
+                            {months: 24, percent: 47},
+                            {months: 36, percent: 29},
+                        ] %}
+                        {% for item in skill_decay %}
+                            {{ _self.weight(item) }}
+                        {% endfor %}
+                    </div>
+                    <div class="col-md-6">
+                        <div class="grey-tile p-2 text-center">
+                            <code class="fs-sm">effective_age = max(0, age_months - 6)</code><br>
+                            <code class="fs-sm">age_weight = exp(-effective_age / 24)</code>
                         </div>
                     </div>
                 </div>
@@ -225,7 +211,7 @@ puzzle_difficulty = median(all qualifying indices)
 
             {% embed '_fold.html.twig' with {fold: {title: 'puzzle_intelligence.methodology.show_formula'|trans, more: true, less: 'puzzle_intelligence.methodology.hide_formula'|trans, id: 'skillFormula'}} %}
                 {% block body %}
-<pre class="grey-tile p-3 fs-sm"><code>{{ 'puzzle_intelligence.methodology.formula_skill_puzzle'|trans }}
+<pre class="methodology-formula grey-tile p-3 fs-sm"><code>{{ 'puzzle_intelligence.methodology.formula_skill_puzzle'|trans }}
   percentile = (slower_count + tied_count / 2) / (total_solvers - 1)
   confidence = min(1.0, sample_size / 50)
   blend = 0.5 &times; confidence
@@ -273,90 +259,76 @@ skill_score = weighted_median(weighted_percentiles, age_weights)
             {{ include('_part_head.html.twig', {title: '4. ' ~ 'puzzle_intelligence.methodology.section_elo_title'|trans}, with_context = false) }}
             <p>{{ 'puzzle_intelligence.methodology.section_elo_desc'|trans|raw }}</p>
 
-            <div class="row g-3 mb-3">
-                <div class="col-md-6">
-                    <div class="card bg-light border-0 h-100">
-                        <div class="card-body py-2 fs-sm">
-                            <h3 class="h6 fs-sm">{{ 'puzzle_intelligence.methodology.elo_fa_title'|trans }}</h3>
-                            <p class="mb-0 text-muted">{{ 'puzzle_intelligence.methodology.elo_fa_desc'|trans }}</p>
-                        </div>
-                    </div>
+            <div class="row g-3 mb-4">
+                <div class="col-md-6 fs-sm">
+                    <h3 class="h6 fs-sm">{{ 'puzzle_intelligence.methodology.elo_fa_title'|trans }}</h3>
+                    <p class="mb-0 text-muted">{{ 'puzzle_intelligence.methodology.elo_fa_desc'|trans }}</p>
                 </div>
-                <div class="col-md-6">
-                    <div class="card bg-light border-0 h-100">
-                        <div class="card-body py-2 fs-sm">
-                            <h3 class="h6 fs-sm">{{ 'puzzle_intelligence.methodology.elo_bt_title'|trans }}</h3>
-                            <p class="mb-0 text-muted">{{ 'puzzle_intelligence.methodology.elo_bt_desc'|trans }}</p>
-                        </div>
-                    </div>
+                <div class="col-md-6 fs-sm">
+                    <h3 class="h6 fs-sm">{{ 'puzzle_intelligence.methodology.elo_bt_title'|trans }}</h3>
+                    <p class="mb-0 text-muted">{{ 'puzzle_intelligence.methodology.elo_bt_desc'|trans }}</p>
                 </div>
             </div>
 
             {# Rating recency weighting with progress bars #}
-            <div class="card bg-light border-0 mb-3">
-                <div class="card-body py-2 fs-sm">
-                    <p class="mb-1 fw-medium">{{ own_icon('period', 'line', 'bi me-1') }} {{ 'puzzle_intelligence.methodology.elo_decay_title'|trans }}</p>
-                    <p class="mb-2 text-muted">{{ 'puzzle_intelligence.methodology.elo_decay_desc'|trans }}</p>
-                    <div class="row">
-                        <div class="col-md-6">
-                            {% set rating_decay = [
-                                {upTo: 3, percent: 100},
-                                {months: 6, percent: 90},
-                                {months: 12, percent: 74},
-                                {months: 18, percent: 61},
-                                {months: 24, percent: 50},
-                            ] %}
-                            {% for item in rating_decay %}
-                                {{ _self.weight(item) }}
-                            {% endfor %}
+            <div class="fs-sm mb-4">
+                <p class="mb-1 fw-medium">{{ own_icon('period', 'line', 'bi me-1') }} {{ 'puzzle_intelligence.methodology.elo_decay_title'|trans }}</p>
+                <p class="mb-2 text-muted">{{ 'puzzle_intelligence.methodology.elo_decay_desc'|trans }}</p>
+                <div class="row">
+                    <div class="col-md-6">
+                        {% set rating_decay = [
+                            {upTo: 3, percent: 100},
+                            {months: 6, percent: 90},
+                            {months: 12, percent: 74},
+                            {months: 18, percent: 61},
+                            {months: 24, percent: 50},
+                        ] %}
+                        {% for item in rating_decay %}
+                            {{ _self.weight(item) }}
+                        {% endfor %}
+                    </div>
+                    <div class="col-md-6">
+                        <div class="grey-tile p-2 text-center">
+                            <code class="fs-sm">effective_age = max(0, age_months - 3)</code><br>
+                            <code class="fs-sm">decay = exp(-effective_age / 30)</code><br>
+                            <code class="fs-sm">decayed_points = points &times; decay</code>
                         </div>
-                        <div class="col-md-6">
-                            <div class="grey-tile p-2 text-center">
-                                <code class="fs-sm">effective_age = max(0, age_months - 3)</code><br>
-                                <code class="fs-sm">decay = exp(-effective_age / 30)</code><br>
-                                <code class="fs-sm">decayed_points = points &times; decay</code>
-                            </div>
-                            <p class="mt-2 mb-0 text-muted">{{ 'puzzle_intelligence.methodology.elo_decay_cutoff'|trans }}</p>
-                        </div>
+                        <p class="mt-2 mb-0 text-muted">{{ 'puzzle_intelligence.methodology.elo_decay_cutoff'|trans }}</p>
                     </div>
                 </div>
             </div>
 
-            <div class="card bg-light border-0 mb-3">
-                <div class="card-body py-2 fs-sm">
-                    <p class="mb-1 fw-medium">{{ 'puzzle_intelligence.methodology.elo_example_title'|trans }}</p>
-                    <p class="mb-1">{{ 'puzzle_intelligence.methodology.elo_example_desc'|trans|raw }}</p>
-                    <div class="row">
-                        <div class="col-md-6">
-                            <p class="mb-1">{{ 'puzzle_intelligence.methodology.elo_example_player_a'|trans|raw }}</p>
-                            <p class="mb-0 text-muted">{{ 'puzzle_intelligence.methodology.elo_example_player_a_score'|trans|raw }}</p>
-                        </div>
-                        <div class="col-md-6">
-                            <p class="mb-1">{{ 'puzzle_intelligence.methodology.elo_example_player_b'|trans|raw }}</p>
-                            <p class="mb-0 text-muted">{{ 'puzzle_intelligence.methodology.elo_example_player_b_score'|trans|raw }}</p>
-                        </div>
+            <div class="grey-tile fs-sm mb-3">
+                <p class="mb-1 fw-medium">{{ 'puzzle_intelligence.methodology.elo_example_title'|trans }}</p>
+                <p class="mb-1">{{ 'puzzle_intelligence.methodology.elo_example_desc'|trans|raw }}</p>
+                <div class="row">
+                    <div class="col-md-6">
+                        <p class="mb-1">{{ 'puzzle_intelligence.methodology.elo_example_player_a'|trans|raw }}</p>
+                        <p class="mb-0 text-muted">{{ 'puzzle_intelligence.methodology.elo_example_player_a_score'|trans|raw }}</p>
                     </div>
-                    <p class="mt-1 mb-0 text-muted">{{ 'puzzle_intelligence.methodology.elo_example_conclusion'|trans }}</p>
+                    <div class="col-md-6">
+                        <p class="mb-1">{{ 'puzzle_intelligence.methodology.elo_example_player_b'|trans|raw }}</p>
+                        <p class="mb-0 text-muted">{{ 'puzzle_intelligence.methodology.elo_example_player_b_score'|trans|raw }}</p>
+                    </div>
                 </div>
+                <p class="mt-1 mb-0 text-muted">{{ 'puzzle_intelligence.methodology.elo_example_conclusion'|trans }}</p>
             </div>
 
-            <div class="card bg-light border-0 mb-3">
-                <div class="card-body py-2 fs-sm">
-                    <p class="mb-1 fw-medium"><i class="bi bi-shield-check me-1"></i> {{ 'puzzle_intelligence.methodology.elo_antigaming_title'|trans }}</p>
-                    <ul class="mb-0 text-muted ps-3">
-                        <li>{{ 'puzzle_intelligence.methodology.elo_antigaming_grinding'|trans|raw }}</li>
-                        <li>{{ 'puzzle_intelligence.methodology.elo_antigaming_volume'|trans|raw }}</li>
-                        <li>{{ 'puzzle_intelligence.methodology.elo_antigaming_easy'|trans|raw }}</li>
-                        <li>{{ 'puzzle_intelligence.methodology.elo_antigaming_inactivity'|trans|raw }}</li>
-                    </ul>
-                </div>
+            <div class="fs-sm mb-4">
+                <p class="mb-1 fw-medium"><i class="bi bi-shield-check me-1"></i> {{ 'puzzle_intelligence.methodology.elo_antigaming_title'|trans }}</p>
+                <ul class="mb-0 text-muted ps-3">
+                    <li>{{ 'puzzle_intelligence.methodology.elo_antigaming_grinding'|trans|raw }}</li>
+                    <li>{{ 'puzzle_intelligence.methodology.elo_antigaming_volume'|trans|raw }}</li>
+                    <li>{{ 'puzzle_intelligence.methodology.elo_antigaming_easy'|trans|raw }}</li>
+                    <li>{{ 'puzzle_intelligence.methodology.elo_antigaming_inactivity'|trans|raw }}</li>
+                </ul>
             </div>
 
             <p class="fs-sm">{{ 'puzzle_intelligence.methodology.section_elo_minimum'|trans|raw }}</p>
 
             {% embed '_fold.html.twig' with {fold: {title: 'puzzle_intelligence.methodology.show_formula'|trans, more: true, less: 'puzzle_intelligence.methodology.hide_formula'|trans, id: 'eloFormula'}} %}
                 {% block body %}
-<pre class="grey-tile p-3 fs-sm"><code>{{ 'puzzle_intelligence.methodology.formula_window'|trans }}
+<pre class="methodology-formula grey-tile p-3 fs-sm"><code>{{ 'puzzle_intelligence.methodology.formula_window'|trans }}
 
 {{ 'puzzle_intelligence.methodology.formula_rating_puzzle'|trans }}
   fa_percentile = {{ 'puzzle_intelligence.methodology.formula_first_rank'|trans }} (0&ndash;1)
@@ -391,53 +363,49 @@ rating = 0.75 &times; fa_portfolio + 0.25 &times; bt_portfolio
             <p class="fs-sm mb-3">{{ 'puzzle_intelligence.methodology.prediction_intro'|trans|raw }}</p>
 
             {# Improvement Ratios #}
-            <div class="card bg-light border-0 mb-3">
-                <div class="card-body py-2 fs-sm">
-                    <p class="mb-1 fw-medium"><i class="bi bi-graph-down me-1"></i> {{ 'puzzle_intelligence.methodology.prediction_ratios_title'|trans }}</p>
-                    <p class="mb-1 text-muted">{{ 'puzzle_intelligence.methodology.prediction_ratios_desc'|trans|raw }}</p>
-                    <pre class="grey-tile p-2 fs-sm mt-2 mb-2"><code>{{ 'puzzle_intelligence.methodology.prediction_ratios_formula'|trans|raw }}</code></pre>
-                    <p class="mb-1 text-muted">{{ 'puzzle_intelligence.methodology.prediction_ratios_gap_desc'|trans|raw }}</p>
-                    <div class="table-responsive mt-2">
-                        <table class="table table-sm fs-sm mb-0">
-                            <thead><tr><th>{{ 'puzzle_intelligence.methodology.prediction_ratios_gap_header'|trans }}</th><th>{{ 'puzzle_intelligence.methodology.prediction_ratios_gap_range'|trans }}</th></tr></thead>
-                            <tbody>
-                                <tr><td>lt30d</td><td>{{ 'puzzle_intelligence.methodology.gap_days'|trans({'%days%': '< 30'}) }}</td></tr>
-                                <tr><td>1_3m</td><td>{{ 'puzzle_intelligence.methodology.gap_days'|trans({'%days%': '30 – 89'}) }}</td></tr>
-                                <tr><td>3_12m</td><td>{{ 'puzzle_intelligence.methodology.gap_days'|trans({'%days%': '90 – 364'}) }}</td></tr>
-                                <tr><td>gt12m</td><td>{{ 'puzzle_intelligence.methodology.gap_days'|trans({'%days%': '365+'}) }}</td></tr>
-                            </tbody>
-                        </table>
-                    </div>
+            <div class="fs-sm mb-4">
+                <p class="mb-1 fw-medium"><i class="bi bi-graph-down me-1"></i> {{ 'puzzle_intelligence.methodology.prediction_ratios_title'|trans }}</p>
+                <p class="mb-1 text-muted">{{ 'puzzle_intelligence.methodology.prediction_ratios_desc'|trans|raw }}</p>
+                <pre class="methodology-formula grey-tile p-2 fs-sm mt-2 mb-2"><code>{{ 'puzzle_intelligence.methodology.prediction_ratios_formula'|trans|raw }}</code></pre>
+                <p class="mb-1 text-muted">{{ 'puzzle_intelligence.methodology.prediction_ratios_gap_desc'|trans|raw }}</p>
+                <div class="table-responsive mt-2">
+                    <table class="table table-sm fs-sm mb-0">
+                        <thead><tr><th>{{ 'puzzle_intelligence.methodology.prediction_ratios_gap_header'|trans }}</th><th>{{ 'puzzle_intelligence.methodology.prediction_ratios_gap_range'|trans }}</th></tr></thead>
+                        <tbody>
+                            <tr><td>lt30d</td><td>{{ 'puzzle_intelligence.methodology.gap_days'|trans({'%days%': '< 30'}) }}</td></tr>
+                            <tr><td>1_3m</td><td>{{ 'puzzle_intelligence.methodology.gap_days'|trans({'%days%': '30 – 89'}) }}</td></tr>
+                            <tr><td>3_12m</td><td>{{ 'puzzle_intelligence.methodology.gap_days'|trans({'%days%': '90 – 364'}) }}</td></tr>
+                            <tr><td>gt12m</td><td>{{ 'puzzle_intelligence.methodology.gap_days'|trans({'%days%': '365+'}) }}</td></tr>
+                        </tbody>
+                    </table>
                 </div>
             </div>
 
             {# Personal Prediction with Blending #}
-            <div class="card bg-light border-0 mb-3">
-                <div class="card-body py-2 fs-sm">
-                    <p class="mb-1 fw-medium">{{ own_icon('one', 'line', 'bi me-1') }} {{ 'puzzle_intelligence.methodology.prediction_personal_title'|trans }}</p>
-                    <p class="mb-1 text-muted">{{ 'puzzle_intelligence.methodology.prediction_personal_desc'|trans|raw }}</p>
-                    <pre class="grey-tile p-2 fs-sm mt-2"><code>{{ 'puzzle_intelligence.methodology.prediction_personal_formula'|trans|raw }}</code></pre>
-                    <p class="mt-2 mb-0 text-muted">{{ 'puzzle_intelligence.methodology.prediction_personal_dampening'|trans }}</p>
-                </div>
+            <div class="fs-sm mb-4">
+                <p class="mb-1 fw-medium">{{ own_icon('one', 'line', 'bi me-1') }} {{ 'puzzle_intelligence.methodology.prediction_personal_title'|trans }}</p>
+                <p class="mb-1 text-muted">{{ 'puzzle_intelligence.methodology.prediction_personal_desc'|trans|raw }}</p>
+                <pre class="methodology-formula grey-tile p-2 fs-sm mt-2"><code>{{ 'puzzle_intelligence.methodology.prediction_personal_formula'|trans|raw }}</code></pre>
+                <p class="mt-2 mb-0 text-muted">{{ 'puzzle_intelligence.methodology.prediction_personal_dampening'|trans }}</p>
             </div>
 
             {# Statistical Prediction #}
-            <div class="card bg-light border-0 mb-3">
-                <div class="card-body py-2 fs-sm">
-                    <p class="mb-1 fw-medium"><i class="bi bi-calculator me-1"></i> {{ 'puzzle_intelligence.methodology.prediction_statistical_title'|trans }}</p>
-                    <p class="mb-1 text-muted">{{ 'puzzle_intelligence.methodology.prediction_statistical_desc'|trans }}</p>
-                    <div class="grey-tile p-2 text-center mt-2 mb-2">
-                        <code class="fs-sm">predicted_time = your_pace &times; puzzle_difficulty &times; your_taste &times; context</code>
-                    </div>
-                    {# Our own HTML only (strong, br) - no value goes into it #}
-                    <p class="mb-2 text-muted">{{ 'puzzle_intelligence.methodology.prediction_statistical_parts'|trans|raw }}</p>
+            <div class="fs-sm mb-4">
+                <p class="mb-1 fw-medium"><i class="bi bi-calculator me-1"></i> {{ 'puzzle_intelligence.methodology.prediction_statistical_title'|trans }}</p>
+                <p class="mb-1 text-muted">{{ 'puzzle_intelligence.methodology.prediction_statistical_desc'|trans }}</p>
+                <div class="grey-tile p-2 text-center mt-2 mb-2">
+                    <code class="fs-sm">predicted_time = your_pace &times; puzzle_difficulty &times; your_taste &times; context</code>
+                </div>
+                {# Our own HTML only (strong, br) - no value goes into it #}
+                <p class="mb-2 text-muted">{{ 'puzzle_intelligence.methodology.prediction_statistical_parts'|trans|raw }}</p>
+                <div class="grey-tile p-2 mb-2">
                     <p class="mb-1">{{ 'puzzle_intelligence.methodology.prediction_statistical_example_baseline'|trans }} <strong>55 min</strong></p>
                     <p class="mb-1">{{ 'puzzle_intelligence.methodology.prediction_statistical_example_difficulty'|trans }} <strong>{{ 1.15|format_number }}</strong> ({{ 'puzzle_intelligence.difficulty.tiers.challenging'|trans }})</p>
-                    <p class="mb-1">{{ 'puzzle_intelligence.methodology.prediction_statistical_example_predicted'|trans }} 55 &times; {{ 1.15|format_number }} = <strong>~63 min</strong></p>
-                    <p class="mb-2 text-muted">{{ 'puzzle_intelligence.methodology.prediction_statistical_range'|trans }}</p>
-                    {# The friendly zones of the cards (docs/features/insights/prediction-feel.md) - the only page with their odds. Our own HTML only #}
-                    <p class="mb-0 text-muted" data-testid="methodology-zones">{{ 'puzzle_intelligence.methodology.prediction_zones'|trans|raw }}</p>
+                    <p class="mb-0">{{ 'puzzle_intelligence.methodology.prediction_statistical_example_predicted'|trans }} 55 &times; {{ 1.15|format_number }} = <strong>~63 min</strong></p>
                 </div>
+                <p class="mb-2 text-muted">{{ 'puzzle_intelligence.methodology.prediction_statistical_range'|trans }}</p>
+                {# The friendly zones of the cards (docs/features/insights/prediction-feel.md) - the only page with their odds. Our own HTML only #}
+                <p class="mb-0 text-muted" data-testid="methodology-zones">{{ 'puzzle_intelligence.methodology.prediction_zones'|trans|raw }}</p>
             </div>
 
             {#
@@ -446,24 +414,22 @@ rating = 0.75 &times; fa_portfolio + 0.25 &times; bt_portfolio
                 confirm the windows (STATUS.md "Gate verdict"). Our own HTML only (strong, the Insights link) - no value
                 goes into it but our own URL.
             #}
-            <div class="card bg-light border-0 mb-0 methodology-anchor" id="pair-team-estimates" data-testid="methodology-pair-team">
-                <div class="card-body py-2 fs-sm">
-                    <p class="mb-1 fw-medium">{{ own_icon('team', 'line', 'bi me-1') }} {{ 'puzzle_intelligence.methodology.prediction_group_title'|trans }}</p>
-                    <p class="mb-2 text-muted">{{ 'puzzle_intelligence.methodology.prediction_group_desc'|trans }}</p>
-                    <ol class="ps-3 mb-2 text-muted">
-                        <li class="mb-1">{{ 'puzzle_intelligence.methodology.prediction_group_paces'|trans|raw }}</li>
-                        <li class="mb-1">{{ 'puzzle_intelligence.methodology.prediction_group_coordination'|trans|raw }}</li>
-                        <li class="mb-1">{{ 'puzzle_intelligence.methodology.prediction_group_history'|trans|raw }}</li>
-                        <li>{{ 'puzzle_intelligence.methodology.prediction_group_own_time'|trans|raw }}</li>
-                    </ol>
-                    <div class="grey-tile p-2 text-center mb-2">
-                        <code class="fs-sm">together = coordination &times; puzzle_difficulty &divide; (1/pace&#8321; + 1/pace&#8322; + &hellip;) &times; your_history_together</code>
-                    </div>
-                    <p class="mb-1 text-muted">{{ 'puzzle_intelligence.methodology.prediction_group_rough'|trans }}</p>
-                    <p class="mb-1 text-muted">{{ 'puzzle_intelligence.methodology.prediction_group_frozen'|trans }}</p>
-                    <p class="mb-1 text-muted">{{ 'puzzle_intelligence.methodology.prediction_group_windows'|trans }}</p>
-                    <p class="mb-0 text-muted">{{ 'puzzle_intelligence.methodology.prediction_group_insights'|trans({'%url%': path('insights')|e('html_attr')})|raw }}</p>
+            <div class="fs-sm methodology-anchor" id="pair-team-estimates" data-testid="methodology-pair-team">
+                <p class="mb-1 fw-medium">{{ own_icon('team', 'line', 'bi me-1') }} {{ 'puzzle_intelligence.methodology.prediction_group_title'|trans }}</p>
+                <p class="mb-2 text-muted">{{ 'puzzle_intelligence.methodology.prediction_group_desc'|trans }}</p>
+                <ol class="ps-3 mb-2 text-muted">
+                    <li class="mb-1">{{ 'puzzle_intelligence.methodology.prediction_group_paces'|trans|raw }}</li>
+                    <li class="mb-1">{{ 'puzzle_intelligence.methodology.prediction_group_coordination'|trans|raw }}</li>
+                    <li class="mb-1">{{ 'puzzle_intelligence.methodology.prediction_group_history'|trans|raw }}</li>
+                    <li>{{ 'puzzle_intelligence.methodology.prediction_group_own_time'|trans|raw }}</li>
+                </ol>
+                <div class="grey-tile p-2 text-center mb-2">
+                    <code class="fs-sm">together = coordination &times; puzzle_difficulty &divide; (1/pace&#8321; + 1/pace&#8322; + &hellip;) &times; your_history_together</code>
                 </div>
+                <p class="mb-1 text-muted">{{ 'puzzle_intelligence.methodology.prediction_group_rough'|trans }}</p>
+                <p class="mb-1 text-muted">{{ 'puzzle_intelligence.methodology.prediction_group_frozen'|trans }}</p>
+                <p class="mb-1 text-muted">{{ 'puzzle_intelligence.methodology.prediction_group_windows'|trans }}</p>
+                <p class="mb-0 text-muted">{{ 'puzzle_intelligence.methodology.prediction_group_insights'|trans({'%url%': path('insights')|e('html_attr')})|raw }}</p>
             </div>
         </div>
     </div>
@@ -473,7 +439,7 @@ rating = 0.75 &times; fa_portfolio + 0.25 &times; bt_portfolio
         <div class="card-body">
             {{ include('_part_head.html.twig', {title: '6. ' ~ 'puzzle_intelligence.methodology.section_personality_title'|trans}, with_context = false) }}
 
-            <div class="row g-3">
+            <div class="row gx-3 gy-4">
                 {% set metrics = [
                     {icon: 'bi-arrow-repeat', name: 'puzzle_intelligence.personality.memorability', desc: 'puzzle_intelligence.personality.memorability_desc', detail: 'puzzle_intelligence.methodology.personality_memorability_detail', formula: 'learning_rate = (attempt_1 - attempt_3) / attempt_1\nmemorability = puzzle_learning_rate / global_learning_rate'},
                     {icon: 'bi-speedometer2', name: 'puzzle_intelligence.personality.skill_sensitivity', desc: 'puzzle_intelligence.personality.skill_sensitivity_desc', detail: 'puzzle_intelligence.methodology.personality_skill_sensitivity_detail', formula: 'skill_sensitivity = P75(indices) / P25(indices)'},
@@ -483,17 +449,13 @@ rating = 0.75 &times; fa_portfolio + 0.25 &times; bt_portfolio
                 ] %}
                 {% for metric in metrics %}
                     <div class="col-md-6">
-                        <div class="card bg-light border-0 h-100">
-                            <div class="card-body py-2">
-                                <h3 class="h6 fs-sm">
-                                    <i class="{{ metric.icon }} me-1"></i>
-                                    {{ metric.name|trans }}
-                                </h3>
-                                <p class="fs-sm text-muted mb-1">{{ metric.desc|trans }}</p>
-                                <small class="text-muted fst-italic">{{ metric.detail|trans }}</small>
-                                <pre class="grey-tile p-1 fs-sm mt-2 text-center"><code>{{ metric.formula }}</code></pre>
-                            </div>
-                        </div>
+                        <h3 class="h6 fs-sm">
+                            <i class="{{ metric.icon }} me-1"></i>
+                            {{ metric.name|trans }}
+                        </h3>
+                        <p class="fs-sm text-muted mb-1">{{ metric.desc|trans }}</p>
+                        <small class="text-muted fst-italic">{{ metric.detail|trans }}</small>
+                        <pre class="methodology-formula grey-tile p-1 fs-sm mt-2 text-center"><code>{{ metric.formula }}</code></pre>
                     </div>
                 {% endfor %}
             </div>
@@ -539,23 +501,21 @@ rating = 0.75 &times; fa_portfolio + 0.25 &times; bt_portfolio
                 </div>
             </div>
 
-            <div class="card bg-light border-0">
-                <div class="card-body py-2 fs-sm">
-                    <p class="mb-2 fw-medium">{{ 'puzzle_intelligence.methodology.thresholds_title'|trans }}</p>
-                    <div class="table-responsive">
-                        <table class="table table-sm table-borderless mb-0 fs-sm">
-                            <tbody>
-                                <tr><td>{{ 'puzzle_intelligence.methodology.section_baseline_title'|trans }}</td><td class="text-muted">{{ 'puzzle_intelligence.methodology.threshold_baseline'|trans }}</td></tr>
-                                <tr><td>{{ 'puzzle_intelligence.methodology.section_difficulty_title'|trans }}</td><td class="text-muted">{{ 'puzzle_intelligence.methodology.threshold_difficulty'|trans }}</td></tr>
-                                <tr><td>{{ 'puzzle_intelligence.methodology.section_skill_title'|trans }}</td><td class="text-muted">{{ 'puzzle_intelligence.methodology.threshold_skill'|trans }}</td></tr>
-                                <tr><td>{{ 'puzzle_intelligence.methodology.section_elo_title'|trans }}</td><td class="text-muted">{{ 'puzzle_intelligence.methodology.threshold_elo'|trans }}</td></tr>
-                                <tr><td>{{ 'puzzle_intelligence.personality.memorability'|trans }}</td><td class="text-muted">{{ 'puzzle_intelligence.methodology.threshold_memorability'|trans }}</td></tr>
-                                <tr><td>{{ 'puzzle_intelligence.personality.skill_sensitivity'|trans }} / {{ 'puzzle_intelligence.personality.predictability'|trans }}</td><td class="text-muted">{{ 'puzzle_intelligence.methodology.threshold_sensitivity_predictability'|trans }}</td></tr>
-                                <tr><td>{{ 'puzzle_intelligence.personality.box_dependence'|trans }}</td><td class="text-muted">{{ 'puzzle_intelligence.methodology.threshold_box_dependence'|trans }}</td></tr>
-                                <tr><td>{{ 'puzzle_intelligence.personality.improvement_ceiling'|trans }}</td><td class="text-muted">{{ 'puzzle_intelligence.methodology.threshold_improvement_ceiling'|trans }}</td></tr>
-                            </tbody>
-                        </table>
-                    </div>
+            <div class="fs-sm">
+                <p class="mb-2 fw-medium">{{ 'puzzle_intelligence.methodology.thresholds_title'|trans }}</p>
+                <div class="table-responsive">
+                    <table class="table table-sm table-borderless mb-0 fs-sm">
+                        <tbody>
+                            <tr><td>{{ 'puzzle_intelligence.methodology.section_baseline_title'|trans }}</td><td class="text-muted">{{ 'puzzle_intelligence.methodology.threshold_baseline'|trans }}</td></tr>
+                            <tr><td>{{ 'puzzle_intelligence.methodology.section_difficulty_title'|trans }}</td><td class="text-muted">{{ 'puzzle_intelligence.methodology.threshold_difficulty'|trans }}</td></tr>
+                            <tr><td>{{ 'puzzle_intelligence.methodology.section_skill_title'|trans }}</td><td class="text-muted">{{ 'puzzle_intelligence.methodology.threshold_skill'|trans }}</td></tr>
+                            <tr><td>{{ 'puzzle_intelligence.methodology.section_elo_title'|trans }}</td><td class="text-muted">{{ 'puzzle_intelligence.methodology.threshold_elo'|trans }}</td></tr>
+                            <tr><td>{{ 'puzzle_intelligence.personality.memorability'|trans }}</td><td class="text-muted">{{ 'puzzle_intelligence.methodology.threshold_memorability'|trans }}</td></tr>
+                            <tr><td>{{ 'puzzle_intelligence.personality.skill_sensitivity'|trans }} / {{ 'puzzle_intelligence.personality.predictability'|trans }}</td><td class="text-muted">{{ 'puzzle_intelligence.methodology.threshold_sensitivity_predictability'|trans }}</td></tr>
+                            <tr><td>{{ 'puzzle_intelligence.personality.box_dependence'|trans }}</td><td class="text-muted">{{ 'puzzle_intelligence.methodology.threshold_box_dependence'|trans }}</td></tr>
+                            <tr><td>{{ 'puzzle_intelligence.personality.improvement_ceiling'|trans }}</td><td class="text-muted">{{ 'puzzle_intelligence.methodology.threshold_improvement_ceiling'|trans }}</td></tr>
+                        </tbody>
+                    </table>
                 </div>
             </div>
         </div>

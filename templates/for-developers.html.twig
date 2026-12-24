@@ -359,7 +359,7 @@ HTTP/1.1 200 OK
                     <tbody>
                         {% for section in endpoint_sections %}
                             {% if section.title is not null %}
-                                <tr><td colspan="4" class="ps-3 fw-bold bg-light text-muted fs-sm pt-2 pb-1">{{ section.title|trans }}</td></tr>
+                                <tr><td colspan="4" class="ps-3 fw-bold text-muted fs-sm pt-2 pb-1">{{ section.title|trans }}</td></tr>
                             {% endif %}
                             {% for endpoint in section.endpoints %}
                                 <tr>

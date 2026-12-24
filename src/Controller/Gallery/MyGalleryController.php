@@ -74,6 +74,7 @@ final class MyGalleryController extends AbstractController
         }
 
         return GalleryOwnerRequest::ownersOnly($this->render('gallery/manage.html.twig', [
+            'page_notice_first' => $gallery->hiddenByModerators,
             'gallery' => $gallery,
             'items' => $items,
             'shown_photos' => $shownPhotos,

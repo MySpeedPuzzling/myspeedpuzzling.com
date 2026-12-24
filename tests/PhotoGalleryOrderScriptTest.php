@@ -27,7 +27,7 @@ final class PhotoGalleryOrderScriptTest extends TestCase
             ['url' => '/en/my-galleries/g1/order', 'body' => ['order' => ['b', 'a', 'c']], 'token' => 'tok', 'type' => 'application/json'],
             ['url' => '/en/my-galleries/g1/order', 'body' => ['order' => ['c', 'b', 'a']], 'token' => 'tok', 'type' => 'application/json'],
         ], $facts['posts']);
-        self::assertSame(['shown' => false, 'text' => ''], $facts['error']);
+        self::assertSame([], $facts['messages']);
         // Only tiles drag, and a phone's long press starts it (never a scroll)
         self::assertSame('[data-result-id]', $facts['draggable']);
         self::assertTrue($facts['touchDelay']);
@@ -39,7 +39,7 @@ final class PhotoGalleryOrderScriptTest extends TestCase
 
         self::assertSame(['b', 'a', 'c'], $facts['saved']);
         self::assertSame(['b', 'a', 'c'], $facts['after'], 'Back to the last order the server took');
-        self::assertSame(['shown' => true, 'text' => 'Could not save'], $facts['error']);
+        self::assertSame([['Could not save', 'warning']], $facts['messages']);
         self::assertSame(2, $facts['posts']);
     }
 

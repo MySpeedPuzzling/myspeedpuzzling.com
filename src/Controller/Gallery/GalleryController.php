@@ -70,6 +70,7 @@ final class GalleryController extends AbstractController
         $isOwner = $gallery->isOwnersView();
 
         return GalleryLinkHeaders::apply($this->render('gallery/page.html.twig', [
+            'page_notice_first' => $isOwner && ($gallery->hiddenByModerators || $gallery->linkPaused()),
             'gallery' => $gallery,
             'photos' => $photos,
             'page' => SharedResultPhotosPage::fromRequest($requested->number, $photos->count),

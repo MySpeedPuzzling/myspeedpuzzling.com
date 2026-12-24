@@ -340,7 +340,7 @@ final class AlbumFlowTest extends WebTestCase
         $form['gallery_form[visibility]'] = 'link';
         $page = $browser->submit($form);
         self::assertResponseStatusCodeSame(422);
-        self::assertStringContainsString('will see these 2 photos', $page->filter('[data-testid="gallery-private-warning-count"]')->text());
+        self::assertStringContainsString('will see these 2 photos', $page->filter('[data-testid="gallery-private-warning"]')->text());
 
         $browser->submit($page->filter('[data-testid="gallery-form-submit"]')->form());
         self::assertResponseStatusCodeSame(303);

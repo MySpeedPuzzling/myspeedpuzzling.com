@@ -78,6 +78,7 @@ final class PhotoWallController extends AbstractController
         }
 
         $response = $this->render('photo_wall/page.html.twig', [
+            'page_notice_first' => $wall->hiddenByModerators,
             'owner' => $owner,
             'wall' => $wall,
             'preview' => $preview,

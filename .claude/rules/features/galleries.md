@@ -212,3 +212,7 @@ photos = the photo wall, albums, an event's Official and Community photos; phase
   event columns, never pushed (`PushComposer` null). Guards: `CommunityEventPhotoHandlersTest`,
   `CommunityEventPhotosControllerTest`, cases in the Blocklist / PrivateProfile / Draft / CopyPhotos / HtmlEscaping
   canaries, `PushComposerTest`.
+- **Who sees it, said to the owner** (DESIGN.md "The One Notice Rule"): a quiet line under the title (`_status_line.html.twig`)
+  on `gallery/page` (`gallery/_owner_line.html.twig`, with Manage) and on `gallery_sharing/page`; a notice only for what waits
+  or does not work: hidden by moderators, the link Paused, the chosen people of a private owner. Then "Confirm your e-mail"
+  gives way (`page_notice_first` in the controllers).

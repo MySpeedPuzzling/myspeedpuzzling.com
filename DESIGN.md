@@ -179,6 +179,8 @@ On Home and on the own profile: one notice, and in its season one card under it 
 - One look, `_notice.html.twig`: the white card, dark words, only the icon on its round plate has a colour. In a card or a form
   it is `ground` without a shadow. At most one white button and one underlined link; on a computer they stand on the right.
 - Only a tip or an offer can be closed (×). The others go away when it is done.
+- How a page stands right now ("Only the people you chose see this page.") is no notice but a quiet line under its name, with at
+  most one underlined way to change it: `_status_line.html.twig`.
 
 **The Edge to Edge Rule.** On a phone (below 576 px) every list runs from one side of the screen to the other: puzzles, results,
 times, offers. The rows and the lines between them reach both edges, the content stands 10 px from them, a small disc on a

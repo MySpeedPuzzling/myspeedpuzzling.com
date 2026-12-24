@@ -8374,7 +8374,7 @@ private_profile_viewers:
     suggestions: "Joueurs que vous suivez :"
     suggestions_more: "Afficher %count% de plus"
     list_title: "Personnes qui peuvent me voir (%count%)"
-    empty: "Personne pour l'instant - vous êtes masqué pour tout le monde."
+    empty: "Personne n’est encore sur la liste"
     remove: "Retirer"
     added: "C'est fait. Ils voient maintenant votre profil et vos résultats."
     removed: "Retiré. Ils vous voient à nouveau comme un Puzzleur masqué."
@@ -10957,7 +10957,6 @@ collection_sharing:
     status:
         private: "Cette collection est actuellement privée, vous seul la voyez donc. Les personnes ci-dessous la verront dès que vous choisirez « Seulement les personnes que je choisis »."
         public: "Cette collection est actuellement publique, tout le monde la voit donc. Choisissez « Seulement les personnes que je choisis » pour ne la montrer qu'aux personnes ci-dessous."
-        shared: "Seuls vous et les personnes ci-dessous voyez cette collection."
     suggestions: "Joueurs que vous suivez :"
     title: "Qui peut voir « %name% »"
     visibility_shared: "Seulement les personnes que je choisis"
@@ -21916,7 +21915,7 @@ gallery:
         items_title: "Puzzles terminés"
         add_photos: "Ajouter des photos"
         arrange_hint: "Faites glisser un puzzle (ou utilisez les flèches) pour changer l'ordre."
-        order_failed: "Le nouvel ordre n'a pas pu être enregistré. Les puzzles reprennent le dernier ordre enregistré."
+        order_failed: "Le nouvel ordre n'a pas pu être enregistré. Veuillez réessayer."
         cover: "Couverture"
         make_cover: "En faire la couverture"
         move_earlier: "Avancer"
@@ -22016,7 +22015,6 @@ gallery_sharing:
     native_title: "Qui la voit"
     intro: "Seuls vous et les personnes de cette liste voyez cette galerie. Personne n’est prévenu quand vous l’ajoutez : on la trouve dans Mes galeries, sous « Partagé avec vous », et sur votre profil."
     status:
-        chosen: "Seuls vous et les personnes ci-dessous voyez cette galerie."
         other: "La galerie est actuellement « %visibility% ». Les personnes ci-dessous la verront quand vous choisirez « Personnes choisies »."
     switch: "La montrer seulement à elles"
     private_profile: "Votre profil est privé. Les personnes ici n’ouvrent cette galerie que si elles sont aussi sur la liste de qui peut voir votre profil."

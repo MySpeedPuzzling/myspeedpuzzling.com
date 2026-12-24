@@ -1,0 +1,45 @@
+// The quiet line under a page's name: how the page stands right now and one way to change it
+// (templates/_status_line.html.twig, DESIGN.md "The One Notice Rule").
+
+.status-line {
+    display: flex;
+    gap: .5rem;
+    margin-bottom: 1rem;
+    color: $gray-700;
+    font-size: .9375rem;
+    line-height: 1.4;
+
+    form {
+        display: inline;
+    }
+}
+
+.status-line-icon {
+    flex: none;
+    color: $text-soft;
+}
+
+.status-line-link {
+    position: relative;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: $gray-900;
+    font-weight: $font-weight-medium;
+    text-decoration: underline;
+    text-underline-offset: .2em;
+
+    // Room for a finger without moving the lines apart
+    &::after {
+        position: absolute;
+        inset: -.875rem -.25rem;
+        content: "";
+    }
+}
+
+.status-line-note {
+    display: block;
+    margin-top: .125rem;
+    color: $text-soft;
+    font-size: .8125rem;
+}

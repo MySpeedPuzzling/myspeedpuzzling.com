@@ -1,15 +1,16 @@
 /* stimulusFetch: 'lazy' */
 import { Controller } from '@hotwired/stimulus';
+import { say } from '../floating_message.js';
 
 /*
  * The owner's order of an album (docs/features/galleries.md §6.7 "Reorder", templates/gallery/manage.html.twig): drag a
  * tile (SortableJS, loaded only here - a long press on a phone) or the ← / → buttons (keyboard, and phones where a drag
  * is awkward). Every change posts the full order as JSON (`{"order": [resultId, …]}`, header X-CSRF-Token -
  * ReorderGalleryController); saves go out one after another. A refused or failed save puts the tiles back in the last
- * order the server took and says so in the page.
+ * order the server took and says so in a floating message.
  */
 export default class extends Controller {
-    static targets = ['list', 'error'];
+    static targets = ['list'];
 
     static values = {
         url: String,
@@ -129,7 +130,6 @@ export default class extends Controller {
 
             if (response.ok) {
                 this.saved = order;
-                this.showError(false);
 
                 return;
             }
@@ -138,7 +138,7 @@ export default class extends Controller {
         }
 
         this.restore();
-        this.showError(true);
+        say(this.failedMessageValue, 'warning');
     }
 
     // The last order the server took
@@ -154,14 +154,5 @@ export default class extends Controller {
         });
 
         this.updateButtons();
-    }
-
-    showError(failed) {
-        if (!this.hasErrorTarget) {
-            return;
-        }
-
-        this.errorTarget.textContent = failed ? this.failedMessageValue : '';
-        this.errorTarget.classList.toggle('d-none', !failed);
     }
 }

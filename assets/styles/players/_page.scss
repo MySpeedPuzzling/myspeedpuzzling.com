@@ -1,16 +1,5 @@
 // Page frame and the person rows (foundation); the Community header, period switch and sections: _community.scss
 
-$players-surface-radius: 1rem;
-
-// A tile to choose from (a country): its hairline turns coral for the chosen one. The page's cards are the site's
-// white card (`white-card`, _mixins.scss)
-@mixin players-surface {
-    border: 1px solid $border-color;
-    border-radius: $players-surface-radius;
-    background: $white;
-    box-shadow: $box-shadow-sm;
-}
-
 // One rule for every section (docs/features/home-feed/phase-1-community.md "Round 2"): the section's header - title,
 // window or status line, its switches - stays on the page; only the content (a list, a board) sits in a white card,
 // from a tablet up (Apple's inset grouped lists, Material's card collections). On a phone the content stays flat and

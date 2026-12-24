@@ -151,7 +151,7 @@ an icon that has one.
 | `gem` | membership |
 | `lock` | members only - never "private" |
 | `crown` | behind the fastest: the gap to it, always with the time (the arrow up beside it is the gap to the time above) |
-| `wait` | waiting, needs verification, something that comes by itself (votes next month) |
+| `wait` | waiting, needs verification, something that comes by itself (votes next month, a daily limit) |
 | `swap` | swap |
 | `search` | search |
 | `bell` | notifications |

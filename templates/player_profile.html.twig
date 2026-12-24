@@ -108,7 +108,7 @@
         <div class="profile-standing mb-4">
             {# Ranking opted-out player viewing own profile #}
             {% if player.rankingOptedOut and is_own_profile %}
-                <div class="d-flex flex-column flex-md-row align-items-md-stretch gap-2 mb-2 w-100">
+                <div class="d-flex flex-column flex-md-row align-items-md-stretch gap-3 mb-3 w-100">
                     <div class="card shadow-sm flex-grow-1">
                         <div class="card-body py-2 px-3 d-flex flex-column">
                             <div class="d-flex align-items-center gap-2 mb-1">
@@ -140,7 +140,7 @@
 
             {# Private player viewing own profile — explain why no rankings #}
             {% elseif player.isPrivate and is_own_profile %}
-                <div class="d-flex flex-column flex-md-row align-items-md-stretch gap-2 mb-2 w-100">
+                <div class="d-flex flex-column flex-md-row align-items-md-stretch gap-3 mb-3 w-100">
                     <div class="card shadow-sm flex-grow-1">
                         <div class="card-body py-2 px-3 d-flex flex-column">
                             <div class="d-flex align-items-center gap-2 mb-1">
@@ -163,7 +163,7 @@
 
             {# Normal member view #}
             {% elseif logged_user.profile is not null and logged_user.profile.activeMembership %}
-                <div class="d-flex flex-column flex-md-row align-items-md-stretch gap-2 mb-2 w-100">
+                <div class="d-flex flex-column flex-md-row align-items-md-stretch gap-3 mb-3 w-100">
                     <twig:PlayerSkillProfile playerId="{{ player.playerId }}" />
                     <twig:PlayerRatingProfile
                         playerId="{{ player.playerId }}"
@@ -172,7 +172,7 @@
                 </div>
             {# Everybody else: the rating card only - the header's skill-tier chip is the one lock on the page #}
             {% else %}
-                <div class="d-flex flex-column flex-md-row align-items-md-stretch gap-2 mb-2 w-100">
+                <div class="d-flex flex-column flex-md-row align-items-md-stretch gap-3 mb-3 w-100">
                     <twig:PlayerRatingProfile
                         playerId="{{ player.playerId }}"
                         :isOwnProfile="false"

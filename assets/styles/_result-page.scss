@@ -576,20 +576,9 @@
   color: #0a8f52;
 }
 
-// Everything below the first screen lies on the same card: a thin outline and a shadow one can see - white on white fades
-// into the page (Jan 2026-12-16)
-%rp-card {
-  border: 1px solid #dfe5ec;
-  background: $white;
-  box-shadow: 0 1px 2px rgba($dark, .05), 0 .5rem 1.25rem -.5rem rgba($dark, .16);
-}
-
+// Everything below the first screen lies on the site's white card (its hairline and shadow keep it from fading into the page)
 .rp-box {
-  @extend %rp-card;
-  border-radius: 1.25rem;
-}
-
-.rp-box {
+  @include white-card;
   display: block;
   margin-top: .875rem;
   padding: 1.125rem;
@@ -924,14 +913,13 @@
 }
 
 .rp-next__item {
-  @extend %rp-card;
+  @include white-card;
   display: flex;
   align-items: center;
   gap: .5rem;
   width: 100%;
   min-height: 3.25rem;
   padding: .5rem .75rem;
-  border-radius: $border-radius-xl;
   color: $dark;
   font-size: .9375rem;
   font-weight: 500;
@@ -985,9 +973,8 @@
 .rp-tiles .recap-row-pending,
 .rp-tiles .recap-achievements,
 .rp-tiles .recap-row-tease {
-  @extend %rp-card;
+  @include white-card;
   padding: 1rem;
-  border-radius: 1.25rem;
 }
 
 .rp-stat {

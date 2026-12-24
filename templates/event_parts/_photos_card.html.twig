@@ -6,7 +6,7 @@
     Variables: photos_card ({url, has_photos, uploads}) - `uploads`: the invitation asks for the visitor's own photos
     (Community uploads on, the event publicly visible - E3)
 #}
-<a class="ep-card d-flex align-items-center gap-3 border rounded-3 px-3 py-2 mb-3 text-decoration-none" href="{{ photos_card.url }}" data-event-photos-card>
+<a class="ep-card card flex-row align-items-center gap-3 px-3 py-2 mb-3 text-decoration-none" href="{{ photos_card.url }}" data-event-photos-card>
     {{ own_icon('gallery', 'line', 'bi ep-card-icon') }}
     <span class="ep-card-text flex-grow-1 small">
         <span class="fw-semibold d-block text-body">{{ 'event_photos.event_card.title'|trans }}</span>

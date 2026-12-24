@@ -22,7 +22,7 @@ Design of record: `docs/features/result-page.md`.
 - **Every fact once, where its picture is** (Jan 2026-12-16): the prediction, then the player's tries, then the board; no row of
   facts on the first screen, one short line under a heading at most (`RecapGoodNews::isToldBelow()` drops a good fact a
   section below tells). Table in the doc.
-- The first screen and the columns below share two equal columns; cards are `%rp-card` (outline + shadow).
+- The first screen and the columns below share two equal columns; cards are the site's white card (`@include white-card`).
 - Words are decided in `RecapHeroBuilder`, never in Twig. Never "slow", never a low place.
 - `SolvedPuzzleDetail::$players` are the **others** of a pair/team: people = 1 + count.
 - Board: whoever took part; solo among solo (names only followed people who are not private), pairs/teams among their kind (no names). Month: whoever took part. Else 404.

@@ -1448,8 +1448,9 @@ in the iOS app such a tap (seen with `PuzzleTimes`' `data-turbo="false"` "Your b
 Hotwire's link policy turns it into a visit that loads the page again (blank, then the page) and only then goes to the
 anchor, so a smooth glide only added a scroll from the top after the reload. The reload comes from the shell's link
 handling, not from this change (seen on the iOS simulator only; not investigated further).
-**The web has the same slide on a forward Turbo visit** (the same `scrollTo` under the same CSS; read from the code,
-not walked in a browser) - not changed, Jan's call. Back on the web is a full browser load (`app.js`), not affected.
+**The web had the same slide on a forward Turbo visit** - gone since 2026-12-24 (`html:where(:not([aria-busy]))` in
+`app.scss`). Its links to a place on the same page glide without asking for the page again
+(`jump_link_controller.js` `glide`, rendered on the web only: here such a tap stays the shell's).
 
 **2. A white screen slid in on a push (shells, new build).** Both shells push the new screen at once and keep it
 blank until the page renders: Hotwire iOS covers the new screen with an empty "screenshot" over the hidden web view,

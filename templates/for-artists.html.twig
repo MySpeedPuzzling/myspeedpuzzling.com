@@ -21,7 +21,7 @@
                         <a href="{{ path('artists') }}" class="btn btn-primary px-3 py-2 px-md-4 py-md-3">
                             {{ 'artists.for_artists.hero.cta_browse'|trans }}
                         </a>
-                        <a href="#your-page" class="btn btn-outline-primary px-3 py-2 px-md-4 py-md-3">
+                        <a href="#your-page" class="btn btn-outline-primary px-3 py-2 px-md-4 py-md-3"{{ is_web() ? ' data-controller="jump-link" data-action="jump-link#glide"'|raw }}>
                             {{ 'artists.for_artists.hero.cta_yours'|trans }}
                         </a>
                     </div>

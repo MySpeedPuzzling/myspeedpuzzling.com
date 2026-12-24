@@ -17,7 +17,7 @@
         {% for finding in report.findings %}
             {% set locked = finding.membersOnly and not this.isMember %}
             {% set puzzle = this.puzzle(finding.puzzleId) %}
-            <a class="ins-finding{{ locked ? ' is-locked' }}" href="#{{ anchors[finding.section.value] }}" data-testid="insights-finding-{{ finding.code.value }}">
+            <a class="ins-finding{{ locked ? ' is-locked' }}" href="#{{ anchors[finding.section.value] }}"{{ is_web() ? ' data-controller="jump-link" data-action="jump-link#glide"'|raw }} data-testid="insights-finding-{{ finding.code.value }}">
                 <span class="ins-finding__kicker">
                     {{- ('insights.finding.' ~ finding.code.value ~ '.kicker')|trans -}}
                     {%- if locked %} {{ own_icon('lock', 'line', 'bi') }}{% endif -%}

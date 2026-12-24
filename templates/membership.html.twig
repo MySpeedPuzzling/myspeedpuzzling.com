@@ -272,7 +272,7 @@
                     }) }}
                 {% else %}
                     <h2>{{ 'membership.closing.title_plans'|trans }}</h2>
-                    <a href="#membership-offer" class="btn btn-primary">{{ 'membership.closing.button_plans'|trans }}</a>
+                    <a href="#membership-offer" class="btn btn-primary"{{ is_web() ? ' data-controller="jump-link" data-action="jump-link#glide"'|raw }}>{{ 'membership.closing.button_plans'|trans }}</a>
                 {% endif %}
             </section>
         {% endif %}
@@ -340,7 +340,7 @@
                         <span>{{ 'membership.sticky.plans_text'|trans }}</span>
                     {% endif %}
                 </div>
-                <a href="#membership-offer" class="btn btn-primary btn-sm">{{ (can_start_trial ? 'membership.sticky.trial_button' : 'membership.closing.button_plans')|trans }}</a>
+                <a href="#membership-offer" class="btn btn-primary btn-sm"{{ is_web() ? ' data-controller="jump-link" data-action="jump-link#glide"'|raw }}>{{ (can_start_trial ? 'membership.sticky.trial_button' : 'membership.closing.button_plans')|trans }}</a>
             </div>
         {% endif %}
     </div>

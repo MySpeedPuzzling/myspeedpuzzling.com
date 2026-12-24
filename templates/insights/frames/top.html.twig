@@ -10,7 +10,7 @@
 {% if top is not null %}
     {% set pick = top.shelf.picks|first %}
     {% if is_member and pick %}
-        <a class="ins-finding" href="#insights-try-next" data-testid="insights-finding-try_next">
+        <a class="ins-finding" href="#insights-try-next" data-testid="insights-finding-try_next"{{ is_web() ? ' data-controller="jump-link" data-action="jump-link#glide"'|raw }}>
             <span class="ins-finding__kicker">{{ 'insights.top.try_next.kicker'|trans }}</span>
             <span class="ins-finding__text">
                 {{- (pick.fasterThanShare is not null ? 'insights.top.try_next.text' : 'insights.top.try_next.text_no_share')|trans({
@@ -21,7 +21,7 @@
             </span>
         </a>
     {% elseif not is_member and top.shelf.unsolvedOnShelf > 0 %}
-        <a class="ins-finding is-locked" href="#insights-try-next" data-testid="insights-finding-try_next">
+        <a class="ins-finding is-locked" href="#insights-try-next" data-testid="insights-finding-try_next"{{ is_web() ? ' data-controller="jump-link" data-action="jump-link#glide"'|raw }}>
             <span class="ins-finding__kicker">{{ 'insights.top.try_next.kicker'|trans }} {{ own_icon('lock', 'line', 'bi') }}</span>
             <span class="ins-finding__text">{{ 'insights.top.try_next.locked'|trans({'%count%': top.shelf.unsolvedOnShelf}) }}</span>
         </a>
@@ -29,7 +29,7 @@
 
     {% set o = top.rating %}
     {% if o.standing.value not in ['private', 'no_entries'] and o.movesCount > 0 %}
-        <a class="ins-finding{{ is_member ? '' : ' is-locked' }}" href="#insights-rating" data-testid="insights-finding-rating_moves">
+        <a class="ins-finding{{ is_member ? '' : ' is-locked' }}" href="#insights-rating" data-testid="insights-finding-rating_moves"{{ is_web() ? ' data-controller="jump-link" data-action="jump-link#glide"'|raw }}>
             <span class="ins-finding__kicker">{{ 'insights.top.rating.kicker'|trans }}{% if not is_member %} {{ own_icon('lock', 'line', 'bi') }}{% endif %}</span>
             <span class="ins-finding__text">
                 {%- if is_member -%}

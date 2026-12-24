@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { session } from '@hotwired/turbo';
 
 /* stimulusFetch: 'lazy' */
 
@@ -14,6 +15,25 @@ import { Controller } from '@hotwired/stimulus';
 export default class extends Controller {
     // The id of a place that is always there, for a target that may not be (nothing of the player's own in this tab)
     static values = { fallback: String };
+
+    /**
+     * The calm one, for a page of texts: the browser's own jump. It glides, the keyboard goes on from the place, a folded
+     * part opens itself (`hashchange`). In place of the history entry, so Back leaves the page. On the link or on what holds
+     * the links. Web only (`is_web()`): in the apps such a tap is the shell's (docs/features/mobile-apps/native-chrome.md).
+     */
+    glide(event) {
+        const link = event.target.closest('a[href^="#"]');
+        const id = decodeURIComponent((link?.getAttribute('href') ?? '').slice(1));
+
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || id === '' || document.getElementById(id) === null) {
+            return;
+        }
+
+        event.preventDefault();
+        window.location.replace(`#${encodeURIComponent(id)}`);
+        // The entry stays the one Turbo knows, with the place it was scrolled to
+        session.history.replace(new URL(window.location.href), session.history.restorationIdentifier);
+    }
 
     jump(event) {
         let id = decodeURIComponent((this.element.getAttribute('href') ?? '').replace(/^#/, ''));

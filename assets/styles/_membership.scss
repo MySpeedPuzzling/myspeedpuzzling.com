@@ -68,6 +68,8 @@ $membership-coral-ink: $primary-ink; // 5.2:1 on white
 
 // ---------- the offer / status card ----------
 .membership-offer {
+    // "See plans" jumps here: below the sticky header
+    scroll-margin-top: calc(var(--header-height, 101px) + .75rem);
   > .card-body {
     display: grid;
     // Never wider than the card: a price or a German button keeps its line and would push the rows over the edge

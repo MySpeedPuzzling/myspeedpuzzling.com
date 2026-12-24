@@ -68,7 +68,7 @@
             <div class="guide-hero-inner mx-auto" style="max-width: 1080px;">
                 <h1 class="guide-hero-title">Moderator guide</h1>
                 {% if invited %}
-                    <p class="guide-hero-lead">You have been invited to become a community moderator - thank you for considering it! Have a look around first. At the end you can <a href="#accept">accept the invitation</a>.</p>
+                    <p class="guide-hero-lead">You have been invited to become a community moderator - thank you for considering it! Have a look around first. At the end you can <a href="#accept"{{ is_web() ? ' data-controller="jump-link" data-action="jump-link#glide"'|raw }}>accept the invitation</a>.</p>
                 {% else %}
                     <p class="guide-hero-lead">How moderation works, what we ask of you, and what to do in each situation. Come back any time - it is always in the <i class="ci-key" aria-hidden="true"></i> key menu.</p>
                 {% endif %}
@@ -83,7 +83,7 @@
         </div>
     </div>
 
-    <div class="container moderator-guide pt-4 pb-5" data-controller="fold">
+    <div class="container moderator-guide pt-4 pb-5" data-controller="fold{{ is_web() ? ' jump-link' }}"{{ is_web() ? ' data-action="click->jump-link#glide"'|raw }}>
         <div class="mg-layout">
             <aside class="mg-toc" aria-label="Contents">
                 <a href="#situations">{{ own_icon('search', 'line', 'bi') }}Find your situation</a>

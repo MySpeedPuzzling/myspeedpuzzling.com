@@ -11457,7 +11457,6 @@ karma:
         kind_label: "Qué cuenta"
         period_label: "Periodo"
     kind_filter:
-        all: "Todo"
         puzzles: "Puzzles nuevos"
         fixes: "Correcciones y fusiones"
         moderation: "Moderación"

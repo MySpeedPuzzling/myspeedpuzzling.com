@@ -31,75 +31,31 @@
     display: none !important;
 }
 
-.records-chip-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: .5rem;
-}
+// "Other" piece count: a pill that holds a number field
+.records-chip-form {
+    padding: 0 .1rem 0 .75rem;
+    cursor: text;
 
-.records-chip {
-    display: inline-flex;
-    flex-shrink: 0;
-    align-items: center;
-    gap: .375rem;
-    min-height: 36px;
-    padding: 0 .75rem;
-    border: 1px solid $gray-400;
-    border-radius: 999px;
-    background: $white;
-    color: $gray-800;
-    font-size: .875rem;
-    font-weight: 500;
-    line-height: 1;
-    white-space: nowrap;
-    text-decoration: none;
-    cursor: pointer;
-
-    &:hover {
-        border-color: $gray-800;
-        color: #111;
+    // The field and its button are the touch areas
+    &::after {
+        content: none;
     }
 
-    &:focus-visible {
-        outline: 2px solid $primary;
-        outline-offset: 2px;
+    &:focus-within {
+        border-color: $gray-900;
     }
 
     &.active {
-        border-color: $gray-800;
-        background: $gray-800;
-        color: $white;
-    }
-
-    @include media-breakpoint-up(md) {
-        min-height: 40px;
-        padding: 0 .875rem;
-    }
-}
-
-// "Other" piece count: a chip that holds a number field
-.records-chip-form {
-    // Holds its visually hidden label: without it the label leaves the scrolling row and widens the page on phones
-    position: relative;
-    padding: 0 .25rem 0 .75rem;
-    cursor: text;
-
-    &.active .records-chip-input {
-        color: $white;
-
-        &::placeholder {
-            color: rgba($white, .7);
-        }
-    }
-
-    &.active .records-chip-go {
-        color: $white;
+        @include filter-pill-on-alone;
     }
 }
 
 .records-chip-input {
     width: 4.5rem;
+    // 44 px to the finger, over the edge of its pill
+    height: 44px;
+    margin-block: -5px;
+    padding: 0;
     border: 0;
     background: transparent;
     color: inherit;
@@ -118,6 +74,7 @@
 }
 
 .records-chip-go {
+    position: relative;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -128,37 +85,41 @@
     background: transparent;
     color: $gray-800;
     font-size: 1.25rem;
+
+    // 44 px to the finger
+    &::after {
+        content: '';
+        position: absolute;
+        inset: -6px;
+    }
+}
+
+.filter-bar--android {
+    .records-chip-input {
+        height: 48px;
+        margin-block: -7px;
+    }
+
+    .records-chip-go::after {
+        inset: -8px;
+    }
 }
 
 .records-locked-note {
     color: $gray-600;
 }
 
-// The piece counts: one line scrolling sideways on phones (scroll_tabs_controller.js fades the edge that hides more),
-// wrapping from md up
-.records-chip-row-scroll {
-    @include media-breakpoint-down(md) {
-        flex-wrap: nowrap;
-        overflow-x: auto;
-        scrollbar-width: none;
-        padding: 1px; // the chips' focus outline and border stay inside the scroller
-
-        &::-webkit-scrollbar {
-            display: none;
-        }
-    }
-}
-
+// The piece counts are the row of filters (_filters.scss); scroll_tabs_controller.js fades the edge that hides more
 @include media-breakpoint-down(md) {
-    .records-scroll.can-scroll-end .records-chip-row-scroll {
+    .records-scroll.can-scroll-end .filter-bar {
         mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
     }
 
-    .records-scroll.can-scroll-start .records-chip-row-scroll {
+    .records-scroll.can-scroll-start .filter-bar {
         mask-image: linear-gradient(to left, #000 calc(100% - 2.5rem), transparent);
     }
 
-    .records-scroll.can-scroll-start.can-scroll-end .records-chip-row-scroll {
+    .records-scroll.can-scroll-start.can-scroll-end .filter-bar {
         mask-image: linear-gradient(to right, transparent, #000 2.5rem, #000 calc(100% - 2.5rem), transparent);
     }
 }

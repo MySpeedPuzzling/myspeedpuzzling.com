@@ -148,7 +148,15 @@ final class KarmaPagesTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSelectorExists('#karma-kind-fixes:checked');
+        // What counts is a filter like the others: its × leaves the period
+        self::assertSelectorTextContains('#filter-kind-on', 'Fixes & merges');
+        self::assertSelectorExists('#filter-kind-on a.filter-pill-remove[href="/en/ladder/karma?period=12m"]');
         self::assertSame(1, $this->derivationRuns($browser), 'One aggregate statement, the viewer\'s own row included');
+
+        // Nobody fits: the empty place offers to clear, not to add a time
+        $browser->request('GET', '/en/ladder/karma?kind=moderation&period=12m');
+
+        self::assertSelectorExists('.nothing-here a[href="/en/ladder/karma?period=12m"]');
     }
 
     public function testTheReviewQueuesShowTheProposersTrackRecordInOneStatement(): void

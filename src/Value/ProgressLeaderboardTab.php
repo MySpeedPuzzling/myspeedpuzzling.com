@@ -28,7 +28,7 @@ enum ProgressLeaderboardTab: string
         return $this === self::Xp;
     }
 
-    /** Karma has its kind and period filters (templates/karma/_leaderboard_filters.html.twig) */
+    /** Karma has its kind and period filters */
     public function hasKarmaFilters(): bool
     {
         return $this === self::Karma;

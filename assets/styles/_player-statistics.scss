@@ -810,15 +810,3 @@ $pstats-soft: $primary-tint;
     font-size: .875rem;
     font-weight: 600;
 }
-
-.pstats-own__chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: .375rem;
-}
-
-.pstats-own__n {
-    font-variant-numeric: tabular-nums;
-    opacity: .75;
-    margin-left: .125rem;
-}

@@ -104,7 +104,7 @@ The three boards share one template (`templates/xp_leaderboard.html.twig`) and l
 - **The period is a segmented switch** (`leaderboards/_segmented.html.twig` on the shared `_seg_switch.html.twig`: radio buttons in the board's GET form,
   auto-submitted like the select it replaces, works without JavaScript): Level All time · This month, Karma All time ·
   Last 12 months. Two short choices belong in sight; the country
-  and Favorites only are pills under it with the shared sheet. Karma's kind pills are the small size.
+  and Favorites only are pills under it with the shared sheet. On Karma so is what counts (new puzzles, fixes & merges, moderation).
 - **Medals for the top 3 on every board:** the progress boards had them; the MSP Rating (`MspRatingLadder`) and the
   Records rows (`leaderboards/_times_board_row.html.twig`) now use the same `lb-rank-podium` circles.
 - **Achievements: each row shows the player's rarest achievement** right after the name (28 px seal, its name, tier and

@@ -116,28 +116,7 @@ $progression-muted: $text-soft;
 }
 
 .achievements-filter {
-    display: flex;
-    flex-wrap: wrap;
-    gap: .5rem;
-    margin: 1rem 0;
-
-    a {
-        display: inline-flex;
-        align-items: center;
-        min-height: 44px;
-        padding: 0 1rem;
-        border: 1px solid $gray-400;
-        border-radius: 999px;
-        color: $gray-800;
-        font-size: .875rem;
-        text-decoration: none;
-
-        &.active {
-            border-color: $gray-800;
-            background: $gray-800;
-            color: $white;
-        }
-    }
+    margin-block: calc(1rem - 5px);
 }
 
 // --- XP history: one block per solve --------------------------------------------------------------------------------

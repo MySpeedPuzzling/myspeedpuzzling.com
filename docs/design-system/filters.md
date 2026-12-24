@@ -15,6 +15,10 @@ and My data.
   8 px corners and 48 px.
 - A filter with a choice in it (`FilterPill::opens()`) is a button while nothing is chosen. Chosen
   (`FilterPill::chosen()`) it is two buttons side by side in one frame: the words open it again, the × takes the choice away.
+- **One of a few that is always chosen and always in sight** is the same pill, pale coral with `aria-current` or `aria-pressed`, without
+  a × because there is nothing to take away, and with the coral line of 2 px because no × or solid icon says it: the countries of the events page, the years of an archive, the piece counts of Records,
+  what a page of achievements shows. In a row of their own `.filter-pills` wraps them, `.filter-bar` slides on a phone. How many there
+  are stands small behind the words (`.filter-pill-n`). A long value of a player's own wraps inside its pill. Never a dark chip.
 - No loading sign in the row: a pill shows its new state, the list below says that it is loading.
 
 ## "Filters": every filter once

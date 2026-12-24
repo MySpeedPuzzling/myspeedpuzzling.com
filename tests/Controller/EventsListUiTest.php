@@ -252,7 +252,7 @@ final class EventsListUiTest extends WebTestCase
         $crawler = $this->page($browser, '/en/events');
         $chip = $crawler->filter('.ev-chips .ev-chip-home');
         self::assertSame('gb', $chip->attr('data-ev-scope'));
-        self::assertCount(0, $chip->filter('.ev-chip-n'), 'no count on an empty home chip');
+        self::assertCount(0, $chip->filter('.filter-pill-n'), 'no count on an empty home chip');
 
         $callout = $crawler->filter('[data-ev-home-callout="gb"]');
         self::assertCount(1, $callout);
@@ -299,7 +299,7 @@ final class EventsListUiTest extends WebTestCase
         }
 
         $crawler = $this->page($browser, '/en/events');
-        $newest = $crawler->filter('.ev-archive .ev-years .ev-year')->first();
+        $newest = $crawler->filter('.ev-archive .ev-years a')->first();
         $year = (int) $newest->attr('data-ev-year');
 
         self::assertSame('true', $newest->attr('aria-current'));

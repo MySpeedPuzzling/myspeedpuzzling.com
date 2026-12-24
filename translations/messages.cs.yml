@@ -11456,7 +11456,6 @@ karma:
         kind_label: "Co se počítá"
         period_label: "Období"
     kind_filter:
-        all: "Vše"
         puzzles: "Nová puzzle"
         fixes: "Opravy a sloučení"
         moderation: "Moderování"

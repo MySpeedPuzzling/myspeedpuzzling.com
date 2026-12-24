@@ -11452,7 +11452,6 @@ karma:
         kind_label: "Ce qui compte"
         period_label: "Période"
     kind_filter:
-        all: "Tout"
         puzzles: "Nouveaux puzzles"
         fixes: "Corrections et fusions"
         moderation: "Modération"

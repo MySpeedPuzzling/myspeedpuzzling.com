@@ -189,27 +189,6 @@ a.ev-next-title {
 
 // ---- Past by year -------------------------------------------------------------------------------------------------------
 
-.ev-series-years {
-    margin-bottom: .5rem;
-
-    .ev-chip {
-        min-height: 36px;
-        cursor: pointer;
-        font-variant-numeric: tabular-nums;
-
-        &[aria-pressed="true"] {
-            border-color: $ev-ink;
-            background: $ev-ink;
-            color: $white;
-
-            .ev-chip-n {
-                color: inherit;
-                opacity: .8;
-            }
-        }
-    }
-}
-
 .ev-series-year + .ev-series-year {
     margin-top: .75rem;
 }
@@ -241,23 +220,6 @@ a.ev-next-title {
 
     &[hidden] {
         display: none;
-    }
-}
-
-.ev-series-filter-chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: .375rem;
-}
-
-.ev-series-filter-chip {
-    min-height: 44px;
-    cursor: pointer;
-
-    &[aria-pressed="true"] {
-        border-color: $ev-ink;
-        background: $ev-ink;
-        color: $white;
     }
 }
 
@@ -316,7 +278,7 @@ a.ev-next-title {
 
 // While filtering every year with a match shows (the year chips step aside)
 .ev-detail-series .is-filtering {
-    .ev-series-years {
+    .ev-years {
         display: none;
     }
 

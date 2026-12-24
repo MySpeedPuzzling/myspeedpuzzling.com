@@ -11448,7 +11448,6 @@ karma:
         kind_label: "カウント対象"
         period_label: "期間"
     kind_filter:
-        all: "すべて"
         puzzles: "新しいパズル"
         fixes: "修正と統合"
         moderation: "モデレーション"

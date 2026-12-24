@@ -29,6 +29,19 @@
     }
 }
 
+@mixin filter-pill-on {
+    border-color: mix($primary, $white, 50%);
+    background: $primary-tint;
+}
+
+// On, and nothing on it says so but the colour: no × because it cannot be taken away, no solid icon.
+// Its edge and the line inside it are $line-chosen's 2 px together: change both together (_variables.scss)
+@mixin filter-pill-on-alone {
+    border-color: $primary;
+    background: $primary-tint;
+    box-shadow: inset 0 0 0 1px $primary;
+}
+
 .filter-pill {
     position: relative;
     display: inline-flex;
@@ -96,14 +109,27 @@
 
     &[aria-pressed="true"],
     &[aria-current="true"],
+    &[aria-current="page"],
     &.filter-pill--chosen {
-        border-color: mix($primary, $white, 50%);
-        background: $primary-tint;
+        @include filter-pill-on;
+    }
+
+    &[aria-pressed="true"]:not(:has(> .filter-pill-x)),
+    &[aria-current="true"]:not(:has(> .filter-pill-x)),
+    &[aria-current="page"]:not(:has(> .filter-pill-x)) {
+        @include filter-pill-on-alone;
     }
 
     &[aria-expanded="true"] {
         border-color: $gray-900;
     }
+}
+
+// How many there are of it, small behind the words
+.filter-pill-n {
+    color: $text-soft;
+    font-size: .75rem;
+    font-variant-numeric: tabular-nums;
 }
 
 .filter-pill-count {
@@ -126,6 +152,11 @@
     max-width: 17rem;
     padding: 0;
     gap: 0;
+
+    // Its × stays in sight beside "Filters" in the row that slides
+    @include media-breakpoint-down(md) {
+        max-width: min(17rem, calc(100vw - 9rem));
+    }
 
     &::after {
         content: none;
@@ -166,6 +197,7 @@
         padding-left: .65rem;
 
         .own-icon {
+            flex: none;
             font-size: 18px;
             line-height: 1;
         }
@@ -222,9 +254,25 @@
     }
 }
 
+// Pills outside the row of filters, one of which is always chosen: years, piece counts, countries of the events page
+.filter-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .6rem .4rem;
+
+    // A player's own words may be long: on two lines rather than out of the card
+    > .filter-pill {
+        max-width: 100%;
+        padding-block: .25rem;
+        overflow-wrap: anywhere;
+        text-align: left;
+        white-space: normal;
+    }
+}
+
 // The Android app: Material's chips, 48 dp to touch
 .filter-bar--android,
-.filter-pills--android { // pills outside the bar: the presets of "What should I solve next?"
+.filter-pills--android { // pills outside the bar
     .filter-pill {
         border-radius: 8px;
 

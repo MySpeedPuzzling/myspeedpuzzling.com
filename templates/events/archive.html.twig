@@ -33,13 +33,13 @@
         </header>
 
         <nav class="ev-archive-years" aria-label="{{ 'events_archive.years'|trans }}">
-            <ul class="ev-archive-year-list">
+            <ul class="filter-pills{{ is_android() ? ' filter-pills--android' }} ev-archive-year-list">
                 {% for year in archive.years %}
                     <li>
                         {% if year == archive.year %}
-                            <a class="ev-archive-year" href="{{ path('events_archive', {year: year}) }}" aria-current="page">{{ year }}</a>
+                            <a class="filter-pill" href="{{ path('events_archive', {year: year}) }}" aria-current="page">{{ year }}</a>
                         {% else %}
-                            <a class="ev-archive-year" href="{{ path('events_archive', {year: year}) }}">{{ year }}</a>
+                            <a class="filter-pill" href="{{ path('events_archive', {year: year}) }}">{{ year }}</a>
                         {% endif %}
                     </li>
                 {% endfor %}

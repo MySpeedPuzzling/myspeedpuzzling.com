@@ -66,7 +66,7 @@ $shelf-press: scale(.97);
     margin-top: 1rem;
 
     .achievements-filter {
-        margin-top: 0;
+        margin-top: -5px;
     }
 }
 
@@ -90,24 +90,12 @@ $shelf-press: scale(.97);
     }
 }
 
-// Chips: one row scrolling sideways on phones, the next chip peeking at the edge - never cut off (§8.6)
+// The filters run to the screen's edge on phones, the next one peeking there (§8.6)
 @include media-breakpoint-down(md) {
-    .achievements-chips {
-        flex-wrap: nowrap;
+    .achievements-filter {
+        max-width: none;
         margin-right: -.75rem;
         padding-right: .75rem;
-        overflow-x: auto;
-        scrollbar-width: none;
-        -webkit-overflow-scrolling: touch;
-
-        &::-webkit-scrollbar {
-            display: none;
-        }
-
-        a {
-            flex-shrink: 0;
-            white-space: nowrap;
-        }
     }
 }
 

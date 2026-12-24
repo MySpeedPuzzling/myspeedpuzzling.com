@@ -626,7 +626,7 @@ export default class extends Controller {
         }
 
         const chip = document.createElement('a');
-        chip.className = 'ev-chip ev-chip-country ev-chip-extra';
+        chip.className = 'filter-pill ev-chip-country ev-chip-extra';
         chip.dataset.evScope = scope;
         chip.dataset.evName = source.dataset.evName;
         chip.dataset.action = 'events-page#chooseScope';
@@ -664,7 +664,7 @@ export default class extends Controller {
 
         if (upcoming > 0) {
             const count = document.createElement('span');
-            count.className = 'ev-chip-n';
+            count.className = 'filter-pill-n';
             count.textContent = String(upcoming);
             parts.push(document.createTextNode(' '), count);
         }
@@ -835,18 +835,18 @@ export default class extends Controller {
                 nodes.push(this.note(this.t('archiveNone')));
             } else {
                 const nav = document.createElement('nav');
-                nav.className = 'ev-years';
+                nav.className = `filter-pills${window.nativePlatform === 'android' ? ' filter-pills--android' : ''} ev-years`;
                 nav.setAttribute('aria-labelledby', 'ev-archive-title');
 
                 years.forEach((year) => {
                     const chip = document.createElement('a');
-                    chip.className = 'ev-chip ev-year';
+                    chip.className = 'filter-pill';
                     chip.href = this.archiveUrls[`y${year}`] ?? '#';
                     chip.dataset.evYear = String(year);
                     chip.dataset.action = 'events-page#toggleYear';
                     chip.setAttribute('aria-current', year === this.archiveOpen.year ? 'true' : 'false');
                     const count = document.createElement('span');
-                    count.className = 'ev-chip-n';
+                    count.className = 'filter-pill-n';
                     count.textContent = String(this.editionsOf(this.archiveLines(byYear.get(year))));
                     chip.append(document.createTextNode(`${year} `), count);
                     nav.append(chip);

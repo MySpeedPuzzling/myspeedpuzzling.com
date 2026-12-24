@@ -11425,7 +11425,6 @@ karma:
         merge_request: "Deine Duplikatmeldung wurde zusammengeführt"
         puzzle_added: "Neues Puzzle mit seiner EAN"
     kind_filter:
-        all: "Alle"
         fixes: "Korrekturen & Zusammenführungen"
         moderation: "Moderation"
         puzzles: "Neue Puzzles"

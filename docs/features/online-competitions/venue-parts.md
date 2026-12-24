@@ -1809,12 +1809,15 @@ off. It gets a **hall for talking** all the same: `OnlineRound::hasHall()` = `vi
   countdown, "Hear the stage" sound only), `tests/online-lounge-panel-harness.mjs` (the line before the browser's
   question, a refusal sends nothing, a reload), `StageGuestHandlersTest` (refused without a camera going out, standing
   with one), `ApiVideoTokenControllerTest` (a hall key, no studio), `OnlineParticipantSettingsTest` (`hall` only there),
-  `OnlineStageWatchControllerTest`, `OnlineModerationControllerTest`. Camera rounds' tests are untouched.
+  `OnlineStageWatchControllerTest`, `OnlineModerationControllerTest`. Existing assertions changed only for the new
+  `connectionAtMs` key of `devicesOfPeople()` (`InMemoryOnlinePresenceTest`, `RedisOnlinePresenceTest`,
+  `LoungeVenueQueryCountTest`'s stub); the camera rounds' stage, lounge and token tests are unchanged.
 - Walked 2026-12-24 with real RealtimeKit (two phones at 390 px, a host and a spectator at 1280 px, the browsers' fake
   camera): waiting with the Stage live = in the hall, nothing sent, no camera asked (main: "The stage is empty."); solving
   without "Hear the stage" = no hall; with it = an audio-only subscription, 0 bytes sent; after Done the Lounge offers
   "Show my camera" (main: "This round has no video, so the lounge is the chat"), its line comes before any `getUserMedia`,
-  "Turn on camera" asks once (video only) and sends 480×360; Bring refused for a finisher without a camera, accepted with
+  "Turn on camera" asks once (video only) and sends 480×360, another finisher's Lounge plays it as a tile, their
+  Microphone asks for sound only and is heard (hosts: "Open microphones (1 of 12)", "Cameras (1)"); Bring refused for a finisher without a camera, accepted with
   one; on air with camera + microphone in the hall and the spectators' meeting; Mute, Leave, a second Bring + Thank you
   (the Lounge camera stays); the spectator page shows the guest (main: 404 "No live video"); a reload closes the lens,
   and Bring is refused 66 s later while the Lounge still lists the camera; the camera stays through the round's stop

@@ -156,7 +156,8 @@ address to nobody. Two independent halves:
   calls the same action as the bar above the list; a list filtered by a script hands it `in_browser` and `assets/nothing_found.js`.
 - **A part that comes after the page = `_loading.html.twig` + `loading-place`** (DESIGN.md "The Loading Rule"): a lazy frame, a
   deferred Live component (`data-loading-place-live-value`), a box a script fills. Nothing for 1 s, then grey shapes in the real
-  rows' boxes, after 10 s and on a failure "Try again". Never a spinner of its own.
+  rows' boxes, after 10 s and on a failure "Try again". Never a spinner of its own. In a window somebody opened the shapes stand from the start
+  (`ls-now` on the place: the bell, `players/_card_waiting.html.twig`, the line-up sheet).
 - **A list a Live component filters or sorts = `ls-list`** around its rows and their number, never around the filters: the old rows stay
   and fade after 1 s (`_loading.scss` reads the component's `aria-busy`; nothing fades for "Show more"). No `data-loading="show"` wheel.
 - **A Live component's request that was cut off** ends by itself and is said once (`assets/live_lost_request.js`): a view "This did

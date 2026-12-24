@@ -792,11 +792,20 @@
         {% set save_words -%}
             <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span><span data-submit-prevention-target="label">{{ 'forms.save'|trans }}</span>
         {%- endset %}
+        {# The fields of "Don't show this result yet" are no part of the form object, their mistake counts too #}
+        {% set wrong_fields = solving_time_form.vars.wrong_fields ?? null %}
+        {% if hidden_until.error ?? null %}
+            {% set wrong_fields = {
+                count: (wrong_fields.count ?? 0) + 1,
+                first: wrong_fields.first ?? ('hidden-until-' ~ (hidden_until.mode == 'round' ? 'round' : 'at')),
+                all_empty: false,
+            } %}
+        {% endif %}
         {{ include('form/_end.html.twig', {
             main: save_words,
             main_attributes: {name: 'submit', 'data-submit-prevention-target': 'submit'},
+            wrong: wrong_fields,
             delete: delete_form|default(null) is not null ? {words: 'edit_time.delete_button'|trans, form: delete_form} : null,
-            form: solving_time_form,
         }, with_context = false) }}
 
         {# PPM Warning Modal #}

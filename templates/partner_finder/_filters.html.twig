@@ -55,7 +55,7 @@
             </select>
             {% if not viewer_is_member %}
                 <button type="button" class="pf-members-badge" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal" title="{{ 'partner_finder.page.closest_locked'|trans }}">
-                    <i class="ci-locked" aria-hidden="true"></i> {{ 'partner_finder.page.members'|trans }}
+                    {{ own_icon('lock', 'line', 'bi') }} {{ 'partner_finder.page.members'|trans }}
                 </button>
             {% endif %}
         </div>

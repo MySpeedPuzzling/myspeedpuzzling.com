@@ -78,7 +78,7 @@
     {% endif %}
 
     <p class="small text-body-secondary mt-3">
-        <i class="bi bi-info-circle me-1" aria-hidden="true"></i>
+        {{ own_icon('info', 'line', 'bi me-1') }}
         {{ 'karma.history.note'|trans }}
         <a href="{{ path('karma_explainer') }}">{{ 'karma.history.how_it_works'|trans }}</a>
         ·

@@ -16,7 +16,7 @@
     <p class="mb-4">
         {% if sells_membership() %}
             <a href="{{ path('membership') }}" class="btn btn-outline-primary">
-                <i class="ci-locked me-1" aria-hidden="true"></i>
+                {{ own_icon('lock', 'line', 'bi me-1') }}
                 {{ 'badges.unlock_with_membership'|trans }}
             </a>
         {% endif %}

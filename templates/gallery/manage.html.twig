@@ -43,7 +43,7 @@
         facts: ['gallery.my.finishes'|trans({'%count%': items|length}), 'gallery.manage.shown_photos'|trans({'%count%': shown_photos})],
         buttons: [{
             label: 'gallery.manage.edit'|trans,
-            icon: 'bi-pencil',
+            icon: ['edit', 'line'],
             url: path('gallery_edit', {galleryId: gallery.galleryId}),
             attr: {'data-turbo-frame': 'modal-frame', 'data-testid': 'my-gallery-edit'},
         }],
@@ -111,7 +111,7 @@
                 </div>
             {% else %}
                 <p class="mb-2" data-testid="my-gallery-state">
-                    <i class="bi bi-lock me-1" aria-hidden="true"></i>{{ gallery.linkStopped() ? 'photo_wall.stopped_state'|trans : 'gallery.manage.only_me_state'|trans }}
+                    {{ own_icon('hidden', 'line', 'bi me-1') }}{{ gallery.linkStopped() ? 'photo_wall.stopped_state'|trans : 'gallery.manage.only_me_state'|trans }}
                 </p>
                 <div class="d-flex flex-wrap gap-2">
                     {% if needs_warning %}

@@ -117,9 +117,15 @@
         display: none !important;
     }
 
-    .ci-arrow-right {
+    .bi-chevron-right {
         font-size: .75rem;
     }
+}
+
+// The glyph's triangle fills only the middle of its box: on Start and Continue it is drawn as large as the other icons,
+// the button stays as it is
+.stopwatch-page .bi-play::before {
+    transform: scale(1.7);
 }
 
 .stopwatch-puzzle-thumb {

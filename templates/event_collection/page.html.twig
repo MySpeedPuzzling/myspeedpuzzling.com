@@ -39,7 +39,7 @@
         }, with_context = false) }}
 
         {% if collection.isOver %}
-            <p class="ec-note" data-event-collection-over><i class="bi bi-info-circle" aria-hidden="true"></i><span>{{ 'event_collection.over'|trans }}</span></p>
+            <p class="ec-note" data-event-collection-over>{{ own_icon('info', 'line', 'bi') }}<span>{{ 'event_collection.over'|trans }}</span></p>
         {% endif %}
         {% if collection.hasLeft %}
             <p class="ec-note" data-event-collection-left>{{ own_icon('hidden', 'line', 'bi') }}<span>{{ 'event_collection.left'|trans }}</span></p>

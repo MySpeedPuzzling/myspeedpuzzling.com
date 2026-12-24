@@ -34,7 +34,7 @@
                 <form method="get" action="{{ path('event_collection_add', {collectionId: collection.collectionId}) }}" class="ec-search" role="search" data-event-puzzle-search-target="form" data-turbo-frame="event-puzzles-results">
                     <label class="ec-search-field">
                         <span class="visually-hidden">{{ 'event_collection.add.search'|trans }}</span>
-                        <i class="ci-search" aria-hidden="true"></i>
+                        {{ own_icon('search', 'line', 'bi') }}
                         <input type="search" name="q" value="{{ search }}" class="form-control" placeholder="{{ 'event_collection.add.search'|trans }}" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" maxlength="200"
                                data-event-puzzle-search-target="input" data-barcode-scanner-target="input" data-action="input->event-puzzle-search#typed">
                     </label>

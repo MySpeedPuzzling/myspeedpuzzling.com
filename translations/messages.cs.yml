@@ -3830,7 +3830,7 @@ recap_progress:
   "delete":
     "button": "Smazat"
     "confirm":
-      "message": "Smazat sbírku %name%? Puzzle z ní zmizí. Nejde to vrátit zpět."
+      "message": "Smazat sbírku %name%? Puzzle z ní zmizí. Tvoje výsledky zůstanou. Nejde to vrátit zpět."
   "form":
     "default": "Výchozí sbírka"
     "default_help": "Předvybraná pokaždé, když přidáváš puzzle do sbírky. Bez výchozí sbírky je to Sbírka puzzle."

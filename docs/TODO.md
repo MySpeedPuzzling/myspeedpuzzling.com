@@ -4012,4 +4012,5 @@ After 28 February 2027 (a live online event uses these pages until then), with `
 - [ ] Round stopwatch: "show the puzzle at the start" (`round_stopwatch_reveal_controller.js`).
 - [ ] Display editor: leave without saving (`display_editor_controller.js`).
 - [ ] Live results entry (`live_results_controller.js`, three places).
+- [ ] Control room: the test start, the puzzle at the start (`online_control_controller.js`). Results desk: take an entry out, leave (`results_desk_controller.js`).
 - [ ] Leaving an organiser page with unsaved changes (`organizer_leave_guard.js`, `sheet_save_queue.js`, `round_seating_controller.js`): all together, `turbo:before-visit` needs its answer at once.

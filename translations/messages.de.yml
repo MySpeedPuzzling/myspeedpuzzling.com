@@ -3750,7 +3750,7 @@ badges:
   "delete":
     "button": "Löschen"
     "confirm":
-      "message": "%name% löschen? Die Puzzles sind dann nicht mehr in dieser Sammlung. Das lässt sich nicht rückgängig machen."
+      "message": "%name% löschen? Die Puzzles sind dann nicht mehr in dieser Sammlung. Deine Ergebnisse bleiben. Das lässt sich nicht rückgängig machen."
   "form":
     "default": "Standardsammlung"
     "default_help": "Vorausgewählt, wann immer du ein Puzzle zu einer Sammlung hinzufügst. Ohne Standard ist es Puzzle-Sammlung."

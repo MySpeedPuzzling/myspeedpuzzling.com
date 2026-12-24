@@ -127,6 +127,18 @@ final class DestructiveActionsAskFirstTest extends TestCase
     }
 
     /**
+     * Hosts press Enter fast in a live round: an organiser's question never opens on the button that does it
+     */
+    public function testAnOrganisersQuestionOpensOnCancel(): void
+    {
+        $dialog = (string) file_get_contents(dirname(__DIR__) . '/templates/organizer/_confirm_dialog.html.twig');
+
+        self::assertSame(1, preg_match_all('/<button\b[^>]*\bautofocus\b[^>]*>/', $dialog, $focused));
+        self::assertStringContainsString('organizer-confirm#no', $focused[0][0]);
+        self::assertStringNotContainsString('focus(', (string) preg_replace('/closed\(\) \{.*?\n    \}/s', '', (string) file_get_contents(dirname(__DIR__) . '/assets/controllers/organizer_confirm_controller.js')));
+    }
+
+    /**
      * @return iterable<string, string>
      */
     private function templates(): iterable

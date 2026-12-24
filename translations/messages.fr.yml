@@ -3833,7 +3833,7 @@ competition_referees:
   "delete":
     "button": "Supprimer"
     "confirm":
-      "message": "Supprimer %name% ? Ses puzzles quittent cette collection. C'est irréversible."
+      "message": "Supprimer %name% ? Ses puzzles quittent cette collection. Vos résultats restent. C'est irréversible."
   "edit":
     "button": "Modifier"
     "meta":

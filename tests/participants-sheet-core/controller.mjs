@@ -440,6 +440,7 @@ export default function (test) {
         assert.deepEqual(outcome, { performed: false, errors: [], asking: true });
         await tick(5);
         assert.match(question().textContent, /4 of Solo will be replaced/);
+        assert.equal(document.activeElement?.dataset.replaceAnswer, 'back', 'Enter never replaces: the question opens on "Go back"');
         assert.equal(question().querySelectorAll('.replace-dialog-name').length, 3);
         assert.match(question().textContent, /and 1 more/);
         assert.equal(shownAt(controller, 1), 3601, 'nothing is shown or queued before the answer');

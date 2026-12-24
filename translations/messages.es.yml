@@ -3763,7 +3763,7 @@ badges:
   "delete":
     "button": "Eliminar"
     "confirm":
-      "message": "¿Eliminar %name%? Sus puzzles salen de esta colección. No se puede deshacer."
+      "message": "¿Eliminar %name%? Sus puzzles salen de esta colección. Tus resultados se conservan. No se puede deshacer."
   "edit":
     "button": "Editar"
     "meta":

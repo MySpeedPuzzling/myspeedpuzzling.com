@@ -4372,7 +4372,7 @@ collections:
     delete:
         button: "Delete"
         confirm:
-            message: "Delete %name%? Its puzzles leave this collection. This can't be undone."
+            message: "Delete %name%? Its puzzles leave this collection. Your results stay. This can't be undone."
     form:
         default: "Default collection"
         default_help: "Preselected whenever you add a puzzle to a collection. Without a default, that is Puzzle Collection."

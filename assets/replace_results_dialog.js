@@ -1,10 +1,11 @@
 import { confirmTapAllowed } from './official_results_live.js';
+import { markTapped } from './tapped.js';
 
 /**
  * The question before saved results are replaced (official_results_replace.js replaceQuestion()): a native modal
  * `<dialog>` - focus inside on "Go back", Escape = go back, a second tap of a double tap within 350 ms answers nothing.
  * Shared by the live entry (no Bootstrap JS there, works offline), the results desk and the participants sheet; styles
- * `_replace-results-dialog.scss`. Never applies anything itself.
+ * `_question.scss` and `_replace-results-dialog.scss`. Never applies anything itself.
  *
  *   const dialog = openReplaceDialog(question);
  *   const answer = await dialog.result;   // 'replace' | 'other' | null = go back
@@ -61,7 +62,7 @@ export function replaceSummary(question) {
 
 export function openReplaceDialog(question, { host = document.body } = {}) {
     const id = `replace-results-${++counter}`;
-    const dialog = element('dialog', 'replace-dialog');
+    const dialog = element('dialog', 'question replace-dialog');
     dialog.setAttribute('aria-labelledby', `${id}-title`);
     dialog.setAttribute('aria-describedby', `${id}-body`);
     let settle;
@@ -69,11 +70,12 @@ export function openReplaceDialog(question, { host = document.body } = {}) {
         settle = resolve;
     });
 
-    const title = element('h2', 'h5 mb-2', question.title);
+    const title = element('h2', 'question-title', question.title);
     title.id = `${id}-title`;
     const body = replaceSummary(question);
     body.id = `${id}-body`;
-    const actions = element('div', `replace-dialog-actions${question.other ? ' replace-dialog-actions-stacked' : ''}`);
+    body.classList.add('question-text');
+    const actions = element('div', `question-buttons replace-dialog-actions${question.other ? ' is-stacked' : ''}`);
     let shownAt = null;
     let pointerAt = null;
 
@@ -117,8 +119,10 @@ export function openReplaceDialog(question, { host = document.body } = {}) {
     }
 
     const back = button('btn-outline-secondary', question.back, null);
-    button(question.other ? 'btn-outline-danger' : 'btn-primary', question.confirm, 'replace');
-    dialog.append(title, body, actions);
+    button(question.other ? 'btn-delete' : 'btn-primary', question.confirm, 'replace');
+    const card = element('div', 'question-card');
+    card.append(title, body, actions);
+    dialog.append(card);
     dialog.addEventListener('cancel', (event) => {
         event.preventDefault();
         finish(null);
@@ -135,6 +139,7 @@ export function openReplaceDialog(question, { host = document.body } = {}) {
         return { result, close: () => {} };
     }
 
+    markTapped(dialog);
     dialog.showModal();
     shownAt = performance.now();
     back.focus();

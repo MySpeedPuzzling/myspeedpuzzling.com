@@ -494,10 +494,3 @@ a.ev-round-puzzle-name {
 .ev-participants-rounds {
     flex: 1 1 20rem;
 }
-
-// ---- public standing page: the event's standings as tabs (real events L6) ---------------------------------------------
-// Bootstrap's .nav wraps; at phone width "Individual championship" / "Pairs championship" go to a second row instead of
-// being cut. On desktop they fit in one row, so nothing changes there.
-.standing-tabs {
-    row-gap: .375rem;
-}

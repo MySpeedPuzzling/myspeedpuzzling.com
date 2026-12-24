@@ -49,5 +49,8 @@
     </div>
 {% endif %}
 
-{{ include('pairs_and_teams/_guest_results.html.twig', {results: link_request.results, testid: 'guest-link-results'}) }}
+{% if link_request.results is not empty %}
+    <h2 class="part-title mb-2">{{ 'pairs_and_teams.guest_link.results_title'|trans }} <span class="text-muted">({{ link_request.results|length }})</span></h2>
+    {{ include('pairs_and_teams/_results.html.twig', {results: link_request.results, testid: 'guest-link-results'}, with_context = false) }}
+{% endif %}
 {% endblock %}

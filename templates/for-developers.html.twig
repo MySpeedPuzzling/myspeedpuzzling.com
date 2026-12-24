@@ -269,115 +269,107 @@ HTTP/1.1 200 OK
     <h2 class="part-title mb-3">{{ 'for_developers.endpoints_title'|trans }}</h2>
     <p class="text-muted mb-3">{{ 'for_developers.endpoints_subtitle'|trans }}</p>
 
-    <div class="card border-0 mb-4">
-        <div class="card-body p-0">
-            <div class="table-responsive">
-                <table class="table table-sm mb-0">
-                    <thead class="table-light">
-                        <tr>
-                            <th class="ps-3">{{ 'for_developers.table_endpoint'|trans }}</th>
-                            <th class="text-center"><i class="bi bi-key me-1"></i>PAT</th>
-                            <th class="text-center"><i class="bi bi-person-badge me-1"></i>Auth Code</th>
-                            <th class="text-center"><i class="bi bi-hdd-network me-1"></i>Client Credentials</th>
-                        </tr>
-                    </thead>
-                    {#
-                        Every /api/v1 route, one row per method + path - ForDevelopersEndpointsTableTest
-                        fails when a route is added or removed without this list. Columns: PAT,
-                        authorization code, client credentials.
-                    #}
-                    {% set me = [true, true, false] %}
-                    {% set others = [false, true, true] %}
-                    {% set everyone = [true, true, true] %}
-                    {% set endpoint_sections = [
-                        {title: 'for_developers.table_section_me', access: me, endpoints: [
-                            'GET /api/v1/me',
-                            'GET /api/v1/me/results',
-                            'GET /api/v1/me/statistics',
-                            'GET /api/v1/me/favorites',
-                            'GET /api/v1/me/followers',
-                            'POST /api/v1/me/solving-times',
-                            'PUT /api/v1/me/solving-times/{id}',
-                            'DELETE /api/v1/me/solving-times/{id}',
-                            'POST /api/v1/me/solving-times/lookup',
-                            'GET /api/v1/me/solving-times/deleted',
-                            'GET /api/v1/me/hidden-results',
-                            'PATCH /api/v1/me/hidden-results/{id}',
-                            'DELETE /api/v1/me/hidden-results/{id}',
-                            'GET /api/v1/me/puzzles/{id}/predicted-time',
-                            'GET /api/v1/me/collections',
-                            'POST /api/v1/me/collections',
-                            'PUT /api/v1/me/collections/{collectionId}',
-                            'DELETE /api/v1/me/collections/{collectionId}',
-                            'GET /api/v1/me/collections/{collectionId}/items',
-                            'POST /api/v1/me/collections/{collectionId}/items',
-                            'DELETE /api/v1/me/collections/{collectionId}/items/{itemId}',
-                        ]},
-                        {title: 'for_developers.table_section_players', access: others, endpoints: [
-                            'GET /api/v1/players/{id}',
-                            'GET /api/v1/players/{id}/results',
-                            'GET /api/v1/players/{id}/statistics',
-                            'GET /api/v1/players/{id}/collections',
-                            'GET /api/v1/players/{id}/collections/{collectionId}/items',
-                        ]},
-                        {title: 'for_developers.table_section_library', access: me, endpoints: [
-                            'GET /api/v1/me/library',
-                            'GET /api/v1/me/wishlist',
-                            'GET /api/v1/me/unsolved-puzzles',
-                            'GET /api/v1/me/lend-borrow',
-                            'GET /api/v1/me/sell-swap',
-                        ]},
-                        {title: null, access: others, endpoints: [
-                            'GET /api/v1/players/{id}/library',
-                            'GET /api/v1/players/{id}/wishlist',
-                            'GET /api/v1/players/{id}/unsolved-puzzles',
-                            'GET /api/v1/players/{id}/lend-borrow',
-                            'GET /api/v1/players/{id}/sell-swap',
-                        ]},
-                        {title: 'for_developers.table_section_puzzles', access: everyone, endpoints: [
-                            'GET /api/v1/puzzles',
-                            'GET /api/v1/puzzles/{id}',
-                            'GET /api/v1/brands',
-                        ]},
-                        {title: 'for_developers.table_section_events', access: everyone, endpoints: [
-                            'GET /api/v1/competitions',
-                            'GET /api/v1/competitions/{id}',
-                            'GET /api/v1/series',
-                            'GET /api/v1/leagues',
-                            'GET /api/v1/leagues/{id}',
-                        ]},
-                        {title: 'for_developers.table_section_competition_management', access: me, endpoints: [
-                            'GET /api/v1/competitions/{competitionId}/manage/rounds',
-                            'POST /api/v1/competitions/{competitionId}/manage/round-puzzles/{roundPuzzleId}/reveal',
-                            'POST /api/v1/competitions/{competitionId}/manage/rounds/{roundId}/stopwatch/start',
-                            'POST /api/v1/competitions/{competitionId}/manage/rounds/{roundId}/stopwatch/schedule',
-                            'POST /api/v1/competitions/{competitionId}/manage/rounds/{roundId}/stopwatch/cancel',
-                            'POST /api/v1/competitions/{competitionId}/manage/rounds/{roundId}/stopwatch/stop',
-                            'POST /api/v1/competitions/{competitionId}/manage/rounds/{roundId}/stopwatch/reset',
-                        ]},
-                    ] %}
-                    <tbody>
-                        {% for section in endpoint_sections %}
-                            {% if section.title is not null %}
-                                <tr><td colspan="4" class="ps-3 fw-bold text-muted fs-sm pt-2 pb-1">{{ section.title|trans }}</td></tr>
-                            {% endif %}
-                            {% for endpoint in section.endpoints %}
-                                <tr>
-                                    <td class="ps-3"><code class="fs-sm" data-api-endpoint>{{ endpoint }}</code></td>
-                                    {% for allowed in section.access %}
-                                        {% if allowed %}
-                                            <td class="text-center text-success"><i class="bi bi-check-lg"></i></td>
-                                        {% else %}
-                                            <td class="text-center text-muted">&mdash;</td>
-                                        {% endif %}
-                                    {% endfor %}
-                                </tr>
+    <div class="small-table-card mb-4">
+        <table role="table" class="small-table small-table-numbers small-table-tight small-table-folds">
+            <thead role="rowgroup">
+                <tr role="row">
+                    <th role="columnheader" scope="col">{{ 'for_developers.table_endpoint'|trans }}</th>
+                    <th role="columnheader" scope="col"><i class="bi bi-key me-1" aria-hidden="true"></i>PAT</th>
+                    <th role="columnheader" scope="col"><i class="bi bi-person-badge me-1" aria-hidden="true"></i>Auth Code</th>
+                    <th role="columnheader" scope="col"><i class="bi bi-hdd-network me-1" aria-hidden="true"></i>Client Credentials</th>
+                </tr>
+            </thead>
+            {#
+                Every /api/v1 route, one row per method + path - ForDevelopersEndpointsTableTest
+                fails when a route is added or removed without this list. Columns: PAT,
+                authorization code, client credentials.
+            #}
+            {% set me = [true, true, false] %}
+            {% set others = [false, true, true] %}
+            {% set everyone = [true, true, true] %}
+            {% set endpoint_sections = [
+                {title: 'for_developers.table_section_me', access: me, endpoints: [
+                    'GET /api/v1/me',
+                    'GET /api/v1/me/results',
+                    'GET /api/v1/me/statistics',
+                    'GET /api/v1/me/favorites',
+                    'GET /api/v1/me/followers',
+                    'POST /api/v1/me/solving-times',
+                    'PUT /api/v1/me/solving-times/{id}',
+                    'DELETE /api/v1/me/solving-times/{id}',
+                    'POST /api/v1/me/solving-times/lookup',
+                    'GET /api/v1/me/solving-times/deleted',
+                    'GET /api/v1/me/hidden-results',
+                    'PATCH /api/v1/me/hidden-results/{id}',
+                    'DELETE /api/v1/me/hidden-results/{id}',
+                    'GET /api/v1/me/puzzles/{id}/predicted-time',
+                    'GET /api/v1/me/collections',
+                    'POST /api/v1/me/collections',
+                    'PUT /api/v1/me/collections/{collectionId}',
+                    'DELETE /api/v1/me/collections/{collectionId}',
+                    'GET /api/v1/me/collections/{collectionId}/items',
+                    'POST /api/v1/me/collections/{collectionId}/items',
+                    'DELETE /api/v1/me/collections/{collectionId}/items/{itemId}',
+                ]},
+                {title: 'for_developers.table_section_players', access: others, endpoints: [
+                    'GET /api/v1/players/{id}',
+                    'GET /api/v1/players/{id}/results',
+                    'GET /api/v1/players/{id}/statistics',
+                    'GET /api/v1/players/{id}/collections',
+                    'GET /api/v1/players/{id}/collections/{collectionId}/items',
+                ]},
+                {title: 'for_developers.table_section_library', access: me, endpoints: [
+                    'GET /api/v1/me/library',
+                    'GET /api/v1/me/wishlist',
+                    'GET /api/v1/me/unsolved-puzzles',
+                    'GET /api/v1/me/lend-borrow',
+                    'GET /api/v1/me/sell-swap',
+                ]},
+                {title: null, access: others, endpoints: [
+                    'GET /api/v1/players/{id}/library',
+                    'GET /api/v1/players/{id}/wishlist',
+                    'GET /api/v1/players/{id}/unsolved-puzzles',
+                    'GET /api/v1/players/{id}/lend-borrow',
+                    'GET /api/v1/players/{id}/sell-swap',
+                ]},
+                {title: 'for_developers.table_section_puzzles', access: everyone, endpoints: [
+                    'GET /api/v1/puzzles',
+                    'GET /api/v1/puzzles/{id}',
+                    'GET /api/v1/brands',
+                ]},
+                {title: 'for_developers.table_section_events', access: everyone, endpoints: [
+                    'GET /api/v1/competitions',
+                    'GET /api/v1/competitions/{id}',
+                    'GET /api/v1/series',
+                    'GET /api/v1/leagues',
+                    'GET /api/v1/leagues/{id}',
+                ]},
+                {title: 'for_developers.table_section_competition_management', access: me, endpoints: [
+                    'GET /api/v1/competitions/{competitionId}/manage/rounds',
+                    'POST /api/v1/competitions/{competitionId}/manage/round-puzzles/{roundPuzzleId}/reveal',
+                    'POST /api/v1/competitions/{competitionId}/manage/rounds/{roundId}/stopwatch/start',
+                    'POST /api/v1/competitions/{competitionId}/manage/rounds/{roundId}/stopwatch/schedule',
+                    'POST /api/v1/competitions/{competitionId}/manage/rounds/{roundId}/stopwatch/cancel',
+                    'POST /api/v1/competitions/{competitionId}/manage/rounds/{roundId}/stopwatch/stop',
+                    'POST /api/v1/competitions/{competitionId}/manage/rounds/{roundId}/stopwatch/reset',
+                ]},
+            ] %}
+            <tbody role="rowgroup">
+                {% for section in endpoint_sections %}
+                    {% if section.title is not null %}
+                        <tr role="row"><th role="rowheader" scope="rowgroup" colspan="4">{{ section.title|trans }}</th></tr>
+                    {% endif %}
+                    {% for endpoint in section.endpoints %}
+                        <tr role="row">
+                            <td role="cell" class="text-wrap"><code class="fs-sm text-break" data-api-endpoint>{{ endpoint }}</code></td>
+                            {% for allowed in section.access %}
+                                <td role="cell" data-label="{{ ['PAT', 'Auth Code', 'Client Credentials'][loop.index0] }}">{% if allowed %}<i class="bi bi-check-lg text-success" aria-hidden="true"></i>{% else %}<span class="text-muted">&mdash;</span>{% endif %}</td>
                             {% endfor %}
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-        </div>
+                        </tr>
+                    {% endfor %}
+                {% endfor %}
+            </tbody>
+        </table>
     </div>
 
     <div class="row g-3 mb-5">

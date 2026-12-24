@@ -6,7 +6,7 @@
 //   </div>
 //
 //   -numbers   everything after the first column stands on the right, a number stays on one line
-//   -tight     many short lines beside the text (XP levels)
+//   -tight     many short lines, or rows of two lines (XP levels, a pair's results)
 //   -folds     more columns than a phone has room for: in a narrow card the first two stay, the others follow under them as
 //              "name value", the name from `data-label` (empty: left out there). Needs the card around it.
 //              It gives up its table boxes there, so the roles stand in the markup, as in the list of times (SmallTableGuardTest)
@@ -112,6 +112,10 @@ $small-table-folds: 640px;
         @media (max-width: 575.98px) {
             --small-table-side: max(var(--list-edge-room), env(safe-area-inset-left), env(safe-area-inset-right));
         }
+    }
+
+    > .small-table-tight {
+        --small-table-line: .375rem;
     }
 }
 

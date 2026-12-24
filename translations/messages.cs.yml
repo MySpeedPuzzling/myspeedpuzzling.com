@@ -26696,6 +26696,7 @@ nothing_here:
         requests: "[0,1]Tomuto filtru neodpovídá žádný návrh|{2}Oběma filtrům neodpovídá žádný návrh|]2,Inf[Všem %count% filtrům neodpovídá žádný návrh"
         offers: "[0,1]Tomuto filtru neodpovídá žádná nabídka|{2}Oběma filtrům neodpovídá žádná nabídka|]2,Inf[Všem %count% filtrům neodpovídá žádná nabídka"
         dates: "[0,1]Tomuto filtru neodpovídá žádný termín|{2}Oběma filtrům neodpovídá žádný termín|]2,Inf[Všem %count% filtrům neodpovídá žádný termín"
+        other_dates: "Tomuto filtru neodpovídá žádný další termín"
     found:
         title: "Pro „%query%“ jsme nic nenašli"
         with_filters: "[0,1]Pro „%query%“ s tímto filtrem jsme nic nenašli|]1,Inf[Pro „%query%“ s těmito filtry jsme nic nenašli"

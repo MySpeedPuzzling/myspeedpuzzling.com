@@ -26692,6 +26692,7 @@ nothing_here:
         requests: "[0,1]Aucune suggestion ne correspond à ce filtre|{2}Aucune suggestion ne correspond aux deux filtres|]2,Inf[Aucune suggestion ne correspond aux %count% filtres"
         offers: "[0,1]Aucune offre ne correspond à ce filtre|{2}Aucune offre ne correspond aux deux filtres|]2,Inf[Aucune offre ne correspond aux %count% filtres"
         dates: "[0,1]Aucune date ne correspond à ce filtre|{2}Aucune date ne correspond aux deux filtres|]2,Inf[Aucune date ne correspond aux %count% filtres"
+        other_dates: "Aucune autre date ne correspond à ce filtre"
     found:
         title: "Aucun résultat pour « %query% »"
         with_filters: "[0,1]Aucun résultat pour « %query% » avec ce filtre|]1,Inf[Aucun résultat pour « %query% » avec ces filtres"

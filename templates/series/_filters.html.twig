@@ -50,14 +50,18 @@
             </div>
         {% endif %}
         {% set show_all = {label: 'series_pages.show_all'|trans, attributes: {'data-action': 'series-filter#reset'}} %}
-        <div data-series-filter-target="none" role="status" hidden>
+        {# The Next card is not filtered: while it fits the chosen category itself, no OTHER date does #}
+        {% set next_details = page.next ? page.detailsOf(page.next.row.indexIds) : null %}
+        {% set second = page.next is not null and page.next.hasMainButton %}
+        <div data-series-filter-target="none" data-next-categories="{{ next_details.categoriesAttribute|default('') }}" role="status" hidden>
             {% for why, given in {
                 filters: {in_browser: 1, clear: show_all},
+                next_fits: {in_browser: 1, fits: 'other_dates', clear: show_all},
                 search: {in_browser: 0, query: '%query%', clear_search: show_all},
                 both: {in_browser: 1, query: '%query%', clear: show_all},
             } %}
                 <div data-nothing-because="{{ why }}" hidden>
-                    {{ include('_nothing_found.html.twig', {rows: 'events', fits: 'dates'}|merge(given), with_context = false) }}
+                    {{ include('_nothing_found.html.twig', {rows: 'events', fits: 'dates', second: second}|merge(given), with_context = false) }}
                 </div>
             {% endfor %}
         </div>

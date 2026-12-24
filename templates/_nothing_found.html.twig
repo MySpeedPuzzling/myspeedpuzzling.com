@@ -3,7 +3,7 @@
     button stays above the keyboard, the sentence and the way out. A list with nothing in it at all is _nothing_here.html.twig.
 
     rows: see _nothing_here.html.twig
-    fits: 'puzzles'|'results'|'people'|'requests'|'offers'|'dates' - whom the filters suit: "No puzzle fits both filters"
+    fits: 'puzzles'|'results'|'people'|'requests'|'offers'|'dates'|'other_dates' - whom the filters suit: "No puzzle fits both filters"
     filters: int - how many are on (a member's filter only while the viewer is one)
     in_browser: null|int - a list filtered by a script: how many filters it has at most; the script writes the sentence
         (assets/nothing_found.js). 0 = none, only the search
@@ -14,6 +14,7 @@
         An address shows the same list again: in the apps it replaces the screen ("One screen for one list", native-chrome.md)
     clear_search: null|{url, label} or {attributes, label} - the way out of a search
     more: null|{url, label} or {attributes, label} - one more way after a search, underlined
+    second: bool - see _nothing_here.html.twig
     test_id: null|string
 #}
 {%- set filters = filters|default(0) -%}
@@ -45,6 +46,7 @@
     title_attributes: in_browser is null ? {} : {'data-nothing-found': sentences|json_encode},
     text: searched ? (filtered ? null : hint|default('nothing_here.found.hint'|trans)) : note|default(null),
     button: clear ?? clear_search,
+    second: second|default(false),
     quiet: clear is null ? (searched ? more|default(null) : null) : clear_search,
     test_id: test_id|default('nothing-found'),
 }, with_context = false) -}}

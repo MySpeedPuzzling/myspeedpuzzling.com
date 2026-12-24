@@ -714,7 +714,8 @@ and the PR's workstream commits).
   (`SeriesPageBuilder::FILTER_FROM_SESSIONS`); smaller series keep the flat years with the 5-line preview. In month
   mode the newest month of **each** year is open (one year shows at a time with JavaScript). Category pills on rows
   and lines (and the chips) only when the series has two or more categories; revealed puzzle names on every series
-  page. The Next card is never filtered; the month select's options are `upcoming-Y-m` / `past-Y-m` (a month can be
+  page. The Next card is never filtered (while it is of the chosen category itself, nothing below says "No other date fits this
+  filter"); the month select's options are `upcoming-Y-m` / `past-Y-m` (a month can be
   in both lists) and the select only scrolls - focus stays on it (a closed select fires `change` per arrow key).
   "Add my time" reuses `event_rounds.add_my_time`.
 - **Round results**: the label replaces the old "Times added by puzzlers…" note on round pages without published

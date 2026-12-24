@@ -146,9 +146,12 @@ export function writeCount(element, count) {
     element.textContent = (chooseTranslation(message, count, locale) ?? String(count)).replaceAll('%formatted_count%', String(count));
 }
 
-/** Nothing is left: because of the filters, of what was typed, or of both (_list_nothing_found.html.twig) */
-export function sayWhyNothing(element, { filters, query }) {
-    const why = query === '' ? 'filters' : (filters === 0 ? 'search' : 'both');
+/**
+ * Nothing is left: because of the filters, of what was typed, or of both (_list_nothing_found.html.twig) - or a reason of the
+ * list's own (`why`)
+ */
+export function sayWhyNothing(element, { filters, query, why = null }) {
+    why ??= query === '' ? 'filters' : (filters === 0 ? 'search' : 'both');
 
     element.querySelectorAll('[data-nothing-because]').forEach((block) => {
         block.hidden = block.dataset.nothingBecause !== why;

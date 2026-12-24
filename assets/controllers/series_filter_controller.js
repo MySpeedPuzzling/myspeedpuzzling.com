@@ -166,10 +166,11 @@ export default class extends Controller {
             this.noneTarget.hidden = !active || shown > 0;
 
             if (!this.noneTarget.hidden) {
-                sayWhyNothing(this.noneTarget, {
-                    filters: this.category === '' ? 0 : 1,
-                    query: this.tokens.length > 0 ? this.searchTarget.value.trim() : '',
-                });
+                const query = this.tokens.length > 0 ? this.searchTarget.value.trim() : '';
+                // The Next card stays while filtering: "No other date fits" when it is of the chosen category itself
+                const nextFits = query === '' && (this.noneTarget.dataset.nextCategories ?? '').split(' ').includes(this.category);
+
+                sayWhyNothing(this.noneTarget, { filters: this.category === '' ? 0 : 1, query, why: nextFits ? 'next_fits' : null });
             }
         }
     }

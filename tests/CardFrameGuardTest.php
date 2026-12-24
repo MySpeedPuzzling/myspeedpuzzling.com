@@ -44,7 +44,7 @@ final class CardFrameGuardTest extends TestCase
         'membership/native_store.html.twig' => [1, self::TRIAL],
         'messaging/_system_message_bubble.html.twig' => [1, 'a line of the conversation, not decided yet'],
         'puzzle-report/pending_proposals_modal.html.twig' => [1, self::PICTURE],
-        'unlisted_puzzles/_add_to_catalogue_form.html.twig' => [3, 'two messages that become notices, and the white ground of the puzzle in a coral button'],
+        'unlisted_puzzles/_add_to_catalogue_form.html.twig' => [1, 'the white ground of the puzzle in a coral button'],
     ];
 
     public function testAPlayersPageHasNoColouredCard(): void

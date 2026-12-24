@@ -169,7 +169,7 @@ export default class extends Controller {
             this.restoring = false;
         }
 
-        window.scrollTo(0, saved.y);
+        window.scrollTo({ top: saved.y, behavior: 'instant' });
     }
 
     read() {

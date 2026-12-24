@@ -2157,7 +2157,7 @@ competition_referees:
       "up": "増加"
       "down": "減少"
       "same": "変化なし"
-    "empty_filtered": "この期間にフィルターに合う記録はありません。"
+    "empty_period": "期間：%period%。別の期間も試してみてください。"
     "tiles":
       "solves": "完成したパズル"
       "pieces": "ピース"

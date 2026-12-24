@@ -209,7 +209,7 @@ final class PlayerStatisticsTest extends WebTestCase
         self::assertSame(['October 2026', 'vs Sep 1, 2026'], $this->month($client));
     }
 
-    public function testAFilterMatchingNothingKeepsTheScopeChipsAndOffersClearing(): void
+    public function testAFilterMatchingNothingKeepsTheScopeSwitchAndOffersClearing(): void
     {
         $client = self::createClient();
         TestingLogin::asPlayer($client, PlayerFixture::PLAYER_WITH_STRIPE);
@@ -222,9 +222,13 @@ final class PlayerStatisticsTest extends WebTestCase
         $component->set('brands', ['No such brand']);
         $html = $component->render()->toString();
 
-        self::assertStringContainsString('Nothing matches these filters in this period.', $html);
+        self::assertStringContainsString('No puzzle fits this filter', $html);
         self::assertStringContainsString('data-testid="statistics-empty-clear"', $html);
         self::assertSame($chipsBefore, substr_count($html, 'data-testid="scope-'));
+
+        // The period can be the reason too, all time cannot
+        self::assertStringNotContainsString('Try another one.', $html);
+        self::assertMatchesRegularExpression('/Period: \d{4}\. Try another one\./', $component->call('showPeriod', ['kind' => 'year'])->render()->toString());
     }
 
     private function clock(): ClockInterface

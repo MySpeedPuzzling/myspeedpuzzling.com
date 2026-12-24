@@ -8,6 +8,7 @@
     in_browser: null|int - a list filtered by a script: how many filters it has at most; the script writes the sentence
         (assets/nothing_found.js). 0 = none, only the search
     query: null|string - what was typed; '%query%' where the script fills it in
+    note: null|string - while nothing was typed: what else the list was cut to, like the period of a statistics page
     hint: null|string - after a search; without it "Try one word of the name."
     clear: null|{url} or {attributes} - "Clear all": the filters only, as in the bar above the list; what was typed stays
     clear_search: null|{url, label} or {attributes, label} - the way out of a search
@@ -36,7 +37,7 @@
             ? (filtered ? 'nothing_here.found.with_filters' : 'nothing_here.found.title')
             : 'nothing_here.fits.' ~ fits|default('puzzles'))|trans({'%query%': query, '%count%': max(1, filters)}),
     title_attributes: in_browser is null ? {} : {'data-nothing-found': sentences|json_encode},
-    text: searched and not filtered ? hint|default('nothing_here.found.hint'|trans) : null,
+    text: searched ? (filtered ? null : hint|default('nothing_here.found.hint'|trans)) : note|default(null),
     button: clear ?? clear_search,
     quiet: clear is null ? (searched ? more|default(null) : null) : clear_search,
     test_id: test_id|default('nothing-found'),

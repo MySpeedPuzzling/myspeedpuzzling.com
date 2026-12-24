@@ -17,7 +17,7 @@ cut off with 7+ brands and colours repeated, MSP #216 / F77) and the screenshot 
 | | Free (and guests) | Members (and trial) |
 |---|---|---|
 | Period | Month · Year · All time, stepper, picker | the same + **own dates** (from/to) |
-| Scope | All · Solo · Pair · Team chips | the same |
+| Scope | All · Solo · Pair · Team, the shared switch (`_seg_switch.html.twig`) | the same |
 | Tiles | puzzles, pieces (+ distinct), time, active days | the same + **change vs the period before** |
 | Streak | longest streak of the period | the same |
 | Sizes | top 3, counts only | every size: count bar, relax, best, average, pieces |
@@ -63,9 +63,9 @@ cut off with 7+ brands and colours repeated, MSP #216 / F77) and the screenshot 
 
 - `StatisticsScope` (All/Solo/Pair/Team) narrows every number. Sizes' times come from the scope's own times (All and
   Solo = solo times, Pair = duo, Team = team) - so on "All" a size solved timed only in a pair or a team says "no solo
-  time", and "relax only" is kept for a size without any time. The chips show only when the period has more than one
-  kind (`PlayerStatisticsReport::$typesInPeriod`, before any filter - so filters that match nothing keep them, next to
-  the empty state's Clear filters).
+  time", and "relax only" is kept for a size without any time. The switch shows only when the period has more than one
+  kind (`PlayerStatisticsReport::$typesInPeriod`, before any filter - so filters that match nothing keep it, next to
+  the empty state's "Clear all"; a month or a year is named there too).
 - `StatisticsFilters` (members): sizes and brands (by name), first tries, unboxed, where (events/home),
   timing (timed/relax) - the site's filter row and sheet (`docs/design-system/filters.md`; `PlayerStatistics::getFilterPills()`,
   `player_statistics/_filters.html.twig`). Their options and counts come from the period before any filter, in every scope
@@ -96,7 +96,7 @@ cut off with 7+ brands and colours repeated, MSP #216 / F77) and the screenshot 
 ## Platforms
 
 - Mobile-first: 2×2 numbers in one card (`docs/design-system/numbers.md`; a long time breaks as "15 Std." / "51 Min."), sizes as rows, the
-  scope chips in one row (they scroll sideways with a fade), the filter row under them. From
+  scope switch as wide as the page, the filter row under it. From
   md up: the 4 numbers in a row, a sizes table next to brands (fixed column floors, so rows line up in the half-width card), bests
   next to a column of the mix and records; without bests, mix and records side by side. The period picker closes
   after a choice (`statistics_picker_controller.js`: Live would re-open a menu Bootstrap opened).

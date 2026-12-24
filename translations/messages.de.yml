@@ -1778,7 +1778,7 @@ competition_referees:
       "up": "Mehr"
       "down": "Weniger"
       "same": "Gleich"
-    "empty_filtered": "In diesem Zeitraum passt nichts zu diesen Filtern."
+    "empty_period": "Zeitraum: %period%. Versuch einen anderen."
     "tiles":
       "solves": "Gelöste Puzzles"
       "pieces": "Teile"

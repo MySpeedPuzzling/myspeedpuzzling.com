@@ -1836,7 +1836,7 @@ competition_referees:
       "up": "Více"
       "down": "Méně"
       "same": "Stejně"
-    "empty_filtered": "V tomto období nic neodpovídá filtrům."
+    "empty_period": "Období: %period%. Zkus i jiné."
     "tiles":
       "solves": "Složených puzzlí"
       "pieces": "Dílků"

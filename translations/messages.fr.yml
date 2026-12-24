@@ -1825,7 +1825,7 @@ competition_referees:
       "up": "Plus"
       "down": "Moins"
       "same": "Pareil"
-    "empty_filtered": "Rien ne correspond à ces filtres sur cette période."
+    "empty_period": "Période : %period%. Essayez-en une autre."
     "tiles":
       "solves": "Puzzles résolus"
       "pieces": "Pièces"

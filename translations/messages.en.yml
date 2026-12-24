@@ -2301,7 +2301,7 @@ statistics:
             up: "Up"
             down: "Down"
             same: "Same"
-        empty_filtered: "Nothing matches these filters in this period."
+        empty_period: "Period: %period%. Try another one."
         tiles:
             solves: "Puzzles solved"
             pieces: "Pieces"

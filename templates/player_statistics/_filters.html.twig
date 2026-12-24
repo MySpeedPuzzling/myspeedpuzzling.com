@@ -47,20 +47,6 @@
         {{ include('filters/_part.html.twig', {key: key, icon: part.icon, label: ('statistics.page.filter.' ~ key)|trans, field: field}, with_context = false) }}
     {% endfor %}
 
-    {% set field %}
-        {# Kept away from re-renders (the picker hides the field and adds its own inputs - the device's picker on a phone); Live
-           never removes an ignored element, so a wrapper keyed by the values goes when they change #}
-        <div class="date-picker-keyed" id="pstats-dates-{{ from ?: 'none' }}-{{ to ?: 'none' }}"><div class="filter-dates" data-live-ignore data-controller="datepicker">
-            {% for model, date in {from: {words: 'statistics.page.date_from', value: from}, to: {words: 'statistics.page.date_to', value: to}} %}
-                <label class="form-label fs-sm mb-0">{{ date.words|trans }}
-                    <input type="text" data-model="on(change)|{{ model }}" class="form-control date-picker" value="{{ date.value }}" autocomplete="off" data-datepicker-options="{{ {dateFormat: 'Y-m-d', altInput: true, altInputClass: 'form-control', minDate: constant('SpeedPuzzling\\Web\\Component\\PlayerStatistics::MINIMUM_YEAR') ~ '-01-01', maxDate: today}|json_encode }}">
-                </label>
-            {% endfor %}
-        </div></div>
-        <p class="filter-part-hint mt-2 mb-0">{{ 'statistics.page.own_dates_help'|trans }}</p>
-    {% endset %}
-    {{ include('filters/_part.html.twig', {key: 'period', icon: 'period', label: 'statistics.page.own_dates'|trans, field: field}, with_context = false) }}
-
     {% if 'brand' in pill_keys %}
         {% set field %}
             {{ include('filters/_many_choices.html.twig', {
@@ -93,6 +79,20 @@
     }|filter((switch, key) => key in pill_keys) %}
         {{ include('filters/_part.html.twig', {key: key, icon: switch.icon, label: switch.label|trans, switch: {id: 'statistics-' ~ key, model: switch.model, value: '1', on: switch.on}}, with_context = false) }}
     {% endfor %}
+
+    {% set field %}
+        {# Kept away from re-renders (the picker hides the field and adds its own inputs - the device's picker on a phone); Live
+           never removes an ignored element, so a wrapper keyed by the values goes when they change #}
+        <div class="date-picker-keyed" id="pstats-dates-{{ from ?: 'none' }}-{{ to ?: 'none' }}"><div class="filter-dates" data-live-ignore data-controller="datepicker">
+            {% for model, date in {from: {words: 'statistics.page.date_from', value: from}, to: {words: 'statistics.page.date_to', value: to}} %}
+                <label class="form-label fs-sm mb-0">{{ date.words|trans }}
+                    <input type="text" data-model="on(change)|{{ model }}" class="form-control date-picker" value="{{ date.value }}" autocomplete="off" data-datepicker-options="{{ {dateFormat: 'Y-m-d', altInput: true, altInputClass: 'form-control', minDate: constant('SpeedPuzzling\\Web\\Component\\PlayerStatistics::MINIMUM_YEAR') ~ '-01-01', maxDate: today}|json_encode }}">
+                </label>
+            {% endfor %}
+        </div></div>
+        <p class="filter-part-hint mt-2 mb-0">{{ 'statistics.page.own_dates_help'|trans }}</p>
+    {% endset %}
+    {{ include('filters/_part.html.twig', {key: 'period', icon: 'period', label: 'statistics.page.own_dates'|trans, field: field}, with_context = false) }}
 {% endset %}
 {{ include('filters/_sheet.html.twig', {
     id: 'statistics-filters',

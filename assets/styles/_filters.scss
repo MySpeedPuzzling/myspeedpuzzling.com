@@ -936,16 +936,12 @@
     }
 }
 
-// From and to, two days: beside each other on a phone, in the small panel "Mon, 30 Nov 2026" needs the whole line
+// From and to, two days: beside each other where a day like "Mon, 30 Nov 2026" fits, else one above the other (320 px,
+// the small panel)
 .filter-dates {
-    display: flex;
-    flex-wrap: wrap;
-    gap: .5rem .75rem;
-
-    > label {
-        flex: 1 1 10.5rem;
-        min-width: 0;
-    }
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+    gap: .5rem;
 }
 
 // One of the viewer's own fields: its name, its values

@@ -166,24 +166,24 @@
         {% endif %}
     {% endif %}
 
-    {# --- Scope chips and the filters (docs/design-system/filters.md) --------------------------------------------- #}
-    {# The chips follow the types the period has before any filter, so a filter matching nothing keeps them in place #}
+    {# --- Which results and the filters (docs/design-system/filters.md) --------------------------------------------- #}
+    {# The switch follows the types the period has before any filter, so a filter matching nothing keeps it in place #}
     {% set counts = report.scopeCounts %}
     {% set present = report.typesInPeriod %}
     {% set nothing = totals.solves == 0 and totals.pieces == 0 %}
     {% if present|length > 1 or report.scope.value != 'all' %}
-        <div class="pstats-scope">
-            <div class="pstats-chips" role="group" aria-label="{{ 'statistics.page.scope'|trans }}">
-                {% for key in ['all', 'solo', 'pair', 'team'] %}
-                    {% if key == 'all' or key in present or report.scope.value == key %}
-                        <button type="button" class="pstats-chip" aria-pressed="{{ report.scope.value == key ? 'true' : 'false' }}"
-                                data-action="live#action" data-live-action-param="selectScope" data-live-scope-param="{{ key }}" data-testid="scope-{{ key }}">
-                            <span>{{ ('statistics.page.scope_' ~ key)|trans }} <span class="pstats-chip__count">{{ counts[key]|locale_number }}</span></span>
-                        </button>
-                    {% endif %}
-                {% endfor %}
-            </div>
-        </div>
+        {{ include('_seg_switch.html.twig', {
+            label: 'statistics.page.scope'|trans,
+            class: 'pstats-scope',
+            chosen: {'aria-pressed': 'true'},
+            other: {'aria-pressed': 'false'},
+            options: ['all', 'solo', 'pair', 'team']|filter(key => key == 'all' or key in present or report.scope.value == key)|map(key => {
+                label: ('statistics.page.scope_' ~ key)|trans,
+                count: counts[key],
+                selected: report.scope.value == key,
+                attributes: {'data-action': 'live#action', 'data-live-action-param': 'selectScope', 'data-live-scope-param': key, 'data-testid': 'scope-' ~ key},
+            }),
+        }, with_context = false) }}
     {% endif %}
 
     {# "Nothing in this period" has its own way to clear, so the row's goes: never two in view. No count here, the first number
@@ -201,13 +201,20 @@
 
     {% if nothing %}
         {# --- Nothing in this period --------------------------------------------------------------------------- #}
-        <div class="pstats-empty">
-            {% if pills_on is not empty or report.scope.value != 'all' %}
-                <p class="mb-0">{{ 'statistics.page.empty_filtered'|trans }}</p>
-                {% if pills_on is not empty %}
-                    <button type="button" class="btn btn-outline-primary btn-sm mt-3" data-action="live#action" data-live-action-param="clearFilters" data-testid="statistics-empty-clear">{{ 'puzzle_search.filters.clear_all'|trans }}</button>
-                {% endif %}
+        {% if pills_on is not empty or report.scope.value != 'all' %}
+            {% set period_note = period.kind == 'all' ? null : 'statistics.page.empty_period'|trans({'%period%': period_label}) %}
+            {% if pills_on is not empty %}
+                {{ include('_nothing_found.html.twig', {
+                    rows: 'puzzles',
+                    filters: pills_on|length,
+                    note: period_note,
+                    clear: {attributes: {'data-action': 'live#action', 'data-live-action-param': 'clearFilters', 'data-testid': 'statistics-empty-clear'}},
+                }, with_context = false) }}
             {% else %}
+                {{ include('_nothing_here.html.twig', {rows: 'puzzles', short: true, title: 'nothing_here.others.puzzles'|trans, text: period_note}, with_context = false) }}
+            {% endif %}
+        {% else %}
+            <div class="pstats-empty">
                 <div class="mb-3" role="alert">{{ 'statistics.no_results'|trans|raw }}</div>
 
                 {# The owner's own empty statistics are a starting line, not a dead end #}
@@ -218,8 +225,8 @@
                     </div>
                     <p class="fs-sm mb-0" data-testid="empty-results-import">{{ 'import_guide.entry.question'|trans }} <a href="{{ path('import_guide') }}">{{ 'import_guide.entry.bring'|trans }}</a></p>
                 {% endif %}
-            {% endif %}
-        </div>
+            </div>
+        {% endif %}
     {% else %}
         {# --- The four numbers -------------------------------------------------------------------------------- #}
         {% set show_deltas = is_member and previous is not null %}

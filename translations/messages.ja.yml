@@ -2096,9 +2096,6 @@ competition_referees:
   "welcome_back": "おかえりなさい"
   "seo_suffix": "- スピードパズリングコミュニティ"
 "statistics":
-  "puzzle_solved": "解いたパズル"
-  "total_pieces": "総ピース数"
-  "time_spent": "解決に費やした時間"
   "all_brands": "すべてのブランド"
   "timed_count": "タイム計測 %count%"
   "relax_count": "リラックス %count%"
@@ -3714,7 +3711,6 @@ badges:
   "already_in_system_message": "このパズルは既にパズルコレクションにあります。パズルを複数のコレクションに整理したいですか？メンバーシップでこの機能をアンロック！"
   "back_to_library": "パズルライブラリ"
   "collection_not_found": "コレクションが見つかりません"
-  "comment_help": "コレクション内のこのパズルについてオプションのコメントを追加してください。"
   "confirm_remove": "このパズルをコレクションから削除してもよろしいですか？"
   "copy_puzzle": "コレクションにパズルをコピー"
   "copy_puzzle_submit": "コピー"
@@ -3808,7 +3804,6 @@ badges:
   remove_confirm: "%collection%から削除しますか？そこでのコメント、所有数、あなたのパズルの写真も一緒に削除されます。"
   remove_confirm_button: "削除"
   "remove_puzzle": "コレクションから削除"
-  "select_collection_help": "コレクションを選択するか、空のままでデフォルトのパズルコレクションに追加します"
   "system_name": "パズルコレクション"
   "export_button": "エクスポート"
   "barcodes_hint":
@@ -4475,7 +4470,6 @@ badges:
   "message_label": "メッセージ"
   "more_actions": "その他の操作"
   "new_message": "新しいメッセージ"
-  "no_conversations": "まだ会話がありません。"
   "no_messages_yet": "まだメッセージはありません。最初のメッセージを書いてみましょう。"
   "load_older_messages": "以前のメッセージを読み込む"
   "no_requests": "保留中のリクエストはありません。"
@@ -4531,7 +4525,6 @@ badges:
 "rating":
   "already_rated": "この取引は既に評価済みです。"
   "average": "平均評価"
-  "back_to_profile": "プロフィールに戻る"
   "bought_from": "購入先"
   "cannot_rate": "この取引を評価できません。既に評価済みか、評価期間が終了している可能性があります。"
   "count": "%count%件の評価"
@@ -8895,7 +8888,6 @@ puzzle_search:
         show_results: "{0}パズルがありません|]0,Inf[%count%件のパズルを表示"
     # The removable chips of the filters in use
     chips:
-        label: "適用中のフィルター"
         remove: "フィルター「%filter%」を解除"
         pieces: "%pieces%ピース"
     list:
@@ -16454,7 +16446,6 @@ unlisted_puzzles:
         likely: "この中にありますか？あれば、すでにカタログにあります。"
         likely_none: "どれでもない場合は、下のフォームに入力してください。"
         what_happens: "記録と所有の情報は新しいパズルに移ります。記録は他の記録と同じようにプロフィールに表示され、集計にも含まれます（パズルが承認待ちの間も同じです）。30日間は取り消せます。"
-        cancel: "キャンセル"
         limit: "新しいパズルは1日に %limit% 件まで追加できます。"
         limit_reached: "過去24時間に新しいパズルを %limit% 件追加しました。これが上限です。明日もう一度お試しください。何も失われません。"
         limit_match: "すでにカタログにあるパズルと対応させることはできます。"
@@ -19318,7 +19309,6 @@ artists:
             proof_url: "本人であることを示すリンク"
             proof_url_help: "ウェブサイト、SNSのプロフィール、ショップのページなど（https:// で始まるもの）"
             submit: "申請を送信"
-            cancel: "キャンセル"
         flash:
             sent: "ありがとうございます。申請はチームの確認待ちです。結果はメールでお知らせします。"
         refused:
@@ -22072,7 +22062,6 @@ result_photos:
     not_image: "ここには写真のみ追加できます。"
     too_large: "この写真は大きすぎてアップロードできません。"
     lost: "今回は%count%枚の写真を保持できませんでした。もう一度追加してください。"
-    more: "他%count%枚"
     flash:
         not_saved: "結果は保存されましたが、%count%枚の写真をアップロードできませんでした。結果を編集して、もう一度追加してください。"
         save_failed: "結果は保存されましたが、他の写真を保存できませんでした。結果を編集して、もう一度追加してください。"

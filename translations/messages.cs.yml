@@ -1775,9 +1775,6 @@ competition_referees:
   "welcome_back": "Vítej zpět"
   "seo_suffix": "- Speed Puzzling Komunita"
 "statistics":
-  "puzzle_solved": "Složených puzzlí"
-  "total_pieces": "Celkem dílků"
-  "time_spent": "Čas strávený skládáním"
   "all_brands": "Všechny značky"
   "timed_count": "%count% na čas"
   "relax_count": "%count% relax"
@@ -3878,7 +3875,6 @@ recap_progress:
   "items_count": "%count% puzzle|%count% puzzle|%count% puzzlí"
   "added_on": "Přidáno %date%"
   "back_to_library": "Knihovna puzzlí"
-  "select_collection_help": "Vyber sbírku, nebo nech prázdné pro přidání do výchozí Sbírky puzzle"
   "private_collection": "Tato sbírka je soukromá"
   "collection_not_found": "Sbírka nenalezena"
   "edit_system":
@@ -3899,7 +3895,6 @@ recap_progress:
   "no_move_target_message": "Nejsou žádné další sbírky, kam by šlo puzzle přesunout. Vytvoř si vlastní sbírky a puzzle si uspořádej."
   "no_copy_target": "Žádné dostupné sbírky"
   "no_copy_target_message": "Nejsou žádné další sbírky, kam by šlo puzzle zkopírovat. Vytvoř si vlastní sbírky a puzzle si uspořádej."
-  "comment_help": "Přidej volitelný komentář k tomuto puzzle ve své sbírce."
   "private": "Soukromá"
   "add_puzzle": "Přidat puzzle do sbírky"
   "private_page":
@@ -4565,7 +4560,6 @@ recap_progress:
   "message_label": "Zpráva"
   "more_actions": "Další akce"
   "new_message": "Nová zpráva"
-  "no_conversations": "Zatím nemáš žádné konverzace."
   "no_messages_yet": "Zatím žádné zprávy. Napiš první."
   "load_older_messages": "Načíst starší zprávy"
   "no_requests": "Nemáš žádné čekající žádosti."
@@ -4621,7 +4615,6 @@ recap_progress:
 "rating":
   "already_rated": "Tuto transakci už máš ohodnocenou."
   "average": "Průměrné hodnocení"
-  "back_to_profile": "Zpět na profil"
   "bought_from": "Koupeno od"
   "cannot_rate": "Tuto transakci nemůžeš ohodnotit. Mohla již být ohodnocena nebo vypršela lhůta pro hodnocení."
   "count": "%count% hodnocení"
@@ -8985,7 +8978,6 @@ puzzle_search:
         show_results: "{0}Žádné puzzle k zobrazení|{1}Zobrazit 1 puzzle|[2,4]Zobrazit %count% puzzle|]4,Inf[Zobrazit %count% puzzlí"
     # The removable chips of the filters in use
     chips:
-        label: "Aktivní filtry"
         remove: "Zrušit filtr %filter%"
         pieces: "%pieces% dílků"
     list:
@@ -16462,7 +16454,6 @@ unlisted_puzzles:
         likely: "Je to některé z těchto? Pak už v databázi je."
         likely_none: "Žádné z nich? Vyplň formulář níže."
         what_happens: "Jeho výsledky a to, zda ho vlastníš, se přesunou k novému puzzle. Tvoje výsledky se na profilu zobrazí a počítají jako každé jiné - i dokud puzzle čeká na schválení. Do 30 dnů to můžeš vrátit zpět."
-        cancel: "Zrušit"
         limit: "Za den můžeš přidat %limit% nových puzzlí."
         limit_reached: "Za posledních 24 hodin přibylo %limit% tvých nových puzzlí - to je limit. Zkus to zítra, nic se neztratí."
         limit_match: "Stále ho můžeš spárovat s puzzle, které už v databázi je."
@@ -19353,7 +19344,6 @@ artists:
             proof_url: "Odkaz, který dokládá, že jsi to ty"
             proof_url_help: "Tvůj web, profil na sociální síti nebo stránka e-shopu, začíná https://"
             submit: "Odeslat žádost"
-            cancel: "Zrušit"
         flash:
             sent: "Díky – tvoje žádost čeká na náš tým. O rozhodnutí ti pošleme e-mail."
         refused:
@@ -22107,7 +22097,6 @@ result_photos:
     not_image: "Přidat sem jde jen fotky."
     too_large: "Tahle fotka je na nahrání příliš velká."
     lost: "Fotku se tentokrát nepodařilo uchovat - přidej ji prosím znovu.|%count% fotky se tentokrát nepodařilo uchovat - přidej je prosím znovu.|%count% fotek se tentokrát nepodařilo uchovat - přidej je prosím znovu."
-    more: "1 další fotka|%count% další fotky|%count% dalších fotek"
     flash:
         not_saved: "Výsledek je uložený, ale jednu fotku se nepodařilo nahrát - přidej ji znovu úpravou výsledku.|Výsledek je uložený, ale %count% fotky se nepodařilo nahrát - přidej je znovu úpravou výsledku.|Výsledek je uložený, ale %count% fotek se nepodařilo nahrát - přidej je znovu úpravou výsledku."
         save_failed: "Výsledek je uložený, ale jeho další fotky se nepodařilo uložit - přidej je znovu úpravou výsledku."

@@ -75,7 +75,6 @@ final class ReferralProgramInTheAppsTest extends WebTestCase
         if ($shown) {
             $this->assertNothingToBuyOnTheWeb($browser);
             self::assertSelectorExists('[data-controller="share-link"]');
-            self::assertSelectorNotExists('[data-action*="clipboard#copyToClipboard"]');
         }
     }
 

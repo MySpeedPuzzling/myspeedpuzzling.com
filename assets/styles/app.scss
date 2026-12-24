@@ -1102,22 +1102,6 @@ button[data-submit-prevention-target] {
     min-height: $input-height;
 }
 
-.brand-filter-wrapper {
-    .ts-wrapper.single .ts-control {
-        min-height: auto;
-        padding: 0.25rem 2rem 0.25rem 0.5rem !important;
-        font-size: 0.875rem;
-        flex-wrap: nowrap;
-
-        .item {
-            min-width: 0;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-    }
-}
-
 .country-select-wrapper {
     .ts-wrapper {
         .ts-control {
@@ -1682,14 +1666,6 @@ div[data-countdown-target] {
 // the same width, so they line up - without switching to a monospace font that differs on every device
 .tabular-nums {
     font-variant-numeric: tabular-nums;
-}
-
-.collapse-chevron {
-    transition: transform 0.2s ease;
-}
-
-[aria-expanded="true"] .collapse-chevron {
-    transform: rotate(180deg);
 }
 
 // The site header only: on any other <header> the filter makes a stacking context that traps its dropdowns under

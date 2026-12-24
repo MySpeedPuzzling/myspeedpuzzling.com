@@ -105,8 +105,8 @@ Routed through it (the query selects `finished_at_precision`, the result object 
 | Surface | Template | Query → result object |
 |---|---|---|
 | Profile results | `_player_solvings.html.twig` | `GetPlayerSolvedPuzzles` → `SolvedPuzzle` (+ `SolvedPuzzleDetail`, `SolvedPuzzleOverview`) |
-| Puzzle leaderboard rows, "my time", my attempts | `components/PuzzleTimes.html.twig`, `_time_date_line.html.twig` | `GetPuzzleSolvers` → `PuzzleSolver`, `PuzzleSolversGroup` |
-| Ladders | `_time_date_line.html.twig` (`LadderTable`) | `GetFastestPlayers` / `Pairs` / `Groups` → `SolvedPuzzle` |
+| Puzzle leaderboard rows, "my time", my attempts | `components/PuzzleTimes.html.twig`, `times/_row.html.twig` | `GetPuzzleSolvers` → `PuzzleSolver`, `PuzzleSolversGroup` |
+| Records | `times/_row.html.twig` (`LadderTable`) | `GetFastestPlayers` / `Pairs` / `Groups` → `SolvedPuzzle` |
 | Result detail (modal + page) | `puzzle_result/_body.html.twig` | `GetPuzzleResultDetail` → `PuzzleResultAttempt` |
 | The chart of one's times of a puzzle (a personal-best timeline) | - | `PlayerPuzzleTimesChart`: the point's label is the month / year |
 | Recent activity (Hub, `/recent-activity`, a player's feed) | `components/RecentActivity.html.twig` | `GetRecentActivity` → `RecentActivityItem`: **the month or year instead of "… ago"**, no `data-relative-time` (nothing counts it up) |

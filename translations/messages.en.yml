@@ -2237,9 +2237,6 @@ hub:
     seo_suffix: "- Speed Puzzling Community"
 
 statistics:
-    puzzle_solved: "Puzzle solved"
-    total_pieces: "Total pieces"
-    time_spent: "Time spent solving"
     change_in_settings: "Change in settings"
     all_brands: "All Brands"
     timed_count: "%count% timed"
@@ -4422,7 +4419,6 @@ collections:
     items_count: "%count% puzzle|%count% puzzles"
     added_on: "Added on %date%"
     back_to_library: "Puzzle Library"
-    select_collection_help: "Choose a collection or leave empty to add to your default Puzzle Collection"
     private_collection: "This collection is private"
     collection_not_found: "Collection not found"
     edit_system:
@@ -4448,7 +4444,6 @@ collections:
     no_move_target_message: "There are no other collections to move this puzzle to. Create custom collections to organize your puzzles."
     no_copy_target: "No available collections"
     no_copy_target_message: "There are no other collections to copy this puzzle to. Create custom collections to organize your puzzles."
-    comment_help: "Add an optional comment about this puzzle in your collection."
     private_page:
         title: "This list is private"
         message: "%name% doesn't show it to others."
@@ -5117,7 +5112,6 @@ messaging:
     accept: "Accept"
     ignore: "Ignore"
     new_message: "New message"
-    no_conversations: "You don't have any conversations yet."
     no_requests: "You don't have any pending requests."
     pending_status: "Pending"
     pending_notice: "This conversation request is waiting for approval."
@@ -5201,7 +5195,6 @@ rating:
     sold_to: "Sold to"
     swapped_with: "Swapped with"
     bought_from: "Bought from"
-    back_to_profile: "Back to profile"
     review_help: "Up to 500 characters."
     role:
         seller: "Seller"
@@ -9414,7 +9407,6 @@ puzzle_search:
         show_results: "{0}No puzzles to show|{1}Show 1 puzzle|]1,Inf[Show %count% puzzles"
     # The removable chips of the filters in use
     chips:
-        label: "Active filters"
         remove: "Remove filter %filter%"
         pieces: "%pieces% pieces"
     list:
@@ -16706,7 +16698,6 @@ unlisted_puzzles:
         likely: "Is it one of these? Then it is in the catalogue already."
         likely_none: "None of them? Fill in the form below."
         what_happens: "Its results and whether you own it move onto the new puzzle. Your results on it show on your profile and count like any other - also while the puzzle waits for approval. You can undo this for 30 days."
-        cancel: "Cancel"
         limit: "You can add %limit% new puzzles a day."
         limit_reached: "You have added %limit% new puzzles in the last 24 hours - that is the limit. Try again tomorrow; nothing is lost."
         limit_match: "You can still match it with a puzzle that is in the catalogue already."
@@ -19607,7 +19598,6 @@ artists:
             proof_url: "A link that shows it is you"
             proof_url_help: "Your website, a social profile or a shop page, starting with https://"
             submit: "Send the claim"
-            cancel: "Cancel"
         flash:
             sent: "Thank you – your claim is waiting for our team. You will get an e-mail with the decision."
         refused:
@@ -22361,7 +22351,6 @@ result_photos:
     not_image: "Only photos can be added here."
     too_large: "This photo is too large to upload."
     lost: "A photo could not be kept this time - please add it again.|%count% photos could not be kept this time - please add them again."
-    more: "1 more photo|%count% more photos"
     flash:
         not_saved: "Your result is saved, but a photo could not be uploaded - add it again by editing the result.|Your result is saved, but %count% photos could not be uploaded - add them again by editing the result."
         save_failed: "Your result is saved, but its other photos could not be saved - add them again by editing the result."

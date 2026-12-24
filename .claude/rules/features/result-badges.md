@@ -9,7 +9,6 @@ paths:
   - "templates/my_activity.html.twig"
   - "templates/_result_pill.html.twig"
   - "templates/_leaderboard_time_badges.html.twig"
-  - "templates/_time_date_line.html.twig"
   - "templates/_rank_chip.html.twig"
   - "templates/home_feed/_facts.html.twig"
   - "assets/styles/_result-pills.scss"
@@ -35,7 +34,7 @@ Design of record: `docs/features/result-badges.md` (Jan, 2026-12-09, variant D).
   on white, the tint, the striped and the own row (≥ 4.79:1); no other new colours ("stick to primary").
 - **Needs verification** = grey, dashed, `bi-hourglass-split` - never the orange of Unboxed, never "suspicious".
 - **Ranking rows** (`_leaderboard_time_badges.html.twig`: puzzle page, times boards, recent activity, profile results,
-  result detail): 1st try is the row's first pill, no longer under the date (`_time_date_line` = the date only). The
+  result detail): 1st try is the row's first pill, no longer under the date. The
   profile's rank (`_rank_chip.html.twig`) and prediction go in through `facts` - a `{% set %}`
   block, printed as is (never `|trim` it: that turns it into escaped text).
 - Team names on event results and standings are the same grey pill (`result-pill-neutral result-pill-wraps`);

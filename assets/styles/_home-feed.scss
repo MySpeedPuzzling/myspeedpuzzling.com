@@ -113,21 +113,6 @@ main:has(.hf-page) {
     }
 }
 
-.hf-rail-card {
-    margin-bottom: .5rem;
-    padding: .75rem;
-    @include white-card;
-}
-
-.hf-rail-title {
-    margin-bottom: .5rem;
-    font-size: .8125rem;
-    font-weight: $font-weight-semibold;
-    color: $gray-600;
-    text-transform: uppercase;
-    letter-spacing: .03em;
-}
-
 
 // --- Chips: one sticky row that scrolls sideways inside its own box, ⚙ pinned right -----------------------------------
 

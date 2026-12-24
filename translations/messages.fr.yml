@@ -1764,9 +1764,6 @@ competition_referees:
   "welcome_back": "Bon retour"
   "seo_suffix": "- Communauté Speed Puzzling"
 "statistics":
-  "puzzle_solved": "Puzzle résolu"
-  "total_pieces": "Total des pièces"
-  "time_spent": "Temps passé à résoudre"
   "all_brands": "Toutes les marques"
   "timed_count": "%count% chronométré|%count% chronométrés"
   "relax_count": "%count% relax"
@@ -3793,7 +3790,6 @@ competition_referees:
     "submit": "Ajouter à la collection"
     "success": "Le puzzle a été ajouté avec succès à la collection."
   "add_to_collection": "Ajouter à la collection"
-  "comment_help": "Ajoutez un commentaire facultatif sur ce puzzle dans votre collection."
   "added_on": "Ajouté le %date%"
   "already_in_system": "Puzzle déjà dans votre collection"
   "already_in_system_message": "Ce puzzle est déjà dans votre Collection de Puzzles. Vous voulez organiser vos puzzles en plusieurs collections ? Débloquez cette fonctionnalité avec l'adhésion !"
@@ -3889,7 +3885,6 @@ competition_referees:
   remove_confirm: "Retirer de %collection% ? Votre commentaire, le nombre d'exemplaires et les photos de votre exemplaire y disparaissent aussi."
   remove_confirm_button: "Retirer"
   "remove_puzzle": "Retirer de la collection"
-  "select_collection_help": "Choisissez une collection ou laissez vide pour ajouter à votre Collection de Puzzles par défaut"
   "system_name": "Collection de Puzzles"
   "export_button": "Exporter"
   "barcodes_hint":
@@ -4556,7 +4551,6 @@ competition_referees:
   "message_label": "Message"
   "more_actions": "Plus d'actions"
   "new_message": "Nouveau message"
-  "no_conversations": "Vous n'avez pas encore de conversations."
   "no_messages_yet": "Pas encore de messages. Écrivez le premier."
   "load_older_messages": "Charger les messages précédents"
   "no_requests": "Vous n'avez aucune demande en attente."
@@ -4612,7 +4606,6 @@ competition_referees:
 "rating":
   "already_rated": "Vous avez déjà évalué cette transaction."
   "average": "Évaluation moyenne"
-  "back_to_profile": "Retour au profil"
   "bought_from": "Acheté de"
   "cannot_rate": "Vous ne pouvez pas évaluer cette transaction. Elle a peut-être déjà été évaluée ou le délai d'évaluation a expiré."
   "count": "%count% évaluations"
@@ -8977,7 +8970,6 @@ puzzle_search:
         show_results: "{0}Aucun puzzle|{1}Voir 1 puzzle|]1,Inf[Voir %count% puzzles"
     # The removable chips of the filters in use
     chips:
-        label: "Filtres actifs"
         remove: "Retirer le filtre %filter%"
         pieces: "%pieces% pièces"
     list:
@@ -16458,7 +16450,6 @@ unlisted_puzzles:
         likely: "Est-ce l'un de ceux-ci ? Alors il est déjà dans le catalogue."
         likely_none: "Aucun d'eux ? Remplissez le formulaire ci-dessous."
         what_happens: "Ses résultats et le fait que vous le possédiez passent sur le nouveau puzzle. Vos résultats apparaissent sur votre profil et comptent comme tous les autres - même tant que le puzzle attend son approbation. Vous pouvez annuler pendant 30 jours."
-        cancel: "Annuler"
         limit: "Vous pouvez ajouter %limit% nouveaux puzzles par jour."
         limit_reached: "Vous avez ajouté %limit% nouveaux puzzles ces dernières 24 heures - c'est la limite. Réessayez demain ; rien n'est perdu."
         limit_match: "Vous pouvez toujours l'associer à un puzzle déjà présent dans le catalogue."
@@ -19350,7 +19341,6 @@ artists:
             proof_url: "Un lien qui montre que c'est vous"
             proof_url_help: "Votre site, un profil sur les réseaux sociaux ou une page de boutique, commençant par https://"
             submit: "Envoyer la demande"
-            cancel: "Annuler"
         flash:
             sent: "Merci – votre demande attend notre équipe. Vous recevrez un e-mail avec la décision."
         refused:
@@ -22104,7 +22094,6 @@ result_photos:
     not_image: "Seules des photos peuvent être ajoutées ici."
     too_large: "Cette photo est trop lourde pour être envoyée."
     lost: "Une photo n'a pas pu être conservée cette fois - ajoutez-la à nouveau.|%count% photos n'ont pas pu être conservées cette fois - ajoutez-les à nouveau."
-    more: "1 photo de plus|%count% photos de plus"
     flash:
         not_saved: "Votre résultat est enregistré, mais une photo n'a pas pu être envoyée - ajoutez-la à nouveau en modifiant le résultat.|Votre résultat est enregistré, mais %count% photos n'ont pas pu être envoyées - ajoutez-les à nouveau en modifiant le résultat."
         save_failed: "Votre résultat est enregistré, mais ses autres photos n'ont pas pu être enregistrées - ajoutez-les à nouveau en modifiant le résultat."

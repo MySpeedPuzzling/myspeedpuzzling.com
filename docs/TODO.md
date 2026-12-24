@@ -41,6 +41,8 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] `.lb-relax-row`, `.lb-relax-extras`, `.lb-relax-more` and the `.lb-table` rules inside `.lb-relax` (`_leaderboard.scss`) have
   no user left: remove them together with the next change of the standings embed (it shares the file, so its CSS changes with it)
 - [ ] The same for `.lb-table .official-profile-action` and `.lb-table .official-entry-puzzles` there (the results of a round are the list of times now)
+- [ ] `.lb-time-date` there has no user either (the date line of the old tables went). Also the `.countdown-…` rules (`components/_countdown.scss`)
+  look unused: search for joined names first (`docs/design-system/colour-unification.md`, "Before you delete a class")
 - [ ] Pieces placed have two spellings: "702 of 6000 pieces" in official results, "960 / 2000 pcs" on the organiser's sheet and in times puzzlers logged
 - [ ] The division and puzzle buttons above a round's results: the chosen one is solid coral, it belongs to the one-of-a-few choice (`_divisions.html.twig`, `_challenge_nav.html.twig`)
 

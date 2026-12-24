@@ -1717,9 +1717,6 @@ competition_referees:
   "welcome_back": "Willkommen zurück"
   "seo_suffix": "- Speed Puzzling Community"
 "statistics":
-  "puzzle_solved": "Puzzle gelöst"
-  "total_pieces": "Gesamtteile"
-  "time_spent": "Zeit fürs Lösen verbracht"
   "all_brands": "Alle Marken"
   "timed_count": "%count% mit Zeit"
   "relax_count": "%count% Relax"
@@ -3808,7 +3805,6 @@ badges:
   "items_count": "%count% Puzzle|%count% Puzzles"
   "added_on": "Hinzugefügt am %date%"
   "back_to_library": "Puzzle-Bibliothek"
-  "select_collection_help": "Wähle eine Sammlung oder lass das Feld leer, dann kommt es in deine Standard-Puzzle-Sammlung"
   "private_collection": "Diese Sammlung ist privat"
   "collection_not_found": "Sammlung nicht gefunden"
   "edit_system":
@@ -3831,7 +3827,6 @@ badges:
   "no_move_target_message": "Es gibt keine anderen Sammlungen, in die dieses Puzzle verschoben werden kann. Erstelle eigene Sammlungen, um deine Puzzles zu ordnen."
   "no_copy_target": "Keine verfügbaren Sammlungen"
   "no_copy_target_message": "Es gibt keine anderen Sammlungen, in die dieses Puzzle kopiert werden kann. Erstelle eigene Sammlungen, um deine Puzzles zu ordnen."
-  "comment_help": "Schreib einen Kommentar zu diesem Puzzle in deiner Sammlung, wenn du möchtest."
   type:
     "owned":
       "name": "Meine Puzzles"
@@ -4485,7 +4480,6 @@ badges:
   "message_label": "Nachricht"
   "more_actions": "Weitere Aktionen"
   "new_message": "Neue Nachricht"
-  "no_conversations": "Du hast noch keine Konversationen."
   "no_messages_yet": "Noch keine Nachrichten. Schreib die erste."
   "load_older_messages": "Ältere Nachrichten laden"
   "no_requests": "Du hast keine ausstehenden Anfragen."
@@ -4541,7 +4535,6 @@ badges:
 "rating":
   "already_rated": "Du hast diese Transaktion bereits bewertet."
   "average": "Durchschnittliche Bewertung"
-  "back_to_profile": "Zurück zum Profil"
   "bought_from": "Gekauft von"
   "cannot_rate": "Du kannst diese Transaktion nicht bewerten. Sie wurde möglicherweise bereits bewertet oder das Bewertungsfenster ist abgelaufen."
   "count": "%count% Bewertungen"
@@ -8905,7 +8898,6 @@ puzzle_search:
         show_results: "{0}Keine Puzzles gefunden|{1}1 Puzzle anzeigen|]1,Inf[%count% Puzzles anzeigen"
     # The removable chips of the filters in use
     chips:
-        label: "Aktive Filter"
         remove: "Filter %filter% entfernen"
         pieces: "%pieces% Teile"
     list:
@@ -16463,7 +16455,6 @@ unlisted_puzzles:
         likely: "Ist es eines von diesen? Dann steht es schon im Katalog."
         likely_none: "Keines davon? Fülle das Formular unten aus."
         what_happens: "Seine Ergebnisse und die Angabe, ob du es besitzt, gehen auf das neue Puzzle über. Deine Ergebnisse erscheinen in deinem Profil und zählen wie alle anderen - auch solange das Puzzle auf die Freigabe wartet. 30 Tage lang kannst du das rückgängig machen."
-        cancel: "Abbrechen"
         limit: "Du kannst %limit% neue Puzzles pro Tag hinzufügen."
         limit_reached: "Du hast in den letzten 24 Stunden %limit% neue Puzzles hinzugefügt - das ist die Grenze. Versuche es morgen wieder; nichts geht verloren."
         limit_match: "Du kannst es weiterhin mit einem Puzzle verknüpfen, das schon im Katalog steht."
@@ -19354,7 +19345,6 @@ artists:
             proof_url: "Ein Link, der zeigt, dass du es bist"
             proof_url_help: "Deine Website, ein Social-Media-Profil oder eine Shopseite, beginnend mit https://"
             submit: "Anfrage senden"
-            cancel: "Abbrechen"
         flash:
             sent: "Danke – deine Anfrage wartet auf unser Team. Über die Entscheidung bekommst du eine E-Mail."
         refused:
@@ -22108,7 +22098,6 @@ result_photos:
     not_image: "Hier können nur Fotos hinzugefügt werden."
     too_large: "Dieses Foto ist zu groß zum Hochladen."
     lost: "Ein Foto konnte diesmal nicht behalten werden - bitte füge es erneut hinzu.|%count% Fotos konnten diesmal nicht behalten werden - bitte füge sie erneut hinzu."
-    more: "1 weiteres Foto|%count% weitere Fotos"
     flash:
         not_saved: "Dein Ergebnis ist gespeichert, aber ein Foto konnte nicht hochgeladen werden - füge es erneut hinzu, indem du das Ergebnis bearbeitest.|Dein Ergebnis ist gespeichert, aber %count% Fotos konnten nicht hochgeladen werden - füge sie erneut hinzu, indem du das Ergebnis bearbeitest."
         save_failed: "Dein Ergebnis ist gespeichert, aber seine weiteren Fotos konnten nicht gespeichert werden - füge sie erneut hinzu, indem du das Ergebnis bearbeitest."

@@ -125,6 +125,13 @@ export class OverlayLayer {
             part.dataset.value = value;
             this.fill(part, name, value, rows);
         }
+
+        // The name pill names the speaker: the tiles' own name labels step back while it shows (CSS on `data-named`)
+        if (words.name === null) {
+            delete this.layer.dataset.named;
+        } else {
+            this.layer.dataset.named = '';
+        }
     }
 
     fill(part, name, value, rows) {

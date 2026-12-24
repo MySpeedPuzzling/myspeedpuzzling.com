@@ -98,6 +98,10 @@ final class OnlineBroadcastEndpointsTest extends WebTestCase
         self::assertIsArray($urls);
         self::assertSame(self::BASE . '/act', $urls['act'] ?? null);
         self::assertSame(self::STAGE . '/act', $urls['presence'] ?? null, 'a shared screen beats where every host page beats');
+        // The page's texts: one JSON object the controller can read (escaped once, never twice)
+        $texts = json_decode((string) $director->attr('data-online-broadcast-texts-value'), true, flags: JSON_THROW_ON_ERROR);
+        self::assertIsArray($texts);
+        self::assertSame('Broadcast on air', $texts['on_air_badge'] ?? null);
         self::assertSame(['host', 'live', 'presentation', 'results', 'break'], $crawler->filter('[data-online-stage-scene]')->each(static fn ($button): string => (string) $button->attr('data-online-stage-scene')));
         self::assertSame('online-broadcast#scene', $crawler->filter('[data-online-stage-scene="live"]')->attr('data-action'));
         self::assertSame(BroadcastOverlays::NAMES, $crawler->filter('[data-overlay-name]')->each(static fn ($input): string => (string) $input->attr('data-overlay-name')));
@@ -140,6 +144,37 @@ final class OnlineBroadcastEndpointsTest extends WebTestCase
         self::assertSame('waiting', self::at($state, 'clock', 'clock', 'status'));
         $this->post($browser, ['act' => 'overlay', 'day' => self::DAY, 'name' => 'ticker', 'on' => true]);
         self::assertResponseStatusCodeSame(422);
+    }
+
+    public function testTheLiveWallHasThePuzzleCamerasOfTheRoundRunning(): void
+    {
+        $browser = self::createClient();
+        $this->connection($browser)->executeStatement(
+            "UPDATE competition_round SET starts_at = '2026-10-14 11:50:00', stopwatch_status = 'running', stopwatch_started_at = '2026-10-14 11:50:00', stopwatch_stopped_at = NULL WHERE id = :id",
+            ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO],
+        );
+        $this->connection($browser)->executeStatement(
+            "UPDATE online_round SET video_enabled = true, participants_see_each_other = true WHERE round_id = :id",
+            ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO],
+        );
+        self::getContainer()->get(OnlineBoard::class)->forget(OnlineRoundsFixture::ROUND_ONLINE_SOLO);
+        self::getContainer()->get(OnlinePeopleDirectory::class)->forget(self::COMPETITION);
+        $this->broadcastOn($browser);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+
+        $browser->request('GET', self::BASE . '/state?day=' . self::DAY);
+        self::assertSame('live', self::at($this->json($browser), 'suggested'), 'while a round runs');
+        self::assertSame([], self::at($this->json($browser), 'wall'), 'not Live: no wall');
+
+        $this->post($browser, ['act' => 'scene', 'day' => self::DAY, 'version' => 0, 'scene' => 'live']);
+        self::assertResponseIsSuccessful();
+        $wall = (array) self::at($this->json($browser), 'wall');
+        self::assertNotSame([], $wall, 'the puzzle cameras of the round running');
+        foreach ($wall as $one) {
+            // Ids only: the page's people answer names them
+            self::assertSame(['kind', 'id'], array_keys((array) $one));
+            self::assertSame('participant', self::at($one, 'kind'));
+        }
     }
 
     public function testHideFromTheBroadcastKeepsTheHostOnTheStage(): void

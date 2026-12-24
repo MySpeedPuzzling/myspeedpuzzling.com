@@ -82,6 +82,7 @@ const scenarios = {
 
         overlays.draw({ on, live: true, speaker: 'Anna', clock: '00:00:01', rows, logo: '/logo.png' });
         assert.deepEqual(shown().sort(), ['clock', 'logo', 'name', 'results', 'soon']);
+        assert.equal(layer.dataset.named, '', 'the tiles\' own names step back while the pill names the speaker');
         const clock = layer.children.find((part) => part.dataset.overlay === 'clock');
         const results = layer.children.find((part) => part.dataset.overlay === 'results');
         assert.equal(clock.textContent, '00:00:01');
@@ -96,6 +97,7 @@ const scenarios = {
         // Nobody named speaks, nothing switched on: no pill, nothing made for overlays never shown
         overlays.draw({ on: ['clock'], live: true, speaker: null, clock: '00:00:03', rows: [], logo: null });
         assert.deepEqual(shown(), ['clock']);
+        assert.equal(layer.dataset.named, undefined);
         const fresh = new OverlayLayer(doc.createElement('div'), t);
         fresh.draw({ on: [], live: true });
         assert.equal(fresh.layer.children.length, 0);

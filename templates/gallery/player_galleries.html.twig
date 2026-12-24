@@ -8,7 +8,7 @@
 #}
 {% set player_name = player_display_name(player.playerName, player.code) %}
 
-{% block title %}{{ 'gallery.profile.page_title'|trans({'%player%': player_name}) }}{% endblock %}
+{% block title %}{{ 'gallery.profile.page_title'|trans({'%player%': profile_head_name(player)}) }}{% endblock %}
 {% block native_title %}{{ 'gallery.profile.native_title'|trans }}{% endblock %}
 {% block robots %}<meta name="robots" content="noindex, follow">{% endblock %}
 

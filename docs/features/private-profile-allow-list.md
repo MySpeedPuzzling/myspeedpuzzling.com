@@ -44,7 +44,9 @@ sees "Hidden Puzzler" somewhere is a bug report; a stranger who sees a name is a
   (group-time-editing.md).
 - **The profile page's `<head>` follows the player's own setting** (`PlayerProfile::$isPrivateProfile`,
   the raw flag): title, description, `og:image`, robots and JSON-LD stay anonymous even for an
-  allowed friend, so nothing their browser shares or unfurls carries an identity. The API's
+  allowed friend, so nothing their browser shares or unfurls carries an identity. The page titles of her
+  other pages (calendar, statistics, achievements, galleries, library and its lists, player card) do the same:
+  `profile_head_name(player)` in `title` and `native_title`, never `player_display_name()`. The API's
   `is_private` field reports the same raw setting.
 - **Shared cache**: `PrivateProfileRevealedCacheSubscriber` forces `private, no-store` on any
   response rendered for a viewer who is on somebody's list.

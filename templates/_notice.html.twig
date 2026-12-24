@@ -8,7 +8,8 @@
     `icon`    one of our own icons instead of the kind's (own_icon()); 'bi-…' while its meaning has no drawing
     `button`, `link`   {url, label, attributes?: {name: value}, primary?: true} (`data-turbo-frame: '_top'` in a window); a form goes into the
               block `actions` of an embed
-    `hint`    a HintType value: only a tip can be closed, and only by somebody signed in
+    `hint`    a HintType value: a tip can be closed, by somebody signed in
+    `close`   {name: value} of its ×, only for what a page says about the last step while one goes on working there (Scan many boxes)
     `inside`  true in a card or a form: light grey, no card in a card
     `testid`
 
@@ -50,5 +51,7 @@
     </div>
     {% if closable %}
         <button type="button" class="notice-close" aria-label="{{ 'forms.close'|trans }}" {{ stimulus_action('dismiss-hint', 'dismiss') }}><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+    {% elseif close|default(null) %}
+        <button type="button" class="notice-close" aria-label="{{ 'forms.close'|trans }}"{% for name, value in close %} {{ name }}="{{ value }}"{% endfor %}><i class="bi bi-x-lg" aria-hidden="true"></i></button>
     {% endif %}
 </div>

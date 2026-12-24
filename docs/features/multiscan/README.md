@@ -68,7 +68,7 @@ would commit immediately, and lending sends a notification that cannot be unsent
   quarter of a phone screen and cut off the longer labels) - two rows pinned to the bottom, about 92 px on a
   360-393 px phone, sticky under the content on desktop:
   - row 1: the action as a button (icon, label, "Suggested" while it is a suggestion, ⌄) and Apply with its count
-    ("Add 3", red for Remove). No action yet = "Choose action" and Apply off.
+    ("Add 3"; Remove is the white button with a red word, `btn-delete`). No action yet = "Choose action" and Apply off.
   - row 2: what the action needs, no separate label line - the collection picker ("to …") for Add and Move, the person
     picker for Lend / Borrowed (the note folded behind a note button), Remove's "from" select (only collections
     holding scanned puzzles, with counts). Wishlist and Return have no second row.
@@ -101,6 +101,9 @@ would commit immediately, and lending sends a notification that cannot be unsent
   tray's header removes them. A row whose puzzle changes is no longer done. **"Clear all"** is a small trash icon
   that asks first ("Clear all N scans from the list? Nothing in your library changes." Cancel / Clear all) - one tap
   never empties a pile.
+- **Shared parts** (2026-12-24): the head of the pile is `_part_head`, an error and the recap are `_notice` with `close`, the empty
+  pile is `_nothing_here`, the sheets have the corners, shadow, dim and × of a window (they stay `.multiscan-sheet`, not a
+  Bootstrap modal). A skipped row says why in words, it has no yellow ground.
 - **One "Scan" entry point** (2026-12-03, Jan): every page has the same "Scan" (a button under its title, on
   a collection, sell/swap and lend/borrow in the ⋯ beside the buttons) and passes the page only as
   context - the collection page `?context=<collection id or system marker>`, the wishlist `?hint=wishlist`, the

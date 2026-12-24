@@ -111,7 +111,7 @@ final class HandTypedColourGuardTest extends TestCase
         'assets/styles/_members-only.scss' => 4, // its own: the preview of a prediction
         'assets/styles/_month-recap.scss' => 3,
         'assets/styles/_msp-rating-history.scss' => 4,
-        'assets/styles/_multiscan.scss' => 10, // its own: found, twice or unknown
+        'assets/styles/_multiscan.scss' => 9, // its own: found, twice or unknown
         'assets/styles/_notification-settings.scss' => 7, // its own: the lists and switches of iOS and Android
         'assets/styles/_numbers.scss' => 1, // its own: "down", shared
         'assets/styles/_offer-card.scss' => 1,

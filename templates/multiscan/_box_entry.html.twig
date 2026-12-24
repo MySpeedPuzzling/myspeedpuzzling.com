@@ -7,7 +7,7 @@
      data-multiscan-row-ean="{{ entry.row.ean }}"
      data-multiscan-row-state="resolved">
     <div class="d-flex align-items-center gap-2">
-        <i class="bi-box-seam flex-shrink-0 multiscan-box-icon" aria-hidden="true"></i>
+        {{ own_icon('box', 'line', 'bi flex-shrink-0 multiscan-box-icon') }}
         <div class="flex-grow-1 min-w-0">
             <div class="fw-medium multiscan-two-lines">{{ box.name }}</div>
             <div class="small text-muted" aria-live="polite" data-testid="multiscan-box-count">
@@ -18,8 +18,8 @@
                 {%- endif -%}
             </div>
         </div>
-        <button type="button" class="btn btn-sm btn-link text-muted px-1" data-action="live#action" data-live-action-param="remove" data-live-row-param="{{ entry.row.key }}" title="{{ 'multiscan.row.remove'|trans }}" aria-label="{{ 'multiscan.row.remove'|trans }}: {{ box.name }}">
-            <i class="bi-x-lg"></i>
+        <button type="button" class="btn btn-sm btn-icon btn-quiet btn-hit text-muted" data-action="live#action" data-live-action-param="remove" data-live-row-param="{{ entry.row.key }}" title="{{ 'multiscan.row.remove'|trans }}" aria-label="{{ 'multiscan.row.remove'|trans }}: {{ box.name }}">
+            <i class="bi bi-x-lg" aria-hidden="true"></i>
         </button>
     </div>
 
@@ -45,7 +45,7 @@
                             </span>
                         {% endif %}
                     </span>
-                    <i class="{{ row.isResolved ? 'bi-check-circle-fill' : 'bi-circle' }} multiscan-box-tick" aria-hidden="true"></i>
+                    <span class="import-tick multiscan-box-tick" aria-hidden="true"></span>
                 </button>
                 {% if row.isResolved %}{{ include('multiscan/_source_pick.html.twig', {row: row}, with_context = false) }}{% endif %}
             {% endfor %}
@@ -69,7 +69,7 @@
         {% endfor %}
     {% endif %}
 
-    <button type="button" class="btn btn-link btn-sm p-0 mt-1 small text-muted text-decoration-underline multiscan-not-this" data-action="live#action" data-live-action-param="reopen" data-live-row-param="{{ entry.row.key }}" data-testid="multiscan-not-this">
+    <button type="button" class="link-button link-button--quiet d-block mt-2 small multiscan-not-this" data-action="live#action" data-live-action-param="reopen" data-live-row-param="{{ entry.row.key }}" data-testid="multiscan-not-this">
         {{ 'multiscan.row.not_this'|trans }}
     </button>
 </div>

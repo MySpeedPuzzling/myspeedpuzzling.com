@@ -244,6 +244,10 @@ $btn-one-line: '.btn-group > *, .btn-group-vertical > *, .input-group > *, .page
     outline-offset: 2px;
   }
 
+  &.small {
+    font-size: $small-font-size;
+  }
+
   &--quiet {
     color: $gray-900;
     text-decoration: underline;

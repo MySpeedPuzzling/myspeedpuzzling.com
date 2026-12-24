@@ -22,86 +22,75 @@
      data-loading="addClass(is-loading)">
 
     {% if this.error %}
-        <div class="alert alert-danger d-flex align-items-start gap-2 py-2 mb-3" role="alert">
-            <i class="bi-exclamation-triangle-fill mt-1"></i>
-            <div class="flex-grow-1 small">
-                {% if this.error == 'multiscan.error.rejected' %}
-                    {{ 'multiscan.error.rejected'|trans({'%reason%': ('multiscan.reason.' ~ this.errorParams['%reason%'])|trans}) }}
-                {% else %}
-                    {{ this.error|trans(this.errorParams) }}
-                {% endif %}
-            </div>
-            <button type="button" class="btn-close btn-sm" data-action="live#action" data-live-action-param="dismissError" aria-label="{{ 'forms.close'|trans }}"></button>
+        <div class="mb-3" role="alert">
+            {{ include('_notice.html.twig', {
+                kind: 'problem',
+                text: this.error == 'multiscan.error.rejected'
+                    ? 'multiscan.error.rejected'|trans({'%reason%': ('multiscan.reason.' ~ this.errorParams['%reason%'])|trans})
+                    : this.error|trans(this.errorParams),
+                close: {'data-action': 'live#action', 'data-live-action-param': 'dismissError'},
+            }, with_context = false) }}
         </div>
     {% endif %}
 
     {% if this.recap %}
-        {% set recapPuzzles = this.recapPuzzles %}
-        <div class="alert alert-success py-2 mb-3 multiscan-recap" role="status">
-            <div class="d-flex align-items-start gap-2">
-                <i class="bi-check-circle-fill mt-1"></i>
-                <div class="flex-grow-1">
-                    <div class="fw-medium">
-                        {% set recap_name = this.recap.person == constant('SpeedPuzzling\\Web\\Entity\\Collection::SYSTEM_ID') ? 'collections.system_name'|trans : (this.recap.person ?? '') %}
-                        {{ ('multiscan.recap.' ~ this.recap.action)|trans({'%count%': this.recap.puzzleIds|length, '%name%': recap_name}) }}
-                        {% if (this.recap.alreadyThere ?? 0) > 0 %}
-                            <span class="fw-normal">{{ (this.recap.action == 'mark_solved' ? 'multiscan.recap.already_solved' : 'multiscan.recap.already_there')|trans({'%count%': this.recap.alreadyThere}) }}</span>
-                        {% endif %}
-                    </div>
-                    <ul class="small mb-0 mt-1 ps-3">
-                        {% for puzzle in recapPuzzles %}
+        {% set recap_name = this.recap.person == constant('SpeedPuzzling\\Web\\Entity\\Collection::SYSTEM_ID') ? 'collections.system_name'|trans : (this.recap.person ?? '') %}
+        {% set already_there = this.recap.alreadyThere ?? 0 %}
+        <div class="mb-3 multiscan-recap" role="status">
+            {% embed '_notice.html.twig' with {
+                kind: 'done',
+                title: ('multiscan.recap.' ~ this.recap.action)|trans({'%count%': this.recap.puzzleIds|length, '%name%': recap_name}),
+                text: already_there > 0 ? (this.recap.action == 'mark_solved' ? 'multiscan.recap.already_solved' : 'multiscan.recap.already_there')|trans({'%count%': already_there}),
+                close: {'data-action': 'live#action', 'data-live-action-param': 'dismissRecap'},
+                puzzles: this.recapPuzzles,
+                names: this.recap.names ?? {},
+            } only %}
+                {% block body %}
+                    <ul>
+                        {% for puzzle in puzzles %}
                             <li>
                                 <a href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}" class="text-reset">{{ puzzle.puzzleName }}</a>
                                 <span class="text-muted">· {{ puzzle.manufacturerName }} · {{ 'pieces_count'|trans({'%count%': puzzle.piecesCount})|raw }}</span>
-                                {% if this.recap.names[puzzle.puzzleId] is defined %}
-                                    <span class="text-muted">· {{ this.recap.names[puzzle.puzzleId] }}</span>
+                                {% if names[puzzle.puzzleId] is defined %}
+                                    <span class="text-muted">· {{ names[puzzle.puzzleId] }}</span>
                                 {% endif %}
                             </li>
                         {% endfor %}
                     </ul>
-                </div>
-                <button type="button" class="btn-close btn-sm" data-action="live#action" data-live-action-param="dismissRecap" aria-label="{{ 'forms.close'|trans }}"></button>
-            </div>
+                {% endblock %}
+            {% endembed %}
         </div>
     {% endif %}
 
     <div class="card mb-3">
-        <div class="card-header d-flex align-items-center justify-content-between py-2 px-3">
-            <span class="fw-medium">
-                {{ include('_puzzle_icon.html.twig', {class: 'me-1'}) }}{{ 'multiscan.tray.title'|trans }}
-                {{ include('_label.html.twig', {kind: 'count', label: actionable|length, class: 'ms-1'}, with_context = false) }}
-            </span>
+        {% set tray_title %}{{ 'multiscan.tray.title'|trans }} <span class="part-count">{{ actionable|length }}</span>{% endset %}
+        {% set tray_aside %}
             {% if rows|length > 0 and not this.confirmingClear %}
-                <span class="d-flex align-items-center gap-2">
-                    {# What an Apply took: they stay for the next action, a full tray drops the oldest of them itself #}
-                    {% if this.doneCount > 0 %}
-                        <button type="button" class="btn btn-link btn-sm text-muted p-0" data-action="live#action" data-live-action-param="clearDone" data-testid="multiscan-clear-done">
-                            {{ 'multiscan.tray.clear_done'|trans({'%count%': this.doneCount}) }}
-                        </button>
-                    {% endif %}
-                    {# Small and asked first: one tap must never empty a pile #}
-                    <button type="button" class="btn btn-link btn-sm text-muted p-0 px-1" data-action="live#action" data-live-action-param="askClear" title="{{ 'multiscan.tray.clear'|trans }}" aria-label="{{ 'multiscan.tray.clear'|trans }}" data-testid="multiscan-clear-all">
-                        <i class="bi-trash3"></i>
+                {# What an Apply took: they stay for the next action, a full tray drops the oldest of them itself #}
+                {% if this.doneCount > 0 %}
+                    <button type="button" class="link-button link-button--quiet small" data-action="live#action" data-live-action-param="clearDone" data-testid="multiscan-clear-done">
+                        {{- 'multiscan.tray.clear_done'|trans({'%count%': this.doneCount}) -}}
                     </button>
-                </span>
+                {% endif %}
+                {# Small and asked first: one tap must never empty a pile #}
+                <button type="button" class="btn btn-sm btn-icon btn-quiet btn-hit text-muted" data-action="live#action" data-live-action-param="askClear" title="{{ 'multiscan.tray.clear'|trans }}" aria-label="{{ 'multiscan.tray.clear'|trans }}" data-testid="multiscan-clear-all">
+                    <i class="bi bi-trash3" aria-hidden="true"></i>
+                </button>
             {% endif %}
-        </div>
+        {% endset %}
+        {{ include('_part_head.html.twig', {title: tray_title, aside: tray_aside|trim is empty ? null : tray_aside, class: 'multiscan-tray-head'}, with_context = false) }}
         {% if this.confirmingClear and rows|length > 0 %}
-            <div class="d-flex align-items-center justify-content-between gap-2 px-3 py-2 border-bottom bg-body-tertiary" role="alertdialog" aria-live="polite">
+            <div class="d-flex flex-wrap align-items-center gap-2 px-3 py-2 multiscan-clear" role="alertdialog" aria-live="polite">
                 <span class="small">{{ 'multiscan.tray.clear_confirm'|trans({'%count%': rows|length}) }}</span>
-                <span class="d-flex gap-2 flex-shrink-0">
+                <span class="d-flex gap-2 flex-shrink-0 ms-auto">
                     <button type="button" class="btn btn-outline-secondary btn-sm" data-action="live#action" data-live-action-param="cancelClear">{{ 'forms.cancel'|trans }}</button>
-                    <button type="button" class="btn btn-danger btn-sm" data-action="live#action" data-live-action-param="clear" data-testid="multiscan-clear-confirm">{{ 'multiscan.tray.clear'|trans }}</button>
+                    <button type="button" class="btn btn-delete btn-sm" data-action="live#action" data-live-action-param="clear" data-testid="multiscan-clear-confirm">{{ 'multiscan.tray.clear'|trans }}</button>
                 </span>
             </div>
         {% endif %}
 
         {% if rows|length == 0 %}
-            <div class="card-body text-center text-muted py-4">
-                <i class="bi-upc-scan fs-1 d-block mb-2"></i>
-                <p class="mb-1">{{ 'multiscan.tray.empty'|trans }}</p>
-                <p class="small mb-0">{{ 'multiscan.tray.empty_hint'|trans }}</p>
-            </div>
+            {{ include('_nothing_here.html.twig', {rows: 'puzzles', short: true, title: 'multiscan.tray.empty'|trans, text: 'multiscan.tray.empty_hint'|trans, test_id: 'multiscan-empty'}, with_context = false) }}
         {% else %}
             <div class="list-group list-group-flush multiscan-rows">
                 {# newest scan first: on a phone it must be the row right under the camera #}
@@ -110,7 +99,7 @@
                     {% if entry.box %}
                         {{ include('multiscan/_box_entry.html.twig', {entry: entry}) }}
                     {% else %}
-                    <div class="list-group-item px-3 py-2 multiscan-row {% if not row.eligible and row.isResolved %}multiscan-row-skipped{% endif %}"
+                    <div class="list-group-item px-3 py-2 multiscan-row"
                          id="multiscan-row-{{ row.key }}"
                          data-multiscan-row-ean="{{ row.ean }}"
                          data-multiscan-row-state="{{ row.state }}">
@@ -132,33 +121,33 @@
                                         {% if row.moveFrom %}
                                             {% set target_name = this.targetCollectionName %}
                                             <span class="small text-body-secondary multiscan-move-path">
-                                                <i class="bi-arrow-left-right me-1"></i>{{ row.moveFrom.name ?? 'collections.system_name'|trans }} → {{ this.needsMoveTarget ? '…' : (target_name ?? 'collections.system_name'|trans) }}
+                                                {{ row.moveFrom.name ?? 'collections.system_name'|trans }} → {{ this.needsMoveTarget ? '…' : (target_name ?? 'collections.system_name'|trans) }}
                                             </span>
                                         {% elseif row.reason == 'pick_source' %}
-                                            <span class="small text-warning-emphasis"><i class="bi-signpost-split me-1"></i>{{ 'multiscan.row.pick_source'|trans }}</span>
+                                            <span class="small text-muted"><i class="bi-signpost-split me-1"></i>{{ 'multiscan.row.pick_source'|trans }}</span>
                                         {% elseif row.reason %}
-                                            <span class="small text-warning-emphasis"><i class="bi-skip-forward me-1"></i>{{ ('multiscan.reason.' ~ row.reason)|trans(row.reasonParams) }}</span>
+                                            <span class="small text-muted"><i class="bi-skip-forward me-1"></i>{{ ('multiscan.reason.' ~ row.reason)|trans(row.reasonParams) }}</span>
                                         {% endif %}
                                         {# A shared code can match the wrong box: another match of the code, or find the right puzzle #}
-                                        <button type="button" class="btn btn-link btn-sm p-0 small text-muted text-decoration-underline multiscan-not-this" data-action="live#action" data-live-action-param="reopen" data-live-row-param="{{ row.key }}" data-testid="multiscan-not-this">
+                                        <button type="button" class="link-button link-button--quiet small multiscan-not-this" data-action="live#action" data-live-action-param="reopen" data-live-row-param="{{ row.key }}" data-testid="multiscan-not-this">
                                             {{ 'multiscan.row.not_this'|trans }}
                                         </button>
                                     </div>
                                     {{ include('multiscan/_source_pick.html.twig', {row: row}, with_context = false) }}
                                 </div>
-                                <button type="button" class="btn btn-sm btn-link text-muted px-1" data-action="live#action" data-live-action-param="remove" data-live-row-param="{{ row.key }}" title="{{ 'multiscan.row.remove'|trans }}" aria-label="{{ 'multiscan.row.remove'|trans }}">
-                                    <i class="bi-x-lg"></i>
+                                <button type="button" class="btn btn-sm btn-icon btn-quiet btn-hit text-muted" data-action="live#action" data-live-action-param="remove" data-live-row-param="{{ row.key }}" title="{{ 'multiscan.row.remove'|trans }}" aria-label="{{ 'multiscan.row.remove'|trans }}">
+                                    <i class="bi bi-x-lg" aria-hidden="true"></i>
                                 </button>
                             </div>
                         {% else %}
                             {# ambiguous: the code means several puzzles - pick by eye #}
                             <div class="d-flex align-items-center justify-content-between gap-2 mb-1">
-                                <span class="small fw-medium"><i class="bi-question-circle me-1 text-info"></i>{{ row.boxes is not empty or not row.undecided ? 'multiscan.row.which_one'|trans : 'multiscan.row.ambiguous'|trans({'%count%': row.candidates|length, '%ean%': row.ean}) }}</span>
-                                <button type="button" class="btn btn-sm btn-link text-muted px-1" data-action="live#action" data-live-action-param="remove" data-live-row-param="{{ row.key }}" aria-label="{{ 'multiscan.row.remove'|trans }}"><i class="bi-x-lg"></i></button>
+                                <span class="small fw-medium">{{ row.boxes is not empty or not row.undecided ? 'multiscan.row.which_one'|trans : 'multiscan.row.ambiguous'|trans({'%count%': row.candidates|length, '%ean%': row.ean}) }}</span>
+                                <button type="button" class="btn btn-sm btn-icon btn-quiet btn-hit text-muted" data-action="live#action" data-live-action-param="remove" data-live-row-param="{{ row.key }}" aria-label="{{ 'multiscan.row.remove'|trans }}"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
                             </div>
                             <div class="d-flex flex-column gap-1">
                                 {% for box in row.boxes %}
-                                    <button type="button" class="btn btn-outline-secondary btn-sm text-start d-flex align-items-center gap-2 py-1"
+                                    <button type="button" class="btn btn-outline-secondary btn-sm multiscan-choice"
                                             data-action="live#action" data-live-action-param="chooseBox" data-live-row-param="{{ row.key }}" data-live-box-id-param="{{ box.boxId }}" data-testid="multiscan-choose-box">
                                         <span class="multiscan-box-pictures" aria-hidden="true">
                                             {% for item in box.puzzles|slice(0, 4) %}
@@ -169,11 +158,10 @@
                                             <span class="multiscan-two-lines">{{ box.name }}</span>
                                             <span class="d-block small text-muted">{{ 'puzzle_box.title'|trans({'%count%': box.count}) }}</span>
                                         </span>
-                                        <i class="bi-check2"></i>
                                     </button>
                                 {% endfor %}
                                 {% for candidate in row.candidates %}
-                                    <button type="button" class="btn btn-outline-secondary btn-sm text-start d-flex align-items-center gap-2 py-1"
+                                    <button type="button" class="btn btn-outline-secondary btn-sm multiscan-choice"
                                             data-action="live#action" data-live-action-param="choose" data-live-row-param="{{ row.key }}" data-live-puzzle-id-param="{{ candidate.puzzleId }}">
                                         {{ lazy_puzzle_image(candidate.puzzleImage, 'puzzle_small', candidate.puzzleName, 999, 36, 'rounded-1', 36, candidate.puzzleImageRatio) }}
                                         <span class="flex-grow-1 min-w-0">
@@ -184,15 +172,14 @@
                                         {% if this.hasInLibrary(candidate.puzzleId) %}
                                             {{ include('_label.html.twig', {kind: 'collection', label: 'multiscan.chip.in_library'|trans, class: 'flex-shrink-0', attributes: {'data-testid': 'multiscan-candidate-owned'}}, with_context = false) }}
                                         {% endif %}
-                                        <i class="bi-check2"></i>
                                     </button>
                                 {% endfor %}
                                 {% if row.undecided and row.candidates|length > 1 %}
-                                    <button type="button" class="btn btn-link btn-sm text-start p-0 mt-1 align-self-start" data-action="live#action" data-live-action-param="allInMyBox" data-live-row-param="{{ row.key }}" data-testid="multiscan-all-in-my-box">
+                                    <button type="button" class="link-button small mt-2 align-self-start" data-action="live#action" data-live-action-param="allInMyBox" data-live-row-param="{{ row.key }}" data-testid="multiscan-all-in-my-box">
                                         {{ own_icon('box', 'line', 'bi me-1') }}{{ 'multiscan.row.all_in_my_box'|trans }}
                                     </button>
                                 {% endif %}
-                                <button type="button" class="btn btn-link btn-sm text-muted text-start p-0 mt-1" data-action="live#action" data-live-action-param="noneOfThese" data-live-row-param="{{ row.key }}" data-testid="multiscan-none-of-these">
+                                <button type="button" class="link-button link-button--quiet small mt-2 align-self-start" data-action="live#action" data-live-action-param="noneOfThese" data-live-row-param="{{ row.key }}" data-testid="multiscan-none-of-these">
                                     {{ 'multiscan.row.none_of_these'|trans }}
                                 </button>
                             </div>
@@ -203,9 +190,7 @@
             </div>
 
             {% if unresolved|length > 0 %}
-                <div class="card-header border-top py-2 px-3 small fw-medium text-muted">
-                    <i class="bi-question-diamond me-1"></i>{{ 'multiscan.tray.unresolved'|trans({'%count%': unresolved|length}) }}
-                </div>
+                {{ include('_part_head.html.twig', {title: 'multiscan.tray.unresolved'|trans({'%count%': unresolved|length}), level: 3, class: 'multiscan-tray-head border-top'}, with_context = false) }}
                 <div class="list-group list-group-flush">
                     {% for row in unresolved|reverse %}
                         <div class="list-group-item px-3 py-2 d-flex align-items-center gap-2" id="multiscan-row-{{ row.key }}" data-multiscan-row-ean="{{ row.ean }}" data-multiscan-row-state="unknown">
@@ -214,10 +199,10 @@
                                 <div class="fw-medium small">{{ 'multiscan.row.unknown'|trans }}</div>
                                 <div class="small text-muted font-monospace">{{ row.ean }}</div>
                             </div>
-                            <button type="button" class="btn btn-sm btn-outline-primary" data-action="live#action" data-live-action-param="reopen" data-live-row-param="{{ row.key }}">
+                            <button type="button" class="btn btn-sm btn-outline-secondary" data-action="live#action" data-live-action-param="reopen" data-live-row-param="{{ row.key }}">
                                 {{ 'multiscan.row.resolve'|trans }}
                             </button>
-                            <button type="button" class="btn btn-sm btn-link text-muted px-1" data-action="live#action" data-live-action-param="remove" data-live-row-param="{{ row.key }}" aria-label="{{ 'multiscan.row.remove'|trans }}"><i class="bi-x-lg"></i></button>
+                            <button type="button" class="btn btn-sm btn-icon btn-quiet btn-hit text-muted" data-action="live#action" data-live-action-param="remove" data-live-row-param="{{ row.key }}" aria-label="{{ 'multiscan.row.remove'|trans }}"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
                         </div>
                     {% endfor %}
                 </div>
@@ -256,12 +241,11 @@
                 </button>
 
                 <button type="button"
-                        class="btn {{ action and action.value == 'remove_from_collection' ? 'btn-danger' : 'btn-primary' }} btn-sm flex-shrink-0 multiscan-apply"
+                        class="btn {{ action and action.value == 'remove_from_collection' ? 'btn-delete' : 'btn-primary' }} btn-sm flex-shrink-0 multiscan-apply"
                         data-action="live#action"
                         data-live-action-param="apply"
                         data-loading="addClass(disabled)"
                         {% if action is null or eligibleCount == 0 or this.needsMoveTarget %}disabled{% endif %}>
-                    <i class="bi-check2-all me-1"></i>
                     {% if action is null %}
                         {{ 'multiscan.bar.apply'|trans }}
                     {% elseif action.value == 'return' %}
@@ -402,14 +386,14 @@
     {# ---- action sheet: every action with how many scanned puzzles it fits; the radios carry the model ---- #}
     <div class="multiscan-sheet-backdrop {% if not this.actionSheetOpen %}d-none{% endif %}" data-action="click->live#action" data-live-action-param="toggleActionSheet"></div>
     <div class="multiscan-sheet multiscan-action-sheet card {% if not this.actionSheetOpen %}d-none{% endif %}" id="multiscan-action-sheet" role="dialog" aria-modal="true" aria-labelledby="multiscan-action-sheet-title">
-        <div class="card-header d-flex align-items-center justify-content-between gap-2 py-2 px-3">
-            <div class="fw-medium" id="multiscan-action-sheet-title">
+        <div class="card-header">
+            <h2 class="modal-title" id="multiscan-action-sheet-title">
                 {% if scanned > 0 %}
                     {{ 'multiscan.sheet.title'|trans({'%count%': scanned}) }}
                 {% else %}
                     {{ 'multiscan.sheet.title_empty'|trans }}
                 {% endif %}
-            </div>
+            </h2>
             <button type="button" class="btn-close" data-action="live#action" data-live-action-param="toggleActionSheet" aria-label="{{ 'forms.close'|trans }}"></button>
         </div>
         <div class="multiscan-sheet-body py-1" role="radiogroup" aria-label="{{ 'multiscan.action.label'|trans }}">
@@ -451,22 +435,22 @@
         {% set blocked = this.blockedRows %}
         <div class="multiscan-sheet-backdrop" data-action="click->live#action" data-live-action-param="cancelSkips"></div>
         <div class="multiscan-sheet multiscan-confirm-sheet card" role="dialog" aria-modal="true" aria-labelledby="multiscan-confirm-title">
-            <div class="card-header py-2 px-3">
-                <div class="fw-medium" id="multiscan-confirm-title">{{ 'multiscan.confirm.title'|trans({'%count%': eligibleCount, '%total%': scanned}) }}</div>
+            <div class="card-header">
+                <h2 class="modal-title" id="multiscan-confirm-title">{{ 'multiscan.confirm.title'|trans({'%count%': eligibleCount, '%total%': scanned}) }}</h2>
             </div>
             <div class="multiscan-sheet-body px-3 py-2">
                 <ul class="list-unstyled mb-0">
                     {% for item in blocked %}
                         <li class="d-flex gap-2 align-items-start py-1 small">
-                            <i class="bi-skip-forward text-warning-emphasis mt-1"></i>
+                            <i class="bi bi-skip-forward text-muted mt-1" aria-hidden="true"></i>
                             <span><span class="fw-medium">{{ item.row.puzzle.puzzleName }}</span> · {{ item.row.puzzle.manufacturerName }}<br><span class="text-muted">{{ ('multiscan.reason.' ~ item.reason)|trans(item.params) }}</span></span>
                         </li>
                     {% endfor %}
                 </ul>
             </div>
-            <div class="card-footer d-flex gap-2 py-2 px-3">
-                <button type="button" class="btn btn-outline-secondary btn-sm flex-grow-1" data-action="live#action" data-live-action-param="cancelSkips">{{ 'forms.cancel'|trans }}</button>
-                <button type="button" class="btn btn-primary btn-sm flex-grow-1" data-action="live#action" data-live-action-param="applySkippingBlocked" data-loading="addAttribute(disabled)">
+            <div class="card-footer d-flex gap-2">
+                <button type="button" class="btn btn-outline-secondary flex-grow-1" data-action="live#action" data-live-action-param="cancelSkips">{{ 'forms.cancel'|trans }}</button>
+                <button type="button" class="btn btn-primary flex-grow-1" data-action="live#action" data-live-action-param="applySkippingBlocked" data-loading="addAttribute(disabled)">
                     {{ 'multiscan.confirm.skip'|trans({'%count%': blocked|length}) }}
                 </button>
             </div>
@@ -478,10 +462,10 @@
         {% set results = this.resolveResults %}
         <div class="multiscan-sheet-backdrop" data-action="click->live#action" data-live-action-param="closeResolve"></div>
         <div class="multiscan-sheet card" role="dialog" aria-modal="true" aria-labelledby="multiscan-sheet-title">
-            <div class="card-header d-flex align-items-start justify-content-between gap-2 py-2 px-3">
+            <div class="card-header">
                 <div>
                     {% set rejected_puzzles = this.rejectedIds is empty ? [] : this.rejectedPuzzles %}
-                    <div class="fw-medium" id="multiscan-sheet-title"><i class="bi-question-diamond me-1 text-warning"></i>{{ (rejected_puzzles is empty ? 'multiscan.resolve.title' : 'multiscan.resolve.wrong.title')|trans }}</div>
+                    <h2 class="modal-title" id="multiscan-sheet-title">{{ (rejected_puzzles is empty ? 'multiscan.resolve.title' : 'multiscan.resolve.wrong.title')|trans }}</h2>
                     <div class="small text-muted">
                         <span class="font-monospace">{{ this.resolvingEan }}</span>
                         {% if this.resolveBrandName %}
@@ -510,10 +494,10 @@
                     {# "Is it this one?" - the brand code in the barcode (docs/features/barcode-scanner/missed-scan-suggestions.md) #}
                     {% set suggestions = computed.resolveSuggestions %}
                     {% if suggestions|length > 0 %}
-                        <div class="fw-medium small mb-1">{{ 'scan.suggestions.title'|trans }}</div>
+                        {{ include('_part_head.html.twig', {title: 'scan.suggestions.title'|trans, level: 3, class: 'mb-2'}, with_context = false) }}
                         <div class="d-flex flex-column gap-1 mb-3" data-testid="multiscan-scan-suggestions">
                             {% for candidate in suggestions %}
-                                <button type="button" class="btn btn-outline-secondary btn-sm text-start d-flex align-items-center gap-2 py-1"
+                                <button type="button" class="btn btn-outline-secondary btn-sm multiscan-choice"
                                         data-action="live#action" data-live-action-param="link" data-live-puzzle-id-param="{{ candidate.puzzleId }}">
                                     {{ lazy_puzzle_image(candidate.puzzleImage, 'puzzle_small', candidate.puzzleName, 999, 40, 'rounded-1', 40, candidate.puzzleImageRatio) }}
                                     <span class="flex-grow-1 min-w-0">
@@ -521,7 +505,7 @@
                                         <span class="d-block small text-muted">{{ candidate.manufacturerName }} · {{ 'pieces_count'|trans({'%count%': candidate.piecesCount})|raw }}</span>
                                         {{ include('_label.html.twig', {kind: 'done', label: 'scan.suggestions.brand_code_matches'|trans ~ (candidate.puzzleIdentificationNumber ? ' · ' ~ puzzle_brand_codes(candidate.puzzleIdentificationNumber)|join(', ') : '')}, with_context = false) }}
                                     </span>
-                                    <span class="small text-primary text-nowrap"><i class="bi-link-45deg"></i> {{ 'scan.suggestions.this_one'|trans }}</span>
+                                    <span class="small multiscan-choice-word">{{ 'scan.suggestions.this_one'|trans }}</span>
                                 </button>
                             {% endfor %}
                         </div>
@@ -533,7 +517,7 @@
                     {% if results|length > 0 %}
                         <div class="d-flex flex-column gap-1 mb-2">
                             {% for candidate in results %}
-                                <button type="button" class="btn btn-outline-secondary btn-sm text-start d-flex align-items-center gap-2 py-1"
+                                <button type="button" class="btn btn-outline-secondary btn-sm multiscan-choice"
                                         data-action="live#action" data-live-action-param="link" data-live-puzzle-id-param="{{ candidate.puzzleId }}">
                                     {{ lazy_puzzle_image(candidate.puzzleImage, 'puzzle_small', candidate.puzzleName, 999, 40, 'rounded-1', 40, candidate.puzzleImageRatio) }}
                                     <span class="flex-grow-1 min-w-0">
@@ -541,7 +525,7 @@
                                         {{ include('puzzle/_name.html.twig', {name: candidate.puzzleName, alternative_names: candidate.puzzleAlternativeNames, class: 'text-truncate'}, with_context = false) }}
                                         <span class="d-block small text-muted">{{ candidate.manufacturerName }} · {{ 'pieces_count'|trans({'%count%': candidate.piecesCount})|raw }}{% if candidate.puzzleEan %} · <span class="font-monospace">{{ puzzle_eans(candidate.puzzleEan)|join(', ') }}</span>{% endif %}</span>
                                     </span>
-                                    <span class="small text-primary text-nowrap"><i class="bi-link-45deg"></i> {{ 'multiscan.resolve.link'|trans }}</span>
+                                    <span class="small multiscan-choice-word">{{ 'multiscan.resolve.link'|trans }}</span>
                                 </button>
                             {% endfor %}
                         </div>
@@ -550,15 +534,13 @@
                         <p class="small text-muted mb-2">{{ 'multiscan.resolve.no_results'|trans }}</p>
                     {% endif %}
 
-                    <button type="button" class="btn btn-outline-primary btn-sm w-100 mb-2" data-action="live#action" data-live-action-param="toggleQuickAdd">
+                    <button type="button" class="btn btn-outline-secondary w-100 mb-2" data-action="live#action" data-live-action-param="toggleQuickAdd">
                         <i class="bi-plus-circle me-1"></i>{{ 'multiscan.resolve.add_new'|trans }}
                     </button>
                 {% else %}
                     <div class="multiscan-quick-add">
-                        <div class="d-flex align-items-center justify-content-between mb-2">
-                            <span class="fw-medium small">{{ 'multiscan.resolve.add_new'|trans }}</span>
-                            <button type="button" class="btn btn-link btn-sm p-0" data-action="live#action" data-live-action-param="toggleQuickAdd">{{ 'multiscan.resolve.back_to_search'|trans }}</button>
-                        </div>
+                        {% set back_to_search %}<button type="button" class="link-button link-button--quiet small" data-action="live#action" data-live-action-param="toggleQuickAdd">{{ 'multiscan.resolve.back_to_search'|trans }}</button>{% endset %}
+                        {{ include('_part_head.html.twig', {title: 'multiscan.resolve.add_new'|trans, level: 3, aside: back_to_search}, with_context = false) }}
                         <div class="field">
                             {{ include('form/_label.html.twig', {words: 'multiscan.resolve.field.name'|trans, for: 'multiscan-new-name'}, with_context: false) }}
                             <input type="text" id="multiscan-new-name" class="form-control" data-model="on(change)|newName" value="{{ this.newName }}" maxlength="255" autocomplete="off">
@@ -595,16 +577,16 @@
                         <div class="field multiscan-photo" data-live-ignore data-multiscan-photo-for="{{ this.resolvingEan }}">
                             {{ include('form/_label.html.twig', {tag: 'span', words: 'multiscan.resolve.field.photo'|trans}, with_context: false) }}
                             <input type="file" id="multiscan-new-photo" class="visually-hidden" accept="image/*" capture="environment" data-action="change->multiscan#photoPicked">
-                            <label for="multiscan-new-photo" class="btn btn-outline-primary w-100 multiscan-photo-empty">
+                            <label for="multiscan-new-photo" class="btn btn-outline-secondary w-100 multiscan-photo-empty">
                                 {{ own_icon('photo', 'line', 'bi me-1') }}{{ 'multiscan.resolve.photo.take'|trans }}
                             </label>
                             <div class="multiscan-photo-taken d-none align-items-center gap-2">
                                 <img alt="" class="rounded multiscan-photo-preview flex-shrink-0" width="56" height="56" style="object-fit: cover;">
-                                <span class="small text-success flex-grow-1"><i class="bi-check-circle-fill me-1"></i>{{ 'multiscan.resolve.photo.ready'|trans }}</span>
-                                <button type="button" class="btn btn-icon btn-outline-secondary btn-sm" data-action="multiscan#turnPhoto" aria-label="{{ 'image_editor.rotate_right'|trans }}" title="{{ 'image_editor.rotate_right'|trans }}">
+                                <span class="small flex-grow-1"><i class="bi bi-check-lg me-1" aria-hidden="true"></i>{{ 'multiscan.resolve.photo.ready'|trans }}</span>
+                                <button type="button" class="btn btn-icon btn-outline-secondary btn-sm btn-hit" data-action="multiscan#turnPhoto" aria-label="{{ 'image_editor.rotate_right'|trans }}" title="{{ 'image_editor.rotate_right'|trans }}">
                                     <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
                                 </button>
-                                <label for="multiscan-new-photo" class="btn btn-link btn-sm p-0">{{ 'multiscan.resolve.photo.retake'|trans }}</label>
+                                <label for="multiscan-new-photo" class="link-button link-button--quiet small">{{ 'multiscan.resolve.photo.retake'|trans }}</label>
                             </div>
                             <div class="multiscan-photo-working d-none small text-muted mt-1">
                                 <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>{{ 'multiscan.resolve.photo.preparing'|trans }}
@@ -617,8 +599,8 @@
                             main: 'multiscan.resolve.create'|trans,
                             main_attributes: {type: 'button', 'data-action': 'multiscan#createPuzzle'},
                         }, with_context: false) }}
-                        <a href="{{ path('puzzle_add', {mode: 'collection', ean: this.resolvingEan}) }}" target="_blank" rel="noopener" class="btn btn-link btn-sm d-block mt-1">
-                            {{ 'multiscan.resolve.full_form'|trans }} <i class="bi-box-arrow-up-right"></i>
+                        <a href="{{ path('puzzle_add', {mode: 'collection', ean: this.resolvingEan}) }}" target="_blank" rel="noopener" class="d-block mt-3 small text-center">
+                            {{ 'multiscan.resolve.full_form'|trans }} <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i>
                         </a>
                         <p class="small text-muted mt-2 mb-0">{{ 'multiscan.resolve.create_help'|trans }}</p>
                         {% if rejected_puzzles is not empty %}
@@ -627,18 +609,18 @@
                     </div>
                 {% endif %}
             </div>
-            <div class="card-footer d-flex justify-content-between gap-2 py-2 px-3">
+            <div class="card-footer d-flex justify-content-between gap-2">
                 {% if rejected_puzzles is empty %}
-                    <button type="button" class="btn btn-outline-secondary btn-sm" data-action="live#action" data-live-action-param="closeResolve">
-                        <i class="bi-skip-forward me-1"></i>{{ 'multiscan.resolve.skip'|trans }}
+                    <button type="button" class="btn btn-outline-secondary" data-action="live#action" data-live-action-param="closeResolve">
+                        {{ 'multiscan.resolve.skip'|trans }}
                     </button>
                 {% else %}
                     {# Nothing changed yet: the row keeps what it had #}
-                    <button type="button" class="btn btn-outline-secondary btn-sm" data-action="live#action" data-live-action-param="closeResolve">
+                    <button type="button" class="btn btn-outline-secondary" data-action="live#action" data-live-action-param="closeResolve">
                         {{ 'forms.cancel'|trans }}
                     </button>
                 {% endif %}
-                <button type="button" class="btn btn-link btn-sm text-danger" data-action="live#action" data-live-action-param="remove" data-live-row-param="{{ this.resolvingRowKey }}">
+                <button type="button" class="btn btn-delete" data-action="live#action" data-live-action-param="remove" data-live-row-param="{{ this.resolvingRowKey }}">
                     {{ 'multiscan.row.remove'|trans }}
                 </button>
             </div>

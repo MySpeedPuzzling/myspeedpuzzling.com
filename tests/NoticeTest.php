@@ -61,7 +61,6 @@ final class NoticeTest extends WebTestCase
         'competition_toolkit/_stopwatch_reveal.html.twig',
         'competition_toolkit/display_control.html.twig',
         'competition_toolkit/display_editor.html.twig',
-        'components/MultiscanTray.html.twig',
         'data_import/_saved_notice.html.twig',
         'live_results/live_results.html.twig',
         'official_results/_advance_dialog.html.twig',
@@ -161,6 +160,16 @@ final class NoticeTest extends WebTestCase
         $browser->request('POST', (string) $tip->attr('data-dismiss-hint-url-value'), ['type' => $tip->attr('data-dismiss-hint-type-value')]);
         self::assertResponseStatusCodeSame(204);
         self::assertCount(0, $browser->request('GET', '/en/feature-requests')->filter('.notice.is-tip'));
+    }
+
+    public function testWhatAPageSaidAboutTheLastStepCanBeClosedWhereOneGoesOnWorking(): void
+    {
+        $close = $this->notice(['text' => 'x', 'close' => ['data-action' => 'live#action', 'data-live-action-param' => 'dismiss"Error']])->filter('button.notice-close');
+
+        self::assertCount(1, $close);
+        self::assertSame('live#action', $close->attr('data-action'));
+        self::assertSame('dismiss"Error', $close->attr('data-live-action-param'));
+        self::assertNotSame('', (string) $close->attr('aria-label'));
     }
 
     /** A page's own `title` or `text` would end up in the notice. */

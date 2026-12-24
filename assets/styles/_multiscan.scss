@@ -58,8 +58,60 @@ $multiscan-top-corners: $card-inner-border-radius $card-inner-border-radius 0 0;
     100% { background: transparent; }
 }
 
-.multiscan-row-skipped {
-    background: rgba(255, 193, 7, 0.06);
+// The names of the parts of the card, in line with its rows
+.multiscan-tray-head {
+    align-items: center;
+    margin: 0;
+    padding: .25rem 1rem;
+
+    // The same height with and without the trash
+    &:not(.border-top) {
+        min-height: 2.75rem;
+    }
+
+    &.border-top {
+        padding-top: .5rem;
+    }
+
+    // "Clear done" takes the second line, never the title
+    > :first-child {
+        flex: none;
+    }
+}
+
+// The trash and each × stand on the edge of the rows, not a circle's padding inside it
+.multiscan-tray .btn-icon.btn-quiet {
+    margin-right: -.5rem;
+}
+
+// "Clear all?" - its buttons go under the words only where these would get too narrow
+.multiscan-clear {
+    background: $gray-200;
+
+    > :first-child {
+        flex: 1 1 9rem;
+    }
+}
+
+.multiscan-tray .nothing-here {
+    padding: 0 1rem 1rem;
+}
+
+// Which puzzle a code means: a line each, the picture and the words on the left
+.multiscan-choice {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    padding: .375rem .75rem;
+    border-radius: $border-radius;
+    text-align: start;
+    white-space: normal;
+}
+
+.multiscan-choice-word {
+    flex: none;
+    text-decoration: underline;
+    text-underline-offset: 3px;
 }
 
 // Puzzles of one box (or one code) often differ only at the end of a long name
@@ -109,13 +161,7 @@ $multiscan-top-corners: $card-inner-border-radius $card-inner-border-radius 0 0;
 
 .multiscan-box-tick {
     flex: none;
-    padding: 0 .25rem;
-    color: $gray-600;
-    font-size: 1.125rem;
-
-    [aria-checked="true"] > & {
-        color: $primary;
-    }
+    margin-right: .25rem;
 }
 
 .multiscan-box-numbers {
@@ -237,7 +283,7 @@ $multiscan-top-corners: $card-inner-border-radius $card-inner-border-radius 0 0;
 .multiscan-sheet-backdrop {
     position: fixed;
     inset: 0;
-    background: rgba($black, 0.45);
+    background: rgba($gray-900, $window-dim);
     z-index: 1040;
 }
 
@@ -250,13 +296,38 @@ $multiscan-top-corners: $card-inner-border-radius $card-inner-border-radius 0 0;
     max-height: 88vh;
     display: flex;
     flex-direction: column;
-    border-color: $card-border-color;
-    border-radius: 14px 14px 0 0;
-    box-shadow: $box-shadow-lg !important; // a window, not a white card
+    border: 0;
+    border-radius: $window-radius-phone $window-radius-phone 0 0;
+    box-shadow: $shadow-sheet !important; // a window, not a white card
     animation: multiscan-sheet-up 0.2s ease-out;
 
     .multiscan-sheet-body {
         overflow-y: auto;
+    }
+
+    // The head and the foot of a window (_window.scss)
+    > .card-header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 1.25rem 1rem .5rem;
+        border: 0;
+
+        .btn-close {
+            @include window-close;
+        }
+    }
+
+    > .card-footer {
+        flex-wrap: wrap;
+        padding: .75rem 1rem;
+
+        @media (max-width: 359.98px) {
+            .btn {
+                padding-inline: 1rem;
+            }
+        }
     }
 
     @media (min-width: 768px) {
@@ -265,7 +336,8 @@ $multiscan-top-corners: $card-inner-border-radius $card-inner-border-radius 0 0;
         bottom: 24px;
         width: 560px;
         transform: translateX(-50%);
-        border-radius: 12px;
+        border-radius: $window-radius;
+        box-shadow: $shadow-window !important;
     }
 }
 

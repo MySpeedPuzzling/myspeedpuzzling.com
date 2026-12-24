@@ -68,8 +68,6 @@ final class CardFrameGuardTest extends TestCase
         'partner_finder/request_reply.html.twig' => 1,
         'round_results/_puzzle_card.html.twig' => 1,
         'sell-swap/detail.html.twig' => 1,
-        'sell-swap/edit_item.html.twig' => 1,
-        'sell-swap/edit_settings.html.twig' => 1,
         'sell-swap/history.html.twig' => 1,
     ];
 

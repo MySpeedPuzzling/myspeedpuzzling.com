@@ -6,49 +6,50 @@
 
 {% block content %}
 <div class="container py-4">
-    <div class="card mx-auto" style="max-width: 500px;">
-        <div class="card-header">
-            <h5 class="mb-0">{{ 'pending_proposals.title'|trans }}</h5>
-        </div>
-        <div class="card-body">
-            {% if proposals is empty %}
-                <p class="text-muted mb-3">{{ 'pending_proposals.no_proposals'|trans }}</p>
-            {% else %}
-                {% for proposal in proposals %}
-                    <div class="pb-3 mb-3 border-bottom" data-testid="pending-proposal">
-                        <div class="d-flex justify-content-between align-items-start mb-2">
-                            {{ include('_label.html.twig', {label: ('pending_proposals.type.' ~ proposal.type)|trans}, with_context = false) }}
-                            <small class="text-muted">{{ proposal.submittedAt|date('M j, Y') }}</small>
-                        </div>
-                        <p class="mb-1"><strong>{{ proposal.summary }}</strong></p>
-                        {% if proposal.reporterName %}
-                            <small class="text-muted">
-                                {{ 'pending_proposals.reported_by'|trans }}: {{ proposal.reporterName }}
-                            </small>
-                        {% endif %}
-                        {% if is_granted('PUZZLE_MODERATION_ACCESS') %}
-                            <div class="mt-2">
-                                {% if proposal.type == 'change_request' %}
-                                    <a href="{{ path('admin_puzzle_change_request_detail', {id: proposal.id}) }}"
-                                       class="btn btn-sm btn-outline-primary">
-                                        {{ 'pending_proposals.go_to_admin'|trans }}
-                                    </a>
-                                {% else %}
-                                    <a href="{{ path('admin_puzzle_merge_request_detail', {id: proposal.id}) }}"
-                                       class="btn btn-sm btn-outline-primary">
-                                        {{ 'pending_proposals.go_to_admin'|trans }}
-                                    </a>
-                                {% endif %}
+    <div class="mx-auto" style="max-width: 500px;">
+        {{ include('_page_head.html.twig', {title: 'pending_proposals.title'|trans}, with_context = false) }}
+
+        <div class="card">
+            <div class="card-body">
+                {% if proposals is empty %}
+                    <p class="text-muted mb-3">{{ 'pending_proposals.no_proposals'|trans }}</p>
+                {% else %}
+                    {% for proposal in proposals %}
+                        <div class="pb-3 mb-3 border-bottom" data-testid="pending-proposal">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                {{ include('_label.html.twig', {label: ('pending_proposals.type.' ~ proposal.type)|trans}, with_context = false) }}
+                                <small class="text-muted">{{ proposal.submittedAt|format_date('medium') }}</small>
                             </div>
-                        {% endif %}
-                    </div>
-                {% endfor %}
-            {% endif %}
-            {{ include('puzzle-report/_same_box_link.html.twig', {puzzle: puzzle, in_modal: false}, with_context = false) }}
-            <div class="web-back mt-3">
-                <a href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}" class="btn btn-secondary">
-                    {{ 'forms.back'|trans }}
-                </a>
+                            <p class="mb-1"><strong>{{ proposal.summary }}</strong></p>
+                            {% if proposal.reporterName %}
+                                <small class="text-muted">
+                                    {{ 'pending_proposals.reported_by'|trans }}: {{ proposal.reporterName }}
+                                </small>
+                            {% endif %}
+                            {% if is_granted('PUZZLE_MODERATION_ACCESS') %}
+                                <div class="mt-2">
+                                    {% if proposal.type == 'change_request' %}
+                                        <a href="{{ path('admin_puzzle_change_request_detail', {id: proposal.id}) }}"
+                                           class="btn btn-sm btn-outline-primary">
+                                            {{ 'pending_proposals.go_to_admin'|trans }}
+                                        </a>
+                                    {% else %}
+                                        <a href="{{ path('admin_puzzle_merge_request_detail', {id: proposal.id}) }}"
+                                           class="btn btn-sm btn-outline-primary">
+                                            {{ 'pending_proposals.go_to_admin'|trans }}
+                                        </a>
+                                    {% endif %}
+                                </div>
+                            {% endif %}
+                        </div>
+                    {% endfor %}
+                {% endif %}
+                {{ include('puzzle-report/_same_box_link.html.twig', {puzzle: puzzle, in_modal: false}, with_context = false) }}
+                <div class="web-back mt-3">
+                    <a href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}" class="btn btn-secondary">
+                        {{ 'forms.back'|trans }}
+                    </a>
+                </div>
             </div>
         </div>
     </div>

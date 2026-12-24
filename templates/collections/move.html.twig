@@ -6,29 +6,30 @@
 
 {% block content %}
 <div class="container py-4">
-    <div class="card mx-auto" style="max-width: 500px;">
-        <div class="card-header">
-            <h5 class="mb-0">{{ 'collections.move_puzzle'|trans }}</h5>
-        </div>
-        <div class="card-body">
-            {% if not has_active_membership and not has_available_collections %}
-                {# Non-member and no available target collections #}
-                <div class="mb-3">
-                    {{ include('_notice.html.twig', {kind: 'info', inside: true, title: 'collections.no_move_target'|trans, text: 'collections.no_move_target_message'|trans}, with_context = false) }}
-                </div>
-                <div class="d-flex flex-wrap gap-2">
-                    {% if sells_membership() %}
-                        <a href="{{ path('membership') }}" class="btn btn-primary text-wrap">
-                            {{ own_icon('lock', 'line', 'bi me-1') }}{{ 'collections.membership_required.unlock_link'|trans }}
+    <div class="mx-auto" style="max-width: 500px;">
+        {{ include('_page_head.html.twig', {title: 'collections.move_puzzle'|trans}, with_context = false) }}
+
+        <div class="card">
+            <div class="card-body">
+                {% if not has_active_membership and not has_available_collections %}
+                    {# Non-member and no available target collections #}
+                    <div class="mb-3">
+                        {{ include('_notice.html.twig', {kind: 'info', inside: true, title: 'collections.no_move_target'|trans, text: 'collections.no_move_target_message'|trans}, with_context = false) }}
+                    </div>
+                    <div class="d-flex flex-wrap gap-2">
+                        {% if sells_membership() %}
+                            <a href="{{ path('membership') }}" class="btn btn-primary text-wrap">
+                                {{ own_icon('lock', 'line', 'bi me-1') }}{{ 'collections.membership_required.unlock_link'|trans }}
+                            </a>
+                        {% endif %}
+                        <a href="{{ path('puzzle_detail', {puzzleId: puzzle_id}) }}" class="btn btn-secondary">
+                            {{ 'forms.cancel'|trans }}
                         </a>
-                    {% endif %}
-                    <a href="{{ path('puzzle_detail', {puzzleId: puzzle_id}) }}" class="btn btn-secondary">
-                        {{ 'forms.cancel'|trans }}
-                    </a>
-                </div>
-            {% else %}
-                {{ include('collections/_move_form.html.twig', {in_modal: false}) }}
-            {% endif %}
+                    </div>
+                {% else %}
+                    {{ include('collections/_move_form.html.twig', {in_modal: false}) }}
+                {% endif %}
+            </div>
         </div>
     </div>
 </div>

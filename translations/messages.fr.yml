@@ -1490,7 +1490,6 @@ competition_referees:
     "small":
       "title": "Une petite communauté."
       "active": "{0}Chaque puzzle enregistré ici met %country% sur la carte.|{1}1 puzzleur a assemblé un puzzle ces 30 derniers jours.|]1,Inf[%count% puzzleurs ont assemblé un puzzle ces 30 derniers jours."
-    "show_more": "Afficher plus"
     "full_list": "Voir la liste complète"
     "followed":
       "title": "Les plus suivis"
@@ -13930,7 +13929,6 @@ insights:
         question: "Avec qui est-ce que je puzzle ?"
         title: "Duos et équipes"
         none: "Aucun résultat en duo ou en équipe dans cette sélection."
-        show_more: "Afficher %count% de plus"
         show_fewer: "Afficher moins"
         how_counted: "Comment est-ce calculé ?"
         find:
@@ -24486,7 +24484,6 @@ event_collection:
     native_title: "Puzzles"
     see_all: "Tout voir"
     open: "Ouvrir la liste"
-    show_more: "Afficher plus"
     pick: "Choisir pour nous"
     picking_from: "Choix parmi les puzzles de"
     shuffling: "Les puzzles se mélangent…"

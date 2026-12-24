@@ -2,8 +2,7 @@
     One puzzle of an event's collection (docs/features/collections/event-collections.md): its picture, name, pieces and brand,
     everybody who brings it, "For sale here" when one of them marked their listing as brought, and behind ⋯ what the viewer
     may do with the entries. Variables: puzzle (EventCollectionPuzzle), collection (EventCollectionView), position,
-    max_bringers (null = all), menu (false on the event's page), return (where Remove comes back to), focus (the first card
-    of the next step: the focus moves here from the "Show more" it replaced).
+    max_bringers (null = all), menu (false on the event's page), return (where Remove comes back to).
 #}
 {% set full_name = (puzzle.manufacturerName is not null ? puzzle.manufacturerName ~ ' ' : '') ~ puzzle.puzzleName %}
 {% set offer = puzzle.bringers|filter(bringer => bringer.listingType is not null and bringer.listingEventId is not null)|first %}
@@ -12,7 +11,7 @@
         {{- lazy_puzzle_image(puzzle.image, 'puzzle_small', '', position, 72, 'rounded', 72, puzzle.imageRatio) -}}
     </a>
     <div class="ec-card-body">
-        <a class="ec-card-name" href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}"{% if focus|default(false) %} autofocus{% endif %}>{{ puzzle.puzzleName }}</a>
+        <a class="ec-card-name" href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}">{{ puzzle.puzzleName }}</a>
         <p class="ec-card-facts">{{ include('_pieces_brand.html.twig', {pieces: puzzle.piecesCount, brand: puzzle.manufacturerName ?? ''}, with_context: false) }}</p>
         {{ include('event_collection/_bringers.html.twig', {bringers: puzzle.bringers, max: max_bringers|default(null)}, with_context: false) }}
         {% if offer %}

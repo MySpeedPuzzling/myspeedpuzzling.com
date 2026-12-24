@@ -67,3 +67,49 @@
     outline: 2px solid $primary;
     outline-offset: -2px;
 }
+
+// The rest of a short list, here already (_show_rest.html.twig): a line like a fold's, the arrow right behind the words
+.show-rest {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: .25rem;
+    width: 100%;
+    min-height: 48px;
+    padding: .5rem 1rem;
+    border: 0;
+    border-bottom: 1px solid $gray-300;
+    background: none;
+    color: $gray-900;
+    font-size: 1rem;
+    font-weight: $font-weight-medium;
+    line-height: 1.5;
+
+    &:hover {
+        background: $gray-100;
+    }
+
+    &:focus-visible {
+        outline: 2px solid $primary;
+        outline-offset: -2px;
+    }
+}
+
+.ra-footer {
+    margin-top: .5rem;
+
+    // Right under the last result, from edge to edge like the results
+    @media (max-width: 575.98px) {
+        @include edge-to-edge;
+        margin-top: 0;
+    }
+}
+
+.show-rest-arrow {
+    flex: none;
+    color: $gray-700;
+
+    .is-open > & {
+        transform: rotate(180deg);
+    }
+}

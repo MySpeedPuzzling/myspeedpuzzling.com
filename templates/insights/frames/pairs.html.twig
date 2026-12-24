@@ -39,7 +39,7 @@
         {% set step = 10 %}
         {# No list (no fit yet) = no switch: what the results alone say stays in sight #}
         <div class="ins-pairs{{ together.isEmpty ? ' is-comparing' }}" data-controller="insights-pairs" data-insights-pairs-first-value="{{ first }}" data-insights-pairs-step-value="{{ step }}"
-             data-insights-pairs-more-label-value="{{ 'insights.pairs.show_more'|trans }}" data-insights-pairs-fewer-label-value="{{ 'insights.pairs.show_fewer'|trans }}">
+             data-insights-pairs-more-label-value="{{ browser_translation('show_more_end.step')|json_encode }}" data-insights-pairs-fewer-label-value="{{ 'insights.pairs.show_fewer'|trans }}">
         {% set often = together.mostOften %}
         {% if often is not null %}
             <p class="ins-take" data-plain data-testid="insights-pairs-often">
@@ -127,9 +127,7 @@
                                 {% endfor %}
                             </ul>
                             {% if list.items|length > first %}
-                                <button type="button" class="btn btn-link btn-sm px-0" data-action="insights-pairs#more" data-insights-pairs-list-param="{{ list.key }}" data-testid="insights-together-more">
-                                    {{- 'insights.pairs.show_more'|trans({'%count%': min(step, list.items|length - first)}) -}}
-                                </button>
+                                {{ include('_show_rest.html.twig', {count: min(step, list.items|length - first), button: {'data-action': 'insights-pairs#more', 'data-insights-pairs-list-param': list.key, 'data-testid': 'insights-together-more'}}, with_context = false) }}
                             {% endif %}
                             </div>
                         {% endif %}

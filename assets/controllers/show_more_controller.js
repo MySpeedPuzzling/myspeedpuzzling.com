@@ -1,5 +1,6 @@
 import { Controller } from '@hotwired/stimulus';
 import { announce } from '../live_region.js';
+import { fromKeyboard, welcomeRow } from '../new_rows.js';
 
 /**
  * The end of a list that goes on (templates/_show_more.html.twig). The list grows in its own way - a Live action, a Turbo
@@ -25,8 +26,7 @@ export default class extends Controller {
 
         const list = this.listValue;
         const texts = { came: this.cameValue, allCame: this.allCameValue };
-        // A click from the keyboard has no detail
-        const keys = event.detail === 0;
+        const keys = fromKeyboard(event);
         const before = document.querySelectorAll(list).length;
 
         stopWaiting();
@@ -42,7 +42,7 @@ export default class extends Controller {
 
             if (rows.length > before) {
                 stopWaiting();
-                this.welcome(rows[before], keys);
+                welcomeRow(rows[before], keys);
 
                 if (window.scrollY !== stood) {
                     window.scrollTo({ top: stood, behavior: 'instant' });
@@ -62,16 +62,6 @@ export default class extends Controller {
 
         window.addEventListener('scroll', follow, { passive: true });
         observer.observe(document.body, { childList: true, subtree: true });
-    }
-
-    welcome(row, keys) {
-        if (!row.hasAttribute('tabindex')) {
-            row.setAttribute('tabindex', '-1');
-        }
-
-        row.setAttribute('data-show-more-first', keys ? 'keys' : 'tap');
-        // It stands where the button was: nothing may scroll
-        row.focus({ preventScroll: true });
     }
 }
 

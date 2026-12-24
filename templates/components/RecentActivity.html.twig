@@ -65,9 +65,9 @@
         {% set has_show_more = this.showLimit > 0 and this.items|length > this.showLimit %}
         {% if has_show_more or (this.autoRefresh and this.showLimit > 0) %}
             {# "Show more" on the left, the status line on the right of the same row #}
-            <div class="ra-footer mt-3">
+            <div class="ra-footer">
                 {% if has_show_more %}
-                    <button class="btn btn-outline-primary btn-sm ra-show-more" data-action="click->show-more-recent-activity#revealRows">{{ 'show_more'|trans }}</button>
+                    {{ include('_show_rest.html.twig', {count: this.items|length - this.showLimit, button: {'data-action': 'show-more-recent-activity#revealRows'}}, with_context = false) }}
                 {% endif %}
 
                 {% if this.autoRefresh %}

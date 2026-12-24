@@ -211,7 +211,7 @@ final class CommunityFactsTest extends WebTestCase
         self::assertSame('players-spotlight-more', $followed->attr('data-controller'));
         self::assertCount(10, $followed->filter('.community-people-list > li'));
         self::assertCount(5, $followed->filter('.community-people-list > li.community-people-extra[data-players-spotlight-more-target="extra"]'));
-        self::assertCount(1, $followed->filter('button.community-people-more[data-action="players-spotlight-more#reveal"]'));
+        self::assertCount(1, $followed->filter('button.show-rest[data-action="players-spotlight-more#reveal"]'));
         self::assertCount(1, $followed->filter('a.community-see-all[href="/en/puzzlers/all?scope=cz&sort=followed"]'));
         self::assertStringContainsString('★ 12', $followed->filter('.community-people-list > li')->first()->text());
 

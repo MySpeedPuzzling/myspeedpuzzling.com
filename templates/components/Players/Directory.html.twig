@@ -103,76 +103,80 @@
     {% endif %}
 
     {% if page.total > 0 %}
-        <p class="players-directory-count">
-            {{- 'players.directory.count'|trans({'%count%': page.total, '%number%': page.total|plain_number}) -}}
-            {%- if page.hasMore %} · {{ 'players.directory.showing'|trans({'%shown%': page.cards|length|plain_number}) }}{% endif -%}
-        </p>
+        {# "Show more" brings the longer list into this frame, so the page stays where it is, and writes its address over this
+           one: Back from a profile finds the same length. Without a script it is a plain link #}
+        <turbo-frame id="players-directory-cards" target="_top" class="d-block">
+            <p class="players-directory-count">
+                {{- 'players.directory.count'|trans({'%count%': page.total, '%number%': page.total|plain_number}) -}}
+                {%- if page.hasMore %} · {{ 'players.directory.showing'|trans({'%shown%': page.cards|length|plain_number}) }}{% endif -%}
+            </p>
 
-        <div class="players-directory-grid">
-            {% for card in page.cards %}
-                {%- set name = player_display_name(card.playerName, card.playerCode) -%}
-                <a class="players-directory-card"
-                   id="players-directory-card-{{ loop.index }}"
-                   href="{{ path('player_profile', {playerId: card.playerId}) }}"{{ player_card(card.playerId, hidden: false) }}>
-                    <span class="players-directory-card-top">
-                        {{- include('_player_avatar.html.twig', {
-                            player_id: card.playerId,
-                            name: name,
-                            avatar: card.playerAvatar,
-                            country_code: card.playerCountry is null ? null : card.playerCountry.name,
-                            country_name: card.playerCountry is null ? null : card.playerCountry.value,
-                            size: 'lg',
-                        }) -}}
-                        <span class="players-directory-card-who">
-                            <span class="players-directory-card-name">{{ name }}</span>
-                            {%- if not scopeFixed and card.playerCountry is not null -%}
-                                <span class="players-directory-card-country">{{ card.playerCountry.value }}</span>
-                            {%- endif -%}
+            <div class="players-directory-grid">
+                {% for card in page.cards %}
+                    {%- set name = player_display_name(card.playerName, card.playerCode) -%}
+                    <a class="players-directory-card"
+                       id="players-directory-card-{{ loop.index }}"
+                       href="{{ path('player_profile', {playerId: card.playerId}) }}"{{ player_card(card.playerId, hidden: false) }}>
+                        <span class="players-directory-card-top">
+                            {{- include('_player_avatar.html.twig', {
+                                player_id: card.playerId,
+                                name: name,
+                                avatar: card.playerAvatar,
+                                country_code: card.playerCountry is null ? null : card.playerCountry.name,
+                                country_name: card.playerCountry is null ? null : card.playerCountry.value,
+                                size: 'lg',
+                            }) -}}
+                            <span class="players-directory-card-who">
+                                <span class="players-directory-card-name">{{ name }}</span>
+                                {%- if not scopeFixed and card.playerCountry is not null -%}
+                                    <span class="players-directory-card-country">{{ card.playerCountry.value }}</span>
+                                {%- endif -%}
+                            </span>
                         </span>
-                    </span>
-                    <span class="players-directory-card-numbers">
-                        <span class="players-directory-card-number">
-                            <span class="players-directory-card-value">{{ card.puzzles|plain_number }}</span>
-                            <span class="players-directory-card-label">{{ count_label }}</span>
+                        <span class="players-directory-card-numbers">
+                            <span class="players-directory-card-number">
+                                <span class="players-directory-card-value">{{ card.puzzles|plain_number }}</span>
+                                <span class="players-directory-card-label">{{ count_label }}</span>
+                            </span>
+                            <span class="players-directory-card-number">
+                                <span class="players-directory-card-value">{{ card.best500Seconds is null ? '–' : card.best500Seconds|puzzlingTime }}</span>
+                                <span class="players-directory-card-label">{{ 'players.directory.card.best500'|trans }}</span>
+                            </span>
+                            <span class="players-directory-card-number">
+                                <span class="players-directory-card-value">{{ card.favoritesCount|plain_number }}</span>
+                                <span class="players-directory-card-label">{{ 'players.directory.card.favorites'|trans }}</span>
+                            </span>
                         </span>
-                        <span class="players-directory-card-number">
-                            <span class="players-directory-card-value">{{ card.best500Seconds is null ? '–' : card.best500Seconds|puzzlingTime }}</span>
-                            <span class="players-directory-card-label">{{ 'players.directory.card.best500'|trans }}</span>
-                        </span>
-                        <span class="players-directory-card-number">
-                            <span class="players-directory-card-value">{{ card.favoritesCount|plain_number }}</span>
-                            <span class="players-directory-card-label">{{ 'players.directory.card.favorites'|trans }}</span>
-                        </span>
-                    </span>
-                    {%- set quiet = card.puzzles == 0 and criteria.period.isDefault and criteria.kind.isDefault -%}
-                    {%- if card.competesInEvents or card.swapsPuzzles or card.onInstagram or quiet -%}
-                        <span class="players-directory-card-chips">
-                            {%- if card.competesInEvents -%}<span class="players-directory-card-chip">{{ 'players.directory.card.events'|trans }}</span>{%- endif -%}
-                            {%- if card.swapsPuzzles -%}<span class="players-directory-card-chip">{{ 'players.directory.card.swaps'|trans }}</span>{%- endif -%}
-                            {%- if card.onInstagram -%}<span class="players-directory-card-chip">{{ 'players.directory.card.instagram'|trans }}</span>{%- endif -%}
-                            {%- if quiet -%}<span class="players-directory-card-chip is-quiet">{{ 'players.directory.card.quiet'|trans }}</span>{%- endif -%}
-                        </span>
-                    {%- endif -%}
-                </a>
-            {% endfor %}
-        </div>
+                        {%- set quiet = card.puzzles == 0 and criteria.period.isDefault and criteria.kind.isDefault -%}
+                        {%- if card.competesInEvents or card.swapsPuzzles or card.onInstagram or quiet -%}
+                            <span class="players-directory-card-chips">
+                                {%- if card.competesInEvents -%}<span class="players-directory-card-chip">{{ 'players.directory.card.events'|trans }}</span>{%- endif -%}
+                                {%- if card.swapsPuzzles -%}<span class="players-directory-card-chip">{{ 'players.directory.card.swaps'|trans }}</span>{%- endif -%}
+                                {%- if card.onInstagram -%}<span class="players-directory-card-chip">{{ 'players.directory.card.instagram'|trans }}</span>{%- endif -%}
+                                {%- if quiet -%}<span class="players-directory-card-chip is-quiet">{{ 'players.directory.card.quiet'|trans }}</span>{%- endif -%}
+                            </span>
+                        {%- endif -%}
+                    </a>
+                {% endfor %}
+            </div>
 
-        {% set show_more_url = this.showMoreUrl(page) %}
-        {% if show_more_url is not null %}
-            {% set shown_cards = page.cards|length %}
-            {% set link = {rel: 'nofollow'}|merge(is_native_app() ? {'data-turbo-action': 'replace'} : {}) %}
-            {% set show_all_url = this.showAllUrl(page) %}
-            {{ include('_show_more.html.twig', {
-                list: '.players-directory-card',
-                step: min(constant('SpeedPuzzling\\Web\\Value\\PlayersDirectoryCriteria::PAGE_SIZE'), page.total - shown_cards),
-                shown: shown_cards,
-                total: page.total,
-                button: link|merge({href: show_more_url}),
-                show_all: show_all_url is null ? null : link|merge({href: show_all_url}),
-            }, with_context = false) }}
-        {% elseif page.hasMore %}
-            <p class="players-directory-note">{{ 'players.directory.limit_reached'|trans({'%shown%': page.cards|length|plain_number}) }}</p>
-        {% endif %}
+            {% set show_more_url = this.showMoreUrl(page) %}
+            {% if show_more_url is not null %}
+                {% set shown_cards = page.cards|length %}
+                {% set link = {rel: 'nofollow', 'data-turbo-frame': 'players-directory-cards', 'data-turbo-action': 'replace'} %}
+                {% set show_all_url = this.showAllUrl(page) %}
+                {{ include('_show_more.html.twig', {
+                    list: '.players-directory-card',
+                    step: min(constant('SpeedPuzzling\\Web\\Value\\PlayersDirectoryCriteria::PAGE_SIZE'), page.total - shown_cards),
+                    shown: shown_cards,
+                    total: page.total,
+                    button: link|merge({href: show_more_url}),
+                    show_all: show_all_url is null ? null : link|merge({href: show_all_url}),
+                }, with_context = false) }}
+            {% elseif page.hasMore %}
+                <p class="players-directory-note">{{ 'players.directory.limit_reached'|trans({'%shown%': page.cards|length|plain_number}) }}</p>
+            {% endif %}
+        </turbo-frame>
     {% else %}
         <div class="players-directory-empty">
             {% if criteria.hasFilters %}

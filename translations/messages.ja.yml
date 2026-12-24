@@ -1836,7 +1836,6 @@ competition_referees:
     "small":
       "title": "小さなコミュニティです。"
       "active": "{0}ここに記録されるパズルのひとつひとつが、%country%を世界の地図に載せていきます。|]0,Inf[過去30日間に%count%人のパズラーがパズルを完成させました。"
-    "show_more": "もっと見る"
     "full_list": "全リストを見る"
     "followed":
       "title": "最もフォローされている"
@@ -13926,7 +13925,6 @@ insights:
         question: "誰と組んでいる？"
         title: "ペアとチーム"
         none: "この期間にペアやチームの結果はありません。"
-        show_more: "さらに%count%件を表示"
         show_fewer: "表示を減らす"
         how_counted: "計算方法"
         find:
@@ -24454,7 +24452,6 @@ event_collection:
     native_title: "パズル"
     see_all: "すべて見る"
     open: "リストを開く"
-    show_more: "もっと見る"
     pick: "ひとつ選んでもらう"
     picking_from: "選ぶ範囲:"
     shuffling: "パズルをシャッフル中…"

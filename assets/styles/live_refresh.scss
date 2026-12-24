@@ -6,7 +6,7 @@
     display: none;
 }
 
-.ra-list.is-expanded .ra-show-more {
+.ra-list.is-expanded .show-rest {
     display: none;
 }
 
@@ -49,8 +49,8 @@
     }
 }
 
-.ra-footer .ra-show-more {
-    flex-shrink: 0;
+.ra-footer .show-rest {
+    flex: 1;
 }
 
 // On the narrowest phones a long "Show more" (de "Mehr anzeigen" at 320 px) leaves too little room: the text takes

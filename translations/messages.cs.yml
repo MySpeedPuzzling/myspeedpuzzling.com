@@ -1501,7 +1501,6 @@ competition_referees:
     "small":
       "title": "Malá komunita."
       "active": "{0}Každé puzzle, které tu zaznamenáš, pomáhá dostat zemi %country% na mapu.|{1}Za posledních 30 dní složil puzzle 1 puzzler.|[2,4]Za posledních 30 dní složili puzzle %count% puzzleři.|[5,Inf[Za posledních 30 dní složilo puzzle %count% puzzlerů."
-    "show_more": "Zobrazit další"
     "full_list": "Zobrazit celý seznam"
     "followed":
       "title": "Nejsledovanější"
@@ -13934,7 +13933,6 @@ insights:
         question: "S kým skládám?"
         title: "Dvojice a týmy"
         none: "V tomto výběru nejsou žádné výsledky dvojic ani týmů."
-        show_more: "Zobrazit další (%count%)"
         show_fewer: "Zobrazit méně"
         how_counted: "Jak se to počítá?"
         find:
@@ -24490,7 +24488,6 @@ event_collection:
     native_title: "Puzzle"
     see_all: "Zobrazit všechny"
     open: "Otevřít seznam"
-    show_more: "Zobrazit další"
     pick: "Vyber nám jedno"
     picking_from: "Vybíráme z puzzlí na akci"
     shuffling: "Míchám puzzle…"

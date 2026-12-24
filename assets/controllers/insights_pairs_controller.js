@@ -1,4 +1,6 @@
 import { Controller } from '@hotwired/stimulus';
+import { fromKeyboard, welcomeRow } from '../new_rows.js';
+import { chooseTranslation } from '../translation_choice.js';
 
 const STORAGE_KEY = 'insights-pairs-compare';
 const FOUND_LIMIT = 8;
@@ -12,7 +14,7 @@ const FOUND_LIMIT = 8;
  */
 export default class extends Controller {
     static targets = ['row', 'more', 'compare', 'search', 'person', 'peopleTitle', 'found', 'noMatch'];
-    static values = { step: { type: Number, default: 10 }, first: { type: Number, default: 5 }, moreLabel: String, fewerLabel: String };
+    static values = { step: { type: Number, default: 10 }, first: { type: Number, default: 5 }, moreLabel: Object, fewerLabel: String };
 
     connect() {
         // No switch while there is no list to compare - the server shows the rest
@@ -33,7 +35,8 @@ export default class extends Controller {
         this.compareTarget.checked = on;
     }
 
-    more({ currentTarget, params }) {
+    more(event) {
+        const { currentTarget, params } = event;
         const rows = this.rowTargets.filter((row) => row.dataset.list === params.list);
         const shown = rows.filter((row) => !row.hidden).length;
         const next = shown >= rows.length ? this.firstValue : Math.min(rows.length, shown + this.stepValue);
@@ -43,9 +46,14 @@ export default class extends Controller {
         });
 
         const left = rows.length - next;
-        currentTarget.textContent = left > 0
-            ? this.moreLabelValue.replace('%count%', String(Math.min(left, this.stepValue)))
+        currentTarget.querySelector('[data-show-rest-label]').textContent = left > 0
+            ? chooseTranslation(this.moreLabelValue.message, Math.min(left, this.stepValue), this.moreLabelValue.locale)
             : this.fewerLabelValue;
+        currentTarget.classList.toggle('is-open', left === 0);
+
+        if (next > shown) {
+            welcomeRow(rows[shown], fromKeyboard(event));
+        }
     }
 
     search() {

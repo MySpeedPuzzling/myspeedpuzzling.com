@@ -33,6 +33,26 @@ final class ShowMoreScriptTest extends TestCase
     }
 
     /**
+     * The other rows are in the page already: "Show 17 more" opens them and the focus goes to the first of them
+     */
+    public function testAShortListOpensTheRestOfItself(): void
+    {
+        $node = new ExecutableFinder()->find('node');
+        self::assertIsString($node, 'node is required to execute the script - it is part of the base image');
+
+        $process = new Process([$node, __DIR__ . '/show-rest-harness.mjs']);
+        $process->mustRun();
+
+        self::assertSame([
+            'activity' => ['a2 tap', 'ra-list is-expanded'],
+            'people' => ['p2 keys', 'is-expanded'],
+            // Two at a time, then the line folds the list again
+            'pairs' => [[3, 'Show 1 more', false, 'i2 tap'], [4, 'Show fewer', true, 'i4 tap'], [4, 'Show fewer', true, '']],
+            'fewer' => [1, 'Show 2 more', false],
+        ], json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR));
+    }
+
+    /**
      * @return iterable<string, array{array<string, bool|string>, string, null|string, null|string}>
      */
     public static function provideTaps(): iterable

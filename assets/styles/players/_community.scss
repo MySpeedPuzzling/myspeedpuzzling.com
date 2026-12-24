@@ -573,23 +573,8 @@ ol.community-most-active-list {
     }
 }
 
-.community-people-column.is-expanded .community-people-more {
+.community-people-column.is-expanded .show-rest {
     display: none;
-}
-
-.community-people-more {
-    align-self: flex-start;
-    min-height: 44px;
-    padding: 0;
-    border: 0;
-    background: none;
-    color: $community-link;
-    font-size: .875rem;
-    font-weight: $font-weight-semibold;
-
-    &:hover {
-        text-decoration: underline;
-    }
 }
 
 .community-people-foot {

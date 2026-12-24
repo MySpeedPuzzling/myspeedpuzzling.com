@@ -27,7 +27,7 @@
                             {%- if puzzle.image and not puzzle.imageHidden -%}
                                 <img src="{{ puzzle.image|thumbnail('puzzle_medium') }}" alt="" loading="lazy">
                             {%- elseif puzzle.imageHidden -%}
-                                <i class="bi bi-eye-slash" aria-hidden="true"></i>
+                                {{ own_icon('hidden', 'line', 'bi') }}
                             {%- else -%}
                                 {{ include('_puzzle_icon.html.twig', {class: 'bi'}) }}
                             {%- endif -%}

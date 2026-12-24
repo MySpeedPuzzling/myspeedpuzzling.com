@@ -12,7 +12,7 @@
                     {%- if puzzle.image -%}
                         <img src="{{ puzzle.image|thumbnail('puzzle_small') }}" alt="">
                     {%- elseif puzzle.imageHidden -%}
-                        <i class="bi bi-eye-slash" aria-hidden="true"></i>
+                        {{ own_icon('hidden', 'line', 'bi') }}
                     {%- else -%}
                         {{ include('_puzzle_icon.html.twig', {class: 'bi'}) }}
                     {%- endif -%}
@@ -29,7 +29,7 @@
                         <a class="lg-puzzle-name" href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}" data-league-your-puzzle-name>{{ puzzle.puzzleName }}</a>
                     {% endif %}
                     <span class="lg-puzzle-meta">{{ 'pieces_count'|trans({'%count%': puzzle.pieces})|raw }}{% if puzzle.brand %} · {{ puzzle.brand }}{% endif %}</span>
-                    {% if puzzle.teamName %}<span class="lg-yours-team" data-league-your-puzzle-team><i class="bi bi-people" aria-hidden="true"></i> {{ puzzle.teamName }}</span>{% endif %}
+                    {% if puzzle.teamName %}<span class="lg-yours-team" data-league-your-puzzle-team>{{ own_icon('team', 'line', 'bi') }} {{ puzzle.teamName }}</span>{% endif %}
                 </div>
             </li>
         {% endfor %}

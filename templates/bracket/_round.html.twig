@@ -17,7 +17,7 @@
         </span>
     </header>
     <p class="bracket-round-when">
-        <i class="bi bi-clock me-1" aria-hidden="true"></i>
+        {{ own_icon('cal', 'line', 'bi me-1') }}
         {{- date(round.startsAt, round.timezone)|events_date('MMMd') }}{% if round.startTimeKnown %}, {{ round.startsAt|date('H:i', round.timezone) }}{% endif -%}
     </p>
     {% if feed is not null %}

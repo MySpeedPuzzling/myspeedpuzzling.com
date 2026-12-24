@@ -1,7 +1,7 @@
-{# The buyer's checkbox on a listing card's top left corner (listing_selection_controller.js). data-live-ignore keeps the
+{# The buyer's checkbox on a listing card's top left corner, on a phone the picture's (listing_selection_controller.js). data-live-ignore keeps the
    tick through a Live re-render of the same card on the marketplace; the stable id lets Live match it.
-   Expects listing_id, seller_id, puzzle_name. #}
-<label class="collection-select-check" id="listing-select-{{ listing_id }}" data-live-ignore>
+   Expects listing_id, seller_id, puzzle_name, ratio (null|float, the picture's). #}
+<label class="collection-select-check"{% if ratio is not null %} style="--picture-ratio: {{ ratio }}"{% endif %} id="listing-select-{{ listing_id }}" data-live-ignore>
     <input type="checkbox" class="form-check-input" value="{{ listing_id }}"
            aria-label="{{ 'collection_selection.select_puzzle'|trans({'%name%': puzzle_name}) }}"
            data-seller-id="{{ seller_id }}"

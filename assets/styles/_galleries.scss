@@ -185,19 +185,20 @@
     }
 }
 
-// Visible checks (iOS "Select" and Android selection mode alike), big enough to hit
+// The forms' tick box on the photo, as on a puzzle's picture (.collection-select-check); the whole tile is its touch area
 .gallery-select-check {
     position: absolute;
     top: 8px;
     left: 8px;
     z-index: 1;
-    width: 1.5rem;
-    height: 1.5rem;
+    width: 24px;
+    height: 24px;
     margin: 0;
-    border: 2px solid #fff;
-    border-radius: 50%;
-    background-color: rgba(0, 0, 0, .25);
-    box-shadow: 0 1px 3px rgba(0, 0, 0, .35);
+    border-width: 1.5px;
+
+    &[type='checkbox'] {
+        border-radius: 6px;
+    }
 }
 
 .gallery-select-img {

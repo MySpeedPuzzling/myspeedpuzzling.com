@@ -168,7 +168,7 @@
         <div class="puzzle-row-cover"><div>
             {% if selectable %}
                 {# Over the image's top left corner (docs/features/collections/bulk-actions.md) #}
-                <label class="collection-select-check">
+                <label class="collection-select-check"{% if item.imageRatio is not null %} style="--picture-ratio: {{ item.imageRatio }}"{% endif %}>
                     <input type="checkbox" class="form-check-input" value="{{ item.puzzleId }}"
                            aria-label="{{ 'collection_selection.select_puzzle'|trans({'%name%': item.puzzleName}) }}"
                            data-collection-selection-target="checkbox"

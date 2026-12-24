@@ -608,3 +608,18 @@ $ntf-muted: $text-soft; // 6:1 on white, 5.4:1 on the hover grey
         }
     }
 }
+
+// The bell while its list loads: the shapes stand where its rows will, the late words over both of them
+.notifications-dropdown .ls-person {
+    gap: $ntf-gap;
+    padding: 8px $ntf-pad;
+
+    .ls-face {
+        width: $ntf-avatar;
+        height: $ntf-avatar;
+    }
+}
+
+.notifications-dropdown .ls-slow {
+    min-height: calc(100% + .5rem);
+}

@@ -630,17 +630,6 @@ $offer-narrow:    359.98px; // the smallest phones: the seller's name gets the r
   }
 }
 
-.offer-menu .dropdown-toggle {
-  position: relative;
-
-  // The same room to touch; ::after is the button's arrow
-  &::before {
-    content: '';
-    position: absolute;
-    inset: -12px -4px;
-  }
-}
-
 // ----- a phone: edge to edge (`list-edge-to-edge` on .offer-grid)
 
 @media (max-width: 575.98px) {

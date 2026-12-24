@@ -10,6 +10,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Tests\Controller\Native\NativeChromeTest;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\OpensAnnouncementModal;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -21,6 +22,8 @@ use Symfony\Component\Clock\MockClock;
  */
 final class GiftVoucherAnnouncementTest extends WebTestCase
 {
+    use OpensAnnouncementModal;
+
     private const string ORDINARY_PAGE = '/en/faq';
     private const string MODAL = '#announcement-modal[data-autoshow-modal-name-value="gift_voucher"]';
     private const string BEFORE_CHRISTMAS = '2026-12-15 12:00:00';
@@ -46,7 +49,7 @@ final class GiftVoucherAnnouncementTest extends WebTestCase
         $browser = $this->signedIn($player, $now);
         $server = $userAgent !== null ? ['HTTP_USER_AGENT' => $userAgent] : [];
 
-        $crawler = $browser->request('GET', self::ORDINARY_PAGE, server: $server);
+        $crawler = $this->announcementOn($browser, self::ORDINARY_PAGE, server: $server);
         self::assertResponseIsSuccessful();
         $modal = $crawler->filter(self::MODAL);
 
@@ -64,7 +67,7 @@ final class GiftVoucherAnnouncementTest extends WebTestCase
 
         // Once per player, ever
         foreach ([self::ORDINARY_PAGE, '/en/hub'] as $laterPage) {
-            $crawler = $browser->request('GET', $laterPage);
+            $crawler = $this->announcementOn($browser, $laterPage);
             self::assertResponseIsSuccessful();
             self::assertCount(0, $crawler->filter(self::MODAL), "Never again, not even on {$laterPage}");
         }
@@ -83,7 +86,7 @@ final class GiftVoucherAnnouncementTest extends WebTestCase
                 ['registeredAt' => $registeredAt, 'id' => $player],
             );
 
-            $crawler = $browser->request('GET', self::ORDINARY_PAGE);
+            $crawler = $this->announcementOn($browser, self::ORDINARY_PAGE);
             self::assertResponseIsSuccessful();
             self::assertCount($expected, $crawler->filter(self::MODAL), "Registered {$registeredAt}");
             // A newcomer's one impression is kept for later

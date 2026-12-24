@@ -22,10 +22,11 @@ use Symfony\Contracts\Service\ResetInterface;
  * Which announcement modal - if any - the page being rendered opens by itself
  * (docs/features/announcement-modals.md). At most one per page view, at most once per player ever.
  *
- * Everything up to the claim is decided from the request and the viewer's already loaded profile, so
- * an ordinary page view costs no query. The claim is the single write, and it happens once per player
- * and modal in their lifetime - see ClaimAnnouncementModalImpressionHandler for why it comes *before*
- * the modal is rendered rather than being reported by the browser afterwards.
+ * A page view only *offers* a modal: decided from the request and the viewer's already loaded profile, so it costs no
+ * query and uses nothing up. Once the page stayed in front of the player, the browser asks for the modal
+ * (ClaimAnnouncementModalController) and claim() - the single write, once per player and modal in their lifetime -
+ * decides which one request may open it. A page that was replaced before that (the apps load a page up to three times
+ * while they start) took nothing.
  */
 final class ResolveAnnouncementModal implements ResetInterface
 {
@@ -97,6 +98,28 @@ final class ResolveAnnouncementModal implements ResetInterface
         return $this->modal;
     }
 
+    /** Would this viewer still get exactly this modal? Asked again by the browser, long after the page was rendered. */
+    public function isOffered(AnnouncementModal $modal): bool
+    {
+        $viewer = $this->retrieveLoggedUserProfile->getProfile();
+
+        return $viewer !== null && $this->firstModalFor($viewer) === $modal;
+    }
+
+    /** True for exactly one caller per player and modal, ever - only that one may open it */
+    public function claim(AnnouncementModal $modal): bool
+    {
+        $viewer = $this->retrieveLoggedUserProfile->getProfile();
+
+        if ($viewer === null) {
+            return false;
+        }
+
+        $envelope = $this->messageBus->dispatch(new ClaimAnnouncementModalImpression($viewer->playerId, $modal));
+
+        return $envelope->last(HandledStamp::class)?->getResult() === true;
+    }
+
     public function reset(): void
     {
         $this->resolved = false;
@@ -116,31 +139,20 @@ final class ResolveAnnouncementModal implements ResetInterface
             return null;
         }
 
-        // Nobody sees a page that an app's HTTP client fetched - it must not use up the one time
+        // A page that an app's HTTP client fetched is shown to nobody
         if (PlatformDetector::isAppHttpClient($request)) {
             return null;
         }
 
         $viewer = $this->retrieveLoggedUserProfile->getProfile();
 
-        if ($viewer === null) {
-            return null;
-        }
-
-        $now = $this->clock->now();
-        $modal = $this->firstModalFor($viewer, $now, inApp: $this->platformDetector->isWeb() === false);
-
-        if ($modal === null) {
-            return null;
-        }
-
-        $envelope = $this->messageBus->dispatch(new ClaimAnnouncementModalImpression($viewer->playerId, $modal));
-
-        return $envelope->last(HandledStamp::class)?->getResult() === true ? $modal : null;
+        return $viewer === null ? null : $this->firstModalFor($viewer);
     }
 
-    private function firstModalFor(PlayerProfile $viewer, \DateTimeImmutable $now, bool $inApp): null|AnnouncementModal
+    private function firstModalFor(PlayerProfile $viewer): null|AnnouncementModal
     {
+        $now = $this->clock->now();
+        $inApp = $this->platformDetector->isWeb() === false;
         $cooldownStart = $now->modify('-' . self::COOLDOWN_DAYS . ' days');
         $inCooldown = false;
 
@@ -183,7 +195,7 @@ final class ResolveAnnouncementModal implements ResetInterface
 
     /**
      * Only a full page a person navigated to: not a form answer, not a Turbo Frame or Live Component
-     * fragment (the modal lives in the layout, a fragment would claim it and show nothing), not a
+     * fragment (the modal lives in the layout, a fragment has no place for it), not a
      * step of a flow that carries its way back in `?return=`.
      */
     private function canBeInterrupted(Request $request): bool

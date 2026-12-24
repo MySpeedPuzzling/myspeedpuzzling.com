@@ -10,6 +10,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Tests\Controller\Native\NativeChromeTest;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\OpensAnnouncementModal;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -21,6 +22,8 @@ use Symfony\Component\Clock\MockClock;
  */
 final class Christmas2026AnnouncementTest extends WebTestCase
 {
+    use OpensAnnouncementModal;
+
     private const string MODAL = '#announcement-modal[data-autoshow-modal-name-value="christmas_2026"]';
     private const string CHRISTMAS = '2026-12-24 08:00:00';
     private const string LONG_AGO = '2026-10-01 12:00:00';
@@ -46,9 +49,8 @@ final class Christmas2026AnnouncementTest extends WebTestCase
     {
         $browser = $this->signedIn($now, $registeredAt);
 
-        $crawler = $browser->request('GET', '/en/faq', server: $userAgent !== null ? ['HTTP_USER_AGENT' => $userAgent] : []);
+        $crawler = $this->announcementOn($browser, '/en/faq', $userAgent !== null ? ['HTTP_USER_AGENT' => $userAgent] : []);
 
-        self::assertResponseIsSuccessful();
         self::assertCount($expected ? 1 : 0, $crawler->filter(self::MODAL));
         self::assertSame($expected ? 1 : 0, $this->impressions($browser));
     }
@@ -61,8 +63,8 @@ final class Christmas2026AnnouncementTest extends WebTestCase
             ['player' => PlayerFixture::PLAYER_WITH_STRIPE],
         );
 
-        self::assertCount(1, $browser->request('GET', '/en/faq')->filter(self::MODAL));
-        self::assertCount(0, $browser->request('GET', '/en/hub')->filter('#announcement-modal'));
+        self::assertCount(1, $this->announcementOn($browser, '/en/faq')->filter(self::MODAL));
+        self::assertCount(0, $this->announcementOn($browser, '/en/hub')->filter('#announcement-modal'));
         self::assertSame(1, $this->impressions($browser));
     }
 
@@ -71,11 +73,11 @@ final class Christmas2026AnnouncementTest extends WebTestCase
         $browser = $this->signedIn(self::CHRISTMAS, self::LONG_AGO);
         $app = ['HTTP_USER_AGENT' => NativeChromeTest::ios('button', 'auth-state', 'top-bar')];
 
-        self::assertCount(0, $browser->request('GET', $browser->getContainer()->get('router')->generate('native_menu', ['_locale' => 'en']), server: $app)->filter('#announcement-modal'));
+        self::assertCount(0, $this->announcementOn($browser, $browser->getContainer()->get('router')->generate('native_menu', ['_locale' => 'en']), server: $app)->filter('#announcement-modal'));
         self::assertResponseIsSuccessful();
         self::assertSame(0, $this->impressions($browser));
 
-        self::assertCount(1, $browser->request('GET', '/en/faq', server: $app)->filter(self::MODAL));
+        self::assertCount(1, $this->announcementOn($browser, '/en/faq', server: $app)->filter(self::MODAL));
     }
 
     public function testEveryLanguageHasItsOwnTexts(): void
@@ -85,7 +87,7 @@ final class Christmas2026AnnouncementTest extends WebTestCase
 
         foreach (['en', 'cs', 'de', 'es', 'fr', 'ja'] as $locale) {
             $browser->getContainer()->get(Connection::class)->executeStatement("DELETE FROM player_modal_impression WHERE modal = 'christmas_2026'");
-            $modal = $browser->request('GET', $browser->getContainer()->get('router')->generate('faq', ['_locale' => $locale]))->filter(self::MODAL);
+            $modal = $this->announcementOn($browser, $browser->getContainer()->get('router')->generate('faq', ['_locale' => $locale]))->filter(self::MODAL);
             self::assertCount(1, $modal, $locale);
 
             foreach ($modal->filter('.modal-body > *')->each(static fn ($element): string => $element->text()) as $text) {

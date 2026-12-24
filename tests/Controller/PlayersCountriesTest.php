@@ -81,6 +81,9 @@ final class PlayersCountriesTest extends WebTestCase
         self::assertSelectorExists('#players-cup-tab-' . $expected->value . '[aria-selected="true"]');
         self::assertSelectorExists('#players-cup-tab-per_puzzler[aria-selected="true"]');
         self::assertSelectorExists('#players-cup-tab-total[aria-selected="false"]');
+        // The month that still runs says so by a word, not only by its dot
+        self::assertSelectorTextContains('#players-cup-tab-this_month', 'Live');
+        self::assertSelectorExists('#players-cup-tab-this_month[role="tab"][aria-label]');
         // Four boards: two measures in two months
         self::assertCount(4, $crawler->filter('.players-cup-board'));
     }

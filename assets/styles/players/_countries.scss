@@ -121,6 +121,11 @@ $players-countries-muted: $text-soft;
     max-width: 30rem;
     font-size: .875rem;
 
+    // A long country name takes two lines on a phone
+    > tbody > tr > th {
+        white-space: normal;
+    }
+
     a {
         display: inline-flex;
         align-items: center;

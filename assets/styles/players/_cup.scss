@@ -133,7 +133,7 @@
 
 .players-cup-row {
     &.is-scope > * {
-        background: $gray-100;
+        background: rgba($primary, .08);
     }
 
     &.is-viewer {

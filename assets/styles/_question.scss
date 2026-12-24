@@ -7,6 +7,8 @@
     max-width: none;
     max-height: calc(100vh - 2rem);
     max-height: calc(100dvh - 2rem);
+    // In the middle also as the last child of a card, which has no margin below
+    margin: auto !important;
     padding: 0;
     overflow: hidden;
     border: 0;

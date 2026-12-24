@@ -211,11 +211,14 @@ export default function (test) {
 
         // Decline asks first - cancelled = nothing sent
         const before = acted.length;
+        const answered = () => new Promise((resolve) => setTimeout(resolve, 5));
         window.confirm = () => false;
         view.rowAction('p-jo', 'decline:r2', null);
+        await answered();
         assert.equal(acted.length, before);
         window.confirm = () => true;
         view.rowAction('p-jo', 'decline:r2', null);
+        await answered();
         assert.deepEqual(changes(before), [{ op: 'declineLinkRequest', request: 'r2', from: 'pending' }]);
         assert.equal(acted[acted.length - 1].irreversible, true);
         assert.equal(acted[acted.length - 1].inverse.length, 0);
@@ -223,11 +226,22 @@ export default function (test) {
         // "Not this person" in the person editor: the unlink with notThem
         const personEditor = editor();
         assert.match(personEditor.playerHtml(model.person('p-kim')), /data-not-them/);
-        const unlink = view.notThisPerson('p-kim');
-        assert.equal(unlink, undefined);
+        await view.notThisPerson('p-kim');
         assert.deepEqual(changes().at(-1), { op: 'player', participant: 'p-kim', from: 'pl-kim', to: null, notThem: true });
         // Never undone: the refused pair stays on the record
         assert.equal(acted[acted.length - 1].irreversible, true);
+    });
+
+    test('"Not this person" acts only on the profile it asked about: linked to another one meanwhile = nothing', async () => {
+        const { view, model, acted } = await setup();
+        window.confirm = () => {
+            model.applyLocal('live', [{ op: 'player', participant: 'p-kim', from: 'pl-kim', to: 'pl-other', _player: { id: 'pl-other', visible: true, name: 'Other' } }]);
+
+            return true;
+        };
+        await view.notThisPerson('p-kim');
+        assert.equal(acted.length, 0);
+        assert.equal(model.person('p-kim').player.id, 'pl-other');
     });
 
     test('participant linking L2a: an irreversible step says so on undo and is gone', async () => {

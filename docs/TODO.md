@@ -4001,3 +4001,12 @@ docs/features/puzzle-approvals.md "Adding a puzzle directly"
 
 - [ ] "Add to collection" from the page after a saved result, opened in a new tab: the page still gets the stream (context `recap`) and stays on its form.
 - [ ] Read the answers of OrganizationCollectionReturn, SendBorrowRequests, SetFieldOnSelectedPuzzles, AddSelectedPuzzlesToEvent, AbstractEventResultClaim, Feedback, LinkScannedBarcode and SendListingRequests: a stream only for the window, the page redirects.
+
+## Questions still in the browser's box (DESIGN.md "The Question Rule", 2026-12-24)
+
+After 28 February 2027 (a live online event uses these pages until then), with `ask()` of `assets/question.js`:
+
+- [ ] Round stopwatch: "show the puzzle at the start" (`round_stopwatch_reveal_controller.js`).
+- [ ] Display editor: leave without saving (`display_editor_controller.js`).
+- [ ] Live results entry (`live_results_controller.js`, three places).
+- [ ] Leaving an organiser page with unsaved changes (`organizer_leave_guard.js`, `sheet_save_queue.js`, `round_seating_controller.js`): all together, `turbo:before-visit` needs its answer at once.

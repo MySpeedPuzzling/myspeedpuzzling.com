@@ -19029,6 +19029,7 @@ participant_linking:
         not_this_person: "この人ではない"
         not_this_person_help: "連携を解除し、本人はこの名前を再び連携できなくなります"
         not_this_person_confirm: "%player% はこの名前を自分で再び連携できなくなります。"
+        not_this_person_question: "%name% のプロフィールの紐付けを解除しますか？本人が自分でこの名前を再び紐付けることはできなくなります。"
         undo_irreversible: "%action% は取り消せません。記録に残ります。プロフィール列から手動で連携することはできます。"
         action_approve: "承認"
         action_decline: "拒否"

@@ -44,7 +44,7 @@ import {
 import { parsePlace } from '../sheet_model.js';
 import { allowedActions, byRound, inRound, paidAhead, paidBefore, performRegistrationAction, registrationStatus, waitlistPositions } from '../registration_actions.js';
 import { canMerge, candidateHtml, ensureSuggestions, onSuggested, suggestionAction, suggestionFor } from '../link_suggestions.js';
-import { formatDate, linkedViaText, notify, reasonFor, requestedBy, searchPlayers, suggestionLabels, teamLabelText } from './people_view.js';
+import { askDecline, askNotThisPerson, formatDate, linkedViaText, notify, reasonFor, requestedBy, searchPlayers, suggestionLabels, teamLabelText } from './people_view.js';
 
 const PHONE_QUERY = '(max-width: 767.98px)';
 const TEXT_FIELDS = ['name', 'externalId', 'note'];
@@ -804,6 +804,41 @@ export class PersonEditor {
         return { countries: this.context.countryCodes };
     }
 
+    /** Asked first; others may have answered the request, or linked the person to another profile, before the answer */
+    async decline(requestId, anchor) {
+        const pending = () => {
+            const request = this.model.request(requestId);
+
+            return request?.status === 'pending' ? request : null;
+        };
+
+        if (pending() === null || !await askDecline(this, pending(), anchor) || pending() === null) {
+            return;
+        }
+
+        const error = this.perform(declineRequest(this.model, pending(), this.builderOptions()));
+
+        if (error !== null) {
+            this.notify(error, anchor.isConnected ? anchor : null);
+        }
+    }
+
+    async notThem(person, anchor) {
+        const player = person.player?.id;
+
+        if (!await askNotThisPerson(this, person.id, anchor) || player === undefined || this.model.person(person.id)?.player?.id !== player) {
+            return;
+        }
+
+        const error = this.perform(linkProfile(this.model, person.id, null, { ...this.builderOptions(), notThem: true }));
+
+        if (error !== null) {
+            this.notify(error, anchor.isConnected ? anchor : null);
+        } else {
+            this.context.announce(this.say('editor_unlinked'));
+        }
+    }
+
     /** [Link] on a suggestion: the dialog's group for this one person (a merge = remove the self-joined row + link). */
     acceptSuggestion(person, playerId, anchor) {
         const entry = suggestionFor(this.model, person.id);
@@ -1108,15 +1143,7 @@ export class PersonEditor {
         const decline = target.closest('[data-decline-request]');
 
         if (decline) {
-            const request = this.model.request(decline.dataset.declineRequest);
-
-            if (request !== null && window.confirm(this.t('link_request_decline_confirm', { player: requestedBy(request), name: person.name }))) {
-                const error = this.perform(declineRequest(this.model, request, this.builderOptions()));
-
-                if (error !== null) {
-                    this.notify(error, decline);
-                }
-            }
+            this.decline(decline.dataset.declineRequest, decline);
 
             return;
         }
@@ -1132,19 +1159,7 @@ export class PersonEditor {
         const notThem = target.closest('[data-not-them]');
 
         if (notThem) {
-            const who = person.player?.visible === true ? (person.player.name ?? `#${String(person.player.code ?? '').toUpperCase()}`) : this.t('people_profile_hidden');
-
-            if (!window.confirm(this.t('not_this_person_confirm', { player: who }))) {
-                return;
-            }
-
-            const error = this.perform(linkProfile(this.model, person.id, null, { ...this.builderOptions(), notThem: true }));
-
-            if (error !== null) {
-                this.notify(error, notThem);
-            } else {
-                this.context.announce(this.say('editor_unlinked'));
-            }
+            this.notThem(person, notThem);
 
             return;
         }

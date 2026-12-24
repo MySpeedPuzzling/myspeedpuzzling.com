@@ -19292,6 +19292,7 @@ participant_linking:
         not_this_person: "Not this person"
         not_this_person_help: "Unlink - and they cannot link this name again by themselves"
         not_this_person_confirm: "%player% will not be able to link this name again by themselves."
+        not_this_person_question: "Unlink the profile from %name%? Its owner will not be able to link this name again by themselves."
         undo_irreversible: "%action% cannot be undone - it stays on the person's record. You can still link the profile by hand in the Profile column."
         action_approve: "Approve"
         action_decline: "Decline"

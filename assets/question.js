@@ -8,6 +8,7 @@
  * Without the verb the browser's box asks as before, so does a page without the dialog in it.
  * - A form Turbo sends: nothing more, Turbo asks here (installQuestion).
  * - A form with Turbo off: also `onsubmit` with window.askFirst(event), see notifications/_event.html.twig.
+ * - A button a script listens to: also `onclick` with window.askFirstOnClick(event), see RoundTableManager.html.twig.
  * - A script: `await ask(question, { yes, danger, opener })`.
  *
  * After "yes" to a form the question stays, its verb busy, until the answer is there: a second press has nothing to hit.
@@ -22,7 +23,7 @@ export const DOUBLE_CLICK_MS = 350;
 export const SLOW_MS = 10000;
 
 let current = null;
-// The form being sent again by us - its question is answered
+// The form being sent again by us, the button being pressed again - its question is answered
 let sure = null;
 
 // The last thing touched was no key. Safari does not focus a clicked button and then takes every focus() of a script for the
@@ -329,8 +330,37 @@ export function askFirst(event) {
     return false;
 }
 
+/** `onclick` of a button a script listens to (a Live Component's action): the press goes no further, and comes again after "yes" */
+export function askFirstOnClick(event) {
+    const button = event.currentTarget;
+
+    if (sure === button) {
+        return;
+    }
+
+    event.stopImmediatePropagation();
+    ask(button.getAttribute('data-turbo-confirm'), {
+        yes: button.getAttribute('data-native-confirm-button'),
+        danger: button.getAttribute('data-native-confirm-style') === 'destructive',
+        opener: button,
+    }).then((yes) => {
+        if (!yes || !button.isConnected) {
+            return;
+        }
+
+        sure = button;
+
+        try {
+            button.click();
+        } finally {
+            sure = null;
+        }
+    });
+}
+
 export function installQuestion(Turbo) {
     window.askFirst = askFirst;
+    window.askFirstOnClick = askFirstOnClick;
 
     if (!isApp()) {
         Turbo.config.forms.confirm = confirmForTurbo;

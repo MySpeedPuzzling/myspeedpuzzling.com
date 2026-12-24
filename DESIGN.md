@@ -390,7 +390,7 @@ cards inside take the whole width (`wide`). Inside a card it is "tell me more". 
 first line; what it sums up stays seen while closed: quiet words (`note`), a bar (block `under`). Its way out stands beside the line.
 
 - "Tell me more" inside a text (`more`): the words with the arrow right behind them, 44px high, never coral. "More" becomes "Less"
-  while it is open, a question keeps its words.
+  while it is open, a question keeps its words. It is as large as the text it belongs to (`fs-sm` on it in small text).
 - A page writes no `<details>` of its own; a menu, a form and "Show 7 more" are not folds and stand in `FoldGuardTest` with a reason.
 
 **The Nothing Here Rule.** An empty list shows what it will be: a faint drawing of its rows that fades out, over its end one

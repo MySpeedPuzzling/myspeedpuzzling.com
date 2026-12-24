@@ -142,12 +142,12 @@ details:not([open]) > .fold-line .fold-when-open {
     gap: .25rem;
     align-items: center;
     min-height: 44px;
-    padding: .375rem 0; // seen only when the words take two lines
+    padding: .25rem 0; // seen only when the words take two lines
   }
 
   > .fold-line > .fold-title {
     flex: 0 1 auto;
-    font-size: .9375rem;
+    font-size: inherit; // as large as the text it belongs to: small text = `fs-sm` on the fold
   }
 
   > .fold-line > .bi:first-child,

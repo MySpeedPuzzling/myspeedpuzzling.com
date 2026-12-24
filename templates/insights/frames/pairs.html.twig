@@ -137,7 +137,7 @@
                     {% for size, cost in together.coordination %}
                         {% set costs = costs|merge([(size == 2 ? 'insights.pairs.synergy.cost.pair' : (size >= 6 ? 'insights.pairs.synergy.cost.team_more' : 'insights.pairs.synergy.cost.team'))|trans({'%size%': size, '%percent%': (cost * 100)|round})]) %}
                     {% endfor %}
-                    {% embed '_fold.html.twig' with {fold: {title: 'insights.pairs.how_counted'|trans, more: true, class: 'mt-2', test_id: 'insights-together-note', attr: {'data-compare': ''}}} %}
+                    {% embed '_fold.html.twig' with {fold: {title: 'insights.pairs.how_counted'|trans, more: true, class: 'fs-sm mt-2', test_id: 'insights-together-note', attr: {'data-compare': ''}}} %}
                         {% block body %}
                         <p class="ins-note">
                         {{- 'insights.pairs.synergy.note'|trans({'%costs%': costs is empty ? '-' : costs|join(', ')}) -}}
@@ -198,7 +198,7 @@
                     {% endif %}
                 {% endfor %}
                 {% if synergy.bestPairResults is not empty or synergy.bestTeamResults is not empty %}
-                    {% embed '_fold.html.twig' with {fold: {title: 'insights.pairs.how_counted'|trans, more: true, class: 'mt-2'}} %}
+                    {% embed '_fold.html.twig' with {fold: {title: 'insights.pairs.how_counted'|trans, more: true, class: 'fs-sm mt-2'}} %}
                         {% block body %}<p class="ins-note">{{ 'insights.pairs.note'|trans }}</p>{% endblock %}
                     {% endembed %}
                 {% endif %}

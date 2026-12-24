@@ -190,7 +190,7 @@
             height: calc(100% - var(--window-keyboard-room, 0px));
         }
 
-        #dynamic-modal-container .modal-dialog.modal-sheet-sm-down {
+        :is(#dynamic-modal-container, .modal) > .modal-dialog.modal-sheet-sm-down {
             height: calc(100dvh - 12px - var(--window-keyboard-room, 0px));
         }
     }

@@ -17,7 +17,7 @@ start (from the puzzle's page) or at Finish.
   the puzzle into the add form. A puzzle not in the database is not made here: the player names the stopwatch and adds
   the puzzle at Finish, as before.
 - **While running the screen stays compact**: the time first, the members' rank and milestone bar; "Which puzzle?" is one
-  small link under the title. After Stop, a quiet accent line "Which puzzle is this? ›" under the title - no pop-up.
+  small link under the title. After Stop, a quiet line (dark words, coral icon) "Which puzzle is this? ›" under the title - no pop-up.
   A bigger redesign of the running screen comes later.
 - **Nothing moves under the thumb** (review item 01, Jan 2026-12-18): the block above the clock is always there and
   always 4rem (`.stopwatch-header`) - before Start it shows the title the stopwatch will have (no pencil: `is-fresh`)
@@ -27,7 +27,7 @@ start (from the puzzle's page) or at Finish.
   holds; "· Change" never shortens - only the puzzle's words do (item 05).
 - **The picker** is the site's puzzle search (name, brand code, EAN; a scanner's digits + Enter pick the one
   result), the results in the dialog right under the field (item 04): a phone's web a tall sheet
-  (`stopwatch-sheet-sm-down`, 12px of the page above it, the site's `data-modal-sheet` look) so the first results fit
+  (`modal-sheet-sm-down`, the site's `data-modal-sheet`: 12px of the page above it) so the first results fit
   above the keyboard (walked in the iOS simulator's Safari with the on-screen keyboard: field at the top, results under
   it, above the keyboard, no pan; about three results show before the list scrolls - Tom Select's 200px list); the iOS
   app its own bottom sheet (`_native-app.scss` sizes modals above the keyboard - no class of ours over it); the Android

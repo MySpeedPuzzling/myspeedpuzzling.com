@@ -140,7 +140,7 @@ final class StopwatchControllerTest extends WebTestCase
         self::assertSame('polite', $crawler->filter('[data-stopwatch-target="syncAnnounce"]')->attr('aria-live'));
         self::assertStringContainsString('this device', (string) $crawler->filter('[data-controller="stopwatch"]')->attr('data-stopwatch-label-sync-offline-value'));
         // The picker: a sheet on a phone's web (the Android app's full-screen dialog is is_android())
-        self::assertCount(1, $crawler->filter('#stopwatch-puzzle-picker .modal-dialog.stopwatch-sheet-sm-down'));
+        self::assertCount(1, $crawler->filter('#stopwatch-puzzle-picker .modal-dialog.modal-sheet-sm-down'));
 
         // Not in the database: name the stopwatch instead, right from the picker
         $nameInstead = $crawler->filter('#stopwatch-puzzle-picker [data-action="stopwatch#nameInstead"]');
@@ -189,8 +189,8 @@ final class StopwatchControllerTest extends WebTestCase
             'HTTP_USER_AGENT' => 'MySpeedPuzzling Android; Hotwire Native Android; Turbo Native Android; bridge-components: []; Mozilla/5.0 (Linux; Android 15; Pixel 8; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0.0.0 Mobile Safari/537.36',
         ]);
         $this->assertResponseIsSuccessful();
-        self::assertCount(1, $crawler->filter('#stopwatch-puzzle-picker .modal-dialog.modal-fullscreen .stopwatch-m3-bar .stopwatch-m3-close'));
-        self::assertCount(0, $crawler->filter('#stopwatch-puzzle-picker .stopwatch-sheet-sm-down'));
+        self::assertCount(1, $crawler->filter('#stopwatch-puzzle-picker .modal-dialog.modal-fullscreen .modal-header > .btn-close:first-child'));
+        self::assertCount(0, $crawler->filter('#stopwatch-puzzle-picker .modal-sheet-sm-down'));
         self::assertStringContainsString('this phone', (string) $crawler->filter('[data-controller="stopwatch"]')->attr('data-stopwatch-label-sync-offline-value'));
 
         // The iOS app: its own bottom sheet (_native-app.scss sizes it above the keyboard) - no class of ours over it

@@ -20,7 +20,7 @@ As built (2026-12-18, `docs/features/stopwatch.md`); round stopwatches (`*RoundS
   `AssignStopwatchPuzzle` (owner only - somebody else's = `StopwatchNotFound`; secret puzzle = `assertPuzzleUsableBy`
   like Start), `POST /api/stopwatch/{id}/puzzle`. A puzzle not in the database is made only at Finish.
 - **Running screen stays compact** (Jan): time, members' rank/milestones, one small "Which puzzle?" link. After Stop a
-  quiet accent line, never a pop-up. **The block above the clock is always there and always 4rem** - never show, hide
+  quiet line, never a pop-up. **The block above the clock is always there and always 4rem** - never show, hide
   or resize anything above the clock or its button on a tap (the button must not move under the thumb).
 - **Shelf**: other unsaved stopwatches with picture, title, time, last activity, round Continue / Stop (a running row
   stops at the tap, `_pauseRowAt()`), grey Delete; buttons named after their stopwatch; running first; >30 days

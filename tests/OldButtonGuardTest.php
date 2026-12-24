@@ -48,7 +48,7 @@ final class OldButtonGuardTest extends TestCase
         'templates/puzzle/_codes_help_link.html.twig' => [1, self::FORM],
         'templates/puzzle/_names_editor.html.twig' => [1, self::FORM],
         'templates/result_photos/_form_row.html.twig' => [1, self::FORM],
-        'templates/stopwatch.html.twig' => [2, 'start and stop in the list of stopwatches: their colours are not decided yet'],
+        'templates/stopwatch.html.twig' => [1, 'stop in the list of stopwatches: its colour is not decided yet'],
     ];
 
     public function testNoNewButtonInTheOldLook(): void

@@ -1,4 +1,4 @@
-{% from 'puzzle_intelligence/_macros.html.twig' import confidence_indicator, human_difficulty, personality_metric, difficulty_badge %}
+{% from 'puzzle_intelligence/_macros.html.twig' import difficulty_badge, human_difficulty, puzzle_trait %}
 
 {% set is_member = logged_user.profile is not null and logged_user.profile.activeMembership %}
 
@@ -18,75 +18,35 @@
                     <h6 class="card-title mb-1">
                         {{ 'puzzle_intelligence.difficulty.title'|trans }}
                     </h6>
-                    <div class="d-flex align-items-center gap-2 mb-1">
+                    <div class="d-flex flex-wrap align-items-center gap-1 column-gap-2 mb-1">
                         {{ difficulty_badge(tier_name, 'fs-6') }}
                         <span class="fs-sm">
                             {{ human_difficulty(puzzle_difficulty.difficultyScore) }}
                         </span>
                     </div>
-                    <small class="text-muted">{{ 'puzzle_intelligence.difficulty.explanation'|trans }}</small>
-
-                    {# Confidence #}
-                    <hr class="my-3">
-                    <h6 class="fs-sm text-muted mb-0 d-flex align-items-center gap-1"><i class="bi bi-shield-check" style="font-size: 1.1em;"></i>{{ 'puzzle_intelligence.difficulty.confidence_label'|trans }}</h6>
-                    <div>
-                        {{ confidence_indicator(puzzle_difficulty.confidence.value, puzzle_difficulty.sampleSize) }}
-                    </div>
+                    <p class="fs-sm text-muted mb-1">{{ 'puzzle_intelligence.difficulty.explanation'|trans }}</p>
+                    {# How sure we are, in words #}
+                    <p class="fs-sm text-muted mb-0" data-testid="puzzle-difficulty-confidence">
+                        {{ 'puzzle_intelligence.difficulty.sample_size_label'|trans({'%count%': puzzle_difficulty.sampleSize}) }}
+                        &middot;
+                        {{ ('puzzle_intelligence.difficulty.confidence_levels.' ~ puzzle_difficulty.confidence.value)|trans }}
+                    </p>
 
                     {# The time prediction is the estimate card above the actions (docs/features/insights/estimates.md) #}
 
-                    {# Personality Traits — each as its own section #}
-                    {% if puzzle_difficulty.memorabilityScore is not null %}
-                        <hr class="my-3">
-                        <h6 class="fs-sm text-muted mb-0 d-flex align-items-center gap-1"><i class="bi bi-arrow-repeat" style="font-size: 1.1em;"></i>{{ 'puzzle_intelligence.personality.memorability'|trans }}</h6>
-                        {{ personality_metric(
-                            'puzzle_intelligence.personality.memorability',
-                            'puzzle_intelligence.info.memorability',
-                            puzzle_difficulty.memorabilityScore,
-                            'memorability'
-                        ) }}
+                    {% set traits = {
+                        memorability: puzzle_difficulty.memorabilityScore,
+                        skill_sensitivity: puzzle_difficulty.skillSensitivityScore,
+                        predictability: puzzle_difficulty.predictabilityScore,
+                        box_dependence: puzzle_difficulty.boxDependenceScore,
+                        improvement_ceiling: puzzle_difficulty.improvementCeilingScore,
+                    }|filter(score => score is not null) %}
+                    {% if traits is not empty %}
+                        <hr class="mt-3 mb-0">
+                        {% for trait, score in traits %}
+                            {{ puzzle_trait(trait, score) }}
+                        {% endfor %}
                     {% endif %}
-                    {% if puzzle_difficulty.skillSensitivityScore is not null %}
-                        <hr class="my-3">
-                        <h6 class="fs-sm text-muted mb-0 d-flex align-items-center gap-1"><i class="bi bi-speedometer2" style="font-size: 1.1em;"></i>{{ 'puzzle_intelligence.personality.skill_sensitivity'|trans }}</h6>
-                        {{ personality_metric(
-                            'puzzle_intelligence.personality.skill_sensitivity',
-                            'puzzle_intelligence.info.skill_sensitivity',
-                            puzzle_difficulty.skillSensitivityScore,
-                            'sensitivity'
-                        ) }}
-                    {% endif %}
-                    {% if puzzle_difficulty.predictabilityScore is not null %}
-                        <hr class="my-3">
-                        <h6 class="fs-sm text-muted mb-0 d-flex align-items-center gap-1"><i class="bi bi-bullseye" style="font-size: 1.1em;"></i>{{ 'puzzle_intelligence.personality.predictability'|trans }}</h6>
-                        {{ personality_metric(
-                            'puzzle_intelligence.personality.predictability',
-                            'puzzle_intelligence.info.predictability',
-                            puzzle_difficulty.predictabilityScore,
-                            'predictability'
-                        ) }}
-                    {% endif %}
-                    {% if puzzle_difficulty.boxDependenceScore is not null %}
-                        <hr class="my-3">
-                        <h6 class="fs-sm text-muted mb-0 d-flex align-items-center gap-1"><i class="bi bi-box" style="font-size: 1.1em;"></i>{{ 'puzzle_intelligence.personality.box_dependence'|trans }}</h6>
-                        {{ personality_metric(
-                            'puzzle_intelligence.personality.box_dependence',
-                            'puzzle_intelligence.info.box_dependence',
-                            puzzle_difficulty.boxDependenceScore,
-                            'box_dependence'
-                        ) }}
-                    {% endif %}
-                    {% if puzzle_difficulty.improvementCeilingScore is not null %}
-                        <hr class="my-3">
-                        <h6 class="fs-sm text-muted mb-0 d-flex align-items-center gap-1"><i class="bi bi-graph-up-arrow" style="font-size: 1.1em;"></i>{{ 'puzzle_intelligence.personality.improvement_ceiling'|trans }}</h6>
-                        {{ personality_metric(
-                            'puzzle_intelligence.personality.improvement_ceiling',
-                            'puzzle_intelligence.info.improvement_ceiling',
-                            puzzle_difficulty.improvementCeilingScore,
-                            'improvement_ceiling'
-                        ) }}
-                    {% endif %}
-
                 {% elseif puzzle_difficulty is not null and puzzle_difficulty.sampleSize > 0 %}
                     <small class="text-muted">
                         {{ own_icon('wait', 'line', 'bi me-1') }}
@@ -111,7 +71,7 @@
                 {{ include('members_only/_glass.html.twig', {feature: 'puzzle_insights', size: 'low', bare: true, testid: 'puzzle-insights-locked'}, with_context = false) }}
             {% endif %}
 
-            <a class="d-inline-block fs-sm mt-3" href="{{ path('methodology', {return: app.request.uri, return_title: 'puzzle_intelligence.insights.title'|trans}) }}">
+            <a class="link-button link-button--quiet d-inline-block fs-sm mt-3" href="{{ path('methodology', {return: app.request.uri, return_title: 'puzzle_intelligence.insights.title'|trans}) }}">
                 {{ own_icon('help', 'line', 'bi me-1') }}{{ 'difficulty_ranking.methodology_link'|trans }}
             </a>
         </div>

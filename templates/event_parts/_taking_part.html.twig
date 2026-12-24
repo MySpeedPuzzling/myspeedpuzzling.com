@@ -18,16 +18,16 @@
 
     One solid button on the page: of these two the first one there is, and only while the header has none - before and
     during the event for somebody who is going without managed registration (_going_action is white then). While a round
-    of theirs is open "Open my competition page" is always the solid one and the header's goes white (own_round_open,
-    CompetitorsOpenRound).
+    of theirs is open the header has "Open my competition page" too, as its solid one (own_round_open,
+    CompetitorsOpenRound), and both are white here.
 #}
 {% if is_publicly_visible %}
-{%- set header_is_white = not event_title.isPast and attendance.registration is null and (attendance.isGoing or attendance.pendingRequestParticipantName is not null) %}
+{%- set header_is_white = not own_round_open and not event_title.isPast and attendance.registration is null and (attendance.isGoing or attendance.pendingRequestParticipantName is not null) %}
 <section class="ev-detail-section ev-taking-part" id="taking-part" aria-labelledby="taking-part-title">
     <h2 class="ev-detail-section-title" id="taking-part-title">{{ 'event_rounds.taking_part'|trans }}</h2>
     <div class="ev-taking-part-body">
         {% if attendance.onlineToken is not null %}
-            <a href="{{ online_link_url(attendance.onlineToken) }}" class="btn btn-sm {{ header_is_white or own_round_open ? 'btn-primary' : 'btn-outline-primary' }} text-wrap" data-turbo="false" data-online-competition-page>
+            <a href="{{ online_link_url(attendance.onlineToken) }}" class="btn btn-sm {{ header_is_white ? 'btn-primary' : 'btn-outline-primary' }} text-wrap" data-turbo="false" data-online-competition-page>
                 <i class="bi bi-phone me-1" aria-hidden="true"></i>{{ 'online_rounds.links.open_my_page'|trans }}
             </a>
         {% endif %}

@@ -9,6 +9,7 @@ use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Query\GetVenueEvents;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRoundRepository;
+use SpeedPuzzling\Web\Results\EditionRoundDetail;
 use SpeedPuzzling\Web\Results\EventAttendance;
 use SpeedPuzzling\Web\Results\PartnersAtEvent;
 use SpeedPuzzling\Web\Services\Lounge\LoungeDays;
@@ -17,7 +18,7 @@ use SpeedPuzzling\Web\Value\LoungeDay;
 
 /**
  * Whether a round of this competitor is open right now: whoever lost the tab must find the way back at once, so "Open my
- * competition page" is then the event page's one solid button, whatever the header has
+ * competition page" is then the first button of the event page's header and its one solid one
  * (docs/features/events-page/detail-pages.md "Taking part").
  *
  * No rule of its own, each part is asked where it lives:
@@ -40,13 +41,21 @@ readonly final class CompetitorsOpenRound
     }
 
     /**
-     * For the event and edition page: asked only for somebody who has the button, and only where the header has a solid one
-     * ("Registration", "Add my time") - everywhere else the button is solid anyway and nothing is read.
+     * For the event and edition page: asked only for somebody who has the button. Nothing is read either while no round
+     * is near: none begins within check-in's hours or has begun, no stopwatch counts down or runs. (Only a round run and
+     * stopped long before its planned day is missed: its lounge shows no button up here.)
+     *
+     * @param list<EditionRoundDetail> $rounds the event's, as the page has read them
      */
-    public function takesOverFromTheHeader(string $competitionId, EventAttendance $attendance, bool $eventIsPast): bool
+    public function onEventPage(string $competitionId, EventAttendance $attendance, array $rounds): bool
     {
-        return $attendance->onlineParticipantId !== null
-            && ($eventIsPast || $attendance->registration !== null)
+        if ($attendance->onlineParticipantId === null) {
+            return false;
+        }
+
+        $checkInReaches = $this->clock->now()->modify('+' . GetVenueEvents::OPENS_BEFORE_HOURS . ' hours');
+
+        return array_any($rounds, static fn (EditionRoundDetail $round): bool => $round->startsAt <= $checkInReaches || $round->stopwatchStartedAt !== null)
             && $this->has($competitionId, $attendance->onlineParticipantId);
     }
 

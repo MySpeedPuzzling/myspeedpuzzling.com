@@ -215,8 +215,8 @@ final class EditionDetailController extends AbstractController
             'difficulty_data' => $this->getPuzzleDifficulty->forPuzzleList(EventPagePuzzles::difficultyIds($rounds, $puzzles)),
             'puzzle_statuses' => $puzzleStatuses,
             'can_add_time' => $canAddTime,
-            // A competitor's online round is open: "Open my competition page" is the page's one solid button, the header's is white
-            'own_round_open' => $this->competitorsOpenRound->takesOverFromTheHeader($competitionId, $attendance, $eventTitle->isPast),
+            // A competitor's online round is open: "Open my competition page" is the header's first and the page's one solid button
+            'own_round_open' => $isPubliclyVisible && $this->competitorsOpenRound->onEventPage($competitionId, $attendance, $rounds),
             'attendance' => $attendance,
             // An edition's star follows its series - only on a public page
             'follow_target' => $isPubliclyVisible ? FollowTarget::series($seriesOverview->id) : null,

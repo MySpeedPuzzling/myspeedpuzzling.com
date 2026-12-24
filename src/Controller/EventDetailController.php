@@ -214,8 +214,8 @@ final class EventDetailController extends AbstractController
             'puzzle_statuses' => $puzzleStatuses,
             'attendance' => $attendance,
             'can_add_time' => $canAddTime,
-            // A competitor's online round is open: "Open my competition page" is the page's one solid button, the header's is white
-            'own_round_open' => $this->competitorsOpenRound->takesOverFromTheHeader($competitionId, $attendance, $eventTitle->isPast),
+            // A competitor's online round is open: "Open my competition page" is the header's first and the page's one solid button
+            'own_round_open' => $isPubliclyVisible && $this->competitorsOpenRound->onEventPage($competitionId, $attendance, $rounds),
             // A one-time event's star follows itself - not once it is over, only on a public page
             'follow_target' => $isPubliclyVisible && $eventTitle->isPast === false ? FollowTarget::competition($competitionId) : null,
             'following' => $attendance->isFollowing,

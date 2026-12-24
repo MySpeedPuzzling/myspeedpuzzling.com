@@ -32,6 +32,7 @@ final class OpenMyCompetitionPageTest extends WebTestCase
 
     private const string PAGE = '/en/events/online-test-cup';
     private const string BUTTON = '[data-online-competition-page]';
+    private const string HEADER_BUTTON = '[data-header-competition-page]';
 
     public function testTheConnectedParticipantGetsTheirPersonalLink(): void
     {
@@ -53,6 +54,12 @@ final class OpenMyCompetitionPageTest extends WebTestCase
         $crawler = $browser->request('GET', self::PAGE);
         self::assertCount(1, $crawler->filter('#taking-part [data-own-competitor-page]'));
         self::assertSame(['Open my competition page'], self::solidButtons($crawler));
+        self::assertCount(0, $crawler->filter(self::HEADER_BUTTON));
+
+        // Their round runs: up in the header as well, before "You're going!"
+        $this->startTheRound($browser);
+        self::assertItIsTheHeadersFirstAndTheOnlySolidButton($browser->request('GET', self::PAGE));
+        $this->connection($browser)->executeStatement('UPDATE competition_round SET stopwatch_status = NULL, stopwatch_started_at = NULL WHERE id = :id', ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
 
         // Over: the header's "Add my time" is
         $this->connection($browser)->executeStatement(
@@ -66,11 +73,11 @@ final class OpenMyCompetitionPageTest extends WebTestCase
         // ... but not while their round still runs: whoever lost the tab finds the way back at once
         $this->startTheRound($browser);
         $crawler = $browser->request('GET', self::PAGE);
-        self::assertSame(['Open my competition page'], self::solidButtons($crawler));
+        self::assertItIsTheHeadersFirstAndTheOnlySolidButton($crawler);
         self::assertStringContainsString('btn-outline-secondary', (string) $crawler->filter('[data-header-add-time]')->attr('class'));
     }
 
-    public function testWhileTheirRoundIsOpenItIsSolidInsteadOfTheHeadersRegistration(): void
+    public function testWhileTheirRoundIsOpenItComesBeforeTheHeadersRegistration(): void
     {
         $browser = $this->signedIn(PlayerFixture::PLAYER_REGULAR);
         $this->publishTheCup($browser);
@@ -85,7 +92,7 @@ final class OpenMyCompetitionPageTest extends WebTestCase
 
         $this->startTheRound($browser);
         $crawler = $browser->request('GET', self::PAGE);
-        self::assertSame(['Open my competition page'], self::solidButtons($crawler));
+        self::assertItIsTheHeadersFirstAndTheOnlySolidButton($crawler);
         self::assertCount(1, $crawler->filter('.btn-outline-secondary[href="#registration"]'));
 
         // A competitor of another round keeps the page as it is
@@ -284,6 +291,18 @@ final class OpenMyCompetitionPageTest extends WebTestCase
     private static function solidButtons(Crawler $page): array
     {
         return $page->filter('.ev-detail .btn-primary')->each(static fn (Crawler $solid): string => trim($solid->text()));
+    }
+
+    private static function assertItIsTheHeadersFirstAndTheOnlySolidButton(Crawler $page): void
+    {
+        $button = $page->filter(self::HEADER_BUTTON);
+        self::assertCount(1, $button);
+        self::assertCount(0, $button->previousAll()->filter('.btn'));
+        self::assertSame('false', $button->attr('data-turbo'));
+        self::assertStringContainsString('btn-primary', (string) $button->attr('class'));
+        self::assertSame(['Open my competition page'], self::solidButtons($page));
+        // The one in "Taking part" stays, white
+        self::assertSame($button->attr('href'), $page->filter('#taking-part ' . self::BUTTON)->attr('href'));
     }
 
     /**

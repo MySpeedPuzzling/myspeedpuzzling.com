@@ -257,7 +257,8 @@ participants                          (the CompetitionParticipants component, un
   competition page" and "Your competitor page" are white; only while the header has no solid button ("✓ You're going!",
   before and during the event) the first one there is stays solid. While an online round of the competitor is open -
   check-in, countdown, running, extra time, the lounge after it (`CompetitorsOpenRound`) - "Open my competition page" is
-  always the solid one and the header's "Registration" or "Add my time" is white: whoever lost the tab finds the way back.
+  also the first button of the header and the page's solid one, all others are white: whoever lost the tab finds the way
+  back at once.
 - **Marketplace card** (`_event_offers.html.twig`): unchanged, after Taking part.
 - **Page sections**: unchanged content and rules (public pages only; an edition shows its own, then its series'), now
   after the marketplace card.

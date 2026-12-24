@@ -164,23 +164,21 @@
                 <section id="tools" class="mg-section">
                     <h2><span class="mg-section-icon"><i class="ci-key" aria-hidden="true"></i></span>Your tools</h2>
                     <p>As a moderator you have a <strong><i class="ci-key" aria-hidden="true"></i> key icon</strong> in the top bar. It lists every queue, with the number of items waiting in each. The review pages are in English.</p>
-                    <div class="table-responsive">
-                        <table class="table table-sm align-middle fs-sm">
-                            <thead><tr><th>Where</th><th>What you do there</th></tr></thead>
-                            <tbody>
-                                <tr><td><a href="{{ path('admin_puzzle_change_requests') }}">Puzzle Change Requests</a></td><td>Corrections players suggest - <a href="#change-requests">more</a>. Pictures alone go faster in the <a href="{{ path('admin_puzzle_change_request_pictures') }}">picture review</a>.</td></tr>
-                                <tr><td><a href="{{ path('admin_puzzle_merge_requests') }}">Puzzle Merge Requests</a></td><td>Two or more entries reported as the same puzzle - <a href="#merge-requests">more</a>.</td></tr>
-                                <tr><td><a href="{{ path('admin_puzzle_boxes') }}">Boxes</a></td><td>Puzzles that may come together in one box - <a href="#boxes">more</a>.</td></tr>
-                                <tr><td><a href="{{ path('admin_puzzle_approvals') }}">Puzzle Approvals</a></td><td>New puzzles and brands that are not public yet - <a href="#approvals">more</a>.</td></tr>
-                                <tr><td><a href="{{ path('admin_add_puzzle') }}">Add puzzle</a></td><td>Adds a puzzle to the catalogue only, without a time or a collection. Public at once, or hidden until a day you pick.</td></tr>
-                                <tr><td><a href="{{ path('admin_artists') }}">Artists</a></td><td>Rename, merge and delete artists - <a href="#artists">more</a>.</td></tr>
-                                <tr><td><a href="{{ path('admin_time_verification') }}">Time verification</a></td><td>Times far too fast or too slow for the player - <a href="#time-verification">more</a>.</td></tr>
-                                <tr><td><a href="{{ path('admin_escalations') }}">Passed to the team</a></td><td>What moderators were not sure about, and what the team decided - <a href="#help">more</a>.</td></tr>
-                                <tr><td>“Edit puzzle” and “History”</td><td>On every puzzle page (in the ⋯ menu under “Moderation”) - <a href="#direct-edits">more</a>.</td></tr>
-                                <tr><td><a href="{{ path('puzzles_needing_improvement') }}">Puzzles needing improvement</a></td><td>Puzzles without an EAN or with a poor picture; you also see “Wrong picture” - <a href="#improvement">more</a>.</td></tr>
-                            </tbody>
-                        </table>
-                    </div>
+                    <table class="small-table small-table-tight small-table-words fs-sm mb-3">
+                        <thead><tr><th>Where</th><th>What you do there</th></tr></thead>
+                        <tbody>
+                            <tr><td><a href="{{ path('admin_puzzle_change_requests') }}">Puzzle Change Requests</a></td><td>Corrections players suggest - <a href="#change-requests">more</a>. Pictures alone go faster in the <a href="{{ path('admin_puzzle_change_request_pictures') }}">picture review</a>.</td></tr>
+                            <tr><td><a href="{{ path('admin_puzzle_merge_requests') }}">Puzzle Merge Requests</a></td><td>Two or more entries reported as the same puzzle - <a href="#merge-requests">more</a>.</td></tr>
+                            <tr><td><a href="{{ path('admin_puzzle_boxes') }}">Boxes</a></td><td>Puzzles that may come together in one box - <a href="#boxes">more</a>.</td></tr>
+                            <tr><td><a href="{{ path('admin_puzzle_approvals') }}">Puzzle Approvals</a></td><td>New puzzles and brands that are not public yet - <a href="#approvals">more</a>.</td></tr>
+                            <tr><td><a href="{{ path('admin_add_puzzle') }}">Add puzzle</a></td><td>Adds a puzzle to the catalogue only, without a time or a collection. Public at once, or hidden until a day you pick.</td></tr>
+                            <tr><td><a href="{{ path('admin_artists') }}">Artists</a></td><td>Rename, merge and delete artists - <a href="#artists">more</a>.</td></tr>
+                            <tr><td><a href="{{ path('admin_time_verification') }}">Time verification</a></td><td>Times far too fast or too slow for the player - <a href="#time-verification">more</a>.</td></tr>
+                            <tr><td><a href="{{ path('admin_escalations') }}">Passed to the team</a></td><td>What moderators were not sure about, and what the team decided - <a href="#help">more</a>.</td></tr>
+                            <tr><td>“Edit puzzle” and “History”</td><td>On every puzzle page (in the ⋯ menu under “Moderation”) - <a href="#direct-edits">more</a>.</td></tr>
+                            <tr><td><a href="{{ path('puzzles_needing_improvement') }}">Puzzles needing improvement</a></td><td>Puzzles without an EAN or with a poor picture; you also see “Wrong picture” - <a href="#improvement">more</a>.</td></tr>
+                        </tbody>
+                    </table>
                     <div class="mg-todo" role="note">
                         <i class="bi bi-cone-striped" aria-hidden="true"></i>
                         <p><strong>TODO, sorry :-)</strong> Screenshots of each queue are coming here, so you know what every screen looks like before you open it.</p>

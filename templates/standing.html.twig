@@ -39,15 +39,12 @@
     </h1>
 
     {% if page.standings|length > 1 %}
-        <nav class="mb-3" aria-label="{{ 'public_standing.other_standings'|trans }}">
-            <ul class="nav nav-pills small standing-tabs" data-standing-tabs>
-                {% for other in page.standings %}
-                    <li class="nav-item">
-                        <a class="nav-link py-1 px-3 {{ other.slug == standing.slug ? 'active' }}" {% if other.slug == standing.slug %}aria-current="page"{% endif %} href="{{ path(standing_route, route_params|merge({standingSlug: other.slug})) }}">{{ other.name }}</a>
-                    </li>
-                {% endfor %}
-            </ul>
-        </nav>
+        {% set standing_tabs = page.standings|map(other => {
+            label: other.name,
+            url: path(standing_route, route_params|merge({standingSlug: other.slug})),
+            active: other.slug == standing.slug,
+        }) %}
+        {{ include('_tabs.html.twig', {label: 'public_standing.other_standings'|trans, tabs: standing_tabs, class: 'mb-3', attr: {'data-standing-tabs': ''}}, with_context = false) }}
     {% endif %}
 
     {# Competition toolkit v2 S4: the table part follows the event's public standings signal (standing_live_controller.js) #}

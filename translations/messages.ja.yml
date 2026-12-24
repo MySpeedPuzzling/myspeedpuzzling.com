@@ -1188,7 +1188,6 @@ loading_place:
   "scope_auth_code_only": "auth code専用"
   "endpoints_title": "利用可能なエンドポイント"
   "endpoints_subtitle": "使用できるエンドポイントは認証方法によって異なります。"
-  "table_endpoint": "エンドポイント"
   "table_section_me": "自分のデータ (/me)"
   "table_section_players": "他のプレイヤーの公開データ"
   "table_section_puzzles": "パズルカタログ"

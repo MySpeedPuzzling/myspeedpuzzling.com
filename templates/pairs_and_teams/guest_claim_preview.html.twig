@@ -32,5 +32,8 @@
     </form>
 {% endif %}
 
-{{ include('pairs_and_teams/_guest_results.html.twig', {results: preview.results, testid: 'guest-claim-results'}) }}
+{% if preview.results is not empty %}
+    <h2 class="part-title mb-2">{{ 'pairs_and_teams.guest_link.results_title'|trans }} <span class="text-muted">({{ preview.results|length }})</span></h2>
+    {{ include('pairs_and_teams/_results.html.twig', {results: preview.results, testid: 'guest-claim-results'}, with_context = false) }}
+{% endif %}
 {% endblock %}

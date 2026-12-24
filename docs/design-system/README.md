@@ -132,9 +132,10 @@ behind ⋯, a player's card, the scanner's sheets) says in its own file when it 
 @include sheet-behind-the-menu('.players-card-layer.is-sheet:not([hidden])');
 ```
 
-Then the strip behind the iPhone app's glass menu is white with it. `BottomSheetEdgeTest` fails for a new sheet without it. How it
+Then the strip behind the iPhone app's glass menu and Safari's bar is white with it. `BottomSheetEdgeTest` fails for a new sheet without it. How it
 works: `docs/features/mobile-apps/native-chrome.md` "Glass tab bar". It reaches no `<dialog>`: the browser puts that above
-everything, so a sheet from the bottom is better no `<dialog>`.
+everything, so a `<dialog>` from the bottom has `<div class="bottom-edge" aria-hidden="true"></div>` as its last child and shows it
+in its own style sheet (`.lpp-dialog` in `_league-puzzle-plan.scss`).
 
 ### Shadows, rings and bars
 

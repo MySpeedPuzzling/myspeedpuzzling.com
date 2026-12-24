@@ -269,7 +269,7 @@ final class SeriesPageUiTest extends WebTestCase
         self::assertCount(1, $crawler->filter('.ev-detail-facts .live-dot'), 'the header says Live too');
     }
 
-    public function testSeveralPastYearsGetYearChipsAndAShowAllButton(): void
+    public function testSeveralPastYearsGetYearChipsAndALineForTheRest(): void
     {
         $browser = self::createClient();
         /** @var Connection $connection */
@@ -305,11 +305,11 @@ final class SeriesPageUiTest extends WebTestCase
         self::assertSame('series-past-' . $twoYearsAgo, $buttons->eq(1)->attr('aria-controls'));
         self::assertSame($twoYearsAgo . ' 6', trim(preg_replace('/\s+/', ' ', $buttons->eq(1)->text()) ?? ''));
 
-        // Every line is in the HTML; the browser shows the first five and "Show all"
+        // Every line is in the HTML; the browser shows the first five and how many more there are
         $oldYear = $past->filter('#series-past-' . $twoYearsAgo);
         self::assertCount(6, $oldYear->filter('.ev-line'));
-        self::assertSame('Show all ' . $twoYearsAgo . ' (6)', trim($oldYear->filter('button[data-action="series-archive#showAll"]')->text()));
-        self::assertCount(0, $past->filter('#series-past-' . $lastYear . ' button[data-action="series-archive#showAll"]'), 'two lines need no "Show all"');
+        self::assertSame('Show 1 more', trim($oldYear->filter('button[data-action="series-archive#showAll"]')->text()));
+        self::assertCount(0, $past->filter('#series-past-' . $lastYear . ' button[data-action="series-archive#showAll"]'), 'two lines wait for nothing');
         self::assertSame('Past 8', trim(preg_replace('/\s+/', ' ', $crawler->filter('#series-past-title')->text()) ?? ''));
     }
 

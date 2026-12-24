@@ -1,5 +1,6 @@
 /* stimulusFetch: 'lazy' */
 import { Controller } from '@hotwired/stimulus';
+import { sayWhyNothing } from '../list_filter_pills.js';
 import { foldSearchText } from '../search_fold.js';
 
 /**
@@ -13,7 +14,7 @@ import { foldSearchText } from '../search_fold.js';
  *   is of that category; a session without rounds shows under All only.
  * - The search field: every typed word (folded like the server folds, foldSearchText()) must be in `data-search`.
  * - While a chip or a word filters: every year shows (the year chips step aside), past months holding a match open,
- *   groups and sections without one hide, and "No date matches - Show all" appears when nothing is left. Clearing
+ *   groups and sections without one hide, and when nothing is left the shared empty place says why, with "Show all". Clearing
  *   brings back the server's state (the months it had open, the chosen year).
  * - The month select scrolls to that month's header or section (`data-series-jump`: `upcoming-Y-m` / `past-Y-m` - a
  *   month may hold both) and opens it, choosing its year first; it clears a filter that hides that month.
@@ -55,7 +56,16 @@ export default class extends Controller {
         event.preventDefault();
     }
 
+    // "Show all" under nothing found. On a phone the field stays closed: its keyboard would cover the list that came back
     reset() {
+        this.clear();
+
+        if (window.matchMedia('(hover: hover)').matches) {
+            this.searchTarget?.focus();
+        }
+    }
+
+    clear() {
         this.category = '';
         this.tokens = [];
 
@@ -64,7 +74,6 @@ export default class extends Controller {
         }
 
         this.apply();
-        this.searchTarget?.focus();
     }
 
     jump() {
@@ -77,7 +86,7 @@ export default class extends Controller {
         let target = this.monthTarget(month);
 
         if (target && this.isFilteredOut(target)) {
-            this.reset();
+            this.clear();
             target = this.monthTarget(month);
         }
 
@@ -155,6 +164,14 @@ export default class extends Controller {
 
         if (this.hasNoneTarget) {
             this.noneTarget.hidden = !active || shown > 0;
+
+            if (!this.noneTarget.hidden) {
+                const query = this.tokens.length > 0 ? this.searchTarget.value.trim() : '';
+                // The Next card stays while filtering: "No other date fits" when it is of the chosen category itself
+                const nextFits = query === '' && (this.noneTarget.dataset.nextCategories ?? '').split(' ').includes(this.category);
+
+                sayWhyNothing(this.noneTarget, { filters: this.category === '' ? 0 : 1, query, why: nextFits ? 'next_fits' : null });
+            }
         }
     }
 

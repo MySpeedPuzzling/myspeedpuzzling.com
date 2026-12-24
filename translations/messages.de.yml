@@ -11304,7 +11304,6 @@ series_pages:
     teams: "Teams"
     search_placeholder: "Termine oder Puzzles suchen…"
     jump_to: "Zu einem Monat springen"
-    no_match: "Kein Termin gefunden."
     show_all: "Alle anzeigen"
     round_results:
         unofficial_label: "Auf MySpeedPuzzling eingetragene Zeiten – nicht die offiziellen Ergebnisse"
@@ -26694,6 +26693,8 @@ nothing_here:
         people: "[0,1]Niemand passt zu diesem Filter|{2}Niemand passt zu beiden Filtern|]2,Inf[Niemand passt zu allen %count% Filtern"
         requests: "[0,1]Kein Vorschlag passt zu diesem Filter|{2}Kein Vorschlag passt zu beiden Filtern|]2,Inf[Kein Vorschlag passt zu allen %count% Filtern"
         offers: "[0,1]Kein Angebot passt zu diesem Filter|{2}Kein Angebot passt zu beiden Filtern|]2,Inf[Kein Angebot passt zu allen %count% Filtern"
+        dates: "[0,1]Kein Termin passt zu diesem Filter|{2}Kein Termin passt zu beiden Filtern|]2,Inf[Kein Termin passt zu allen %count% Filtern"
+        other_dates: "Kein anderer Termin passt zu diesem Filter"
     found:
         title: "Nichts gefunden für „%query%“"
         with_filters: "[0,1]Mit diesem Filter nichts gefunden für „%query%“|]1,Inf[Mit diesen Filtern nichts gefunden für „%query%“"

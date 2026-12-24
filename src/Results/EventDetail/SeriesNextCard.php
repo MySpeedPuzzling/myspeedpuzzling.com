@@ -22,4 +22,12 @@ readonly final class SeriesNextCard
         public bool $isPublic,
     ) {
     }
+
+    /**
+     * "I'm going!" or "Registration" stands on the card (series/_next.html.twig): the coral button of the screen
+     */
+    public function hasMainButton(): bool
+    {
+        return $this->isPublic && $this->row->url !== null && ($this->registrationManaged || !$this->isGoing);
+    }
 }

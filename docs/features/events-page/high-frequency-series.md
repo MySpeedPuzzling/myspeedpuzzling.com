@@ -441,7 +441,8 @@ Events › Starling Puzzle Collective › Lantern Weekly Jam
 │ [TUE 13 OCT] Jam No. 219 · Online · 19:00 Central European Time    │
 │              In 4 days                    [Registration ↗]          │
 └─────────────────────────────────────────────────────────────────────┘
-[All] [Solo] [Pairs] [Teams]   [ Search dates or puzzles… ]   [ Jump to ▾ October 2026 ]
+[ Search dates or puzzles… ]
+[ Jump to a month ▾ ]   [All] [Solo] [Pairs] [Teams]
 Upcoming · 3                    (month headers, one row per session)
 page sections
 Past · 215     [2026 · 98] [2025 · 102] [2024 · 15]
@@ -454,10 +455,11 @@ Past · 215     [2026 · 98] [2025 · 102] [2024 · 15]
 
 - **Past**: year chips as today; each year split into **month sections** (`<details>`), only the newest month of the
   open year unfolded; lines show the edition's category pills and revealed round puzzle names.
-- **Filter bar** (client-side, hidden without JavaScript - then everything shows): category chips All / Solo / Pairs /
-  Teams (only categories that occur), a search field over edition names + revealed round puzzle names (the events
+- **Filter bar** (client-side, hidden without JavaScript - then everything shows; the shared search, select and pills of
+  `docs/design-system/filters.md`): category pills All / Solo / Pairs / Teams (only categories that occur), a search field over edition names + revealed round puzzle names (the events
   page's fold, `SearchText::fold()` / `foldSearchText()`), a month select that jumps to (and opens) that month. Rows and
-  lines carry `data-categories`, `data-search`, `data-month`. Empty result: "No date matches - show all".
+  lines carry `data-categories`, `data-search`, `data-month`. Empty result: `_nothing_found.html.twig`
+  with "Show all".
 - **One statement** for the occurrences (`forSeries()`, rounds JSON with categories and revealed puzzle names);
   budget unchanged and pinned: guest 3, signed in 9, sections +1; a series without editions guest 2, signed in 8.
 - **JSON-LD**: at most 50 `subEvent`s (P26).
@@ -712,7 +714,8 @@ and the PR's workstream commits).
   (`SeriesPageBuilder::FILTER_FROM_SESSIONS`); smaller series keep the flat years with the 5-line preview. In month
   mode the newest month of **each** year is open (one year shows at a time with JavaScript). Category pills on rows
   and lines (and the chips) only when the series has two or more categories; revealed puzzle names on every series
-  page. The Next card is never filtered; the month select's options are `upcoming-Y-m` / `past-Y-m` (a month can be
+  page. The Next card is never filtered (while it is of the chosen category itself, nothing below says "No other date fits this
+  filter"); the month select's options are `upcoming-Y-m` / `past-Y-m` (a month can be
   in both lists) and the select only scrolls - focus stays on it (a closed select fires `change` per arrow key).
   "Add my time" reuses `event_rounds.add_my_time`.
 - **Round results**: the label replaces the old "Times added by puzzlers…" note on round pages without published

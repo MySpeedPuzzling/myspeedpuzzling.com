@@ -11640,7 +11640,6 @@ series_pages:
     teams: "Teams"
     search_placeholder: "Search dates or puzzles…"
     jump_to: "Jump to a month"
-    no_match: "No date matches."
     show_all: "Show all"
     round_results:
         unofficial_label: "Times logged on MySpeedPuzzling - not the official results"
@@ -26955,6 +26954,8 @@ nothing_here:
         people: "[0,1]Nobody fits this filter|{2}Nobody fits both filters|]2,Inf[Nobody fits all %count% filters"
         requests: "[0,1]No request fits this filter|{2}No request fits both filters|]2,Inf[No request fits all %count% filters"
         offers: "[0,1]No offer fits this filter|{2}No offer fits both filters|]2,Inf[No offer fits all %count% filters"
+        dates: "[0,1]No date fits this filter|{2}No date fits both filters|]2,Inf[No date fits all %count% filters"
+        other_dates: "No other date fits this filter"
     found:
         title: "Nothing found for “%query%”"
         with_filters: "[0,1]Nothing found for “%query%” with this filter|]1,Inf[Nothing found for “%query%” with these filters"

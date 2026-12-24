@@ -223,6 +223,14 @@ final class CompetitionSeriesDetailControllerTest extends WebTestCase
         self::assertSame('Search dates or puzzles…', $bar->filter('input[type="search"]')->attr('placeholder'));
         $months = $bar->filter('select[data-series-filter-target="jump"] option[value!=""]');
         self::assertGreaterThanOrEqual(20, $months->count(), 'a month to jump to for every month with a date');
+        // Nothing left: the script shows the sentence for the category, the typed text or both - one tap shows all again
+        $nothing = $crawler->filter('[data-series-filter-target="none"]');
+        self::assertNotNull($nothing->attr('hidden'));
+        self::assertSame(['filters', 'next_fits', 'search', 'both'], $nothing->filter('[data-nothing-because]')->each(static fn (Crawler $why): string => (string) $why->attr('data-nothing-because')));
+        self::assertSame('solo', $nothing->attr('data-next-categories'), 'the Next card fits Solo: no OTHER date does');
+        self::assertCount(1, $crawler->filter('.ev-next .btn-primary'));
+        self::assertCount(0, $nothing->filter('.btn-primary'), 'one coral button on the screen: the one of the Next card');
+        self::assertSame(array_fill(0, 4, 'Show all'), $nothing->filter('button[data-action="series-filter#reset"]')->each(static fn (Crawler $button): string => trim($button->text())));
 
         // Every past line is in the HTML, in month sections - the newest month of each year open
         self::assertCount(201, $crawler->filter('[data-series-past] .ev-line'));
@@ -235,7 +243,7 @@ final class CompetitionSeriesDetailControllerTest extends WebTestCase
             self::assertCount(1, $year->filter('details[data-series-past-month][open]'), 'only the newest month');
             self::assertMatchesRegularExpression('/^\d+ dates?$/', $sections->eq(0)->filter('summary .fold-count')->text());
         });
-        self::assertCount(0, $crawler->filter('[data-series-past] .ev-series-show-all'), 'months replace the five-line preview');
+        self::assertCount(0, $crawler->filter('[data-series-archive-target~="more"]'), 'months replace the five-line preview');
         self::assertSame('0', $crawler->filter('[data-series-past]')->attr('data-series-archive-preview-value'));
 
         // What the filter reads

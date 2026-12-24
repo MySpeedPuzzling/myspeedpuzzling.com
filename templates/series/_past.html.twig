@@ -5,7 +5,7 @@
 
     Without JavaScript every year shows under its own heading with all its lines. series_archive_controller.js (lazy)
     shows the year chips (two years or more: buttons with aria-pressed + aria-controls), keeps the newest year open,
-    shows its first PREVIEW lines and "Show all 2026 (14)".
+    shows its first PREVIEW lines and "Show 9 more".
 
     A series with many sessions (page.filter, docs/features/events-page/high-frequency-series.md "Series page for 200+
     editions"): each year is split into month sections - folds (_fold.html.twig), the newest month of each year open, no
@@ -48,12 +48,12 @@
                 {% else %}
                     <ol class="ev-lines">
                         {% for line in year.lines %}{{ include('event_parts/_archive_line.html.twig', {line: line, template: false, with_year: false, row_details: page.detailsOf(line.indexIds), show_categories: page.showsCategories, results_link: true}) }}{% endfor %}
+                        {% if year.lines|length > preview %}
+                            <li class="ev-lines-rest" hidden data-series-archive-target="more">
+                                {{ include('_show_rest.html.twig', {count: year.lines|length - preview, button: {'data-action': 'series-archive#showAll'}}, with_context = false) }}
+                            </li>
+                        {% endif %}
                     </ol>
-                    {% if year.lines|length > preview %}
-                        <button type="button" class="ev-more ev-series-show-all" hidden data-series-archive-target="more" data-action="series-archive#showAll">
-                            {{- 'events_page.archive.show_all'|trans({'%year%': year.year, '%count%': year.lines|length}) -}}
-                        </button>
-                    {% endif %}
                 {% endif %}
             </section>
         {% endfor %}

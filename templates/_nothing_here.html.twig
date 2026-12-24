@@ -12,6 +12,7 @@
     text_attributes: null|map - as title_attributes, for the text
     button: null|{url, label, icon?, test_id?, attributes?} (icon: a name of our own set); without `url` a real button, its
         `attributes` say what it does
+    second: bool - the button is the white one: another button on the screen is the coral one already
     quiet: null|{url, label, test_id?, attributes?} - at most one more way, underlined; the same without `url`
     test_id: null|string
 #}
@@ -28,7 +29,7 @@
         {% for way in [button|default(null), quiet|default(null)] %}
             {% if way %}
                 {% set tag = way.url|default(null) is null ? 'button' : 'a' %}
-                <{{ tag }} class="{{ loop.first ? 'btn btn-primary nothing-here-button' : 'nothing-here-quiet' }}"
+                <{{ tag }} class="{{ loop.first ? 'btn btn-' ~ (second|default(false) ? 'outline-secondary' : 'primary') ~ ' nothing-here-button' : 'nothing-here-quiet' }}"
                     {%- if tag == 'a' %} href="{{ way.url }}"{% else %} type="button"{% endif %}
                     {%- if way.test_id|default(null) %} data-testid="{{ way.test_id }}"{% endif %}
                     {%- for name, value in way.attributes|default({})|filter(value => value is not null) %} {{ name }}="{{ value }}"{% endfor %}>

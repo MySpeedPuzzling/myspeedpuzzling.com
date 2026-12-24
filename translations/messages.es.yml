@@ -11304,7 +11304,6 @@ series_pages:
     teams: "Equipos"
     search_placeholder: "Buscar fechas o puzzles…"
     jump_to: "Ir a un mes"
-    no_match: "Ninguna fecha coincide."
     show_all: "Mostrar todo"
     round_results:
         unofficial_label: "Tiempos añadidos en MySpeedPuzzling: no son los resultados oficiales"
@@ -26697,6 +26696,8 @@ nothing_here:
         people: "[0,1]Nadie cumple este filtro|{2}Nadie cumple los dos filtros|]2,Inf[Nadie cumple los %count% filtros"
         requests: "[0,1]Ninguna sugerencia cumple este filtro|{2}Ninguna sugerencia cumple los dos filtros|]2,Inf[Ninguna sugerencia cumple los %count% filtros"
         offers: "[0,1]Ninguna oferta cumple este filtro|{2}Ninguna oferta cumple los dos filtros|]2,Inf[Ninguna oferta cumple los %count% filtros"
+        dates: "[0,1]Ninguna fecha cumple este filtro|{2}Ninguna fecha cumple los dos filtros|]2,Inf[Ninguna fecha cumple los %count% filtros"
+        other_dates: "Ninguna otra fecha cumple este filtro"
     found:
         title: "No se encontró nada para «%query%»"
         with_filters: "[0,1]No se encontró nada para «%query%» con este filtro|]1,Inf[No se encontró nada para «%query%» con estos filtros"

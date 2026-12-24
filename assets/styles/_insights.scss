@@ -267,6 +267,7 @@ $ins-primary-ink: #d63c42;
     border: 1px solid transparent; // a line on hover
     color: $ins-ink;
     text-decoration: none;
+    overflow-wrap: anywhere; // a word of a puzzle's name longer than the box
 
     &:hover {
         border-color: $ins-line;

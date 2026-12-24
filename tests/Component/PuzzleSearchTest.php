@@ -226,6 +226,14 @@ final class PuzzleSearchTest extends WebTestCase
         self::assertNull($this->puzzleSearchOf($component)->pieces);
     }
 
+    public function testNothingFoundFadesLikeTheRows(): void
+    {
+        $component = $this->createLiveComponent('PuzzleSearch', ['search' => 'no puzzle is called this'], self::createClient());
+        $component->setRouteLocale('en');
+
+        self::assertCount(1, $component->render()->crawler()->filter('.ls-list .nothing-here'));
+    }
+
     public function testLegacyBucketLinkKeepsFiltering(): void
     {
         $client = self::createClient();

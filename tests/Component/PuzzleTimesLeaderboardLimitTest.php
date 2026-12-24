@@ -44,6 +44,9 @@ final class PuzzleTimesLeaderboardLimitTest extends WebTestCase
         self::assertSame([PlayerFixture::PLAYER_ADMIN, PlayerFixture::PLAYER_REGULAR], $this->rowKeys($crawler));
         self::assertSame(['1', '2'], $this->ranks($crawler));
         self::assertCount(0, $crawler->filter('tr.leaderboard-gap'));
+        self::assertCount(2, $crawler->filter('.ls-list tr.lb-row'), 'The times fade while others come');
+        self::assertCount(1, $crawler->filter('.ls-list [data-testid="puzzle-numbers"]'));
+        self::assertCount(0, $crawler->filter('.ls-list .puzzle-category-types, .ls-list .dropdown, .ls-list .ls-list'), 'What filters them does not');
 
         // Tab count and median describe all 4 rows - the median of the 2 visible ones would be 00:24:35
         self::assertStringContainsString('Solo 4', $crawler->filter('.puzzle-category-types')->text());

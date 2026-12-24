@@ -13,9 +13,9 @@
 <div {{ attributes.defaults({class: 'ins', 'data-testid': 'insights'}) }}>
     {% if this.visible and report is not null %}
         <div class="ins-intro">
-            {# While the page works: a small wheel right after the name #}
-            {% set head_title %}{{ 'insights.title'|trans }} <span class="text-primary ins-loading" style="display: none;" data-loading="show" role="status"><span class="spinner-border spinner-border-sm" aria-hidden="true"></span><span class="visually-hidden">{{ 'insights.loading'|trans }}</span></span>{% endset %}
-            {{ include('_page_head.html.twig', {title: head_title, class: 'mb-1'}, with_context = false) }}
+            {{ include('_page_head.html.twig', {title: 'insights.title'|trans, class: 'mb-1'}, with_context = false) }}
+            {# What a screen reader hears while the sections fade (ls-list) #}
+            <span class="visually-hidden" role="status"><span style="display: none;" data-loading="show">{{ 'insights.loading'|trans }}</span></span>
             <p class="page-intro mb-0">{{ 'insights.lead'|trans }}</p>
             {{ include('_status_line.html.twig', {icon: 'hidden', text: 'insights.only_you'|trans, testid: 'insights-only-you'}, with_context = false) }}
         </div>
@@ -27,6 +27,7 @@
 
             {{ include('insights/_filters.html.twig') }}
 
+            <div class="ls-list">
             {{ include('insights/_findings.html.twig') }}
 
             {{ include('insights/_profile.html.twig') }}
@@ -48,6 +49,7 @@
             {{ include('insights/_habits.html.twig') }}
 
             {{ include('insights/_lazy_improvement.html.twig', {criteria: this.criteria}) }}
+            </div>
         {% endif %}
 
         {{ include('insights/_nudges.html.twig') }}

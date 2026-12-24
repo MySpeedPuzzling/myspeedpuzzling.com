@@ -81,7 +81,7 @@ final class InsightsComponentTest extends WebTestCase
 
         $component = $this->createLiveComponent('Insights', ['period' => 'all'], $client);
         $component->setRouteLocale('en');
-        $rows = $component->render()->crawler()->filter('.ins-srow');
+        $rows = $component->render()->crawler()->filter('.ls-list .ins-srow');
         self::assertGreaterThan(0, $rows->count(), 'the grown member has a skill map');
         $segmentId = (string) $rows->first()->attr('data-live-segment-param');
 

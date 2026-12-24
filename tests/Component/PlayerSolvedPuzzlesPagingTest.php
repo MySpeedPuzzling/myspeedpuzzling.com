@@ -37,6 +37,8 @@ final class PlayerSolvedPuzzlesPagingTest extends WebTestCase
         $html = $component->render()->toString();
         self::assertSame(PlayerSolvedPuzzles::PAGE_SIZE, substr_count($html, 'data-controller="row-link"'));
         self::assertSame('50 of ' . $total, new Crawler($html)->filter('[data-show-more-count]')->text());
+        self::assertCount(PlayerSolvedPuzzles::PAGE_SIZE, new Crawler($html)->filter('.ls-list [data-controller="row-link"]'), 'The rows fade while others come');
+        self::assertCount(0, new Crawler($html)->filter('.ls-list .list-tools, .ls-list .puzzle-category-types'), 'What filters them does not');
         self::assertSame('Solo ' . $total, new Crawler($html)->filter('.puzzle-category-types [data-live-category-param="solo"]')->text(), 'The solo tab counts every puzzle');
         self::assertStringContainsString('data-live-action-param="showMore"', $html);
 
@@ -112,6 +114,14 @@ final class PlayerSolvedPuzzlesPagingTest extends WebTestCase
 
         self::assertSame(self::EXTRA_PUZZLES, $results->getRowsCount());
         self::assertCount(PlayerSolvedPuzzles::PAGE_SIZE, $results->getShownRows());
+    }
+
+    /** What stands there when nothing fits fades like the rows did: another word may bring some */
+    public function testNothingFoundFadesToo(): void
+    {
+        $crawler = $this->results()->set('searchQuery', 'no puzzle is called this')->render()->crawler();
+
+        self::assertCount(1, $crawler->filter('.ls-list .result-rows-empty'));
     }
 
     private function results(): TestLiveComponent

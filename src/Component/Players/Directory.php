@@ -100,12 +100,14 @@ final class Directory
                 : FilterPill::chosen('country', 'country', $country->localizedName($this->translator->getLocale()), isName: true, flag: $country->name, removeUrl: $this->changed('scope', null));
         }
 
-        foreach ([
+        foreach (
+            [
             ['active', 'period', $this->criteria->activeThisMonth],
             ['events', 'event', $this->criteria->competesInEvents],
             ['swaps', 'offer', $this->criteria->swapsPuzzles],
             ['instagram', 'bi-instagram', $this->criteria->onInstagram],
-        ] as [$name, $icon, $isOn]) {
+            ] as [$name, $icon, $isOn]
+        ) {
             $pills[] = FilterPill::link($name, $icon, 'players.directory.filter.' . $name, $isOn, $this->changed($name, $isOn ? null : 1));
         }
 

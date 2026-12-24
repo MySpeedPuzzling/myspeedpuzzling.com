@@ -10,6 +10,7 @@ use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Results\Export\ExportablePuzzle;
 use SpeedPuzzling\Web\Results\MyData\MyDataPage;
+use SpeedPuzzling\Web\Results\MyData\MyDataResultFacts;
 use SpeedPuzzling\Web\Results\MyData\MyDataResultRow;
 use SpeedPuzzling\Web\Services\OwnFieldFilter\OwnFieldFilterSql;
 use SpeedPuzzling\Web\Results\OwnFieldFilter\OwnFilterField;
@@ -67,36 +68,46 @@ mine AS (
 SQL;
 
     /**
-     * How many results the player has at all and the year of the oldest one - for the heading and the year filter.
-     *
-     * @return array{total: int, oldestYear: null|int}
+     * How many results the player has at all, the year of the oldest one, and what a filter could take away.
      */
-    public function facts(string $playerId): array
+    public function facts(string $playerId): MyDataResultFacts
     {
         if (Uuid::isValid($playerId) === false) {
-            return ['total' => 0, 'oldestYear' => null];
+            return new MyDataResultFacts();
         }
 
         $mine = self::MINE;
 
         $query = <<<SQL
 WITH {$mine}
-SELECT COUNT(*) AS total, MIN(COALESCE(pst.finished_at, pst.tracked_at)) AS oldest
+SELECT
+    COUNT(*) AS total,
+    MIN(COALESCE(pst.finished_at, pst.tracked_at)) AS oldest,
+    COUNT(DISTINCT pst.puzzling_type) AS solving_types,
+    COALESCE(BOOL_OR(pst.first_attempt), false) AS first_tries,
+    COALESCE(BOOL_OR(pst.created_via = :importedVia), false) AS imported,
+    COALESCE(BOOL_OR(btrim(pst.comment) <> ''), false) AS comments,
+    COALESCE(BOOL_OR(pst.finished_puzzle_photo IS NOT NULL), false) AS photos
 FROM mine
 INNER JOIN puzzle_solving_time pst ON pst.id = mine.id
 SQL;
 
-        /** @var false|array{total: int|string, oldest: null|string} $row */
-        $row = $this->database->executeQuery($query, ['playerId' => $playerId])->fetchAssociative();
+        /** @var false|array{total: int|string, oldest: null|string, solving_types: int|string, first_tries: bool, imported: bool, comments: bool, photos: bool} $row */
+        $row = $this->database->executeQuery($query, ['playerId' => $playerId, 'importedVia' => SolvingTimeSource::SpreadsheetImport->value])->fetchAssociative();
 
         if ($row === false) {
-            return ['total' => 0, 'oldestYear' => null];
+            return new MyDataResultFacts();
         }
 
-        return [
-            'total' => (int) $row['total'],
-            'oldestYear' => $row['oldest'] !== null ? (int) new DateTimeImmutable($row['oldest'])->format('Y') : null,
-        ];
+        return new MyDataResultFacts(
+            total: (int) $row['total'],
+            oldestYear: $row['oldest'] !== null ? (int) new DateTimeImmutable($row['oldest'])->format('Y') : null,
+            solvingTypes: (int) $row['solving_types'],
+            hasFirstTries: $row['first_tries'],
+            hasImported: $row['imported'],
+            hasComments: $row['comments'],
+            hasPhotos: $row['photos'],
+        );
     }
 
     /**

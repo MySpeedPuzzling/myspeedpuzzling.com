@@ -70,7 +70,7 @@ Measure every release against this baseline with the same Tempo search.
 
 1. **Header**: H1, instant search (name or #code), scope switch `World | <home country>` plus a country typeahead
    (TomSelect, `country_typeahead_controller.js`): World first, then every country by registered puzzlers, flag and
-   count on each option, typing filters. The same typeahead is the directory's "Where".
+   count on each option, typing filters. The same typeahead is the directory's "Country".
    - Home country: the signed-in player's profile country.
    - For guests, a guess from `Accept-Language`'s region (`de-AT` → Austria). It is only offered, never applied.
    - Signed in without a country: the guess, plus the "Add your country" nudge.
@@ -282,6 +282,10 @@ translated into all six locales in one pass at the end.
 | `players_per_country` | `/en/players-from-country/{cc}` | Spotlight (without its "Browse all" link) + the directory with the country fixed. `noindex` without public players or with a query string |
 | `player_card` | `/en/puzzler-card/{id}` | Turbo Frame `player-card`; a direct visit is a minimal `noindex` page, canonical = the profile, `Vary: Turbo-Frame`. 404 for hidden players and for private players the viewer may not see. Disallowed in `robots.txt` |
 | `set_my_country` | `/en/puzzlers/my-country` | POST, CSRF, signed in. `SetPlayerCountry` → `Player::changeCountry()` |
+
+The directory's filters are the shared pills (2026-12-24, `docs/design-system/filters.md`): the period and Solo switches first, then
+Country and the four yes/no filters, the count and the order. "Clear all" takes the country away too; the order and the period
+stay. A country's own page has no "Filters" sheet, its four filters are all in sight.
 
 ### Section notes
 

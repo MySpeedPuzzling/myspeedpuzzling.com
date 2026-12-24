@@ -264,7 +264,9 @@
         margin-bottom: .75rem;
     }
 
-    > .search-field {
+    // In a form of its own where the search is the page's address
+    > .search-field,
+    > form > .search-field {
         flex: none;
 
         @include media-breakpoint-up(md) {
@@ -345,6 +347,8 @@
     gap: .35rem;
     max-width: 100%;
     min-height: 36px;
+    // A short name ("Date") ends at the page's edge too
+    margin-left: auto;
     padding: 0 0 0 .5rem;
     border: 0;
     background: none;

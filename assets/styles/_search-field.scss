@@ -23,6 +23,7 @@
 
 // 16 px: a smaller text makes an iPhone zoom into the page
 .form-control.search-field-input {
+    text-overflow: ellipsis;
     height: 44px;
     padding-right: 44px;
     padding-left: 2.375rem;

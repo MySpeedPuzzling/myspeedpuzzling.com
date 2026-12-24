@@ -25,7 +25,7 @@
 
                 {% for owner_id, puzzle_ids in sheet.puzzlesByOwner %}
                     {% set owner = sheet.owners[owner_id] %}
-                    <div class="border-top pt-3 mb-3 {{ puzzle_ids is empty ? 'd-none' }}"
+                    <div class="border-top pt-3 mb-2 {{ puzzle_ids is empty ? 'd-none' }}"
                          data-borrow-ask-sheet-target="group" data-owner-id="{{ owner_id }}">
                         <div class="d-flex align-items-center gap-2 mb-2">
                             {% if owner.ownerAvatar is not null %}

@@ -11397,7 +11397,6 @@ series_pages:
     teams: "Týmy"
     search_placeholder: "Hledat termíny nebo puzzle…"
     jump_to: "Přejít na měsíc"
-    no_match: "Žádný termín neodpovídá."
     show_all: "Zobrazit vše"
     round_results:
         unofficial_label: "Časy přidané na MySpeedPuzzling – nejde o oficiální výsledky"
@@ -26696,6 +26695,7 @@ nothing_here:
         people: "[0,1]Tomuto filtru nikdo neodpovídá|{2}Oběma filtrům nikdo neodpovídá|]2,Inf[Všem %count% filtrům nikdo neodpovídá"
         requests: "[0,1]Tomuto filtru neodpovídá žádný návrh|{2}Oběma filtrům neodpovídá žádný návrh|]2,Inf[Všem %count% filtrům neodpovídá žádný návrh"
         offers: "[0,1]Tomuto filtru neodpovídá žádná nabídka|{2}Oběma filtrům neodpovídá žádná nabídka|]2,Inf[Všem %count% filtrům neodpovídá žádná nabídka"
+        dates: "[0,1]Tomuto filtru neodpovídá žádný termín|{2}Oběma filtrům neodpovídá žádný termín|]2,Inf[Všem %count% filtrům neodpovídá žádný termín"
     found:
         title: "Pro „%query%“ jsme nic nenašli"
         with_filters: "[0,1]Pro „%query%“ s tímto filtrem jsme nic nenašli|]1,Inf[Pro „%query%“ s těmito filtry jsme nic nenašli"

@@ -163,12 +163,6 @@ a.ev-next-title {
 
 // ---- Upcoming -----------------------------------------------------------------------------------------------------------
 
-.ev-series-none {
-    margin: .25rem 0 .5rem;
-    color: $ev-muted;
-    font-size: .9375rem;
-}
-
 // A series without editions
 // ---- Past by year -------------------------------------------------------------------------------------------------------
 
@@ -176,82 +170,11 @@ a.ev-next-title {
     margin-top: .75rem;
 }
 
-.ev-series-show-all {
-    padding: 0;
-    border: 0;
-    background: none;
-    cursor: pointer;
-
-    &:hover {
-        text-decoration: underline;
-    }
-}
-
 // ---- a series with many sessions: the filter bar and month sections -----------------------------------------------------
 // (docs/features/events-page/high-frequency-series.md "Series page for 200+ editions", series_filter_controller.js)
 
 .ev-series-filters {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: .5rem .75rem;
-    margin: 0 0 1.25rem;
-    padding: .75rem;
-    border: 1px solid $ev-line;
-    border-radius: 12px;
-    background: $ev-sunken;
-
-    &[hidden] {
-        display: none;
-    }
-}
-
-.ev-series-filter-fields {
-    display: flex;
-    flex: 1 1 18rem;
-    flex-wrap: wrap;
-    gap: .5rem;
-    min-width: 0;
-
-    .form-control,
-    .form-select {
-        min-height: 44px;
-    }
-}
-
-.ev-series-filter-search {
-    flex: 1 1 12rem;
-    min-width: 0;
-}
-
-// Sized to its longest label ("Zu einem Monat springen"), wrapping below the search field when it does not fit
-.ev-series-filter-month {
-    flex: 0 1 auto;
-    width: auto;
-    max-width: 100%;
-    min-width: 0;
-}
-
-.ev-series-filter-none {
-    flex-basis: 100%;
-    margin: 0;
-    color: $ev-ink-2;
-    font-size: .9375rem;
-
-    &[hidden] {
-        display: none;
-    }
-}
-
-.ev-series-filter-reset {
-    min-height: 44px;
-    padding: 0 .25rem;
-    border: 0;
-    background: none;
-    color: $ev-coral-ink;
-    font-weight: 500;
-    text-decoration: underline;
-    cursor: pointer;
+    margin-bottom: 1.25rem;
 }
 
 // What the filter hides - never `hidden`, which series_archive_controller.js owns on the years and lines

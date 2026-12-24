@@ -164,11 +164,11 @@ Past · 14             year chips [2026 · 5] [2025 · 9]; newest year open, 5 l
   online contest has ~200 a year; [high-frequency-series.md](high-frequency-series.md#series-page-for-200-editions)):
   each past year is split into **month sections** (native `<details>`, the newest month of each year open, no 5-line
   preview) and a **filter bar** sits above Upcoming (`series/_filters.html.twig`, lazy `series_filter_controller.js`,
-  hidden without JavaScript - then everything shows): category chips All / Solo / Pairs / Teams (two or more
-  categories), a search over edition names, session labels, revealed round puzzle names and the dates (folded like the
-  events page), and a month select that scrolls to (and opens) that month. Rows and lines carry `data-categories`,
-  `data-search`, `data-month`; while filtering every year shows and "No date matches. Show all" appears when nothing is
-  left. The Next card is not filtered.
+  hidden without JavaScript - then everything shows): the shared search, then the month select
+  and the category pills All / Solo / Pairs / Teams (two or more categories). The search goes over edition names, session labels, revealed round puzzle names and the dates (folded like the
+  events page), the select scrolls to (and opens) that month. Rows and lines carry `data-categories`,
+  `data-search`, `data-month`; while filtering every year shows and the shared empty place with "Show all" appears
+  when nothing is left. The Next card is not filtered.
 - **"Add my time"** in the header for signed-in visitors of a publicly visible series unless every dated edition is
   still to come (a series without editions, or with undated ones only, offers it too):
   `puzzle_add?series=<id>` - a series pick, MySpeedPuzzling finds the edition.

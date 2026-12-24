@@ -25,7 +25,7 @@
             {%- if upcoming_count > 0 %} <span class="ev-section-n">{{ upcoming_count }}</span>{% endif -%}
         </h2>
         {% if page.months is empty and page.next is null %}
-            <p class="ev-series-none" data-series-no-upcoming>{{ 'series_page.no_upcoming'|trans }}</p>
+            <div data-series-no-upcoming>{{ include('_nothing_here.html.twig', {rows: 'events', short: true, title: 'series_page.no_upcoming'|trans}, with_context = false) }}</div>
         {% endif %}
         {% for month in page.months %}
             <h3 class="ev-month-header"{% if page.filter %} data-series-jump="upcoming-{{ month.firstDay|date('Y-m', false) }}" data-series-filter-group{% endif %}><span>{{ month.firstDay|events_date('yMMMM') }}</span><span class="ev-month-n">{{ 'events_page.agenda.dates_count'|trans({'%count%': month.rows|length}) }}</span></h3>

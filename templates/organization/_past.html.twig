@@ -31,9 +31,13 @@
                     {% for line in year.lines %}{{ include('event_parts/_archive_line.html.twig', {line: line, template: false, with_year: false, results_link: true}) }}{% endfor %}
                 </ol>
                 {% if year.lines|length > preview %}
-                    <button type="button" class="ev-more ev-series-show-all" hidden data-series-archive-target="more" data-action="series-archive#showAll">
-                        {{- 'events_page.archive.show_all'|trans({'%year%': year.year, '%count%': year.lines|length}) -}}
-                    </button>
+                    <div hidden data-series-archive-target="more">
+                        {{ include('_show_more.html.twig', {
+                            list: null,
+                            words: 'events_page.archive.show_all'|trans({'%year%': year.year, '%count%': year.lines|length}),
+                            button: {'data-action': 'series-archive#showAll'},
+                        }, with_context = false) }}
+                    </div>
                 {% endif %}
             </section>
         {% endfor %}

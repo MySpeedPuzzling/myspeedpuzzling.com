@@ -53,6 +53,7 @@ together in one `<div data-controller="filter-sheet" class="filter-place">`.
   "Show 9 more brands".
 - **The period of a page of numbers (Insights, the comparison) is no filter:** a select (`.filter-period`) before the pills. Its own days
   stand right under it on a phone, before the pills, and under the row on a computer. "Clear all" leaves it.
+- The same select jumps to a month in a long list (a series with many dates): no filter either, it takes nothing away.
 - From one day to another is always `filters/_dates.html.twig`: each day under its small word, side by side where both fit (the panel of a computer is wider for them), our
   calendar icon while the field is empty. In a form with `name_from` / `name_to`.
 - A part whose choices cost a question to the server ("My fields" on a profile) holds a button with `data-filter-loads`; the

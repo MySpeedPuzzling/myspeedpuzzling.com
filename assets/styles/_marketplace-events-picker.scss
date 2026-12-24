@@ -4,7 +4,7 @@ $event-offers-line: $gray-300;
 $event-offers-soft: $gray-200;
 $event-offers-dark: $gray-900;
 // The confirmation after "I'm going": green text on its tint is 5.4:1
-$event-offers-success: #17784f;
+$event-offers-success: $success-ink;
 $event-offers-success-soft: $success-tint;
 
 // ---- The picker page (templates/marketplace/event_offers_picker.html.twig) ----

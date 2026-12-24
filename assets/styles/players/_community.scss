@@ -314,7 +314,7 @@ $community-card-radius: .75rem;
 
     // >= 4.5:1 on the grey tile and on the headline's tint
     &.is-up {
-        color: #16714b;
+        color: $success-ink;
     }
 
     &.is-down {

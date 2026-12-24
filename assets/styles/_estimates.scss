@@ -10,7 +10,7 @@ $est-muted: $text-soft;
 $est-ref: $accent;
 $est-grid: $gray-300;
 $est-mint: $success;
-$est-mint-text: #116b48;
+$est-mint-text: $success-ink;
 
 // --- Tier chip ----------------------------------------------------------------------------------------------------------
 
@@ -571,7 +571,7 @@ $est-mint-text: #116b48;
     padding: 0 .375rem;
     border-radius: 999px;
     background: $success-tint;
-    color: #1d6b4f;
+    color: $success-ink;
     font-size: .6875rem;
     font-weight: 600;
     vertical-align: 1px;

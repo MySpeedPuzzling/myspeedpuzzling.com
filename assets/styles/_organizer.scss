@@ -9,7 +9,7 @@ $mng-sunken: $gray-100;
 // The site's one coral: $primary for fillings, lines and icons, these two for words and for pale backgrounds
 $mng-coral-ink: $primary-ink;
 $mng-coral-soft: $primary-tint;
-$mng-ok: #17714a;
+$mng-ok: $success-ink;
 $mng-ok-soft: $success-tint;
 $mng-warn: #875300;
 $mng-warn-soft: #fff3dc;
@@ -3072,7 +3072,7 @@ html:has(.has-bar) {
     }
 
     &[aria-checked="true"]::before {
-        background: #1d8a56;
+        background: $success-ink;
     }
 
     &[aria-checked="true"]::after {

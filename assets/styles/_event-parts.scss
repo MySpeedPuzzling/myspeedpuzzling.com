@@ -21,7 +21,7 @@ $ev-sky-ink: #2463a6;
 $ev-sky-soft: $info-tint;
 $ev-amber-ink: #8a5a00;
 $ev-amber-soft: #fff6e0;
-$ev-go: #0f7445;
+$ev-go: $success-ink;
 $ev-band-muted: $text-soft;
 $ev-star: #a86a00;
 $ev-sticky-top: calc(var(--header-height, 101px) + var(--ev-toolbar-height, 0px));

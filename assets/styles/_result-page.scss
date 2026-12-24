@@ -155,8 +155,8 @@
   box-shadow: 0 .2rem .6rem -.1rem rgba($dark, .25);
   font-size: .8125rem;
   font-weight: 500;
-  background: #c9f3df;
-  color: #0a5c3a;
+  background: $success-tint;
+  color: $success-ink;
 }
 
 .rp-finish {
@@ -565,7 +565,7 @@
 // The same arrow as the green label by the time: down = less time
 .rp-faster {
   margin-right: .25rem;
-  color: #0a8f52;
+  color: $success-ink;
 }
 
 // Everything below the first screen lies on the site's white card (its hairline and shadow keep it from fading into the page)

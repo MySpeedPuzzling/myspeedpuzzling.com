@@ -89,6 +89,21 @@
     max-width: 7rem;
 }
 
+// A small phone: the team size gets a line of its own, "Personen pro Team" is wider than the × above it
+@media (max-width: 400px) {
+    .ev-round-row-team {
+        grid-area: auto;
+        grid-column: 1 / -1;
+    }
+}
+
+// A 320 px phone: the limit goes on under the ×, so its number and "min" stay on one line and the start time stays whole
+@media (max-width: 359.98px) {
+    .ev-round-row-limit {
+        grid-column-end: -1;
+    }
+}
+
 .ev-round-row-remove {
     grid-area: remove;
 

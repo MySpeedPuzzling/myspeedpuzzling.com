@@ -113,7 +113,6 @@ loading_place:
 "fastest_time": "Nejrychlejší:"
 "average_time": "Průměrný:"
 "median_time": "Medián:"
-"only_unboxed_filter": "Pouze naslepo"
 "only_favorite_players_filter": "Pouze oblíbení hráči"
 "only_my_pairs_filter": "Pouze moje dvojice"
 "only_my_teams_filter": "Pouze moje týmy"
@@ -341,7 +340,8 @@ live_refresh:
   own_range: "Nebo vlastní rozsah"
   "only_available": "Pouze k zapůjčení"
   "only_with_time": "Pouze se zadaným časem"
-  "only_relax": "Pouze relax skládání"
+  "unboxed": "Naslepo"
+  "relax": "Relax skládání"
   "custom_dates": "Vlastní období"
   "date_from": "Od"
   "date_to": "Do"
@@ -1711,10 +1711,10 @@ competition_referees:
     "title": "Lidé"
 "players_per_country":
   "meta":
-    "title": "Speed puzzleři ze země %country% – Žebříčky a časy"
-    "description": "Poznej speed puzzlery ze země %country%: profily hráčů, nejrychlejší časy skládání a národní žebříčky na MySpeedPuzzling."
-  "title": "Speed puzzleři ze země %country%"
-  "empty": "Ze země %country% zatím nemá veřejný profil žádný speed puzzler."
+    "title": "Speed puzzleři: %country% – Žebříčky a časy"
+    "description": "Poznej speed puzzlery této země (%country%): profily hráčů, nejrychlejší časy skládání a národní žebříčky na MySpeedPuzzling."
+  "title": "Speed puzzleři: %country%"
+  "empty": "Z této země zatím nemá veřejný profil žádný speed puzzler."
 "player_profile":
   "meta":
     "title": "%name% – Profil speed puzzlera"
@@ -23451,7 +23451,6 @@ records:
     last-year: "%last_year%"
     last-12-months: "Posledních 12 měsíců"
     custom: "Vlastní období"
-  unboxed_only: "Naslepo"
   locked_note: "Země, první pokusy, složení naslepo a vlastní data jsou filtry pro členy - tady je žebříček bez nich."
   locked_note_link: "O členství"
 event_day_hint:

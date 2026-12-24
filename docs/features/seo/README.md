@@ -112,7 +112,7 @@ Priority templates (exact EN proposals — adjust freely):
 | Player profile | `{Name} – Speed Puzzler Profile – MySpeedPuzzling` | + generated description; visible H1 |
 | Tracker app | `Puzzle Tracker App – Log Times & Collection` (61 total) | currently 74 chars, truncated on its own target query |
 | Marketplace | move hardcoded English strings to translation keys (all locales) | `{Brand} {Name} Marketplace – Buy or Swap` |
-| players_per_country | `Speed Puzzlers from {Country} – Rankings & Times` | + description; only indexable when ≥1 player |
+| players_per_country | `Speed Puzzlers from {Country} – Rankings & Times`; de, cs, es, fr `Speed Puzzler: {Country} – …` with the country's name in that language | + description; only indexable when ≥1 player |
 | Methodology | `Puzzle Difficulty & MSP Rating – How It Works` | today "How We Calculate" (meaningless in SERP) |
 
 Wire the ~10 existing-but-unused `*.meta.description` translation keys (faq, events, ladder, puzzle_overview, puzzlers, recent_activity) into their templates — content already written, just not connected to `meta_description` blocks.

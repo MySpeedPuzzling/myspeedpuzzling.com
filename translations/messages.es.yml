@@ -115,7 +115,6 @@ loading_place:
 "fastest_time": "Más rápido:"
 "average_time": "Promedio:"
 "median_time": "Mediana:"
-"only_unboxed_filter": "Solo sin caja"
 "only_favorite_players_filter": "Solo jugadores favoritos"
 "only_my_pairs_filter": "Solo mis parejas"
 "only_my_teams_filter": "Solo mis equipos"
@@ -322,7 +321,8 @@ loading_place:
   own_range: "O tu propio rango"
   "only_available": "Solo disponibles para préstamo"
   "only_with_time": "Solo con tiempo ingresado"
-  "only_relax": "Solo puzzles relajados"
+  "unboxed": "Sin caja"
+  "relax": "Puzzles relajados"
   "custom_dates": "Fechas personalizadas"
   "date_from": "Desde"
   "date_to": "Hasta"
@@ -1656,10 +1656,10 @@ competition_referees:
     "title": "Personas"
 "players_per_country":
   "meta":
-    "title": "Speed puzzleros de %country% – Rankings y tiempos"
-    "description": "Conoce a los speed puzzleros de %country%: perfiles de jugadores, tiempos de puzzle más rápidos y rankings nacionales en MySpeedPuzzling."
-  "title": "Speed puzzleros de %country%"
-  "empty": "Todavía ningún speed puzzlero de %country% tiene un perfil público."
+    "title": "Speed puzzleros: %country% – Rankings y tiempos"
+    "description": "Conoce a los speed puzzleros de este país (%country%): perfiles de jugadores, tiempos de puzzle más rápidos y rankings nacionales en MySpeedPuzzling."
+  "title": "Speed puzzleros: %country%"
+  "empty": "Todavía ningún speed puzzlero de este país tiene un perfil público."
 "player_profile":
   "meta":
     "title": "%name% – Perfil de speed puzzlero"
@@ -23454,7 +23454,6 @@ records:
     last-year: "%last_year%"
     last-12-months: "Últimos 12 meses"
     custom: "Fechas personalizadas"
-  unboxed_only: "Sin caja"
   locked_note: "País, primeros intentos, sin caja y tus propias fechas son filtros para miembros: esta es la clasificación sin ellos."
   locked_note_link: "Sobre la membresía"
 event_day_hint:

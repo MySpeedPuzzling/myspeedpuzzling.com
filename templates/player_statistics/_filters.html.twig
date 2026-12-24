@@ -75,7 +75,7 @@
 
     {% for key, switch in {
         first_tries: {icon: 'first', label: 'filters.first_tries', model: 'firstTries', on: filters.onlyFirstTries},
-        unboxed: {icon: 'unboxed', label: 'only_unboxed_filter', model: 'unboxed', on: filters.onlyUnboxed},
+        unboxed: {icon: 'unboxed', label: 'filters.unboxed', model: 'unboxed', on: filters.onlyUnboxed},
     }|filter((switch, key) => key in pill_keys) %}
         {{ include('filters/_part.html.twig', {key: key, icon: switch.icon, label: switch.label|trans, switch: {id: 'statistics-' ~ key, model: switch.model, value: '1', on: switch.on}}, with_context = false) }}
     {% endfor %}

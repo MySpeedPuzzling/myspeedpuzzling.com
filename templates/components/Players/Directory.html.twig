@@ -209,7 +209,7 @@
         {% else %}
             {{ include('_nothing_here.html.twig', {
                 rows: 'people',
-                title: criteria.scope.country is not null ? 'players_per_country.empty'|trans({'%country%': criteria.scope.country.value}) : 'players.directory.empty'|trans,
+                title: criteria.scope.country is not null ? 'players_per_country.empty'|trans({'%country%': app.request.locale == 'en' ? criteria.scope.country.value : criteria.scope.country.localizedName(app.request.locale)}) : 'players.directory.empty'|trans,
             }, with_context = false) }}
         {% endif %}
     {% endif %}

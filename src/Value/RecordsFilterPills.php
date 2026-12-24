@@ -43,7 +43,7 @@ final readonly class RecordsFilterPills
             ? FilterPill::opens('country', 'country', 'ladder.country')
             : FilterPill::chosen('country', 'country', $filter->country->localizedName($locale), isName: true, flag: $filter->country->name, removeUrl: $address($filter->withoutCountry()));
         $pills[] = FilterPill::link('first_try', 'first', 'filters.first_tries', $filter->firstTryOnly, $address($filter->withFirstTryOnly($filter->firstTryOnly === false)));
-        $pills[] = FilterPill::link('unboxed', 'unboxed', 'records.unboxed_only', $filter->unboxedOnly, $address($filter->withUnboxedOnly($filter->unboxedOnly === false)));
+        $pills[] = FilterPill::link('unboxed', 'unboxed', 'filters.unboxed', $filter->unboxedOnly, $address($filter->withUnboxedOnly($filter->unboxedOnly === false)));
 
         return $pills;
     }

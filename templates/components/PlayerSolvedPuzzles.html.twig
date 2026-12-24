@@ -233,8 +233,8 @@
 
             {% for key, switch in {
                 first: {icon: 'first', label: 'filters.first_tries', id: 'only-first-attempt', model: 'onlyFirstTries', on: this.onlyFirstTries},
-                unboxed: {icon: 'unboxed', label: 'only_unboxed_filter', id: 'only-unboxed', model: 'onlyUnboxed', on: this.onlyUnboxed},
-                relax: {icon: 'relax', label: 'filters.only_relax', id: 'only-relax', model: 'onlyRelax', on: this.onlyRelax},
+                unboxed: {icon: 'unboxed', label: 'filters.unboxed', id: 'only-unboxed', model: 'onlyUnboxed', on: this.onlyUnboxed},
+                relax: {icon: 'relax', label: 'filters.relax', id: 'only-relax', model: 'onlyRelax', on: this.onlyRelax},
             } %}
                 {% if key in pill_keys %}
                     {{ include('filters/_part.html.twig', {key: key, icon: switch.icon, label: switch.label|trans, switch: {id: switch.id, model: switch.model, on: switch.on}}, with_context = false) }}
@@ -244,8 +244,8 @@
             {% if not is_member %}
                 {% for key, locked in {
                     first: {icon: 'first', label: 'filters.first_tries'},
-                    unboxed: {icon: 'unboxed', label: 'only_unboxed_filter'},
-                    relax: {icon: 'relax', label: 'filters.only_relax'},
+                    unboxed: {icon: 'unboxed', label: 'filters.unboxed'},
+                    relax: {icon: 'relax', label: 'filters.relax'},
                     period: {icon: 'period', label: 'filters.custom_dates'},
                     difficulty: {icon: 'difficulty', label: 'puzzle_intelligence.difficulty.filter_label'},
                     speed: {icon: 'time', label: 'filters.time_filter'},

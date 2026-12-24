@@ -120,62 +120,6 @@ $hf-card-radius: $card-border-radius;
     letter-spacing: .03em;
 }
 
-// "Today in the community": two stat tiles (a big number, a small label), the pieces under them, then the link - the
-// card's padding the same on every side
-.hf-today {
-    display: flex;
-    flex-direction: column;
-    gap: .5rem;
-    padding: .75rem;
-
-    .hf-rail-title {
-        margin: 0;
-    }
-
-    .hf-link-more {
-        align-self: flex-start;
-    }
-}
-
-.hf-today-tiles {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: .5rem;
-}
-
-.hf-today-tile {
-    display: flex;
-    flex-direction: column;
-    margin: 0;
-    padding: .5rem .625rem;
-    border-radius: .625rem;
-    background: $hf-tint;
-}
-
-.hf-today-number {
-    color: $gray-900;
-    font-size: 1.5rem;
-    font-weight: $font-weight-bold;
-    font-variant-numeric: tabular-nums;
-    line-height: 1.15;
-}
-
-.hf-today-label {
-    color: $gray-700;
-    font-size: .8125rem;
-    line-height: 1.3;
-}
-
-.hf-today-pieces {
-    margin: 0;
-    color: $gray-700;
-    font-size: .8125rem;
-
-    .bi {
-        color: $primary;
-    }
-}
-
 
 // --- Chips: one sticky row that scrolls sideways inside its own box, ⚙ pinned right -----------------------------------
 

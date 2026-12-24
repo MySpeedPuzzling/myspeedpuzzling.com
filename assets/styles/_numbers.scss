@@ -32,6 +32,16 @@ $numbers-down:  #a8393b;
         background: $white;
     }
 
+    // Side by side the numbers stand on one line, also when one label needs two: label, number, note and change share rows
+    @supports (grid-template-rows: subgrid) {
+        > div:not(.numbers__own) {
+            display: grid;
+            grid-row: span 4;
+            grid-template-rows: subgrid;
+            align-content: start;
+        }
+    }
+
     dt {
         display: flex;
         align-items: flex-start;

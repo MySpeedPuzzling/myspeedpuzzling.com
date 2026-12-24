@@ -33,6 +33,7 @@ One meaning, one icon ([icons.md](icons.md)); `_numbers.html.twig` has the list.
 | `cal` | days |
 | `streak` | a streak |
 | `best` | your best time, on your own line |
+| `team` | puzzlers: how many people |
 
 A page that needs another one adds it to that list and to this table. Numbers without a drawing of their own (supporters and
 money on the referral page) go without: all of a card have an icon, or none.

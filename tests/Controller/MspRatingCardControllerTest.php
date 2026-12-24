@@ -47,14 +47,14 @@ final class MspRatingCardControllerTest extends WebTestCase
         self::assertCount(1, $crawler->filter('[data-players-card-close]'));
         self::assertStringContainsString('Turbo-Frame', (string) $browser->getResponse()->headers->get('Vary'));
         // #2 behind Admin today, #1 a week ago (14 Jun)
-        self::assertSame(['Place of 2', 'Rating', 'Best, 10 Jun'], $crawler->filter('.players-card-tiles dt')->each(static fn (Crawler $label): string => $label->text()));
-        self::assertStringStartsWith('#2', trim($crawler->filter('.players-card-tiles dd')->eq(0)->text()));
-        self::assertCount(1, $crawler->filter('.players-card-tiles .lb-move.lb-move-down'));
+        self::assertSame(['Place of 2', 'Rating', 'Best, 10 Jun'], $crawler->filter('.players-card-numbers dt')->each(static fn (Crawler $label): string => $label->text()));
+        self::assertStringStartsWith('#2', trim($crawler->filter('.players-card-numbers dd')->eq(0)->text()));
+        self::assertCount(1, $crawler->filter('.players-card-numbers .lb-move.lb-move-down'));
         // 873 today, 900 a week ago
-        $points = $crawler->filter('.players-card-tiles .lb-move-points.lb-move-down');
+        $points = $crawler->filter('.players-card-numbers .lb-move-points.lb-move-down');
         self::assertSame("▼\u{a0}27", $points->filter('[aria-hidden="true"]')->text());
         self::assertSame('Rating −27 since 14 Jun', $points->filter('.visually-hidden')->text());
-        self::assertSame('#1', trim($crawler->filter('.players-card-tiles dd')->eq(2)->text()));
+        self::assertSame('#1', trim($crawler->filter('.players-card-numbers dd')->eq(2)->text()));
         // Both charts with a switch between them, the rating first; the last stored day is yesterday
         self::assertCount(1, $crawler->filter('.msp-card-chart[data-chart="rating"] canvas'));
         self::assertCount(1, $crawler->filter('.msp-card-chart[data-chart="place"] canvas'));
@@ -76,12 +76,12 @@ final class MspRatingCardControllerTest extends WebTestCase
         $this->rateWithHistory(PlayerFixture::PLAYER_REGULAR, 0.95);
         $this->rateWithHistory(PlayerFixture::PLAYER_ADMIN);
 
-        $points = $this->card($browser, PlayerFixture::PLAYER_REGULAR)->filter('.players-card-tiles .lb-move-points');
+        $points = $this->card($browser, PlayerFixture::PLAYER_REGULAR)->filter('.players-card-numbers .lb-move-points');
         self::assertSame("▲\u{a0}50", $points->filter('[aria-hidden="true"]')->text());
         self::assertSame('Rating +50 since 14 Jun', $points->filter('.visually-hidden')->text());
 
         $new = $this->card($browser, PlayerFixture::PLAYER_ADMIN);
-        self::assertSame('Best place', $new->filter('.players-card-tiles dt')->eq(2)->text());
+        self::assertSame('Best place', $new->filter('.players-card-numbers dt')->eq(2)->text());
         self::assertCount(0, $new->filter('canvas, .msp-card-switch'));
         self::assertStringContainsString('after a second day on the ladder', $new->filter('.msp-story-note')->text());
     }

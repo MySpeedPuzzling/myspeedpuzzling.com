@@ -365,8 +365,8 @@ $msp-teal: #1d6f6b;
 }
 
 // The rating card's middle (msp_rating/_card_story.html.twig) between the parts it shares with the player card
-.msp-card .players-card-tiles .lb-move,
-.msp-card .players-card-tiles .lb-move-points {
+.msp-card .players-card-numbers .lb-move,
+.msp-card .players-card-numbers .lb-move-points {
     display: inline;
     margin: 0;
     font-size: .75rem;

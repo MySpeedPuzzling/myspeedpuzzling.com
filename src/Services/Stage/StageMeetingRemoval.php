@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Services\Stage;
 
+use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
@@ -38,9 +39,11 @@ use Symfony\Component\Messenger\Stamp\DelayStamp;
  * - a round's clock moved - a start now or a countdown (RoundStopwatchLiveUpdates, the website's and API v1's), and for a
  *   start further ahead than LoungeAccess::SOLVING_BEFORE_START_MS once more when standing ends by the clock alone
  *   (TidyStageMeeting, delayed to that moment);
- * - a host's mute, "Mute everyone" and closing the lounge (OnlineModerationActController) - the voice their Join opened
- *   counts no more;
- * - the guest's own key, right after its participant was made (LiveVideoKeys::stageGuest(): a Thank you meanwhile).
+ * - a host's mute, "Mute everyone" and closing the lounge (OnlineModerationActController), a mute from the control room
+ *   (OnlineLiveVideoVoiceController), the guest's own microphone off or "Raise hand" (ApiLoungeVoiceController) - the
+ *   voice their Join opened counts no more; a Done taken back thanks them (LoungeSolvingAgain → StageGuestActs);
+ * - the guest's own key, right after its participant was made (LiveVideoKeys::stageGuest(), `$asItIsNow`: a Thank you
+ *   or a countdown meanwhile).
  * A ban or a take-out deletes their participants in every room already (LoungeRemoval, the ban), "Allow spectators" off
  * empties the meeting (SpectatorsSwitchedHandler). The key of the meeting is refused to anybody not standing at that
  * moment (ApiStagePublicKeyController `not_standing`).
@@ -60,6 +63,7 @@ final readonly class StageMeetingRemoval
         private ClockInterface $clock,
         private LoggerInterface $logger,
         private OnlineStageSettingsRepository $onlineStageSettingsRepository,
+        private EntityManagerInterface $entityManager,
     ) {
     }
 
@@ -96,9 +100,13 @@ final readonly class StageMeetingRemoval
     /**
      * Everybody in the meeting of the round's day who does not stand on the Stage now leaves it
      *
+     * `$asItIsNow`: the day's rounds and lounge are read again from the database first - for a caller whose request
+     * loaded them before a slow call (LiveVideoKeys::stageGuest()), while another request may have started a countdown
+     * or closed the lounge; every other caller runs after its own commit and sees what it wrote
+     *
      * @return list<string> the participants taken out (lower case)
      */
-    public function tidy(CompetitionRound $round): array
+    public function tidy(CompetitionRound $round, bool $asItIsNow = false): array
     {
         if ($this->liveVideoSettings->isAvailable() === false) {
             return [];
@@ -107,6 +115,10 @@ final readonly class StageMeetingRemoval
         $scope = LiveVideoScope::stage($round)->value;
 
         try {
+            if ($asItIsNow) {
+                $this->readTheDayAgain($round);
+            }
+
             $inMeeting = [];
 
             foreach ($this->liveVideoMemberRepository->ofScope($scope, null) as $member) {
@@ -141,6 +153,17 @@ final readonly class StageMeetingRemoval
             ]);
 
             return [];
+        }
+    }
+
+    private function readTheDayAgain(CompetitionRound $round): void
+    {
+        $day = $this->loungeDays->ofRound($round);
+
+        foreach ([$round, ...($day->rounds ?? []), $day?->lounge] as $loaded) {
+            if ($loaded !== null && $this->entityManager->contains($loaded)) {
+                $this->entityManager->refresh($loaded);
+            }
         }
     }
 

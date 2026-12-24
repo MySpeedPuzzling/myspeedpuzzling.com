@@ -16,6 +16,7 @@ use SpeedPuzzling\Web\Services\Lounge\LoungeDays;
 use SpeedPuzzling\Web\Services\Lounge\LoungeSignal;
 use SpeedPuzzling\Web\Services\OfficialResultsApi;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineOrganiserApi;
+use SpeedPuzzling\Web\Services\Stage\StageMeetingRemoval;
 use SpeedPuzzling\Web\Value\CanonicalUuid;
 use SpeedPuzzling\Web\Value\LiveVideoScope;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -42,6 +43,7 @@ final class OnlineLiveVideoVoiceController extends AbstractController
         private readonly CompetitionParticipantRepository $competitionParticipantRepository,
         private readonly LoungeDays $loungeDays,
         private readonly LoungeSignal $loungeSignal,
+        private readonly StageMeetingRemoval $stageMeetingRemoval,
     ) {
     }
 
@@ -130,6 +132,11 @@ final class OnlineLiveVideoVoiceController extends AbstractController
 
         if ($day !== null) {
             $this->loungeSignal->venueChanged($day);
+        }
+
+        if ($allowed === false) {
+            // A guest muted from the control room is off the Stage - out of the public stage meeting too
+            $this->stageMeetingRemoval->tidy($round);
         }
 
         return OfficialResultsApi::json(['voices' => $this->liveVideoVoices->of($scope)]);

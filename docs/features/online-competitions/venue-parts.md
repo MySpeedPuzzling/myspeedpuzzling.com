@@ -1752,11 +1752,14 @@ second Thank you never takes out somebody standing again). Called after the comm
 (`ApiStageAnswerController`) and every clock change of a lounge day's round (`RoundStopwatchLiveUpdates`, the website's
 and API v1's; `clockMoved()`): a start further ahead than `LoungeAccess::SOLVING_BEFORE_START_MS` plans
 `TidyStageMeeting` (`async`, delayed to a second after that moment - no request marks it); a host's mute, "Mute
-everyone" and closing the lounge (`OnlineModerationActController`). A ban or a take-out and "Allow spectators" off
+everyone" and closing the lounge (`OnlineModerationActController`), a control-room mute (`OnlineLiveVideoVoiceController`),
+the guest's own microphone off or "Raise hand" (`ApiLoungeVoiceController`); a Done taken back thanks them
+(`LoungeSolvingAgain`). A ban or a take-out and "Allow spectators" off
 delete already. A delete RealtimeKit refused is tried again (`RetryLiveVideoRemovalHandler` asks
 `StageMeetingRemoval::staysOut()`: a guest not standing, anybody - hosts too - while spectators are off). The key is
 refused to anybody StageGuests does not show at that moment (`not_standing`: solving, thanked, never asked), and asked
-again once its participant was made (`LiveVideoKeys::stageGuest()` → `NotStandingOnStage`, deleted again - a Thank you
+again once its participant was made, with the day's rounds and lounge read again from the database
+(`LiveVideoKeys::stageGuest()` → `tidy(asItIsNow: true)` → `NotStandingOnStage`, deleted again - a Thank you or a countdown
 while the key was made). A1's guest lifecycle calls `tidy()` wherever it ends a standing too. `StageMeetingRemovalTest`;
 harness cases for the unmount at the countdown and `pagehide`.
 

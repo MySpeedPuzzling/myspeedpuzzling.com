@@ -267,7 +267,7 @@ final readonly class LiveVideoKeys
 
         // Standing is asked again once the participant exists there: a Thank you or their round's countdown while the
         // key was being made left nobody to delete it - the tidy does, and nobody gets the key
-        if (in_array(strtolower($context->participant->id->toString()), $this->stageMeetingRemoval->tidy($round), true)) {
+        if (in_array(strtolower($context->participant->id->toString()), $this->stageMeetingRemoval->tidy($round, asItIsNow: true), true)) {
             throw new NotStandingOnStage();
         }
 

@@ -20,7 +20,9 @@ use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
  * Minutes may have passed: whoever is let in again meanwhile - a guest invited and joined anew, a ban that is over - has the
- * same participant at RealtimeKit and stays. Deleted by somebody else in between: nothing to do.
+ * same participant at RealtimeKit and stays. Deleted by somebody else in between: nothing to do. Still out = a studio guest
+ * no longer joined, a ban, or a member of the public stage meeting StageMeetingRemoval::staysOut() keeps out (a guest not
+ * standing on the Stage, anybody while spectators are off).
  */
 #[AsMessageHandler]
 readonly final class RetryLiveVideoRemovalHandler

@@ -9,7 +9,6 @@ use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Entity\LiveVideoMember;
-use SpeedPuzzling\Web\Exceptions\NotStandingOnStage;
 use SpeedPuzzling\Web\Message\RetryLiveVideoRemoval;
 use SpeedPuzzling\Web\Message\ScheduleRoundStart;
 use SpeedPuzzling\Web\Message\TidyStageMeeting;
@@ -17,10 +16,8 @@ use SpeedPuzzling\Web\MessageHandler\RetryLiveVideoRemovalHandler;
 use SpeedPuzzling\Web\MessageHandler\TidyStageMeetingHandler;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Repository\LiveVideoMemberRepository;
-use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoKeys;
 use SpeedPuzzling\Web\Services\Lounge\LoungeAccess;
 use SpeedPuzzling\Web\Services\Lounge\LoungeDays;
-use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccess;
 use SpeedPuzzling\Web\Services\RoundStopwatchLiveUpdates;
 use SpeedPuzzling\Web\Services\Stage\StageGuestActs;
 use SpeedPuzzling\Web\Services\Stage\StageMeetingRemoval;
@@ -170,6 +167,34 @@ final class StageMeetingRemovalTest extends WebTestCase
         $this->assertOutOfTheStageMeetingOnly();
     }
 
+    public function testAMuteFromTheControlRoomTakesTheGuestOut(): void
+    {
+        TestingLogin::asPlayer($this->browser, self::HOST);
+        $this->browser->request('POST', '/en/online-rounds/' . self::ROUND . '/live-video/voices', server: self::pageHeaders(), content: json_encode(['participantId' => OnlineStageScene::GUEST, 'allowed' => false], JSON_THROW_ON_ERROR));
+        self::assertResponseIsSuccessful();
+
+        $this->assertOutOfTheStageMeetingOnly();
+    }
+
+    public function testTheGuestsOwnMicrophoneOffTakesThemOut(): void
+    {
+        $this->browser->request('POST', '/api/compete/' . self::NORA_TOKEN . '/lounge/voice', server: self::pageHeaders(), content: json_encode(['action' => 'stop'], JSON_THROW_ON_ERROR));
+        self::assertResponseIsSuccessful();
+
+        $this->assertOutOfTheStageMeetingOnly();
+    }
+
+    public function testClosingTheLoungeTakesTheGuestOut(): void
+    {
+        TestingLogin::asPlayer($this->browser, self::HOST);
+        $this->browser->request('POST', '/en/online-competitions/' . StageWatchScene::COMPETITION . '/moderation/act', [
+            '_token' => 'csrf-token', 'act' => 'close_lounge', 'day' => StageWatchScene::DAY,
+        ]);
+        self::assertResponseRedirects();
+
+        $this->assertOutOfTheStageMeetingOnly();
+    }
+
     public function testARefusedDeleteIsTriedAgainWhileTheyDoNotStand(): void
     {
         $member = $this->stageMemberId();
@@ -209,18 +234,39 @@ final class StageMeetingRemovalTest extends WebTestCase
         }
     }
 
-    public function testAKeyMadeAsStandingEndedIsDeletedAgainAndRefused(): void
+    public function testAKeyMadeAsAHostEndedTheVoiceIsDeletedAgainAndRefused(): void
     {
-        // The Thank you lands while the key is being made: the controller's check passed, RealtimeKit made the participant
-        $this->standingEndsWithoutAnyRequest();
-        $access = self::getContainer()->get(OnlineAccess::class)->forToken(self::NORA_TOKEN);
+        // Another request ends the standing while RealtimeKit makes the key: the controller's check passed long before,
+        // this request's entities stay as they were loaded
+        $this->whileTheKeyIsMade(fn () => $this->connection->executeStatement('DELETE FROM live_video_voice WHERE participant_id = :id', ['id' => OnlineStageScene::GUEST]));
+    }
 
-        try {
-            self::getContainer()->get(LiveVideoKeys::class)->stageGuest($access);
-            self::fail('no key for somebody who does not stand');
-        } catch (NotStandingOnStage) {
-        }
+    public function testAKeyMadeAsTheirRoundsCountdownBeganIsDeletedAgainAndRefused(): void
+    {
+        $this->whileTheKeyIsMade(fn () => $this->connection->executeStatement(
+            "UPDATE competition_round SET stopwatch_status = 'scheduled', stopwatch_started_at = :at WHERE id = :id",
+            ['at' => TestClock::now()->add(new DateInterval('PT20S'))->format('Y-m-d H:i:s'), 'id' => self::ROUND],
+        ));
+    }
 
+    /**
+     * @param \Closure(): mixed $standingEnds raw SQL only - nothing of this request is cleared or forgotten
+     */
+    private function whileTheKeyIsMade(\Closure $standingEnds): void
+    {
+        $ended = false;
+        RealtimeKitHttpMock::during('/token', static function () use ($standingEnds, &$ended): void {
+            $standingEnds();
+            $ended = true;
+        });
+
+        $this->askKey();
+
+        self::assertTrue($ended, 'standing ended while the key was made');
+        self::assertResponseStatusCodeSame(409);
+        $answer = json_decode((string) $this->browser->getResponse()->getContent(), true);
+        self::assertIsArray($answer);
+        self::assertSame('not_standing', $answer['error'] ?? null);
         $this->assertOutOfTheStageMeetingOnly();
     }
 

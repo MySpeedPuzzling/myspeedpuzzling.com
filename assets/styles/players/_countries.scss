@@ -118,6 +118,7 @@ $players-countries-muted: $text-soft;
 }
 
 .players-countries-table {
+    --small-table-side: .5rem;
     max-width: 30rem;
     font-size: .875rem;
 

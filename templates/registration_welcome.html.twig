@@ -66,20 +66,18 @@
         </div>
 
         <div class="text-center mt-3">
-            <a class="d-inline-block py-2 fw-medium" href="{{ path('getting_started') }}">
-                {{ 'onboarding.welcome.guide_link'|trans }} <i class="bi bi-chevron-right fs-xs ms-1"></i>
-            </a>
+            <a class="link-button link-button--quiet d-inline-block py-2 fw-medium" href="{{ path('getting_started') }}">{{ 'onboarding.welcome.guide_link'|trans }}</a>
             <br>
             <a class="d-inline-block py-2 text-muted" href="{{ path('hub') }}">{{ 'onboarding.welcome.skip'|trans }}</a>
         </div>
 
         {% if not email_verified %}
-            <p class="fs-sm text-muted mt-3 mb-2">
+            <p class="fs-sm text-muted text-center mt-3 mb-2">
                 {{ own_icon('mail', 'line', 'bi me-1') }}{{ 'auth.welcome.verification_sent'|trans({'%email%': email}) }}
             </p>
         {% endif %}
 
-        <p class="fs-sm text-muted mb-0">
+        <p class="fs-sm text-muted text-center mb-0">
             {{ own_icon('book', 'line', 'bi me-1') }}{{ 'onboarding.find_later'|trans }}
         </p>
     </div>

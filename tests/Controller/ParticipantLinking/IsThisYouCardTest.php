@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Controller\ParticipantLinking;
 
 use Doctrine\DBAL\Connection;
+use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionParticipantFixture;
@@ -67,6 +68,21 @@ final class IsThisYouCardTest extends WebTestCase
         $this->assertResponseRedirects();
         self::assertNull($this->linkOf(self::UNCONNECTED));
         self::assertSame(1, $this->rowsOf(PlayerFixture::PLAYER_ADMIN, CompetitionFixture::COMPETITION_WJPC_2024));
+    }
+
+    /** Nobody goes to an event that is over: the way past the name on the list speaks of adding, not of going */
+    public function testAfterTheEventNoAddsThemselves(): void
+    {
+        $browser = self::createClient();
+        $this->rename(self::UNCONNECTED, 'Admin User', 'cz');
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        $words = static fn (Crawler $card): string => trim($card->filter('[data-participant-claim-no]')->text());
+
+        $this->datesOfWjpc('+10 days', '+11 days');
+        self::assertSame("No - I'm going as myself", $words($this->card($browser, self::WJPC_PAGE)));
+
+        $this->datesOfWjpc('-11 days', '-10 days');
+        self::assertSame('No - add me as myself', $words($this->card($browser, self::WJPC_PAGE)));
     }
 
     public function testTwoPeopleOfTheNameGetNoCardButTheHint(): void
@@ -241,6 +257,16 @@ final class IsThisYouCardTest extends WebTestCase
     private function database(): Connection
     {
         return self::getContainer()->get(Connection::class);
+    }
+
+    private function datesOfWjpc(string $from, string $to): void
+    {
+        $now = self::getContainer()->get(ClockInterface::class)->now();
+        $this->database()->executeStatement('UPDATE competition SET date_from = :from, date_to = :to WHERE id = :id', [
+            'from' => $now->modify($from)->format('Y-m-d H:i:s'),
+            'to' => $now->modify($to)->format('Y-m-d H:i:s'),
+            'id' => CompetitionFixture::COMPETITION_WJPC_2024,
+        ]);
     }
 
     private function rename(string $participantId, string $name, null|string $country): void

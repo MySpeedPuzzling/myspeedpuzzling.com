@@ -104,7 +104,7 @@ final class PageSectionsOnPagesTest extends WebTestCase
 
         $sections = $crawler->filter('[data-page-sections] > [data-page-section]');
         self::assertSame(['rich_text', 'faq'], $sections->each(static fn ($section): string => (string) $section->attr('data-page-section')));
-        self::assertSame(['House rules', 'FAQ'], $crawler->filter('[data-page-section] > h2')->each(static fn ($heading): string => $heading->text()));
+        self::assertSame(['House rules', 'FAQ'], $crawler->filter('[data-page-section] h2.part-title')->each(static fn ($heading): string => $heading->text()));
         self::assertStringNotContainsString('Not yet', (string) $browser->getResponse()->getContent());
 
         $link = $crawler->filter('.page-section-rich-text a');
@@ -154,12 +154,12 @@ final class PageSectionsOnPagesTest extends WebTestCase
 
         $crawler = $browser->request('GET', self::EDITION_URL);
         self::assertResponseIsSuccessful();
-        self::assertSame(['This time', 'Series rules', 'Where'], $crawler->filter('[data-page-section] > h2')->each(static fn ($heading): string => $heading->text()));
+        self::assertSame(['This time', 'Series rules', 'Where'], $crawler->filter('[data-page-section] h2.part-title')->each(static fn ($heading): string => $heading->text()));
 
         // The series page shows only its own
         $crawler = $browser->request('GET', self::SERIES_URL);
         self::assertResponseIsSuccessful();
-        self::assertSame(['Series rules', 'Where'], $crawler->filter('[data-page-section] > h2')->each(static fn ($heading): string => $heading->text()));
+        self::assertSame(['Series rules', 'Where'], $crawler->filter('[data-page-section] h2.part-title')->each(static fn ($heading): string => $heading->text()));
         self::assertStringContainsString('Main square 1, Prague', $crawler->filter('[data-page-section="venue"]')->text());
     }
 

@@ -166,7 +166,7 @@ final class SeriesPageUiTest extends WebTestCase
     {
         $crawler = $this->page(self::createClient(), self::SUMMIT);
 
-        self::assertSame('No editions yet.', trim($crawler->filter('[data-series-empty] p')->text()));
+        self::assertSame('No editions yet', trim($crawler->filter('[data-series-empty] p')->text()));
         self::assertCount(0, $crawler->filter('[data-series-next]'));
         self::assertCount(0, $crawler->filter('[data-series-past]'));
         self::assertCount(0, $crawler->filter('[data-series-facts]'));

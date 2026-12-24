@@ -5,12 +5,15 @@
 #}
 {% if collections is not empty %}
     <section class="ev-detail-section ev-org-collections" id="collections" aria-labelledby="org-collections-title" data-org-collections>
-        <h2 class="ev-detail-section-title" id="org-collections-title">{{ 'organization_collection.page.title'|trans }}</h2>
-        <p class="small text-muted mb-3">{{ (is_team ? 'organization_collection.page.lead_team' : 'organization_collection.page.lead')|trans }}</p>
+        {{ include('_part_head.html.twig', {
+            title: 'organization_collection.page.title'|trans,
+            id: 'org-collections-title',
+            note: (is_team ? 'organization_collection.page.lead_team' : 'organization_collection.page.lead')|trans,
+        }, with_context = false) }}
         <ul class="list-unstyled d-flex flex-column gap-2 mb-0">
             {% for collection in collections %}
                 <li>
-                    <a href="{{ path('collection_detail', {collectionId: collection.id}) }}" class="card card-body shadow-sm p-2 d-flex flex-row align-items-center gap-2 text-decoration-none" data-org-collection="{{ collection.id }}">
+                    <a href="{{ path('collection_detail', {collectionId: collection.id}) }}" class="card card-body p-2 d-flex flex-row align-items-center gap-2 text-decoration-none" data-org-collection="{{ collection.id }}">
                         {{ include('collections/_look_tile.html.twig', {look: collection.look, size: 'sm'}) }}
                         <span class="flex-grow-1 min-width-0 fw-medium text-body text-truncate">{{ collection.name }}</span>
                         {% if is_team and collection.visibility.value != 'public' %}

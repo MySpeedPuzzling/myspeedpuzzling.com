@@ -3,7 +3,7 @@
    the page's other external links. Expects: section #}
 <section class="my-4" data-page-section="{{ section.type.value }}">
     {% if section.title %}
-        <h2 class="h5 mb-3">{{ section.title }}</h2>
+        {{ include('_part_head.html.twig', {title: section.title}, with_context = false) }}
     {% endif %}
 
     {% if section.type.value == 'rich_text' %}

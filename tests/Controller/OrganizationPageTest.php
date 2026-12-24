@@ -258,6 +258,8 @@ final class OrganizationPageTest extends WebTestCase
 
         $empty = $crawler->filter('[data-org-nothing-planned]');
         self::assertStringContainsString('Nothing planned yet.', $empty->text());
+        // A quiet link: the draft's notice on top has the page's coral button
+        self::assertCount(0, $empty->filter('.btn'));
         self::assertStringContainsString('organization=' . OrganizationFixture::ORGANIZATION_CEDAR_PENDING_DRAFT, (string) $empty->filter('a')->attr('href'));
         self::assertCount(0, $crawler->filter('[data-org-run]'));
         self::assertCount(0, $crawler->filter('[data-org-past]'));

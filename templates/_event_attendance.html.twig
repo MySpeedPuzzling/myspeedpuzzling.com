@@ -29,7 +29,7 @@
     </div>
 {% endif %}
 {% if attendance.claimCandidate is not null %}
-    {{ include('_event_claim_card.html.twig', {competition_id: competition_id, candidate: attendance.claimCandidate, registration: attendance.registration}) }}
+    {{ include('_event_claim_card.html.twig', {competition_id: competition_id, candidate: attendance.claimCandidate, registration: attendance.registration, is_past: is_past}) }}
 {% endif %}
 {% if attendance.registration is not null %}
     {{ include('_event_registration_card.html.twig', {competition_id: competition_id, attendance: attendance, registration: attendance.registration}) }}

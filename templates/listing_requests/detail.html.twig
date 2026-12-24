@@ -12,16 +12,15 @@
         <div class="col-lg-8 col-md-10">
             {{ include('_back_button.html.twig', {url: path('listing_requests', is_seller ? {tab: 'received'} : {}), title: 'listing_request.list.title'|trans}, with_context = false) }}
 
-            <h1 class="page-title mb-2">{{ (is_seller ? 'listing_request.detail.title_seller' : 'listing_request.detail.title_buyer')|trans({'%name%': name}) }}</h1>
-            <p class="fs-sm text-muted mb-3">
-                {{ request_overview.createdAt|ago }}
-                {% if request_overview.isWaiting %}
-                    · {{ 'listing_request.detail.expires'|trans({'%date%': request_overview.expiresAt|format_date('long')}) }}
-                {% endif %}
-                {% if not is_seller and not request_overview.counterpartIsPrivate %}
-                    · <a href="{{ path('sell_swap_list_detail', {playerId: request_overview.sellerId}) }}">{{ 'listing_request.detail.seller_list'|trans({'%name%': name}) }}</a>
-                {% endif %}
-            </p>
+            {% set seller_list %}{% if not is_seller and not request_overview.counterpartIsPrivate %}<a href="{{ path('sell_swap_list_detail', {playerId: request_overview.sellerId}) }}">{{ 'listing_request.detail.seller_list'|trans({'%name%': name}) }}</a>{% endif %}{% endset %}
+            {{ include('_page_head.html.twig', {
+                title: (is_seller ? 'listing_request.detail.title_seller' : 'listing_request.detail.title_buyer')|trans({'%name%': name}),
+                facts: [
+                    request_overview.createdAt|ago,
+                    request_overview.isWaiting ? 'listing_request.detail.expires'|trans({'%date%': request_overview.expiresAt|format_date('long')}),
+                    seller_list,
+                ],
+            }, with_context = false) }}
 
             {% if request_overview.note is not null %}
                 <blockquote class="border-start ps-3 fst-italic mb-3" style="white-space: pre-line;">“{{ request_overview.note }}”</blockquote>
@@ -46,11 +45,12 @@
 
             <div class="d-flex flex-column gap-2 mb-3">
                 {% for item in request_overview.items %}
-                    <div class="card card-body p-2" data-testid="listing-request-item">
+                    {% set asks = is_seller and item.status.value == 'waiting' %}
+                    <div class="card card-body p-3" data-testid="listing-request-item">
                         <div class="d-flex gap-2 align-items-center">
-                            {{ lazy_puzzle_image(item.image, 'puzzle_small', item.puzzleName, 999, 56, 'rounded', 56) }}
+                            <div class="flex-shrink-0">{{ lazy_puzzle_image(item.image, 'puzzle_small', item.puzzleName, 999, 56, 'rounded', 56) }}</div>
                             <div class="flex-grow-1 min-width-0">
-                                <div class="fw-medium">{{ item.puzzleName }}</div>
+                                <div class="fw-medium" id="request-puzzle-{{ item.itemId }}">{{ item.puzzleName }}</div>
                                 <div class="fs-sm">
                                     <span class="text-muted">{{ item.piecesCount }} {{ 'marketplace.pcs'|trans }}{% if item.manufacturerName %} · {{ item.manufacturerName }}{% endif %} ·</span>
                                     {{ include('listing_requests/_listing_terms.html.twig', {listing_type: item.listingType, price: item.price, currency: item.currency, condition: item.condition}) }}
@@ -59,31 +59,7 @@
                                     {% endif %}
                                 </div>
 
-                                {% if is_seller and item.status.value == 'waiting' %}
-                                    {% if item.reservedForSomebodyElse %}
-                                        <div class="fs-xs text-warning mt-1">{{ 'listing_request.detail.reserved_for_somebody_else'|trans }}</div>
-                                    {% endif %}
-                                    <div class="d-flex flex-wrap gap-1 mt-1" role="radiogroup">
-                                        {% for answer in ['yes', 'gone', 'declined'] %}
-                                            <div class="form-check form-option form-check-inline mb-0">
-                                                <input type="radio" class="form-check-input" id="answer-{{ item.itemId }}-{{ answer }}" form="listing-request-answer-form"
-                                                       name="answers[{{ item.itemId }}]" value="{{ answer }}"
-                                                       {{ answer == 'yes' and item.reservedForSomebodyElse ? 'disabled' }}>
-                                                <label class="form-option-label fs-sm" for="answer-{{ item.itemId }}-{{ answer }}">{{ ('listing_request.answer.' ~ answer)|trans }}</label>
-                                            </div>
-                                        {% endfor %}
-                                    </div>
-                                    {% if item.listingId is not null %}
-                                        {{ include('form/_choice.html.twig', {
-                                            id: 'remove-' ~ item.itemId,
-                                            name: 'removeFromList[]',
-                                            value: item.itemId,
-                                            checked: true,
-                                            words: 'listing_request.answer.remove_from_list'|trans,
-                                            input_attributes: {form: 'listing-request-answer-form'},
-                                        }, with_context: false) }}
-                                    {% endif %}
-                                {% else %}
+                                {% if not asks %}
                                     <div class="mt-1 d-flex flex-wrap align-items-center gap-2">
                                         {{ include('listing_requests/_status_badge.html.twig', {status: item.status, buyer_name: is_seller ? name : null}) }}
                                         {% if item.status.value == 'yes' and not item.reservedForBuyer and item.listingId is not null %}
@@ -107,6 +83,36 @@
                                 {% endif %}
                             </div>
                         </div>
+                        {% if asks %}
+                            {% if item.reservedForSomebodyElse %}
+                                <div class="mt-2">{{ include('_notice.html.twig', {kind: 'waiting', inside: true, text: 'listing_request.detail.reserved_for_somebody_else'|trans}, with_context = false) }}</div>
+                            {% endif %}
+                            <fieldset class="mt-2" aria-labelledby="request-puzzle-{{ item.itemId }}">
+                                {% for answer in ['yes', 'gone', 'declined'] %}
+                                    {{ include('form/_choice.html.twig', {
+                                        kind: 'circle',
+                                        id: 'answer-' ~ item.itemId ~ '-' ~ answer,
+                                        name: 'answers[' ~ item.itemId ~ ']',
+                                        value: answer,
+                                        disabled: answer == 'yes' and item.reservedForSomebodyElse,
+                                        words: ('listing_request.answer.' ~ answer)|trans,
+                                        input_attributes: {form: 'listing-request-answer-form'},
+                                    }, with_context: false) }}
+                                {% endfor %}
+                            </fieldset>
+                            {% if item.listingId is not null %}
+                                <div class="border-top mt-1 pt-1">
+                                    {{ include('form/_choice.html.twig', {
+                                        id: 'remove-' ~ item.itemId,
+                                        name: 'removeFromList[]',
+                                        value: item.itemId,
+                                        checked: true,
+                                        words: 'listing_request.answer.remove_from_list'|trans,
+                                        input_attributes: {form: 'listing-request-answer-form'},
+                                    }, with_context: false) }}
+                                </div>
+                            {% endif %}
+                        {% endif %}
                     </div>
                 {% endfor %}
             </div>

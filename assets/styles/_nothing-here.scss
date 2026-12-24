@@ -1,7 +1,7 @@
 // A list with nothing in it (_nothing_here.html.twig): the list it will be, faint and fading out, the words over its end.
 // Dashed frames stand still on purpose - filled grey shapes mean "still loading"
 
-$nothing-here-frame: #c3ccd8;
+$nothing-here-frame: $edge;
 
 .nothing-here {
     container-type: inline-size;

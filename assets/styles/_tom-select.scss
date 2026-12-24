@@ -117,7 +117,7 @@
     left: 0;
     width: 100%;
     z-index: 10;
-    border: 1px solid #d0d0d0;
+    border: 1px solid $edge;
     background: $white;
     margin: 0.25rem 0 0;
     border-top: 0 none;
@@ -182,8 +182,8 @@
     height: 24px;
     margin: 3px;
     border-radius: 50%;
-    border: 5px solid #d0d0d0;
-    border-color: #d0d0d0 transparent #d0d0d0 transparent;
+    border: 5px solid $edge;
+    border-color: $edge transparent $edge transparent;
     animation: lds-dual-ring 1.2s linear infinite;
 }
 @keyframes lds-dual-ring {
@@ -250,8 +250,8 @@
 .ts-wrapper .dropdown-header {
     position: relative;
     padding: 6px 0.75rem;
-    border-bottom: 1px solid #d0d0d0;
-    background: color-mix($white, #d0d0d0, 85%);
+    border-bottom: 1px solid $edge;
+    background: color-mix($white, $edge, 85%);
     border-radius: var(--#{$prefix}border-radius) var(--#{$prefix}border-radius) 0 0;
 }
 .ts-wrapper .dropdown-header-close {

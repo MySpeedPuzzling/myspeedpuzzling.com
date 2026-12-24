@@ -137,7 +137,7 @@
     flex: none;
     font-size: .875rem;
     font-weight: 600;
-    color: #b02a37;
+    color: $danger-ink;
 }
 
 .rr-row.is-mine:has(.rr-tick:not(:checked)) {

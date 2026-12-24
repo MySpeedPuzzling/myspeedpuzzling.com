@@ -120,12 +120,12 @@ $ntf-muted: $text-soft; // 6:1 on white, 5.4:1 on the hover grey
 
     &.ntf-icon-good {
         background: $success-tint;
-        color: #16714a;
+        color: $success-ink;
     }
 
     &.ntf-icon-bad {
         background: $primary-tint;
-        color: #b92f34;
+        color: $danger-ink;
     }
 
     .rx-clap-icon .rx-clap-f {
@@ -587,7 +587,7 @@ $ntf-muted: $text-soft; // 6:1 on white, 5.4:1 on the hover grey
     padding: 0 6px;
     border-radius: 99px;
     background: $primary;
-    color: #2d0f12; // 6:1 on the coral
+    color: $white;
     font-size: .8125rem;
     font-weight: $font-weight-semibold;
     line-height: 1.125rem;

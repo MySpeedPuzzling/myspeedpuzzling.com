@@ -16,12 +16,13 @@ $ev-coral-ink: $primary-ink;
 $ev-coral-soft: $primary-tint;
 // What happens in a place, not online ($ev-sky-ink): the leaf's band and a card's edge - a meaning, not an accent
 $ev-in-person: $primary-ink;
-$ev-danger-ink: #c8213f;
-$ev-sky-ink: #2463a6;
+$ev-danger-ink: $danger-ink; // words
+$ev-danger-button: #c8213f; // buttons and their frame
+$ev-sky-ink: $info-ink;
 $ev-sky-soft: $info-tint;
 $ev-amber-ink: #8a5a00;
 $ev-amber-soft: #fff6e0;
-$ev-go: #0f7445;
+$ev-go: $success-ink;
 $ev-band-muted: $text-soft;
 $ev-star: #a86a00;
 $ev-sticky-top: calc(var(--header-height, 101px) + var(--ev-toolbar-height, 0px));
@@ -52,7 +53,7 @@ $ev-sticky-top: calc(var(--header-height, 101px) + var(--ev-toolbar-height, 0px)
     }
 
     .border-danger {
-        border-color: $ev-danger-ink !important;
+        border-color: $ev-danger-button !important;
     }
 
     .alert-success {
@@ -60,19 +61,19 @@ $ev-sticky-top: calc(var(--header-height, 101px) + var(--ev-toolbar-height, 0px)
     }
 
     .btn-outline-danger {
-        --#{$prefix}btn-color: #{$ev-danger-ink};
-        --#{$prefix}btn-border-color: #{$ev-danger-ink};
-        --#{$prefix}btn-hover-bg: #{$ev-danger-ink};
-        --#{$prefix}btn-hover-border-color: #{$ev-danger-ink};
-        --#{$prefix}btn-active-bg: #{darken($ev-danger-ink, 6%)};
-        --#{$prefix}btn-active-border-color: #{darken($ev-danger-ink, 6%)};
+        --#{$prefix}btn-color: #{$ev-danger-button};
+        --#{$prefix}btn-border-color: #{$ev-danger-button};
+        --#{$prefix}btn-hover-bg: #{$ev-danger-button};
+        --#{$prefix}btn-hover-border-color: #{$ev-danger-button};
+        --#{$prefix}btn-active-bg: #{darken($ev-danger-button, 6%)};
+        --#{$prefix}btn-active-border-color: #{darken($ev-danger-button, 6%)};
     }
 
     .btn-danger {
-        --#{$prefix}btn-bg: #{$ev-danger-ink};
-        --#{$prefix}btn-border-color: #{$ev-danger-ink};
-        --#{$prefix}btn-hover-bg: #{darken($ev-danger-ink, 6%)};
-        --#{$prefix}btn-hover-border-color: #{darken($ev-danger-ink, 6%)};
+        --#{$prefix}btn-bg: #{$ev-danger-button};
+        --#{$prefix}btn-border-color: #{$ev-danger-button};
+        --#{$prefix}btn-hover-bg: #{darken($ev-danger-button, 6%)};
+        --#{$prefix}btn-hover-border-color: #{darken($ev-danger-button, 6%)};
     }
 
     .btn-warning {

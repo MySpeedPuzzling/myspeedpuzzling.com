@@ -511,7 +511,7 @@
     padding: .4375rem .75rem;
     border-radius: .5rem;
     background: rgba($success, .12);
-    color: #1f6b4a;
+    color: $success-ink;
     font-size: .8125rem;
 
     a {
@@ -527,7 +527,7 @@
 
 .players-card-notice-danger {
     background: rgba($danger, .1);
-    color: #a32646;
+    color: $danger-ink;
 }
 
 .players-card-action-form {

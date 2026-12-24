@@ -190,7 +190,7 @@ a.pr-team-link {
 // lightly green, a slower one the plain chip - never discouraging
 .pr-chip-prediction-ahead {
     background: $success-tint;
-    color: #146c43;
+    color: $success-ink;
 }
 
 // The share next to a rank on a puzzle (_rank_share.html.twig): a short bar filled with the share of the others behind

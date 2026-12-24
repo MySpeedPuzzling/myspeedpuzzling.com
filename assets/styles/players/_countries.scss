@@ -3,7 +3,7 @@
 // Small grey text: #6b7488 keeps 4.6:1 on white at 12 px, where $gray-600 does not reach AA
 $players-countries-muted: $text-soft;
 // The trend colours keep 4.5:1 on the grey tiles and their hover
-$players-countries-up: #16714b;
+$players-countries-up: $success-ink;
 $players-countries-down: #9a4622;
 
 // Client-side tabs (players_tabs_controller.js), shared by the tiles and the Country Cup - the scope switch's look,

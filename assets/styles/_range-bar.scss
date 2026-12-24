@@ -2,9 +2,9 @@
 // decision 15): a white box on the zones, the player's time as a flag over it, and the small box on lists and the next try.
 // Greens on the fast side, quiet greys after the box - never red. The site is light only.
 
-$rb-ring: $success-ink; // 4.5:1 on white
+$rb-ring: $success-ink; // 6:1 on white
 $rb-ink: $gray-900;
-$rb-mint-text: #116b48;
+$rb-mint-text: $success-ink;
 
 .range-bar {
     --box: 50px;
@@ -29,7 +29,7 @@ $rb-mint-text: #116b48;
 
     // Past the box, or no verdict: calm slate
     &--quiet {
-        --flag: #55607a;
+        --flag: #{$text-soft};
     }
 
     &__zone {

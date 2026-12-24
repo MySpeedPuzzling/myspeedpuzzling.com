@@ -951,7 +951,7 @@ edit_time:
         title: "Edit time"
     title: "Edit time"
     delete_button: "Delete — never happened!"
-    delete_modal_confirm: "Delete this result?"
+    delete_modal_confirm: "Delete this result? This can't be undone."
     delete_xp_warning: "You will lose %xp% XP earned by this solve."
 
 error:
@@ -2238,6 +2238,7 @@ flashes:
     fair_use_policy_accepted: "You have accepted the API Usage Policy. You can now generate tokens and request API access."
     competition_join_success: "You have successfully joined the event!"
     competition_leave_success: "You have left the event."
+    competition_not_on_list_success: "You are not on this event's list any more."
     oauth2_request_fields_required: "Please fill in all required fields."
     oauth2_request_submitted: "Your application request has been submitted. You will be notified by email when it is reviewed."
     password_change_failed: "We're sorry, we could not send the password change email right now. We've been notified, please try again later."

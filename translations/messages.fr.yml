@@ -926,7 +926,7 @@ loading_place:
     "title": "Modifier le temps"
   "title": "Modifier le temps"
   "delete_button": "Supprimer — jamais arrivé !"
-  "delete_modal_confirm": "Supprimer ce résultat ?"
+  "delete_modal_confirm": "Supprimer ce résultat ? C'est irréversible."
   "delete_xp_warning": "Vous perdrez les %xp% XP gagnés avec cette résolution."
 "error":
   "generic":
@@ -1769,6 +1769,7 @@ competition_referees:
   "oauth2_request_submitted": "Votre demande d'application a été soumise. Vous serez notifié par e-mail une fois qu'elle aura été examinée."
   "competition_join_success": "Vous vous êtes inscrit à l'événement avec succès !"
   "competition_leave_success": "Vous avez quitté l'événement."
+  "competition_not_on_list_success": "Vous n'êtes plus sur la liste de cet événement."
   "password_change_failed": "Nous sommes désolés, nous n'avons pas pu envoyer l'e-mail de changement de mot de passe pour le moment. Nous avons été notifiés, veuillez réessayer plus tard."
 "hub":
   "title": "Centre"

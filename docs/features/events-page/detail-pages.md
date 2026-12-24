@@ -253,7 +253,7 @@ participants                          (the CompetitionParticipants component, un
   the add/stopwatch/collection dropdown) for puzzles **not** shown in a round. With no rounds this is the only puzzle
   list ("Competition puzzles", or the "no puzzles yet" text on the event page).
 - **Taking part** (`#taking-part`): `_event_attendance.html.twig` (I'm going / You're going + Change + Leave, once it
-  is over "You were on the list." + Change, or the registration card with `id="registration"`), plus "Add my time" on the event page as today. "Your
+  is over "You were on the list." + Change + a quiet "Not me", or the registration card with `id="registration"`), plus "Add my time" on the event page as today. "Your
   competitor page" is white, solid only while the page has no other solid button (the header says "✓ You're going!",
   before and during the event, and there is no "Open my competition page").
 - **Marketplace card** (`_event_offers.html.twig`): unchanged, after Taking part.

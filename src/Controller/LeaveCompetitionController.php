@@ -104,7 +104,8 @@ final class LeaveCompetitionController extends AbstractController
             // The organiser's open participants sheets learn about it (participant-linking.md §5.8)
             $this->sheetLiveUpdates->changedAfterResponse($competitionId);
 
-            $this->addFlash('success', $this->translator->trans('flashes.competition_leave_success'));
+            // "Not me" of an event that is over: nobody leaves it any more
+            $this->addFlash('success', $this->translator->trans($request->request->getBoolean('is_past') ? 'flashes.competition_not_on_list_success' : 'flashes.competition_leave_success'));
         }
 
         return $this->redirect($competitionUrl);

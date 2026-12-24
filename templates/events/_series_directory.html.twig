@@ -32,23 +32,22 @@
                                 {% if line.url %}<a class="ev-series-name" href="{{ line.url }}">{{ line.name }}</a>{% else %}<span class="ev-series-name">{{ line.name }}</span>{% endif %}
                                 <span class="ev-series-sub">
                                     {{- include('event_parts/_place.html.twig', {place: line.place}) -}}
-                                    {#- A series may have no place of its own (every edition has its own location) - no leading dot then -#}
-                                    <span class="ev-series-count">{{ (line.place.isOnline or line.place.city or line.place.country) ? '· ' }}{{ line.editionCount > 0 ? 'events_page.series.editions'|trans({'%count%': line.editionCount}) : 'events_page.series.no_editions'|trans }}</span>
+                                    <span class="ev-series-count">{{ line.editionCount > 0 ? 'events_page.series.editions'|trans({'%count%': line.editionCount}) : 'events_page.series.no_editions'|trans }}</span>
+                                    <span class="ev-series-next ev-series-next-{{ line.next.type }}">
+                                        {%- if line.next.type == 'next' -%}
+                                            {{ 'events_page.series.next'|trans({'%date%': line.next.date|events_date('MMMEd')}) }}
+                                        {%- elseif line.next.type == 'live' -%}
+                                            {{ include('_label.html.twig', {kind: 'live'}, with_context = false) }}
+                                        {%- elseif line.next.type == 'ongoing' -%}
+                                            {{ 'events_page.series.ongoing'|trans }}
+                                        {%- elseif line.next.type == 'last' -%}
+                                            {{ 'events_page.series.last'|trans({'%date%': line.next.date|events_date('yMMMd')}) }}
+                                        {%- else -%}
+                                            {{ 'events_page.series.no_dates'|trans }}
+                                        {%- endif -%}
+                                    </span>
                                 </span>
                                 {% if line.organization %}<span class="ev-series-by" data-ev-series-by="{{ line.organization.id }}">{{ 'organization_page.series_by'|trans({'%name%': '<a class="ev-series-by-link" href="' ~ path('organization_detail', {slug: line.organization.slug})|e ~ '">' ~ line.organization.name|e ~ '</a>'})|raw }}</span>{% endif %}
-                                <span class="ev-series-next ev-series-next-{{ line.next.type }}">
-                                    {%- if line.next.type == 'next' -%}
-                                        {{ 'events_page.series.next'|trans({'%date%': line.next.date|events_date('MMMEd')}) }}
-                                    {%- elseif line.next.type == 'live' -%}
-                                        {{ include('_label.html.twig', {kind: 'live'}, with_context = false) }}
-                                    {%- elseif line.next.type == 'ongoing' -%}
-                                        {{ 'events_page.series.ongoing'|trans }}
-                                    {%- elseif line.next.type == 'last' -%}
-                                        {{ 'events_page.series.last'|trans({'%date%': line.next.date|events_date('yMMMd')}) }}
-                                    {%- else -%}
-                                        {{ 'events_page.series.no_dates'|trans }}
-                                    {%- endif -%}
-                                </span>
                                 {% if line.isPending %}{{ include('_label.html.twig', {kind: 'waiting', label: 'events_page.tag.waiting_for_approval'|trans, class: 'ev-tag-waiting_for_approval'}, with_context = false) }}{% endif %}
                             </div>
                             {{ include('event_parts/_row_actions.html.twig', {
@@ -75,8 +74,10 @@
                         <div class="ev-series-main">
                             {% if row.url %}<a class="ev-series-name" href="{{ row.url }}">{{ row.title }}</a>{% else %}<span class="ev-series-name">{{ row.title }}</span>{% endif %}
                             {#- A long span without rounds has its place and "Runs until …"; an online event without dates has neither -#}
-                            <span class="ev-series-sub">{{ row.from ? include('event_parts/_place.html.twig', {place: row.place}) : 'events_page.series.no_fixed_dates'|trans }}</span>
-                            <span class="ev-series-next">{{ 'events_page.series.ongoing'|trans }}</span>
+                            <span class="ev-series-sub">
+                                {%- if row.from %}{{ include('event_parts/_place.html.twig', {place: row.place}) }}{% else %}<span class="ev-series-count">{{ 'events_page.series.no_fixed_dates'|trans }}</span>{% endif -%}
+                                <span class="ev-series-next">{{ 'events_page.series.ongoing'|trans }}</span>
+                            </span>
                             {#- Waiting for approval, registration, "Runs until …", "N going" - an ongoing event takes registrations too -#}
                             {{ include('event_parts/_row_tags.html.twig', {tags: row.tags}) }}
                         </div>

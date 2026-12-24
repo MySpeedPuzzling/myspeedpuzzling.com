@@ -89,7 +89,9 @@ counts, and "More countries…") and, in the list view, a **mini calendar** whos
 
 `[date tile] [name, edition name / place / by … / when · N going / tags] [☆ · ⋯]` - Jan's pick "The date first",
 2026-12-23. The lists are white cards, from edge to edge on a phone (`.ev-rows`, `.ev-lines`, `.ev-series-lines`). From
-992 px "In 10 days · 64 going" stands at the right of the name.
+992 px "In 10 days · 64 going" stands at the right of the name. Below that the place, the days left and "N going" are one line
+of facts, and so are a series line's place, number of editions and "Next: …": one that does not fit goes to the next line as a
+whole, without its dot (mixin `ev-flow`).
 
 - **Date tile** (`_date_leaf.html.twig`, one on the whole site): grey, weekday (`Sat–Sun`), day (`10–11`), month (`Oct`, `Oct–Nov`
   across months); an outlined "TBA" without a date. No colour for in person or online: the place line says it in words

@@ -33,7 +33,6 @@
         <p class="ev-round-meta">
             {{ include('_label.html.twig', {label: ('competition.round.category.' ~ round.category.value)|trans, attributes: {'data-round-category': round.category.value}}, with_context = false) }}
             {%- if round.minutesLimit is not null %}<span class="ev-round-limit">{{ 'event_rounds.minutes'|trans({'%count%': round.minutesLimit}) }}</span>{% endif %}
-            <span class="ev-round-where">{{ (online ? 'events_page.place.online' : 'events_page.series.in_person')|trans }}</span>
             {%- if item.time %}{{ include('event_parts/_event_time.html.twig', {time: item.time, online: online}) }}{% endif %}
             {% if item.when %}{{ include('event_parts/_when.html.twig', {when: item.when}) }}{% endif %}
         </p>

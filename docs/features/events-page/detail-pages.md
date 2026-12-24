@@ -204,8 +204,8 @@ participants                          (the CompetitionParticipants component, un
 - **One row per round**, in schedule order (`GetEditionRounds`: by start, ties by id), each with `id="round-<id>"` -
   the anchor the events page and the series page link sessions to. Today the edition page puts the id on its round
   block and the event page on empty spans; both become the row.
-- **Date tile**: the round's start day in its own zone (`RoundTimezone`). "In person" or "Online" is said in words beside the
-  time limit.
+- **Date tile**: the round's start day in its own zone (`RoundTimezone`). In person or online is the whole event's, never a
+  round's: the page's head says "Online", the place or "In person", the rounds do not repeat it.
 - **Name** as the round badge in its colour (`RoundBadgeColor`, as everywhere a round appears), the category pill
   (Solo / Pair / Team, `data-round-category`), the time limit, and the **start time in the event's zone with the zone
   named** (`data-round-zone`); online events add the visitor's time in the browser (below).

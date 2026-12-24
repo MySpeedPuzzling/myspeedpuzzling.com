@@ -197,8 +197,8 @@ final class EventPagesUiTest extends WebTestCase
         self::assertCount(3, $crawler->filter('h3.ev-round-title'));
         self::assertCount(3, $rounds->filter('.ev-leaf'));
         self::assertCount(0, $crawler->filter('.ev-round-same-day'));
-        // The tile has no colour for it: the round says it in words
-        self::assertSame(['In person', 'In person', 'In person'], $rounds->filter('.ev-round-where')->each(static fn (Crawler $where): string => $where->text()));
+        // In person or online is the whole event's: its head says it, the rounds do not repeat it
+        self::assertStringNotContainsString('In person', $rounds->text());
         // Nothing folded before the event; the Friday round is the next one
         self::assertCount(0, $crawler->filter('details[data-testid="earlier-rounds"]'));
         self::assertNull($crawler->filter('[data-event-rounds]')->attr('data-controller'));

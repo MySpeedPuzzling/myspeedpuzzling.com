@@ -234,6 +234,10 @@ final class EventsListUiTest extends WebTestCase
         self::assertSame('In person', trim($meadow->filter('.ev-place')->text()));
         self::assertSame('In person', trim($crawler->filter('.ev-your-event')->last()->filter('.ev-your-place')->text()));
 
+        // Its own page says it in the head
+        $page = $this->page($browser, '/en/events/meadow-puzzle-championship');
+        self::assertSame('In person', trim($page->filter('.ev-detail-facts .ev-place')->text()));
+
         $own = $crawler->filter('.ev-agenda .ev-row-going');
         self::assertGreaterThan(0, $own->count());
         self::assertCount($own->count(), $own->filter('.ev-tag-going .label-pill--you'));

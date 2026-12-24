@@ -579,9 +579,7 @@
 }
 
 .ev-series-sub {
-    display: flex;
-    gap: .3em;
-    min-width: 0;
+    @include ev-flow(".ev-place, .ev-series-count, .ev-series-next");
     margin-top: .125rem;
     color: $ev-muted;
     font-size: .8125rem;
@@ -593,10 +591,7 @@
 }
 
 .ev-series-next {
-    display: block;
-    margin-top: .125rem;
     color: $ev-ink-2;
-    font-size: .8125rem;
 }
 
 // ---- archive and past lines -----------------------------------------------------------------------------------------

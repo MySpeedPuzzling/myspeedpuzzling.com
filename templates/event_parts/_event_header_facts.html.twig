@@ -1,12 +1,12 @@
 {#
     The facts line of the edition and event pages' header (owner: workstream B, docs/features/events-page/detail-pages.md
-    "The shared header"): Online or the place, the dates (a day, a range, "Date not set", or "Runs until …" while a span
+    "The shared header"): Online, the place or "In person" (true for every round of the event, so the rounds do not repeat it), the dates (a day, a range, "Date not set", or "Runs until …" while a span
     of more than 31 days without rounds runs), a single round's start time in the event's zone, "Live" while a round
     runs, "Recurring" (editions), "N rounds" (2+).
     Each fact is one child of .ev-detail-facts, which draws the dots between them.
     Variables: event_place (Place), timeline (RoundsTimeline), event_title (EventTitle), recurring (bool)
 #}
-{{- include('event_parts/_place.html.twig', {place: event_place}) }}
+{{- include('event_parts/_place.html.twig', {place: event_place, say_in_person: true}) }}
 {% if timeline.start %}
     {#- RoundsTimeline::$runsUntilEnd - decided on the controller's clock -#}
     {% if timeline.runsUntilEnd %}

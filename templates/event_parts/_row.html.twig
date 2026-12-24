@@ -1,7 +1,7 @@
 {# One agenda row (owner: workstream A). Variables: row (AgendaRow); search_ids from the page (null without a query).
    A month roll-up shows at most 6 date chips, then "+N more" to the series page (high-frequency-series.md).
-   The date tile, then the name (an edition's own name after a comma, never cut), the place, "In 10 days · 64 going" -
-   on a computer at the right of the name - and the labels. The viewer's own event is coral (`ev-row-going`).
+   The date tile, then the name (an edition's own name after a comma, never cut), "Kraków, Poland · In 10 days · 64
+   going" - on a computer the days left at the right of the name - and the labels. The viewer's own event is coral (`ev-row-going`).
    No id attributes - the calendar clones rows. One link per row: the name, stretched over the row; the session chips,
    the star and the ⋯ sit above it. No star on a row waiting for approval (admins only).
    Optional: series_rows (bool, the series page: `data-series-edition` = the competition id on the row), show_logo (bool,
@@ -36,19 +36,22 @@
             <span class="ev-row-name">{{ row.title }}{{ edition }}</span>
         {% endif %}
         {%- if row_details|default(null) %}{{ include('event_parts/_row_rounds.html.twig', {details: row_details, show_categories: show_categories|default(false), class: 'ev-row-rounds'}) }}{% endif %}
-        <div class="ev-row-meta">
-            {{ include('event_parts/_place.html.twig', {place: row.place, say_in_person: true}) }}
-            {%- if row.time %}{{ include('event_parts/_event_time.html.twig', {time: row.time, online: row.place.isOnline}) }}{% endif %}
-            {%- if row.status.value == 'notset' %}<span class="ev-row-tba" data-edition-date-not-set>{{ 'edition.date_not_set'|trans }}</span>{% endif %}
+        {#- On a phone one line of facts that wraps between them, on a computer the days left stand at the right -#}
+        <div class="ev-row-facts">
+            <div class="ev-row-meta">
+                {{ include('event_parts/_place.html.twig', {place: row.place, say_in_person: true}) }}
+                {%- if row.time %}{{ include('event_parts/_event_time.html.twig', {time: row.time, online: row.place.isOnline}) }}{% endif %}
+                {%- if row.status.value == 'notset' %}<span class="ev-row-tba" data-edition-date-not-set>{{ 'edition.date_not_set'|trans }}</span>{% endif %}
+            </div>
+            {% if (row.when and not live) or going_count %}
+                <p class="ev-row-when">
+                    {%- if row.when and not live %}{{ include('event_parts/_when.html.twig', {when: row.when}) }}{% endif -%}
+                    {%- if going_count %}<span class="ev-tag-going_count">{{ going_count.type.translationKey|trans({'%count%': going_count.count}) }}</span>{% endif -%}
+                </p>
+            {% endif %}
         </div>
         {#- A one-time event's publicly visible organization, like the series lines' "by …" (the events page only) -#}
         {% if row.organization %}<span class="ev-series-by ev-row-by" data-ev-row-by="{{ row.organization.id }}">{{ 'organization_page.series_by'|trans({'%name%': '<a class="ev-series-by-link" href="' ~ path('organization_detail', {slug: row.organization.slug})|e ~ '">' ~ row.organization.name|e ~ '</a>'})|raw }}</span>{% endif %}
-        {% if (row.when and not live) or going_count %}
-            <p class="ev-row-when">
-                {%- if row.when and not live %}{{ include('event_parts/_when.html.twig', {when: row.when}) }}{% endif -%}
-                {%- if going_count %}<span class="ev-tag-going_count">{{ going_count.type.translationKey|trans({'%count%': going_count.count}) }}</span>{% endif -%}
-            </p>
-        {% endif %}
         {% if row.isGroup %}
             <div class="ev-sessions">
                 <span class="ev-sessions-n">{{ 'events_page.row.sessions'|trans({'%count%': row.datesCount}) }}</span>

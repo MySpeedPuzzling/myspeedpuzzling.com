@@ -7,7 +7,6 @@
     standalone: "When to show this result", a page of its own - no switch, and no stars because everything there is needed.
 #}
 {% set hidden_mark = standalone|default(false) ? 'none' : 'needed' %}
-{% set hidden_wrong = hidden_until.error is not null ? {'aria-invalid': 'true', 'aria-describedby': 'hidden-until-error'} : {} %}
 <div class="hidden-until" data-testid="hidden-until"
      data-controller="hidden-until"
      data-hidden-until-rounds-url-value="{{ path('hidden_until_rounds') }}"
@@ -26,7 +25,7 @@
         }, with_context = false) }}
     {% endif %}
 
-    <fieldset class="{{ standalone|default(false) ? '' : 'field-inside' }} {{ hidden_until.on ? '' : 'd-none' }}" data-hidden-until-target="panel" {{ hidden_until.on ? '' : 'disabled' }}>
+    <fieldset class="{{ standalone|default(false) ? '' : 'field-inside' }} {{ hidden_until.on ? '' : 'd-none' }}" data-hidden-until-target="panel" {{ hidden_until.on ? '' : 'disabled' }}{% if hidden_until.error is not null %} aria-describedby="hidden-until-error"{% endif %}>
         <legend class="visually-hidden">{{ 'hidden_results.form.switch'|trans }}</legend>
         <div class="form-text mt-0 mb-1">{{ 'hidden_results.form.help'|trans }}</div>
 

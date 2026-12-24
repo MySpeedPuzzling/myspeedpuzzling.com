@@ -150,7 +150,7 @@ final class AlbumFlowTest extends WebTestCase
         // The modal: the albums, "New gallery"; somebody else's result is nothing to add
         $modal = $browser->request('GET', '/en/add-to-gallery?results=' . PuzzleSolvingTimeFixture::TIME_08 . ',' . PuzzleSolvingTimeFixture::TIME_02, server: ['HTTP_TURBO_FRAME' => 'modal-frame']);
         self::assertResponseIsSuccessful();
-        self::assertCount(1, $modal->filter('turbo-frame#modal-frame [data-modal-sheet]'));
+        self::assertCount(1, $modal->filter('turbo-frame#modal-frame [data-modal-scrollable]:not([data-modal-sheet])'));
         self::assertStringContainsString('1 finish with its photos.', $modal->text());
         self::assertSame('/en/my-galleries/new?results=' . PuzzleSolvingTimeFixture::TIME_08, $modal->filter('[data-testid="gallery-add-new"]')->attr('href'));
         $button = $modal->filter('[data-testid="gallery-add-to-' . $galleryId . '"]');
@@ -165,7 +165,7 @@ final class AlbumFlowTest extends WebTestCase
 
         // Already there: the check
         $modal = $browser->request('GET', '/en/add-to-gallery?results=' . PuzzleSolvingTimeFixture::TIME_08, server: ['HTTP_TURBO_FRAME' => 'modal-frame']);
-        self::assertStringContainsString('Already in it', $modal->filter('[data-testid="gallery-add-to-' . $galleryId . '"]')->text());
+        self::assertStringContainsString('Already in it', $modal->filter('div[data-testid="gallery-add-to-' . $galleryId . '"]')->text(), 'A line, nothing to press');
 
         // The result itself
         $result = $this->page($browser, '/en/result/' . PuzzleSolvingTimeFixture::TIME_08);

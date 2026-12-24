@@ -147,7 +147,7 @@ final class MarketplaceControllerTest extends WebTestCase
         $browser->request('GET', '/en/marketplace');
 
         $this->assertResponseIsSuccessful();
-        $this->assertSelectorExists('.alert-warning');
+        $this->assertSelectorExists('[data-testid="marketplace-disclaimer"]');
     }
 
     public function testDisclaimerIsVisibleForUserWhoHasNotDismissed(): void
@@ -159,7 +159,7 @@ final class MarketplaceControllerTest extends WebTestCase
         $browser->request('GET', '/en/marketplace');
 
         $this->assertResponseIsSuccessful();
-        $this->assertSelectorExists('.alert-warning');
+        $this->assertSelectorExists('[data-testid="marketplace-disclaimer"]');
     }
 
     public function testDisclaimerIsHiddenForUserWhoHasDismissed(): void
@@ -171,7 +171,7 @@ final class MarketplaceControllerTest extends WebTestCase
         $browser->request('GET', '/en/marketplace');
 
         $this->assertResponseIsSuccessful();
-        $this->assertSelectorNotExists('.alert-warning');
+        $this->assertSelectorNotExists('[data-testid="marketplace-disclaimer"]');
     }
 
     public function testDisclaimerIsHiddenAfterDismissing(): void
@@ -183,7 +183,7 @@ final class MarketplaceControllerTest extends WebTestCase
         // Disclaimer is visible before dismissing
         $browser->request('GET', '/en/marketplace');
         $this->assertResponseIsSuccessful();
-        $this->assertSelectorExists('.alert-warning');
+        $this->assertSelectorExists('[data-testid="marketplace-disclaimer"]');
 
         // Dismiss the hint
         $browser->request('POST', '/en/dismiss-hint', ['type' => 'marketplace_disclaimer']);
@@ -192,6 +192,6 @@ final class MarketplaceControllerTest extends WebTestCase
         // Disclaimer is hidden after reload
         $browser->request('GET', '/en/marketplace');
         $this->assertResponseIsSuccessful();
-        $this->assertSelectorNotExists('.alert-warning');
+        $this->assertSelectorNotExists('[data-testid="marketplace-disclaimer"]');
     }
 }

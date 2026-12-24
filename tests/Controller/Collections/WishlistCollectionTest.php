@@ -80,6 +80,8 @@ final class WishlistCollectionTest extends WebTestCase
     public function testTheOwnerSeesOffersAndWhoCouldLendAndAsks(): void
     {
         TestingLogin::asPlayer($this->browser, $this->wisher);
+        // "Confirm your e-mail" would go before the offers
+        $this->database()->executeStatement('UPDATE user_account SET email_verified_at = registered_at WHERE user_id = :user', ['user' => 'test|wisher']);
         $crawler = $this->browser->request('GET', '/en/collection/' . $this->wishes);
         self::assertResponseIsSuccessful();
 
@@ -92,6 +94,11 @@ final class WishlistCollectionTest extends WebTestCase
         self::assertStringContainsString('1 of 1 puzzles on this list', $crawler->filter('main')->text());
         self::assertCount(0, $crawler->filter('#library-collection-' . $this->gotIt));
 
+        // Waits hidden until a filter leaves nothing (collection_filter_controller.js)
+        self::assertSame('No puzzles match the specified filters', $crawler->filter('.hidden[data-collection-filter-target="noResults"] > .nothing-here')->text());
+
+        self::assertCount(1, $crawler->filter('[data-testid="wishlist-offers"]'));
+        self::assertSame('1', $crawler->filter('.page-head-buttons > [data-testid="ask-to-borrow"]:first-child .page-head-count')->text());
         // Free: the only thing to do with the ticked ones is to ask
         self::assertCount(1, $crawler->filter('[data-collection-selection-target="checkbox"]'));
         self::assertSame(['/en/borrow-requests/ask'], $crawler->filter('.collection-selection-bar button[formaction]')->extract(['formaction']));

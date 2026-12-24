@@ -3920,11 +3920,10 @@ competition_referees:
   "system_name": "Collection de Puzzles"
   "export_button": "Exporter"
   "barcodes_hint":
-    "text": "{1}1 puzzle de votre collection n'a pas encore de code-barres.|[0,Inf[%count% puzzles de votre collection n'ont pas encore de code-barres."
+    "text": "{1}1 puzzle de votre collection n'a pas encore de code-barres|[0,Inf[%count% puzzles de votre collection n'ont pas encore de code-barres"
     "help": "Scannez les boîtes pour que tout le monde les trouve plus vite."
     "karma": "Chacun vous rapporte du karma."
     "link": "Les scanner"
-    "dismiss": "Masquer"
   "in_your_collection": "Dans votre collection"
   "title": "Bibliothèque de puzzles"
   "title_other": "Bibliothèque de puzzles de %name%"
@@ -4175,11 +4174,12 @@ competition_referees:
   "reserved.success": "L'offre a été marquée comme réservée."
   "listing_unavailable": "Cette offre n'est plus disponible — elle a peut-être déjà été vendue, échangée ou retirée."
   "settings_alert":
+    "title":
+      "currency": "Indiquez votre devise"
+      "countries": "Choisissez les pays où vous expédiez"
+      "both": "Indiquez votre devise et les pays où vous expédiez"
+    "text": "Les acheteurs le voient sur chacune de vos offres."
     "cta": "Terminer la configuration"
-    "missing_currency": "Définir votre devise"
-    "missing_shipping_countries": "Ajouter des pays d'expédition"
-    "subtitle": "Si vous souhaitez publier des offres sur le Marketplace, veuillez d'abord compléter ces étapes."
-    "title": "Presque terminé !"
 "puzzler_offers":
   "badge": "{1}%count% offre|[0,Inf[%count% offres"
   "badge_from": "{1}%count% offre dès %price%|[0,Inf[%count% offres dès %price%"

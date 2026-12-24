@@ -12,7 +12,6 @@ use SpeedPuzzling\Web\Query\GetEventsWithSellersGoing;
 use SpeedPuzzling\Web\Query\GetMarketplaceEvents;
 use SpeedPuzzling\Web\Query\GetMarketplaceListings;
 use SpeedPuzzling\Web\Query\GetPuzzleOverview;
-use SpeedPuzzling\Web\Query\IsHintDismissed;
 use SpeedPuzzling\Web\Results\EventWithSellersGoing;
 use SpeedPuzzling\Web\Results\MarketplaceEvent;
 use SpeedPuzzling\Web\Results\MarketplaceListingsCount;
@@ -26,7 +25,6 @@ use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\CountryCode;
 use SpeedPuzzling\Web\Value\DifficultyFilter;
 use SpeedPuzzling\Web\Value\DifficultyTier;
-use SpeedPuzzling\Web\Value\HintType;
 use SpeedPuzzling\Web\Value\ListingType;
 use SpeedPuzzling\Web\Value\PiecesRange;
 use SpeedPuzzling\Web\Value\PuzzleCondition;
@@ -171,7 +169,6 @@ final class MarketplaceListing
         readonly private GetMarketplaceListings $getMarketplaceListings,
         readonly private GetPuzzleOverview $getPuzzleOverview,
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
-        readonly private IsHintDismissed $isHintDismissed,
         readonly private UrlGeneratorInterface $urlGenerator,
         readonly private TranslatorInterface $translator,
         readonly private ResolveDifficultyTiers $resolveDifficultyTiers,
@@ -477,17 +474,6 @@ final class MarketplaceListing
         }
 
         return null;
-    }
-
-    public function isSettingsChecklistDismissed(): bool
-    {
-        $profile = $this->retrieveLoggedUserProfile->getProfile();
-
-        if ($profile === null) {
-            return false;
-        }
-
-        return ($this->isHintDismissed)($profile->playerId, HintType::MarketplaceSettingsChecklist);
     }
 
     public function getPuzzleName(): null|string

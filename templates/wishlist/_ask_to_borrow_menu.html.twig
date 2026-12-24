@@ -1,0 +1,14 @@
+{# Behind the ⋯ while "Ask to borrow" is among the buttons: Edit where it gave up its place, and the requests sent.
+   edit_path: null|string #}
+{% if edit_path is not null %}
+    <li>
+        <a class="dropdown-item" href="{{ edit_path }}" data-turbo="true" data-turbo-frame="modal-frame">
+            {{ include('action_list/_line.html.twig', {icon: 'edit', label: 'edit'|trans}, with_context = false) }}
+        </a>
+    </li>
+{% endif %}
+<li>
+    <a class="dropdown-item" href="{{ path('borrow_requests') }}">
+        {{ include('action_list/_line.html.twig', {icon: 'chat', label: 'borrow_request.my_requests'|trans}, with_context = false) }}
+    </a>
+</li>

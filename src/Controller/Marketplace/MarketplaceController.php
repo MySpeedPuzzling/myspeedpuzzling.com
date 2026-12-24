@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Query\IsHintDismissed;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\HintType;
 use SpeedPuzzling\Web\Value\MarketplaceEventsBanner;
+use SpeedPuzzling\Web\Value\MissingSellSwapSettings;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -55,7 +56,10 @@ final class MarketplaceController extends AbstractController
     )]
     public function __invoke(Request $request, string $puzzleId = ''): Response
     {
-        $disclaimerDismissed = false;
+        // One notice on the page (DESIGN.md "The One Notice Rule"), each once the one before is closed or done: an address our
+        // e-mails don't reach, be careful, "Confirm your e-mail", the member's missing settings, the events
+        $notice = HintType::MarketplaceDisclaimer;
+        $missingSettings = null;
         $eventsHintState = null;
         $eventsBanner = null;
         // "Pick up at an event" is a filtered view of the marketplace - kept out of the index, links followed
@@ -63,15 +67,25 @@ final class MarketplaceController extends AbstractController
 
         $loggedPlayer = $this->retrieveLoggedUserProfile->getProfile();
         if ($loggedPlayer !== null) {
-            // Both banners of the page in one query; the events banner's state only while it is not dismissed
             $dismissed = $this->isHintDismissed->dismissedAmong(
                 $loggedPlayer->playerId,
                 HintType::MarketplaceDisclaimer,
+                HintType::MarketplaceSettingsChecklist,
                 HintType::MarketplaceAtEvents,
             );
-            $disclaimerDismissed = in_array(HintType::MarketplaceDisclaimer, $dismissed, true);
+            $missingSettings = $loggedPlayer->activeMembership ? MissingSellSwapSettings::in($loggedPlayer->sellSwapListSettings) : null;
 
-            if (in_array(HintType::MarketplaceAtEvents, $dismissed, true) === false) {
+            $notice = match (true) {
+                $loggedPlayer->emailUndeliverable !== null => null,
+                in_array(HintType::MarketplaceDisclaimer, $dismissed, true) === false => HintType::MarketplaceDisclaimer,
+                $loggedPlayer->emailNeedsAttention() => null,
+                $missingSettings !== null && in_array(HintType::MarketplaceSettingsChecklist, $dismissed, true) === false => HintType::MarketplaceSettingsChecklist,
+                in_array(HintType::MarketplaceAtEvents, $dismissed, true) === false => HintType::MarketplaceAtEvents,
+                default => null,
+            };
+
+            // The events' state is asked for only when it is their turn
+            if ($notice === HintType::MarketplaceAtEvents) {
                 $eventsHintState = $this->getMarketplaceEventsHintState->forPlayer($loggedPlayer->playerId);
                 $eventsBanner = $eventsHintState->banner($loggedPlayer->activeMembership);
 
@@ -103,7 +117,9 @@ final class MarketplaceController extends AbstractController
         }
 
         return $this->render('marketplace/index.html.twig', [
-            'disclaimer_dismissed' => $disclaimerDismissed,
+            'notice' => $notice,
+            'page_notice_first' => $loggedPlayer !== null && $notice === HintType::MarketplaceDisclaimer,
+            'missing_settings' => $missingSettings,
             'puzzle_id' => $puzzleId,
             'puzzle_overview' => $puzzleOverview,
             'events_banner' => $eventsBanner,

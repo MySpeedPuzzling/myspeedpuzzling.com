@@ -23,21 +23,27 @@
     {% set count %}{{ 'wish_list.items_count'|trans({'%count%': '<span id="wishlist-count" data-collection-items-target="count">' ~ items|length ~ '</span>'})|raw }}{% endset %}
     {% set who_sees_it %}{% if is_own %}{{ include('collections/_who_sees_it.html.twig', {visibility: collection.visibility.value, edit_path: edit_path}, with_context = false) }}{% endif %}{% endset %}
     {% set share %}{{ include('_share_button.html.twig', {share_url: absolute_url(own_path), share_title: collection.name ~ ' – ' ~ profile_name(player), class: 'btn btn-outline-secondary'}, with_context = false) }}{% endset %}
+    {# Favorites could lend some of them: the first button. Beside Share there is no room for Edit then (three at most) #}
+    {% set asks = is_own and wishlist_availability.canAskSomebody %}
+    {% set edit_in_menu = asks and collection.visibility.value == 'public' %}
+    {% set ask_to_borrow %}{% if asks %}{{ include('wishlist/_ask_to_borrow_button.html.twig', {wishlist_availability: wishlist_availability}, with_context = false) }}{% endif %}{% endset %}
     {{ include('_page_head.html.twig', {
         title: collection.name,
         facts: [is_own ? null : profile_name(player), count, who_sees_it],
         buttons: is_own ? [
+            asks ? {html: ask_to_borrow} : null,
             {label: 'multiscan.entry.scan'|trans, icon: logged_user.profile.activeMembership ? 'bi-upc-scan' : ['lock'], url: path('multiscan', {hint: 'wishlist'}), badge: 'new_badge'|trans, attr: {title: 'multiscan.entry.scan_title'|trans}},
             collection.visibility.value == 'public' ? {html: share, label: 'share'|trans, icon: is_android() ? 'bi-share' : 'bi-box-arrow-up'} : null,
-            {label: 'edit'|trans, icon: ['edit'], url: edit_path, attr: {'data-turbo': 'true', 'data-turbo-frame': 'modal-frame'}},
+            edit_in_menu ? null : {label: 'edit'|trans, icon: ['edit'], url: edit_path, attr: {'data-turbo': 'true', 'data-turbo-frame': 'modal-frame'}},
         ] : [],
+        menu: asks ? include('wishlist/_ask_to_borrow_menu.html.twig', {edit_path: edit_in_menu ? edit_path : null}, with_context = false) : '',
     }, with_context = false) }}
 
     {% if collection.description %}
         <p class="small">{{ collection.description }}</p>
     {% endif %}
 
-    {{ include('wishlist/_availability_banner.html.twig') }}
+    {{ include('wishlist/_offers_notice.html.twig') }}
 
     {% if items|length > 3 %}
         <div class="filters mb-3">
@@ -101,9 +107,7 @@
         </div>
 
         <div class="hidden" data-collection-filter-target="noResults">
-            <div class="alert alert-warning mb-0">
-                {{ 'filters.no_puzzle_matches_filters'|trans }}
-            </div>
+            {{ include('_nothing_here.html.twig', {rows: 'puzzles', title: 'filters.no_puzzle_matches_filters'|trans}, with_context = false) }}
         </div>
     {% endif %}
     </div>

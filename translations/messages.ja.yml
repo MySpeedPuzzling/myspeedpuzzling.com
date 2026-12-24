@@ -3853,11 +3853,10 @@ badges:
   "system_name": "パズルコレクション"
   "export_button": "エクスポート"
   "barcodes_hint":
-    "text": "コレクションの%count%個のパズルにまだバーコードがありません。"
+    "text": "コレクションの%count%個のパズルにまだバーコードがありません"
     "help": "箱をスキャンして、みんながもっと早く見つけられるようにしましょう。"
     "karma": "1つごとにカルマがもらえます。"
     "link": "スキャンする"
-    "dismiss": "非表示"
   "in_your_collection": "コレクションに追加済み"
   "title": "パズルライブラリ"
   "title_other": "%name%のパズルライブラリ"
@@ -4108,11 +4107,12 @@ badges:
   "reservation_removed.success": "パズルの予約が解除され、再び利用可能になりました。"
   "reserved.success": "リスティングが予約済みとしてマークされました。"
   "settings_alert":
+    "title":
+      "currency": "通貨を設定しましょう"
+      "countries": "発送先の国を選びましょう"
+      "both": "通貨と発送先の国を設定しましょう"
+    "text": "購入を考えている人は、すべての出品でこの情報を見られます。"
     "cta": "設定を完了"
-    "missing_currency": "通貨を設定"
-    "missing_shipping_countries": "発送国を追加"
-    "subtitle": "マーケットプレイスに出品する場合は、まずこれらの手順を完了してください。"
-    "title": "もう少しです！"
 "puzzler_offers":
   "badge": "%count%件のオファー"
   "badge_from": "%count%件のオファー（%price%〜）"

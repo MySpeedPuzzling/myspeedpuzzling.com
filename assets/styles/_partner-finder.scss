@@ -491,7 +491,7 @@ a.pf-listing-name {
     color: $pf-muted;
 }
 
-// "I'd like to puzzle with you": a details/summary - the panel opens under the button
+// "I'd like to puzzle with you": a details/summary - the panel opens under the button, on a phone as a part of the card
 .pf-contact {
     position: relative;
 
@@ -508,16 +508,10 @@ a.pf-listing-name {
     }
 }
 
-.pf-contact-panel {
+.pf-contact > .pf-contact-panel { // the child: stronger than the plain forms of the own row, which have no margin
     display: grid;
     gap: .375rem;
-    width: min(20rem, calc(100vw - 3rem));
-    margin-top: .5rem;
-    padding: .75rem;
-    border: 1px solid $pf-border;
-    border-radius: .625rem;
-    background: $white;
-    box-shadow: 0 .375rem 1.125rem rgba(40, 50, 70, .1);
+    margin-top: .75rem;
 }
 
 .pf-contact-kinds {
@@ -579,7 +573,7 @@ a.pf-listing-name {
 
 .pf-found-help {
     margin: 0;
-    color: $pf-muted;
+    color: $form-text-color;
     font-size: .75rem;
 }
 
@@ -855,11 +849,15 @@ a.pf-listing-name {
     }
 
     // The panel floats under the button, right-aligned, over the rows below
-    .pf-contact-panel {
+    .pf-contact > .pf-contact-panel {
         position: absolute;
         top: 100%;
         right: 0;
         z-index: 5;
+        width: 20rem;
+        margin-top: .5rem;
+        padding: .75rem;
+        @include white-card-big;
     }
 
     .pf-teaser {

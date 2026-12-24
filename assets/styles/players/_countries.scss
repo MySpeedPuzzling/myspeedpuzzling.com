@@ -92,15 +92,13 @@ $players-countries-down: #9a4622;
     gap: .25rem;
     min-width: 0;
     padding: .75rem .875rem;
-    @include players-surface;
-    border-radius: .75rem;
+    @include white-card;
     color: $gray-700;
     text-decoration: none;
-    @include transition(border-color .15s ease-out, box-shadow .15s ease-out);
+    @include transition(box-shadow .15s ease-out);
 
     &:hover {
-        border-color: $gray-400;
-        box-shadow: $box-shadow;
+        box-shadow: $shadow-card-big;
         color: $gray-700;
     }
 
@@ -110,8 +108,7 @@ $players-countries-down: #9a4622;
     }
 
     &.is-current {
-        border-color: $primary;
-        box-shadow: inset 0 0 0 1px $primary, $box-shadow-sm;
+        box-shadow: 0 0 0 2px $primary, $shadow-card;
     }
 }
 

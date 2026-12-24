@@ -1,0 +1,148 @@
+{% extends 'base.html.twig' %}
+
+{# "Register without an account" (GuestRegistrationController, docs/features/competitions-management/registration.md
+   "Without an account"): sends the link, registers nobody yet - and says so above its button. Works without JavaScript
+   except for the bot check. Everything to correct is said at once: a summary on top (it takes the focus) with a link to each
+   field. Variables: competition, competition_url, registration, choice (null|RoundChoice), ticked, values
+   (GuestRegistrationForm), errors (field => translation key), error_parameters, countries, turnstile_site_key,
+   turnstile_action, csrf_id. #}
+
+{% set hide_comparison_launcher = true %}
+{% set title = 'guest_registration.form.title'|trans %}
+
+{% block title %}{{ title }} · {{ competition.name }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex">{% endblock %}
+
+{% block content %}
+    {{ include('_breadcrumb.html.twig', {items: [
+        {label: 'events.title'|trans, url: path('events')},
+        {label: competition.name, url: competition_url},
+        {label: title},
+    ]}) }}
+    {{ include('_return_back_button.html.twig', {fallbackUrl: competition_url, fallbackTitle: competition.name}) }}
+
+    <div class="rr-page gr-page pb-4">
+        {{ include('_page_head.html.twig', {title: title, facts: [competition.name]}, with_context: false) }}
+
+        <p class="gr-account">{{ 'guest_registration.form.have_account'|trans }} <a href="{{ path('join_competition', {competitionId: competition.id}) }}">{{ 'guest_registration.form.sign_in'|trans }}</a></p>
+
+        {% if errors.form is defined %}
+            <div role="alert" tabindex="-1" autofocus data-guest-error="form">{{ include('_notice.html.twig', {kind: 'problem', text: errors.form|trans}, with_context = false) }}</div>
+        {% elseif errors is not empty %}
+            {# data-turbo="false": Turbo would load the page anew for a link within it, and what was typed would be gone #}
+            <div class="gr-mistakes" role="alert" tabindex="-1" autofocus data-guest-mistakes="{{ errors|length }}">
+                {% embed '_notice.html.twig' with {kind: 'problem', title: 'guest_registration.form.mistakes'|trans, errors: errors, error_parameters: error_parameters} only %}
+                    {% block body %}
+                        <ul>
+                            {% for field, id in {name: 'guest-name', email: 'guest-email', rounds: 'guest-rounds', division: 'round-division'} %}
+                                {% if errors[field] is defined %}<li><a href="#{{ id }}" data-turbo="false" data-controller="jump-link" data-action="jump-link#jump">{{ errors[field]|trans(error_parameters) }}</a></li>{% endif %}
+                            {% endfor %}
+                        </ul>
+                    {% endblock %}
+                {% endembed %}
+            </div>
+        {% endif %}
+        {% if registration.isFull %}
+            <div role="status">{{ include('_notice.html.twig', {kind: 'waiting', icon: 'wait', text: (choice ? 'round_registration.page.event_full' : 'guest_registration.form.event_full')|trans}, with_context = false) }}</div>
+        {% endif %}
+        {% if registration.entryFeeText %}
+            <p class="small mb-1"><strong>{{ 'competition_registration.card.entry_fee'|trans }}</strong> {{ registration.entryFeeText }}</p>
+            <p class="small text-muted mb-3">{{ 'competition_registration.card.no_payment_processing'|trans }}</p>
+        {% endif %}
+
+        <form method="post" action="{{ path('guest_registration', {competitionId: competition.id}) }}" novalidate
+              data-controller="{{ [choice ? 'round-choice' : null, turnstile_site_key ? 'turnstile' : null]|filter(name => name)|join(' ') }}"
+              {% if choice %}
+              data-action="change->round-choice#update"
+              {{ include('_registration_rounds_controller.html.twig', {paid_ahead: false, adds: 'guest_registration.form.asking_for'|trans}, with_context: false) }}
+              {% endif %}
+              {% if turnstile_site_key %}
+              data-turnstile-site-key-value="{{ turnstile_site_key }}"
+              data-turnstile-action-value="{{ turnstile_action }}"
+              data-turnstile-language-value="{{ app.request.locale }}"
+              {% endif %}
+              data-guest-registration-form>
+            <input type="hidden" name="_token" value="{{ csrf_token(csrf_id) }}">
+            {{ include('newsletter/_honeypot.html.twig') }}
+
+            <div class="card mb-3">
+                <div class="card-body">
+                    {{ include('form/_fill_in.html.twig', {show: 'mixed'}, with_context: false) }}
+                    <div class="field">
+                        {{ include('form/_label.html.twig', {words: 'guest_registration.form.name'|trans, for: 'guest-name', mark: 'needed'}, with_context: false) }}
+                        <input type="text" class="form-control{% if errors.name is defined %} is-invalid{% endif %}" id="guest-name" name="name" value="{{ values.name }}" maxlength="{{ constant('SpeedPuzzling\\Web\\Value\\GuestName::MAX_LENGTH') }}" autocomplete="name" required{% if errors.name is defined %} aria-invalid="true"{% endif %} aria-describedby="guest-name-{{ errors.name is defined ? 'error' : 'why' }}">
+                        {% if errors.name is defined %}
+                            {{ include('form/_error.html.twig', {words: errors.name|trans, id: 'guest-name-error'}, with_context: false) }}
+                        {% else %}
+                            {{ include('form/_help.html.twig', {words: 'guest_registration.form.name_why'|trans, id: 'guest-name-why'}, with_context: false) }}
+                        {% endif %}
+                    </div>
+                    <div class="field">
+                        {{ include('form/_label.html.twig', {words: 'guest_registration.form.email'|trans, for: 'guest-email', mark: 'needed'}, with_context: false) }}
+                        <input type="email" class="form-control{% if errors.email is defined %} is-invalid{% endif %}" id="guest-email" name="email" value="{{ values.email }}" maxlength="254" autocomplete="email" inputmode="email" required{% if errors.email is defined %} aria-invalid="true"{% endif %} aria-describedby="guest-email-{{ errors.email is defined ? 'error' : 'why' }}">
+                        {% if errors.email is defined %}
+                            {{ include('form/_error.html.twig', {words: errors.email|trans(error_parameters), id: 'guest-email-error'}, with_context: false) }}
+                        {% else %}
+                            {{ include('form/_help.html.twig', {words: 'guest_registration.form.email_why'|trans, id: 'guest-email-why'}, with_context: false) }}
+                        {% endif %}
+                    </div>
+                    <div class="field mb-0">
+                        {{ include('form/_label.html.twig', {words: 'guest_registration.form.country'|trans, for: 'guest-country', mark: 'optional'}, with_context: false) }}
+                        {{ include('guest_registration/_country_select.html.twig', {id: 'guest-country', countries: countries, value: values.country}, with_context: false) }}
+                    </div>
+                </div>
+            </div>
+
+            {% set what_next = 'guest_registration.form.what_next'|trans({'%hours%': constant('SpeedPuzzling\\Web\\Entity\\GuestRegistration::CONFIRM_WITHIN_HOURS')}) %}
+            {% if choice %}
+                {# The bar stays in sight along the rounds only - never over the name and the address while a keyboard is open #}
+                <div class="gr-rounds">
+                    <div role="group" aria-labelledby="guest-rounds"{% if errors.rounds is defined %} aria-describedby="guest-rounds-error"{% endif %}>
+                        {{ include('_part_head.html.twig', {title: 'round_registration.page.title'|trans, id: 'guest-rounds', attr: {tabindex: '-1'}}, with_context: false) }}
+                        {% if errors.rounds is defined %}
+                            {{ include('form/_error.html.twig', {words: errors.rounds|trans, id: 'guest-rounds-error', class: 'mb-2', attributes: {'data-guest-error': 'rounds'}}, with_context: false) }}
+                        {% endif %}
+                        {{ include('_registration_rounds_choice.html.twig', {
+                            choice: choice,
+                            registration_open: true,
+                            event_full: registration.isFull,
+                            division_question: competition.registrationDivisionQuestion.value,
+                            ticked: ticked,
+                            division_id: values.divisionId,
+                            marks: true,
+                            division_error: errors.division is defined ? errors.division|trans : null,
+                        }, with_context: false) }}
+                    </div>
+                    {{ _self.bot_check(turnstile_site_key) }}
+                    <p class="gr-next">{{ own_icon('mail', 'line', 'bi') }}<span>{{ what_next }}</span></p>
+                    {{ _self.privacy() }}
+                    <div class="rr-bar-ground" aria-hidden="true"></div>
+                    <div class="rr-bar" data-guest-bar>
+                        <span class="rr-bar-text">
+                            <span data-round-choice-target="summary" role="status">{{ 'round_registration.page.hint'|trans }}</span>
+                            {# Shown when the button has been asleep for a while: the check is far below a long list #}
+                            {% if turnstile_site_key %}<a href="#guest-check" class="gr-check-waits" data-turbo="false" data-controller="jump-link" data-action="jump-link#jump">{{ 'guest_registration.form.check_waits'|trans }}</a>{% endif %}
+                        </span>
+                        <button type="submit" class="btn btn-primary"{% if turnstile_site_key %} data-turnstile-target="submit"{% endif %}>{{ 'guest_registration.form.submit'|trans }}</button>
+                    </div>
+                </div>
+            {% else %}
+                {{ _self.bot_check(turnstile_site_key) }}
+                <p class="gr-next">{{ own_icon('mail', 'line', 'bi') }}<span>{{ what_next }}</span></p>
+                {{ include('form/_end.html.twig', {main: 'guest_registration.form.submit'|trans, main_attributes: turnstile_site_key ? {'data-turnstile-target': 'submit'} : {}}, with_context: false) }}
+                {{ _self.privacy() }}
+            {% endif %}
+        </form>
+    </div>
+{% endblock %}
+
+{% macro bot_check(site_key) %}
+    {% if site_key %}
+        <div class="gr-check" id="guest-check" data-turnstile-target="widget"></div>
+        <p class="small text-danger" data-turnstile-target="unavailable" hidden>{{ 'online_join.error.check_not_loaded'|trans }}</p>
+    {% endif %}
+{% endmacro %}
+
+{% macro privacy() %}
+    <p class="small text-muted mt-2 mb-0">{{ 'guest_registration.form.privacy'|trans }} <a href="{{ path('privacy_policy') }}#competitions">{{ 'guest_registration.form.privacy_link'|trans }}</a></p>
+{% endmacro %}

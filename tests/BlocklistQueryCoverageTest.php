@@ -77,6 +77,7 @@ final class BlocklistQueryCoverageTest extends TestCase
         'GetRoundEntryTags' => self::ORGANISER,
         'GetCompetitionParticipantsForManagement' => self::ORGANISER,
         'GetEventAttendance' => 'The "Is this you?" match (participant-linking.md §6.1, §8.3) reads only the viewer\'s own player row (name and country) - the candidates are the organiser\'s participant records, no other player\'s identity.',
+        'GetGuestRegistration' => 'A registration without an account (competitions-management/registration.md "Without an account"), read by its own secret link, or by the signed-in player whose verified e-mail it was made with - their own name on the list and their number on the waitlist, no other player.',
         'GetScanClaimTarget' => 'A scanned name tag\'s "Is this you?" (participant-linking.md §6.4): whether the scanner\'s own player is going - returns a boolean, no other player.',
         'GetCompetitionReferees' => self::ORGANISER,
         'GetLiveResultsEventPeople' => self::ORGANISER,

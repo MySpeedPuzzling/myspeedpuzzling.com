@@ -65,6 +65,7 @@ readonly final class GetEventAttendance
         private ClockInterface $clock,
         private GetRegistrationRounds $getRegistrationRounds,
         private GetRoundRegistrations $getRoundRegistrations,
+        private GetGuestRegistration $getGuestRegistration,
     ) {
     }
 
@@ -405,6 +406,11 @@ SQL;
                 $this->getRegistrationRounds->ofCompetition($event->id),
                 $row['player_participant_id'] !== null ? $this->getRoundRegistrations->ofParticipant($event->id, $row['player_participant_id']) : new PersonsRounds(),
             ) : null,
+            // Competition::takesGuestRegistrations()
+            withoutAccount: $event->registrationWithoutAccount && ($event->dateTo ?? $event->dateFrom) !== null,
+            ownGuestRegistrations: $event->registrationWithoutAccount && $connected === false && $playerId !== null
+                ? $this->getGuestRegistration->ofAccount($event->id, $playerId)
+                : [],
         );
 
         return new EventAttendance(
@@ -415,7 +421,7 @@ SQL;
             onlineParticipantId: self::lowerOrNull($row['online_participant_id'] ?? null),
             onlineToken: $row['online_token'] ?? null,
             pendingRequestParticipantName: $row['pending_request_participant_name'],
-            claimCandidate: $isGoing === false && $row['pending_request_participant_name'] === null
+            claimCandidate: $isGoing === false && $registration->ownGuestRegistrations === [] && $row['pending_request_participant_name'] === null
                 ? self::claimCandidate(
                     $row['claim_match_count'] ?? null,
                     $row['claim_participant_id'] ?? null,

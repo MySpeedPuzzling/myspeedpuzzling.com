@@ -42,7 +42,7 @@ import {
     setPlace,
 } from '../sheet_changes.js';
 import { parsePlace } from '../sheet_model.js';
-import { allowedActions, byRound, inRound, paidAhead, paidBefore, performRegistrationAction, registrationStatus, waitlistPositions } from '../registration_actions.js';
+import { allowedActions, byRound, inRound, isGuest, paidAhead, paidBefore, performRegistrationAction, registrationStatus, waitlistPositions } from '../registration_actions.js';
 import { canMerge, candidateHtml, ensureSuggestions, onSuggested, suggestionAction, suggestionFor } from '../link_suggestions.js';
 import { formatDate, linkedViaText, notify, reasonFor, requestedBy, searchPlayers, suggestionLabels, teamLabelText } from './people_view.js';
 
@@ -518,7 +518,9 @@ export class PersonEditor {
             lines.push(`<span class="sheet-badge sheet-badge-removed">${escapeHtml(this.say('badge_removed'))}</span>`);
         }
 
-        if (person.source === 'self_joined') {
+        if (isGuest(person)) {
+            lines.push(escapeHtml(this.say('source_guest')));
+        } else if (person.source === 'self_joined') {
             lines.push(escapeHtml(person.connectedAt ? this.say('editor_joined_on', { date: formatDate(person.connectedAt, this.context.locale, true) }) : this.t('people_badge_joined')));
         } else {
             lines.push(escapeHtml(this.say(person.source === 'imported' || person.source === 'join_link' ? `source_${person.source}` : 'source_manual')));
@@ -534,7 +536,10 @@ export class PersonEditor {
             lines.push(`<span class="sheet-attention"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i> ${escapeHtml(this.say('same_name_as', { name: same.map((other) => other.name).join(', ') }))}</span>`);
         }
 
-        return `<p class="sheet-person-status small text-body-secondary">${lines.join(' · ')}</p>`;
+        // The address they gave themselves: read, never changed here - the site writes to it, also when the column says another
+        const email = isGuest(person) ? `<p class="sheet-person-status small text-body-secondary" data-guest-email>${escapeHtml(this.say('editor_guest_email', { email: person.guestEmail }))}</p>` : '';
+
+        return `<p class="sheet-person-status small text-body-secondary">${lines.join(' · ')}</p>${email}`;
     }
 
     playerHtml(person) {

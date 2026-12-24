@@ -164,11 +164,32 @@ moderator_invitation:
     button: "ガイドを読んで決める"
     no_pressure: "モデレーターは任意の活動で、いつでもやめられます。今は難しい場合は、ガイドの最後で招待を辞退できます。"
 
+guest_registration:
+    confirm:
+        subject: "%event%の登録を確認してください"
+        preheader: "ページを開いて確認ボタンを押すと、枠が確保されます。"
+        title: "登録を確認してください"
+        content: "<p>このメールアドレスで<strong>%event%</strong>への登録の申し込みがありました。</p>"
+        rounds: "選んだラウンド:"
+        button: "開いて確認する"
+        until_then: "%hours%時間以内に確認してください。その後は、同じリンクから変更や取り消しができます。"
+        not_you: "心当たりがない場合は、このメールを無視してください。登録はされておらず、申し込みは1日ほどで削除されます。"
+    already:
+        subject: "%event%にはすでに登録済みです"
+        preheader: "登録の確認、変更、取り消しができるリンクです。"
+        title: "すでに登録済みです"
+        content: "<p><strong>%event%</strong>への登録の申し込みがもう一度ありました。すでに登録済みのため、何も変わっていません。</p>"
+        button: "登録を確認・変更する"
+        not_you: "心当たりがない場合は、何もする必要はありません。"
+    privacy: "データの取り扱い: <a href=\"%privacyUrl%\">プライバシーポリシー</a>"
+    keep: "このメールを保存してください。ボタンから変更や取り消しができます。"
+
 competition_registration:
     entry_fee: "参加費（主催者が設定）："
     payment_instructions: "お支払い方法 - 主催者からの案内："
     no_payment_processing: "MySpeedPuzzlingでは支払いを処理しません。主催者の案内に従って、主催者に直接お支払いください。参加費に関するご質問は主催者にお問い合わせください。"
     event_page_button: "イベントページを開く"
+    your_registration_button: "登録を確認・変更する"
     rounds:
         preheader: "%competitionName%のあなたのラウンドです。"
         chosen: "<p><strong>%competitionName%</strong>の登録内容です：</p>"

@@ -57,6 +57,9 @@ server's path configuration, which already reaches every installed version.
 - The bundled path configuration knows "Choose your rounds" of an event's
   registration - no pull to refresh over ticked rounds. The server's rules bring it to every installed version *(both)* -
   [registration.md](../competitions-management/registration.md) "Per round"
+- The bundled path configuration knows the form and the personal link of a registration
+  without an account - no pull to refresh over what was typed. The server's rules bring it to every installed version *(both)* -
+  [registration.md](../competitions-management/registration.md) "Without an account"
 - The bundled path configuration knows "Who can see my profile" and reserving a listing in all six languages, not only in
   English - no pull to refresh over what is typed there. The server's rules bring it to every installed version *(both)* -
   [private-profile-allow-list.md](../private-profile-allow-list.md)

@@ -35,6 +35,7 @@ readonly final class CompetitionSelfJoin
         private OnlinePersonalLinks $onlinePersonalLinks,
         private ParticipantLinks $participantLinks,
         private RoundRegistrations $roundRegistrations,
+        private GuestRegistrationAddress $guestRegistrationAddress,
     ) {
     }
 
@@ -154,6 +155,7 @@ readonly final class CompetitionSelfJoin
                 $this->roundRegistrations->endPayments($participant);
                 $participant->softDelete($this->clock->now());
                 $this->participantLinks->participantRemoved($participant, $this->clock->now());
+                $this->guestRegistrationAddress->forget($participant);
             } else {
                 if ($isByRound && $keep !== null) {
                     // Nobody's any more: a place or a turn they chose on it would be a second one of theirs

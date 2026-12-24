@@ -1,0 +1,29 @@
+{# Where somebody stands who registered: their rounds ahead, what is to pay, the rounds that are over - the event's card and
+   the page of a registration without an account. Variables: choice (RoundChoice), registration (EventRegistration),
+   paid_ahead (their payment waits for a round). #}
+{% set ahead = choice.mine|filter(mine => choice.rounds[mine.roundId].isAhead) %}
+{% set over = choice.mine|filter(mine => not choice.rounds[mine.roundId].isAhead) %}
+{% if ahead is empty and over is empty %}
+    <p class="small mb-2" data-round-choice-state="none">{{ 'round_registration.card.no_round_yet'|trans }}{% if registration.isOpen and choice.offeredCount > 0 %} {{ 'round_registration.card.choose_them'|trans }}{% endif %}</p>
+{% elseif ahead is not empty %}
+    <p class="small fw-semibold mb-1">{{ 'round_registration.card.your_rounds'|trans }}</p>
+    {{ include('_registration_my_rounds.html.twig', {choice: choice, registrants: ahead}, with_context: false) }}
+{% endif %}
+{% if paid_ahead %}
+    <p class="small mb-2" data-paid-ahead><i class="bi bi-check-circle-fill me-1 text-success" aria-hidden="true"></i>{{ 'round_registration.card.paid_ahead'|trans }}</p>
+{% endif %}
+{% set owed = choice.owedRoundNames %}
+{% if owed is not empty and (registration.entryFeeText or registration.paymentInstructions) %}
+    <div class="grey-tile small mb-2" data-round-owed>
+        <strong>{{ 'round_registration.card.to_pay'|trans({'%rounds%': owed|join(', ')}) }}</strong>
+        {% if registration.paymentInstructions %}
+            <div class="mt-1" data-registration-payment-instructions>{{ 'competition_registration.card.payment_instructions'|trans }}<br>{{ registration.paymentInstructions|nl2br }}</div>
+        {% endif %}
+    </div>
+    <p class="small text-muted mb-2">{{ 'competition_registration.card.no_payment_processing'|trans }}</p>
+{% endif %}
+{% if over is not empty %}
+    {% embed '_fold.html.twig' with {fold: {title: 'round_registration.card.earlier'|trans({'%count%': over|length}), more: true, attr: {'data-earlier-rounds': over|length}}} %}
+        {% block body %}{{ include('_registration_my_rounds.html.twig', {choice: choice, registrants: over}, with_context: false) }}{% endblock %}
+    {% endembed %}
+{% endif %}

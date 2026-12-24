@@ -3913,7 +3913,7 @@ privacy_policy:
             <li><strong>Stripe</strong> (Stripe Payments Europe, Limited, Ireland) – payments for membership,</li>
             <li><strong>Functional Software, Inc. (Sentry)</strong> (USA) – error reports,</li>
             <li><strong>Google Ireland Limited</strong> (Google Analytics) – website traffic statistics,</li>
-            <li><strong>Cloudflare, Inc.</strong> (USA) – fast delivery of images (img.myspeedpuzzling.com) and the check that a newsletter sign-up on the website, or a form of an online competition sent without an account (joining, check-in, sending a time afterwards[[timelapse]], asking to solve in advance[[/timelapse]]), comes from a person, not a bot (Turnstile), and in online competitions the live video (Cloudflare RealtimeKit, which passes it on without recording it and gets a random number instead of your name)[[cloudflare_storage]] and the storage of the photos[[timelapse]] and time-lapses[[/timelapse]] of online rounds (Cloudflare R2, in the EU)[[/cloudflare_storage]], see sections 15 and 22,</li>
+            <li><strong>Cloudflare, Inc.</strong> (USA) – fast delivery of images (img.myspeedpuzzling.com) and the check that a newsletter sign-up on the website, a registration to an event without an account, or a form of an online competition sent without an account (joining, check-in, sending a time afterwards[[timelapse]], asking to solve in advance[[/timelapse]]), comes from a person, not a bot (Turnstile), and in online competitions the live video (Cloudflare RealtimeKit, which passes it on without recording it and gets a random number instead of your name)[[cloudflare_storage]] and the storage of the photos[[timelapse]] and time-lapses[[/timelapse]] of online rounds (Cloudflare R2, in the EU)[[/cloudflare_storage]], see sections 15 and 22,</li>
             <li><strong>Apple</strong> (Apple Push Notification service) – delivery of push notifications to the iPhone app (section 19),</li>
             <li><strong>Google</strong> (Firebase Cloud Messaging, Google Cloud Pub/Sub) – delivery of push notifications to the Android app (section 19), and of Google Play's notifications about subscriptions bought in it,</li>
             <li><strong>jsDelivr</strong> (a public network for open-source code) – only when our own copy cannot be loaded, the barcode scanner downloads its code library from it, and online competitions download the hand-raise detection files from it and from Google; your device then connects to them directly and they see its IP address.</li>
@@ -3986,9 +3986,10 @@ privacy_policy:
         <p>Anyone signed in can add an event to MySpeedPuzzling. The event's <strong>organisers</strong> – the player who created it, the co-organisers they added and the team of its organisation – run it here: they decide who takes part, set its rounds and rules, and enter or confirm the results.</p>
         <ul>
             <li><strong>Participants:</strong> you can join an event yourself, or the organisers add you – also when you have no account with us, for example from their list of registrations. They enter your name and country, the rounds, pairs or teams you are in, your table, and the state of your registration (registered, on the waiting list, paid as the organiser confirms it, checked in). We never process entry fees.</li>
+            <li><strong>Registering without an account:</strong> if the organisers allow it, you can register with your name and e-mail address; your country is optional. We send you a link, and you are registered once you open it and confirm. A request nobody confirms within 24 hours is deleted. We use the address only for e-mails about this registration (also the organisers' invitation to connect it to an account), to recognise you as the same person when the event counts in a league or ranking (the address is never shown there) and, if you have an account with the same verified address, to offer you there to connect the two. The organisers of the event see the address, and so can we as the operator of the site; nobody else does. Once you have a place, your name and country are on the event's public list of participants; while you only wait for one, they are not. Whoever has the link can see, change and cancel the registration or connect it to an account. The link no longer changes it once the organisers take the entry over, it has a result, or an account manages it. If you cancel, we remove your address from the registration at once; the organisers still see your name, your country and when a payment was made. Otherwise we remove the address 60 days after the event's last day. If the event no longer has a date, we remove it 12 months after you confirmed, or 60 days after its last round if that is later. In every case we keep copies of the e-mails we sent you, with your address in them, for 90 days (section 23). If you mark the e-mail with the link as spam, we keep the address on a list so that we send it no more such e-mails.</li>
             <li><strong>Public:</strong> once the event is published, its participants (name, country and rounds) and the official results of its rounds are shown on the event's pages, and the organisers can show them on screens at the venue and in overlays of their own broadcast. The event's public analytics pages, made for commentators, can also show a participant's statistics, rating and predicted times – never for a private profile, and no predicted times if you turned them off in your settings.</li>
             <li><strong>Leagues:</strong> an organiser can join events into a league. Once it is published, its page shows the teams, their members and the standings to everyone, and the same table can be shown on other websites.</li>
-            <li><strong>Only the organisers see:</strong> their private note about a participant, and an e-mail address they enter for a participant. We use that address only to invite the person to connect the entry to an account on MySpeedPuzzling – at most once a day, with a link to refuse further invitations for that event – and delete it automatically 60 days after the event's last day (copies of the invitations we sent are kept for 90 days, section 23). When you ask to be connected to an entry, the organisers see your public name and player code, even if your profile is private.</li>
+            <li><strong>Only the organisers see:</strong> their private note about a participant, and an e-mail address they enter for a participant. We use that address only to invite the person to connect the entry to an account on MySpeedPuzzling – at most once a day, with a link to refuse further invitations for that event – and to recognise the same person when the event counts in a league or ranking (the address is never shown there). We delete it automatically 60 days after the event's last day (copies of the invitations we sent are kept for 90 days, section 23). When you ask to be connected to an entry, the organisers see your public name and player code, even if your profile is private.</li>
             <li><strong>Your account and the entry:</strong> when your account is connected to an entry, its results can appear on your profile. If you delete your account, your entries are no longer linked to you. An entry you added yourself without official results is removed from the event; an entry the organisers made, and any entry with official results, stays in the event under the name it was entered with.</li>
             <li><strong>Event photos:</strong> an event's Photos page shows the photos its organisers publish (“Official”) and, under “Community”, the finish photos players chose to show to others from that event – and photos any signed-in player uploads to the event. Before the first upload to an event, the uploader confirms that they may publish the photos and that the people in them know (organisers: that the participants were told photos are taken at the event). We remove a photo's metadata, such as the GPS position, before we store it (section 23 “Photos you upload”). Official photos carry no name; a Community upload shows its uploader's name, or “A puzzler” to people who may not see a private profile. While a round of the event still keeps a puzzle secret, new photos are seen only by the organisers and the uploader, and appear for everybody once the puzzles are revealed. The organisers can remove their Official photos, hide a Community photo from the event, and anyone signed in can report a photo. If you are in a photo and want it removed, write to the organisers or to us at <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a> – you do not need an account for that.</li>
         </ul>
@@ -6427,6 +6428,101 @@ competition:
         leave: "Leave"
         im_going: "I'm going!"
 
+guest_registration:
+    settings:
+        title: "Without an account"
+        switch: "Allow registration without an account"
+        help: "People give their name and e-mail and confirm by the link we send them. Until then they hold no place. We delete the e-mail addresses 60 days after the event. You see their e-mail in the participants sheet; nobody else at the event does."
+        needs_date: "Not active yet: this event has no date. Add a date and it starts."
+        add_date: "Open the event's details"
+    sheet:
+        bulk_emails: "1 payment confirmation e-mail goes out.|%count% payment confirmation e-mails go out - one to each person linked to an account or registered without one."
+        source: "Registered without an account"
+        badge: "No account"
+        email: "E-mail: %email%"
+    card:
+        no_account: "No account?"
+        register: "Register without one"
+        yours: "You registered here without your account, as %name%. Connect it to your profile - you do not have to register again."
+        somebody_else: "Was that for somebody else? Then register yourself:"
+    connect:
+        title: "Connect it to my profile"
+        text: "With an account on MySpeedPuzzling you see this event and your results on your profile. Sign in or create an account - nothing happens before you confirm."
+        button: "Connect to my profile"
+    form:
+        title: "Register without an account"
+        have_account: "Have an account?"
+        sign_in: "Sign in and register with it"
+        mistakes: "Please correct this:"
+        asking_for: "You are asking for: %rounds%"
+        event_full: "The event is full, so you will be on the waitlist. If the organiser gives you a place, we will e-mail you."
+        name: "Your name"
+        name_why: "Shown on the event's list of participants."
+        email: "Your e-mail"
+        email_why: "We send you a link to confirm. At the event only the organisers see the address."
+        country: "Country"
+        country_none: "Not chosen"
+        what_next: "You are not registered yet: your place counts once you confirm by the link in our e-mail. The link works for %hours% hours."
+        submit: "Send me the link"
+        check_waits: "A quick check waits below the rounds."
+        privacy: "How we handle your data:"
+        privacy_link: "privacy policy"
+        too_many: "Too many tries. Please try again in a few minutes."
+        expired: "The form expired - please try again."
+    sent:
+        title: "Check your e-mail"
+        text: "We sent an e-mail to"
+        not_yet: "You hold no place yet. Open the link in the e-mail and confirm within %hours% hours - places go to whoever confirms first."
+        nothing_came: "Nothing came? Look into the spam folder and check the address above."
+        limit: "We send at most 5 e-mails a day to one address."
+        again: "Send it again"
+        other: "Use another address"
+    link:
+        title: "Your registration"
+        not_valid: "This link no longer works. The registration was not confirmed within 24 hours, was cancelled, or the event ended long ago."
+        find_event: "Find the event"
+        too_many: "Too many visits in a short time. Please wait a minute and try again."
+        pending: "You are not registered yet. Press the button to confirm."
+        pending_full: "You are not registered yet. Everything you chose is full, so confirming puts you on the waitlist."
+        pending_event_full: "You are not registered yet. The event is full, so confirming puts you on the waitlist."
+        confirm: "Confirm my registration"
+        not_me: "Was this not you?"
+        forget: "Delete this request"
+        round_gone: "No longer offered"
+        choose_again: "Choose again"
+        rounds_gone: "You are not registered yet. What you chose is no longer offered. Please choose again."
+        rounds_missing: "You are not registered yet. People now choose their rounds at this event. Please choose yours."
+        with_account: "You can still register with an account."
+        event_page: "Open the event page"
+        expired: "The %hours% hours to confirm have passed, so nobody is registered."
+        again: "Register again"
+        removed: "The organiser removed this registration. Please ask them if you did not expect it."
+        connected: "This registration is connected to an account on MySpeedPuzzling. Sign in and manage it on the event's page."
+        keep: "Keep the link to this page: it lets you see, change or cancel your registration. Whoever has it can do the same."
+        status:
+            registered: "You're registered."
+            waits: "You're on the waitlist. If the organiser gives you a place, we will e-mail you."
+            waits_event: "You're on the waitlist (#%position%). If the organiser gives you a place, we will e-mail you."
+            both: "You're registered. For the rounds marked Waitlist we will e-mail you if you get a place."
+        compete: "Open my competition page"
+        change_person: "Change my name or country"
+        cancel_forgets: "We remove your e-mail address from the registration, and this link stops working."
+        ends: "Without a round your registration ends. We remove your e-mail address and this link stops working."
+        ends_button: "Cancel my registration"
+    flash:
+        forgotten: "The request is deleted. Nobody is registered."
+        cancelled: "Your registration is cancelled. We removed your e-mail address from it."
+        saved: "Saved."
+        again: "Done. If another e-mail can go to this address today, it comes in a minute."
+    refusal:
+        not_offered: "The organiser does not take registrations without an account at the moment."
+        name_invalid: "Please write your name - without a web or e-mail address, at most 100 characters."
+        email_invalid: "Please check the e-mail address."
+        expired: "The link expired. Please register again."
+        not_yours: "This registration can no longer be changed by this link."
+        ask_organiser: "The organiser manages this registration now. To change or cancel it, please write to them."
+        ends_registration: "Without a round your registration ends. Confirm it below if you want that."
+
 round_registration:
     category:
         duo: "Pairs - each partner registers"
@@ -6450,6 +6546,7 @@ round_registration:
         place: "Place"
         all_places: "Everywhere"
         rounds: "{1}1 round|[0,Inf[%count% rounds"
+        ticked: "%count% ticked"
         division: "Your division"
         division_empty: "Choose a division"
         division_help: "It applies to the rounds you add now."
@@ -12361,6 +12458,7 @@ compete:
         connected_as: "Connected to the profile of %name%"
         belongs_to_other: "This link belongs to another account. You can still compete with it."
         is_other_participant: "Your account is already another participant of this competition, so this link was not connected to it. The organiser can fix that in the participants list."
+        guest_registration: "This registration was made without an account. To connect it to yours, open the link in your registration e-mail. You can compete here either way."
         organiser_preview: "Preview as organiser - this page sends nothing while you only look."
         this_is_me: "This is me"
         connecting: "Connecting this link to your profile…"
@@ -19115,7 +19213,7 @@ results_import_counts:
 participant_claim_invitation:
     sheet:
         column_email: "E-mail"
-        column_email_title: "Private - only the event's organisers see it, used only for the claim invitation"
+        column_email_title: "Private - only the event's organisers see it. The invitation to connect an account goes there. People who registered without an account gave it themselves; changing it here does not change where their e-mails go."
         column_invited: "Invited"
         paste_change_email: "E-mail %from% → %to%"
         said_no: "Said no to invitations"

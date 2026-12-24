@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Controller\Compete;
 
 use SpeedPuzzling\Web\Exceptions\CompetitionParticipantAlreadyConnectedToDifferentPlayer;
 use SpeedPuzzling\Web\Exceptions\CompetitionParticipantNotFound;
+use SpeedPuzzling\Web\Exceptions\ParticipantRegisteredWithoutAccount;
 use SpeedPuzzling\Web\Message\ConfirmOnlineLink;
 use SpeedPuzzling\Web\Message\ConnectCompetitionParticipant;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineConnectRules;
@@ -16,6 +17,7 @@ use SpeedPuzzling\Web\Value\OnlineConnectStatus;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\Messenger\Exception\HandlerFailedException;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Routing\Attribute\Route;
 
@@ -23,7 +25,7 @@ use Symfony\Component\Routing\Attribute\Route;
  * A signed-in player on a personal link: connect them to its participant when that is unambiguous
  * (docs/features/online-competitions/README.md §5.4, OnlineConnectRules) - the page POSTs it (a GET never writes:
  * mail scanners and prefetchers open links). Answers `{"status": "connected" | "already_connected" |
- * "belongs_to_other" | "is_other_participant" | "organiser_confirm_required", "serverNowMs": …}`; `confirm=1` (form
+ * "belongs_to_other" | "is_other_participant" | "guest_registration" | "organiser_confirm_required", "serverNowMs": …}`; `confirm=1` (form
  * field, JSON or query) is an organiser's explicit "This is me". Connecting is the existing
  * ConnectCompetitionParticipant - the connection that carries the official result to the player's profile. Connected
  * or already theirs, the player has shown they hold the link: ConfirmOnlineLink (the event page's "Open my competition
@@ -85,9 +87,13 @@ final class CompeteConnectController extends AbstractController
 
                 // The organiser's open participants sheets learn about the link (participant-linking.md §5.8)
                 $this->sheetLiveUpdates->changedAfterResponse($access->competition->id->toString());
-            } catch (CompetitionParticipantAlreadyConnectedToDifferentPlayer) {
-                // Somebody else's connect came first
-                $status = OnlineConnectStatus::BelongsToOther;
+            } catch (HandlerFailedException $exception) {
+                $status = match (true) {
+                    // Somebody else's connect came first
+                    $exception->getPrevious() instanceof CompetitionParticipantAlreadyConnectedToDifferentPlayer => OnlineConnectStatus::BelongsToOther,
+                    $exception->getPrevious() instanceof ParticipantRegisteredWithoutAccount => OnlineConnectStatus::GuestRegistration,
+                    default => throw $exception,
+                };
             }
         }
 

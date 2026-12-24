@@ -43,6 +43,7 @@ final class RoundRevealMomentComputedOnlyHereTest extends TestCase
         'src/Services/Lounge/LoungeDays.php' => 'The lounge of an event day (venue-parts.md §4): it is open from the day\'s first round\'s start until 2 h after its last round\'s end (start + limit) - no reveal moment.',
         'src/Services/LiveVideo/RealtimeKitKeys.php' => 'Live video: a video key lasts until a few hours after the round ends (start + limit + margin) - no reveal moment.',
         'src/Query/GetLiveVideoMeetings.php' => 'Live video: whether an event\'s last round is over (start + limit), so the names in its video rooms can be deleted - shown to nobody, no reveal moment.',
+        'src/Query/GetGuestRegistrationsWithoutEventDate.php' => 'Registration without an account: at an event that lost its date, the e-mail addresses go a number of days after its last round\'s day - a prune, no reveal moment.',
         'src/Query/GetAdvanceMediaPastRetention.php' => 'A solve in advance (venue-parts.md §7): its pictures go a number of days after the round\'s end (start + limit) - a prune, no reveal moment.',
         'src/Services/OnlineAdvance/AdvanceRunRelease.php' => 'A solve in advance (venue-parts.md §7): whether a round that never ran on the clock is over by its plan (start + limit), so a host may release its results by hand - no reveal moment.',
         'src/Services/Sandbox/SandboxResultPlanner.php' => 'Sandbox only: when a made-up result was solved and saved - no round, no reveal moment.',

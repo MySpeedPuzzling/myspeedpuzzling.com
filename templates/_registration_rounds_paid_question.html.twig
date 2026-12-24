@@ -1,0 +1,8 @@
+{# The yes to give up what is paid, inside the bar of a form of round_choice_controller.js. The yes is to these payments - one
+   noted after the page was opened is asked about first. Variable: choice (RoundChoice). #}
+{% if choice.hasPaid %}
+    {% for payment in choice.paymentIds %}<input type="hidden" name="paid[]" value="{{ payment }}">{% endfor %}
+    <div class="rr-bar-question" data-round-choice-target="paid" data-release-paid="unticked">
+        {{ include('form/_choice.html.twig', {id: 'rr-release-paid', name: 'release_paid', words: 'round_registration.page.release_paid'|trans}, with_context: false) }}
+    </div>
+{% endif %}

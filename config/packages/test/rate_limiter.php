@@ -271,6 +271,13 @@ return App::config([
                 'limit' => 100000,
                 'interval' => '10 minutes',
             ],
+            // Outliving the test like login_ip; GuestRegistrationControllerTest looks at the address's limit with its own
+            // address each time
+            'guest_registration_ip' => [
+                'policy' => 'sliding_window',
+                'limit' => 100000,
+                'interval' => '10 minutes',
+            ],
             // Per client IP, and every test request comes from the same one - a test of the limit sends its own address
             'participant_claim_page' => [
                 'policy' => 'sliding_window',

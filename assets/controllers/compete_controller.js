@@ -3179,7 +3179,7 @@ export default class extends Controller {
         if (status === 'connected') {
             this.connectStatus = 'already_connected';
             this.notify(this.t('connect_connected'), 'success');
-        } else if (['already_connected', 'belongs_to_other', 'is_other_participant', 'organiser_confirm_required'].includes(status)) {
+        } else if (['already_connected', 'belongs_to_other', 'is_other_participant', 'guest_registration', 'organiser_confirm_required'].includes(status)) {
             this.connectStatus = status;
         } else {
             this.connectStatus = confirm ? this.connectStatus : 'auto';
@@ -4124,7 +4124,7 @@ export default class extends Controller {
             line = this.t('connect_connecting');
         } else if (status === 'already_connected') {
             line = name ? this.t('connect_connected_as', { name }) : this.t('connect_connected');
-        } else if (status === 'belongs_to_other' || status === 'is_other_participant') {
+        } else if (['belongs_to_other', 'is_other_participant', 'guest_registration'].includes(status)) {
             line = this.t(`connect_${status}`);
         }
 

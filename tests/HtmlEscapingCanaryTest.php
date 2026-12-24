@@ -1131,6 +1131,24 @@ final class HtmlEscapingCanaryTest extends WebTestCase
             }
         }
 
+        // A registration without an account (registration.md "Without an account"): the event's and rounds' names
+        foreach (['eventName', 'round'] as $field) {
+            yield "guest registration, confirm - $field" => ['emails/guest_registration_confirm.html.twig', [
+                'locale' => 'en',
+                'eventName' => $field === 'eventName' ? self::PAYLOAD : 'Cup',
+                'linkUrl' => 'https://example.com/registration/x',
+                'eventUrl' => 'https://example.com/events/cup',
+                'hours' => 24,
+                'rounds' => [new RegistrationEmailRound($field === 'round' ? self::PAYLOAD : 'Evening', new \DateTimeImmutable('2027-01-15 18:00:00'), 'Europe/Prague', true, true, null)],
+            ]];
+        }
+
+        yield 'guest registration, already' => ['emails/guest_registration_already.html.twig', [
+            'locale' => 'en',
+            'eventName' => self::PAYLOAD,
+            'linkUrl' => 'https://example.com/registration/x',
+        ]];
+
         foreach (['two_factor_on', 'two_factor_off'] as $key) {
             yield $key => ['emails/two_factor_changed.html.twig', [
                 'key' => $key,

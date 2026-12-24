@@ -10,9 +10,11 @@ use SpeedPuzzling\Web\Entity\CompetitionParticipant;
 use SpeedPuzzling\Web\Entity\ParticipantLinkLog;
 use SpeedPuzzling\Web\Entity\ParticipantLinkRequest;
 use SpeedPuzzling\Web\Entity\Player;
+use SpeedPuzzling\Web\Repository\GuestRegistrationRepository;
 use SpeedPuzzling\Web\Repository\ParticipantLinkLogRepository;
 use SpeedPuzzling\Web\Repository\ParticipantLinkRequestRepository;
 use SpeedPuzzling\Web\Value\LinkRequestKind;
+use SpeedPuzzling\Web\Value\OnlineToken;
 use SpeedPuzzling\Web\Value\ParticipantLinkAction;
 use SpeedPuzzling\Web\Value\ParticipantLinkMethod;
 use Symfony\Contracts\Service\ResetInterface;
@@ -44,6 +46,7 @@ final class ParticipantLinks implements ResetInterface
         private readonly ParticipantLinkLogRepository $logRepository,
         private readonly ParticipantLinkRequestRepository $requestRepository,
         private readonly ParticipantLinkNotifications $notifications,
+        private readonly GuestRegistrationRepository $guestRegistrationRepository,
     ) {
     }
 
@@ -313,7 +316,19 @@ final class ParticipantLinks implements ResetInterface
             return;
         }
 
+        $hadClaimToken = $participant->claimToken !== null;
         $participant->disconnect();
+
+        // A link claimed once is spent. Somebody who registered without an account connects by it from their own page, so they
+        // get a new one (registration.md "Without an account")
+        if (
+            $hadClaimToken
+            && $participant->claimToken === null
+            && $this->guestRegistrationRepository->findOfParticipant($participant->id->toString()) !== null
+        ) {
+            $participant->assignClaimToken(OnlineToken::generate());
+        }
+
         $this->log($participant, $player, $why, null, $by, $now);
     }
 

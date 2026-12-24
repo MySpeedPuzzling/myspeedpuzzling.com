@@ -44,6 +44,42 @@ final class RoundChoiceScriptTest extends TestCase
         self::assertSame(['bar' => '1 waitlist · You give up: Evening 1', 'question' => 'You paid for Evening 1.'], $facts['without']);
     }
 
+    /**
+     * Without an account: the bar and the red button say it before the server asks (its test: GuestRegistrationControllerTest)
+     */
+    public function testWithoutARoundTheRegistrationEndsAndTheButtonSaysSo(): void
+    {
+        ['ends' => $facts, 'adds' => $adds] = $this->scenarios(['ends', 'adds']);
+
+        self::assertSame(['bar' => 'Tick the rounds.', 'button' => 'Save', 'red' => false, 'yes' => false, 'asks' => false], $facts['start']);
+        self::assertSame(['bar' => 'Without a round it ends.', 'button' => 'Cancel my registration', 'red' => true, 'yes' => true, 'asks' => false], $facts['none']);
+        self::assertSame(['bar' => '1 place · You give up: Evening 1', 'button' => 'Save', 'red' => false, 'yes' => false, 'asks' => false], $facts['another']);
+        self::assertSame(['start' => 'Tick the rounds.', 'ticked' => 'You are asking for: 1 place'], $adds);
+    }
+
+    /**
+     * Two different yeses: the red button is the one to the end, the one to the money stays a box to tick
+     */
+    public function testTheLastRoundPaidForAsksAboutTheMoneyToo(): void
+    {
+        ['endsPaid' => $facts] = $this->scenarios(['endsPaid']);
+
+        self::assertSame(['bar' => 'You give up: Night', 'button' => 'Save', 'ends' => false, 'question' => null, 'required' => false, 'answered' => false], $facts['oneLeft']);
+        $none = ['bar' => 'Without a round it ends.', 'button' => 'Cancel my registration', 'ends' => true, 'question' => 'You paid for Evening 1.', 'required' => true, 'answered' => false];
+        self::assertSame($none, $facts['none']);
+        self::assertSame([...$none, 'answered' => true], $facts['answered']);
+        self::assertSame(['bar' => 'You give up: Night', 'button' => 'Save', 'ends' => false, 'question' => null, 'required' => false, 'answered' => true], $facts['kept']);
+    }
+
+    public function testAFoldedMonthSaysWhatIsTickedInItAndAChipOpensOnlyAShortOne(): void
+    {
+        ['folds' => $facts] = $this->scenarios(['folds']);
+
+        self::assertSame([[false, null], [false, null]], $facts['start']);
+        self::assertSame([[false, '2 ticked'], [false, '1 ticked']], $facts['ticked']);
+        self::assertSame([[false, '2 ticked'], [true, null]], $facts['byPlace']);
+    }
+
     public function testARoundBeingGivenUpStaysInSightUnderEveryPlace(): void
     {
         ['places' => $facts] = $this->scenarios(['places']);

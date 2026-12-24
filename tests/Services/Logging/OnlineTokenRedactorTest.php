@@ -70,6 +70,13 @@ final class OnlineTokenRedactorTest extends TestCase
         yield 'the program page JSON-escaped' => ['{"programUrl":"https:\/\/x\/program\/' . self::PROGRAM_TOKEN . '"}', '{"programUrl":"https:\/\/x\/program\/[redacted]"}'];
         yield 'the program page URL-encoded' => ['/login?return=%2Fprogram%2F' . self::PROGRAM_TOKEN, '/login?return=%2Fprogram%2F[redacted]'];
         yield 'another program path' => ['/en/program-of-events/' . self::PROGRAM_TOKEN, '/en/program-of-events/' . self::PROGRAM_TOKEN];
+        // The personal page of a registration without an account (GuestRegistrationLinks)
+        yield 'the registration link' => ['https://myspeedpuzzling.com/en/registration/' . self::TOKEN . '?x', 'https://myspeedpuzzling.com/en/registration/[redacted]?x'];
+        yield 'the registration link in Czech, URL-encoded' => ['/login?return=%2Fregistrace%2F' . self::TOKEN, '/login?return=%2Fregistrace%2F[redacted]'];
+        yield 'every kind of link in one text' => [
+            '/ja/registration/' . self::TOKEN . ' /play/riverbend?k=' . self::TOKEN . ' /program/' . self::PROGRAM_TOKEN . ' /g/' . self::TOKEN . ' /delete-account/' . self::TOKEN,
+            '/ja/registration/[redacted] /play/riverbend?k=[redacted] /program/[redacted] /g/[redacted] /delete-account/[redacted]',
+        ];
     }
 
     #[DataProvider('texts')]

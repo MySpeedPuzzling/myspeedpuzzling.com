@@ -100,7 +100,8 @@ final class PrivateAddressCanaryTest extends WebTestCase
 
     /** They draw the layout also for a token that opens nothing - so the walk below can not pass by finding no page */
     private const array PAGES = [
-        'compete_page', 'online_join_page', 'participant_claim', 'gallery', 'password_reset', 'confirm_account_deletion',
+        'compete_page', 'online_join_page', 'participant_claim', 'guest_registration_link', 'gallery', 'password_reset',
+        'confirm_account_deletion',
         'email_preferences', 'newsletter_confirm', 'newsletter_confirmed', 'newsletter_unsubscribe', 'newsletter_unsubscribed',
     ];
 

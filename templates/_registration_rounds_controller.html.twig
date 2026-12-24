@@ -1,0 +1,18 @@
+{# The attributes of a form of round_choice_controller.js (next to its data-controller and data-action). Variables: paid_ahead
+   (their payment waits for a round: giving back everything ends it), adds (optional: the sentence around what the button will
+   do, with %rounds%), ends (optional, `{text, button}`: what the bar and its button say once no round is ticked - giving back
+   the last one ends the registration). #}
+data-round-choice-paid-ahead-value="{{ paid_ahead ? 'true' : 'false' }}"
+data-round-choice-texts-value="{{ {
+    places: browser_translation('round_registration.page.add_places'),
+    waitlists: browser_translation('round_registration.page.add_waitlists'),
+    rounds: browser_translation('round_registration.page.rounds'),
+    ticked: 'round_registration.page.ticked'|trans,
+    mostUnfolded: constant('SpeedPuzzling\\Web\\Results\\RoundChoice::MOST_UNFOLDED'),
+    giveUp: 'round_registration.page.give_up'|trans,
+    sameTime: 'round_registration.page.same_time'|trans,
+    paidRounds: 'round_registration.page.release_paid_rounds'|trans,
+    paidAhead: 'round_registration.page.release_paid_event'|trans,
+    adds: adds|default(null),
+    ends: ends|default(null),
+}|json_encode }}"

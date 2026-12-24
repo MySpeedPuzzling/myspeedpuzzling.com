@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Controller\Compete;
 
 use SpeedPuzzling\Web\Exceptions\OnlineLinkNotFound;
 use SpeedPuzzling\Web\Query\GetCompetitionParticipants;
+use SpeedPuzzling\Web\Repository\GuestRegistrationRepository;
 use SpeedPuzzling\Web\Repository\OnlineStageSettingsRepository;
 use SpeedPuzzling\Web\Security\CompetitionEditVoter;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
@@ -43,7 +44,8 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
  * - The connect state (README §5.4, the statuses of the `compete_connect` answer): `anonymous` (sign in to keep the
  *   result), `auto` (the page POSTs the connect itself - a GET never writes; also for the player the participant is
  *   connected to while they have not confirmed the link yet - the POST confirms it, ConfirmOnlineLink),
- *   `already_connected`, `belongs_to_other`, `is_other_participant`, `organiser_confirm_required` (a preview: the page
+ *   `already_connected`, `belongs_to_other`, `is_other_participant`, `guest_registration` (registered without an account:
+ *   the page says which link connects it, and never offers it itself - also in an organiser's preview), `organiser_confirm_required` (a preview: the page
  *   sends nothing until "This is me"). The POST decides for good (OnlineConnectRules) - this is what the page shows
  *   before it.
  * - The QR on a computer ("Continue on your phone") encodes this very page's URL.
@@ -68,6 +70,7 @@ final class CompetePageController extends AbstractController
     public const string CONNECT_ALREADY_CONNECTED = 'already_connected';
     public const string CONNECT_BELONGS_TO_OTHER = 'belongs_to_other';
     public const string CONNECT_IS_OTHER_PARTICIPANT = 'is_other_participant';
+    public const string CONNECT_GUEST_REGISTRATION = 'guest_registration';
     public const string CONNECT_ORGANISER = 'organiser_confirm_required';
 
     // The stateless CSRF token id of `compete_connect` (stream A)
@@ -83,6 +86,7 @@ final class CompetePageController extends AbstractController
         private readonly OnlineRoundState $onlineRoundState,
         private readonly RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         private readonly GetCompetitionParticipants $getCompetitionParticipants,
+        private readonly GuestRegistrationRepository $guestRegistrationRepository,
         private readonly NameTagQrCode $qrCode,
         private readonly LiveVideoSettings $liveVideoSettings,
         private readonly OnlineRoundResultsLink $onlineRoundResultsLink,
@@ -118,7 +122,8 @@ final class CompetePageController extends AbstractController
         $state = $this->onlineRoundState->forParticipant($context);
         $pagePath = $this->generateUrl('compete_page', ['token' => $token]);
         $pageUrl = $this->generateUrl('compete_page', ['token' => $token], UrlGeneratorInterface::ABSOLUTE_URL);
-        $connect = $this->connectState($context);
+        $isHeldByAGuest = $this->getUser() !== null && $this->guestRegistrationRepository->holdsForAGuest($context->participant);
+        $connect = $this->connectState($context, $isHeldByAGuest);
         // "Block" in the lounge's chat (venue-parts.md §4): only for the signed-in player whose link this is
         $loungeBlock = $context->participant->player !== null
             && strtolower($context->participant->player->id->toString()) === strtolower($this->retrieveLoggedUserProfile->getProfile()->playerId ?? '');
@@ -141,7 +146,7 @@ final class CompetePageController extends AbstractController
             // The template adds the CSRF token - for a signed-in visitor only: an anonymous view touches no token storage
             'connect' => [
                 'status' => $connect,
-                'url' => in_array($connect, [self::CONNECT_AUTO, self::CONNECT_ORGANISER], true) ? $this->pathOrNull('compete_connect', ['token' => $token]) : null,
+                'url' => $isHeldByAGuest === false && in_array($connect, [self::CONNECT_AUTO, self::CONNECT_ORGANISER], true) ? $this->pathOrNull('compete_connect', ['token' => $token]) : null,
                 'playerName' => $this->retrieveLoggedUserProfile->getProfile()?->playerName,
             ],
             'login_url' => $this->generateUrl('login', ['return' => $pagePath]),
@@ -227,7 +232,7 @@ final class CompetePageController extends AbstractController
     /**
      * What the signed-in visitor's account has to do with this link (README §5.4) - read only, the POST decides.
      */
-    private function connectState(OnlineAccessContext $context): string
+    private function connectState(OnlineAccessContext $context, bool $isHeldByAGuest): string
     {
         $viewer = $this->retrieveLoggedUserProfile->getProfile();
 
@@ -248,6 +253,12 @@ final class CompetePageController extends AbstractController
         }
 
         $competitionId = $context->competition->id->toString();
+
+        if ($isHeldByAGuest) {
+            // Never theirs from here - the organiser still only looks
+            return $this->isGranted(CompetitionEditVoter::COMPETITION_EDIT, $competitionId) ? self::CONNECT_ORGANISER : self::CONNECT_GUEST_REGISTRATION;
+        }
+
         $participantId = $context->participant->id->toString();
         $otherConnections = array_filter(
             $this->getCompetitionParticipants->getPlayerConnections($competitionId, $viewer->playerId),

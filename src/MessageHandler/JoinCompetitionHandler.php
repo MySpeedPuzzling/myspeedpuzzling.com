@@ -5,14 +5,12 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\MessageHandler;
 
 use Psr\Clock\ClockInterface;
-use SpeedPuzzling\Web\Entity\Competition;
 use SpeedPuzzling\Web\Exceptions\CompetitionNotFound;
 use SpeedPuzzling\Web\Exceptions\CompetitionParticipantNotFound;
 use SpeedPuzzling\Web\Exceptions\RegistrationNotOpen;
 use SpeedPuzzling\Web\Exceptions\RoundRegistrationRefused;
 use SpeedPuzzling\Web\Message\JoinCompetition;
 use SpeedPuzzling\Web\Message\SignalOnlineEventPeopleChanged;
-use SpeedPuzzling\Web\Query\CountCompetitionRegistrations;
 use SpeedPuzzling\Web\Query\GetCompetitionParticipants;
 use SpeedPuzzling\Web\Query\IsCompetitionPubliclyVisible;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
@@ -20,11 +18,9 @@ use SpeedPuzzling\Web\Repository\CompetitionRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Services\CompetitionRegistrationMailer;
 use SpeedPuzzling\Web\Services\CompetitionSelfJoin;
+use SpeedPuzzling\Web\Services\EventSpots;
 use SpeedPuzzling\Web\Services\ParticipantLinking\ParticipantClaims;
 use SpeedPuzzling\Web\Value\ClaimOutcome;
-use SpeedPuzzling\Web\Value\RegistrationAvailability;
-use SpeedPuzzling\Web\Value\RegistrationEmail;
-use SpeedPuzzling\Web\Value\RegistrationStatus;
 use SpeedPuzzling\Web\Value\RoundRegistrationRefusal;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -49,7 +45,7 @@ readonly final class JoinCompetitionHandler
         private GetCompetitionParticipants $getCompetitionParticipants,
         private ClockInterface $clock,
         private IsCompetitionPubliclyVisible $isCompetitionPubliclyVisible,
-        private CountCompetitionRegistrations $countCompetitionRegistrations,
+        private EventSpots $eventSpots,
         private CompetitionRegistrationMailer $registrationMailer,
         private CompetitionSelfJoin $competitionSelfJoin,
         private ParticipantClaims $participantClaims,
@@ -97,19 +93,14 @@ readonly final class JoinCompetitionHandler
         }
 
         // A new spot of a managed event: decided before anything changes
-        $registration = $competition->registrationManaged ? $this->newRegistrationStatus($competition) : null;
+        $spot = $competition->registrationManaged ? $this->eventSpots->forSomebodyNew($competition, $this->clock->now()) : null;
 
         $participant = $this->competitionSelfJoin->takeOwnRow($competition, $player);
 
-        if ($registration !== null) {
+        if ($spot !== null) {
             // A registration made again after cancelling starts fresh - at the end of the waitlist, not paid
-            $participant->register($registration['status'], $this->clock->now());
-
-            $this->registrationMailer->send(
-                $participant,
-                $registration['status'] === RegistrationStatus::Waitlisted ? RegistrationEmail::Waitlisted : RegistrationEmail::Reserved,
-                $registration['waitlistPosition'],
-            );
+            $participant->register($spot->status, $this->clock->now());
+            $this->registrationMailer->send($participant, $spot->email(), $spot->waitlistPosition);
         }
 
         $this->competitionSelfJoin->handOwnLink($participant);
@@ -121,30 +112,5 @@ readonly final class JoinCompetitionHandler
         }
 
         return null;
-    }
-
-    /**
-     * @return array{status: RegistrationStatus, waitlistPosition: null|int}
-     *
-     * @throws RegistrationNotOpen
-     */
-    private function newRegistrationStatus(Competition $competition): array
-    {
-        // Publicly visible - checked on the way in
-        $availability = $competition->registrationAvailability($this->clock->now(), true);
-
-        if ($availability !== RegistrationAvailability::Open) {
-            throw new RegistrationNotOpen($availability);
-        }
-
-        // The player holds no row that counts yet: none self-joined (returned above), a soft-deleted one is not
-        // counted, and an organiser's row they let go of keeps holding its spot for the organiser
-        $counts = $this->countCompetitionRegistrations->of($competition->id->toString());
-
-        if ($counts->isFull($competition->capacity)) {
-            return ['status' => RegistrationStatus::Waitlisted, 'waitlistPosition' => $counts->waitlisted + 1];
-        }
-
-        return ['status' => RegistrationStatus::Reserved, 'waitlistPosition' => null];
     }
 }

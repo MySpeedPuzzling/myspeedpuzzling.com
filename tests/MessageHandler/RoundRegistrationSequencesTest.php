@@ -15,12 +15,15 @@ use SpeedPuzzling\Web\Message\AnswerCompetitionJoinInvite;
 use SpeedPuzzling\Web\Message\AnswerVenueCheckInRequest;
 use SpeedPuzzling\Web\Message\ApplyParticipantImport;
 use SpeedPuzzling\Web\Message\ApplyParticipantSheetChanges;
+use SpeedPuzzling\Web\Message\CancelGuestRegistration;
+use SpeedPuzzling\Web\Message\ChangeGuestRegistration;
 use SpeedPuzzling\Web\Message\ChangeOnlineVenueDoor;
 use SpeedPuzzling\Web\Message\ChangeOnlineVenueOpening;
 use SpeedPuzzling\Web\Message\CheckInParticipant;
 use SpeedPuzzling\Web\Message\CheckInToVenue;
 use SpeedPuzzling\Web\Message\ChooseRegistrationRounds;
 use SpeedPuzzling\Web\Message\ClaimParticipantByToken;
+use SpeedPuzzling\Web\Message\ConfirmGuestRegistration;
 use SpeedPuzzling\Web\Message\DeleteCompetitionRound;
 use SpeedPuzzling\Web\Message\DeletePlayer;
 use SpeedPuzzling\Web\Message\EnableOnlineRound;
@@ -28,6 +31,7 @@ use SpeedPuzzling\Web\Message\JoinCompetition;
 use SpeedPuzzling\Web\Message\LeaveCompetition;
 use SpeedPuzzling\Web\Message\ManageRoundRegistration;
 use SpeedPuzzling\Web\Message\MarkParticipantPaid;
+use SpeedPuzzling\Web\Message\RequestGuestRegistration;
 use SpeedPuzzling\Web\Message\SetUpOnlineVenue;
 use SpeedPuzzling\Web\Message\TakeBackVenueCheckIn;
 use SpeedPuzzling\Web\Message\TakeEntryOutOfRound;
@@ -70,6 +74,8 @@ final class RoundRegistrationSequencesTest extends RoundRegistrationTestCase
     private const int STEPS = 50;
     private const array PLAYERS = ['Ann' => PlayerFixture::PLAYER_REGULAR, 'Ben' => PlayerFixture::PLAYER_ADMIN, 'Cid' => PlayerFixture::PLAYER_WITH_FAVORITES, 'Dee' => PlayerFixture::PLAYER_WITH_STRIPE];
     private const array NAMES = ['Robin' => '018d0005-0000-0000-0000-0000000000b1', 'Kira' => '018d0005-0000-0000-0000-0000000000b2', 'Finn' => '018d0005-0000-0000-0000-0000000000b3'];
+    // People without an account: they register, change and cancel by their e-mailed link
+    private const array GUESTS = ['Gia', 'Hal'];
     private const string EXTRA = '018d0005-0000-0000-0000-0000000000a4';
     private const string PAIRS = '018d0005-0000-0000-0000-0000000000a5';
     private const array ROUNDS = [self::FIRST => 'First', self::SECOND => 'Second', self::PAIRS => 'Pairs', self::EXTRA => 'Extra'];
@@ -83,6 +89,7 @@ final class RoundRegistrationSequencesTest extends RoundRegistrationTestCase
     /** @var array<string, null|int> the places of the rounds with a limit, and of the event */
     private array $limits = [self::FIRST => 1, self::SECOND => 2];
     private null|int $eventLimit = 4;
+    private bool $takesGuests = false;
     /** @var array<string, bool> rows marked paid for the event since the choice was switched off */
     private array $paidWhileOff = [];
     /** @var array<string, int> what somebody removed from the list had paid */
@@ -91,7 +98,7 @@ final class RoundRegistrationSequencesTest extends RoundRegistrationTestCase
     private array $gonePaid = [];
 
     /**
-     * @return iterable<string, array{int}>
+     * @return iterable<string, array{int, bool}> seed, people without an account register too
      */
     public static function provideSeeds(): iterable
     {
@@ -99,13 +106,18 @@ final class RoundRegistrationSequencesTest extends RoundRegistrationTestCase
         $range = is_string($asked) ? array_map(intval(...), explode('-', $asked)) : [];
 
         foreach ($range !== [] ? range($range[0], $range[1] ?? $range[0]) : [5, 7, 9, 19, 36, 40, 47, 75, 115, 121, 359] as $seed) {
-            yield 'seed ' . $seed => [$seed];
+            yield 'seed ' . $seed => [$seed, false];
+        }
+
+        foreach ($range !== [] ? range($range[0], $range[1] ?? $range[0]) : [2, 10, 15, 136] as $seed) {
+            yield 'guests, seed ' . $seed => [$seed, true];
         }
     }
 
     #[DataProvider('provideSeeds')]
-    public function testWhateverTheOrderNothingIsLostAndNobodyIsTwice(int $seed): void
+    public function testWhateverTheOrderNothingIsLostAndNobodyIsTwice(int $seed, bool $takesGuests): void
     {
+        $this->takesGuests = $takesGuests;
         $this->random = new Randomizer(new Mt19937($seed));
         $this->setTheScene();
         $this->switchTo($this->number(0, 1) === 1);
@@ -136,6 +148,7 @@ final class RoundRegistrationSequencesTest extends RoundRegistrationTestCase
             $this->checkPayments($step, $before, $after, $wasByRound);
             $this->checkWaits($step, $before, $after, $wasByRound);
             $this->checkMails($after, $mails);
+            $this->checkAddresses();
             $before = $after;
         }
     }
@@ -219,7 +232,7 @@ final class RoundRegistrationSequencesTest extends RoundRegistrationTestCase
             }
 
             if ($this->isByRound === false && $wasByRound === false) {
-                self::assertTrue(in_array($id, $about, true) || ($then?->isPaidForTheEvent === $now?->isPaidForTheEvent), $this->tell($name . ' paid for the event changed'));
+                self::assertTrue(in_array($id, $about, true) || ($then->isPaidForTheEvent ?? false) === ($now->isPaidForTheEvent ?? false), $this->tell($name . ' paid for the event changed'));
             }
         }
 
@@ -231,7 +244,8 @@ final class RoundRegistrationSequencesTest extends RoundRegistrationTestCase
         $this->gonePaid = array_diff_key($this->gonePaid, $after);
 
         foreach (array_diff_key($before, $after) as $person) {
-            if ($person->isPaidForTheEvent) {
+            // Rounds paid before the choice was switched off are theirs again too (RoundRegistrations::endPayments())
+            if ($person->isPaidForTheEvent || ($this->isByRound === false && $person->payments > 0)) {
                 $this->gonePaid[$person->id] = $person->key();
             }
         }
@@ -297,8 +311,9 @@ final class RoundRegistrationSequencesTest extends RoundRegistrationTestCase
             }
 
             $player = array_search($mail->getTo()[0]->getAddress(), ['Ann' => PlayerFixture::PLAYER_REGULAR_EMAIL, 'Ben' => PlayerFixture::PLAYER_ADMIN_EMAIL, 'Cid' => PlayerFixture::PLAYER_WITH_FAVORITES_EMAIL, 'Dee' => PlayerFixture::PLAYER_WITH_STRIPE_EMAIL], true);
-            $theirs = array_filter($after, static fn (SequencePerson $person): bool => $person->playerId === (self::PLAYERS[$player] ?? ''));
-            self::assertTrue(array_any($theirs, static fn (SequencePerson $person): bool => count($person->places) > $person->payments), $this->tell('The e-mail asks ' . $player . ' for money they owe nothing of'));
+            $guestRow = $player === false ? $this->rowOfGuest(ucfirst(strstr($mail->getTo()[0]->getAddress(), '@', true) ?: '')) : null;
+            $theirs = array_filter($after, static fn (SequencePerson $person): bool => $guestRow !== null ? $person->id === $guestRow : $person->playerId === (self::PLAYERS[$player] ?? ''));
+            self::assertTrue(array_any($theirs, static fn (SequencePerson $person): bool => count($person->places) > $person->payments), $this->tell('The e-mail asks ' . $mail->getTo()[0]->getAddress() . ' for money they owe nothing of'));
         }
     }
 
@@ -336,7 +351,7 @@ final class RoundRegistrationSequencesTest extends RoundRegistrationTestCase
         // Without the choice a payment goes with the row the player lets go of, as it always did
         $lessWhenOff = $this->isByRound ? 0 : $paid;
 
-        return match ($this->number(1, 30)) {
+        return match ($this->number(1, $this->takesGuests ? 42 : 30)) {
             1, 2, 3, 4 => $this->isByRound
                 ? new SequenceStep($who . ' chooses ' . $names, new ChooseRegistrationRounds(self::EVENT, $playerId, $some !== [] ? $some : [$roundId]), [$playerId], isTheirOwn: true)
                 : new SequenceStep($who . ' registers', new JoinCompetition(self::EVENT, $playerId), [$playerId]),
@@ -365,8 +380,78 @@ final class RoundRegistrationSequencesTest extends RoundRegistrationTestCase
             26 => $this->takeOut($entrant, $entrant !== null && $entrant->places !== [] ? $this->oneOf(array_keys($entrant->places)) : $roundId),
             27, 28 => new SequenceStep($who . ' checks in at the venue as ' . $listed, fn () => $this->checkInAtTheVenue($playerId, $listedId, self::NAMES[$this->oneOf(array_keys(self::NAMES))], $people), array_values(array_unique([$playerId, ...array_values(self::NAMES)])), less: $lessWhenOff),
             29 => $person !== null ? new SequenceStep('the host takes the check-in of ' . $person->name . ' back', new TakeBackVenueCheckIn(self::EVENT, $person->id, PlayerFixture::PLAYER_ADMIN), [$person->id, $person->key()], endsWaits: true) : SequenceStep::nothingToDo(),
-            default => $this->rareStep($who, $playerId, $own),
+            30 => $this->rareStep($who, $playerId, $own),
+            default => $this->guest($this->oneOf(self::GUESTS), $people, $who, $some !== [] ? $some : [$roundId], $releases, $less),
         };
+    }
+
+    /**
+     * Somebody without an account asks, confirms by the link, changes their rounds or cancels by it - or the organiser
+     * removes them, or an account takes the registration over by its link
+     *
+     * @param array<string, SequencePerson> $people
+     * @param non-empty-list<string> $rounds
+     */
+    private function guest(string $guest, array $people, string $who, array $rounds, bool $releases, int $lessOfTheAccount): SequenceStep
+    {
+        $names = implode(' + ', array_intersect_key(self::ROUNDS, array_flip($rounds)));
+        $yes = $releases ? ' (yes to a paid one)' : '';
+        $row = $this->rowOfGuest($guest);
+        $person = $people[$row ?? ''] ?? null;
+        $pendingId = $this->database->fetchOne('SELECT id FROM guest_registration WHERE name = ? AND participant_id IS NULL', [$guest]);
+
+        if (is_string($pendingId)) {
+            return $this->number(0, 5) === 0
+                ? new SequenceStep($guest . ' says "This was not me"', new CancelGuestRegistration(self::EVENT, $pendingId))
+                : new SequenceStep($guest . ' confirms by the link', new ConfirmGuestRegistration(self::EVENT, $pendingId), isTheirOwn: true);
+        }
+
+        if ($person === null) {
+            return new SequenceStep($guest . ' asks to register without an account for ' . $names, function () use ($guest, $rounds): void {
+                $this->forgetMailsTo(strtolower($guest) . '@example.com');
+                $this->messageBus->dispatch(new RequestGuestRegistration(self::EVENT, $guest, null, strtolower($guest) . '@example.com', 'en', $this->isByRound ? $rounds : []));
+            });
+        }
+
+        $id = $this->database->fetchOne('SELECT id FROM guest_registration WHERE participant_id = ?', [$person->id]);
+        $token = $this->database->fetchOne('SELECT claim_token FROM competition_participant WHERE id = ?', [$person->id]);
+        self::assertIsString($id);
+        $agreed = $releases ? $this->paymentIds([$person->id]) : [];
+        $all = $person->payments + ($person->isPaidForTheEvent ? 1 : 0);
+        $back = array_values(array_intersect([...array_keys($person->places), ...$person->waits()], $rounds));
+
+        return match ($this->number(1, 8)) {
+            1, 2 => $this->isByRound
+                ? new SequenceStep($guest . ' adds ' . $names . ' by the link', new ChangeGuestRegistration(self::EVENT, $id, $rounds), [$person->id], isTheirOwn: true)
+                : SequenceStep::nothingToDo(),
+            3, 4 => $this->isByRound && $back !== []
+                ? new SequenceStep($guest . ' gives back ' . implode(' + ', array_map(static fn (string $id): string => self::ROUNDS[$id], $back)) . $yes, new ChangeGuestRegistration(self::EVENT, $id, [], $back, releasedPayments: $agreed, mayEnd: true), [$person->id], less: $releases ? $all : 0, endsWaits: true, isTheirOwn: true)
+                : SequenceStep::nothingToDo(),
+            5 => new SequenceStep($guest . ' cancels by the link' . $yes, new CancelGuestRegistration(self::EVENT, $id, $agreed), [$person->id], less: $this->isByRound && $releases === false ? 0 : $all, endsWaits: true),
+            6 => new SequenceStep($guest . ' is removed by the organiser', $this->sheetOf(SheetChange::remove($person->id)), [$person->id], less: $all, endsWaits: true),
+            default => is_string($token)
+                ? new SequenceStep($who . ' connects the registration of ' . $guest . $yes, new ClaimParticipantByToken(self::EVENT, $token, self::PLAYERS[$who], switch: true, releasesOwnRegistration: $releases), [self::PLAYERS[$who], $person->id], less: $lessOfTheAccount, endsWaits: true)
+                : SequenceStep::nothingToDo(),
+        };
+    }
+
+    /**
+     * @return null|string the row they have at the event - they may have others the organiser removed
+     */
+    private function rowOfGuest(string $guest): null|string
+    {
+        $row = $this->database->fetchOne('SELECT gr.participant_id FROM guest_registration gr INNER JOIN competition_participant cp ON cp.id = gr.participant_id WHERE gr.name = ? AND cp.deleted_at IS NULL', [$guest]);
+
+        return is_string($row) ? $row : null;
+    }
+
+    /**
+     * Whoever ended a registration made without an account left no address behind
+     */
+    private function checkAddresses(): void
+    {
+        $left = $this->database->fetchFirstColumn('SELECT cp.name FROM competition_participant cp WHERE cp.competition_id = ? AND cp.deleted_at IS NOT NULL AND cp.email IS NOT NULL AND NOT EXISTS (SELECT 1 FROM guest_registration gr WHERE gr.participant_id = cp.id)', [self::EVENT]);
+        self::assertSame([], $left, $this->tell('The address stayed'));
     }
 
     /**
@@ -620,7 +705,7 @@ final class RoundRegistrationSequencesTest extends RoundRegistrationTestCase
 
     private function switchTo(bool $isByRound): void
     {
-        $this->byRound(array_map(static fn (string $roundId, null|int $places): RoundPlaces => new RoundPlaces($roundId, $places, false), array_keys($this->limits), array_values($this->limits)), capacity: $this->eventLimit, on: $isByRound);
+        $this->byRound(array_map(static fn (string $roundId, null|int $places): RoundPlaces => new RoundPlaces($roundId, $places, false), array_keys($this->limits), array_values($this->limits)), capacity: $this->eventLimit, on: $isByRound, withoutAccount: $this->takesGuests);
         $this->isByRound = $isByRound;
     }
 

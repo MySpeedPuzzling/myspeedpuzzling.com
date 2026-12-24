@@ -74,6 +74,7 @@ abstract class RoundRegistrationTestCase extends KernelTestCase
         null|DateTimeImmutable $closesAt = null,
         RegistrationDivisionQuestion $question = RegistrationDivisionQuestion::Off,
         bool $on = true,
+        bool $withoutAccount = false,
     ): void {
         $this->messageBus->dispatch(new ChangeCompetitionRegistrationSettings(
             competitionId: self::EVENT,
@@ -85,6 +86,7 @@ abstract class RoundRegistrationTestCase extends KernelTestCase
             entryFeeText: null,
             paymentInstructions: 'Bank 123/0100',
             roundChoice: new RoundChoiceSettings($on, $question, $places),
+            withoutAccount: $withoutAccount,
         ));
     }
 
@@ -149,6 +151,14 @@ abstract class RoundRegistrationTestCase extends KernelTestCase
     protected function places(string $participantId): array
     {
         return self::getContainer()->get(GetRoundRegistrations::class)->ofParticipant(self::EVENT, $participantId)->rounds;
+    }
+
+    /**
+     * The e-mails of a day to an address nobody proved are counted anew - the counter outlives a test
+     */
+    protected function forgetMailsTo(string $email): void
+    {
+        self::getContainer()->get('limiter.guest_registration_email')->create($email)->reset();
     }
 
     protected function lastMail(): TemplatedEmail

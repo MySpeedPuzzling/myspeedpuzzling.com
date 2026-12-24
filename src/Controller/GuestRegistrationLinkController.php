@@ -1,0 +1,253 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Controller;
+
+use Psr\Clock\ClockInterface;
+use SpeedPuzzling\Web\Controller\ParticipantClaim\ParticipantClaimController;
+use SpeedPuzzling\Web\Exceptions\GuestRegistrationNotFound;
+use SpeedPuzzling\Web\Exceptions\GuestRegistrationRefused;
+use SpeedPuzzling\Web\Exceptions\RegistrationNotOpen;
+use SpeedPuzzling\Web\Exceptions\RoundRegistrationRefused;
+use SpeedPuzzling\Web\Message\CancelGuestRegistration;
+use SpeedPuzzling\Web\Message\ChangeGuestRegistration;
+use SpeedPuzzling\Web\Message\ConfirmGuestRegistration;
+use SpeedPuzzling\Web\Message\RenameGuestRegistration;
+use SpeedPuzzling\Web\Query\GetCompetitionEvents;
+use SpeedPuzzling\Web\Query\GetEventAttendance;
+use SpeedPuzzling\Web\Query\GetGuestRegistration;
+use SpeedPuzzling\Web\Query\GetRoundRegistrations;
+use SpeedPuzzling\Web\Query\IsCompetitionPubliclyVisible;
+use SpeedPuzzling\Web\Results\GuestRegistrationView;
+use SpeedPuzzling\Web\Results\RoundChoice;
+use SpeedPuzzling\Web\Results\RoundChoicePlan;
+use SpeedPuzzling\Web\Services\CompetitionDetailUrl;
+use SpeedPuzzling\Web\Services\GuestRegistrationMemo;
+use SpeedPuzzling\Web\Services\ParticipantLinking\ClaimPageLimit;
+use SpeedPuzzling\Web\Services\ParticipantLinking\ClaimTokenMemo;
+use SpeedPuzzling\Web\Services\ParticipantsSheetLiveUpdates;
+use SpeedPuzzling\Web\Value\CountryCode;
+use SpeedPuzzling\Web\Value\GuestRegistrationForm;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Messenger\Exception\HandlerFailedException;
+use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\HandledStamp;
+use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Contracts\Translation\TranslatorInterface;
+
+/**
+ * The personal link of a registration without an account (docs/features/competitions-management/registration.md "Without
+ * an account"): confirm it, later see it, change it, cancel it, connect it to an account. Who holds the link holds the
+ * registration, so it is private like a claim link - its headers, its limits, nothing named for a link that is not valid.
+ * Opening it changes nothing: mail scanners open links.
+ */
+final class GuestRegistrationLinkController extends AbstractController
+{
+    public const string CSRF_TOKEN_ID = 'submit';
+
+    public function __construct(
+        private readonly GetGuestRegistration $getGuestRegistration,
+        private readonly GetCompetitionEvents $getCompetitionEvents,
+        private readonly GetEventAttendance $getEventAttendance,
+        private readonly GetRoundRegistrations $getRoundRegistrations,
+        private readonly IsCompetitionPubliclyVisible $isCompetitionPubliclyVisible,
+        private readonly CompetitionDetailUrl $competitionDetailUrl,
+        private readonly ClaimPageLimit $pageLimit,
+        private readonly ClaimTokenMemo $tokenMemo,
+        private readonly ParticipantsSheetLiveUpdates $sheetLiveUpdates,
+        private readonly MessageBusInterface $messageBus,
+        private readonly TranslatorInterface $translator,
+        private readonly ClockInterface $clock,
+        private readonly GuestRegistrationMemo $memo,
+    ) {
+    }
+
+    #[Route(
+        path: [
+            'cs' => '/registrace/{token}',
+            'en' => '/en/registration/{token}',
+            'es' => '/es/registration/{token}',
+            'ja' => '/ja/registration/{token}',
+            'fr' => '/fr/registration/{token}',
+            'de' => '/de/registration/{token}',
+        ],
+        name: 'guest_registration_link',
+        methods: ['GET', 'POST'],
+    )]
+    public function __invoke(string $token, Request $request): Response
+    {
+        return ParticipantClaimController::withPrivateHeaders($this->handle($token, $request));
+    }
+
+    private function handle(string $token, Request $request): Response
+    {
+        if ($this->pageLimit->accepts($request, null) === false) {
+            return $this->unnamed('too_many', Response::HTTP_TOO_MANY_REQUESTS);
+        }
+
+        if ($this->tokenMemo->isUnknown($token)) {
+            return $this->unnamed('not_valid', Response::HTTP_NOT_FOUND);
+        }
+
+        $view = $this->getGuestRegistration->byToken($token);
+
+        if ($view === null) {
+            $this->tokenMemo->rememberUnknown($token);
+
+            return $this->unnamed('not_valid', Response::HTTP_NOT_FOUND);
+        }
+
+        if ($this->isCompetitionPubliclyVisible->check($view->competitionId) === false) {
+            return $this->unnamed('not_valid', Response::HTTP_NOT_FOUND);
+        }
+
+        $refusal = null;
+
+        if ($request->isMethod('POST')) {
+            $action = $request->request->getString('action');
+            $refusal = $this->isCsrfTokenValid(self::CSRF_TOKEN_ID, $request->request->getString('_token'))
+                ? $this->act($action, $view, $request)
+                : 'guest_registration.form.expired';
+
+            if ($refusal === null && $action === 'again') {
+                return $this->redirectToRoute('guest_registration', ['competitionId' => $view->competitionId], Response::HTTP_SEE_OTHER);
+            }
+
+            if ($refusal === null) {
+                // Whoever asked in this browser does not wait for an e-mail any more
+                $this->memo->startAnew($request, $view->competitionId);
+                $this->sheetLiveUpdates->changedAfterResponse($view->competitionId);
+
+                return $action === 'cancel' || $action === 'forget' || $this->getGuestRegistration->byToken($token) === null
+                    ? $this->redirect($this->competitionDetailUrl->of($view->competitionId), Response::HTTP_SEE_OTHER)
+                    : $this->redirectToRoute('guest_registration_link', ['token' => $token], Response::HTTP_SEE_OTHER);
+            }
+        }
+
+        $competition = $this->getCompetitionEvents->byId($view->competitionId);
+        $registration = $this->getEventAttendance->forEvent($competition, null, true)->registration;
+        $choice = $registration?->choice === null || $view->participantId === null
+            ? $registration?->choice
+            : new RoundChoice($registration->choice->rounds, $this->getRoundRegistrations->ofParticipant($view->competitionId, $view->participantId));
+
+        return $this->render('guest_registration/link.html.twig', [
+            'state' => $view->state($this->clock->now()),
+            'view' => $view,
+            'token' => $token,
+            'competition' => $competition,
+            'competition_url' => $this->competitionDetailUrl->of($view->competitionId),
+            // Null = the event does not manage its registration any more
+            'registration' => $registration,
+            'choice' => $choice,
+            'refusal' => $refusal,
+            'refused_action' => $refusal !== null ? $request->request->getString('action') : null,
+            // As they were sent - none ticked is an answer too
+            'ticked' => $refusal !== null && $request->request->getString('action') === 'rounds' ? self::ids($request, 'rounds') : $choice?->tickedFirst() ?? [],
+            'person' => $refusal !== null && $request->request->getString('action') === 'person'
+                ? [
+                    'name' => $request->request->getString('name'),
+                    'country' => $request->request->getString('country'),
+                    'had_name' => $request->request->getString('had_name'),
+                    'had_country' => $request->request->getString('had_country'),
+                ]
+                : ['name' => $view->name, 'country' => $view->country, 'had_name' => $view->name, 'had_country' => $view->country],
+            'division_id' => $request->request->getString('division'),
+            'countries' => CountryCode::choices($request->getLocale()),
+            'csrf_id' => self::CSRF_TOKEN_ID,
+        ], $refusal !== null ? new Response(status: Response::HTTP_UNPROCESSABLE_ENTITY) : null);
+    }
+
+    /**
+     * @return null|string the translation key of why nothing changed, null when it did
+     */
+    private function act(string $action, GuestRegistrationView $view, Request $request): null|string
+    {
+        if ($action === 'again') {
+            if ($view->participantId !== null) {
+                return 'guest_registration.form.expired';
+            }
+
+            // The form once more, beginning with what they had asked for - this request stays until its time is over
+            $this->memo->startAnew($request, $view->competitionId, new GuestRegistrationForm($view->name, '', $view->country ?? '', $view->roundIds));
+
+            return null;
+        }
+
+        // A yes is to the payments the page told of - one noted since then is asked about first
+        $payments = self::ids($request, 'paid');
+        $ticked = self::ids($request, 'rounds');
+
+        $message = match ($action) {
+            'confirm' => new ConfirmGuestRegistration($view->competitionId, $view->id),
+            'rounds' => new ChangeGuestRegistration(
+                competitionId: $view->competitionId,
+                registrationId: $view->id,
+                addRoundIds: $ticked,
+                cancelRoundIds: array_values(array_diff(self::ids($request, 'had'), $ticked)),
+                divisionId: $request->request->getString('division'),
+                releasedPayments: $request->request->getBoolean('release_paid') ? $payments : [],
+                mayEnd: $request->request->getBoolean('ends'),
+            ),
+            'person' => new RenameGuestRegistration(
+                competitionId: $view->competitionId,
+                registrationId: $view->id,
+                name: $request->request->getString('name'),
+                country: $request->request->getString('country'),
+                shownName: $request->request->getString('had_name'),
+                shownCountry: $request->request->getString('had_country'),
+            ),
+            'cancel', 'forget' => new CancelGuestRegistration($view->competitionId, $view->id, $payments),
+            default => null,
+        };
+
+        if ($message === null || ($action === 'forget' && $view->participantId !== null)) {
+            return 'guest_registration.form.expired';
+        }
+
+        try {
+            $result = $this->messageBus->dispatch($message)->last(HandledStamp::class)?->getResult();
+        } catch (RoundRegistrationRefused $refused) {
+            return 'round_registration.refusal.' . $refused->refusal->value;
+        } catch (GuestRegistrationRefused $refused) {
+            return 'guest_registration.refusal.' . $refused->refusal->value;
+        } catch (GuestRegistrationNotFound) {
+            // Cancelled in another tab meanwhile
+            return $action === 'cancel' || $action === 'forget' ? null : throw new GuestRegistrationNotFound();
+        } catch (HandlerFailedException $e) {
+            $notOpen = $e->getPrevious();
+
+            return $notOpen instanceof RegistrationNotOpen
+                ? 'competition_registration.flash.not_open.' . $notOpen->availability->value
+                : throw $e;
+        }
+
+        $cancelled = $action === 'cancel' || ($result instanceof RoundChoicePlan && $result->leavesNothing());
+
+        // Confirming needs no message over the page - the page itself says what they have now
+        if ($action !== 'confirm') {
+            $this->addFlash('success', $this->translator->trans(match (true) {
+                $action === 'forget' => 'guest_registration.flash.forgotten',
+                $cancelled => 'guest_registration.flash.cancelled',
+                default => 'guest_registration.flash.saved',
+            }));
+        }
+
+        return null;
+    }
+
+    private function unnamed(string $state, int $status): Response
+    {
+        return $this->render('guest_registration/link.html.twig', ['state' => $state, 'view' => null], new Response(status: $status));
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function ids(Request $request, string $field): array
+    {
+        return array_values(array_map(strtolower(...), array_filter($request->request->all($field), is_string(...))));
+    }
+}

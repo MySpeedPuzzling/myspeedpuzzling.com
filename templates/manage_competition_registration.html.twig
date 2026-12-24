@@ -78,6 +78,26 @@
             {% endif %}
 
             <section class="mng-form-section">
+                {{ include('organizer/_section_head.html.twig', {title: 'guest_registration.settings.title'|trans}, with_context: false) }}
+                <div class="mng-card mng-form-card rr-choice" id="registration-without-account">
+                    {# Never .mng-switch-input: off, a second one would hide every section of the form #}
+                    <label class="mng-switch-line">
+                        {{ form_widget(form.withoutAccount, {label: false, attr: {class: 'rr-choice-input', role: 'switch', 'aria-describedby': 'registration-without-account-help'}}) }}
+                        <span>
+                            <span class="mng-option-title">{{ 'guest_registration.settings.switch'|trans }}</span>
+                            <span class="mng-option-text" id="registration-without-account-help">{{ 'guest_registration.settings.help'|trans }}</span>
+                        </span>
+                    </label>
+                    {% do form.withoutAccount.setRendered %}
+                    {% if competition.dateFrom is null and competition.dateTo is null %}
+                        <div class="mng-together mng-together--inset rr-choice-on" data-guest-needs-date>
+                            <p class="mb-0">{{ 'guest_registration.settings.needs_date'|trans }} <a href="{{ path('edit_competition', {competitionId: competition.id}|merge(here)) }}">{{ 'guest_registration.settings.add_date'|trans }}</a></p>
+                        </div>
+                    {% endif %}
+                </div>
+            </section>
+
+            <section class="mng-form-section">
                 {{ include('organizer/_section_head.html.twig', {title: 'event_manage.registration_form.dates'|trans}, with_context: false) }}
                 <div class="mng-card mng-form-card" id="registration-dates">
                     <div class="mng-fields">

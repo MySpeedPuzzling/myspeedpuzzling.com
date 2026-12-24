@@ -136,11 +136,32 @@ moderator_invitation:
     button: "Přečíst průvodce a rozhodnout se"
     no_pressure: "Moderování je dobrovolné a kdykoli můžete skončit. Pokud to teď pro vás není, můžete pozvánku na konci průvodce odmítnout."
 
+guest_registration:
+    confirm:
+        subject: "Potvrď svou registraci na %event%"
+        preheader: "Otevři stránku a stiskni Potvrdit - pak tvoje místo platí."
+        title: "Potvrď svou registraci"
+        content: "<p>Někdo - snad ty - se chce s touto e-mailovou adresou zaregistrovat na <strong>%event%</strong>.</p>"
+        rounds: "Vybraná kola:"
+        button: "Otevřít a potvrdit"
+        until_then: "Potvrď registraci do %hours% hodin. Stejným odkazem ji pak můžeš změnit nebo zrušit."
+        not_you: "Tohle nejsi ty? E-mailu si nevšímej - nikdo není zaregistrovaný a žádost asi do jednoho dne smažeme."
+    already:
+        subject: "Na %event% už máš registraci"
+        preheader: "Tvůj odkaz, kde registraci uvidíš, změníš nebo zrušíš."
+        title: "Registraci už máš"
+        content: "<p>Někdo - snad ty - se chtěl znovu zaregistrovat na <strong>%event%</strong>. Registraci už máš, takže se nic nezměnilo.</p>"
+        button: "Zobrazit nebo změnit registraci"
+        not_you: "Tohle nejsi ty? Pak nemusíš nic dělat."
+    privacy: "Jak zacházíme s tvými údaji: <a href=\"%privacyUrl%\">zásady ochrany osobních údajů</a>."
+    keep: "E-mail si nech: jeho tlačítkem můžeš registraci změnit nebo zrušit."
+
 competition_registration:
     entry_fee: "Startovné (určuje organizátor):"
     payment_instructions: "Jak zaplatit - pokyny od organizátora:"
     no_payment_processing: "MySpeedPuzzling nezpracovává platby. Platíte přímo organizátorovi tak, jak popisuje - s čímkoli kolem poplatku se prosím obraťte na něj."
     event_page_button: "Otevřít stránku události"
+    your_registration_button: "Zobrazit nebo změnit registraci"
     rounds:
         preheader: "Tvoje kola na %competitionName%."
         chosen: "<p>Na <strong>%competitionName%</strong> teď máš:</p>"

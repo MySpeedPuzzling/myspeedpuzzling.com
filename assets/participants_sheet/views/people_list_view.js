@@ -17,7 +17,7 @@
 import { escapeHtml } from '../sheet_grid.js';
 import { addPerson } from '../sheet_changes.js';
 import { parsePlace } from '../sheet_model.js';
-import { performRegistrationAction, registrationStatus } from '../registration_actions.js';
+import { isGuest, performRegistrationAction, registrationStatus } from '../registration_actions.js';
 import { currentSuggestions, loadSuggestions, openSuggestionsDialog, rememberSuggested, suggestionAction, suggestionFor } from '../link_suggestions.js';
 import {
     FILTERS,
@@ -415,7 +415,7 @@ export class PeopleListView {
 
         const flag = person.country ? ` <span class="fi fi-${escapeHtml(person.country)} shadow-custom" role="img" aria-label="${escapeHtml(this.context.countries[person.country] ?? person.country.toUpperCase())}"></span>` : '';
         const removed = person.removedAt !== null ? ` <span class="sheet-badge sheet-badge-removed">${escapeHtml(this.say('badge_removed'))}</span>` : '';
-        const joined = person.source === 'self_joined' ? ` <span class="sheet-badge sheet-badge-joined">${escapeHtml(this.t('people_badge_joined'))}</span>` : '';
+        const joined = person.source === 'self_joined' ? ` <span class="sheet-badge sheet-badge-joined">${escapeHtml(isGuest(person) ? this.say('badge_guest') : this.t('people_badge_joined'))}</span>` : '';
         // Pending link requests (participant-linking.md §7.1) - decided in the person editor the card opens
         const requests = person.removedAt === null && typeof this.model.pendingRequests === 'function' ? this.model.pendingRequests(id) : [];
         const asks = requests.length === 1

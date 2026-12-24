@@ -1,5 +1,5 @@
 // "People choose their rounds" (docs/features/competitions-management/registration.md "Per round"): the choice page and the
-// places per round on the registration settings. Imported after _organizer.scss (the day leaf and the pills are its).
+// places per round on the registration settings. Imported after _organizer.scss (the day leaf is its).
 
 .rr-page {
     max-width: 44rem;
@@ -68,6 +68,10 @@
     margin-left: auto;
     font-size: .875rem;
     color: $text-soft;
+}
+
+.rr-month-ticked {
+    margin-right: .5rem;
 }
 
 .rr-row {
@@ -169,6 +173,8 @@
     width: 1.375rem;
     height: 1.375rem;
     margin: 0;
+    // Going back through the ticks with the keyboard: not under the site's header
+    scroll-margin-top: calc(var(--header-height, 101px) + 1rem);
 }
 
 .rr-main {
@@ -206,24 +212,67 @@
     max-width: 24rem;
 }
 
+$rr-bar-radius: .75rem;
+$rr-bar-gap: calc(env(safe-area-inset-bottom, 0px) + .5rem);
+
+// The gap between the bar and the edge of the screen, in the page's colour: no rows and half lines of text show in it. An
+// element of no height right before the bar - it sticks as long as the bar does, and at rest its colour lies behind the bar.
+// The room above the bar is its margin: with that on the bar itself the colour would lie over the text before it
+.rr-bar-ground {
+    position: sticky;
+    bottom: $rr-bar-gap;
+    z-index: 4;
+    margin-top: 1.25rem;
+
+    &::before {
+        content: '';
+        position: absolute;
+        // From behind the bar's lower corners down to the edge
+        inset: (-$rr-bar-radius) 0 auto;
+        height: calc(#{$rr-bar-radius} + #{$rr-bar-gap});
+        background: $body-bg;
+    }
+}
+
 // In sight while the list is long; the apps' tab bar and the home indicator stay free
 .rr-bar {
     position: sticky;
-    bottom: calc(env(safe-area-inset-bottom, 0px) + .5rem);
+    bottom: $rr-bar-gap;
     z-index: 5;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: .75rem 1rem;
-    margin-top: 1.25rem;
     padding: .75rem 1rem;
-    border-radius: .75rem;
+    border-radius: $rr-bar-radius;
     background: $white;
     box-shadow: $shadow-pill;
 
     .btn {
         flex: none;
+    }
+}
+
+// What takes the focus by the keyboard, or by a link to a mistake, comes to rest above the bar
+html:has(.rr-bar) {
+    scroll-padding-bottom: 8.5rem;
+}
+
+// The iOS keyboard covers the bottom of the page without making it shorter (_settings.scss)
+html.native-keyboard-up .rr-bar {
+    position: static;
+}
+
+html.native-keyboard-up .rr-bar-ground::before {
+    display: none;
+}
+
+// Two sentences and a long button: on a phone each its own row
+@media (max-width: 575.98px) {
+    .rr-bar--ends > .rr-bar-text,
+    .rr-bar--ends > .btn {
+        flex: 1 0 100%;
     }
 }
 
@@ -449,5 +498,89 @@
 
     > :not(.rr-main) {
         flex: none;
+    }
+}
+
+// Registering without an account (templates/guest_registration/): the form, and the folds of the personal page
+.gr-page {
+    max-width: 44rem;
+}
+
+.gr-account {
+    margin-bottom: 1rem;
+}
+
+.gr-next {
+    display: flex;
+    gap: .5rem;
+    margin: 1rem 0;
+
+    > i {
+        color: var(--cz-primary);
+    }
+}
+
+.gr-mistakes {
+    ul {
+        margin: .25rem 0 0;
+        padding-left: 1.25rem;
+    }
+
+    a {
+        display: block;
+        padding: .25rem 0;
+        color: inherit;
+        text-decoration: underline;
+    }
+}
+
+// A quiet text link or button with the height of a finger
+.gr-link,
+.gr-links > .btn {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding: 0;
+    font-size: inherit;
+}
+
+.gr-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1.5rem;
+}
+
+// A mistake's link jumps to its field: below the site's header, with the label in sight
+.gr-page :is(.form-control, .form-select, h2) {
+    scroll-margin-top: calc(var(--header-height, 101px) + 3rem);
+}
+
+// The height of the check, so nothing moves when it comes
+.gr-check {
+    min-height: 65px;
+    margin-top: 1rem;
+    scroll-margin-top: calc(var(--header-height, 101px) + 1rem);
+}
+
+.gr-check-waits {
+    display: none;
+    font-size: .875rem;
+
+    .rr-bar:has(> .btn:disabled) & {
+        display: block;
+        animation: gr-check-waits 4s step-end;
+    }
+}
+
+@keyframes gr-check-waits {
+    from {
+        visibility: hidden;
+        max-height: 0;
+    }
+}
+
+.gr-submit {
+    @media (max-width: 575.98px) {
+        width: 100%;
     }
 }

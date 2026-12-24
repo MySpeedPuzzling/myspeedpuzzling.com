@@ -11,7 +11,8 @@ use Psr\Clock\ClockInterface;
 /**
  * The events whose participants still have an organiser's e-mail address and whose last day may have ended more than
  * `$days` days ago (participant-linking.md D15) - a rough cut in SQL (a day of margin for every zone), the exact one in
- * the event's zone is EraseParticipantEmailsHandler's. Events without dates keep the addresses (nothing to count from).
+ * the event's zone is EraseParticipantEmailsHandler's. Events without dates keep the addresses
+ * (nothing to count from) - except those of registrations without an account (GetGuestRegistrationsWithoutEventDate).
  */
 readonly final class GetEventsWithParticipantEmails
 {
@@ -33,7 +34,10 @@ FROM competition c
 LEFT JOIN competition_series cs ON cs.id = c.series_id
 WHERE COALESCE(c.date_to, c.date_from) IS NOT NULL
     AND CAST(COALESCE(c.date_to, c.date_from) AS date) < CAST(CAST(:now AS timestamp) AS date) - CAST(:days AS integer)
-    AND EXISTS (SELECT 1 FROM competition_participant cp WHERE cp.competition_id = c.id AND cp.email IS NOT NULL)
+    AND (
+        EXISTS (SELECT 1 FROM competition_participant cp WHERE cp.competition_id = c.id AND cp.email IS NOT NULL)
+        OR EXISTS (SELECT 1 FROM guest_registration gr WHERE gr.competition_id = c.id)
+    )
 ORDER BY c.id
 SQL,
             ['now' => $this->clock->now()->format('Y-m-d H:i:s'), 'days' => $days - 1],

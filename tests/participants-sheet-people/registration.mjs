@@ -349,7 +349,13 @@ export default function (test) {
         assert.ok(!markPaid.eligible.includes('p-ola'), 'removed');
         assert.ok(markPaid.eligible.includes('p-pat'));
         assert.equal(markPaid.emails, 1);
+        assert.equal(markPaid.guests, 0);
         assert.equal(markPaid.eligible.length + markPaid.skipped.length, people.length);
+
+        // Registered without an account: no profile, but the payment confirmation goes to the address they confirmed
+        const withGuest = people.map((row) => (row.id === 'p-pat' ? { ...row, player: null, guestEmail: 'pat@example.com' } : row));
+        assert.equal(bulkRegistrationPlan(withGuest, 'markPaid').emails, 1);
+        assert.equal(bulkRegistrationPlan(withGuest, 'markPaid').guests, 1);
 
         const checkIn = bulkRegistrationPlan(people, 'checkIn');
         assert.equal(checkIn.emails, 0, 'a check-in sends no e-mail');

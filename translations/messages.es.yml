@@ -3310,7 +3310,7 @@ badges:
         <li><strong>Stripe</strong> (Stripe Payments Europe, Limited, Irlanda): pagos de la membresía,</li>
         <li><strong>Functional Software, Inc. (Sentry)</strong> (EE. UU.): informes de errores,</li>
         <li><strong>Google Ireland Limited</strong> (Google Analytics): estadísticas de tráfico del sitio web,</li>
-        <li><strong>Cloudflare, Inc.</strong> (EE. UU.): entrega rápida de imágenes (img.myspeedpuzzling.com) y la comprobación de que una suscripción al boletín en el sitio web o un formulario de una competición online enviado sin cuenta (inscripción, entrada al evento, envío de un tiempo después[[timelapse]], petición para resolver por adelantado[[/timelapse]]) viene de una persona y no un bot (Turnstile), y en las competiciones online el vídeo en directo (Cloudflare RealtimeKit, que solo lo transmite, no lo graba y recibe un número aleatorio en lugar de tu nombre)[[cloudflare_storage]] y el almacenamiento de las fotos[[timelapse]] y los time-lapses[[/timelapse]] de las rondas online (Cloudflare R2, en la UE)[[/cloudflare_storage]]; consulta las secciones 15 y 22,</li>
+        <li><strong>Cloudflare, Inc.</strong> (EE. UU.): entrega rápida de imágenes (img.myspeedpuzzling.com) y la comprobación de que una suscripción al boletín en el sitio web, una inscripción en un evento sin cuenta o un formulario de una competición online enviado sin cuenta (inscripción, entrada al evento, envío de un tiempo después[[timelapse]], petición para resolver por adelantado[[/timelapse]]) viene de una persona y no un bot (Turnstile), y en las competiciones online el vídeo en directo (Cloudflare RealtimeKit, que solo lo transmite, no lo graba y recibe un número aleatorio en lugar de tu nombre)[[cloudflare_storage]] y el almacenamiento de las fotos[[timelapse]] y los time-lapses[[/timelapse]] de las rondas online (Cloudflare R2, en la UE)[[/cloudflare_storage]]; consulta las secciones 15 y 22,</li>
         <li><strong>Apple</strong> (Apple Push Notification service): entrega de notificaciones push a la app para iPhone (sección 19),</li>
         <li><strong>Google</strong> (Firebase Cloud Messaging, Google Cloud Pub/Sub): entrega de notificaciones push a la app para Android (sección 19) y de las notificaciones de Google Play sobre las suscripciones compradas en ella,</li>
         <li><strong>jsDelivr</strong> (una red pública para código abierto): solo cuando no se puede cargar nuestra propia copia, el lector de códigos de barras descarga de ella su biblioteca de código, y las competiciones online descargan de ella y de Google los archivos para detectar la mano levantada; tu dispositivo se conecta entonces directamente a ellos y ven su dirección IP.</li>
@@ -3383,9 +3383,10 @@ badges:
     <p>Cualquier persona con sesión iniciada puede añadir un evento a MySpeedPuzzling. Lo gestionan aquí sus <strong>organizadores</strong> – el jugador que lo creó, los coorganizadores que añadió y el equipo de su organización –: deciden quién participa, fijan sus rondas y reglas, e introducen o confirman los resultados.</p>
     <ul>
         <li><strong>Participantes:</strong> puedes apuntarte tú a un evento, o te añaden los organizadores – también si no tienes cuenta con nosotros, por ejemplo desde su lista de inscripciones. Introducen tu nombre y tu país, las rondas, parejas o equipos en los que estás, tu mesa y el estado de tu inscripción (inscrito, en lista de espera, pagado según lo confirme el organizador, registrado a la llegada). Nunca tramitamos cuotas de inscripción.</li>
+        <li><strong>Inscripción sin cuenta:</strong> si los organizadores lo permiten, puedes inscribirte con tu nombre y tu dirección de correo; el país es opcional. Te enviamos un enlace y la inscripción vale cuando lo abres y confirmas. Una solicitud que nadie confirma en 24 horas se borra. Usamos la dirección solo para los correos sobre esta inscripción (también la invitación de los organizadores a conectarla a una cuenta), para reconocer que eres la misma persona cuando el evento cuenta para una liga o clasificación (la dirección nunca se muestra allí) y, si tienes una cuenta con la misma dirección verificada, para ofrecerte en ella la conexión. Ven la dirección los organizadores del evento, y también podemos verla nosotros como operador del sitio; nadie más. Cuando tienes plaza, tu nombre y tu país aparecen en la lista pública de participantes del evento; mientras solo la esperas, no. Quien tenga el enlace puede ver, cambiar y cancelar la inscripción, o conectarla a una cuenta. El enlace ya no la cambia cuando los organizadores se hacen cargo de ella, tiene un resultado o la gestiona una cuenta. Si la cancelas, quitamos tu dirección de la inscripción de inmediato; los organizadores siguen viendo tu nombre, tu país y la fecha de un pago, si lo hubo. Si no, quitamos la dirección 60 días después del último día del evento. Si el evento ya no tiene fecha, la quitamos 12 meses después de tu confirmación, o 60 días después de su última ronda si es más tarde. En todos los casos guardamos durante 90 días copias de los correos que te enviamos, con tu dirección en ellos (sección 23). Si marcas como spam el correo con el enlace, guardamos la dirección en una lista para no enviarle más correos de ese tipo.</li>
         <li><strong>Público:</strong> una vez publicado el evento, sus participantes (nombre, país y rondas) y los resultados oficiales de sus rondas se muestran en las páginas del evento, y los organizadores pueden mostrarlos también en pantallas en el lugar y en los gráficos de su propia retransmisión. Las páginas públicas de análisis del evento, pensadas para los comentaristas, pueden mostrar además las estadísticas, la puntuación y los tiempos previstos de un participante – nunca de un perfil privado, y sin tiempos previstos si los has desactivado en tu configuración.</li>
         <li><strong>Ligas:</strong> un organizador puede unir eventos en una liga. Una vez publicada, su página muestra a todos los equipos, sus miembros y la clasificación, y la misma tabla se puede mostrar en otros sitios web.</li>
-        <li><strong>Solo los organizadores ven:</strong> su nota privada sobre un participante y la dirección de correo que introduzcan para un participante. Usamos esa dirección solo para invitar a la persona a vincular la entrada con una cuenta de MySpeedPuzzling – como mucho una vez al día, con un enlace para rechazar más invitaciones a ese evento – y la borramos automáticamente 60 días después del último día del evento (las copias de las invitaciones enviadas se conservan 90 días, sección 23). Cuando pides que te vinculen a una entrada, los organizadores ven tu nombre público y tu código de jugador, aunque tu perfil sea privado.</li>
+        <li><strong>Solo los organizadores ven:</strong> su nota privada sobre un participante y la dirección de correo que introduzcan para un participante. Usamos esa dirección solo para invitar a la persona a vincular la entrada con una cuenta de MySpeedPuzzling – como mucho una vez al día, con un enlace para rechazar más invitaciones a ese evento – y para reconocer a la misma persona cuando el evento cuenta para una liga o clasificación (la dirección nunca se muestra allí). La borramos automáticamente 60 días después del último día del evento (las copias de las invitaciones enviadas se conservan 90 días, sección 23). Cuando pides que te vinculen a una entrada, los organizadores ven tu nombre público y tu código de jugador, aunque tu perfil sea privado.</li>
         <li><strong>Tu cuenta y la entrada:</strong> cuando tu cuenta está vinculada a una entrada, sus resultados pueden aparecer en tu perfil. Si eliminas tu cuenta, tus entradas dejan de estar vinculadas a ti. Una entrada que añadiste tú y que no tiene resultados oficiales se elimina del evento; una entrada creada por los organizadores, y cualquier entrada con resultados oficiales, permanece en el evento con el nombre con el que se introdujo.</li>
         <li><strong>Fotos del evento:</strong> la página «Fotos» de un evento muestra las fotos que publican sus organizadores («Oficiales») y, en «Comunidad», las fotos de puzzles terminados en ese evento que los jugadores decidieron mostrar a los demás, además de las fotos que sube al evento cualquier jugador con sesión iniciada. Antes de la primera subida a un evento, quien sube las fotos confirma que puede publicarlas y que las personas que aparecen en ellas lo saben (los organizadores: que se avisó a los participantes de que en el evento se hacen fotos). Antes de guardar una foto, eliminamos sus metadatos, como la posición GPS (sección 23, «Fotos que subes»). Las fotos oficiales no llevan ningún nombre; una foto subida a «Comunidad» muestra el nombre de quien la subió, o «Un puzzler» a quienes no pueden ver un perfil privado. Mientras una ronda del evento mantenga todavía en secreto un puzzle, las fotos nuevas solo las ven los organizadores y quien las subió, y aparecen para todos cuando se revelan los puzzles. Los organizadores pueden eliminar sus fotos oficiales y ocultar del evento una foto de «Comunidad», y cualquier persona con sesión iniciada puede reportar una foto. Si apareces en una foto y quieres que se elimine, escribe a los organizadores o a nosotros a <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a> – no necesitas una cuenta para ello.</li>
     </ul>
@@ -5864,6 +5865,101 @@ fair_use_policy:
     "change": "Cambiar"
     "leave": "Abandonar"
     "im_going": "¡Voy!"
+guest_registration:
+    settings:
+        title: "Sin cuenta"
+        switch: "Permitir la inscripción sin cuenta"
+        help: "La gente da su nombre y su correo y confirma con el enlace que le enviamos. Hasta entonces no tiene plaza. Borramos los correos 60 días después del evento. Tú ves su correo en la hoja de participantes; nadie más en el evento lo ve."
+        needs_date: "Todavía no está activa: este evento no tiene fecha. Añade una y empieza."
+        add_date: "Abrir los datos del evento"
+    sheet:
+        bulk_emails: "Se envía 1 correo de confirmación de pago.|Se envían %count% correos de confirmación de pago, uno a cada persona vinculada a una cuenta o inscrita sin ella."
+        source: "Inscripción sin cuenta"
+        badge: "Sin cuenta"
+        email: "Correo: %email%"
+    card:
+        no_account: "¿No tienes cuenta?"
+        register: "Inscríbete sin ella"
+        yours: "Te inscribiste aquí sin tu cuenta, como %name%. Conecta la inscripción con tu perfil: no tienes que inscribirte otra vez."
+        somebody_else: "¿Era para otra persona? Entonces inscríbete tú:"
+    connect:
+        title: "Conectar con mi perfil"
+        text: "Con una cuenta en MySpeedPuzzling ves este evento y tus resultados en tu perfil. Inicia sesión o crea una cuenta: no pasa nada hasta que lo confirmes."
+        button: "Conectar con mi perfil"
+    form:
+        title: "Inscripción sin cuenta"
+        have_account: "¿Tienes cuenta?"
+        sign_in: "Inicia sesión e inscríbete con ella"
+        mistakes: "Corrige esto:"
+        asking_for: "Pides: %rounds%"
+        event_full: "El evento está lleno, así que estarás en la lista de espera. Si la organización te da una plaza, te escribiremos un correo."
+        name: "Tu nombre"
+        name_why: "Aparece en la lista de participantes del evento."
+        email: "Tu correo"
+        email_why: "Te enviamos un enlace para confirmar. En el evento solo la organización ve la dirección."
+        country: "País"
+        country_none: "Sin elegir"
+        what_next: "Todavía no estás en la lista: tu plaza cuenta cuando confirmes con el enlace de nuestro correo. El enlace funciona durante %hours% horas."
+        submit: "Enviarme el enlace"
+        check_waits: "Debajo de las rondas te espera una comprobación rápida."
+        privacy: "Cómo tratamos tus datos:"
+        privacy_link: "política de privacidad"
+        too_many: "Demasiados intentos. Inténtalo de nuevo en unos minutos."
+        expired: "El formulario ha caducado; inténtalo de nuevo."
+    sent:
+        title: "Revisa tu correo"
+        text: "Hemos enviado un correo a"
+        not_yet: "Todavía no tienes plaza. Abre el enlace del correo y confirma en %hours% horas: las plazas son para quien confirma primero."
+        nothing_came: "¿No ha llegado nada? Mira en la carpeta de spam y comprueba la dirección de arriba."
+        limit: "Enviamos como máximo 5 correos al día a una dirección."
+        again: "Enviar otra vez"
+        other: "Usar otra dirección"
+    link:
+        title: "Tu inscripción"
+        not_valid: "Este enlace ya no funciona. La inscripción no se confirmó en 24 horas, se canceló o el evento terminó hace tiempo."
+        find_event: "Buscar el evento"
+        too_many: "Demasiadas visitas en poco tiempo. Espera un minuto e inténtalo de nuevo."
+        pending: "Todavía no tienes inscripción. Pulsa el botón para confirmar."
+        pending_full: "Todavía no tienes inscripción. Todo lo que elegiste está completo, así que al confirmar entras en la lista de espera."
+        pending_event_full: "Todavía no tienes inscripción. El evento está completo, así que al confirmar entras en la lista de espera."
+        confirm: "Confirmar mi inscripción"
+        not_me: "¿No has sido tú?"
+        forget: "Borrar esta solicitud"
+        round_gone: "Ya no se ofrece"
+        choose_again: "Elegir de nuevo"
+        rounds_gone: "Todavía no tienes inscripción. Lo que elegiste ya no se ofrece. Elige de nuevo."
+        rounds_missing: "Todavía no tienes inscripción. En este evento ahora cada persona elige sus rondas. Elige las tuyas."
+        with_account: "Con una cuenta todavía puedes inscribirte."
+        event_page: "Abrir la página del evento"
+        expired: "Han pasado las %hours% horas para confirmar, así que no hay ninguna inscripción."
+        again: "Inscribirme de nuevo"
+        removed: "La organización ha quitado esta inscripción. Pregúntale si no lo esperabas."
+        connected: "Esta inscripción está conectada a una cuenta de MySpeedPuzzling. Inicia sesión y gestiónala en la página del evento."
+        keep: "Guarda el enlace a esta página: con él puedes ver, cambiar o cancelar tu inscripción. Quien lo tenga puede hacer lo mismo."
+        status:
+            registered: "Tienes tu inscripción."
+            waits: "Estás en la lista de espera. Si la organización te da una plaza, te escribiremos un correo."
+            waits_event: "Estás en la lista de espera (#%position%). Si la organización te da una plaza, te escribiremos un correo."
+            both: "Tienes tu inscripción. En las rondas marcadas «Lista de espera» te escribiremos un correo si consigues plaza."
+        compete: "Abrir mi página de competición"
+        change_person: "Cambiar mi nombre o país"
+        cancel_forgets: "Quitamos tu dirección de correo de la inscripción y este enlace deja de funcionar."
+        ends: "Sin ninguna ronda, tu inscripción termina. Quitamos tu dirección de correo y este enlace deja de funcionar."
+        ends_button: "Cancelar mi inscripción"
+    flash:
+        forgotten: "La solicitud se ha borrado. No hay ninguna inscripción."
+        cancelled: "Tu inscripción está cancelada. Hemos quitado de ella tu dirección de correo."
+        saved: "Guardado."
+        again: "Hecho. Si hoy todavía puede salir otro correo a esta dirección, llega en un minuto."
+    refusal:
+        not_offered: "La organización no acepta inscripciones sin cuenta en este momento."
+        name_invalid: "Escribe tu nombre, sin direcciones web ni de correo y con 100 caracteres como máximo."
+        email_invalid: "Comprueba la dirección de correo."
+        expired: "El enlace ha caducado. Inscríbete de nuevo."
+        not_yours: "Esta inscripción ya no se puede cambiar con este enlace."
+        ask_organiser: "Ahora la organización gestiona esta inscripción. Para cambiarla o cancelarla, escríbele."
+        ends_registration: "Sin ninguna ronda, tu inscripción termina. Confírmalo abajo si es lo que quieres."
+
 round_registration:
     category:
         duo: "Parejas - cada persona se inscribe"
@@ -5887,6 +5983,7 @@ round_registration:
         place: "Lugar"
         all_places: "En todas partes"
         rounds: "{1}1 ronda|[0,Inf[%count% rondas"
+        ticked: "marcadas: %count%"
         division: "Tu división"
         division_empty: "Elige una división"
         division_help: "Se aplica a las rondas que añades ahora."
@@ -12116,6 +12213,7 @@ compete:
         connected_as: "Conectado al perfil de %name%"
         belongs_to_other: "Este enlace pertenece a otra cuenta. Aun así, puedes competir con él."
         is_other_participant: "Tu cuenta ya es otro participante de esta competición, así que este enlace no se ha conectado a ella. El organizador puede corregirlo en la lista de participantes."
+        guest_registration: "Esta inscripción se hizo sin cuenta. Para conectarla a la tuya, abre el enlace de tu correo de inscripción. De todos modos puedes competir aquí."
         organiser_preview: "Vista previa como organizador: esta página no envía nada mientras solo miras."
         this_is_me: "Soy yo"
         connecting: "Conectando este enlace a tu perfil…"
@@ -18865,7 +18963,7 @@ results_import_counts:
 participant_claim_invitation:
     sheet:
         column_email: "Correo"
-        column_email_title: "Privado: solo lo ven los organizadores del evento y solo se usa para la invitación de vinculación"
+        column_email_title: "Privado: solo lo ven los organizadores del evento. Ahí llega la invitación de vinculación. Quien se inscribió sin cuenta lo dio por su cuenta; cambiarlo aquí no cambia a dónde van sus correos."
         column_invited: "Invitado"
         paste_change_email: "Correo %from% → %to%"
         said_no: "Rechazó las invitaciones"

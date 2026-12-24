@@ -75,7 +75,21 @@ readonly final class OnlinePersonalLinks
      */
     public function giveOwnLink(CompetitionParticipant $participant, DateTimeImmutable $now): bool
     {
-        if ($participant->hasConfirmedOnlineLink() === false || $participant->isGoing() === false || $participant->onlineToken !== null) {
+        return $participant->hasConfirmedOnlineLink() && $this->giveWhenGoing($participant, $now);
+    }
+
+    /**
+     * The same for somebody registered without an account: they confirmed their address, and their registration's own page
+     * hands the link over (docs/features/competitions-management/registration.md "Without an account")
+     */
+    public function giveGuestLink(CompetitionParticipant $participant, DateTimeImmutable $now): bool
+    {
+        return $participant->player === null && $this->giveWhenGoing($participant, $now);
+    }
+
+    private function giveWhenGoing(CompetitionParticipant $participant, DateTimeImmutable $now): bool
+    {
+        if ($participant->isGoing() === false || $participant->onlineToken !== null) {
             return false;
         }
 

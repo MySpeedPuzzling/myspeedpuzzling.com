@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Query\GetCompetitionParticipants;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
 use SpeedPuzzling\Web\Repository\PartnerListingRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
+use SpeedPuzzling\Web\Services\GuestRegistrationAddress;
 use SpeedPuzzling\Web\Services\OfficialResultsGuard;
 use SpeedPuzzling\Web\Services\ParticipantLinking\ParticipantLinks;
 use SpeedPuzzling\Web\Services\RoundRegistrations;
@@ -37,6 +38,7 @@ readonly final class LeaveCompetitionHandler
         private ParticipantLinks $participantLinks,
         private MessageBusInterface $messageBus,
         private RoundRegistrations $roundRegistrations,
+        private GuestRegistrationAddress $guestRegistrationAddress,
     ) {
     }
 
@@ -70,6 +72,7 @@ readonly final class LeaveCompetitionHandler
                 $this->roundRegistrations->endPayments($participant);
                 $participant->softDelete($this->clock->now());
                 $this->participantLinks->participantRemoved($participant, $this->clock->now());
+                $this->guestRegistrationAddress->forget($participant);
             } else {
                 if ($participant->competition->takesRegistrationsByRound()) {
                     // What they registered for themselves is theirs to give back; the organiser's rounds of the row stay, and

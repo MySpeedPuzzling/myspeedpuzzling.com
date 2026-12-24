@@ -79,6 +79,7 @@ import {
     bulkRegistrationPlan,
     byRound,
     inRound,
+    isGuest,
     firstInLine,
     matchesRegistrationFilter,
     paidBefore,
@@ -1472,7 +1473,7 @@ export class PeopleView {
             case 'invited':
                 return { text: this.invitedText(person) };
             case 'source':
-                return { text: this.say(`source_${['self_joined', 'imported', 'join_link'].includes(person.source) ? person.source : 'manual'}`) };
+                return { text: this.say(`source_${isGuest(person) ? 'guest' : ['self_joined', 'imported', 'join_link'].includes(person.source) ? person.source : 'manual'}`) };
             case 'joined':
                 return { text: person.source === 'self_joined' && person.connectedAt ? formatDate(person.connectedAt, this.context.locale, true) : '' };
             case 'registration':
@@ -1574,7 +1575,7 @@ export class PeopleView {
         }
 
         if (person.source === 'self_joined') {
-            badges.push(`<span class="sheet-badge sheet-badge-joined"><i class="bi bi-dot" aria-hidden="true"></i>${escapeHtml(this.t('people_badge_joined'))}</span>`);
+            badges.push(`<span class="sheet-badge sheet-badge-joined"><i class="bi bi-dot" aria-hidden="true"></i>${escapeHtml(isGuest(person) ? this.say('badge_guest') : this.t('people_badge_joined'))}</span>`);
         }
 
         if (person.removedAt === null && this.duplicateIds.has(person.id)) {
@@ -3029,7 +3030,7 @@ export class PeopleView {
 
     /**
      * Mark paid / Check in for the selected people (BR13): who it applies to, how many e-mails go out (Mark paid sends
-     * one per person linked to a MySpeedPuzzling account, Check in none) - confirmed, then sent one by one through the
+     * one per person linked to a MySpeedPuzzling account or registered without one, Check in none) - confirmed, then sent one by one through the
      * registration endpoint with progress in the dialog (Stop stops after the request on its way), summed up in one
      * message. Signed out or no rights any more: stopped, the rest not sent.
      */
@@ -3051,7 +3052,7 @@ export class PeopleView {
         } else if (plan.emails === 0) {
             emails = this.say('bulk_reg_no_email_linked');
         } else {
-            emails = this.sayCount('bulk_reg_emails', plan.emails);
+            emails = this.sayCount(plan.guests > 0 ? 'bulk_reg_emails_guests' : 'bulk_reg_emails', plan.emails);
         }
 
         const result = await runInDialog({

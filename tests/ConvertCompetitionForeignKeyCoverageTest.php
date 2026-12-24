@@ -63,6 +63,10 @@ final class ConvertCompetitionForeignKeyCoverageTest extends KernelTestCase
         'event_url_redirect.competition_id' => self::REPOINTED,
         // The followers follow the series
         'followed_competition.competition_id' => self::MOVED,
+        // Registrations without an account (competitions-management/registration.md "Without an account"): a confirmed one is a
+        // participant - an event with participants converts only with dropParticipants, and it cascades with them. A request
+        // nobody confirmed yet holds nothing and goes with the event; its link then says that it is not valid
+        'guest_registration.competition_id' => self::CASCADES,
         // The live video of an online event (venue.md §2.3): rooms, hosts' ids, bans and voices belong to the event - an event
         // that is converted is an umbrella without online rounds; its rows go with it
         'live_video_ban.competition_id' => self::CASCADES,

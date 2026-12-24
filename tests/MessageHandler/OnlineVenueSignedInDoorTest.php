@@ -283,6 +283,31 @@ final class OnlineVenueSignedInDoorTest extends KernelTestCase
         self::assertNull($this->database->fetchOne('SELECT player_id FROM competition_participant WHERE id = :id', ['id' => self::ARTHUR]));
     }
 
+    /**
+     * Registered without an account by somebody's own e-mail (registration.md "Without an account"), registration no longer
+     * managed: their name alone connects no account to the place - a host decides, also past "None of these"
+     */
+    public function testARegistrationWithoutAnAccountIsNeverLinkedByItsName(): void
+    {
+        $this->nameThePlayer('Arthur Anonymous');
+        $token = $this->offer()->tokenOf($this->offer()->offered[0]);
+        $this->database->executeStatement(
+            "INSERT INTO guest_registration (id, competition_id, participant_id, name, email, locale, round_ids, requested_at, confirmed_at)
+             VALUES (:id, :competition, :participant, 'Arthur Anonymous', 'arthur@example.com', 'en', '[]', " . TestClock::SQL_NOW . ', ' . TestClock::SQL_NOW . ')',
+            ['id' => Uuid::uuid7()->toString(), 'competition' => OnlineVenueScene::COMPETITION, 'participant' => self::ARTHUR],
+        );
+
+        self::assertSame([], $this->offer()->offered);
+
+        foreach ([null, $token, CheckInToVenue::MATCH_NEW] as $answer) {
+            $asked = $this->checkIn(match: $answer);
+            self::assertFalse($asked->isIn());
+            self::assertSame('pending', $this->statusOf($asked->checkInId));
+            self::assertNull($this->database->fetchOne('SELECT player_id FROM competition_participant WHERE id = :id', ['id' => self::ARTHUR]));
+            $this->database->executeStatement('DELETE FROM online_check_in_request');
+        }
+    }
+
     private function refuse(string $participantId, string $action): void
     {
         $this->database->executeStatement(

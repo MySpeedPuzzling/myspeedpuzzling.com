@@ -7,8 +7,11 @@ namespace SpeedPuzzling\Web\Tests\Controller\OnlineVenue;
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Exceptions\ParticipantRegisteredWithoutAccount;
 use SpeedPuzzling\Web\Message\ChangeEventVenueDoor;
 use SpeedPuzzling\Web\Message\ChangeOnlineVenueOpening;
+use SpeedPuzzling\Web\Message\ClaimParticipantByToken;
+use SpeedPuzzling\Web\Message\ConnectCompetitionParticipant;
 use SpeedPuzzling\Web\Message\EnableOnlineJoin;
 use SpeedPuzzling\Web\Message\RenewOnlineVenueDoorKey;
 use SpeedPuzzling\Web\MessageHandler\CheckInToVenueHandler;
@@ -32,6 +35,7 @@ use Symfony\Component\BrowserKit\Cookie;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Cookie as ResponseCookie;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Messenger\Exception\HandlerFailedException;
 use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
@@ -285,6 +289,66 @@ final class OnlineVenueDoorPagesTest extends WebTestCase
         $value = (string) $known->getValue();
         $this->keepCookie(OnlineVenueCookie::KNOWN_NAME, substr($value, 0, -1) . (str_ends_with($value, '0') ? '1' : '0'));
         self::assertCount(0, $this->browser->request('GET', self::PAGE)->filter('[data-venue-remembered]'));
+    }
+
+    /**
+     * A name typed at the door opens the place of somebody who registered without an account (registration.md "Connecting
+     * it to an account") - and signing in on it afterwards never makes the place this account's: only the link of their
+     * own registration does, which the page names and never shows
+     */
+    public function testANameTypedAtTheDoorAndASignInAfterItConnectNobodyToARegistrationWithoutAnAccount(): void
+    {
+        $arthur = OnlineRoundsFixture::PARTICIPANT_ANONYMOUS;
+        $playerOf = fn (): mixed => $this->database->fetchOne('SELECT player_id FROM competition_participant WHERE id = ?', [$arthur]);
+        $claimToken = 'DoorTestCLaimLink22222';
+        $this->database->executeStatement('UPDATE competition_participant SET claim_token = ? WHERE id = ?', [$claimToken, $arthur]);
+        $this->database->executeStatement(
+            "INSERT INTO guest_registration (id, competition_id, participant_id, name, email, locale, round_ids, requested_at, confirmed_at)
+             VALUES (?, ?, ?, 'Arthur Anonymous', 'arthur@example.com', 'en', '[]', " . TestClock::SQL_NOW . ', ' . TestClock::SQL_NOW . ')',
+            [Uuid::uuid7()->toString(), OnlineVenueScene::COMPETITION, $arthur],
+        );
+
+        // Signed out: walking in by the name works as for everybody
+        $this->browser->request('POST', self::PAGE, $this->fields(['name' => 'Arthur Anonymous']));
+        self::assertResponseStatusCodeSame(303);
+        $page = (string) $this->browser->getResponse()->headers->get('Location');
+        self::assertSame('/en/compete/' . OnlineRoundsFixture::TOKEN_ANONYMOUS, $page);
+
+        // Signed in on it (nobody of the event's team): nothing for the page to connect, and nothing that would hand them the way
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_PRIVATE);
+        $crawler = $this->browser->request('GET', $page);
+        self::assertResponseIsSuccessful();
+        $connect = json_decode((string) $crawler->filter('[data-compete-connect-value]')->attr('data-compete-connect-value'), true);
+        self::assertIsArray($connect);
+        self::assertSame(['guest_registration', null], [$connect['status'] ?? null, $connect['url'] ?? null]);
+        self::assertStringContainsString('open the link in your registration e-mail', $crawler->filter('p.compete-connect')->first()->text());
+        self::assertStringNotContainsString($claimToken, (string) $this->browser->getResponse()->getContent());
+        self::assertStringNotContainsString('/registration/', (string) $this->browser->getResponse()->getContent());
+
+        // Asked for by hand, an organiser's "This is me" too
+        foreach ([PlayerFixture::PLAYER_PRIVATE, PlayerFixture::PLAYER_ADMIN] as $player) {
+            TestingLogin::asPlayer($this->browser, $player);
+            $this->browser->request('POST', $page . '/connect', ['_token' => 'csrf-token', 'confirm' => '1']);
+            self::assertResponseIsSuccessful();
+            self::assertStringContainsString('"status":"guest_registration"', (string) $this->browser->getResponse()->getContent());
+            self::assertNull($playerOf());
+        }
+
+        // And whoever would dispatch it without asking the rules
+        try {
+            $this->messageBus->dispatch(new ConnectCompetitionParticipant(OnlineVenueScene::COMPETITION, PlayerFixture::PLAYER_PRIVATE, $arthur));
+            self::fail('A registration without an account was connected by its personal link');
+        } catch (HandlerFailedException $e) {
+            self::assertInstanceOf(ParticipantRegisteredWithoutAccount::class, $e->getPrevious());
+            self::assertNull($playerOf());
+        }
+
+        // The person themselves, by the link of their own registration - then this page is theirs as every connected one
+        $this->messageBus->dispatch(new ClaimParticipantByToken(OnlineVenueScene::COMPETITION, $claimToken, PlayerFixture::PLAYER_PRIVATE));
+        self::assertSame(PlayerFixture::PLAYER_PRIVATE, $playerOf());
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_PRIVATE);
+        $this->browser->request('POST', $page . '/connect', ['_token' => 'csrf-token']);
+        self::assertStringContainsString('"status":"already_connected"', (string) $this->browser->getResponse()->getContent());
     }
 
     public function testMostSecureTurnsAGuestAway(): void

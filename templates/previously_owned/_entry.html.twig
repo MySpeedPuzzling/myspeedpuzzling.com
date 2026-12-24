@@ -41,7 +41,7 @@
 
     {% if entry.photos is not empty %}
         <section class="mb-3" aria-labelledby="previously-owned-photos-{{ row.entryId }}">
-            <h2 class="h6 mb-2" id="previously-owned-photos-{{ row.entryId }}">{{ 'previously_owned.sheet.photos'|trans }}</h2>
+            {{ include('_part_head.html.twig', {title: 'previously_owned.sheet.photos'|trans, id: 'previously-owned-photos-' ~ row.entryId}, with_context = false) }}
             <div class="previously-owned-photos">
                 {% for photo in entry.photos %}
                     <figure class="mb-0">

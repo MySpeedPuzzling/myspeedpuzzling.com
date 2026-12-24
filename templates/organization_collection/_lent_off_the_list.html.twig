@@ -12,7 +12,7 @@
                 {# Unnamed: a competition keeps it secret from this viewer by now #}
                 {% set puzzle_name = off.puzzleName ?? 'organization_collection.lend.secret_puzzle'|trans %}
                 <div class="col-12 col-lg-6">
-                    <div class="card card-body shadow p-2">
+                    <div class="card card-body p-2">
                         <div class="d-flex align-items-start">
                             {% if off.puzzleName is null %}
                             <span class="flex-shrink-0" style="width: 60px" aria-hidden="true">{{ lazy_puzzle_image(null, 'puzzle_small', puzzle_name, 999, 60, 'rounded') }}</span>

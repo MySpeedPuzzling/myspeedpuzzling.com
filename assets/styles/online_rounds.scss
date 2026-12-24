@@ -2498,6 +2498,8 @@ body:has(.online-stage-bar:not([hidden])) {
 }
 
 // The page's own question before going off air (never confirm())
+$online-stage-leave-dim: rgba(27, 33, 48, 0.45);
+
 .online-stage-leave {
     width: min(24rem, calc(100vw - 2rem));
     padding: 1.25rem;
@@ -2506,13 +2508,13 @@ body:has(.online-stage-bar:not([hidden])) {
     box-shadow: 0 12px 40px rgba(27, 33, 48, 0.3);
 
     &::backdrop {
-        background: rgba(27, 33, 48, 0.45);
+        background: $online-stage-leave-dim;
     }
 
     // A <dialog> lies above the page's own edge: the strip behind the iPhone app's menu goes on as dimmed (_window.scss)
     > .bottom-edge {
         display: block;
-        background: mix(rgb(27, 33, 48), $white, 45%);
+        background: mix(rgba($online-stage-leave-dim, 1), $white, percentage(alpha($online-stage-leave-dim)));
     }
 }
 

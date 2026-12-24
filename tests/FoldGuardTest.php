@@ -14,7 +14,7 @@ use Symfony\Component\Finder\Finder;
 final class FoldGuardTest extends TestCase
 {
     /** Pages of organisers, admins, competing, venue and stage: their folds are not decided yet (docs/TODO.md "Folds") */
-    private const string OTHER_PAGES = '#^(
+    public const string OTHER_PAGES = '#^(
         (admin|analytics_studio|compete|competition_toolkit|event_manage|event_wizard
         |league_manage|league_ranking|league_roster|league_wizard|live_results|official_results|online_advance|online_giveaways
         |online_moderation|online_rounds|online_venue|organization|organizer|participants_sheet|restructure|results_import

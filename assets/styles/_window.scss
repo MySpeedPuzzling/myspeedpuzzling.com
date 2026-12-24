@@ -203,6 +203,8 @@
 // switched by `display`: WebKit looks only when a fixed box comes or goes - native-chrome.md "Glass tab bar".
 // Something dark over the whole screen says its own colour too, or a white window under it shines through: the photo viewer
 // (components/_gallery.scss), the full-size photo (_home-collection.scss)
+$edge-dimmed: mix($black, $modal-content-bg, 50%); // the page as the app dims it (_native-app.scss)
+
 .bottom-edge {
     position: fixed;
     right: 0;
@@ -211,16 +213,21 @@
     z-index: $zindex-modal + 10;
     display: none;
     height: 14px;
-    background: mix($black, $modal-content-bg, 50%); // the page as the app dims it (_native-app.scss)
+    background: $edge-dimmed;
     pointer-events: none;
 }
 
 @media (max-width: 575.98px) {
-    // A question alone. Over another window the strip stays white, as that window does
+    // A question alone
     body:where(:has(.modal.show)) > .bottom-edge {
         display: block;
     }
 
     // From the bottom or full screen, all of them are white
     @include sheet-behind-the-menu('.modal.show > .modal-dialog:not(.modal-question)');
+
+    // A question inside a window dims that window too (_question.scss)
+    body:where(:has(.modal .modal.show > .modal-question)) > .bottom-edge {
+        background: $edge-dimmed;
+    }
 }

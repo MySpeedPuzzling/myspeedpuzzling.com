@@ -604,7 +604,7 @@ export class PersonEditor {
             return `<li class="sheet-person-request" data-link-request="${escapeHtml(request.id)}">
                     <span class="sheet-request-chip">${escapeHtml(text)}</span>
                     <span class="sheet-person-request-actions">
-                        <button type="button" class="btn btn-sm btn-success" data-approve-request="${escapeHtml(request.id)}" data-focus-key="approve-${escapeHtml(request.id)}"><i class="bi bi-check-lg me-1" aria-hidden="true"></i>${escapeHtml(this.t('link_request_approve'))}</button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" data-approve-request="${escapeHtml(request.id)}" data-focus-key="approve-${escapeHtml(request.id)}"><i class="bi bi-check-lg me-1" aria-hidden="true"></i>${escapeHtml(this.t('link_request_approve'))}</button>
                         <button type="button" class="btn btn-sm btn-outline-danger" data-decline-request="${escapeHtml(request.id)}" data-focus-key="decline-${escapeHtml(request.id)}"><i class="bi bi-x-lg me-1" aria-hidden="true"></i>${escapeHtml(this.t('link_request_decline'))}</button>
                     </span>
                 </li>`;
@@ -785,7 +785,7 @@ export class PersonEditor {
 
         if (person.removedAt !== null) {
             return `<p class="small text-body-secondary mb-2">${escapeHtml(this.say('editor_removed_note'))}</p>
-                <button type="button" class="btn btn-outline-success" data-restore data-focus-key="restore"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i> ${escapeHtml(this.say('row_restore'))}</button>${error}${this.markerHtml(`person:${person.id}:removed`)}`;
+                <button type="button" class="btn btn-outline-secondary" data-restore data-focus-key="restore"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i> ${escapeHtml(this.say('row_restore'))}</button>${error}${this.markerHtml(`person:${person.id}:removed`)}`;
         }
 
         return `<button type="button" class="btn btn-outline-danger" data-remove data-focus-key="remove"><i class="bi bi-person-x" aria-hidden="true"></i> ${escapeHtml(this.say('row_remove'))}</button>${error}${this.markerHtml(`person:${person.id}:removed`)}`;

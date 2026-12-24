@@ -4,9 +4,6 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
-## Santa hat on the header's logo (2026-12-24)
-- [ ] After 6 January 2027 (it is off by itself then): delete `SantaHatTwigExtension`, `_santa-hat.scss` + its import, `public/img/santa-hat.svg`, `SantaHatTest` and the two `santa_hat()` in `base.html.twig`
-
 ## Design rollout, device walks (`docs/design-system/progress.md`, 2026-12-24)
 - [ ] A real photo upload in both apps, on the add form and on the edit form: the bar on the photo's tile and under the box photo moves, the result is saved with its photo
 - [ ] A lost save in both apps, on the add form with a photo picked (turn on airplane mode, tap Save): the message stands right above Save with everything still filled in, and back online the save goes through once

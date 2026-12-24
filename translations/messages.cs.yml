@@ -4751,7 +4751,6 @@ recap_progress:
     "description": "Kupuj, prodávej a vyměňuj puzzle s puzzlery z celého světa. Procházej puzzle z druhé ruky podle značky a počtu dílků na tržišti MySpeedPuzzling."
     "description_puzzle": "Kup, prodej nebo vyměň %brand% %puzzle% s puzzlery z celého světa na tržišti MySpeedPuzzling."
   "my_offers": "Moje nabídky"
-  "no_results": "Tvým filtrům neodpovídá žádná nabídka."
   "pcs": "dílků"
   "price_not_disclosed": "Cena neuvedena"
   "reserved": "REZERVOVÁNO"
@@ -26600,10 +26599,14 @@ nothing_here:
         text: "Přidej lidi, kteří to mají vidět."
     others:
         puzzles: "Zatím tu nejsou žádná puzzle."
+    offers:
+        of_puzzle: "Tohle puzzle teď nikdo nenabízí"
+        none: "Teď tu nejsou žádné nabídky"
     fits:
         puzzles: "[0,1]Tomuto filtru neodpovídá žádné puzzle|{2}Oběma filtrům neodpovídá žádné puzzle|]2,Inf[Všem %count% filtrům neodpovídá žádné puzzle"
         people: "[0,1]Tomuto filtru nikdo neodpovídá|{2}Oběma filtrům nikdo neodpovídá|]2,Inf[Všem %count% filtrům nikdo neodpovídá"
         requests: "[0,1]Tomuto filtru neodpovídá žádný návrh|{2}Oběma filtrům neodpovídá žádný návrh|]2,Inf[Všem %count% filtrům neodpovídá žádný návrh"
+        offers: "[0,1]Tomuto filtru neodpovídá žádná nabídka|{2}Oběma filtrům neodpovídá žádná nabídka|]2,Inf[Všem %count% filtrům neodpovídá žádná nabídka"
     found:
         title: "Pro „%query%“ jsme nic nenašli"
         with_filters: "[0,1]Pro „%query%“ s tímto filtrem jsme nic nenašli|]1,Inf[Pro „%query%“ s těmito filtry jsme nic nenašli"

@@ -4685,7 +4685,6 @@ badges:
     "description": "Kaufe, verkaufe und tausche Puzzles mit Puzzlern weltweit. Stöbere auf dem MySpeedPuzzling-Marktplatz in gebrauchten Puzzles nach Marke und Teilezahl."
     "description_puzzle": "Kaufe, verkaufe oder tausche %brand% %puzzle% mit Puzzlern weltweit auf dem MySpeedPuzzling-Marktplatz."
   "my_offers": "Meine Angebote"
-  "no_results": "Keine Angebote gefunden, die zu deinen Filtern passen."
   "pcs": "Teile"
   "price_not_disclosed": "Preis nicht angegeben"
   "reserved": "RESERVIERT"
@@ -26600,10 +26599,14 @@ nothing_here:
         text: "Füge die Personen hinzu, die es sehen sollen."
     others:
         puzzles: "Hier sind noch keine Puzzles."
+    offers:
+        of_puzzle: "Dieses Puzzle bietet gerade niemand an"
+        none: "Hier gibt es gerade keine Angebote"
     fits:
         puzzles: "[0,1]Kein Puzzle passt zu diesem Filter|{2}Kein Puzzle passt zu beiden Filtern|]2,Inf[Kein Puzzle passt zu allen %count% Filtern"
         people: "[0,1]Niemand passt zu diesem Filter|{2}Niemand passt zu beiden Filtern|]2,Inf[Niemand passt zu allen %count% Filtern"
         requests: "[0,1]Kein Vorschlag passt zu diesem Filter|{2}Kein Vorschlag passt zu beiden Filtern|]2,Inf[Kein Vorschlag passt zu allen %count% Filtern"
+        offers: "[0,1]Kein Angebot passt zu diesem Filter|{2}Kein Angebot passt zu beiden Filtern|]2,Inf[Kein Angebot passt zu allen %count% Filtern"
     found:
         title: "Nichts gefunden für „%query%“"
         with_filters: "[0,1]Mit diesem Filter nichts gefunden für „%query%“|]1,Inf[Mit diesen Filtern nichts gefunden für „%query%“"

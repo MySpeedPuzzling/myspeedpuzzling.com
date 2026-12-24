@@ -8,6 +8,7 @@ use SpeedPuzzling\Web\Component\MarketplaceListing;
 use SpeedPuzzling\Web\Tests\DataFixtures\ManufacturerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\MarketplaceEventFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\FilterPill;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -123,6 +124,39 @@ final class MarketplaceListingFiltersTest extends WebTestCase
         $component->call('removeFilter', ['filter' => 'event']);
         self::assertSame('', $this->listingOf($component)->event);
         self::assertContains('country', $this->activeKeys($component));
+    }
+
+    public function testNothingFoundOffersOneWayBack(): void
+    {
+        $browser = $this->signedIn(PlayerFixture::PLAYER_WITH_STRIPE);
+
+        $crawler = $this->listing($browser, ['piecesMin' => 7001, 'piecesMax' => 7002])->render()->crawler();
+        self::assertSame('No offer fits this filter', $crawler->filter('.nothing-here-title')->text());
+        self::assertSame('Clear all', $crawler->filter('button.nothing-here-button[data-live-action-param="clearFilters"]')->text());
+        self::assertCount(1, $crawler->filter('.filter-clear'), 'only the one of the sheet');
+
+        $crawler = $this->listing($browser, ['search' => 'Zyxwvut'])->render()->crawler();
+        self::assertSame('Nothing found for “Zyxwvut”', $crawler->filter('.nothing-here-title')->text());
+        self::assertSame('Clear the search', $crawler->filter('button.nothing-here-button')->text());
+        self::assertSame($crawler->filter('input[type="search"]')->attr('id'), $crawler->filter('button.nothing-here-button')->attr('data-search-field-for-value'));
+
+        $crawler = $this->listing($browser, ['search' => 'Zyxwvut', 'condition' => 'like_new'])->render()->crawler();
+        self::assertSame(['Clear all', 'Clear the search'], $crawler->filter('.nothing-here-words button')->each(static fn (Crawler $button): string => $button->text()));
+
+        // One puzzle nobody offers: "Show all" stands above it already
+        $crawler = $this->listing($browser, ['puzzleId' => PuzzleFixture::PUZZLE_9000])->render()->crawler();
+        self::assertSame('Nobody offers this puzzle right now', $crawler->filter('.nothing-here-title')->text());
+        self::assertCount(0, $crawler->filter('.nothing-here-words :is(a, button)'));
+    }
+
+    public function testNothingFromTheWishlistLeadsToTheWishlist(): void
+    {
+        // A signed-in puzzler with an empty wish list
+        $crawler = $this->listing($this->signedIn(PlayerFixture::PLAYER_ADMIN), ['onMyWishlist' => true])->render()->crawler();
+
+        self::assertSame('None of your wishlist puzzles are offered right now.', $crawler->filter('.nothing-here-title')->text());
+        self::assertSame('Clear all', $crawler->filter('button.nothing-here-button')->text());
+        self::assertSame('Go to my wishlist', $crawler->filter('a.nothing-here-quiet')->text());
     }
 
     public function testRelevanceIsAnOrderOnlyWhileSomethingIsSearched(): void

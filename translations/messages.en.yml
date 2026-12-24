@@ -5288,7 +5288,6 @@ marketplace:
         not_so_good: "Not So Good"
         missing_pieces: "Missing Pieces"
     offers_count: "{1}1 offer|[0,Inf[%formatted_count% offers"
-    no_results: "No listings found matching your filters."
     reserved: "RESERVED"
     reserved_label: "Reserved"
     swap_too: "Swap too"
@@ -26864,10 +26863,14 @@ nothing_here:
         text: "Add the people who should see it."
     others:
         puzzles: "No puzzles here yet."
+    offers:
+        of_puzzle: "Nobody offers this puzzle right now"
+        none: "No offers here right now"
     fits:
         puzzles: "[0,1]No puzzle fits this filter|{2}No puzzle fits both filters|]2,Inf[No puzzle fits all %count% filters"
         people: "[0,1]Nobody fits this filter|{2}Nobody fits both filters|]2,Inf[Nobody fits all %count% filters"
         requests: "[0,1]No request fits this filter|{2}No request fits both filters|]2,Inf[No request fits all %count% filters"
+        offers: "[0,1]No offer fits this filter|{2}No offer fits both filters|]2,Inf[No offer fits all %count% filters"
     found:
         title: "Nothing found for “%query%”"
         with_filters: "[0,1]Nothing found for “%query%” with this filter|]1,Inf[Nothing found for “%query%” with these filters"

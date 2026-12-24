@@ -56,6 +56,21 @@ final class NumbersTemplateTest extends KernelTestCase
         self::assertCount(1, $card->filter('.numbers__grid--2'), 'Two others side by side under it');
     }
 
+    public function testYourOwnNumberCanLeadToItsRow(): void
+    {
+        $card = $this->numbers([
+            'items' => [['icon' => 'stat-med', 'label' => 'Median', 'value' => '00:50:00']],
+            'own' => ['label' => 'Your best', 'value' => '00:40:00', 'link' => ['href' => '#row-"1"', 'data-controller' => 'jump-link']],
+        ]);
+
+        // A list of terms takes no link around its cells: the word is the link, the style lays it over the whole line
+        $link = $card->filter('dl > .numbers__own > dt > a');
+        self::assertSame('Your best', $link->text());
+        self::assertSame('#row-"1"', $link->attr('href'));
+        self::assertSame('jump-link', $link->attr('data-controller'));
+        self::assertSame('/stat-icons-sprite.svg#stat-med', $card->filter('dt svg use')->attr('href'));
+    }
+
     public function testOnlyWhatANumberHasIsPrintedAndTextIsEscaped(): void
     {
         $card = $this->numbers([

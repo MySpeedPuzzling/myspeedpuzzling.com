@@ -58,7 +58,13 @@ $numbers-down:  #a8393b;
             line-height: 1;
         }
 
-        > span {
+        // Median and average have the statistics' own signs, not an icon of our set
+        > svg {
+            flex: none;
+        }
+
+        > span,
+        > a {
             min-width: 0;
         }
     }
@@ -110,7 +116,9 @@ $numbers-down:  #a8393b;
     display: grid;
     grid-column: 1 / -1;
     grid-template-columns: minmax(0, 1fr) auto;
+    position: relative;
     align-items: center;
+    align-content: center;
     column-gap: .75rem;
     background: $primary-tint;
     box-shadow: inset 3px 0 $primary;
@@ -125,6 +133,33 @@ $numbers-down:  #a8393b;
         grid-column: 2;
         padding-right: .35rem;
         font-size: 1.25rem;
+    }
+}
+
+// The whole line is the link: a <dl> takes no link around its cells, so the word's link lies over them
+.numbers__link {
+    color: inherit;
+    text-decoration: none;
+
+    &::after {
+        position: absolute;
+        inset: 0;
+        content: "";
+    }
+
+    &:hover,
+    &:focus-visible {
+        color: inherit;
+        text-decoration: underline;
+    }
+
+    &:focus-visible {
+        outline: none;
+
+        &::after {
+            outline: 2px solid $primary-ink;
+            outline-offset: -2px;
+        }
     }
 }
 
@@ -150,5 +185,26 @@ $numbers-down:  #a8393b;
 @container (min-width: 34rem) {
     .numbers__grid--4 {
         grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+
+@container (min-width: 40rem) {
+    // Yours is the first in the row, wider than the others: its value stands beside its words. Two or three others only -
+    // with four it keeps its line, with one that is a card of two halves
+    .numbers__grid--1.has-own {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .numbers__grid--2.has-own {
+        grid-template-columns: 2fr repeat(2, minmax(0, 1fr));
+    }
+
+    .numbers__grid--3.has-own {
+        grid-template-columns: 2fr repeat(3, minmax(0, 1fr));
+    }
+
+    .numbers__grid:not(.numbers__grid--4) > .numbers__own {
+        grid-row: 1 / span 4;
+        grid-column: 1;
     }
 }

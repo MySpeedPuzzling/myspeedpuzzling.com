@@ -8,7 +8,9 @@
 
 - One white card with the soft shadow, thin lines between the numbers. Never a box per number, never a grey tile.
 - A number has its label with an icon above it and at most two lines under it: a note and the change.
-- **Your own number comes first**, on a line of its own over the others: pale coral with a coral edge.
+- **Your own number comes first**, pale coral with a coral edge: on a line of its own over the others on a phone and in a side
+  card, first in the row where there is room for all (up to three others). It may lead to its place in the list below: a tap
+  anywhere on it, the word is underlined under a mouse.
 - Two to four numbers. Five or more, or a number with a list of its own, is a table or another part.
 - On a phone two by two (three stay side by side), on a wide page all in one row. It follows its own width, so it also fits
   a side card.
@@ -33,6 +35,8 @@ One meaning, one icon ([icons.md](icons.md)); `_numbers.html.twig` has the list.
 | `cal` | days |
 | `streak` | a streak |
 | `best` | your best time, on your own line |
+| `place` | the fastest time |
+| `stat-med`, `stat-avg` | median and average: the statistics' own signs (`public/stat-icons-sprite.svg`), used for them everywhere |
 | `team` | puzzlers: how many people |
 
 A page that needs another one adds it to that list and to this table. Numbers without a drawing of their own (supporters and
@@ -40,4 +44,4 @@ money on the referral page) go without: all of a card have an icon, or none.
 
 ## Not this part
 
-The rows of facts on a result, the community fact cards, the numbers of an organiser's page.
+The scoreboard of the "How long does it take" guides (one headline number and five more), the rows of facts on a result, the community fact cards, the numbers of an organiser's page.

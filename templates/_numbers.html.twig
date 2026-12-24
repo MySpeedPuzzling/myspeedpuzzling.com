@@ -8,10 +8,11 @@
       ], big: true}, with_context = false) }}
 
     items       label and value, then what the number has of: icon (of our set: puzzle | pieces | time |
-                cal | streak | best | team), sub (a line under it), change ({by: the difference, amount: how it is written, than: what
+                cal | streak | best | team | place; the statistics' own signs: stat-med | stat-avg), sub (a line under it), change ({by: the difference, amount: how it is written, than: what
                 it is compared with}), testid (on the value), sub_testid
                 A value with markup of its own (the statistics' `duration` macro) goes in as it is, never through |raw
-    own         one more, yours: a line of its own above the others, its value on the right
+    own         one more, yours: above the others on a phone, before them where all fit in one row; its value on the right.
+                With link: {href, and any other attribute of the link} a tap anywhere on it goes there
     big         where the numbers are the point of the page (statistics, your week), not a step before a list
     class       of the page around it: a margin - never a colour or a size
     attributes  {name: value}: data-testid, aria-label ...
@@ -29,10 +30,17 @@
 {%- macro cell(item, own) -%}
     <div{% if own %} class="numbers__own"{% endif %}>
         <dt>
-            {%- if item.icon|default(null) -%}
-                {{ own_icon({puzzle: 'puzzle', pieces: 'pieces', time: 'time', cal: 'cal', streak: 'streak', best: 'best', team: 'team'}[item.icon]) }}
+            {%- if item.icon|default(null) in ['stat-med', 'stat-avg'] -%}
+                <svg class="stat-icon" width="15" height="15" aria-hidden="true"><use href="/stat-icons-sprite.svg#{{ item.icon }}"/></svg>
+            {%- elseif item.icon|default(null) -%}
+                {{ own_icon({puzzle: 'puzzle', pieces: 'pieces', time: 'time', cal: 'cal', streak: 'streak', best: 'best', team: 'team', place: 'place'}[item.icon]) }}
             {%- endif -%}
-            <span>{{ item.label }}</span></dt>
+            {%- if item.link|default(null) -%}
+                <a class="numbers__link"{% for name, value in item.link %} {{ name }}="{{ value }}"{% endfor %}>{{ item.label }}</a>
+            {%- else -%}
+                <span>{{ item.label }}</span>
+            {%- endif -%}
+        </dt>
         <dd class="numbers__value"{% if item.testid|default(null) %} data-testid="{{ item.testid }}"{% endif %}>{{ item.value }}</dd>
         {%- if item.sub|default(null) %}<dd class="numbers__sub"{% if item.sub_testid|default(null) %} data-testid="{{ item.sub_testid }}"{% endif %}>{{ item.sub }}</dd>{% endif %}
         {%- if item.change|default(null) %}<dd class="numbers__sub">{{ _self.change(item.change) }}</dd>{% endif -%}
@@ -41,7 +49,7 @@
 <div class="numbers{{ big|default(false) ? ' numbers--big' }}{{ class|default('') != '' ? ' ' ~ class }}"
     {%- for name, value in attributes|default({}) %} {{ name }}="{{ value }}"{% endfor -%}
 >
-    <dl class="numbers__grid numbers__grid--{{ items|length }}">
+    <dl class="numbers__grid numbers__grid--{{ items|length }}{{ own|default(null) ? ' has-own' }}">
         {%- if own|default(null) %}{{ _self.cell(own, true) }}{% endif -%}
         {%- for item in items %}{{ _self.cell(item, false) }}{% endfor -%}
     </dl>

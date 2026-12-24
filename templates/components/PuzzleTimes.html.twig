@@ -51,45 +51,46 @@
        to their row. Everything here follows the selected tab. #}
     {% if this.times|length > 0 %}
         {% set has_mine = logged_user.profile is not null and this.myFastestAttempt is not null and this.myFastestAttempt.time is not null %}
-        {% set has_average = this.averageTime and this.times|length > 1 %}
-        <div class="lb-stats{{ has_mine and has_average ? ' lb-stats-4' }}" data-nosnippet>
-            {% if this.leaderTime is not null %}
-                <div class="lb-stat">
-                    <span class="lb-stat-label">{{ own_icon('place', 'line', 'bi') }}{{ 'puzzle_times.stats.fastest'|trans }}</span>
-                    <span class="lb-stat-value">{{ this.leaderTime|puzzlingTime }}</span>
-                </div>
-            {% endif %}
-            {% if this.medianTime and this.times|length > 1 %}
-                <div class="lb-stat">
-                    <span class="lb-stat-label"><svg class="stat-icon" width="14" height="14" aria-hidden="true"><use href="/stat-icons-sprite.svg#stat-med"/></svg>{{ 'puzzle_times.stats.median'|trans }}</span>
-                    <span class="lb-stat-value">{{ this.medianTime|puzzlingTime }}</span>
-                </div>
-            {% endif %}
-            {% if has_average %}
-                <div class="lb-stat">
-                    <span class="lb-stat-label"><svg class="stat-icon" width="14" height="14" aria-hidden="true"><use href="/stat-icons-sprite.svg#stat-avg"/></svg>{{ 'puzzle_times.stats.average'|trans }}</span>
-                    <span class="lb-stat-value">{{ this.averageTime|puzzlingTime }}</span>
-                </div>
-            {% endif %}
-            {% if has_mine %}
-                {% set mine_inner %}
-                    <span class="lb-stat-label">{{ own_icon('best', 'line', 'bi') }}{{ ('puzzle_times.stats.my_best.' ~ this.category)|trans }}</span>
-                    <span class="lb-stat-value">{{ this.myFastestAttempt.time|puzzlingTime }}</span>
-                    {% if this.myRank %}
-                        <span class="lb-stat-note" data-testid="my-rank">{{ 'puzzle_times.stats.rank'|trans({'%rank%': this.myRank|plain_number, '%total%': this.times|length|plain_number}) }}</span>
-                        {% set share = rank_share(this.myRank, this.times|length) %}
-                        {% if share %}
-                            <span class="lb-stat-note">{{ include('_rank_share.html.twig', {share: share, stacked: true}) }}</span>
-                        {% endif %}
-                    {% endif %}
+        {% set numbers = [] %}
+        {% if this.leaderTime is not null %}
+            {% set numbers = numbers|merge([{icon: 'place', label: 'puzzle_times.stats.fastest'|trans, value: this.leaderTime|puzzlingTime}]) %}
+        {% endif %}
+        {% if this.medianTime and this.times|length > 1 %}
+            {% set numbers = numbers|merge([{icon: 'stat-med', label: 'puzzle_times.stats.median'|trans, value: this.medianTime|puzzlingTime}]) %}
+        {% endif %}
+        {% if this.averageTime and this.times|length > 1 %}
+            {% set numbers = numbers|merge([{icon: 'stat-avg', label: 'puzzle_times.stats.average'|trans, value: this.averageTime|puzzlingTime}]) %}
+        {% endif %}
+        {% set mine = null %}
+        {% if has_mine %}
+            {% set my_rank = null %}
+            {% if this.myRank %}
+                {% set share = rank_share(this.myRank, this.times|length) %}
+                {% set my_rank %}
+                    <span class="text-nowrap" data-testid="my-rank">{{ 'puzzle_times.stats.rank'|trans({'%rank%': this.myRank|plain_number, '%total%': this.times|length|plain_number}) }}</span>
+                    {%- if share %} · {{ include('_rank_share.html.twig', {share: share, bar: false}, with_context = false) }}{% endif -%}
                 {% endset %}
-                {% if this.myRowKey is not null %}
-                    <a class="lb-stat lb-stat-mine" href="#leaderboard-row-{{ this.myRowKey }}" data-turbo="false" data-controller="jump-link" data-action="jump-link#jump" title="{{ 'puzzle_times.my_attempts.jump_to_me'|trans }}">{{ mine_inner }}</a>
-                {% else %}
-                    <div class="lb-stat lb-stat-mine">{{ mine_inner }}</div>
-                {% endif %}
             {% endif %}
-        </div>
+            {% set mine = {
+                icon: 'best',
+                label: ('puzzle_times.stats.my_best.' ~ this.category)|trans,
+                value: this.myFastestAttempt.time|puzzlingTime,
+                sub: my_rank,
+                link: this.myRowKey is null ? null : {
+                    href: '#leaderboard-row-' ~ this.myRowKey,
+                    title: 'puzzle_times.my_attempts.jump_to_me'|trans,
+                    'data-turbo': 'false',
+                    'data-controller': 'jump-link',
+                    'data-action': 'jump-link#jump',
+                },
+            } %}
+        {% endif %}
+        {{ include('_numbers.html.twig', {
+            items: numbers,
+            own: mine,
+            class: 'mt-3',
+            attributes: {'data-testid': 'puzzle-numbers', 'data-nosnippet': ''},
+        }, with_context = false) }}
     {% endif %}
 
     {# The viewer's own attempts in one slim block under the numbers: how they stand, their latest time, and every

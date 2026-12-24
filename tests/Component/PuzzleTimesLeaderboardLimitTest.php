@@ -219,9 +219,9 @@ final class PuzzleTimesLeaderboardLimitTest extends WebTestCase
         // 100 of the 250 others are slower; 6505 s - 6000 s (the 100th) = 505 s
         self::assertSame('#151 of 251', $crawler->filter('[data-testid="my-rank"]')->text());
         // Far down, "Jump to me" under the chart as well
-        self::assertCount(1, $crawler->filter('a[href^="#leaderboard-row-"]:not(.lb-stat)'));
+        self::assertCount(1, $crawler->filter('a[href^="#leaderboard-row-"]:not(.numbers__link)'));
         // 151 of 251 = 60.16 %, rounded up
-        self::assertSame('top 60.2%', trim($crawler->filter('.lb-stat-mine [data-testid="rank-share"]')->text()));
+        self::assertSame('top 60.2%', trim($crawler->filter('.numbers__own [data-testid="rank-share"]')->text()));
         self::assertSame(['00:08:25 from the top 100'], $this->standing($crawler));
 
         // "Show more" continues after the viewer's rows (154-251), the gap row fills 101-148
@@ -377,8 +377,8 @@ final class PuzzleTimesLeaderboardLimitTest extends WebTestCase
         $crawler = $this->mountSoloLeaderboard($client, PuzzleFixture::PUZZLE_500_01, 500)->render()->crawler();
 
         self::assertSame('#1 of 4', $crawler->filter('[data-testid="my-rank"]')->text());
-        // In the top 10 the row is right under the chart - only the strip's number links to it
-        self::assertCount(0, $crawler->filter('a[href^="#leaderboard-row-"]:not(.lb-stat)'));
+        // In the top 10 the row is right under the chart - only the number above it links there
+        self::assertCount(0, $crawler->filter('a[href^="#leaderboard-row-"]:not(.numbers__link)'));
         self::assertSame([], $this->standing($crawler));
     }
 
@@ -401,9 +401,11 @@ final class PuzzleTimesLeaderboardLimitTest extends WebTestCase
 
         $crawler = $this->mountSoloLeaderboard($client, PuzzleFixture::PUZZLE_500_01, 500)->render()->crawler();
 
-        self::assertCount(4, $crawler->filter('.lb-stats-4 .lb-stat'));
-        self::assertStringContainsString('Average', $crawler->filter('.lb-stats')->text());
-        self::assertCount(1, $crawler->filter('.lb-stat-mine'));
+        self::assertSame(
+            ['Your best', 'Fastest', 'Median', 'Average'],
+            $crawler->filter('[data-testid="puzzle-numbers"] dt')->each(static fn (Crawler $label): string => $label->text()),
+        );
+        self::assertCount(1, $crawler->filter('.numbers__own a[href^="#leaderboard-row-"][data-controller="jump-link"]'));
     }
 
     public function testRowsShowTheirGapsToTheFastestAndToTheNextFasterTime(): void

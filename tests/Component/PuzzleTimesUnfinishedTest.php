@@ -135,7 +135,7 @@ final class PuzzleTimesUnfinishedTest extends WebTestCase
         self::assertSame(1, substr_count($html, 'data-testid="event-result-claim-button"'), 'The unclaimed team keeps "This was my team".');
         self::assertLessThan(strpos($html, 'Corner Crew'), strpos($html, '700 / 1'), '700 pieces before 612.');
         // Nothing ranked: no numbers, no chart
-        self::assertStringNotContainsString('lb-stats', $html);
+        self::assertStringNotContainsString('puzzle-numbers', $html);
     }
 
     /**

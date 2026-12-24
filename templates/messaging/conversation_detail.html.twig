@@ -157,9 +157,7 @@
             </div>
         {% elseif conversation.status.value == 'accepted' %}
             {% if messages is empty %}
-                <div class="text-center py-4 text-muted">
-                    <p>{{ 'messaging.no_messages_yet'|trans }}</p>
-                </div>
+                {{ include('_status_line.html.twig', {icon: 'chat', text: 'messaging.no_messages_yet'|trans, testid: 'conversation-empty', class: 'chat-empty'}, with_context = false) }}
             {% else %}
                 {{ include('messaging/_message_list.html.twig') }}
             {% endif %}

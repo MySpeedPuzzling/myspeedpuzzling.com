@@ -162,7 +162,11 @@
 
     {# Comments List #}
     {% if comments is empty %}
-        <p class="text-muted small">{{ 'feature_requests.no_comments_yet'|trans }}</p>
+        {{ include('_status_line.html.twig', {
+            icon: 'comment',
+            text: (logged_user.profile is not null and logged_user.profile.activeMembership and comment_form is not null ? 'feature_requests.no_comments_yet_write' : 'feature_requests.no_comments_yet')|trans,
+            testid: 'feature-request-no-comments',
+        }, with_context = false) }}
     {% else %}
         <div class="d-flex flex-column gap-2">
             {% for comment in comments %}

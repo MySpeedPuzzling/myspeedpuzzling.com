@@ -1,18 +1,19 @@
 {#
     The quiet line under a page's name that says how the page stands right now ("Only the people you chose see this page."),
-    with at most one way to change it. Something broken or waiting is a notice instead (_notice.html.twig).
+    with at most one way to change it. Also a small part of a page with nothing in it (comments, photos, a day of the
+    calendar): one such line, never the faint list of _nothing_here.html.twig. Something broken or waiting is a notice instead (_notice.html.twig).
 
     `icon`    a name of _icon_named.html.twig
     `text`    one sentence or two
     `link`    {url, label}; a form with a button.status-line-link goes into the block `action` of an embed
     `note`    a second, softer sentence under it; `note_testid`
-    `testid`
+    `testid`, `class` (the space around the line where it stands in a card or a menu)
 
     Always `with_context = false` (an embed: `only`).
 #}
 {% set action %}{% block action %}{% endblock %}{% endset %}
 {% set link = link|default(null) %}
-<div class="status-line"{% if testid|default %} data-testid="{{ testid }}"{% endif %}>
+<div class="status-line{{ class|default(null) ? ' ' ~ class }}"{% if testid|default %} data-testid="{{ testid }}"{% endif %}>
     <span class="status-line-icon">{{ include('_icon_named.html.twig', {name: icon}, with_context = false) }}</span>
     <div>
         <span>{{ text }}</span>

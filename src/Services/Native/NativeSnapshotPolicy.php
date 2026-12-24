@@ -29,7 +29,7 @@ use Symfony\Component\HttpFoundation\RequestStack;
  *   shown again (a tab switch, the app back in front - native-chrome.md "Fresh when shown again"); every other page
  *   then gets only its account notices.
  *
- * The web always sends `no-cache` (its Back is a full page load, assets/app.js), and so does any shell that does not
+ * The web always sends `no-cache` (its Back fetches the page fresh and scrolls to the old place), and so does any shell that does not
  * advertise both `top-bar` and `nav-badges`: those builds draw unread counts from the page itself (the slim web header,
  * unread icons in `button`), which a restored copy would show stale. NativeSnapshotPolicyTest keeps the C lists out of A
  * and B.

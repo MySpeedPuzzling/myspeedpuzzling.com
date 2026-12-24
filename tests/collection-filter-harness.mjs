@@ -791,8 +791,7 @@ const scenarios = {
         await settle();
         result.fifty = facts();
 
-        // The apps on Back: as many rows as were shown on that history entry
-        window.isNativeApp = true;
+        // Back: as many rows as were shown on that history entry
         window.sessionStorage.clear();
         await mount(names, { steps: true });
         tap('showMore');
@@ -803,7 +802,7 @@ const scenarios = {
         list.remove();
         await settle();
         await mount(names, { steps: true });
-        result.backInTheApps = facts().rows;
+        result.back = facts().rows;
         pick('solved', '1');
         await mount(names, { steps: true });
         result.backAfterAFilter = facts().rows;
@@ -814,7 +813,6 @@ const scenarios = {
         tap('showMore');
         await mount(names, { steps: true, query: window.location.search });
         result.backToTheFilteredRows = facts();
-        window.isNativeApp = undefined;
 
         return result;
     },

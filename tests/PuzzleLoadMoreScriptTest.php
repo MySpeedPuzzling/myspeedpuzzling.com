@@ -91,18 +91,20 @@ final class PuzzleLoadMoreScriptTest extends TestCase
     }
 
     /**
-     * "Show all" brings the rest at once and nothing stands under the list any more; in the apps Back finds it whole again
+     * "Show all" brings the rest at once and nothing stands under the list any more; Back finds it whole again
      */
     public function testShowAllBringsTheRestAndBackFindsItAgain(): void
     {
-        /** @var array{items: int, footer: string, kept: string} $afterLoad */
-        $afterLoad = $this->harness(['thenAll' => true])['afterLoad'];
+        foreach (['the apps' => true, 'the web' => false] as $where => $app) {
+            /** @var array{items: int, footer: string, kept: string} $afterLoad */
+            $afterLoad = $this->harness(['app' => $app, 'thenAll' => true])['afterLoad'];
 
-        self::assertSame([12, ''], [$afterLoad['items'], $afterLoad['footer']]);
-        self::assertStringContainsString('"pages":1,"all":true', $afterLoad['kept']);
+            self::assertSame([12, ''], [$afterLoad['items'], $afterLoad['footer']], $where);
+            self::assertStringContainsString('"pages":1,"all":true', $afterLoad['kept'], $where);
 
-        $back = $this->harness(['remembered' => 2, 'rememberedAll' => true]);
-        self::assertSame(['/en/puzzle-search-items?page=2', '/en/puzzle-search-items?page=3&all=1'], $back['fetchedAtConnect']);
+            $back = $this->harness(['app' => $app, 'remembered' => 2, 'rememberedAll' => true]);
+            self::assertSame(['/en/puzzle-search-items?page=2', '/en/puzzle-search-items?page=3&all=1'], $back['fetchedAtConnect'], $where);
+        }
     }
 
     public function testTheWebNeverMarksTheGrid(): void

@@ -7,7 +7,7 @@ import { askBeforeBack } from '../back_question.js';
  *
  * - a link (a Turbo visit, `turbo:before-visit`) - a jump within the page (`#…`) is no visit;
  * - a form that would replace the page (`submit`, outside a frame) - Turbo sends its own after every other listener;
- * - Back and Forward on the web (`popstate`, back_question.js - Turbo would load the other page in full: app.js);
+ * - Back and Forward on the web (`popstate`, back_question.js - Turbo would show the other page);
  * - in the apps a link with `target="_blank"` to our own site (the shells open it in the same web view, no
  *   `turbo:before-visit` ever comes) and the apps' own Back (bridge `leave-guard`, `nativeGuard`: held while on air);
  * - closing the tab, a reload, an address typed: the browser's own question (`beforeunload` - never a side effect in it,

@@ -248,7 +248,7 @@ step = 'an error page';
 await failedVisit(`${SITE}/en/claim/S3cret.`, 'Not found');
 scroll();
 
-step = 'Back, until the browser has loaded the page again';
+step = 'Back';
 await visit(`${SITE}/en/puzzle`, 'Puzzles', { action: 'restore' });
 scroll();
 

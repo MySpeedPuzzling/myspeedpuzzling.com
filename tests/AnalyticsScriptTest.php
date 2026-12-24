@@ -52,8 +52,9 @@ final class AnalyticsScriptTest extends TestCase
                 $hit('page_view', '/en/hub', 'Hub'),
                 $hit('scroll', '/en/hub', 'Hub'),
             ],
-            // The page view comes from the document the browser loads
-            'Back, until the browser has loaded the page again' => [
+            // Turbo shows the page in the same document: nobody else would tell it
+            'Back' => [
+                $hit('page_view', '/en/puzzle', 'Puzzles'),
                 $hit('scroll', '/en/puzzle', 'Puzzles'),
             ],
             'a page with a token in its query' => [

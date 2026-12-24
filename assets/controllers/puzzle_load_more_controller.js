@@ -22,8 +22,8 @@ const APPENDED = 'data-msp-appended';
  * The footer holds the shared end of a list (templates/_show_more.html.twig): after each page its words are written anew
  * from the answer; "Show all" (`all=1`, up to 500 rows) brings the rest in one answer and is remembered for Back as `all`.
  *
- * In the apps, Back is a Turbo restore visit that fetches the page fresh (no snapshot cache:
- * turbo-cache-control no-cache, kept while Hotwire iOS is pinned to 1.3.1 - #276): the pages
+ * Back is a Turbo restore visit that fetches the page fresh (no snapshot cache:
+ * turbo-cache-control no-cache - in the apps kept while Hotwire iOS is pinned to 1.3.1, #276): the pages
  * appended here were gone and Turbo's scroll restore stopped at the end of page one. So the
  * number of appended pages and the scroll position are kept per history entry (Turbo's
  * restoration identifier, which a restore visit brings back) and loaded again on Back. A filter
@@ -55,10 +55,6 @@ export default class extends Controller {
 
     connect() {
         this.watchRenders();
-
-        if (!window.isNativeApp) {
-            return;
-        }
 
         // A copy taken while a page loaded: the button is ready again (that load ended with the page it was on)
         this.loading = false;

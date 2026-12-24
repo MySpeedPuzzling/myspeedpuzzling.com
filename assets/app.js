@@ -93,17 +93,6 @@ installWindowKeyboard();
 // The lists behind ⋯: from the bottom on a phone (action_list.js)
 installActionLists(Dropdown);
 
-// Force native browser navigation for back/forward (restoration visits)
-// This ensures iOS swipe-back, browser back/forward buttons all work identically to a non-Turbo site.
-// Not in the native apps: there Back pops a native screen and Hotwire Native runs its own restore visit -
-// a full page load would fight it (docs/features/mobile-apps/README.md D3).
-document.addEventListener('turbo:visit', function(event) {
-    if (event.detail.action === 'restore' && !window.isNativeApp) {
-        event.preventDefault();
-        window.location.href = event.detail.url;
-    }
-});
-
 // After Turbo morph/render, cached images lose the "loaded" class.
 // Re-check all lazy images and mark already-complete ones as loaded.
 function revealCachedLazyImages() {

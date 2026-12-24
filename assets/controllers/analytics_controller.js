@@ -6,9 +6,8 @@ const ADDRESS_READ_MS = 1500;
 
 // Off from the first moment of every Turbo visit, before the next page and its address are there. Only listen() switches it
 // on again. The state is on the window: an error page makes Turbo run the scripts a second time.
-document.addEventListener('turbo:visit', ({ detail }) => {
+document.addEventListener('turbo:visit', () => {
     window.gaVisiting = true;
-    window.gaGoingBack = detail.action === 'restore';
     window.clearTimeout(window.gaTimer);
 
     if (window.gaId) window[`ga-disable-${window.gaId}`] = true;
@@ -167,10 +166,8 @@ export default class extends Controller {
         window.gaPage = this.page();
         window.gaToldAddress = address;
         window.gaViews ??= [];
-
-        // Back loads the page on the web (app.js): the view is told by the new document. This one shows Turbo's copy until
-        // then, or stays for a #place on the same page.
-        window.gaGoingBack || window.gaViews.push(window.gaPage);
+        // Back and Forward are visits like any other: Turbo shows the page in this document
+        window.gaViews.push(window.gaPage);
     }
 
     page() {

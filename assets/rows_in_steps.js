@@ -14,8 +14,8 @@ import { chooseTranslation } from './translation_choice.js';
  *
  * A step is counted in rows (a closed box is one), the words count puzzles, like "Total found".
  *
- * The apps load the page again on Back and Turbo puts it back where it was scrolled: how many rows were shown is kept per
- * history entry (Turbo's restoration identifier), else the place would not be there. A browser starts at the top anyway.
+ * Back loads the page again and Turbo puts it back where it was scrolled: how many rows were shown is kept per history
+ * entry (Turbo's restoration identifier), else the place would not be there.
  */
 export const ROWS_IN_A_STEP = 50;
 
@@ -30,7 +30,7 @@ export class RowsInSteps {
 
     // By the address of the moment: the filters are in it (collection_filter_controller.js)
     get key() {
-        return window.isNativeApp ? `msp-rows-in-steps:${session.restorationIdentifier}:${location.pathname}${location.search}` : null;
+        return `msp-rows-in-steps:${session.restorationIdentifier}:${location.pathname}${location.search}`;
     }
 
     /** The rows that match, in the order a person sees them: [{ cards: [element, …], puzzles: 1 }, …] */
@@ -92,7 +92,7 @@ export class RowsInSteps {
 
     kept() {
         try {
-            const kept = this.key === null ? null : sessionStorage.getItem(this.key);
+            const kept = sessionStorage.getItem(this.key);
 
             return kept === null ? null : (kept === 'all' ? Infinity : Number(kept) || null);
         } catch {
@@ -101,10 +101,6 @@ export class RowsInSteps {
     }
 
     keep() {
-        if (this.key === null) {
-            return;
-        }
-
         try {
             if (this.limit === ROWS_IN_A_STEP) {
                 sessionStorage.removeItem(this.key);

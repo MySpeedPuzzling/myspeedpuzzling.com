@@ -3,8 +3,8 @@ import { Controller } from '@hotwired/stimulus';
 /**
  * The round back button of templates/_page_crumbs.html.twig when it goes to `?return=`
  * (docs/features/xp-levels/ux-polish/design-spec.md §8.7): when that URL is the page we just came from, a tap goes
- * back in history instead of opening it again - the previous page comes back like with the browser's Back (app.js
- * turns Turbo's restoration visit into a real page load) and Back never ping-pongs between the two pages.
+ * back in history instead of opening it again - the previous page comes back like with the browser's Back, where it was
+ * scrolled, and Back never ping-pongs between the two pages.
  * Anything else, or no JS: the plain link.
  *
  * "The page we came from": document.referrer only describes the last full page load - Turbo Drive swaps the body and

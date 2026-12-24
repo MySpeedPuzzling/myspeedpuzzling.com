@@ -259,17 +259,18 @@
     {% if this.puzzleId is not empty %}
         {% set puzzleName = this.puzzleName %}
         {% if puzzleName is not null %}
-            <div class="card mb-3 border-primary bg-primary bg-opacity-10 shadow-custom">
+            <div class="card mb-3">
                 <div class="card-body py-2 px-2">
-                    <div class="d-flex align-items-center justify-content-between gap-2">
-                        <div class="d-flex align-items-center gap-2">
+                    {# Too narrow for the picture, the name and the button in one row (320 px): the button goes below #}
+                    <div class="d-flex flex-wrap align-items-center gap-2">
+                        <div class="d-flex align-items-center gap-2 min-width-0" style="flex: 1 1 12.5rem;">
                             {% set puzzleImage = this.puzzleImage %}
                             {% if puzzleImage is not null %}
                                 <img src="{{ puzzleImage|puzzle_image('puzzle_small') }}" alt="" class="flex-shrink-0" {{ puzzle_image_dimensions(this.puzzleImageRatio, 55) }} style="max-width: 55px; max-height: 55px; object-fit: contain;">
                             {% endif %}
-                            <small>{{ 'marketplace.showing_offers_for'|trans }} <strong>{{ puzzleName }}</strong></small>
+                            <small class="min-width-0">{{ 'marketplace.showing_offers_for'|trans }} <strong class="d-block text-dark text-break">{{ puzzleName }}</strong></small>
                         </div>
-                        <a href="{{ path('marketplace') }}" class="btn btn-sm btn-primary flex-shrink-0">{{ 'marketplace.show_all'|trans }}</a>
+                        <a href="{{ path('marketplace') }}" class="btn btn-sm btn-outline-secondary flex-shrink-0 ms-auto">{{ 'marketplace.show_all'|trans }}</a>
                     </div>
                 </div>
             </div>

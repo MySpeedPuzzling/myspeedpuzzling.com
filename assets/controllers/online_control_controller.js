@@ -8,7 +8,7 @@ import { formatDelay } from '../online/review_logic.js';
 import { agoParts, countsOf, matchesFilter, participantView, photoChanged, startReach } from '../online/review_control.js';
 import { paintPairsToConfirm } from '../online/pairs_to_confirm.js';
 import { paintStayingPeople } from '../online/staying_people.js';
-import { EXTRA, GROUP_DONE, endedLeadsTo, extraPhase, freshness, offlineToCome, rowOrder, rowState, stillGoing, summaryOf, waitingForReview } from '../online/control_rows.js';
+import { EXTRA, GROUP_DONE, endedLeadsTo, extraLeftText, extraPhase, freshness, offlineToCome, rowOrder, rowState, stillGoing, summaryOf, waitingForReview } from '../online/control_rows.js';
 import { OfficialResultsEvents } from '../official_results_events.js';
 import { officialResultsRequest } from '../official_results_api.js';
 import { chooseTranslation } from '../translation_choice.js';
@@ -770,7 +770,7 @@ export default class extends Controller {
         } else if (phase === EXTRA) {
             // The total time runs on, as on the phones; under it how long the extra time still runs
             clock = formatClock(view.totalMs);
-            line = this.t('extra_left', { time: formatClock(view.extraLeftMs, { ceil: true }) });
+            line = this.t('extra_left', { time: extraLeftText(view.extraLeftMs) });
         } else if (screen === 'ended' && Number.isFinite(view.extraEndsAtMs)) {
             clock = formatClock(view.totalMs);
             line = this.t('extra_ended', { time: formatClock(view.totalMs) });

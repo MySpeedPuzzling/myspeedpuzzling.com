@@ -549,6 +549,8 @@ if (pages.extra) {
         summary: [...doc.querySelectorAll('.online-control-summary-item')].map((item) => item.className.replace('online-control-summary-item online-control-summary-item--', '')),
     });
     const steps = { during: look() };
+    // The time left as m:ss, never 00:01:48
+    steps.during.leftShort = /extra time: \d{1,2}:\d\d left$/.test(doc.querySelector('[data-online-control-target="clockLine"]').textContent);
     const start = page.controller.state.round.startedAtMs;
 
     doc.querySelector('[data-action="online-control#askToEnd"]').click();

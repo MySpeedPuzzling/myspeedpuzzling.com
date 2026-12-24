@@ -147,7 +147,7 @@ handler refuses (`OnlineExtraTimeLocked`, 409) and the page answers 422 with the
 
 **Control room.** `control_rows.js` `extraPhase(view)` = `extra` while `view.screen` is `ended` and `view.inExtraTime`
 - a phase beside the screen (the reveal and every screen reader keep `screen`). In it: the badge "Extra time", the clock
-the total time with "Time is up · extra time: 1:48 left" (after its end "Time is up - the extra time ended after …"),
+the total time with "Time is up · extra time: 1:48 left" (m:ss, `extraLeftText()`; after its end "Time is up - the extra time ended after …"),
 the running round's parts (`data-online-control-when="running extra"`: End now, Review), no "Publish results", "Hold to
 talk" stays solid. Rows: "Still going" (nobody done, no stop), "Stopped at the limit" / "Stopped in extra time"
 (the stop that stands, from the server: `OnlineLiveState` → participant `timeUpStop: {momentMs, atLimit}` by
@@ -163,6 +163,9 @@ exists only in a round with extra time.
 **Phases and attendance.** Online timing's row of the round stays Running until the extra time's end
 (`OnlineTimingRounds::phaseOf()`, minutes from `GetOnlineRoundsWaiting`'s statement); the venue's attendance treats a
 team round as running until then (`GetVenueAttendance::teamRounds()`, `changesAtMs` = the extra end).
+
+The filter chips (control room and review, `.online-rounds-filters`) wrap onto a second line where they do not fit -
+German at 320 px cut "Fertig" while they scrolled sideways.
 
 **Live results.** `OnlineBoard` ranks with the mark: the official row's column (`result_in_extra_time`, also of a team
 via `OnlineTeamEntrants`), else what the confirmation will write (`OnlineExtraTime::finishedInExtraTime()` for a

@@ -32,7 +32,7 @@ import {
     lookLine,
     mainConfirmation,
 } from '../assets/online/review_logic.js';
-import { EXTRA, GROUP_DONE, GROUP_FINE, GROUP_PROBLEM, endedLeadsTo, extraPhase, freshness, offlineToCome, rowOrder, rowState, summaryOf, urgencyOf, waitingForReview } from '../assets/online/control_rows.js';
+import { EXTRA, GROUP_DONE, GROUP_FINE, GROUP_PROBLEM, endedLeadsTo, extraLeftText, extraPhase, freshness, offlineToCome, rowOrder, rowState, summaryOf, urgencyOf, waitingForReview } from '../assets/online/control_rows.js';
 import {
     agoParts,
     countsOf,
@@ -927,6 +927,18 @@ scenarios['control room in the extra time: still going, stopped at the limit, fi
     assert.equal(summary.stillGoing, 2, 'the one going and the one offline - not the no-show');
     assert.equal(summary.offline, 1);
     assert.equal('stillGoing' in summaryOf(countsOf(views), 'ended', views), false, 'only while the extra time runs');
+
+    // Everybody done inside the extra time: nobody still going, yet the phase is the extra time's until its end - the
+    // clock decides, never who is done (no "Publish results" before it)
+    const allDone = [stopped, stoppedLater, finishedExtra, finishedInTime];
+    assert.equal(summaryOf(countsOf(allDone), EXTRA, allDone).stillGoing, 0);
+    assert.equal(extraPhase({ screen: 'ended', inExtraTime: true }), EXTRA);
+
+    // The time left reads as the phones say it: m:ss (an extra time is at most an hour)
+    assert.equal(extraLeftText(108_000), '1:48');
+    assert.equal(extraLeftText(38_200), '0:39', 'rounded up, as a countdown');
+    assert.equal(extraLeftText(3_600_000), '60:00');
+    assert.equal(extraLeftText(-5), '0:00');
 };
 
 scenarios['control room without extra time: every view and word as before'] = () => {

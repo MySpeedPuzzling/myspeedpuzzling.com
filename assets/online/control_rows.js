@@ -29,6 +29,18 @@ export function extraPhase(view) {
 }
 
 /**
+ * The extra time left as the phones say it: m:ss, rounded up as a countdown ("1:48") - an extra time is at most an hour
+ *
+ * @param {number} ms
+ * @returns {string}
+ */
+export function extraLeftText(ms) {
+    const seconds = Number.isFinite(ms) && ms > 0 ? Math.ceil(ms / 1000) : 0;
+
+    return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+}
+
+/**
  * Still going in the extra time: no finish, no stop, no pieces - and their page was there (a page never opened is a no-show)
  *
  * @param {ReturnType<import('./review_control.js').participantView>} view

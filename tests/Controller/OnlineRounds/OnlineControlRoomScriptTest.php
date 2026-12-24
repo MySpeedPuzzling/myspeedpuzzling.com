@@ -257,6 +257,7 @@ final class OnlineControlRoomScriptTest extends WebTestCase
                 'shown' => ['running extra', 'running extra'],
                 'endButton' => true,
                 'summary' => ['finished', 'still_going'],
+                'leftShort' => true,
             ],
             'dialog' => ['title' => 'End the extra time?', 'confirm' => 'End the extra time'],
             'ended' => [

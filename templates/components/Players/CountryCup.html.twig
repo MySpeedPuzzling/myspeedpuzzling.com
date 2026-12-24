@@ -70,27 +70,35 @@
             <div class="players-cup-switches">
                 {# The months by name; the current one carries a live marker. The full label ("December so far") is the
                    tab's accessible name #}
-                <div class="players-tabs players-cup-months" role="tablist" aria-label="{{ 'players.cup.period_label'|trans }}">
-                    {% for period in this.periods %}
-                        {% set selected = period == default_period %}
-                        <button type="button"
-                                class="players-tab"
-                                role="tab"
-                                id="players-cup-tab-{{ period.value }}"
-                                aria-controls="players-cup-boards"
-                                aria-selected="{{ selected ? 'true' : 'false' }}"
-                                aria-label="{{ period_labels[period.value] }}"
-                                tabindex="{{ selected ? '0' : '-1' }}"
-                                data-players-tabs-target="tab"
-                                data-players-tabs-group-param="period"
-                                data-players-tabs-value-param="{{ period.value }}"
-                                data-action="players-tabs#select keydown->players-tabs#navigate"
-                        >
-                            {{- month_names[period.value]|capitalize -}}
-                            {%- if period.value == 'this_month' %}<span class="players-cup-live" aria-hidden="true"><span class="players-cup-live-dot"></span>{{ 'players.cup.live'|trans }}</span>{% endif -%}
-                        </button>
-                    {% endfor %}
-                </div>
+                {% set month_options = [] %}
+                {% for period in this.periods %}
+                    {% set month_label -%}
+                        {{ month_names[period.value]|capitalize }}
+                        {%- if period.value == 'this_month' %}<span class="players-cup-live" aria-hidden="true"><span class="live-dot"></span>{{ 'players.cup.live'|trans }}</span>{% endif -%}
+                    {%- endset %}
+                    {% set month_options = month_options|merge([{
+                        label: month_label,
+                        selected: period == default_period,
+                        attributes: {
+                            role: 'tab',
+                            id: 'players-cup-tab-' ~ period.value,
+                            'aria-label': period_labels[period.value],
+                            'aria-controls': 'players-cup-boards',
+                            'data-players-tabs-target': 'tab',
+                            'data-players-tabs-group-param': 'period',
+                            'data-players-tabs-value-param': period.value,
+                            'data-action': 'players-tabs#select keydown->players-tabs#navigate',
+                        },
+                    }]) %}
+                {% endfor %}
+                {{ include('_seg_switch.html.twig', {
+                    label: 'players.cup.period_label'|trans,
+                    role: 'tablist',
+                    fit: true,
+                    chosen: {'aria-selected': 'true', tabindex: '0'},
+                    other: {'aria-selected': 'false', tabindex: '-1'},
+                    options: month_options,
+                }, with_context = false) }}
                 {% set measure_options = [] %}
                 {% for measure, label in measure_labels %}
                     {% set measure_options = measure_options|merge([{
@@ -131,9 +139,11 @@
                      {{- board.period == default_period and board.measure.value == default_measure ? '' : ' hidden' }}
                 >
                     {% if board.top is empty %}
-                        <p class="players-cup-empty">
-                            {{ (per_puzzler ? 'players.cup.empty_per_puzzler' : 'players.cup.empty_total')|trans({'%minimum%': minimum, '%month%': month}) }}
-                        </p>
+                        {{ include('_status_line.html.twig', {
+                            icon: 'country',
+                            text: (per_puzzler ? 'players.cup.empty_per_puzzler' : 'players.cup.empty_total')|trans({'%minimum%': minimum, '%month%': month}),
+                            class: 'players-cup-empty mb-0',
+                        }, with_context = false) }}
                     {% else %}
                         <table class="players-cup-table">
                             <caption class="visually-hidden">{{ measure_labels[board.measure.value] }} · {{ period_labels[board.period.value] }}</caption>

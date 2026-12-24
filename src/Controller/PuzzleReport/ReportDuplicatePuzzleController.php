@@ -179,7 +179,8 @@ final class ReportDuplicatePuzzleController extends AbstractController
 
     private function reported(Request $request, string $puzzleId): Response
     {
-        if (TurboBundle::STREAM_FORMAT === $request->getPreferredFormat()) {
+        // From the window only: the full page answered with a stream stays on its form (.claude/rules/frontend.md)
+        if ($request->headers->get('Turbo-Frame') === 'modal-frame' && TurboBundle::STREAM_FORMAT === $request->getPreferredFormat()) {
             $request->setRequestFormat(TurboBundle::STREAM_FORMAT);
 
             return $this->render('puzzle-report/_stream.html.twig', [

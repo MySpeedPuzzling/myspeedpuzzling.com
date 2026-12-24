@@ -551,7 +551,7 @@ final class YourCopyTest extends WebTestCase
         $browser->request('POST', '/en/collections/' . PuzzleIntelligenceFixture::INTEL_PUZZLE_A . '/add', [
             'context' => 'detail',
             'collection_puzzle_action_form' => ['collection' => Collection::SYSTEM_ID, 'collectionVisibility' => 'private'],
-        ], server: ['HTTP_ACCEPT' => 'text/vnd.turbo-stream.html, text/html, application/xhtml+xml']);
+        ], server: ['HTTP_TURBO_FRAME' => 'modal-frame', 'HTTP_ACCEPT' => 'text/vnd.turbo-stream.html, text/html, application/xhtml+xml']);
 
         self::assertResponseIsSuccessful();
         $itemId = self::getContainer()->get(Connection::class)->fetchOne(

@@ -121,8 +121,9 @@ final class PassPuzzleController extends AbstractController
                 return $this->redirectToRoute('puzzle_detail', ['puzzleId' => $puzzleId]);
             }
 
-            // Check if this is a Turbo request
-            if (TurboBundle::STREAM_FORMAT === $request->getPreferredFormat()) {
+            // From the window only: Turbo asks for a stream on every form, and the full page answered with one stays on its
+            // filled-in form (.claude/rules/frontend.md) - it is redirected below
+            if ($request->headers->get('Turbo-Frame') === 'modal-frame' && TurboBundle::STREAM_FORMAT === $request->getPreferredFormat()) {
                 $request->setRequestFormat(TurboBundle::STREAM_FORMAT);
 
                 // Context and tab come from form submission (hidden fields) or query string
@@ -212,7 +213,7 @@ final class PassPuzzleController extends AbstractController
                 return $this->render('lend-borrow/_stream.html.twig', $templateParams);
             }
 
-            // Non-Turbo request: redirect with flash message
+            // The full page: redirect with flash message
             $this->addFlash('success', $this->translator->trans('lend_borrow.flash.passed'));
 
             return $this->redirectToRoute('puzzle_detail', ['puzzleId' => $puzzleId]);

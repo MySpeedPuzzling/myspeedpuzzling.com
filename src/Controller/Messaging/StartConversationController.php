@@ -83,6 +83,11 @@ final class StartConversationController extends AbstractController
                         return $this->redirectToRoute('conversations_list');
                     }
                 }
+
+                // The page goes on to the conversation; drawn again here, Turbo would throw it away
+                if (!$isModal) {
+                    return $this->redirectToRoute('conversation_detail', ['conversationId' => $existingConversation->id->toString()]);
+                }
             }
 
             $messages = $this->getMessages->forConversation($existingConversation->id->toString(), $loggedPlayer->playerId)->messages;
@@ -117,6 +122,7 @@ final class StartConversationController extends AbstractController
 
         if ($request->isMethod('POST')) {
             $messageContent = trim($request->request->getString('message'));
+            $refused = new Response(status: $isModal ? Response::HTTP_OK : Response::HTTP_UNPROCESSABLE_ENTITY);
 
             if ($messageContent === '') {
                 $this->addFlash('danger', $this->translator->trans('messaging.message_empty'));
@@ -124,6 +130,7 @@ final class StartConversationController extends AbstractController
                 return $this->render(
                     $isModal ? 'messaging/start_conversation_modal.html.twig' : 'messaging/start_conversation.html.twig',
                     $templateParams,
+                    $refused,
                 );
             }
 
@@ -134,7 +141,8 @@ final class StartConversationController extends AbstractController
                     initialMessage: $messageContent,
                 ));
 
-                if (TurboBundle::STREAM_FORMAT === $request->getPreferredFormat()) {
+                // From the window only: the full page answered with a stream stays on its form (.claude/rules/frontend.md)
+                if ($isModal && TurboBundle::STREAM_FORMAT === $request->getPreferredFormat()) {
                     $request->setRequestFormat(TurboBundle::STREAM_FORMAT);
 
                     return $this->render('messaging/_start_conversation_stream.html.twig', [
@@ -143,8 +151,11 @@ final class StartConversationController extends AbstractController
                 }
 
                 $this->addFlash('success', $this->translator->trans('messaging.request_sent'));
+                $conversation = $this->conversationRepository->findDirectBetween($loggedPlayerEntity, $recipientEntity);
 
-                return $this->redirectToRoute('conversations_list');
+                return $conversation === null
+                    ? $this->redirectToRoute('conversations_list')
+                    : $this->redirectToRoute('conversation_detail', ['conversationId' => $conversation->id->toString()]);
             } catch (HandlerFailedException $exception) {
                 $realException = $exception->getPrevious();
 
@@ -161,6 +172,7 @@ final class StartConversationController extends AbstractController
                 return $this->render(
                     $isModal ? 'messaging/start_conversation_modal.html.twig' : 'messaging/start_conversation.html.twig',
                     $templateParams,
+                    $refused,
                 );
             }
         }

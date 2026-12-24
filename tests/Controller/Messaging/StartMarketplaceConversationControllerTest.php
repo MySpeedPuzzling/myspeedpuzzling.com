@@ -95,6 +95,11 @@ final class StartMarketplaceConversationControllerTest extends WebTestCase
             'message' => 'Hi, I am interested in your puzzle!',
         ]);
 
-        $this->assertResponseRedirects('/en/messages');
+        $conversation = $browser->getContainer()->get(Connection::class)->fetchOne(
+            'SELECT id FROM conversation WHERE initiator_id = :player AND sell_swap_list_item_id = :listing',
+            ['player' => PlayerFixture::PLAYER_ADMIN, 'listing' => SellSwapListItemFixture::SELLSWAP_01],
+        );
+        self::assertIsString($conversation);
+        $this->assertResponseRedirects('/en/messages/' . $conversation);
     }
 }

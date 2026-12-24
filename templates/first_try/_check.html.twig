@@ -1,0 +1,11 @@
+{#
+    One answer of the checks of the result form ("this time is saved already", first try, the time against the usual one):
+    the shared notice inside the form. `kind`, `title`, `icon`: _notice.html.twig; `words`, `buttons`: captured markup.
+    Always `with_context = false`.
+#}
+<div role="{{ kind == 'waiting' ? 'alert' : 'status' }}">
+    {% embed '_notice.html.twig' with {kind: kind, inside: true, title: title|default(null), icon: icon|default(null), words: words, buttons: buttons|default('')} only %}
+        {% block body %}{{ words }}{% endblock %}
+        {% block actions %}{{ buttons }}{% endblock %}
+    {% endembed %}
+</div>

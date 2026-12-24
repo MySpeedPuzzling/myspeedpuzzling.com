@@ -39,7 +39,7 @@
             {{ body }}
         </div>
         {% if button or link or actions|trim %}
-            <div class="notice-actions{{ not button and not actions|trim ? ' is-link-only' }}">
+            <div class="notice-actions{{ not button and 'class="btn' not in actions ? ' is-link-only' }}">
                 {{ actions }}
                 {% if button %}<a class="btn btn-outline-secondary" href="{{ button.url }}"{% for name, value in button.attributes|default({}) %} {{ name }}="{{ value }}"{% endfor %}>{{ button.label }}</a>{% endif %}
                 {% if link %}<a class="notice-link" href="{{ link.url }}"{% for name, value in link.attributes|default({}) %} {{ name }}="{{ value }}"{% endfor %}>{{ link.label }}</a>{% endif %}

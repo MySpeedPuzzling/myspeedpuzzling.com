@@ -271,10 +271,3 @@
     box-shadow: 0 0 0 .2rem rgba($primary, .15);
   }
 }
-
-// The button carries a person's whole name: on the narrowest phones it starts under the icon and has the card's full width
-@media (max-width: 359.98px) {
-    .copuzzler-card .notice-actions {
-        margin-left: calc(-36px - .75rem);
-    }
-}

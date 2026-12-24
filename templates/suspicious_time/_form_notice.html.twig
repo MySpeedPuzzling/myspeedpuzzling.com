@@ -16,31 +16,24 @@
 #}
 {% if pace is not null and (pace.expectedSeconds is not null or pace.isRaised()) %}
     {% set raised = pace.isRaised() %}
-    <div class="pace-notice" data-pace-checked="1"{{ raised ? '' : ' hidden' }}>
+    <div class="pace-notice mt-2 mb-3" data-pace-checked="1"{{ raised ? '' : ' hidden' }}>
         {% if raised %}
             {% set trigger = pace.reasons|first %}
             {% set entered = trigger.param('entered') %}
             {% if confirmed %}
                 {# The player said the time is right - it is saved as entered #}
-                <div class="alert alert-success small mt-2 mb-3" role="status">
-                    <p class="fw-semibold mb-1"><i class="bi bi-check2-circle me-1"></i>{{ 'suspicious_time.form.confirmed.title'|trans }}</p>
-                    {% if entered is not null %}
-                        <p class="mb-2">{{ 'suspicious_time.form.confirmed.body'|trans({'%time%': entered|puzzlingTime}) }}</p>
-                    {% endif %}
-                    <button type="button" class="btn btn-sm btn-outline-secondary" data-action="first-try-check#undoPace">
-                        {{ 'suspicious_time.form.action.undo'|trans }}
-                    </button>
-                </div>
+                {% set words %}{% if entered is not null %}<p>{{ 'suspicious_time.form.confirmed.body'|trans({'%time%': entered|puzzlingTime}) }}</p>{% endif %}{% endset %}
+                {% set buttons %}<button type="button" class="notice-link" data-action="first-try-check#undoPace">{{ 'suspicious_time.form.action.undo'|trans }}</button>{% endset %}
+                {{ include('first_try/_check.html.twig', {kind: 'done', title: 'suspicious_time.form.confirmed.title'|trans, words: words, buttons: buttons}, with_context = false) }}
             {% else %}
-                <div class="alert alert-warning small mt-2 mb-3" role="alert">
-                    <p class="fw-semibold mb-1">{{ own_icon('time', 'line', 'bi me-1') }}{{ 'suspicious_time.form.title'|trans }}</p>
-                    {% set compared = pace.expectedSeconds is not null and entered is not null %}
-                    {% set lines = pace.reasonsShownToPlayer()|filter(reason => not compared or reason.code != trigger.code) %}
+                {% set compared = pace.expectedSeconds is not null and entered is not null %}
+                {% set lines = pace.reasonsShownToPlayer()|filter(reason => not compared or reason.code != trigger.code) %}
+                {% set words %}
                     {% if compared %}
-                        <p class="mb-2">{{ 'suspicious_time.form.comparison'|trans({'%entered%': entered|puzzlingTime, '%expected%': pace.expectedSeconds|puzzlingTime}) }}</p>
+                        <p>{{ 'suspicious_time.form.comparison'|trans({'%entered%': entered|puzzlingTime, '%expected%': pace.expectedSeconds|puzzlingTime}) }}</p>
                     {% endif %}
                     {% if lines is not empty %}
-                        <ul class="mb-2 ps-3">
+                        <ul>
                             {% for reason in lines %}
                                 <li>{{ include('suspicious_time/_reason.html.twig', {reason: reason}, with_context = false) }}</li>
                             {% endfor %}
@@ -48,19 +41,16 @@
                     {% endif %}
                     {# Fast is judged on solo times only - a group saved as solo is one of the usual causes #}
                     {% if pace.direction().value == 'fast' and not pace.hasReason(constant('SpeedPuzzling\\Web\\Value\\SuspiciousTimeReasonCode::TeammatesSavedGroup')) %}
-                        <p class="mb-2">{{ 'suspicious_time.form.with_others'|trans }}</p>
+                        <p>{{ 'suspicious_time.form.with_others'|trans }}</p>
                     {% endif %}
-                    <div class="d-flex flex-wrap gap-2">
-                        {% if pace.suggestedSeconds is not null %}
-                            <button type="button" class="btn btn-sm btn-primary" data-action="first-try-check#useSuggested" data-first-try-check-seconds-param="{{ pace.suggestedSeconds }}">
-                                {{ 'suspicious_time.form.action.use'|trans({'%time%': pace.suggestedSeconds|puzzlingTime}) }}
-                            </button>
-                        {% endif %}
-                        <button type="button" class="btn btn-sm {{ pace.suggestedSeconds is not null ? 'btn-outline-secondary' : 'btn-primary' }}" data-action="first-try-check#confirmPace" data-first-try-check-key-param="{{ key }}">
-                            {{ 'suspicious_time.form.action.confirm'|trans }}
-                        </button>
-                    </div>
-                </div>
+                {% endset %}
+                {% set buttons %}
+                    {% if pace.suggestedSeconds is not null %}
+                        <button type="button" class="btn btn-outline-secondary" data-action="first-try-check#useSuggested" data-first-try-check-seconds-param="{{ pace.suggestedSeconds }}">{{ 'suspicious_time.form.action.use'|trans({'%time%': pace.suggestedSeconds|puzzlingTime}) }}</button>
+                    {% endif %}
+                    <button type="button" class="{{ pace.suggestedSeconds is not null ? 'notice-link' : 'btn btn-outline-secondary' }}" data-action="first-try-check#confirmPace" data-first-try-check-key-param="{{ key }}">{{ 'suspicious_time.form.action.confirm'|trans }}</button>
+                {% endset %}
+                {{ include('first_try/_check.html.twig', {kind: 'waiting', icon: 'time', title: 'suspicious_time.form.title'|trans, words: words, buttons: buttons}, with_context = false) }}
             {% endif %}
         {% endif %}
     </div>

@@ -5,14 +5,7 @@
 {% block content %}
     <h1 class="h2">{{ 'added_tracking_recap.title'|trans }}</h1>
 
-    <div class="alert alert-success d-flex" role="alert">
-        <div class="alert-icon">
-            <i class="ci-check-circle"></i>
-        </div>
-        <div>
-            {{ 'flashes.tracking_added'|trans }}
-        </div>
-    </div>
+    <div role="status">{{ include('_notice.html.twig', {kind: 'done', text: 'flashes.tracking_added'|trans}, with_context = false) }}</div>
 
     {% if box_asks_for_next %}{{ include('puzzle_box/_add_next.html.twig', {puzzle_id: tracked_puzzle.puzzleId}, with_context = false) }}{% endif %}
 

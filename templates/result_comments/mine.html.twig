@@ -11,8 +11,8 @@
 
 {% block content %}
     <div class="container py-3 rc-mine">
-        <h1 class="h3 mb-2">{{ 'result_comments.mine.title'|trans }}</h1>
-        <p class="text-muted fs-sm">{{ 'result_comments.mine.intro'|trans }}</p>
+        <h1 class="page-title mb-1">{{ 'result_comments.mine.title'|trans }}</h1>
+        <p class="page-intro">{{ 'result_comments.mine.intro'|trans }}</p>
         {% if comments is empty %}
             <p class="text-muted">{{ 'result_comments.mine.empty'|trans }}</p>
         {% else %}

@@ -9,7 +9,7 @@
 {% block page_stylesheets %}{% if app.request.headers.has('Turbo-Frame') %}<meta name="turbo-visit-control" content="reload">{% endif %}{% endblock %}
 
 {% block auth_content %}
-    <h1 class="h3">{{ 'two_factor.challenge.title'|trans }}</h1>
+    <h1 class="auth-title">{{ 'two_factor.challenge.title'|trans }}</h1>
     <p>{{ 'two_factor.challenge.lead'|trans }}</p>
 
     {# keyboard-keep: the iOS app holds the field and its button above the keyboard (native_keyboard_keep.js).

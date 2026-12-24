@@ -24,11 +24,14 @@ final class FlashMessageTwigExtension extends AbstractExtension
         'compete_page',
         'compete_advance',
         'competition_display_control',
+        'manage_round_stopwatch',
         'online_control_room',
         'online_pair_page',
         'online_stage',
         'online_studio',
         'online_timelapse_watch',
+        // The host at the door answers one person after another: a message would lie over the next one's buttons
+        'online_venue_attendance',
         'online_watch',
         'round_stopwatch',
     ];

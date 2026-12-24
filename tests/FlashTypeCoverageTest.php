@@ -76,7 +76,7 @@ final class FlashTypeCoverageTest extends TestCase
         $routes = new ReflectionClassConstant(FlashMessageTwigExtension::class, 'OLD_LOOK_ROUTES')->getValue();
         self::assertIsArray($routes);
         // Used live during a round, filmed or on a big screen: nothing floats there
-        foreach (['compete_page', 'online_stage', 'online_studio', 'online_control_room', 'online_watch', 'online_timelapse_watch', 'round_stopwatch', 'competition_display_control'] as $route) {
+        foreach (['compete_page', 'online_stage', 'online_studio', 'online_control_room', 'online_watch', 'online_timelapse_watch', 'online_venue_attendance', 'round_stopwatch', 'manage_round_stopwatch', 'competition_display_control'] as $route) {
             self::assertContains($route, $routes);
         }
 

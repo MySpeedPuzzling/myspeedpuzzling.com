@@ -93,7 +93,7 @@
                         {{ include('messaging/_message_list.html.twig') }}
 
                         <div class="text-center py-3 text-muted">
-                            <i class="bi bi-hourglass-split d-block mb-2"></i>
+                            {{ own_icon('wait', 'line', 'bi d-block mb-2') }}
                             <p class="small mb-0">{{ 'messaging.waiting_for_acceptance'|trans({'%name%': player_display_name(recipient.playerName, recipient.code)}) }}</p>
                         </div>
                     {% elseif conversation.status.value == 'accepted' %}
@@ -118,7 +118,7 @@
                                 <i class="bi bi-send"></i>
                             </button>
                         </form>
-                        <div class="text-muted d-none d-md-block mt-1" style="font-size: 0.7rem;"><i class="bi bi-info-circle me-1"></i>{{ 'messaging.shift_enter_hint'|trans }}</div>
+                        <div class="text-muted d-none d-md-block mt-1" style="font-size: 0.7rem;">{{ own_icon('info', 'line', 'bi me-1') }}{{ 'messaging.shift_enter_hint'|trans }}</div>
                     </div>
                 {% endif %}
             </div>
@@ -176,7 +176,7 @@
                             {{ include('form/_label.html.twig', {words: 'messaging.message_label'|trans, for: 'message'}, with_context: false) }}
                             <textarea name="message" id="message" class="form-control" aria-describedby="message_help" rows="4" maxlength="2000" required placeholder="{{ 'messaging.write_message_placeholder'|trans }}">{{ prefill_message|default('') }}</textarea>
                             {{ include('form/_help.html.twig', {words: 'messaging.max_characters'|trans, id: 'message_help'}, with_context: false) }}
-                            <div class="form-text d-none d-md-block"><i class="bi bi-info-circle me-1"></i>{{ 'messaging.shift_enter_hint'|trans }}</div>
+                            <div class="form-text d-none d-md-block">{{ own_icon('info', 'line', 'bi me-1') }}{{ 'messaging.shift_enter_hint'|trans }}</div>
                         </div>
                         {{ include('form/_end.html.twig', {main: 'messaging.send_message'|trans}, with_context: false) }}
                     </form>

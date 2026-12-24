@@ -22,7 +22,7 @@
      data-conversation-realtime-typing-url-value="{{ path('typing_indicator', {conversationId: conversation.id}) }}">
     <div class="card-header conversation-header d-flex align-items-center gap-2">
         <a href="{{ back_url }}" class="conversation-back web-back btn btn-sm btn-outline-secondary d-inline-flex align-items-center flex-shrink-0" title="{{ back_title }}">
-            <i class="ci-arrow-left" aria-hidden="true"></i>
+            <i class="bi bi-chevron-left" aria-hidden="true"></i>
             <span class="conversation-back-label text-truncate ms-1">{{ back_title }}</span>
         </a>
 
@@ -152,7 +152,7 @@
             {{ include('messaging/_message_list.html.twig') }}
 
             <div class="text-center py-3 text-muted">
-                <i class="bi bi-hourglass-split d-block mb-2"></i>
+                {{ own_icon('wait', 'line', 'bi d-block mb-2') }}
                 <p class="small mb-0">{{ 'messaging.waiting_for_acceptance'|trans({'%name%': player_display_name(other_player.name, other_player.code)}) }}</p>
             </div>
         {% elseif conversation.status.value == 'accepted' %}
@@ -187,7 +187,7 @@
                     <i class="bi bi-send" aria-hidden="true"></i>
                 </button>
             </form>
-            <div class="text-muted d-none d-lg-block mt-1" style="font-size: 0.7rem;"><i class="bi bi-info-circle me-1"></i>{{ 'messaging.shift_enter_hint'|trans }}</div>
+            <div class="text-muted d-none d-lg-block mt-1" style="font-size: 0.7rem;">{{ own_icon('info', 'line', 'bi me-1') }}{{ 'messaging.shift_enter_hint'|trans }}</div>
         </div>
     {% endif %}
 </div>

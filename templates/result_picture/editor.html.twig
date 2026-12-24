@@ -143,7 +143,7 @@
                 {% if facts.predictionLocked and sells_membership() %}
                     {# Members only, and said so: the numbers themselves are not on this page. An app that sells no membership
                        says nothing of it (docs/features/mobile-apps/README.md D5) #}
-                    <button type="button" class="rpe-chip rpe-chip--locked" aria-expanded="false" aria-controls="rpe-locked" data-result-picture-target="locked" data-action="result-picture#showLocked" data-testid="result-picture-locked"><i class="bi bi-lock" aria-hidden="true"></i>{{ 'result_picture.fact.prediction'|trans }}</button>
+                    <button type="button" class="rpe-chip rpe-chip--locked" aria-expanded="false" aria-controls="rpe-locked" data-result-picture-target="locked" data-action="result-picture#showLocked" data-testid="result-picture-locked">{{ own_icon('lock', 'line', 'bi') }}{{ 'result_picture.fact.prediction'|trans }}</button>
                     <p class="rpe-locked" id="rpe-locked" hidden data-result-picture-target="lockedText">{{ 'result_picture.locked'|trans }} <a href="{{ path('membership') }}">{{ 'result_picture.membership'|trans }}</a></p>
                 {% endif %}
                 <input type="text" class="form-control rpe-caption" maxlength="60" placeholder="{{ 'result_picture.words'|trans }}" aria-label="{{ 'result_picture.words'|trans }}" data-result-picture-target="caption" data-action="focus->result-picture#startCaption input->result-picture#typeCaption">

@@ -29,7 +29,7 @@
 
                 {% if list.people is empty %}
                     {{ include('_status_line.html.twig', {
-                        icon: list.key == 'followed' ? 'fav' : 'team',
+                        icon: list.key == 'followed' ? 'fav' : 'bi-people',
                         text: (list.key == 'followed' ? 'players.spotlight.followed.empty' : 'players.spotlight.new_faces.empty')|trans,
                         class: 'mb-0',
                     }, with_context = false) }}

@@ -121,8 +121,9 @@ $players-countries-muted: $text-soft;
     max-width: 30rem;
     font-size: .875rem;
 
-    // A long country name takes two lines on a phone
+    // A long country name takes two lines on a phone; figures of one width would push its brackets apart
     > tbody > tr > th {
+        font-variant-numeric: normal;
         white-space: normal;
     }
 

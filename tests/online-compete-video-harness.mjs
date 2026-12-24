@@ -2178,9 +2178,8 @@ const scenarios = {
         // RealtimeKit bills every connection: the lobby joins only with "Hear the stage" on or the person's own camera
         // open - being let into the Lounge, or a live Stage on the page, is no reason there
         const joins = (screen, wants) => plan({ state: simple, screen, wants }).room === 'camera';
-        assert.equal(joins('waiting', { lounge: true }), false, 'the lobby before any round is over: in the Lounge is no reason');
-        assert.equal(joins('waiting', { betweenRounds: true }), false, 'between two rounds, outside the Lounge');
-        assert.equal(joins('waiting', { lounge: true, betweenRounds: true }), true, 'between two rounds, inside the Lounge');
+        assert.equal(joins('waiting', { lounge: true }), false, 'the lobby (between two rounds too): in the Lounge is no reason');
+        assert.equal(joins('waiting', { lounge: true, speaks: true }), true, 'the lobby: their own Microphone or table in the Lounge');
         assert.equal(joins('waiting', { stage: true }), false, 'the lobby: the Stage live, "Hear the stage" off');
         assert.equal(joins('waiting', { stage: true, hearSetting: true }), true, 'the lobby: the Stage with "Hear the stage" on');
         assert.equal(joins('waiting', { hearSetting: true }), false, 'the switch alone, no Stage live: nothing to hear');
@@ -2358,6 +2357,30 @@ const scenarios = {
         assert.equal(await camera.open(), 'ok');
         assert.equal(camera.isLive(), true);
         assert.equal(next.stops, 0);
+
+        // Stopped while asking, then tapped again before the browser answered the first: the new tap asks anew and gets
+        // its own camera; the old answer is stopped, a refusal of it says nothing
+        camera.stop();
+        let first = null;
+        let second = null;
+        camera.getUserMedia = () => new Promise((resolve, reject) => { first = { resolve, reject }; });
+        const stale = camera.open();
+        await Promise.resolve();
+        camera.stop();
+        camera.getUserMedia = () => new Promise((resolve) => { second = resolve; });
+        const fresh = camera.open();
+        assert.notEqual(fresh, stale, 'never handed the stopped question');
+        await Promise.resolve();
+        const third = new FakeTrack();
+        second({ getVideoTracks: () => [third], getTracks: () => [third] });
+        const refused = new Error('no');
+        refused.name = 'NotAllowedError';
+        first.reject(refused);
+        assert.equal(await stale, 'stopped');
+        assert.equal(await fresh, 'ok');
+        assert.equal(camera.track, third);
+        assert.equal(camera.error, null, 'the stopped question\'s refusal is nobody\'s');
+        assert.equal(camera.opening, null);
     },
 
     'a simple timer: "Hear the stage" joins the hall while solving, sound only; its end leaves it'() {

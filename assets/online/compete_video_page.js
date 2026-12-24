@@ -200,8 +200,7 @@ export class CompeteVideoPage {
                 // The device's "Hear the stage" switch as set (off by default; the Lounge's toggle writes the same key)
                 hearSetting: hearTheTalk(this.storage, { inLounge: false }),
                 lounge: this.loungeOwnsCameras,
-                // A round of the event has ended: the lobby is "between two rounds" (lounge_panel.js loungeApplies())
-                betweenRounds: input.state?.earlierRounds === true,
+                speaks: this.loungeTapped === true,
                 camera: this.talking.isLive() || this.stageHoldsCamera === true,
             } : null,
         });
@@ -602,6 +601,8 @@ export class CompeteVideoPage {
     } = {}) {
         this.loungeOwnsCameras = owns === true;
         this.loungeHoldsCamera = showCamera === true;
+        // Their own tap in the Lounge: the Microphone the server let speak, or a table they sat down at
+        this.loungeTapped = owns === true && (speak === true || table !== null);
         this.video.lounge?.({ voices, hear, speak, speakAsOfMs, onHallJoined, cameras, cameraConnections, camerasAsOfMs, showCamera, cameraAsOfMs, tiles, table, onTableRefused });
         this.requestRender();
     }

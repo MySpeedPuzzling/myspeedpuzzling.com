@@ -102,7 +102,7 @@ export class TalkingCamera {
 
         this.error = null;
         const generation = this.generation;
-        this.opening = Promise.resolve()
+        const opening = Promise.resolve()
             .then(() => this.getUserMedia({ video: { ...TALKING_CAMERA_CONSTRAINTS }, audio: false }))
             .then((stream) => {
                 // Stopped while the browser asked: nothing of it is kept
@@ -146,21 +146,32 @@ export class TalkingCamera {
                 return 'ok';
             })
             .catch((error) => {
+                if (generation !== this.generation) {
+                    return 'stopped';
+                }
+
                 this.error = openFailure(error);
 
                 return this.error;
             })
             .finally(() => {
-                this.opening = null;
+                // A newer tap's question (after a stop()) is its own
+                if (this.opening === opening) {
+                    this.opening = null;
+                }
+
                 this.onChange();
             });
+        this.opening = opening;
 
-        return this.opening;
+        return opening;
     }
 
     /** Closes it: the SDK's copies first, then the lens. While the browser still asks, its answer is stopped on arrival */
     stop() {
         this.generation++;
+        // A tap after this one asks the browser anew - never handed the stopped question's answer
+        this.opening = null;
         const track = this.track;
 
         if (track === null) {

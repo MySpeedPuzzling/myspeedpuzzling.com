@@ -1776,9 +1776,9 @@ off. It gets a **hall for talking** all the same: `OnlineRound::hasHall()` = `vi
 - **The phone joins the hall only for a reason it has now** (`compete_video.js talkingHallPlan()`, `hallOn()` / `talkingHall()`
   in `compete_video_basics.js`; the controller loads the video chunk for it): while solving (countdown, running) only when
   "Hear the stage" plays a live Stage (`lounge_talk_panel.js` → `stage({live, voices})` without a container) - sound only,
-  never a camera there; in the lobby (waiting) only with "Hear the stage" switched on while the Stage is live, with their
-  talking camera open, or inside the Lounge between two rounds (state `earlierRounds`: a round of the event has ended) -
-  never because the Stage is live or the Lounge open before the day's first round is over; on Done, time's up and after
+  never a camera there; in the lobby (waiting) only with "Hear the stage" switched on while the Stage is live, or after
+  their own tap in the Lounge (talking camera open, Microphone let speak, sat down at a table) - never because the Stage
+  is live or the Lounge open, also between two rounds (the Lounge there shows no one's camera until such a tap); on Done, time's up and after
   while the person is inside the Lounge, their talking camera is open, or the Stage is live with "Hear the stage" on.
   RealtimeKit bills every connection, so what this costs is: nothing for a phone in the lobby or solving with "Hear the
   stage" off (no hall connection, no `video-token` request); one receiving connection for each finisher in the Lounge and
@@ -1831,15 +1831,18 @@ off. It gets a **hall for talking** all the same: `OnlineRound::hasHall()` = `vi
   `connectionAtMs` key of `devicesOfPeople()` (`InMemoryOnlinePresenceTest`, `RedisOnlinePresenceTest`,
   `LoungeVenueQueryCountTest`'s stub); the camera rounds' stage, lounge and token tests are unchanged.
 - Walked 2026-12-24 with real RealtimeKit (two phones at 390 px, a host and a spectator at 1280 px, the browsers' fake
-  camera): waiting with the Stage live = in the hall, nothing sent, no camera asked (main: "The stage is empty."); solving
+  camera): waiting with the Stage live = no `video-token`, no meeting, the Stage card says "The hosts are speaking."
+  without picture or sound (main: "The stage is empty."; the first walk joined the hall here, changed after review), with
+  "Hear the stage" on = in the hall with the host's picture, nothing sent, no camera asked; solving
   without "Hear the stage" = no hall; with it = an audio-only subscription, 0 bytes sent; after Done the Lounge offers
   "Show my camera" (main: "This round has no video, so the lounge is the chat"), its line comes before any `getUserMedia`,
   "Turn on camera" asks once (video only) and sends 480×360, another finisher's Lounge plays it as a tile, their
   Microphone asks for sound only and is heard (hosts: "Open microphones (1 of 12)", "Cameras (1)"); Bring refused for a finisher without a camera, accepted with
   one; on air with camera + microphone in the hall and the spectators' meeting; Mute, Leave, a second Bring + Thank you
   (the Lounge camera stays); the spectator page shows the guest (main: 404 "No live video"); a reload closes the lens,
-  and Bring is refused 66 s later while the Lounge still lists the camera; the camera stays through the round's stop
-  (finished → after); "Turn my camera off" ends the track. Not walked: a refused permission (the harness covers it), a
+  and Bring is refused 66 s later while the Lounge still lists the camera; "Turn my camera off" beats at once with
+  `cameraOff` (56 ms after the tap) and a Bring 1.8 s later is refused; the own tile "You" shows (mirrored) with the
+  empty line hidden; the camera stays through the round's stop (finished → after); "Turn my camera off" ends the track. Not walked: a refused permission (the harness covers it), a
   real iPhone or Android.
 
 ### As built: S - Spectators (2026-12-24, branch `online-stage-watch`)

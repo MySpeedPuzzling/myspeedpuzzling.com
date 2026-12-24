@@ -171,9 +171,9 @@ export function hallPlan({
  * - while solving (countdown, running): only to hear the Stage ("Hear the stage" on and the Stage live, `hear`) - never
  *   a camera there, nothing of the lounge;
  * - in the lobby (`waiting`): only with "Hear the stage" on (`hearSetting`) while the Stage is live on the page
- *   (`stage`), or with their own talking camera open (`camera`: their tap); inside the Lounge only between two rounds
- *   (`betweenRounds`: a round of the event has ended - state `earlierRounds`, as lounge_panel.js loungeApplies()), never
- *   in the lobby before the day's first round is over;
+ *   (`stage`), with their own talking camera open (`camera`: their tap), or their own tap in the Lounge (`speaks`: the
+ *   Microphone the server let speak, a table they sat down at) - a live Stage or the Lounge being open is no reason
+ *   there, also between two rounds;
  * - after Done (finished, time's up, after): inside the Lounge (`lounge`), their own camera open (`camera`, or standing
  *   on the Stage), or the Stage live with "Hear the stage" on.
  * The device holding the entry only ("I'm ready" here, not taken over), never a second screen (a pair's partner phone
@@ -181,7 +181,7 @@ export function hallPlan({
  * lounge's and the stage's own rules (compete_video_runtime.js showsCameraNow()).
  *
  * @param {object} input
- * @param {{stage?: boolean, hear?: boolean, hearSetting?: boolean, lounge?: boolean, betweenRounds?: boolean, camera?: boolean}|null} input.wants
+ * @param {{stage?: boolean, hear?: boolean, hearSetting?: boolean, lounge?: boolean, speaks?: boolean, camera?: boolean}|null} input.wants
  * @returns {{room: 'camera'|null, publish: false, talking: true}}
  */
 export function talkingHallPlan({ screen, ready, takenOver = false, secondScreen = false, inStudio = false, wants = null }) {
@@ -202,9 +202,7 @@ export function talkingHallPlan({ screen, ready, takenOver = false, secondScreen
     const heardStage = wants?.hearSetting === true && (wants?.stage === true || wants?.hear === true);
 
     if (screen === 'waiting') {
-        const loungeBetweenRounds = wants?.lounge === true && wants?.betweenRounds === true;
-
-        return heardStage || wants?.camera === true || loungeBetweenRounds ? { ...none, room: 'camera' } : none;
+        return heardStage || wants?.camera === true || wants?.speaks === true ? { ...none, room: 'camera' } : none;
     }
 
     return wants?.lounge === true || wants?.camera === true || heardStage ? { ...none, room: 'camera' } : none;

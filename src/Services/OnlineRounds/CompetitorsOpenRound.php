@@ -10,7 +10,9 @@ use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Query\GetVenueEvents;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRoundRepository;
 use SpeedPuzzling\Web\Results\EventAttendance;
+use SpeedPuzzling\Web\Results\PartnersAtEvent;
 use SpeedPuzzling\Web\Services\Lounge\LoungeDays;
+use SpeedPuzzling\Web\Services\OnlineVenue\PartnersOfEvent;
 use SpeedPuzzling\Web\Value\LoungeDay;
 
 /**
@@ -23,12 +25,16 @@ use SpeedPuzzling\Web\Value\LoungeDay;
  *   same hours for an event without a venue;
  * - countdown, running and extra time: the round's clock (RoundClock);
  * - after it: the lounge of its day (LoungeDay::isOpenAt() - a host may close it sooner or keep it open).
+ *
+ * Theirs is a round they are entered in - or one they checked in to with a partner a host still has to confirm
+ * (PartnersOfEvent): they sit on their page's waiting screen.
  */
 readonly final class CompetitorsOpenRound
 {
     public function __construct(
         private LoungeDays $loungeDays,
         private CompetitionParticipantRoundRepository $competitionParticipantRoundRepository,
+        private PartnersOfEvent $partnersOfEvent,
         private ClockInterface $clock,
     ) {
     }
@@ -45,7 +51,8 @@ readonly final class CompetitorsOpenRound
     }
 
     /**
-     * Two statements, a third one while a round of the event is open
+     * Two statements, a third one while a round of the event is open; who is entered in none of the open ones asks for the
+     * partners as well (PartnersOfEvent keeps them for the whole event)
      */
     public function has(string $competitionId, string $participantId): bool
     {
@@ -55,12 +62,20 @@ readonly final class CompetitorsOpenRound
         foreach ($this->loungeDays->allOf($competitionId) as $day) {
             foreach ($day->rounds as $round) {
                 if (self::isOpen($day, $round, $now)) {
-                    $openRoundIds[] = $round->id->toString();
+                    $openRoundIds[] = strtolower($round->id->toString());
                 }
             }
         }
 
-        return $this->competitionParticipantRoundRepository->findOfParticipantInRounds($participantId, $openRoundIds) !== [];
+        if ($openRoundIds === []) {
+            return false;
+        }
+
+        return $this->competitionParticipantRoundRepository->findOfParticipantInRounds($participantId, $openRoundIds) !== []
+            || array_any(
+                $this->partnersOfEvent->of($competitionId, $participantId, $now),
+                static fn (PartnersAtEvent $line): bool => $line->state === PartnersAtEvent::TO_CONFIRM && in_array($line->roundId, $openRoundIds, true),
+            );
     }
 
     private static function isOpen(LoungeDay $day, CompetitionRound $round, DateTimeImmutable $now): bool

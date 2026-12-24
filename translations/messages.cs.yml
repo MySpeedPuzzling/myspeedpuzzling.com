@@ -4158,7 +4158,6 @@ recap_progress:
     "success": "Puzzle bylo odebráno z tvého seznamu k prodeji/výměně."
   "already_in_list": "Toto puzzle už je ve tvém seznamu k prodeji/výměně."
   "not_in_collection": "Nejdřív přidej do sbírky"
-  "back_to_list": "Zpět na seznam k prodeji/výměně"
   "membership_required":
     "title": "Funkce pouze pro členy"
     "message": "Seznam k prodeji/výměně je dostupný výhradně členům."

@@ -4715,7 +4715,6 @@ sell_swap_list:
         buyer_input: "Buyer"
         buyer_input_help: "Enter the buyer's player code (e.g. #ABC123) or name. Leave empty if unknown."
         buyer_input_placeholder: "#ABC123 or name..."
-    back_to_list: "Back to Sell/Swap List"
     flash:
         updated: "Sell/swap list settings were successfully updated."
         settings_updated: "Sell/swap list settings were successfully updated."

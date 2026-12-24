@@ -21,6 +21,7 @@ use SpeedPuzzling\Web\Services\Stage\StageSignal;
 use SpeedPuzzling\Web\Value\LoungeDay;
 use SpeedPuzzling\Web\Value\RoundClock;
 use SpeedPuzzling\Web\Value\StageAct;
+use SpeedPuzzling\Web\Value\StageKind;
 use SpeedPuzzling\Web\Value\StageRefusal;
 use SpeedPuzzling\Web\Value\StageScene;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -35,7 +36,9 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * A host's click on the stage page (venue-parts.md §3) - one JSON post `{act, day, …}` (the field is `act`, never
  * `action`):
  * - a StageAct (`scene` + `scene`, `go_live`, `off_air`, `join`, `leave`, `slide` + `slideId`, `next`, `back`, `share`
- *   (+ `replace`), `stop_share`) with `version`, the number of the state it was made on → SetOnlineStage;
+ *   (+ `replace`), `stop_share`, `slide_off`, `seat_on` / `seat_off` + `seatId`) with `version`, the number of the state it
+ *   was made on → SetOnlineStage; `kind` = `stage` (left out: every page of the release before) or `broadcast` - which act
+ *   each takes is StageActPolicy's (the Stage refuses a scene, Go live and Off air: `scene_retired`, 409 with the state);
  * - `arrange` + `order` → ArrangeOnlineSlides (order only); `hold` + `slideId`, `held` → HoldOnlineSlide (one slide's
  *   "Not before the start"); `remove` + `slideId` → RemoveOnlineSlide;
  * - `beat` + `camera`, `microphone`, `screen` (every StagePresence::BEAT_MS while the page is open), `away` + the same
@@ -179,6 +182,12 @@ final class OnlineStageActController extends AbstractController
             return null;
         }
 
+        $kind = array_key_exists('kind', $body) ? (is_string($body['kind']) ? StageKind::tryFrom($body['kind']) : null) : StageKind::Stage;
+
+        if ($kind === null) {
+            return null;
+        }
+
         return new SetOnlineStage(
             competitionId: $competitionId,
             scope: $scope,
@@ -188,6 +197,8 @@ final class OnlineStageActController extends AbstractController
             scene: $scene,
             slideId: is_string($body['slideId'] ?? null) ? $body['slideId'] : null,
             replace: ($body['replace'] ?? false) === true,
+            kind: $kind,
+            seatId: is_string($body['seatId'] ?? null) ? $body['seatId'] : null,
         );
     }
 

@@ -1,0 +1,40 @@
+{#
+    "Stage and spectators" on the event's Online timing page (docs/features/online-competitions/venue-parts.md §3 "As
+    built: A0"): the way to the Stage, then the event's three switches - each row turns one on or off
+    (OnlineStageSettingsController, 303 back here). Variables: competition_id, switches (StageSwitches), csrf.
+#}
+{% set key = 'online_stage.settings.' %}
+{% set action = path('online_stage_settings', {competitionId: competition_id}) %}
+<section class="mng-section" id="online-stage-card" data-online-stage-card>
+    {{ include('organizer/_section_head.html.twig', {title: (key ~ 'title')|trans, help: (key ~ 'intro')|trans}, with_context: false) }}
+    <div class="mng-card mng-card--list">
+        <ul class="mng-list">
+            <li class="mng-row">
+                <div class="mng-row-main mng-setting">
+                    <div class="mng-setting-name">{{ 'online_stage.title'|trans }}</div>
+                    <div class="mng-setting-value">{{ (key ~ 'stage_line')|trans }}</div>
+                </div>
+                <a href="{{ path('online_stage', {competitionId: competition_id}) }}" class="btn btn-outline-secondary" data-online-stage-open>{{ (key ~ 'open')|trans }}</a>
+            </li>
+            {% for name, on in {spectators: switches.spectatorsAllowed, broadcast: switches.broadcastEnabled, screen_share: switches.stageScreenShare} %}
+                <li class="mng-row" data-online-stage-switch="{{ name }}" data-on="{{ on ? 'true' : 'false' }}">
+                    <div class="mng-row-main mng-setting">
+                        <div class="mng-setting-name">{{ (key ~ name ~ '.title')|trans }}</div>
+                        <div class="mng-setting-value">
+                            {#- no white space around the words: the value keeps line breaks (white-space: pre-line) #}
+                            {{- (key ~ (on ? 'is_on' : 'is_off'))|trans -}}
+                            <span class="mng-row-sub">{{ (key ~ name ~ (on ? '.on' : '.off'))|trans }}</span>
+                            {#- -#}
+                        </div>
+                    </div>
+                    <form method="post" action="{{ action }}">
+                        <input type="hidden" name="_token" value="{{ csrf }}">
+                        <input type="hidden" name="switch" value="{{ name }}">
+                        <input type="hidden" name="on" value="{{ on ? '0' : '1' }}">
+                        <button type="submit" class="btn btn-outline-secondary">{{ (key ~ (on ? 'turn_off' : 'turn_on'))|trans }}<span class="visually-hidden">: {{ (key ~ name ~ '.title')|trans }}</span></button>
+                    </form>
+                </li>
+            {% endfor %}
+        </ul>
+    </div>
+</section>

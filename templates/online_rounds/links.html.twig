@@ -11,7 +11,8 @@
     waitlisted_count, missing_count, csrf_token_id,
     join_link_round (the id of an online round, null = none), joined_count,
     advance_rounds (who may solve a round in advance, venue-parts.md §7),
-    venue (the organisation's OnlineVenue, null - its row links the check-ins)
+    venue (the organisation's OnlineVenue, null - its row links the check-ins),
+    stage_switches (StageSwitches - the "Stage and spectators" card, null without online timing)
 #}
 
 {% set competition_id = competition.id.toString %}
@@ -100,6 +101,8 @@
                 <a href="{{ path('online_round_settings', {roundId: join_link_round, _fragment: 'online-join-link'}|merge(back)) }}" class="mng-quiet">{{ 'organizer.edit'|trans }}<span class="visually-hidden">: {{ 'online_rounds.join_link.title'|trans }}</span></a>
             </div>
         </div>
+
+        {{ include('online_rounds/_stage_card.html.twig', {competition_id: competition_id, switches: stage_switches, csrf: csrf_token('submit')}, with_context: false) }}
 
         <section class="mng-section" data-online-links aria-labelledby="online-links-title"{% if links|length > 8 %} data-controller="organizer-filter"{% endif %}>
             {% embed 'organizer/_section_head.html.twig' with {title: 'online_rounds.links.list_title'|trans, id: 'online-links-title'} %}

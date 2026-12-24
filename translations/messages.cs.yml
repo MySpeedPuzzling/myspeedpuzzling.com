@@ -25967,8 +25967,10 @@ online_stage:
         off_air: "Stáhnout pořadatele z vysílání"
         back: "Zpět"
         next: "Další"
+        slide_off: "Zpět do hovoru"
     me:
-        start: "Zapnout kameru a mikrofon"
+        start: "Jít na scénu"
+        public_line: "Jakmile se připojíš, uvidí a uslyší tě všichni na scéně i v salonku."
         join_co_host: "Přidat se jako druhý pořadatel"
         join_hosts: "Přidat se k pořadatelům"
         co_host_line: "Na scéně už je jiný pořadatel - přidáš se k němu a budete vedle sebe."
@@ -26099,6 +26101,34 @@ online_stage:
         slide_too_many_pixels: "Obrázek má příliš mnoho pixelů. Limit je %limit% megapixelů - zmenši ho (stačí 1920 × 1080) a přidej ho znovu."
         slide_not_added: "Ten obrázek se nepřidal. Nahraj ho znovu."
         unknown_day: "Tenhle den už nemá žádné online kolo."
+        scene_retired: "Na scéně se nic nevybírá - kdo se připojí, je na scéně."
+        screen_share_off: "Sdílení obrazovky na scéně je vypnuté. Zapneš ho v Online měření."
+        broadcast_off: "Vysílání je vypnuté. Zapneš ho v Online měření."
+        not_for_this_stage: "Tohle k téhle scéně nepatří."
+    settings:
+        title: "Scéna a diváci"
+        intro: "Na scéně mluví pořadatelé ke všem. Diváci a vysílání zůstanou vypnutí, dokud je nezapneš."
+        stage_line: "Pořadatelé se připojí a jsou na scéně, žádné pouštění do vysílání."
+        open: "Otevřít scénu"
+        is_on: "Zapnuto"
+        is_off: "Vypnuto"
+        turn_on: "Zapnout"
+        turn_off: "Vypnout"
+        spectators:
+            title: "Pustit diváky"
+            "on": "Na scénu se můžou dívat i lidé bez osobního odkazu."
+            "off": "Scénu vidí jen účastníci akce."
+        broadcast:
+            title: "Vysílání"
+            "on": "Nástroje pro vysílání jsou pro tuhle akci připravené."
+            "off": "Tahle akce nemá žádné vysílání."
+        screen_share:
+            title: "Sdílení obrazovky na scéně"
+            "on": "Pořadatelé můžou na scéně sdílet obrazovku."
+            "off": "Pořadatelé ukazují jen své kamery a snímky."
+        flash:
+            saved: "Uloženo."
+            expired: "Stránka byla otevřená moc dlouho, takže se nic nezměnilo. Zkus to znovu."
     guests:
         title: "Lidé na scéně"
         intro: "Pozvi někoho ze salonku: přidá se s kamerou a mikrofonem vedle tebe. Nejvýš %max% najednou."

@@ -31,6 +31,7 @@ import { BACK_BY_ITSELF_MS } from './puzzler_away.js';
 import { isMobileDevice } from './mobile_device.js';
 import { streamAnalysers } from './lounge_sound.js';
 import { VoiceActivity } from './voice_activity.js';
+import { joinPublicRoom } from './stage_public_room.js';
 import {
     CLIENT_INITIATED,
     hallPeople,
@@ -754,6 +755,13 @@ export class ParticipantVideo {
             this.changed();
         }));
         this.watchRoom(hall, session);
+        // The public stage meeting beside the hall (stage_public_room.js, S's): nothing joins it yet
+        const publicRoom = joinPublicRoom({ role: 'guest', hall: session });
+
+        if (publicRoom !== null) {
+            hall.offs.push(() => publicRoom.leave());
+        }
+
         this.syncHall();
         this.changed();
 

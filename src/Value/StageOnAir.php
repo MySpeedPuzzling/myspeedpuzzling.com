@@ -20,11 +20,19 @@ namespace SpeedPuzzling\Web\Value;
  * - **The screen**: shown while its host's page is there and says it shares.
  * - **Presentation**: the screen, else the slide, big; neither = the Host scene's rule.
  * - **Live**: always shown, like Results - with the hosts' cameras while on air.
+ *
+ * That rule - of() - is the Broadcast's (B) since 2026-12-24. The Stage (A) takes forStage(): nothing chosen, joining is
+ * going on air (venue-parts.md §3 "As built: A0").
  */
 final readonly class StageOnAir
 {
+    // What the Stage (A) lays out (`layout` of its answer): the call of the hosts and guests, or a slide / a screen big
+    public const string LAYOUT_CALL = 'call';
+    public const string LAYOUT_PRESENTATION = 'presentation';
+
     /**
      * @param list<StageSource> $cameras  on camera now, the speaker first
+     * @param null|string $layout  the Stage's (A) LAYOUT_*, null for the Broadcast
      */
     public function __construct(
         public null|StageScene $scene,
@@ -32,7 +40,48 @@ final readonly class StageOnAir
         public array $cameras,
         public null|StageSource $screen,
         public bool $fallback,
+        public bool $live = false,
+        public null|string $layout = null,
     ) {
+    }
+
+    /**
+     * The Stage (A) of a day, derived at every read - no scene is chosen, there is no Go live:
+     * - **on the stage** = the hosts of `on_air` (Join puts them there) whose page beats with the camera or the microphone
+     *   on, in their order, a host coming back after a reload behind the ones really there. A commentator seat is never
+     *   among them (StageSourceKind::Seat is the Broadcast's), nor a host who did not join;
+     * - **live** (heard) = a host on the stage or a guest standing (`$guestsStanding`, StageGuests) - so a guest stands
+     *   without any host, and the stage never says "We'll be right back" while somebody is there;
+     * - **presentation** = a screen shared by a host who is there, or a slide put on (`$presenting`: the last slide act
+     *   was Slide / Next / Back, not Slide off) - big, the cameras small; else **the call**;
+     * - `scene` keeps the words the pages of the release before know: Presentation, Host for the call, null = nobody is
+     *   there and nothing is shown (those pages hide the stage). `layout` is the new word.
+     *
+     * @param list<StageSource> $onAir
+     * @param array<string, array{seenMs: int, camera: bool, microphone?: bool, screen: bool, away?: bool, ...}> $present player id => their stage page (StagePresence)
+     */
+    public static function forStage(bool $presenting, bool $hasSlide, array $onAir, null|StageSource $screen, array $present, bool $guestsStanding): self
+    {
+        $here = static fn (StageSource $source, string $what): bool => $source->kind === StageSourceKind::Host
+            && ($present[$source->id][$what] ?? false) === true;
+        $onStage = static fn (StageSource $source): bool => $here($source, 'camera') || $here($source, 'microphone');
+        $isAway = static fn (StageSource $source): bool => $here($source, 'away');
+
+        $hosts = array_values(array_filter($onAir, $onStage));
+        $cameras = [...array_values(array_filter($hosts, static fn (StageSource $source): bool => !$isAway($source))), ...array_values(array_filter($hosts, $isAway))];
+        $live = $cameras !== [] || $guestsStanding;
+        $shownScreen = $screen !== null && $here($screen, 'screen') && $onStage($screen) ? $screen : null;
+        $presentation = $shownScreen !== null || ($presenting && $hasSlide);
+
+        return new self(
+            scene: $presentation ? StageScene::Presentation : ($live ? StageScene::Host : null),
+            speaker: $cameras[0] ?? null,
+            cameras: $cameras,
+            screen: $shownScreen,
+            fallback: false,
+            live: $live,
+            layout: $presentation ? self::LAYOUT_PRESENTATION : self::LAYOUT_CALL,
+        );
     }
 
     /**
@@ -83,6 +132,6 @@ final readonly class StageOnAir
             StageScene::Live => StageScene::Live,
         };
 
-        return new self($shown, $speaker, $cameras, $shown === StageScene::Presentation ? $shownScreen : null, $fallback);
+        return new self($shown, $speaker, $cameras, $shown === StageScene::Presentation ? $shownScreen : null, $fallback, $live);
     }
 }

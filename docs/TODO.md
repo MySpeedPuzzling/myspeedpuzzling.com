@@ -131,6 +131,10 @@ that would otherwise be forgotten. Newest section on top.
   `studioRefusal()`, `OnlineStudioController`, `OnlineStudioInviteController` (409 `studio_retired`), `online_studio_end`,
   `InviteToStudio`, the phone's studio code, `online_rounds.console.studio.*` + the tile's `in_studio` key (§3 "As built:
   Bring to the stage")
+- [x] Stage foundation A0: a Stage and a Broadcast per day, the three switches, the stage meeting's keys (2026-12-24, venue-parts.md §3 "As built: A0")
+- [ ] Until B1 the hosts' Stage page has no Live (puzzle wall), Results, Break, Go live / Off air - B1 brings them back on the Broadcast (§3 "As built: A0")
+- [ ] "Allow spectators" and "Broadcast" on the Online timing card are read by nothing yet (shown on purpose, Jan 2026-12-24) - S and B1 make them do what the card says
+- [ ] Walk the hosts' Stage page with the branch's own JS build (A0 ran "Back to the call", the Share rule and `joinPublicRoom` only in the stage harness)
 - [x] People on the stage in a simple-timer round: traced 2026-12-21 - such a round has no live video (`OnlineRound::changeSettings()`), the E2 walk had forced it on by SQL; nobody of it is asked (`not_in_room`). Whether a simple-timer person should ever have a camera in the lounge is a product question, not a bug
 - [x] Walk a guest's picture on the stage in a camera round (hosts' preview and finished phones) - walked 2026-12-21 on RealtimeKit: 0 bytes of the guest's (or anybody's) picture on the solving phone, "Participants see each other" off and on - venue-parts.md §3 "As built: E" "Walk of a camera round"
 - [x] Held slides: free on a day once its first online round started (2026-12-21, back from "every round of the event"); one line in the Slides section for events of several days

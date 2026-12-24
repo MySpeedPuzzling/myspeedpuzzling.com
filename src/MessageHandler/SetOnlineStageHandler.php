@@ -11,12 +11,15 @@ use SpeedPuzzling\Web\Entity\OnlineStage;
 use SpeedPuzzling\Web\Exceptions\OnlineStageRefused;
 use SpeedPuzzling\Web\Message\SetOnlineStage;
 use SpeedPuzzling\Web\Repository\CompetitionRepository;
+use SpeedPuzzling\Web\Repository\OnlineBroadcastSeatRepository;
 use SpeedPuzzling\Web\Repository\OnlineSlideRepository;
 use SpeedPuzzling\Web\Repository\OnlineStageRepository;
+use SpeedPuzzling\Web\Repository\OnlineStageSettingsRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Services\Stage\StageDays;
 use SpeedPuzzling\Web\Value\LoungeDay;
 use SpeedPuzzling\Web\Value\StageAct;
+use SpeedPuzzling\Web\Value\StageActPolicy;
 use SpeedPuzzling\Web\Value\StageRefusal;
 use SpeedPuzzling\Web\Value\StageScene;
 use SpeedPuzzling\Web\Value\StageSource;
@@ -28,7 +31,11 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
  * - a click made on another number than the stage's is refused (StageRefusal::Outdated) - no two scenes fighting;
  * - a slide marked "Not before the start" refuses to go on air before the day's first online round started
  *   (StageRefusal::NotBeforeStart, StageDays::dayStarted());
- * - another host's screen is replaced only when asked (`replace`) - one screen at a time.
+ * - another host's screen is replaced only when asked (`replace`) - one screen at a time;
+ * - the act must be one the stage's kind takes (StageActPolicy: the Stage (A) chooses no scene and has no Go live, shares
+ *   only with the event's switch; the Broadcast (B) only while it is on) - asked before the day's row is made;
+ * - Slide off ends the presentation (the deck keeps its place); a seat on / off air is the Broadcast's, for a seat of
+ *   the day that is not removed.
  * Every change is a new number.
  */
 #[AsMessageHandler]
@@ -41,6 +48,8 @@ readonly final class SetOnlineStageHandler
         private OnlineSlideRepository $onlineSlideRepository,
         private StageDays $stageDays,
         private ClockInterface $clock,
+        private OnlineStageSettingsRepository $settingsRepository,
+        private OnlineBroadcastSeatRepository $seatRepository,
     ) {
     }
 
@@ -51,11 +60,17 @@ readonly final class SetOnlineStageHandler
     {
         $day = $this->stageDays->ofScope($message->competitionId, $message->scope)
             ?? throw new OnlineStageRefused(StageRefusal::UnknownDay);
+        $refusal = StageActPolicy::refusalFor($message->kind, $message->act, $this->settingsRepository->switchesOf($message->competitionId));
+
+        if ($refusal !== null) {
+            throw new OnlineStageRefused($refusal);
+        }
+
         $now = $this->clock->now();
-        $stage = $this->onlineStageRepository->ofDay($message->competitionId, StageDays::dateOf($day));
+        $stage = $this->onlineStageRepository->ofDay($message->competitionId, StageDays::dateOf($day), kind: $message->kind);
 
         if ($stage === null) {
-            $stage = new OnlineStage(Uuid::uuid7(), $this->competitionRepository->get($message->competitionId), StageDays::dateOf($day), null, $now);
+            $stage = new OnlineStage(Uuid::uuid7(), $this->competitionRepository->get($message->competitionId), StageDays::dateOf($day), null, $now, $message->kind);
             $this->onlineStageRepository->save($stage);
         }
 
@@ -118,6 +133,24 @@ readonly final class SetOnlineStageHandler
 
             case StageAct::StopShare:
                 $stage->shareScreen(null);
+                break;
+
+            case StageAct::SlideOff:
+                // The call (A) or the Host scene (B) again; the slide stays the deck's place for Next
+                $stage->scene = StageScene::Host;
+                break;
+
+            case StageAct::SeatOn:
+            case StageAct::SeatOff:
+                $seat = $this->seatRepository->activeOfCompetition($message->competitionId, (string) $message->seatId);
+
+                if ($seat === null || $seat->day->format('Y-m-d') !== StageDays::dateOf($day)->format('Y-m-d')) {
+                    throw new OnlineStageRefused(StageRefusal::NotForThisStage);
+                }
+
+                $source = StageSource::seat($seat->id->toString());
+                $others = array_values(array_filter($stage->onAir(), static fn (StageSource $one): bool => !$one->equals($source)));
+                $stage->putOnAir($message->act === StageAct::SeatOn ? [...$others, $source] : $others);
                 break;
         }
 

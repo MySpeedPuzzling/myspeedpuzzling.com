@@ -16,6 +16,7 @@ use SpeedPuzzling\Web\Repository\CompetitionParticipantRoundRepository;
 use SpeedPuzzling\Web\Repository\CompetitionRepository;
 use SpeedPuzzling\Web\Repository\OnlineAdvancePermissionRepository;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
+use SpeedPuzzling\Web\Repository\OnlineStageSettingsRepository;
 use SpeedPuzzling\Web\Repository\OnlineVenueRepository;
 use SpeedPuzzling\Web\Results\OnlineLinkRow;
 use SpeedPuzzling\Web\Security\OnlineRoundsVoter;
@@ -57,6 +58,7 @@ final class OnlineLinksController extends AbstractController
         private readonly OnlineAdvancePermissionRepository $advancePermissionRepository,
         private readonly CompetitionParticipantRoundRepository $participantRoundRepository,
         private readonly VenueDoor $venueDoor,
+        private readonly OnlineStageSettingsRepository $stageSettingsRepository,
     ) {
     }
 
@@ -119,6 +121,8 @@ final class OnlineLinksController extends AbstractController
             'missing_count' => $usesOnlineTiming ? count(array_filter($going, static fn (OnlineLinkRow $row): bool => $row->lacksLink())) : 0,
             'advance_rounds' => $this->advanceRounds($onlineRounds),
             'csrf_token_id' => RegenerateOnlineLinkController::CSRF_TOKEN_ID,
+            // The "Stage and spectators" card (venue-parts.md §3 "As built: A0") - one read, only where online timing is used
+            'stage_switches' => $usesOnlineTiming ? $this->stageSettingsRepository->switchesOf($competitionId) : null,
         ]);
 
         $response->headers->set('Cache-Control', 'private, no-store');

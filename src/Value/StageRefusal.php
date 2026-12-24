@@ -25,6 +25,15 @@ enum StageRefusal: string
     // The upload's id belongs to another event's slide (a forged or broken page) - nothing is added
     case SlideNotAdded = 'slide_not_added';
     case UnknownDay = 'unknown_day';
+    // The Stage (A) chooses no scene and has no Go live / Off air any more: joining is going on air (StageActPolicy) - a page
+    // of the release before asked for one
+    case SceneRetired = 'scene_retired';
+    // "Screen share on the stage" is off for the event (OnlineStageSettings)
+    case ScreenShareOff = 'screen_share_off';
+    // The event's "Broadcast" switch is off: no broadcast act, no program link
+    case BroadcastOff = 'broadcast_off';
+    // An act the kind does not take (a seat on the Stage), or a seat that is not the day's
+    case NotForThisStage = 'not_for_this_stage';
 
     public function translationKey(): string
     {

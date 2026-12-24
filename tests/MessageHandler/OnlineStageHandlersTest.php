@@ -14,6 +14,8 @@ use SpeedPuzzling\Web\Entity\OnlineRound;
 use SpeedPuzzling\Web\Exceptions\OnlineStageRefused;
 use SpeedPuzzling\Web\Message\AddOnlineSlides;
 use SpeedPuzzling\Web\Message\ArrangeOnlineSlides;
+use SpeedPuzzling\Web\Message\ChangeOnlineStageSettings;
+use SpeedPuzzling\Web\Message\RegenerateProgramToken;
 use SpeedPuzzling\Web\Message\HoldOnlineSlide;
 use SpeedPuzzling\Web\Message\PruneOnlineSlides;
 use SpeedPuzzling\Web\Message\RecordOnlineSlides;
@@ -27,7 +29,10 @@ use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Value\LiveVideoScope;
 use SpeedPuzzling\Web\Value\StageAct;
+use SpeedPuzzling\Web\Value\StageKind;
 use SpeedPuzzling\Web\Value\StageRefusal;
+use SpeedPuzzling\Web\Value\StageSwitch;
+use SpeedPuzzling\Web\Value\StageSwitches;
 use SpeedPuzzling\Web\Value\StageScene;
 use Psr\Clock\ClockInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -65,21 +70,121 @@ final class OnlineStageHandlersTest extends KernelTestCase
         $this->scope = LiveVideoScope::hall(self::getContainer()->get(CompetitionRoundRepository::class)->get(OnlineRoundsFixture::ROUND_ONLINE_SOLO))->value;
     }
 
+    /**
+     * The Broadcast's scenes and Go live (venue-parts.md §3 "As built: A0" - only the Broadcast has them, only while it
+     * is on)
+     */
     public function testAClickOnAnOlderStateIsRefusedAndChangesNothing(): void
     {
-        self::assertNull($this->refusal(StageAct::GoLive, 0));
+        self::assertSame(StageRefusal::BroadcastOff, $this->refusal(StageAct::GoLive, 0, kind: StageKind::Broadcast));
+        self::assertSame(0, $this->int('SELECT COUNT(*) FROM online_stage'), 'a refused act makes no row');
+        $this->switches(new StageSwitches(broadcastEnabled: true));
+
+        self::assertNull($this->refusal(StageAct::GoLive, 0, kind: StageKind::Broadcast));
         self::assertSame(1, $this->version());
 
         // The other host clicked on the state before: refused, the stage stays as the first host left it
-        self::assertSame(StageRefusal::Outdated, $this->refusal(StageAct::Scene, 0, scene: StageScene::Break, player: self::CO_HOST));
+        self::assertSame(StageRefusal::Outdated, $this->refusal(StageAct::Scene, 0, scene: StageScene::Break, player: self::CO_HOST, kind: StageKind::Broadcast));
         self::assertSame(['scene' => 'host', 'live' => true, 'version' => 1], $this->stageRow());
 
-        self::assertNull($this->refusal(StageAct::Scene, 1, scene: StageScene::Break, player: self::CO_HOST));
+        self::assertNull($this->refusal(StageAct::Scene, 1, scene: StageScene::Break, player: self::CO_HOST, kind: StageKind::Broadcast));
         self::assertSame(['scene' => 'break', 'live' => true, 'version' => 2], $this->stageRow());
 
         // Off air
-        self::assertNull($this->refusal(StageAct::OffAir, 2));
+        self::assertNull($this->refusal(StageAct::OffAir, 2, kind: StageKind::Broadcast));
         self::assertFalse($this->stageRow()['live']);
+        self::assertSame('broadcast', $this->string('SELECT kind FROM online_stage'));
+    }
+
+    /**
+     * The Stage has no scenes and no Go live: joining is going on air. Its rows and the Broadcast's of the same day never
+     * meet
+     */
+    public function testTheStageRefusesScenesAndGoLiveAndKeepsItsOwnRow(): void
+    {
+        $this->switches(new StageSwitches(broadcastEnabled: true));
+
+        foreach ([StageAct::Scene, StageAct::GoLive, StageAct::OffAir] as $act) {
+            self::assertSame(StageRefusal::SceneRetired, $this->refusal($act, 0, scene: StageScene::Break), $act->value);
+        }
+
+        self::assertSame(0, $this->int('SELECT COUNT(*) FROM online_stage'));
+
+        self::assertNull($this->refusal(StageAct::Join, 0));
+        self::assertNull($this->refusal(StageAct::GoLive, 0, kind: StageKind::Broadcast));
+        self::assertSame(
+            [['kind' => 'broadcast', 'live' => true], ['kind' => 'stage', 'live' => false]],
+            $this->connection->fetchAllAssociative('SELECT kind, live FROM online_stage ORDER BY kind'),
+            'the Stage never stores live: it is derived from who joined and is there',
+        );
+    }
+
+    /**
+     * Slide off (the Stage's, after a slide): the call again; the slide stays chosen for Next / Back
+     */
+    public function testSlideOffShowsTheCallAgain(): void
+    {
+        $slide = $this->slide(0, false);
+        self::assertNull($this->refusal(StageAct::Slide, 0, slideId: $slide));
+        self::assertSame('presentation', $this->stageRow()['scene']);
+
+        self::assertNull($this->refusal(StageAct::SlideOff, 1));
+        self::assertSame(['scene' => 'host', 'live' => false, 'version' => 2], $this->stageRow());
+        self::assertSame($slide, $this->shownSlide());
+    }
+
+    /**
+     * A commentator's seat goes on the Broadcast only - a seat of that day, not removed; never on the Stage
+     */
+    public function testASeatGoesOnTheBroadcastOnly(): void
+    {
+        $this->switches(new StageSwitches(broadcastEnabled: true));
+        $seat = $this->seat('2026-10-14');
+        $otherDay = $this->seat('2026-10-15');
+
+        self::assertSame(StageRefusal::NotForThisStage, $this->refusalOf(new SetOnlineStage(self::COMPETITION, $this->scope, self::HOST, StageAct::SeatOn, 0, seatId: $seat)));
+        self::assertSame(StageRefusal::NotForThisStage, $this->refusalOf(new SetOnlineStage(self::COMPETITION, $this->scope, self::HOST, StageAct::SeatOn, 0, kind: StageKind::Broadcast, seatId: $otherDay)));
+        self::assertSame(StageRefusal::NotForThisStage, $this->refusalOf(new SetOnlineStage(self::COMPETITION, $this->scope, self::HOST, StageAct::SeatOn, 0, kind: StageKind::Broadcast, seatId: 'not-a-seat')));
+
+        self::assertNull($this->refusalOf(new SetOnlineStage(self::COMPETITION, $this->scope, self::HOST, StageAct::SeatOn, 0, kind: StageKind::Broadcast, seatId: $seat)));
+        self::assertSame([$seat], $this->onAir());
+        self::assertNull($this->refusalOf(new SetOnlineStage(self::COMPETITION, $this->scope, self::HOST, StageAct::SeatOff, 1, kind: StageKind::Broadcast, seatId: $seat)));
+        self::assertSame([], $this->onAir());
+    }
+
+    /**
+     * The switches: made on the first change, Broadcast on records since when, off drops the program link; Screen share
+     * off takes a screen on the Stage off at once. The program link comes only while the Broadcast is on
+     */
+    public function testTheSwitchesAndTheProgramLink(): void
+    {
+        self::assertSame(StageRefusal::BroadcastOff, $this->refusalOf(new RegenerateProgramToken(self::COMPETITION, self::HOST, str_repeat('a', 64))));
+
+        $this->switches(new StageSwitches(broadcastEnabled: true, stageScreenShare: true));
+        $settings = $this->connection->fetchAssociative('SELECT broadcast_enabled, stage_screen_share, spectators_allowed, broadcast_enabled_at, changed_by_id FROM online_stage_settings');
+        self::assertIsArray($settings);
+        self::assertSame([true, true, false, self::HOST], [(bool) $settings['broadcast_enabled'], (bool) $settings['stage_screen_share'], (bool) $settings['spectators_allowed'], $settings['changed_by_id']]);
+        self::assertNotNull($settings['broadcast_enabled_at']);
+
+        self::assertNull($this->refusalOf(new RegenerateProgramToken(self::COMPETITION, self::HOST, str_repeat('a', 64))));
+        self::assertSame(str_repeat('a', 64), $this->string('SELECT program_token_hash FROM online_stage_settings'));
+
+        self::assertNull($this->refusal(StageAct::Share, 0));
+        self::assertNotNull($this->connection->fetchOne('SELECT screen FROM online_stage'));
+
+        $this->switches(StageSwitches::allOff());
+        self::assertNull($this->connection->fetchOne('SELECT program_token_hash FROM online_stage_settings'), 'Broadcast off: the program link is dead');
+        self::assertNull($this->connection->fetchOne('SELECT screen FROM online_stage'), 'Screen share off: the screen leaves the Stage');
+        self::assertSame(StageRefusal::ScreenShareOff, $this->refusal(StageAct::Share, 1));
+        self::assertSame(1, $this->int('SELECT COUNT(*) FROM online_stage_settings'), 'one row per event');
+
+        // Two hosts, two switches, pages opened before either change: each change names its own switch only - both stay
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+        $this->bus->dispatch(new ChangeOnlineStageSettings(self::COMPETITION, self::HOST, StageSwitch::Spectators, true));
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+        $this->bus->dispatch(new ChangeOnlineStageSettings(self::COMPETITION, self::CO_HOST, StageSwitch::ScreenShare, true));
+        $both = $this->connection->fetchAssociative('SELECT spectators_allowed, broadcast_enabled, stage_screen_share FROM online_stage_settings');
+        self::assertSame(['spectators_allowed' => true, 'broadcast_enabled' => false, 'stage_screen_share' => true], $both);
     }
 
     public function testJoiningPutsTheHostFirstAndLeavingTakesThemOff(): void
@@ -182,6 +287,8 @@ final class OnlineStageHandlersTest extends KernelTestCase
 
     public function testOneScreenAtATimeUnlessTheHostTakesItOver(): void
     {
+        self::assertSame(StageRefusal::ScreenShareOff, $this->refusal(StageAct::Share, 0), 'the Stage shares a screen only with its switch on');
+        $this->switches(new StageSwitches(stageScreenShare: true));
         self::assertNull($this->refusal(StageAct::Share, 0));
         self::assertSame(StageRefusal::ScreenTaken, $this->refusal(StageAct::Share, 1, player: self::CO_HOST));
         self::assertNull($this->refusal(StageAct::Share, 1, player: self::CO_HOST, replace: true));
@@ -297,7 +404,7 @@ final class OnlineStageHandlersTest extends KernelTestCase
     public function testSlidesAndStagesGoThirtyDaysAfterTheEvent(): void
     {
         $this->slide(0, false);
-        self::assertNull($this->refusal(StageAct::GoLive, 0));
+        self::assertNull($this->refusal(StageAct::Join, 0));
 
         $this->bus->dispatch(new PruneOnlineSlides());
         self::assertSame(1, $this->slideCount(), 'the event is not over');
@@ -343,9 +450,40 @@ final class OnlineStageHandlersTest extends KernelTestCase
         self::assertSame(0, $this->int('SELECT COUNT(*) FROM online_stage WHERE competition_id = :c', ['c' => $undated]));
     }
 
-    private function refusal(StageAct $act, int $version, null|StageScene $scene = null, null|string $slideId = null, string $player = self::HOST, bool $replace = false): null|StageRefusal
+    private function refusal(StageAct $act, int $version, null|StageScene $scene = null, null|string $slideId = null, string $player = self::HOST, bool $replace = false, StageKind $kind = StageKind::Stage): null|StageRefusal
     {
-        return $this->refusalOf(new SetOnlineStage(self::COMPETITION, $this->scope, $player, $act, $version, $scene, $slideId, $replace));
+        return $this->refusalOf(new SetOnlineStage(self::COMPETITION, $this->scope, $player, $act, $version, $scene, $slideId, $replace, kind: $kind));
+    }
+
+    /**
+     * The card turns one switch per POST: the three of them one after another
+     */
+    private function switches(StageSwitches $switches): void
+    {
+        foreach (
+            [
+            [StageSwitch::Spectators, $switches->spectatorsAllowed],
+            [StageSwitch::Broadcast, $switches->broadcastEnabled],
+            [StageSwitch::ScreenShare, $switches->stageScreenShare],
+            ] as [$switch, $on]
+        ) {
+            self::getContainer()->get(EntityManagerInterface::class)->clear();
+            $this->bus->dispatch(new ChangeOnlineStageSettings(self::COMPETITION, self::HOST, $switch, $on));
+        }
+    }
+
+    /**
+     * A commentator's seat of the event on `$day` (B3 makes them; A0 only reads them)
+     */
+    private function seat(string $day): string
+    {
+        $id = Uuid::uuid7()->toString();
+        $this->connection->executeStatement(
+            "INSERT INTO online_broadcast_seat (id, competition_id, day, label, public_id, created_at) VALUES (:id, :c, :day, 'Commentator', :public, '2026-10-14 12:00:00')",
+            ['id' => $id, 'c' => self::COMPETITION, 'day' => $day, 'public' => bin2hex(random_bytes(8))],
+        );
+
+        return $id;
     }
 
     private function refusalOf(object $message): null|StageRefusal

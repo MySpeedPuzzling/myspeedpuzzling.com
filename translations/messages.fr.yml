@@ -25963,8 +25963,10 @@ online_stage:
         off_air: "Retirer les animateurs de l'antenne"
         back: "Précédent"
         next: "Suivant"
+        slide_off: "Retour à l'appel"
     me:
-        start: "Démarrer caméra et micro"
+        start: "Monter sur scène"
+        public_line: "Dès que vous rejoignez la scène, tout le monde sur scène et dans le salon vous voit et vous entend."
         join_co_host: "Rejoindre en co-animateur"
         join_hosts: "Rejoindre les animateurs"
         co_host_line: "Un autre animateur est déjà sur scène : vous le rejoignez, côte à côte."
@@ -26095,6 +26097,34 @@ online_stage:
         slide_too_many_pixels: "L'image a trop de pixels. La limite est de %limit% mégapixels : réduisez-la (1920 × 1080 suffit) et ajoutez-la à nouveau."
         slide_not_added: "Cette image n'a pas été ajoutée. Téléversez-la de nouveau."
         unknown_day: "Ce jour n'a plus de manche en ligne."
+        scene_retired: "La scène n'a pas de séquences à choisir : qui la rejoint est sur la scène."
+        screen_share_off: "Le partage d'écran sur la scène est désactivé. Activez-le dans Chronométrage en ligne."
+        broadcast_off: "La diffusion est désactivée. Activez-la dans Chronométrage en ligne."
+        not_for_this_stage: "Cela ne fait pas partie de cette scène."
+    settings:
+        title: "Scène et spectateurs"
+        intro: "Sur la scène, les hôtes parlent à tout le monde. Les spectateurs et la diffusion restent désactivés jusqu'à ce que vous les activiez."
+        stage_line: "Les hôtes la rejoignent et sont sur la scène, sans passer à l'antenne."
+        open: "Ouvrir la scène"
+        is_on: "Activé"
+        is_off: "Désactivé"
+        turn_on: "Activer"
+        turn_off: "Désactiver"
+        spectators:
+            title: "Autoriser les spectateurs"
+            "on": "Les personnes sans lien personnel peuvent regarder la scène."
+            "off": "Seuls les participants de l'événement voient la scène."
+        broadcast:
+            title: "Diffusion"
+            "on": "Les outils de diffusion sont prêts pour cet événement."
+            "off": "Pas de diffusion pour cet événement."
+        screen_share:
+            title: "Partage d'écran sur la scène"
+            "on": "Les hôtes peuvent partager un écran sur la scène."
+            "off": "Les hôtes ne montrent que leurs caméras et leurs diapositives."
+        flash:
+            saved: "Enregistré."
+            expired: "La page est restée ouverte trop longtemps, rien n'a donc été modifié. Réessayez."
     guests:
         title: "Personnes sur la scène"
         intro: "Invitez quelqu'un du salon : il vous rejoint avec caméra et micro. Au plus %max% à la fois."

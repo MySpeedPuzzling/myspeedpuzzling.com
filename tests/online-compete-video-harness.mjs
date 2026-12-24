@@ -37,6 +37,9 @@ import {
     studioReducer,
     studioView,
     studioWanted,
+    hallOn,
+    talkingCameraAllowed,
+    talkingHall,
     videoHoldsCamera,
     videoOn,
     videoStatus,
@@ -59,7 +62,8 @@ import {
 } from '../assets/online/compete_video_runtime.js';
 import { UNREACHABLE_AFTER } from '../assets/online/video_reach.js';
 import { REJOIN_NEEDED } from '../assets/online/realtimekit_session.js';
-import { CompeteVideoPage } from '../assets/online/compete_video_page.js';
+import { CompeteVideoPage, TALKING_RELEASE_MS } from '../assets/online/compete_video_page.js';
+import { OPENED_GRACE_MS, openFailure, TalkingCamera } from '../assets/online/talking_camera.js';
 import { LEFT_RETRY_MS, LeftStudios } from '../assets/online/studio_left.js';
 import { memoryStorage, SCREENS, screenFor } from '../assets/online/compete_flow.js';
 import { createCompeteApi, STUDIO_INVITE_PLACEHOLDER } from '../assets/online/compete_api.js';
@@ -86,6 +90,14 @@ function state({ video = true, seeEachOther = false, studio = true, entry = {}, 
         },
         entry: entry === null ? null : { taps: 0, candidates: 0, ...entry },
     };
+}
+
+// A simple-timer round: no puzzle camera, a hall for talking cameras (OnlineParticipantSettings `hall`)
+function simpleTimerState(options = {}) {
+    const s = state({ video: false, ...options });
+    s.round.settings.hall = true;
+
+    return s;
 }
 
 function plan(overrides = {}) {
@@ -2143,6 +2155,318 @@ const scenarios = {
         await link.close();
     },
 
+    // ---- a simple timer's hall (venue-parts.md §3 "As built: A4"): no puzzle camera, a talking camera by the person's tap
+
+    'a simple timer: the hall only for what the page has - hearing the stage while solving, never a camera there'() {
+        const simple = simpleTimerState();
+
+        assert.equal(videoOn(simple), false, 'no puzzle camera');
+        assert.equal(talkingHall(simple), true);
+        assert.equal(hallOn(simple), true);
+        assert.equal(talkingHall(state()), false, 'a camera round is no talking hall');
+        assert.equal(talkingHall(state({ video: false })), false, 'no hall key, no hall');
+
+        for (const screen of ['waiting', 'countdown', 'running', 'finished', 'timeup', 'after']) {
+            assert.equal(plan({ state: simple, screen }).room, null, `${screen}: nothing wanted, no connection`);
+        }
+
+        for (const screen of ['countdown', 'running']) {
+            assert.deepEqual(plan({ state: simple, screen, wants: { hear: true } }), { room: 'camera', publish: false, talking: true }, `${screen}: hears the stage`);
+            assert.equal(plan({ state: simple, screen, wants: { stage: true, lounge: true, camera: true } }).room, null, `${screen}: never the stage's picture, the lounge or a camera`);
+        }
+
+        // RealtimeKit bills every connection: the lobby joins only with "Hear the stage" on or the person's own camera
+        // open - being let into the Lounge, or a live Stage on the page, is no reason there
+        const joins = (screen, wants) => plan({ state: simple, screen, wants }).room === 'camera';
+        assert.equal(joins('waiting', { lounge: true }), false, 'the lobby (between two rounds too): in the Lounge is no reason');
+        assert.equal(joins('waiting', { lounge: true, speaks: true }), true, 'the lobby: their own Microphone or table in the Lounge');
+        assert.equal(joins('waiting', { stage: true }), false, 'the lobby: the Stage live, "Hear the stage" off');
+        assert.equal(joins('waiting', { stage: true, hearSetting: true }), true, 'the lobby: the Stage with "Hear the stage" on');
+        assert.equal(joins('waiting', { hearSetting: true }), false, 'the switch alone, no Stage live: nothing to hear');
+        assert.equal(joins('waiting', { camera: true }), true, 'the lobby: their own camera open (their tap)');
+
+        for (const screen of ['finished', 'timeup', 'after']) {
+            for (const wants of [{ lounge: true }, { camera: true }, { stage: true, hearSetting: true }]) {
+                assert.deepEqual(plan({ state: simple, screen, wants }), { room: 'camera', publish: false, talking: true }, `${screen} ${JSON.stringify(wants)}`);
+            }
+
+            assert.equal(joins(screen, { stage: true }), false, `${screen}: the Stage alone, outside the Lounge and "Hear the stage" off`);
+            assert.equal(joins(screen, { hear: true }), false, `${screen}: hearing is the solve's`);
+        }
+
+        const wanted = { state: simple, screen: 'finished', wants: { lounge: true } };
+        assert.equal(plan({ ...wanted, ready: false }).room, null, 'not the device holding the entry');
+        assert.equal(plan({ ...wanted, takenOver: true }).room, null);
+        assert.equal(plan({ ...wanted, secondScreen: true }).room, null, 'a pair\'s partner phone: "Watch the stage here"');
+        assert.equal(plan({ ...wanted, inStudio: true }).room, null);
+        assert.equal(plan({ ...wanted, preview: true }).room, null);
+        assert.equal(plan({ ...wanted, linkDead: true }).room, null);
+        assert.equal(plan({ ...wanted, available: false }).room, null);
+        assert.equal(plan({ ...wanted, screen: 'checklist' }).room, null);
+        assert.equal(talkingCameraAllowed('running'), false);
+        assert.equal(talkingCameraAllowed('countdown'), false);
+        assert.equal(talkingCameraAllowed('finished'), true);
+    },
+
+    async 'a simple timer\'s talking camera: opened only by the tap, sent with the hall, closed at the countdown and when nothing holds it'() {
+        const calls = [];
+        let clock = START;
+        let failWith = null;
+        const camera = new TalkingCamera({
+            getUserMedia: async (constraints) => {
+                calls.push(constraints);
+
+                if (failWith !== null) {
+                    const error = new Error(failWith);
+                    error.name = failWith;
+                    throw error;
+                }
+
+                return { getVideoTracks: () => [track], getTracks: () => [track] };
+            },
+            release: () => null,
+            now: () => clock,
+        });
+        const track = new FakeTrack();
+        const page = videoPage({ talkingCamera: camera });
+        const simple = simpleTimerState();
+        const finished = { ...pageInput(), state: simple, screen: 'finished', cameraTrack: null, cameraStatus: 'off' };
+
+        page.page.plan(finished);
+        page.page.tick();
+        assert.equal(page.applied.at(-1)?.hall ?? null, null, 'Done alone: no hall');
+        assert.equal(calls.length, 0, 'never asked by itself');
+        assert.deepEqual(page.page.talkingCamera(), { needed: true, live: false, error: null });
+
+        // Inside the Lounge: in the hall without a camera - the Camera button is the one way to it
+        page.page.lounge({ owns: true });
+        page.page.plan(finished);
+        page.page.tick();
+        assert.equal(page.applied.at(-1).hall, 'camera');
+        assert.equal(page.applied.at(-1).publish, false);
+        assert.equal(page.applied.at(-1).camera, null);
+        assert.equal(page.page.canStand(), false, 'no camera, never on the Stage');
+        assert.equal(calls.length, 0);
+
+        assert.equal(await page.page.openTalkingCamera(), 'ok');
+        assert.equal(calls.length, 1);
+        assert.equal(calls[0].audio, false, 'the microphone is asked by the voice alone');
+        assert.equal(calls[0].video.facingMode, 'user');
+        page.page.plan(finished);
+        page.page.tick();
+        assert.equal(page.applied.at(-1).camera, track, 'the talking camera goes to the hall');
+        assert.equal(page.page.canStand(), true);
+
+        // The server has not shown it yet: kept for the grace, then closed unless the Lounge shows it - never on one look
+        clock += OPENED_GRACE_MS;
+        page.page.plan(finished);
+        assert.equal(track.stops, 0, 'one look with nothing holding it closes nothing');
+        assert.ok(page.waits.some((wait) => wait.ms > TALKING_RELEASE_MS), 'looked at again by itself');
+        page.clock += TALKING_RELEASE_MS - 1;
+        page.page.plan(finished);
+        assert.equal(track.stops, 0);
+        page.clock += 1;
+        page.page.plan(finished);
+        assert.equal(track.stops, 1, 'nothing held it for a while: the lens goes off');
+        assert.equal(page.page.talkingCamera().live, false);
+        // ... and the server hears it at once: one beat right away says "camera off" (Bring refused from then on)
+        assert.equal(page.beatsAtOnce, 1, 'a beat at once');
+        assert.equal(page.page.takeCameraOff(), true);
+        assert.equal(page.page.takeCameraOff(), false, 'said once');
+        page.page.stopTalkingCamera();
+        assert.equal(page.beatsAtOnce, 1, 'closing a closed camera says nothing');
+
+        // Shown by the Lounge: kept
+        const second = new FakeTrack();
+        camera.getUserMedia = async () => ({ getVideoTracks: () => [second], getTracks: () => [second] });
+        await page.page.openTalkingCamera();
+        page.page.lounge({ owns: true, showCamera: true });
+        clock += 10 * OPENED_GRACE_MS;
+        page.page.plan(finished);
+        assert.equal(second.stops, 0);
+
+        // The Lounge mounted again on the next screen (time's up, after): a moment without its answer keeps the camera
+        page.page.lounge({});
+        page.page.plan({ ...finished, screen: 'after' });
+        page.clock += TALKING_RELEASE_MS / 2;
+        page.page.plan({ ...finished, screen: 'after' });
+        page.page.lounge({ owns: true, showCamera: true });
+        page.clock += TALKING_RELEASE_MS;
+        page.page.plan({ ...finished, screen: 'after' });
+        assert.equal(second.stops, 0, 'shown again in time: kept');
+
+        // The countdown of the next round: off at once
+        page.page.plan({ ...finished, screen: 'countdown' });
+        assert.equal(second.stops, 1, 'never a camera while solving');
+        page.page.tick();
+        assert.equal(page.applied.at(-1).hall, null, 'nothing heard: out of the hall');
+        assert.equal(await page.page.openTalkingCamera(), 'failed', 'not on a screen of the solve');
+
+        // Refused by the browser: said, nothing sent
+        page.page.plan(finished);
+        failWith = 'NotAllowedError';
+        camera.getUserMedia = async () => {
+            const error = new Error('no');
+            error.name = failWith;
+            throw error;
+        };
+        assert.equal(await page.page.openTalkingCamera(), 'denied');
+        assert.equal(page.page.talkingCamera().error, 'denied');
+        assert.equal(page.page.talkingCamera().live, false);
+        assert.equal(openFailure({ name: 'NotFoundError' }), 'none');
+        assert.equal(openFailure({ name: 'NotReadableError' }), 'failed');
+        assert.equal(openFailure(null), 'failed');
+
+        // A camera round never gets it
+        const cameraRound = videoPage();
+        cameraRound.page.plan({ ...pageInput(), screen: 'finished' });
+        assert.equal(cameraRound.page.talkingCamera().needed, false);
+        assert.equal(await cameraRound.page.openTalkingCamera(), 'failed');
+    },
+
+    async 'a talking camera stopped while the browser still asks: the camera that arrives later is stopped, never left on'() {
+        let answer = null;
+        const late = new FakeTrack();
+        const sound = new FakeTrack('audio');
+        const camera = new TalkingCamera({
+            getUserMedia: () => new Promise((resolve) => { answer = resolve; }),
+            release: () => null,
+        });
+        const page = videoPage({ talkingCamera: camera });
+        const finished = { ...pageInput(), state: simpleTimerState(), screen: 'finished', cameraTrack: null, cameraStatus: 'off' };
+        page.page.lounge({ owns: true });
+        page.page.plan(finished);
+
+        const opening = page.page.openTalkingCamera();
+        await Promise.resolve();
+        assert.equal(typeof answer, 'function', 'the browser asks');
+
+        // She leaves the page before answering (compete_video_page.js close())
+        await page.page.close();
+        answer({ getVideoTracks: () => [late], getTracks: () => [late, sound] });
+        assert.equal(await opening, 'stopped');
+        assert.equal(late.stops, 1, 'the lens light goes off');
+        assert.equal(sound.stops, 1, 'nothing of the stream is kept');
+        assert.equal(camera.isLive(), false);
+        assert.equal(camera.track, null);
+        assert.equal(camera.error, null, 'nothing went wrong to tell');
+
+        // The next tap works as before
+        const next = new FakeTrack();
+        camera.getUserMedia = async () => ({ getVideoTracks: () => [next], getTracks: () => [next] });
+        assert.equal(await camera.open(), 'ok');
+        assert.equal(camera.isLive(), true);
+        assert.equal(next.stops, 0);
+
+        // Stopped while asking, then tapped again before the browser answered the first: the new tap asks anew and gets
+        // its own camera; the old answer is stopped, a refusal of it says nothing
+        camera.stop();
+        let first = null;
+        let second = null;
+        camera.getUserMedia = () => new Promise((resolve, reject) => { first = { resolve, reject }; });
+        const stale = camera.open();
+        await Promise.resolve();
+        camera.stop();
+        camera.getUserMedia = () => new Promise((resolve) => { second = resolve; });
+        const fresh = camera.open();
+        assert.notEqual(fresh, stale, 'never handed the stopped question');
+        await Promise.resolve();
+        const third = new FakeTrack();
+        second({ getVideoTracks: () => [third], getTracks: () => [third] });
+        const refused = new Error('no');
+        refused.name = 'NotAllowedError';
+        first.reject(refused);
+        assert.equal(await stale, 'stopped');
+        assert.equal(await fresh, 'ok');
+        assert.equal(camera.track, third);
+        assert.equal(camera.error, null, 'the stopped question\'s refusal is nobody\'s');
+        assert.equal(camera.opening, null);
+    },
+
+    'a simple timer: "Hear the stage" joins the hall while solving, sound only; its end leaves it'() {
+        const page = videoPage({ talkingCamera: new TalkingCamera({ getUserMedia: async () => { throw new Error('never'); } }) });
+        const running = { ...pageInput(), state: simpleTimerState(), cameraTrack: null, cameraStatus: 'off' };
+
+        page.page.plan(running);
+        page.page.tick();
+        assert.equal(page.applied.at(-1)?.hall ?? null, null, 'Hear off: no hall connection');
+
+        page.page.stage({ live: true, voices: ['h:host'] });
+        page.page.plan(running);
+        page.page.tick();
+        assert.equal(page.applied.at(-1).hall, 'camera');
+        assert.equal(page.applied.at(-1).publish, false);
+        assert.equal(page.applied.at(-1).camera, null, 'no camera while solving');
+
+        page.page.stage({});
+        page.page.plan(running);
+        page.page.tick();
+        assert.equal(page.applied.at(-1).hall, null);
+    },
+
+    'a simple timer\'s lobby: "Watch the stage here" by one tap - the Stage alone, never the Lounge, until the countdown'() {
+        const storage = memoryStorage();
+        const page = videoPage({ storage, talkingCamera: new TalkingCamera({ getUserMedia: async () => { throw new Error('never'); } }) });
+        const waiting = { ...pageInput(), state: simpleTimerState(), screen: 'waiting', cameraTrack: null, cameraStatus: 'off' };
+        const box = {};
+        // Between two rounds the Lounge is open for them - its plan reaches the page as ever
+        page.page.lounge({ owns: true, hear: true, voices: ['p:someone'], tiles: [{ identity: 'p:someone' }] });
+
+        page.page.plan(waiting);
+        page.page.tick();
+        assert.equal(page.applied.at(-1)?.hall ?? null, null, 'nothing live: no hall');
+        assert.equal(page.page.stageWatchOffered(), true, 'the offer waits for the Stage panel to show it with a live Stage');
+        assert.equal(page.page.stageWatchInLobby(), true);
+
+        // The Stage goes live: still no connection until the tap
+        page.page.stage({ live: true, container: box, cameras: ['h:host'] });
+        page.page.plan(waiting);
+        page.page.tick();
+        assert.equal(page.applied.at(-1)?.hall ?? null, null, 'a live Stage alone connects nobody');
+        assert.equal(page.page.stageWatchOffered(), true);
+
+        page.page.watchStage(true);
+        page.page.plan(waiting);
+        page.page.tick();
+        assert.equal(page.applied.at(-1).hall, 'camera', 'in the hall on the tap');
+        assert.equal(page.applied.at(-1).publish, false, 'nothing sent');
+        assert.equal(page.applied.at(-1).camera, null);
+        assert.equal(page.applied.at(-1).strip, false);
+        assert.equal(page.lounge.hear, false, 'never the Lounge: no voices of it');
+        assert.deepEqual(page.lounge.tiles, [], 'no tiles of it');
+        assert.equal(page.lounge.voices, null);
+        assert.equal(page.page.stageWatchOffered(), false, 'watching: no second offer');
+
+        // The Lounge reads again meanwhile: still nothing of it reaches the runtime
+        page.page.lounge({ owns: true, hear: true, voices: ['p:someone'], tiles: [{ identity: 'p:someone' }] });
+        assert.equal(page.lounge.hear, false);
+
+        // The countdown: the Stage panel goes (stage_panel.js unmount) - out of the hall, the Lounge's plan as it was
+        page.page.stage({});
+        page.page.watchStage(false);
+        page.page.plan({ ...waiting, screen: 'countdown' });
+        page.page.tick();
+        assert.equal(page.applied.at(-1).hall, null, '"Hear the stage" off: no connection while solving');
+        assert.equal(page.lounge.hear, true, 'given back unchanged');
+
+        // "Hear the stage" on: the solve hears it from the countdown on, sound only (lounge_talk_panel.js)
+        storage.setItem('msp:compete:hear-talk', 'on');
+        page.page.stage({ live: true, voices: ['h:host'] });
+        page.page.plan({ ...waiting, screen: 'running' });
+        page.page.tick();
+        assert.equal(page.applied.at(-1).hall, 'camera');
+        assert.equal(page.applied.at(-1).camera, null);
+
+        // Never offered: before "I'm ready" here, taken over, a camera round's phone (in the hall anyway)
+        assert.equal(page.page.lobbyWatchable({ ...waiting, ready: false }), false);
+        assert.equal(page.page.lobbyWatchable({ ...waiting, takenOver: true }), false);
+        assert.equal(page.page.lobbyWatchable({ ...waiting, screen: 'running' }), false);
+        assert.equal(page.page.lobbyWatchable({ ...waiting, state: state() }), false);
+        // The tap with the Stage not live: nothing to watch, no connection
+        assert.equal(plan({ state: simpleTimerState(), screen: 'waiting', wants: { watch: true } }).room, null);
+        assert.equal(plan({ state: simpleTimerState(), screen: 'finished', wants: { watch: true, stage: true } }).room, null, 'after Done the Lounge decides');
+    },
+
     // ---- the page's part (compete_video_page.js): the controller's input in, the runtime's plan and the painting out
 
     async 'the page: an invitation from the heartbeat is offered after the finish, Join takes the phone into the studio'() {
@@ -3058,7 +3382,7 @@ const scenarios = {
 /**
  * compete_video_page.js with a fake runtime and painters that remember the last value
  */
-function videoPage({ storage = memoryStorage(), participantId = PARTICIPANT, kinds = [] } = {}) {
+function videoPage({ storage = memoryStorage(), participantId = PARTICIPANT, kinds = [], talkingCamera = null } = {}) {
     const result = {
         applied: [],
         answers: [],
@@ -3115,6 +3439,8 @@ function videoPage({ storage = memoryStorage(), participantId = PARTICIPANT, kin
         },
         serverNow: () => result.clock,
         requestRender: () => {},
+        onOwnConnection: () => { result.beatsAtOnce = (result.beatsAtOnce ?? 0) + 1; },
+        talkingCamera: talkingCamera ?? new TalkingCamera({ getUserMedia: async () => { throw new Error('the harness opens no camera'); } }),
         createVideo: (options) => {
             result.events = options;
 

@@ -70,10 +70,10 @@ final class InMemoryOnlinePresenceTest extends TestCase
 
         self::assertEquals([
             'person-a' => [
-                'Phone' => ['sinceMs' => $from, 'lastMs' => $from + 45_000, 'connection' => null],
-                'laptop' => ['sinceMs' => $from + 46_000, 'lastMs' => $from + 46_000, 'connection' => null],
+                'Phone' => ['sinceMs' => $from, 'lastMs' => $from + 45_000, 'connection' => null, 'connectionAtMs' => null],
+                'laptop' => ['sinceMs' => $from + 46_000, 'lastMs' => $from + 46_000, 'connection' => null, 'connectionAtMs' => null],
             ],
-            'person-b' => ['7' => ['sinceMs' => $from + 5_000, 'lastMs' => $from + 5_000, 'connection' => null]],
+            'person-b' => ['7' => ['sinceMs' => $from + 5_000, 'lastMs' => $from + 5_000, 'connection' => null, 'connectionAtMs' => null]],
         ], $presence->devicesOfPeople('Event-1', ['Person-A', 'person-b', 'person-c']));
         self::assertSame([], $presence->devicesOfPeople('event-1', []));
         self::assertSame([], $presence->devicesOfPeople('event-3', ['person-a']));
@@ -83,7 +83,7 @@ final class InMemoryOnlinePresenceTest extends TestCase
         $presence->seen('event-1', 'person-b', '7', $from + 76_000);
         $presence->seen('event-1', 'person-a', 'Phone', $back);
         self::assertSame(
-            ['sinceMs' => $back, 'lastMs' => $back, 'connection' => null],
+            ['sinceMs' => $back, 'lastMs' => $back, 'connection' => null, 'connectionAtMs' => null],
             $presence->devicesOfPeople('event-1', ['person-a'])['person-a']['Phone'] ?? null,
         );
 
@@ -119,6 +119,8 @@ final class InMemoryOnlinePresenceTest extends TestCase
         // A beat without one (the hall is joined again, a key is fetched) forgets nothing
         $presence->seen('event-1', 'person-a', 'phone', $at + 3_000);
         self::assertSame('phone-1', self::connectionOf($presence, 'phone'));
+        // ... but says when it was last reported: the camera stopped going out since (StageGuestRules, A4)
+        self::assertSame($at + 1_000, $presence->devicesOfPeople('event-1', ['person-a'])['person-a']['phone']['connectionAtMs'] ?? null);
 
         // Reconnected; its report of the connection before comes late - and a second tab of it, on for longer, beats on
         $presence->seen('event-1', 'person-a', 'phone', $at + 4_000, $said('phone-2', 3_500));
@@ -136,6 +138,15 @@ final class InMemoryOnlinePresenceTest extends TestCase
         $presence->seen('event-1', 'person-a', 'phone', $gone + 2, $said('phone-3', $gone + 3_600_000));
         $presence->seen('event-1', 'person-a', 'phone', $gone + 5_000, $said('phone-4', $gone + 4_000));
         self::assertSame('phone-4', self::connectionOf($presence, 'phone'));
+
+        // The device says its camera stopped (a talking camera closed, A4): forgotten at once - another device keeps its
+        // own, and a beat that reports a connection anyway keeps it
+        $presence->seen('event-1', 'person-a', 'phone', $gone + 6_000, null, true);
+        self::assertNull(self::connectionOf($presence, 'phone'));
+        self::assertNull($presence->devicesOfPeople('event-1', ['person-a'])['person-a']['phone']['connectionAtMs'] ?? null);
+        self::assertSame('laptop-1', self::connectionOf($presence, 'laptop'));
+        $presence->seen('event-1', 'person-a', 'phone', $gone + 7_000, $said('phone-5', $gone + 6_500), true);
+        self::assertSame('phone-5', self::connectionOf($presence, 'phone'));
     }
 
     /**

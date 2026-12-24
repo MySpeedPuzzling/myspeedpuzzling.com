@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Tests\Value;
 use SpeedPuzzling\Web\Entity\OnlineRound;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
+use SpeedPuzzling\Web\Value\OnlineCameraMode;
 use SpeedPuzzling\Web\Value\OnlineDetectionMode;
 use SpeedPuzzling\Web\Value\OnlineMissingPieceRule;
 use SpeedPuzzling\Web\Value\OnlineParticipantSettings;
@@ -91,6 +92,35 @@ final class OnlineParticipantSettingsTest extends KernelTestCase
 
         $onlineRound->changeReadyStep(true);
         self::assertSame($before, $this->hash($onlineRound));
+    }
+
+    /**
+     * A simple-timer round's hall (venue-parts.md §3 "As built: A4"): `hall: true` only there - a camera round sends no
+     * such key, so its settings and hash stay exactly as they were
+     */
+    public function testASimpleTimerRoundTellsItsHall(): void
+    {
+        $onlineRound = $this->onlineRound();
+        $cameraRound = OnlineParticipantSettings::of($onlineRound)->toArray();
+        self::assertArrayNotHasKey('hall', $cameraRound);
+
+        self::change($onlineRound, ['videoEnabled' => true]);
+        self::assertArrayNotHasKey('hall', OnlineParticipantSettings::of($onlineRound)->toArray(), 'the puzzle cameras\' hall is `video`');
+
+        $onlineRound->changeSettings(
+            detectionMode: $onlineRound->detectionMode,
+            videoEnabled: false,
+            participantsSeeEachOther: $onlineRound->participantsSeeEachOther,
+            studioEnabled: $onlineRound->studioEnabled,
+            recordingEnabled: $onlineRound->recordingEnabled,
+            unfinishedMeasure: $onlineRound->unfinishedMeasure,
+            missingPieceRule: $onlineRound->missingPieceRule,
+            cameraMode: OnlineCameraMode::None,
+        );
+        $simple = OnlineParticipantSettings::of($onlineRound)->toArray();
+        self::assertFalse($simple['video']);
+        self::assertTrue($simple['hall'] ?? null);
+        self::assertSame('none', $simple['camera'] ?? null);
     }
 
     public function testWhatNoPhoneUsesNeverChangesTheHash(): void

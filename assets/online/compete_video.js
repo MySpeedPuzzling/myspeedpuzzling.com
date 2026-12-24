@@ -13,9 +13,9 @@
  * by tests/online-compete-video-harness.mjs.
  */
 
-import { videoOn } from './compete_video_basics.js';
+import { talkingHall, videoOn } from './compete_video_basics.js';
 
-export { loadSecondScreen, saveSecondScreen, STORAGE_SECOND_SCREEN, videoOn } from './compete_video_basics.js';
+export { hallOn, loadSecondScreen, saveSecondScreen, STORAGE_SECOND_SCREEN, talkingHall, videoOn } from './compete_video_basics.js';
 
 // After a failure (the video server not reachable, a dropped connection, a server error) the page tries again after these waits,
 // each ± JITTER - a hundred phones cut off together come back spread out. Never a reload.
@@ -69,6 +69,10 @@ export const PARTICIPANT_REMOVED = 4;
 
 // The screens a ready camera device publishes on (the camera runs there - compete_flow.js cameraWanted())
 const PUBLISH_SCREENS = ['waiting', 'countdown', 'running', 'finished', 'timeup', 'after'];
+// A simple timer's hall (talkingHallPlan()): the screens of a solve - only "Hear the stage" there, never a camera - and the
+// screens of the Stage and the Lounge, where a talking camera may be open
+const SOLVING_SCREENS = ['countdown', 'running'];
+const TALKING_SCREENS = ['waiting', 'finished', 'timeup', 'after'];
 // The screens the other participants' cameras are shown on - never during the participant's own solve
 const STRIP_SCREENS = ['waiting', 'finished', 'after'];
 // The screens on which an invitation to the studio is offered (never during the solve: it waits for the finish)
@@ -131,10 +135,19 @@ export function hallPlan({
     secondScreen = false,
     inStudio = false,
     cameraLive = false,
+    wants = null,
 }) {
     const none = { room: null, publish: false };
 
-    if (available !== true || preview || linkDead || !videoOn(state) || !state?.entry) {
+    if (available !== true || preview || linkDead || !state?.entry) {
+        return none;
+    }
+
+    if (talkingHall(state)) {
+        return talkingHallPlan({ screen, ready, takenOver, secondScreen, inStudio, wants });
+    }
+
+    if (!videoOn(state)) {
         return none;
     }
 
@@ -149,6 +162,64 @@ export function hallPlan({
     const publishing = screen === 'after' ? afterRoundCamera(view, serverNowMs) : true;
 
     return { ...none, room: 'camera', publish: publishing && cameraLive === true };
+}
+
+/**
+ * A simple timer's hall (talkingHall(), venue-parts.md §3 "As built: A4"): no puzzle camera, so the phone is there only for
+ * a reason the page has now (`wants`, compete_video_page.js) - never by itself (RealtimeKit bills every connection, so a
+ * phone in the lobby or solving without "Hear the stage" has none):
+ * - while solving (countdown, running): only to hear the Stage ("Hear the stage" on and the Stage live, `hear`) - never
+ *   a camera there, nothing of the lounge;
+ * - in the lobby (`waiting`): only with "Hear the stage" on (`hearSetting`) while the Stage is live on the page
+ *   (`stage`), with their own talking camera open (`camera`: their tap), or their own tap in the Lounge (`speaks`: the
+ *   Microphone the server let speak, a table they sat down at) - a live Stage or the Lounge being open is no reason
+ *   there, also between two rounds; "Watch the stage here" tapped (`watch`) while the Stage is live = the Stage alone
+ *   (`stageOnly`: the page gives the runtime nothing of the Lounge), until the countdown;
+ * - after Done (finished, time's up, after): inside the Lounge (`lounge`), their own camera open (`camera`, or standing
+ *   on the Stage), or the Stage live with "Hear the stage" on.
+ * The device holding the entry only ("I'm ready" here, not taken over), never a second screen (a pair's partner phone
+ * has "Watch the stage here"). `publish` stays false: the puzzle camera's switch - a talking camera goes out by the
+ * lounge's and the stage's own rules (compete_video_runtime.js showsCameraNow()).
+ *
+ * @param {object} input
+ * @param {{stage?: boolean, hear?: boolean, hearSetting?: boolean, lounge?: boolean, speaks?: boolean, camera?: boolean, watch?: boolean}|null} input.wants
+ * @returns {{room: 'camera'|null, publish: false, talking: true, stageOnly?: true}}
+ */
+export function talkingHallPlan({ screen, ready, takenOver = false, secondScreen = false, inStudio = false, wants = null }) {
+    const none = { room: null, publish: false, talking: true };
+
+    if (ready !== true || takenOver || secondScreen || inStudio) {
+        return none;
+    }
+
+    if (SOLVING_SCREENS.includes(screen)) {
+        return wants?.hear === true ? { ...none, room: 'camera' } : none;
+    }
+
+    if (!TALKING_SCREENS.includes(screen)) {
+        return none;
+    }
+
+    const heardStage = wants?.hearSetting === true && (wants?.stage === true || wants?.hear === true);
+
+    if (screen === 'waiting') {
+        if (heardStage || wants?.camera === true || wants?.speaks === true) {
+            return { ...none, room: 'camera' };
+        }
+
+        // "Watch the stage here" tapped (stage_panel.js): the Stage's picture and sound alone, never the Lounge
+        return wants?.watch === true && wants?.stage === true ? { ...none, room: 'camera', stageOnly: true } : none;
+    }
+
+    return wants?.lounge === true || wants?.camera === true || heardStage ? { ...none, room: 'camera' } : none;
+}
+
+/**
+ * Whether a simple timer's talking camera may be open on this screen (talkingHallPlan()): never while solving, never on a
+ * screen without the Stage or the Lounge
+ */
+export function talkingCameraAllowed(screen) {
+    return TALKING_SCREENS.includes(screen);
 }
 
 /**

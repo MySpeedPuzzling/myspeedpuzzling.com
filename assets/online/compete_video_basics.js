@@ -19,6 +19,22 @@ export function videoOn(state) {
 }
 
 /**
+ * The round has a hall without puzzle cameras (`settings.hall`, OnlineRound::hasHall() - venue-parts.md §3 "As built:
+ * A4"): the simple timer's Stage and Lounge. Its phone joins only to see or hear the Stage, to be in the Lounge, and
+ * publishes nothing but a talking camera the person turned on themself - never a puzzle (compete_video.js hallPlan()).
+ */
+export function talkingHall(state) {
+    return state?.round?.settings?.hall === true && !videoOn(state);
+}
+
+/**
+ * The page's video chunk is wanted: puzzle cameras stream, or a simple timer's hall (talkingHall())
+ */
+export function hallOn(state) {
+    return videoOn(state) || talkingHall(state);
+}
+
+/**
  * This device was made a second screen of this participant (kept on the device: a reload stays one).
  */
 export function loadSecondScreen(storage, participantId) {

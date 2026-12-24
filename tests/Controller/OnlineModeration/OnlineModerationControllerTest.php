@@ -275,6 +275,20 @@ final class OnlineModerationControllerTest extends WebTestCase
     }
 
     /**
+     * A simple-timer day (venue-parts.md §3 "As built: A4"): its people may turn on a talking camera in the lounge and be
+     * brought to the stage - the hosts get the Cameras section and the microphones' controls as on a camera day
+     */
+    public function testASimpleTimerDayHasTheHallsControls(): void
+    {
+        $browser = self::createClient();
+        $this->connection()->executeStatement("UPDATE online_round SET camera_mode = 'none', video_enabled = false WHERE round_id = :id", ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        $crawler = $browser->request('GET', self::PAGE);
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $crawler->filter('[data-moderation-cameras]'));
+    }
+
+    /**
      * A table's row says "closing" only while its 30 s countdown stands (Call tables back), never for the close time every
      * table has anyway (the lounge's end) - walk of 2026-12-20
      */

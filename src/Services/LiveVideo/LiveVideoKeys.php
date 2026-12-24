@@ -127,15 +127,15 @@ final readonly class LiveVideoKeys
 
     /**
      * Whether the link's person can be in the hall's video at all - the conditions of the hall key
-     * (ApiVideoTokenController: live video on, the link's round online with video, an entry in it). Without it the lounge
-     * is chat only for them (venue-parts.md §4): no microphone, no hand - a simple-timer round has no video, so nobody
-     * would hear them.
+     * (ApiVideoTokenController: live video on, the link's round online with a hall, an entry in it). Without it the lounge
+     * is chat only for them (venue-parts.md §4): no microphone, no hand. A simple-timer round has a hall too
+     * (OnlineRound::hasHall(), venue-parts.md §3 "As built: A4") - a talking camera, never a puzzle's.
      */
     public function mayBeInTheHall(OnlineAccessContext $context): bool
     {
         return $this->settings->isAvailable()
             && $context->onlineRound !== null
-            && $context->onlineRound->videoEnabled
+            && $context->onlineRound->hasHall()
             && $context->entry !== null;
     }
 

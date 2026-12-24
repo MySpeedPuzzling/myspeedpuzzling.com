@@ -845,6 +845,20 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
             parts.watch.replaceChildren(words, watch);
         }
 
+        // A simple timer's own phone in the lobby (A4) watches with the same tap - its line about a partner's phone is not
+        // theirs: the Stage's own words above say what is on
+        const watchWords = watchOffered ? (parts.watch.children[0] ?? null) : null;
+
+        if (watchWords !== null) {
+            watchWords.hidden = (() => {
+                try {
+                    return page?.stageWatchInLobby?.() === true;
+                } catch (e) {
+                    return false;
+                }
+            })();
+        }
+
         // The results scene (and Live, and the call beside its results) reads the board once it shows
         if ((layout.scene === 'results' || layout.scene === 'live' || isCall) && !boardAsked) {
             boardAsked = true;

@@ -98,7 +98,7 @@ final class ApiHeartbeatController extends AbstractController
         // for them stays (LiveVideoVoices::pagesAreGone()) - a camera only while the device that turned it on beats, and as
         // the connection that device reports here (LoungeCameraDevices::connectionsOf())
         try {
-            $this->onlinePresence->seen($access->competitionId, $access->participantId, $heartbeat->deviceId, $this->api->nowMs(), $heartbeat->connection);
+            $this->onlinePresence->seen($access->competitionId, $access->participantId, $heartbeat->deviceId, $this->api->nowMs(), $heartbeat->connection, $heartbeat->cameraOff);
 
             // Their page stays with a round that is over: the hosts of the next one see who still looks at a result
             if ($access->nextRoundId !== null && $access->roundId !== null) {

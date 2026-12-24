@@ -1674,6 +1674,86 @@ const scenarios = {
         assert.deepEqual(there.log.camera, [], 'and it is not asked for either');
     },
 
+    'a simple timer (A4): Camera first says who sees it, the browser asks only on "Turn on camera", a refusal sends nothing': async () => {
+        const talking = { needed: true, live: false, error: null };
+        const opens = [];
+        let outcome = 'denied';
+        const video = Object.assign(fakeVideo({ status: { inHall: true, unreachable: false, micOn: false, micError: null, hearing: 0, audioBlocked: false, publishing: false, canShowCamera: true } }), {
+            talkingCamera: () => ({ ...talking }),
+            openTalkingCamera: async () => {
+                opens.push(outcome);
+                talking.live = outcome === 'ok';
+
+                return outcome;
+            },
+            stopped: 0,
+            stopTalkingCamera() {
+                this.stopped++;
+                talking.live = false;
+            },
+        });
+        const setup = await mounted({ video, venues: [venue({ camera: 'off', cameraAsItWas: true })], cameraAnswers: [{ done: true, status: 'on' }] });
+        const part = (name) => setup.element.find(byClass(name));
+        const note = () => part('compete-lounge__camera-line').textContent;
+        assert.deepEqual(opens, [], '"Camera as it was" never opens it: nothing goes out by itself');
+        assert.deepEqual(setup.log.camera, []);
+        assert.equal(part('compete-lounge__camera-ask').hidden, true);
+
+        part('compete-lounge__camera').click();
+        await setup.timers.advance(0);
+        assert.equal(part('compete-lounge__camera-ask').hidden, false, 'the line comes first');
+        assert.equal(part('compete-lounge__camera').hidden, true);
+        assert.deepEqual(opens, [], 'nothing asked by the tap on Camera');
+
+        button(part('compete-lounge__camera-ask'), 'lounge_talking_camera_no').click();
+        await setup.timers.advance(0);
+        assert.equal(part('compete-lounge__camera-ask').hidden, true, '"Not now" closes the line');
+        assert.deepEqual(opens, []);
+
+        part('compete-lounge__camera').click();
+        await setup.timers.advance(0);
+        button(part('compete-lounge__camera-ask'), 'lounge_talking_camera_yes').click();
+        await setup.timers.advance(0);
+        assert.deepEqual(opens, ['denied']);
+        assert.deepEqual(setup.log.camera, [], 'refused by the browser: the server is told nothing');
+        assert.equal(note(), 'lounge_talking_camera_denied');
+
+        outcome = 'ok';
+        part('compete-lounge__camera').click();
+        await setup.timers.advance(0);
+        button(part('compete-lounge__camera-ask'), 'lounge_talking_camera_yes').click();
+        await setup.timers.advance(0);
+        assert.deepEqual(opens, ['denied', 'ok']);
+        assert.deepEqual(setup.log.camera, ['on'], 'an open camera is shown');
+    },
+
+    'a simple timer (A4): shown before a reload but closed here = "Show my camera" again; off closes the lens at once': async () => {
+        const talking = { needed: true, live: false, error: null };
+        const video = Object.assign(fakeVideo(), {
+            talkingCamera: () => ({ ...talking }),
+            openTalkingCamera: async () => { talking.live = true; return 'ok'; },
+            stopped: 0,
+            stopTalkingCamera() {
+                this.stopped++;
+                talking.live = false;
+            },
+        });
+        const setup = await mounted({ video, venues: [venue({ camera: 'on', cameraAsItWas: false, cameraDevice: 'device-1' })], cameraAnswers: [{ done: true, status: 'off' }] });
+        const cameraButton = () => setup.element.find(byClass('compete-lounge__camera'));
+        assert.equal(cameraButton().textContent, 'lounge_camera_on', 'no "Turn my camera off" over a closed lens');
+        assert.equal(setup.element.find(byClass('compete-lounge__camera-line')).textContent, '');
+
+        talking.live = true;
+        setup.panel.update({}, { screen: 'finished' });
+        await setup.timers.advance(0);
+        assert.equal(cameraButton().textContent, 'lounge_camera_off');
+        assert.equal(setup.element.find(byClass('compete-lounge__camera-line')).textContent, 'lounge_talking_camera_on', 'who sees it stays said');
+        cameraButton().click();
+        await setup.timers.advance(0);
+        assert.equal(video.stopped, 1);
+        assert.deepEqual(setup.log.camera, ['off']);
+    },
+
     'a live stream gone silent (F2): the cameras go at that moment, and a read brings them back': async () => {
         const listed = () => venue({ cameras: [cameraRef(1)], seen: ['h:*', `v-${ID(1)}`] });
         const setup = await mounted({ venues: [listed(), 'hangs'], video: fakeVideo({ cameras: [roomCamera(1)] }) });
@@ -2120,6 +2200,64 @@ const scenarios = {
         const plans = late.video.plans.length;
         await late.timers.advance(5 * TILES_REFRESH_MS);
         assert.equal(late.video.plans.length, plans, 'unmount stops the refresh');
+    },
+
+    'tiles: one\'s own camera going out is a tile "You" first - a mirror unless it faces away, never one of the runtime\'s tiles, no "No cameras" over it (camera rounds and the simple timer alike)': async () => {
+        const before = globalThis.MediaStream;
+        globalThis.MediaStream = class {
+            constructor(tracks) {
+                this.tracks = tracks;
+            }
+        };
+
+        try {
+            const front = { kind: 'video', readyState: 'live' };
+            const back = { kind: 'video', readyState: 'live' };
+            // The video page's ownLoungePicture() (compete_video_page.js): the track the lounge shows the others now
+            const video = Object.assign(fakeVideo(), { picture: null, ownLoungePicture() { return this.picture; } });
+            const answer = venue({ cameras: [{ kind: 'participant', id: ME, round: 'r1', video: `v-${ME}` }], seen: ['h:*'] });
+            const setup = await mounted({ venues: [answer], video });
+            const tiles = () => setup.element.findAll(byClass('compete-lounge__tile'));
+            const empty = () => setup.element.find(byClass('compete-lounge__tiles-empty'));
+            assert.equal(tiles().length, 0, 'nothing goes out yet');
+            assert.equal(empty().hidden, false);
+
+            video.picture = { track: front, mirrored: true };
+            await setup.timers.advance(TILES_REFRESH_MS);
+            assert.equal(tiles().length, 1);
+            const own = tiles()[0];
+            assert.ok(own.className.split(' ').includes('is-self'));
+            assert.equal(own.find(byClass('compete-lounge__tile-name')).textContent, 'lounge_tile_you');
+            assert.equal(own.find(byClass('compete-lounge__tile-button')).tagName, 'div', 'no button: no spotlight for oneself');
+            const picture = () => own.find(byClass('compete-lounge__tile-video'));
+            assert.deepEqual(picture().srcObject.tracks, [front], 'the very track that goes out');
+            assert.equal(picture().muted, true);
+            assert.ok(picture().className.split(' ').includes('is-mirrored'), 'a front camera is a mirror');
+            assert.equal(empty().hidden, true, 'never "No cameras in the lounge yet" while one\'s own goes out');
+            assert.deepEqual(video.lastPlan().tiles, [], 'never a tile of the runtime (it plays the others)');
+
+            // Somebody else turns theirs on: one's own first, theirs after it - and only theirs for the runtime
+            const otherVideo = Object.assign(fakeVideo({ cameras: [roomCamera(1)] }), { ownLoungePicture: () => ({ track: front, mirrored: true }) });
+            const withOther = venue({ cameras: [cameraRef(1), { kind: 'participant', id: ME, round: 'r1', video: `v-${ME}` }], seen: ['h:*', `v-${ID(1)}`] });
+            const both = await mounted({ venues: [withOther], video: otherVideo });
+            assert.deepEqual(both.element.findAll(byClass('compete-lounge__tile')).map((tile) => tile.className.split(' ').includes('is-self')), [true, false]);
+            assert.deepEqual(otherVideo.lastPlan().tiles.map((tile) => tile.identity), [`v-${ID(1)}`]);
+
+            // A camera on the back (a puzzle camera): as it is, no mirror
+            video.picture = { track: back, mirrored: false };
+            await setup.timers.advance(TILES_REFRESH_MS);
+            assert.deepEqual(picture().srcObject.tracks, [back]);
+            assert.equal(picture().className.split(' ').includes('is-mirrored'), false);
+
+            // Off: the tile goes, the track is let go, the line is back
+            video.picture = null;
+            await setup.timers.advance(TILES_REFRESH_MS);
+            assert.equal(tiles().length, 0);
+            assert.equal(picture().srcObject, null, 'nothing keeps the lens');
+            assert.equal(empty().hidden, false);
+        } finally {
+            globalThis.MediaStream = before;
+        }
     },
 
     'tiles (F2): Speaker = hosts then whoever may be heard; Puzzle wall only with a wall; the puzzle picture only of one\'s own round': async () => {

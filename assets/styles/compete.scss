@@ -2545,6 +2545,11 @@ $compete-fails: "[data-level='bad'], [data-compete-check='camera']:has([data-com
         border-color: var(--compete-info);
     }
 
+    // The person's own camera (lounge_panel.js selfNode()): what the others see - as a mirror, unless a back camera
+    &__tile.is-self &__tile-video.is-mirrored {
+        transform: scaleX(-1);
+    }
+
     &__tile-video {
         display: block;
         width: 100%;

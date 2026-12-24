@@ -264,7 +264,7 @@ final class LoungeVenueQueryCountTest extends WebTestCase
                 return [];
             }
 
-            public function seen(string $competitionId, string $participantId, string $deviceId, int $nowMs, null|OnlineVideoConnection $connection = null): void
+            public function seen(string $competitionId, string $participantId, string $deviceId, int $nowMs, null|OnlineVideoConnection $connection = null, bool $cameraOff = false): void
             {
             }
 
@@ -283,7 +283,7 @@ final class LoungeVenueQueryCountTest extends WebTestCase
 
                 $now = RoundClock::milliseconds(new \DateTimeImmutable('2026-10-14 12:00:00'));
 
-                return ['alive' => ['phone' => ['sinceMs' => $now - 7_200_000, 'lastMs' => $now, 'connection' => null]]];
+                return ['alive' => ['phone' => ['sinceMs' => $now - 7_200_000, 'lastMs' => $now, 'connection' => null, 'connectionAtMs' => null]]];
             }
         };
         $clock = self::getContainer()->get(ClockInterface::class);

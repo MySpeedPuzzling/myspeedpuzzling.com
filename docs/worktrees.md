@@ -16,13 +16,13 @@ script refuses to run there.
 | `bin/worktree checks` | every gate after a PHP change: `phpcbf`, `phpcs`, PHPStan, ParaTest, `doctrine:schema:validate` (on the worktree's test database), `cache:warmup` |
 | `bin/worktree phpstan [args]` | `cache:warmup --no-optional-warmers` + full PHPStan analysis |
 | `bin/worktree test [args]` | ParaTest, `Project Test Suite` (`--filter=…` and other args are passed on) |
-| `bin/worktree phpunit <files…>` | PHPUnit on single files or directories |
+| `bin/worktree phpunit <files…>` | PHPUnit on test files or directories; one file runs at once, anything more waits for a slot |
 | `bin/worktree cs` / `cs-fix` | PHP_CodeSniffer check / fix |
 | `bin/worktree console <args>` | `bin/console` (dev environment) |
 | `bin/worktree composer <args>` | Composer |
 | `bin/worktree run <command…>` | anything else in the same container |
 | `bin/worktree serve [options]` | the worktree's web server for a browser, see "Web server" below; `serve stop`, `serve logs` |
-| `bin/worktree status` | web server, vendor, test database, result cache, busy slots |
+| `bin/worktree status` | web server, vendor, test database, result cache, busy slots; test databases left behind by worktrees that are gone (only listed, nothing is dropped) |
 | `bin/worktree cleanup` | stops the web server, drops the worktree's test databases, deletes its Xcode DerivedData (`~/Library/Developer/Xcode/DerivedData/*` whose `WorkspacePath` is inside the worktree) and its own simulators/emulators (named `wt_<slug>` or `wt_<slug>-…`; a booted or running one is left with a message) - before `git worktree remove`. The shared devices (`msp-iphone`, `msp_pixel`, `msp_play`, Xcode's standard ones) never match |
 
 ## What it does
@@ -32,8 +32,9 @@ script refuses to run there.
 - **Slots**: `phpstan`, `test` and `checks` wait for one of a few host-wide slots (`/usr/bin/lockf` on
   `var/worktree-slots/slot-N.lock` of the main checkout). Default, read from Docker Desktop's settings file: one per
   4 VM CPUs and per 4 GB of VM memory above 3 GB, whichever is lower (8 CPUs / 8 GB = 1 slot, 12 CPUs / 16 GB = 3);
-  `WORKTREE_SLOTS` overrides it. `phpunit` (one process, capped) skips the queue: a single test file must not wait
-  behind another worktree's 13-minute suite. Memory is the tighter limit: a ParaTest container with 4 workers took 2.3-2.7 GB, and
+  `WORKTREE_SLOTS` overrides it. `phpunit` with exactly one test file (one process, capped) skips the queue: it must not
+  wait behind another worktree's 13-minute suite. With several files, a directory or no file at all it takes a slot like
+  `test` - until 2026-12-24 such runs of hundreds of tests went beside the queue. Memory is the tighter limit: a ParaTest container with 4 workers took 2.3-2.7 GB, and
   two of them pushed the 8 GB VM 3.2 GB into its 3.5 GB swap (2026-12-09). Ten sessions then queue instead of pushing the VM
   into swap, which makes every one of them slower. A waiting job says so once.
 - **PHPStan result cache seeding**: the first `phpstan`/`checks` of a worktree copies `var/phpstan` from the freshest
@@ -74,7 +75,7 @@ bin/worktree serve stop
 - **Assets**: the worktree's own `public/build`, else the main checkout's. `/build`, `/img` and `/fonts` are sent with
   `no-cache` instead of the image's long cache: a dev build's `app.js` keeps its name when it changes. The site's service
   worker still caches them (`/-/reset` clears it, with the login).
-- **Limits**: 4 workers (`WORKTREE_SERVE_WORKERS`), `WORKTREE_CPUS`, 2 GB (`WORKTREE_SERVE_MEMORY`). One server per
+- **Limits**: 2 workers (`WORKTREE_SERVE_WORKERS`; one person looks at it, see "Measured"), `WORKTREE_CPUS`, 2 GB (`WORKTREE_SERVE_MEMORY`). One server per
   worktree; to compare with main, make a worktree of main and run it there.
 - **An older branch without the command**: run `/Users/janmikes/www/speedpuzzling.cz/bin/worktree serve` from inside the
   worktree.
@@ -88,6 +89,9 @@ mode), needs a router script to serve `/build` and always reads as `unhealthy`. 
 | `php -S`, 6 processes | 510 ms | 853 ms | 560 ms | 14.2 MB |
 | FrankenPHP, no worker | 499 ms | 825 ms | 447 ms | 3.0 MB |
 | FrankenPHP, 4 workers | 134 ms | 406 ms | 201 ms | 3.0 MB |
+
+2 workers instead of 4 (default since 2026-12-24), three signed-in pages with their frames, median of 6 loads, two
+rounds on a busy Mac: 660 MB instead of 730 MB after the pages, all of a page there in 0.7-1.1 s instead of 0.7-0.9 s.
 
 ## Measured (2026-12-08, PHPStan 2.3.7, 4 CPUs, VM under load)
 
@@ -134,5 +138,14 @@ vCPUs alone means more workers per run and more memory per run).
 
 ## Not done / ideas
 
-- The test database of a new worktree is built from migrations + fixtures on its first test run. Seeding it from the
-  main checkout's template (`CREATE DATABASE … TEMPLATE`) would save that, but only while the migrations are the same.
+The first `phpunit <one file>` of a new worktree takes 36-49 s, the next ones 5-6 s (2026-12-24, load 13-20). An empty
+Symfony test cache costs about 15 s of that, the missing test database about 11 s, both together up to 43 s - once per
+worktree. Neither is seeded from a sibling, on purpose:
+
+- **Test cache** (`var/cache/test`): Symfony and Twig compare file times, not contents. A copy written after this
+  worktree was checked out counts as fresh although it was built from another branch's code. With its time set back
+  everything is built again and nothing is saved. (PHPStan's cache is different: it records every file's hash.)
+- **Test database**: the hash that decides about a rebuild (`tests/bootstrap.php`) covers migrations and fixtures, but
+  the schema is created from the entities and the fixtures run the handlers in `src/`. A template chosen by that hash
+  could hold another branch's schema or data. Safe would only be a template of exactly the same code, which hardly ever
+  exists while main moves several times a day.

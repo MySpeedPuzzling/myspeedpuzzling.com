@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller;
 
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Services\UserLocaleListener;
 use SpeedPuzzling\Web\Value\WjpfPairingState;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -37,7 +38,7 @@ final class ConnectWjpfController extends AbstractController
     ) {
     }
 
-    #[Route(path: '/connect/wjpf', name: 'connect_wjpf', methods: ['GET'])]
+    #[Route(path: '/connect/wjpf', name: 'connect_wjpf', defaults: [UserLocaleListener::SPEAKS_PLAYER_LOCALE => true], methods: ['GET'])]
     public function __invoke(Request $request): Response
     {
         // Closed-by-default: with no return URL configured there is nowhere to send the

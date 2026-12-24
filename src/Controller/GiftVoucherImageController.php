@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Exceptions\VoucherNotFound;
 use SpeedPuzzling\Web\Repository\VoucherRepository;
 use SpeedPuzzling\Web\Services\GenerateVoucherImage;
 use SpeedPuzzling\Web\Services\GiftVoucher\GiftVoucherLinks;
+use SpeedPuzzling\Web\Services\UserLocaleListener;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -35,6 +36,7 @@ final class GiftVoucherImageController extends AbstractController
         path: '/gift-voucher/{voucherId}/voucher-{variant}.png',
         name: 'gift_voucher_image',
         requirements: ['variant' => '[1-4]'],
+        defaults: [UserLocaleListener::SPEAKS_PLAYER_LOCALE => true],
         methods: ['GET'],
     )]
     public function __invoke(Request $request, string $voucherId, int $variant): Response

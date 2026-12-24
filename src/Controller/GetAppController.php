@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Controller;
 use SpeedPuzzling\Web\EventSubscriber\AppMetricSubscriber;
 use SpeedPuzzling\Web\Services\AppAnalytics\AppLaunch;
 use SpeedPuzzling\Web\Services\AppAnalytics\StoreLinks;
+use SpeedPuzzling\Web\Services\UserLocaleListener;
 use SpeedPuzzling\Web\Value\AppLinkSource;
 use SpeedPuzzling\Web\Value\AppMetric;
 use SpeedPuzzling\Web\Value\ClientDevice;
@@ -33,7 +34,7 @@ final class GetAppController extends AbstractController
     ) {
     }
 
-    #[Route(path: '/get-app', name: 'get_app', methods: ['GET'])]
+    #[Route(path: '/get-app', name: 'get_app', defaults: [UserLocaleListener::SPEAKS_PLAYER_LOCALE => true], methods: ['GET'])]
     public function __invoke(Request $request): Response
     {
         $device = ClientDevice::fromRequest($request);

@@ -22,3 +22,4 @@ Words and texts the features fixed on purpose (the reason is in the feature's en
 - Members-only features: `membership.benefits.items.*` change together with `templates/membership/_benefits.html.twig` (root CLAUDE.md).
 - Texts read by the browser go through `browser_translation()` (raw message + the catalogue's locale) so `assets/translation_choice.js` picks plural forms like PHP (players.md, live activity feed).
 - `[[timelapse]]…[[/timelapse]]` and `[[cloudflare_storage]]…` in `privacy_policy.content_v2` / `data_deletion.content` mark passages shown only where that switch is on (`legal_text_parts`, venue.md §7): the same markers in every locale.
+- **An address without a language** never changes the player's saved one (`UserLocaleListener`). When it says something or leads to a page, its route sets `SPEAKS_PLAYER_LOCALE` (the reader's language, never shared-cached) - `LanguageLessAddressTest`.

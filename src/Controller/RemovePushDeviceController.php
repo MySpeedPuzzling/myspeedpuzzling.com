@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Controller;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Message\RemoveOwnPushDevice;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Services\UserLocaleListener;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -31,6 +32,7 @@ final class RemovePushDeviceController extends AbstractController
     #[Route(
         path: '/push-notifications/phones/{deviceId}/remove',
         name: 'push_device_remove',
+        defaults: [UserLocaleListener::SPEAKS_PLAYER_LOCALE => true],
         methods: ['POST'],
     )]
     public function __invoke(Request $request, string $deviceId): Response

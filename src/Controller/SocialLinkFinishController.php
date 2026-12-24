@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Entity\UserAccount;
 use SpeedPuzzling\Web\Exceptions\OauthIdentityAlreadyLinked;
 use SpeedPuzzling\Web\Message\LinkOauthIdentity;
 use SpeedPuzzling\Web\Services\SocialLogin\SocialLoginStateStore;
+use SpeedPuzzling\Web\Services\UserLocaleListener;
 use SpeedPuzzling\Web\Value\OauthProvider;
 use SpeedPuzzling\Web\Value\ParkedSocialLink;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -57,6 +58,7 @@ final class SocialLinkFinishController extends AbstractController
         path: '/connect/social/{provider}/finish/{token}',
         name: 'social_link_finish',
         requirements: ['token' => '[a-f0-9]{32}'],
+        defaults: [UserLocaleListener::SPEAKS_PLAYER_LOCALE => true],
         methods: ['GET'],
     )]
     public function __invoke(Request $request, #[CurrentUser] UserAccount $user, string $provider, string $token): Response

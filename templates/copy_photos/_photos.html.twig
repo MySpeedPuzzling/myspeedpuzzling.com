@@ -1,6 +1,6 @@
 {#
     The part of the photos of a copy that every change replaces (#copy-photos-<item id>, a Turbo Stream - _stream.html.twig).
-    Every action is a small form of its own that works without JavaScript (POST → 303 back to `return_url`); the
+    Every action is a small form of its own (POST → 303 back to `return_url` without JavaScript; the list behind ⋯ needs it); the
     section's script (copy_photos_controller.js) only adds the background upload, the lightbox and the inline caption.
 
     Variables: section (CopyPhotoSection - the signed-in owner's, URLs minted for them), return_url (null|string),

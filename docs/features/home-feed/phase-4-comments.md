@@ -240,7 +240,7 @@ The result detail lists **every attempt** of one player (or pair) on a puzzle; a
   indented by the avatar width plus the gap (~36 px), so at 320 px it keeps ≥ 230 px for text. Reply and ⋯ grow their
   hit area by padding and negative margins (visible line ~22 px), never by height. Muted text (time, "edited", "Comment
   deleted", "Hidden comment", the counter) is `$gray-700` (≥ 4.5:1 on white); colour only on icons.
-- **The ⋯ menu per surface (D-menu):** desktop (≥ 992 px) a Bootstrap dropdown with Popper `strategy: fixed` (never
+- **The ⋯ menu per surface (D-menu)** - since 2026-12-24 the site's list behind ⋯ instead (DESIGN.md "The List Rule"): desktop (≥ 992 px) a Bootstrap dropdown with Popper `strategy: fixed` (never
   clipped by `.pr-modal-body`'s `overflow: auto`); phone web and the apps a **web action sheet owned by the thread**
   (the `#hf-card-menu` pattern of Home, one instance per thread, copied in by `result_comments_controller.js`), closed
   by Escape and - **to build and walk on the emulator** - first by Android Back (whether Home's sheet already handles

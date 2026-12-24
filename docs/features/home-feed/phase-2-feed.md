@@ -1181,7 +1181,7 @@ are review items.
 - **D-design 12 Tap areas.** One stretched link, with secondary controls above it; `<details>` expanders; a scroll-snap
   photo strip that never triggers the card; 44 pt / 48 dp; `NativeNoDeadTapsTest`.
 - **D-design 13 ⋯ menu.** A bottom sheet on phones (apps + phone web), a dropdown on desktop, with items per card kind
-  (the table). *Why:* a dropdown in the last card opens under the floating tab bar.
+  (the table). Since 2026-12-24 the site's list behind ⋯ (DESIGN.md "The List Rule"), from 576 px beside its button. *Why:* a dropdown in the last card opens under the floating tab bar.
 - **D-design 14 Overflow.** Names on one line, puzzle names on two, the fact line never cut, "Since" parts wrap as
   segments, chips never wrap; ICU `selectordinal` and `format_number`.
 - **D-design 15 Rails and widths.** The right rail is sticky only when it fits, with max-height + overflow. 768-991 px
@@ -1354,8 +1354,7 @@ remember-me check, settings, count).
   **Not built:** Android Back to All (overlay bridge), page recycling, the pill as the Home tab's re-tap target
   (`NativeContractTest` keeps `data-native-tab-retap` on the You page alone), the settings-version check after a
   swiped-away sheet.
-- Web: the ⋯ menu is a bottom sheet below 992 px and a dropdown from 992 px; Customize opens in the site modal on phones
-  too (not a bottom offcanvas); no-JS saves only Reset, Done and Show again.
+- Web: Customize opens in the site modal on phones too (not a bottom offcanvas); no-JS saves only Reset, Done and Show again.
 
 **Tests:** `HomeFeedGateTest`, `HomeFeedCanaryTest` (blocked, private incl. a private viewer's own cards unmasked,
 needs verification, the Hidden players list, photos shown only while the result shows them and never with "Finish

@@ -147,6 +147,9 @@
                         share: is_focus and rx_reactable,
                         own: rx_own,
                         puzzle_name: result.puzzleName,
+                        puzzle_pieces: result.piecesCount,
+                        puzzle_brand: result.manufacturerName,
+                        puzzle_image: result.puzzleImage,
                         in_modal: result_in_modal|default(false),
                         edit_url: edit_in_footer ? path('edit_time', {timeId: attempt.timeId, context: 'puzzle-detail'}) : null,
                     }) }}

@@ -273,7 +273,7 @@ as the text, the button says what it does ("Delete", "Block", never "OK"), Cance
 **The List Rule.** What can be done with a thing stands behind ⋯ (`action_list/`, `_action-list.scss`): every line has its icon and
 is tall enough for a finger, in `ink` with a `text` icon.
 
-- On a phone from the bottom like a window: the thing's picture, name and second line on top, × beside them, lines 48px (Android
+- On a phone from the bottom like a window: the thing's picture, name and second line on top (under a page's title its name, over ticked rows how many), × beside them, lines 48px (Android
   52), the page dimmed. A tap beside it only closes it. A long list scrolls, its top stays.
 - From 576px beside its button, up to 320px wide: 14px corners, `$shadow-action-list`, lines 38px (44 under a finger), `ground` under the mouse, the page not dimmed.
 - What deletes or removes comes last, after a divider, in `coral-ink`, and asks first. No other line has a colour of its own, no icon either: one that is on is filled in the same grey.

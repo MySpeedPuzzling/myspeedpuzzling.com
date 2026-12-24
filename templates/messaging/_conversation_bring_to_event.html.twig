@@ -6,6 +6,7 @@
 
     Parameters:
     - item_id: the listing
+    - puzzle_name, puzzle_image: its puzzle, on top of the list on a phone
     - reserved: whether the listing is reserved
     - events: list<MarketplaceEventForListing> (GetMarketplaceEvents::forListingSeller())
     - buyer_id, buyer_name: the other player of the conversation (null when their account is gone)
@@ -15,7 +16,7 @@
     <button class="btn btn-outline-dark btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
         <i class="bi bi-bag me-1" aria-hidden="true"></i> {{ 'marketplace_events.chat.bring_to_event'|trans }}
     </button>
-    <ul class="dropdown-menu dropdown-menu-end conversation-bring-menu">
+    <ul class="dropdown-menu dropdown-menu-end action-list" {{ include('action_list/_attributes.html.twig', {title: 'marketplace_events.chat.bring_to_event'|trans, note: puzzle_name, picture: puzzle_image}, with_context = false) }}>
         {% for listing_event in events %}
             {% set marketplace_event = listing_event.event %}
             {% if not loop.first %}
@@ -25,14 +26,14 @@
                 <h6 class="dropdown-header">
                     {{ marketplace_event.reference.displayName() }} · {{ event_dates(marketplace_event.dateFrom, marketplace_event.dateTo) }}
                     {%- if listing_event.otherPlayerGoing and buyer_name is not null %}
-                        <span class="conversation-bring-menu-going">{{ 'marketplace_events.chat.other_going_too'|trans({'%name%': buyer_name}) }}</span>
+                        <span class="conversation-bring-going">{{ 'marketplace_events.chat.other_going_too'|trans({'%name%': buyer_name}) }}</span>
                     {%- endif %}
                 </h6>
             </li>
             <li>
                 {% if listing_event.bringing %}
                     <span class="dropdown-item disabled" aria-disabled="true">
-                        <i class="bi bi-check2-square me-1" aria-hidden="true"></i> {{ 'marketplace_events.chat.bring_it'|trans }}
+                        {{ include('action_list/_line.html.twig', {icon: 'bi-check2-square', label: 'marketplace_events.chat.bring_it'|trans}, with_context = false) }}
                     </span>
                 {% else %}
                     <form action="{{ path('sell_swap_bring_to_event', {itemId: item_id}) }}" method="post" data-turbo="true">
@@ -41,7 +42,7 @@
                         <input type="hidden" name="context" value="conversation">
                         <input type="hidden" name="other_player_id" value="{{ buyer_id }}">
                         <button type="submit" class="dropdown-item">
-                            <i class="bi bi-bag me-1" aria-hidden="true"></i> {{ 'marketplace_events.chat.bring_it'|trans }}
+                            {{ include('action_list/_line.html.twig', {icon: 'bi-bag', label: 'marketplace_events.chat.bring_it'|trans}, with_context = false) }}
                         </button>
                     </form>
                 {% endif %}
@@ -55,7 +56,7 @@
                         <input type="hidden" name="context" value="conversation">
                         <input type="hidden" name="other_player_id" value="{{ buyer_id }}">
                         <button type="submit" class="dropdown-item">
-                            {{ own_icon('saved', 'line', 'bi me-1') }} {{ 'marketplace_events.chat.bring_and_reserve'|trans({'%name%': buyer_name}) }}
+                            {{ include('action_list/_line.html.twig', {icon: 'saved', label: 'marketplace_events.chat.bring_and_reserve'|trans({'%name%': buyer_name})}, with_context = false) }}
                         </button>
                     </form>
                 </li>

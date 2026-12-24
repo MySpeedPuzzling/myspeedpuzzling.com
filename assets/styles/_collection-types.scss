@@ -211,10 +211,6 @@
     &:hover .library-name {
         color: var(--#{$prefix}primary);
     }
-
-    .dropdown-menu {
-        max-width: calc(100vw - 2rem);
-    }
 }
 
 .library-tiles > li,

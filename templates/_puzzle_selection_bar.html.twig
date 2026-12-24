@@ -44,16 +44,17 @@
                         aria-expanded="false" aria-label="{{ 'collection_selection.more_actions'|trans }}">
                     <i class="ci-menu"></i>
                 </button>
-                <ul class="dropdown-menu dropdown-menu-end">
+                <ul class="dropdown-menu dropdown-menu-end action-list" {{ include('action_list/_attributes.html.twig', {title: 'collection_selection.more_actions'|trans}, with_context = false) }}>
                     <li class="d-sm-none">
                         <button type="button" class="dropdown-item" data-action="collection-selection#selectAll">
-                            <i class="bi bi-check2-all me-1"></i>{{ 'collection_selection.select_all'|trans }}
+                            {{ include('action_list/_line.html.twig', {icon: 'bi-check2-all', label: 'collection_selection.select_all'|trans}, with_context = false) }}
                         </button>
                     </li>
                     {% for action in actions|slice(1) %}
+                        {% if action.danger ?? false %}<li{{ (action.menu ?? false) ? '' : ' class="d-sm-none"' }}><hr class="dropdown-divider"></li>{% endif %}
                         <li{{ (action.menu ?? false) ? '' : ' class="d-sm-none"' }}>
-                            <button type="submit" class="dropdown-item {{ (action.danger ?? false) ? 'text-danger' }}" formaction="{{ action.url }}"{{ (action.new_tab ?? false) ? ' formtarget="_blank" data-turbo="false"' }}>
-                                {{ include('_icon_named.html.twig', {name: action.icon, class: 'me-1'}, with_context = false) }}{{ action.label }}
+                            <button type="submit" class="dropdown-item {{ (action.danger ?? false) ? 'action-list-danger' }}" formaction="{{ action.url }}"{{ (action.new_tab ?? false) ? ' formtarget="_blank" data-turbo="false"' }}>
+                                {{ include('action_list/_line.html.twig', {icon: action.icon, label: action.label}, with_context = false) }}
                             </button>
                         </li>
                     {% endfor %}

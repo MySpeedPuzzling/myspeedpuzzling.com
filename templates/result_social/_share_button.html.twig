@@ -4,7 +4,7 @@
     SolvedPuzzleDetail::isOwnedBy(); the sheet checks again and offers the story card only where it may).
     The web: the site modal. The apps: a visit the path configuration presents as a native modal (SHARE_SHEET_ROUTES) -
     every build, also those without `image-actions` (their sheet has Share + Copy link).
-    Inputs: time_id, variant: 'menu' (a menu item - a post's ⋯) | 'dropdown' (a line of a result's list, action_list/) |
+    Inputs: time_id, variant: 'dropdown' (a line of a result's or a post's list, action_list/) |
     'button' | 'link' (recap), item_label (optional): the item's words instead of "Share", from_detail (optional): the
     result detail's modal opens it (its Back link returns there)
 #}
@@ -13,5 +13,5 @@
 {% set icon = 'bi-box-arrow-up' %}
 {#- One word, "Share" (Jan 2026-12-11: "Share to story" puzzled a tester - an Instagram story or ours?); a menu names its item -#}
 {% set label = item_label is defined and item_label is not null ? item_label : 'share_card.share'|trans %}
-{% set classes = {menu: 'dropdown-item hf-menu-item', dropdown: 'dropdown-item', button: 'btn btn-outline-primary btn-sm rx-share-button'}[variant] ?? 'btn btn-link rx-share-link' %}
-<a class="{{ classes }}" href="{{ result_story_share_url(tid) ~ (from_detail|default(false) ? '?from_detail=1') }}" data-turbo-frame="{{ is_web() ? 'modal-frame' : '_top' }}" rel="nofollow" data-testid="result-share-open">{% if variant == 'dropdown' %}{{ include('action_list/_line.html.twig', {icon: icon, label: label}, with_context = false) }}{% else %}<i class="bi {{ icon }}{{ variant == 'menu' ? '' : ' me-1' }}" aria-hidden="true"></i> {{ label }}{% endif %}</a>
+{% set classes = {dropdown: 'dropdown-item', button: 'btn btn-outline-primary btn-sm rx-share-button'}[variant] ?? 'btn btn-link rx-share-link' %}
+<a class="{{ classes }}" href="{{ result_story_share_url(tid) ~ (from_detail|default(false) ? '?from_detail=1') }}" data-turbo-frame="{{ is_web() ? 'modal-frame' : '_top' }}" rel="nofollow" data-testid="result-share-open">{% if variant == 'dropdown' %}{{ include('action_list/_line.html.twig', {icon: icon, label: label}, with_context = false) }}{% else %}<i class="bi {{ icon }} me-1" aria-hidden="true"></i> {{ label }}{% endif %}</a>

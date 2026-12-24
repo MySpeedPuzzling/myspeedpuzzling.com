@@ -112,6 +112,8 @@ final class RemoveReservationController extends AbstractController
                         'message' => $message,
                         'puzzle_context' => [
                             'itemId' => $itemId,
+                            'name' => $sellSwapListItem->puzzle->name,
+                            'image' => $sellSwapListItem->puzzle->image,
                             'reserved' => false,
                         ],
                         'other_player' => [

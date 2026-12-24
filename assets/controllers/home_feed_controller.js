@@ -1,13 +1,13 @@
 /* stimulusFetch: 'lazy' */
 import { Controller } from '@hotwired/stimulus';
-import { Dropdown, Offcanvas } from 'bootstrap';
+import { Dropdown } from 'bootstrap';
 import * as Turbo from '@hotwired/turbo';
 import { COALESCE_MS } from '../refresh_coalesce.js';
 
 /**
  * Home's feed (docs/features/home-feed/phase-2-feed.md): infinite scroll, the chips (in place - no navigation), "↑ N new"
- * without jumps, the card ⋯ menu (a bottom sheet on phones and in the apps, a dropdown on desktop), the card actions'
- * Turbo Streams and messages, and the seen beacon on leaving.
+ * without jumps, the card actions' Turbo Streams and messages, and the seen beacon on leaving. A card's ⋯ is a list like
+ * every other (action_list.js).
  *
  * Rules it keeps:
  * - the list never moves by itself: new rows wait behind the pill until it is tapped (Jan's rule);
@@ -584,36 +584,7 @@ export default class extends Controller {
         this.sentTop = this.top;
     }
 
-    // --- The card ⋯ menu and actions --------------------------------------------------------------------------------
-
-    openMenu(event) {
-        const button = event.currentTarget;
-
-        if (button.getAttribute('data-bs-toggle') === 'dropdown') {
-            // Bootstrap's data API toggles it
-            return;
-        }
-
-        event.preventDefault();
-        event.stopPropagation();
-        const items = button.parentElement.querySelector('.hf-menu-items');
-
-        if (this.webValue && window.matchMedia('(min-width: 992px)').matches) {
-            // From the first click on Bootstrap's own toggle (data-bs-toggle): an outside click and Escape close it
-            if (button.getAttribute('data-bs-toggle') !== 'dropdown') {
-                button.setAttribute('data-bs-toggle', 'dropdown');
-                Dropdown.getOrCreateInstance(button, { popperConfig: (config) => ({ ...config, modifiers: [...(config.modifiers || []), { name: 'preventOverflow', options: { boundary: 'viewport', padding: 16 } }] }) }).show();
-            }
-
-            return;
-        }
-
-        const sheet = this.element.querySelector('[data-home-feed-sheet]');
-        const body = sheet.querySelector('[data-home-feed-sheet-body]');
-        body.innerHTML = items.innerHTML;
-        this.sheet = Offcanvas.getOrCreateInstance(sheet);
-        this.sheet.show();
-    }
+    // --- The actions behind a card's ⋯ ------------------------------------------------------------------------------
 
     async cardAction(event) {
         event.preventDefault();
@@ -641,7 +612,6 @@ export default class extends Controller {
                 button.disabled = false;
             }
 
-            this.sheet?.hide();
             document.querySelectorAll('.hf-menu-button[aria-expanded="true"]').forEach((open) => Dropdown.getInstance(open)?.hide());
         }
     }

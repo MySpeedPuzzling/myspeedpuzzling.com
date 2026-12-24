@@ -88,6 +88,8 @@ final class MarkAsReservedController extends AbstractController
                         'message' => $message,
                         'puzzle_context' => [
                             'itemId' => $itemId,
+                            'name' => $sellSwapListItem->puzzle->name,
+                            'image' => $sellSwapListItem->puzzle->image,
                             'reserved' => true,
                         ],
                         'other_player' => [
@@ -180,6 +182,8 @@ final class MarkAsReservedController extends AbstractController
                             'close_modal' => true,
                             'puzzle_context' => [
                                 'itemId' => $itemId,
+                                'name' => $sellSwapListItem->puzzle->name,
+                                'image' => $sellSwapListItem->puzzle->image,
                                 'reserved' => true,
                             ],
                             'other_player' => [

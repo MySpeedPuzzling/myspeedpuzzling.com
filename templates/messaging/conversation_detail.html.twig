@@ -27,7 +27,7 @@
         </a>
 
         <a href="{{ path('player_profile', {playerId: other_player.id}) }}" class="d-flex align-items-center min-width-0 flex-grow-1 text-decoration-none">
-            {{ include('messaging/_avatar.html.twig', {avatar: other_player.avatar, size: 36, class: 'me-2'}) }}
+            {{ include('messaging/_avatar.html.twig', {avatar: other_player.avatar, size: 36, class: 'conversation-avatar me-2'}) }}
             <span class="fw-bold text-truncate">{{ player_display_name(other_player.name, other_player.code) }}</span>
         </a>
 
@@ -35,20 +35,19 @@
             <button class="btn btn-sm btn-icon btn-outline-secondary conversation-menu" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="{{ 'messaging.more_actions'|trans }}">
                 <i class="bi bi-three-dots" aria-hidden="true"></i>
             </button>
-            <ul class="dropdown-menu dropdown-menu-end">
+            <ul class="dropdown-menu dropdown-menu-end action-list" {{ include('action_list/_attributes.html.twig', {title: player_display_name(other_player.name, other_player.code), picture_from: '.conversation-header .conversation-avatar'}, with_context = false) }}>
                 {% if conversation.status.value == 'accepted' %}
                     <li>
                         <button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#reportConversationModal">
-                            <i class="bi bi-flag me-1"></i> {{ 'messaging.report_conversation'|trans }}
+                            {{ include('action_list/_line.html.twig', {icon: 'bi-flag', label: 'messaging.report_conversation'|trans}, with_context = false) }}
                         </button>
                     </li>
-                    <li><hr class="dropdown-divider"></li>
                 {% endif %}
                 <li>
                     <form action="{{ path('block_user', {playerId: other_player.id}) }}" method="post" data-turbo-confirm="{{ 'blocklist.block_confirm'|trans }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'blocklist.block'|trans }}">
                         <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\Messaging\\BlockUserController::CSRF_TOKEN_ID')) }}">
-                        <button type="submit" class="dropdown-item text-danger">
-                            <i class="bi bi-slash-circle me-1"></i> {{ 'blocklist.block_player'|trans }}
+                        <button type="submit" class="dropdown-item">
+                            {{ include('action_list/_line.html.twig', {icon: 'bi-slash-circle', label: 'blocklist.block_player'|trans}, with_context = false) }}
                         </button>
                     </form>
                 </li>
@@ -96,6 +95,8 @@
                             <div id="conversation-bring-to-event-{{ puzzle_context.itemId }}">
                                 {{ include('messaging/_conversation_bring_to_event.html.twig', {
                                     item_id: puzzle_context.itemId,
+                                    puzzle_name: puzzle_context.name,
+                                    puzzle_image: puzzle_context.image,
                                     reserved: puzzle_context.reserved,
                                     events: bring_to_event,
                                     buyer_id: other_player is not null ? other_player.id.toString() : null,

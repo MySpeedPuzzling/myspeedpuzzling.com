@@ -18,7 +18,7 @@
                       as well, for the width of its words
                     Where the words do not fit, the last button keeps only its icon, then the one before it; the first one
                     keeps its words. They stay readable for screen readers
-      menu          markup of <li>s: everything else, behind ⋯
+      menu          markup of <li>s with the lines of a list (action_list/_line.html.twig): everything else, behind ⋯
       class         a class for the whole head
 #}
 {%- set shown_facts = facts|default([])|filter(fact => fact is not null and fact|trim is not empty) -%}
@@ -28,6 +28,9 @@
 {# "Verkaufs-/Tauschanfragen" goes to the next line after its slash, not in the middle of a word #}
 {%- set shown_title -%}{{ title }}{%- endset -%}
 {%- set shown_title = '<' in shown_title ? shown_title : shown_title|replace({'/': '/<wbr>'}) -%}
+{# The title may be markup: its words alone, on top of the list behind ⋯ on a phone #}
+{%- set menu_title -%}{{ title }}{%- endset -%}
+{%- set menu_title -%}{{ menu_title|striptags|trim|replace({'"': '&quot;'})|raw }}{%- endset -%}
 {%- macro icon(icon) -%}
     {%- if icon is iterable -%}{{ own_icon(icon[0], icon[1]|default('off')) }}{%- elseif icon is not empty -%}<i class="bi {{ icon }}" aria-hidden="true"></i>{%- endif -%}
 {%- endmacro -%}
@@ -72,7 +75,7 @@
             {% if shown_menu is not empty %}
                 <div class="dropdown">
                     <button type="button" class="btn btn-outline-secondary btn-icon page-head-more" data-bs-toggle="dropdown" aria-expanded="false" aria-label="{{ 'messaging.more_actions'|trans }}"><i class="bi bi-three-dots" aria-hidden="true"></i></button>
-                    <ul class="dropdown-menu dropdown-menu-end">{{ menu }}</ul>
+                    <ul class="dropdown-menu dropdown-menu-end action-list" {{ include('action_list/_attributes.html.twig', {title: menu_title}, with_context = false) }}>{{ menu }}</ul>
                 </div>
             {% endif %}
         </div>

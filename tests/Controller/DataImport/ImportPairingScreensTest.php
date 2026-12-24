@@ -400,6 +400,10 @@ final class ImportPairingScreensTest extends WebTestCase
         self::assertSame($candidates['Zq5b Twin Anchor'][1], $this->importPuzzle($importId, 'Zq5b Twin Anchor')['puzzle_id']);
         self::assertSame('catalogue', $crawler->filter('[data-testid="import-puzzle-chooser"]')->attr('data-choice'));
         self::assertCount(1, $crawler->filter('[data-testid="import-chooser-decided"]'));
+        // The picked card says so in words above its name, and to a screen reader
+        $picked = $crawler->filter('[data-testid="import-chooser-candidate"][aria-current="true"]');
+        self::assertSame([$candidates['Zq5b Twin Anchor'][1]], $picked->extract(['data-puzzle-id']));
+        self::assertMatchesRegularExpression('/^Picked\s+Zq5b Twin Anchor/', self::spaced($picked->text()));
 
         // "None of these" → kept as unlisted, said plainly; then nothing waits any more
         $crawler = $this->browser->request('GET', '/en/import/' . $importId . '/puzzle/' . $beacon['id'] . '?flow=choose&done=1');

@@ -240,7 +240,7 @@
                to have gone missing. In the bar: a notice above the list moved the list under the finger each time
                it came and went. The page asks again by itself while it stands (data_import_times_frame_controller.js) #}
             {% if add.sheetsNotSetUp > 0 %}
-                <p class="fs-sm mb-1 d-flex flex-wrap align-items-center gap-2" role="status" data-testid="import-add-list-reading-again" data-import-reading-again>
+                <p class="fs-sm mb-1 d-flex flex-wrap align-items-start gap-2" role="status" data-testid="import-add-list-reading-again" data-import-reading-again>
                     <span class="d-inline-flex flex-shrink-0" aria-hidden="true" data-import-waiting-spinner>{{ own_icon('wait', 'line', 'bi') }}</span>
                     <span style="flex: 1 1 75%; min-width: 0;">{{ (import.fileName matches '/\\.(csv|tsv|txt)$/i' ? 'data_import.add_list.reading_again_file' : 'data_import.add_list.reading_again')|trans }}</span>
                     <a href="{{ app.request.requestUri }}" class="d-inline-flex align-items-center fw-medium" style="min-height: 44px;" rel="nofollow">{{ 'data_import.add_list.refresh'|trans }}</a>

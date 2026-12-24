@@ -66,3 +66,12 @@ html:has(.import-saved-notice) {
         background-image: escape-svg($form-check-input-checked-bg-image);
     }
 }
+
+// The puzzle that is picked, among the others it was picked from (a button each)
+.btn.import-picked {
+    border-color: transparent;
+
+    &:not(:focus-visible) {
+        box-shadow: $line-chosen;
+    }
+}

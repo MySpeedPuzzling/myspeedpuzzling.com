@@ -579,6 +579,12 @@ html.native-keyboard-up .rr-bar-ground::before {
     }
 }
 
+// "Join …": the list of names, not a bar over the whole card
+.rr-name-field {
+    max-width: 30rem;
+}
+
+// A button as wide as its words, on a phone as wide as its card
 .gr-submit {
     @media (max-width: 575.98px) {
         width: 100%;

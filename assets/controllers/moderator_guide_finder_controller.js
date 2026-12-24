@@ -2,8 +2,9 @@ import { Controller } from '@hotwired/stimulus';
 
 /**
  * "Find your situation" on the moderator guide (templates/moderators/guide.html.twig): typing filters the situations by
- * their words (diacritics and case ignored, every typed word must match) and hides groups left empty. The situation a link
- * points to is opened by fold_controller.js. Without JavaScript the whole list shows and the links still jump.
+ * their words (diacritics and case ignored, every typed word must match), hides groups left empty and opens the others, on a
+ * phone they are folds (_fold.html.twig). The situation a link points to is opened by fold_controller.js. Without JavaScript
+ * the whole list is there and the links still jump.
  */
 export default class extends Controller {
     static targets = ['input', 'item', 'group', 'empty'];
@@ -22,7 +23,10 @@ export default class extends Controller {
         });
 
         this.groupTargets.forEach((group) => {
-            group.hidden = group.querySelector('li:not([hidden])') === null;
+            const matching = group.querySelectorAll('li:not([hidden])').length;
+            group.hidden = matching === 0;
+            group.open = words.length > 0 && matching > 0;
+            group.querySelector('[data-moderator-guide-finder-target="count"]').textContent = matching;
         });
 
         this.emptyTarget.hidden = shown > 0;

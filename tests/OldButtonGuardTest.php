@@ -41,6 +41,7 @@ final class OldButtonGuardTest extends TestCase
         'templates/_solving_time_form.html.twig' => [4, self::FORM],
         'templates/competition_picker/_series_preview.html.twig' => [2, self::FORM],
         'templates/messaging/_system_message_bubble.html.twig' => [1, 'a message of the system in a conversation, its colours are not decided yet'],
+        'templates/moderators/_button.html.twig' => [1, 'a drawing of "Reject" on the review pages, which looks like this until their buttons are decided'],
         'templates/photo_stash/_kept_photo_input.html.twig' => [1, self::FORM],
         'templates/puzzle-report/_report_duplicate_form.html.twig' => [1, self::FORM],
         'templates/puzzle/_code_inputs.html.twig' => [1, self::FORM],

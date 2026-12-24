@@ -78,11 +78,9 @@
 
     .mg-toc-group {
         margin: 1rem 0 .25rem .625rem;
-        font-size: .6875rem;
+        font-size: .8125rem;
         font-weight: 600;
-        letter-spacing: .12em;
-        text-transform: uppercase;
-        color: $gray-500;
+        color: $text-soft;
     }
 }
 
@@ -123,56 +121,85 @@
 // "Find your situation": a filter box over every situation of the guide
 .mg-finder {
     padding: 1.25rem;
-    border-radius: 1rem;
-    background: $gray-100;
-    border: 1px solid $gray-300;
+    @include white-card;
 
-    .mg-finder-group {
+    // On a phone each group is a fold (_fold.html.twig), from a tablet up all of them stand open in two columns
+    .mg-finder-groups {
         margin-top: 1rem;
     }
 
-    .mg-finder-group-title {
-        margin: 0 0 .375rem;
-        font-size: .6875rem;
-        font-weight: 600;
-        letter-spacing: .12em;
-        text-transform: uppercase;
-        color: $gray-600;
-    }
+    .mg-finder-groups > .fold {
+        // The line stands above: the search hides groups, also the last one
+        border-top: 1px solid $gray-300;
+        border-bottom: 0;
 
-    .mg-finder-list {
-        display: flex;
-        flex-wrap: wrap;
-        gap: .375rem;
-        margin: 0;
-        padding: 0;
-    }
+        @include details-open-from(sm) {
+            margin-top: 1rem;
+            padding: 0;
+            border-top: 0;
 
-    .mg-finder-list li + li {
-        margin-top: 0;
-    }
+            > .fold-line {
+                min-height: 0;
+                margin-bottom: .125rem;
+                padding: 0;
+                pointer-events: none;
+            }
 
-    .mg-finder-list a {
-        display: inline-block;
-        padding: .3125rem .75rem;
-        border-radius: 2rem;
-        border: 1px solid $gray-300;
-        background: $white;
-        font-size: .8125rem;
-        line-height: 1.35;
-        color: $gray-800;
-        text-decoration: none;
+            > .fold-line > .fold-title {
+                font-size: .875rem;
+                font-weight: 600;
+                line-height: 1.5;
+            }
 
-        &:hover {
-            border-color: $primary;
-            color: $primary;
+            > .fold-line > .fold-count,
+            > .fold-line > .fold-arrow {
+                display: none;
+            }
+
+            > .fold-body {
+                padding: 0;
+            }
         }
     }
 
-    .mg-finder-empty {
-        margin: 1rem 0 0;
+    .mg-finder-list {
+        margin: 0;
+        padding: 0;
+
+        @include media-breakpoint-up(sm) {
+            columns: 2;
+            column-gap: 1.5rem;
+        }
+    }
+
+    .mg-finder-list li {
+        margin-top: 0;
+        break-inside: avoid;
+
+        // The lines are high enough on their own
+        @include media-breakpoint-down(sm) {
+            margin-bottom: 0;
+        }
+    }
+
+    .mg-finder-list a {
+        display: flex;
+        align-items: center;
+        min-height: 48px; // for a finger, the whole width of the line
+        padding: .375rem 0;
         font-size: .875rem;
-        color: $gray-600;
+        line-height: 1.4;
+        color: $gray-800;
+        text-decoration: none;
+
+        @media (hover: hover) and (pointer: fine) {
+            min-height: 0;
+        }
+
+        &:hover {
+            color: $primary-ink;
+            text-decoration: underline;
+        }
     }
 }
 
@@ -180,42 +207,6 @@
 .mg-section {
     padding-top: 2.5rem;
     scroll-margin-top: 7.5rem;
-
-    > h2 {
-        display: flex;
-        align-items: center;
-        gap: .75rem;
-        margin-bottom: .75rem;
-        font-size: 1.375rem;
-    }
-}
-
-.mg-section-icon {
-    flex: 0 0 auto;
-    display: grid;
-    place-items: center;
-    width: 2.5rem;
-    height: 2.5rem;
-    border-radius: .75rem;
-    background: rgba($primary, .12);
-    color: $primary;
-    font-size: 1.125rem;
-}
-
-.mg-where {
-    display: inline-flex;
-    align-items: center;
-    gap: .375rem;
-    margin-bottom: 1rem;
-    padding: .25rem .75rem;
-    border-radius: 2rem;
-    background: $gray-200;
-    font-size: .8125rem;
-    color: $gray-700;
-
-    a {
-        font-weight: 600;
-    }
 }
 
 // The buttons of a screen and what each does
@@ -244,26 +235,13 @@
     }
 }
 
-// A label that looks like the button it names
+// A drawing of a button in a sentence (moderators/_button.html.twig): the button's own look, as high as the line
 .mg-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: .3rem;
-    padding: .125rem .625rem;
-    border-radius: .375rem;
-    border: 1px solid $gray-400;
-    background: $white;
+    min-height: 0;
+    padding: .0625rem .625rem;
     font-size: .8125rem;
-    font-weight: 600;
-    line-height: 1.5;
-    color: $gray-800;
-    white-space: nowrap;
     vertical-align: baseline;
-
-    &.is-approve { border-color: darken($success, 8%); background: darken($success, 8%); color: $white; }
-    &.is-reject { border-color: $danger; color: $danger; }
-    &.is-unsure { border-color: $gray-800; background: $gray-800; color: $white; }
-    &.is-primary { border-color: $primary; background: $primary; color: $white; }
+    pointer-events: none;
 }
 
 // The guide's text stands further in than a page's own (a container in the container), and so do its questions
@@ -282,40 +260,7 @@
 
 .mg-do-label {
     margin-right: .5rem;
-    font-size: .75rem;
-    font-weight: 700;
-    letter-spacing: .08em;
-    text-transform: uppercase;
-    color: $gray-600;
-}
-
-// Callouts
-.mg-callout {
-    display: flex;
-    gap: .875rem;
-    padding: 1rem 1.125rem;
-    border-radius: .75rem;
-    border-left: 4px solid $info;
-    background: rgba($info, .1);
-    font-size: .9375rem;
-
-    > i {
-        flex: 0 0 auto;
-        font-size: 1.25rem;
-        line-height: 1.3;
-        color: darken($info, 15%);
-    }
-
-    > div > :last-child {
-        margin-bottom: 0;
-    }
-
-    &.is-warning {
-        border-left-color: $warning;
-        background: rgba($warning, .14);
-
-        > i { color: darken($warning, 22%); }
-    }
+    font-weight: 600;
 }
 
 // Unfinished parts of the guide, said openly (Jan, 2026-12-04: a red "TODO, sorry :-)")
@@ -348,9 +293,7 @@
 .mg-accept {
     margin-top: 3rem;
     padding: 1.5rem;
-    border-radius: 1rem;
-    border: 2px solid $primary;
-    background: linear-gradient(180deg, $white 0%, mix($primary, $white, 6%) 100%);
+    @include white-card;
     scroll-margin-top: 8rem;
 }
 

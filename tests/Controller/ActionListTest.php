@@ -120,6 +120,32 @@ final class ActionListTest extends WebTestCase
         self::assertCount(1, $lists->filter('.action-list-danger'));
     }
 
+    /**
+     * The order of a list, what a collection shows, the country: one line has the tick and says so.
+     */
+    public function testAListWhereOneThingIsChosenTicksItsLine(): void
+    {
+        $browser = self::createClient();
+        $browser->disableReboot();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $lists = [
+            '/en/puzzle?period=all' => ['.puzzle-search-sort', 'Most solved'],
+            '/en/player-profile/' . PlayerFixture::PLAYER_WITH_STRIPE => ['.list-tools-sort', 'Fastest'],
+            '/en/collection/' . CollectionFixture::COLLECTION_PUBLIC => ['.collection-display', 'Off'],
+            '/en/puzzlers' => ['.community-scope-dropdown', 'World'],
+        ];
+
+        foreach ($lists as $page => [$place, $chosen]) {
+            $list = $browser->request('GET', $page)->filter($place . ' .action-list');
+            self::assertCount(1, $list, $page);
+            self::assertNotEmpty($list->attr('data-list-title'), $page);
+            self::assertGreaterThan(1, $list->filter('.dropdown-item')->count(), $page);
+            self::assertSame([$chosen], $list->filter('.dropdown-item[aria-current]')->each(static fn (Crawler $line): string => trim($line->text())), $page);
+            self::assertCount(1, $list->filter('.action-list-icon .bi-check-lg'), $page);
+            self::assertCount(1, $list->filter('.dropdown-item[aria-current] .bi-check-lg'), $page);
+        }
+    }
+
     public function testTheListsInAConversationKeepTheirPuzzleAfterAnAction(): void
     {
         $browser = self::createClient();

@@ -5,30 +5,32 @@
     Expects: criteria, seed, solving (null|LineUp), line_up_choices (null|ViewerLineUpChoices), budget_ignores_line_up
 #}
 {%- if line_up_choices|default(null) is not null and not line_up_choices.isEmpty -%}
-    {%- set current_label -%}
-        {%- if solving is null -%}{{ 'insights.line_up.estimates_for.solo_short'|trans }}{%- elseif solving.name is not null -%}{{ solving.name }}{%- else -%}{{ 'insights.line_up.estimates_for.you_and'|trans({'%names%': solving.membersLabel}) }}{%- endif -%}
-    {%- endset -%}
+    {#- A string, not a captured one: |trans would escape a captured name twice ("Night &amp; Co") -#}
+    {%- set current_label = solving is null
+        ? 'insights.line_up.estimates_for.solo_short'|trans
+        : (solving.name ?? 'insights.line_up.estimates_for.you_and'|trans({'%names%': solving.membersLabel})) -%}
     <div class="d-flex flex-wrap align-items-center justify-content-center gap-2 mb-3" data-testid="picker-solving">
         <div class="dropdown">
             <button class="lu-estimates-for" type="button" data-bs-toggle="dropdown" data-bs-strategy="fixed" aria-expanded="false">
                 {{ own_icon(solving is null ? 'one' : (solving.size == 2 ? 'pair' : 'team'), 'line', 'bi') }}
-                <span class="lu-estimates-for__label">{{ 'puzzle_picker.solving.label'|trans({'%who%': current_label|trim}) }}</span>
+                <span class="lu-estimates-for__label">{{ 'puzzle_picker.solving.label'|trans({'%who%': current_label}) }}</span>
                 <i class="bi bi-chevron-down small" aria-hidden="true"></i>
             </button>
-            <ul class="dropdown-menu" style="max-width: min(22rem, 92vw);">
-                <li>
-                    <a class="dropdown-item d-flex align-items-center gap-2{{ solving is null ? ' active' }}" rel="nofollow" href="{{ path('puzzle_picker', criteria.withSolving('solo').toQueryParams(seed)) }}">
-                        <i class="bi {{ solving is null ? 'bi-check-circle-fill' : 'bi-circle' }}" aria-hidden="true"></i>{{ 'insights.line_up.estimates_for.solo'|trans }}
-                    </a>
-                </li>
+            <ul class="dropdown-menu action-list" {{ include('action_list/_attributes.html.twig', {title: 'puzzle_picker.solving.label'|trans({'%who%': ''})|trim}, with_context = false) }}>
+                {{ include('action_list/_choice.html.twig', {
+                    label: 'insights.line_up.estimates_for.solo'|trans,
+                    chosen: solving is null,
+                    url: path('puzzle_picker', criteria.withSolving('solo').toQueryParams(seed)),
+                    rel: 'nofollow',
+                }, with_context = false) }}
                 {%- for line_up in line_up_choices.lineUps -%}
-                    {%- set active = solving is not null and solving.teamId == line_up.teamId -%}
-                    <li>
-                        <a class="dropdown-item d-flex align-items-center gap-2 text-truncate{{ active ? ' active' }}" rel="nofollow" href="{{ path('puzzle_picker', criteria.withSolving(line_up.teamId).toQueryParams(seed)) }}">
-                            <i class="bi {{ active ? 'bi-check-circle-fill' : 'bi-circle' }}" aria-hidden="true"></i>
-                            <span class="text-truncate">{{ include('insights/line_up/_name.html.twig', {line_up: line_up}, with_context = false) }}</span>
-                        </a>
-                    </li>
+                    {%- set line_up_name %}{{ include('insights/line_up/_name.html.twig', {line_up: line_up}, with_context = false) }}{% endset -%}
+                    {{ include('action_list/_choice.html.twig', {
+                        label: line_up_name,
+                        chosen: solving is not null and solving.teamId == line_up.teamId,
+                        url: path('puzzle_picker', criteria.withSolving(line_up.teamId).toQueryParams(seed)),
+                        rel: 'nofollow',
+                    }, with_context = false) }}
                 {%- endfor -%}
             </ul>
         </div>

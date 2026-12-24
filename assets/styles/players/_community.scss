@@ -91,23 +91,21 @@ $community-card-radius: .75rem;
     background: rgba(118, 118, 128, .12);
 }
 
-.community-scope-menu {
-    width: min(22rem, calc(100vw - 2rem));
-    padding: .375rem 0;
+// The country field is the last line of the list (_action-list.scss): beside the button its countries open over the page
+.dropdown-menu.community-scope-menu:not([popover]) {
+    width: min(20rem, calc(100vw - 2rem));
+    max-height: none;
+    overflow: visible;
 }
 
-.community-scope-item {
-    display: flex;
-    align-items: center;
-    gap: .625rem;
-    min-height: 44px;
-
-    &[aria-current="page"] {
-        font-weight: $font-weight-semibold;
+// On a phone the list grows under the field for them
+.community-scope-menu[popover] {
+    .ts-dropdown-content {
+        max-height: 11rem;
     }
 
-    &[hidden] {
-        display: none;
+    &:has(.dropdown-active) .community-scope-other {
+        padding-bottom: 12.5rem;
     }
 }
 

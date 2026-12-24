@@ -104,7 +104,7 @@ final class PlayerSolvedPuzzlesPlacingTest extends WebTestCase
         $member = $this->results($this->signedIn(PlayerFixture::PLAYER_WITH_STRIPE));
         $member->call('changeSortBy', ['sort' => 'ahead_of_prediction']);
         self::assertSame('ahead_of_prediction', $this->component($member)->sortBy);
-        self::assertCount(1, $member->render()->crawler()->filter('.dropdown-item.active[data-live-sort-param="ahead_of_prediction"]'));
+        self::assertCount(1, $member->render()->crawler()->filter('.dropdown-item[aria-current="true"][data-live-sort-param="ahead_of_prediction"]'));
     }
 
     public function testNoPredictionSortsOnTheProfileOfAPlayerWhoTurnedPredictionsOff(): void

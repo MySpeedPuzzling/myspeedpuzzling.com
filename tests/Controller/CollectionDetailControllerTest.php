@@ -299,7 +299,7 @@ final class CollectionDetailControllerTest extends WebTestCase
         $this->assertResponseIsSuccessful();
 
         self::assertStringContainsString('Display: My times', $crawler->filter('.collection-display-toggle')->text());
-        self::assertCount(1, $crawler->filter('.collection-display button[value="times"].active'));
+        self::assertCount(1, $crawler->filter('.collection-display button[value="times"][aria-current="true"]'));
         self::assertCount(2, $crawler->filter('.collection-my-times'));
 
         // PLAYER_REGULAR on PUZZLE_500_02: 36:40 -> 31:40 -> 28:20 (10 days ago); latest = fastest -> no latest line
@@ -366,7 +366,7 @@ final class CollectionDetailControllerTest extends WebTestCase
         $this->assertResponseIsSuccessful();
         self::assertStringContainsString('Display: My times', $crawler->filter('.collection-display-toggle')->text());
         self::assertStringNotContainsString('predictions', $crawler->filter('.collection-display-toggle')->text());
-        self::assertCount(1, $crawler->filter('.collection-display button[value="times"].active'));
+        self::assertCount(1, $crawler->filter('.collection-display button[value="times"][aria-current="true"]'));
 
         $item = $crawler->filter('#library-collection-' . PuzzleFixture::PUZZLE_500_01);
         self::assertSame('Solved 1×', $item->filter('.collection-my-times-solved')->text());

@@ -98,7 +98,7 @@ chips stay 32 dp visually): segments, chips, the scope button, See all, the Solo
 
 ### Web, phone (< 992 px)
 
-- Header line: H1 + a scope **dropdown button** (Bootstrap dropdown, all web widths): World, your country (the guest
+- Header line: H1 + a scope **dropdown button** (the list behind ⋯ of `.claude/rules/frontend.md`, from the bottom on phones): World, your country (the guest
   guess `players_scope_guess_controller.js` fills it), then the existing country typeahead
   (`country_typeahead_controller.js`, TomSelect, flags and counts). No offcanvas sheet.
 - The in-page instant search field (`Players:Search`) stays - the web has no native screen.

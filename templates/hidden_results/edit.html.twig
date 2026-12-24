@@ -87,7 +87,7 @@
                 {{ form_label(form.finishedAt) }}
                 <div class="position-relative" style="max-width: 24rem;">
                     {{ form_widget(form.finishedAt, {attr: {class: 'form-control rounded date-picker pe-5', 'data-datepicker-options': '{"altInput": true, "dateFormat": "d.m.Y", "maxDate": "today"}'}|merge(date_wrong ? {'aria-invalid': 'true', 'aria-describedby': form.finishedAt.vars.id ~ '_error1'} : {})}) }}
-                    <i class="ci-calendar position-absolute top-50 end-0 translate-middle-y me-3" style="pointer-events: none;"></i>
+                    {{ own_icon('cal', 'line', 'bi position-absolute top-50 end-0 translate-middle-y me-3 pe-none') }}
                 </div>
                 {{ form_errors(form.finishedAt) }}
             </div>

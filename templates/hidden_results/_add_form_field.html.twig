@@ -58,7 +58,7 @@
                 } %}
                 <div class="position-relative">
                     <input type="text" class="form-control rounded date-picker pe-5" id="hidden-until-at" name="hidden_until[at]" value="{{ hidden_until.at }}" autocomplete="off" data-hidden-until-target="at" data-action="change->hidden-until#clearMissing" data-datepicker-options="{{ hidden_until_picker|json_encode|e('html_attr') }}">
-                    <i class="ci-calendar position-absolute top-50 end-0 translate-middle-y me-3" style="pointer-events: none;"></i>
+                    {{ own_icon('cal', 'line', 'bi position-absolute top-50 end-0 translate-middle-y me-3 pe-none') }}
                 </div>
             </div>
             <div class="col-sm-6 field">

@@ -304,26 +304,29 @@
                 </h2>
 
                 {% if logged_user.profile is not null and logged_user.profile.playerId is same as player.playerId %}
-                    <div class="mb-3" style="max-width: 450px;" data-controller="clipboard">
+                    {%- set referral_url = url('homepage', {'_locale': 'en', 'ref': player.code}) %}
+                    <div class="mb-3" style="max-width: 32rem;" data-controller="clipboard copy-link" data-copy-link-url-value="{{ referral_url }}" data-copy-link-copied-value="{{ 'photo_wall.copied'|trans }}">
                         {{ include('form/_label.html.twig', {words: 'referral.profile.share_link'|trans, for: 'referral-link'}, with_context: false) }}
-                        <div class="input-group">
+                        <div class="d-flex flex-wrap align-items-center gap-2">
                             <input
                                 id="referral-link"
                                 data-action="click->clipboard#selectInputContent dblclick->clipboard#selectInputContent focus->clipboard#selectInputContent"
-                                {{ stimulus_target('clipboard', 'input') }}
-                                value="{{ url('homepage', {'_locale': 'en', 'ref': player.code}) }}"
-                                class="form-control field-readonly"
+                                data-clipboard-target="input"
+                                data-copy-link-target="field"
+                                value="{{ referral_url }}"
+                                class="form-control field-readonly flex-grow-1"
+                                style="flex-basis: 18rem; width: auto;"
                                 type="text"
                                 readonly
                             >
                             {% if is_web() %}
-                            <button {{ stimulus_action('clipboard', 'copyToClipboard', 'click') }} class="btn btn-primary" type="button" aria-label="{{ 'referral.dashboard.copy_link'|trans }}">
-                                <i {{ stimulus_target('clipboard', 'buttonIcon') }} class="bi bi-box-arrow-up" aria-hidden="true"></i>
+                            <button class="btn btn-outline-primary btn-sm" type="button" data-copy-link-target="button" data-action="copy-link#copy">
+                                <i class="bi bi-copy me-1" aria-hidden="true"></i><span>{{ 'photo_wall.copy'|trans }}</span>
                             </button>
                             {% endif %}
                         </div>
                         {% if is_native_app() %}
-                            {{ include('_share_link_button.html.twig', {url: url('homepage', {'_locale': 'en', 'ref': player.code}), title: 'MySpeedPuzzling', label: 'player_header.share'|trans, class: 'btn btn-sm btn-primary mt-2'}, with_context = false) }}
+                            {{ include('_share_link_button.html.twig', {url: referral_url, title: 'MySpeedPuzzling', label: 'player_header.share'|trans, class: 'btn btn-sm btn-primary mt-2'}, with_context = false) }}
                         {% endif %}
                     </div>
                 {% endif %}

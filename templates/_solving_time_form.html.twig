@@ -196,6 +196,7 @@
              }|json_encode }}"
              {% endif %}
              {% endif %}>
+            {% if any_puzzle or puzzle_change %}<template data-time-form-autocomplete-target="searchIcon">{{ own_icon('search', 'line', 'bi me-1') }}</template>{% endif %}
             <div class="col-lg-6 order-lg-1" {% if puzzle_change %}data-controller="toggle"{% endif %}>
 
                 {% if active_puzzle is not null %}
@@ -283,7 +284,7 @@
                                                data-action="input->typed-barcode#type change->typed-barcode#keepInside keydown->typed-barcode#key">
                                         <button type="button" class="btn btn-primary barcode-entry__find" data-testid="find-barcode"
                                                 aria-label="{{ 'scan.typed.find'|trans }}"
-                                                data-action="click->typed-barcode#find"><i class="bi-search" aria-hidden="true"></i><span>{{ 'scan.typed.find'|trans }}</span></button>
+                                                data-action="click->typed-barcode#find">{{ own_icon('search', 'line', 'bi') }}<span>{{ 'scan.typed.find'|trans }}</span></button>
                                         <button type="button" class="btn btn-outline-secondary"
                                                 aria-label="{{ 'scan.puzzle_ean_barcode'|trans }}"
                                                 title="{{ 'scan.puzzle_ean_barcode'|trans }}"
@@ -570,7 +571,7 @@
                             {{ form_label(solving_time_form.finishedAt, null, {'label_attr': {'class': speed ? 'required' : '', 'data-puzzle-add-form-target': 'dateLabel'}}) }}
                             <div class="position-relative">
                                 {{ form_widget(solving_time_form.finishedAt, {'attr': {'data-first-try-check-target': 'date', 'class': 'form-control rounded date-picker pe-5', 'data-datepicker-options': '{"altInput": true, "dateFormat": "d.m.Y", "maxDate": "today"}'}|merge(date_wrong ? {'aria-invalid': 'true', 'aria-describedby': solving_time_form.finishedAt.vars.id ~ '_error1'} : {})}) }}
-                                <i class="ci-calendar position-absolute top-50 end-0 translate-middle-y me-3" style="pointer-events: none;"></i>
+                                {{ own_icon('cal', 'line', 'bi position-absolute top-50 end-0 translate-middle-y me-3 pe-none') }}
                             </div>
                             {{ form_help(solving_time_form.finishedAt) }}
                             {{ form_errors(solving_time_form.finishedAt) }}
@@ -714,14 +715,14 @@
                                     <input type="text" class="form-control" id="main-collection-only"
                                            value="{{ 'collections.system_name'|trans }}" disabled readonly>
                                     <span class="input-group-text">
-                                        <i class="ci-locked" aria-hidden="true"></i>
+                                        {{ own_icon('lock', 'line', 'bi') }}
                                     </span>
                                 </div>
                                 <div class="form-text">
                                     {{ 'collections.membership_required.help_text'|trans }}
                                     <button type="button" class="btn btn-link btn-sm p-0 align-baseline"
                                             data-bs-toggle="modal" data-bs-target="#membersExclusiveModal">
-                                        <i class="ci-locked"></i> {{ (sells_membership() ? 'collections.membership_required.unlock_link' : 'membership.members_exclusive_button')|trans }}
+                                        {{ own_icon('lock', 'line', 'bi') }} {{ (sells_membership() ? 'collections.membership_required.unlock_link' : 'membership.members_exclusive_button')|trans }}
                                     </button>
                                 </div>
                             </div>
@@ -801,6 +802,7 @@
                 all_empty: false,
             } %}
         {% endif %}
+        <template data-submit-prevention-target="waitIcon">{{ own_icon('wait', 'line', 'bi') }}</template>
         {{ include('form/_end.html.twig', {
             main: save_words,
             main_attributes: {name: 'submit', 'data-submit-prevention-target': 'submit'},

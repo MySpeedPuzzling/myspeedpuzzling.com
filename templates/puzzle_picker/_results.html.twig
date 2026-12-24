@@ -47,7 +47,7 @@
 
             <div class="d-flex flex-wrap justify-content-center align-items-center gap-2">
                 {% if pick.totalMatching > 1 %}
-                    <a class="btn btn-primary" rel="nofollow" href="{{ path('puzzle_picker', criteria.toQueryParams(next_seed)) }}">
+                    <a class="btn btn-outline-primary" rel="nofollow" href="{{ path('puzzle_picker', criteria.toQueryParams(next_seed)) }}">
                         {{ own_icon('next', 'line', 'bi me-1') }}{{ 'puzzle_picker.results.pick_another'|trans }}
                     </a>
                 {% endif %}

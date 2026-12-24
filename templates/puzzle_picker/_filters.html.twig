@@ -33,32 +33,26 @@
 
 {% set field_source %}
     <fieldset class="{{ is_guest ? 'opacity-50' }}" data-picker-group="personal"{{ is_guest ? ' disabled' }}>
-        <div class="d-flex flex-wrap">
-            {% for option in ['mine', 'not_mine', 'any'] %}
-                <div class="form-check form-option form-check-inline mb-0">
-                    <input type="radio" class="form-check-input" name="source" id="picker-source-{{ option }}" value="{{ option }}" {{ criteria.source.value == option ? 'checked' }}>
-                    <label class="form-option-label" for="picker-source-{{ option }}">{{ ('puzzle_picker.filters.source.' ~ option)|trans }}</label>
-                </div>
-            {% endfor %}
-        </div>
+        {{ include('filters/_choices.html.twig', {
+            id_prefix: 'picker-source',
+            field_name: 'source',
+            any: false,
+            current: criteria.source.value,
+            choices: ['mine', 'not_mine', 'any']|reduce((choices, option) => choices + {(option): ('puzzle_picker.filters.source.' ~ option)|trans}, {}),
+        }, with_context = false) }}
     </fieldset>
 {% endset %}
 
 {% set field_pieces %}
-    <div class="d-flex flex-wrap">
-        {% for chip_value in criteria.piecesChipValues %}
-            <div class="form-check form-option form-check-inline mb-0">
-                <input type="checkbox" class="form-check-input" name="pieces[]" id="picker-pieces-{{ chip_value|replace({'-': 'plus'}) }}" value="{{ chip_value }}" {{ chip_value in pieces_values ? 'checked' }}>
-                <label class="form-option-label" for="picker-pieces-{{ chip_value|replace({'-': 'plus'}) }}">{{ pieces_label(chip_value) }}</label>
-            </div>
-        {% endfor %}
-    </div>
-    <div data-controller="filter-toggle" class="mt-2">
-        <div class="form-check form-switch mb-1">
-            <input class="form-check-input" type="checkbox" role="switch" id="picker-pieces-custom-on" data-filter-toggle-target="switch" data-action="filter-toggle#update" {{ custom_range is not null ? 'checked' }}>
-            <label class="form-check-label fs-sm" for="picker-pieces-custom-on">{{ 'puzzle_picker.filters.pieces.custom'|trans }}</label>
-        </div>
-        <div class="d-flex align-items-center gap-2 ms-4" data-filter-toggle-target="panel">
+    {{ include('filters/_choices.html.twig', {
+        id_prefix: 'picker-pieces',
+        field_name: 'pieces[]',
+        multiple: true,
+        current: pieces_values,
+        choices: criteria.piecesChipValues|reduce((choices, value) => choices + {(value): pieces_label(value)}, {}),
+    }, with_context = false) }}
+    {% set own_range %}
+        <div class="d-flex align-items-center gap-2">
             <label class="visually-hidden" for="picker-pieces-min">{{ 'puzzle_picker.filters.pieces.min'|trans }}</label>
             <input type="number" class="form-control" style="max-width: 6rem;" id="picker-pieces-min" name="pieces_min" min="1" step="1" inputmode="numeric" placeholder="{{ 'puzzle_picker.filters.pieces.min'|trans }}" data-filter-toggle-target="field" value="{{ custom_range is not null and custom_range[0] is not null ? custom_range[0] : '' }}">
             <span class="text-muted">–</span>
@@ -66,7 +60,14 @@
             <input type="number" class="form-control" style="max-width: 6rem;" id="picker-pieces-max" name="pieces_max" min="1" step="1" inputmode="numeric" placeholder="{{ 'puzzle_picker.filters.pieces.max'|trans }}" data-filter-toggle-target="field" value="{{ custom_range is not null and custom_range[1] is not null ? custom_range[1] : '' }}">
             <span class="fs-sm text-muted">{{ 'puzzle_picker.filters.pieces.pieces_word'|trans }}</span>
         </div>
-    </div>
+    {% endset %}
+    {{ include('filters/_switch_with_field.html.twig', {
+        id: 'picker-pieces-custom-on',
+        label: 'puzzle_picker.filters.pieces.custom'|trans,
+        on: custom_range is not null,
+        field: own_range,
+        under: true,
+    }, with_context = false) }}
 {% endset %}
 
 {% set field_solved %}
@@ -74,27 +75,29 @@
     {% set show_count_min = criteria.solved.value == 'any' and criteria.solvedMin > 0 %}
     {% set show_count_max = criteria.solvedMax is not null and criteria.solved.value != 'never' %}
     <fieldset class="{{ is_guest ? 'opacity-50' }}" data-picker-group="personal"{{ is_guest ? ' disabled' }}>
-        <div class="d-flex flex-wrap">
-            {% for option in ['any', 'never', 'before'] %}
-                <div class="form-check form-option form-check-inline mb-0">
-                    <input type="radio" class="form-check-input" name="solved" id="picker-solved-{{ option }}" value="{{ option }}" {{ criteria.solved.value == option ? 'checked' }}>
-                    <label class="form-option-label" for="picker-solved-{{ option }}">{{ ('puzzle_picker.filters.solved.' ~ option)|trans }}</label>
-                </div>
-            {% endfor %}
-        </div>
-        <div data-controller="filter-toggle" class="mt-2">
-            <div class="form-check form-switch mb-1">
-                <input class="form-check-input" type="checkbox" role="switch" id="picker-solved-count-on" data-filter-toggle-target="switch" data-action="filter-toggle#update" {{ show_count_min or show_count_max ? 'checked' }}>
-                <label class="form-check-label fs-sm" for="picker-solved-count-on">{{ 'puzzle_picker.filters.solved.count_toggle'|trans }}</label>
-            </div>
-            <div class="d-flex flex-wrap align-items-center gap-2 ms-4" data-filter-toggle-target="panel">
+        {{ include('filters/_choices.html.twig', {
+            id_prefix: 'picker-solved',
+            field_name: 'solved',
+            any: false,
+            current: criteria.solved.value,
+            choices: ['any', 'never', 'before']|reduce((choices, option) => choices + {(option): ('puzzle_picker.filters.solved.' ~ option)|trans}, {}),
+        }, with_context = false) }}
+        {% set count_range %}
+            <div class="d-flex flex-wrap align-items-center gap-2">
                 <label class="fs-sm text-muted mb-0" for="picker-solved-min">{{ 'puzzle_picker.filters.solved.between'|trans }}</label>
                 <input type="number" class="form-control" style="max-width: 5rem;" id="picker-solved-min" name="solved_min" min="0" max="{{ constant('SpeedPuzzling\\Web\\Value\\PuzzlePickerCriteria::MAX_SOLVE_COUNT') }}" step="1" inputmode="numeric" data-filter-toggle-target="field" data-filter-toggle-default="1" value="{{ show_count_min ? criteria.solvedMin : '' }}">
                 <label class="fs-sm text-muted mb-0" for="picker-solved-max">{{ 'puzzle_picker.filters.solved.and'|trans }}</label>
                 <input type="number" class="form-control" style="max-width: 5rem;" id="picker-solved-max" name="solved_max" min="0" max="{{ constant('SpeedPuzzling\\Web\\Value\\PuzzlePickerCriteria::MAX_SOLVE_COUNT') }}" step="1" inputmode="numeric" data-filter-toggle-target="field" data-filter-toggle-default="3" value="{{ show_count_max ? criteria.solvedMax : '' }}">
                 <span class="fs-sm text-muted">{{ 'puzzle_picker.filters.solved.times'|trans }}</span>
             </div>
-        </div>
+        {% endset %}
+        {{ include('filters/_switch_with_field.html.twig', {
+            id: 'picker-solved-count-on',
+            label: 'puzzle_picker.filters.solved.count_toggle'|trans,
+            on: show_count_min or show_count_max,
+            field: count_range,
+            under: true,
+        }, with_context = false) }}
     </fieldset>
 {% endset %}
 
@@ -120,140 +123,134 @@
 
 {% set field_collections %}
     {% if is_member %}
-        <div class="d-flex flex-wrap">
-            {% for collection in collections %}
-                <div class="form-check form-option form-check-inline mb-0">
-                    <input type="checkbox" class="form-check-input" name="collections[]" id="picker-collection-{{ loop.index }}" value="{{ collection.id }}" {{ collection.id in criteria.collectionIds ? 'checked' }}>
-                    <label class="form-option-label gap-1" for="picker-collection-{{ loop.index }}">
-                        {{ collection.name }} <span class="text-muted">({{ collection.count }})</span>
-                    </label>
-                </div>
-            {% endfor %}
-        </div>
+        {{ include('filters/_choices.html.twig', {
+            id_prefix: 'picker-collection',
+            field_name: 'collections[]',
+            multiple: true,
+            current: criteria.collectionIds,
+            choices: collections|reduce((choices, collection) => choices + {(collection.id): collection.name}, {}),
+            counts: collections|reduce((counts, collection) => counts + {(collection.id): collection.count}, {}),
+        }, with_context = false) }}
         <p class="filter-part-hint mt-2 mb-0">{{ 'puzzle_picker.filters.source.collections_note'|trans }}</p>
     {% endif %}
 {% endset %}
 
 {% set field_difficulty %}
     {% if is_member %}
-        <div class="d-flex flex-wrap">
-            {% for tier in difficulty_tiers %}
-                <div class="form-check form-option form-check-inline mb-0">
-                    <input type="checkbox" class="form-check-input" name="difficulty[]" id="picker-difficulty-{{ tier.value }}" value="{{ tier.value }}" {{ tier.value in criteria.difficultyTiers ? 'checked' }}>
-                    <label class="form-option-label d-inline-flex align-items-center gap-1" for="picker-difficulty-{{ tier.value }}">
-                        <svg class="diff-icon" width="16" height="16" style="color: var(--{{ tier.icon }})"><use href="/difficulty-icons-sprite.svg#{{ tier.icon }}"/></svg>
-                        {{ ('puzzle_intelligence.difficulty.tiers.' ~ tier.name)|trans }}
-                    </label>
-                </div>
-            {% endfor %}
-        </div>
+        {{ include('filters/_choices.html.twig', {
+            id_prefix: 'picker-difficulty',
+            field_name: 'difficulty[]',
+            multiple: true,
+            current: criteria.difficultyTiers,
+            choices: difficulty_tiers|reduce((choices, tier) => choices + {(tier.value): ('puzzle_intelligence.difficulty.tiers.' ~ tier.name)|trans}, {}),
+            levels: difficulty_tiers|reduce((levels, tier) => levels + {(tier.value): tier.icon}, {}),
+        }, with_context = false) }}
         <p class="filter-part-hint mt-2 mb-0">{{ 'puzzle_picker.filters.insights.difficulty_note'|trans }}</p>
     {% endif %}
 {% endset %}
 
 {# Never-solved puzzles are included unless the box is ticked #}
 {% set field_since %}
-    <div data-controller="filter-toggle">
-        <div class="form-check form-switch mb-1">
-            <input class="form-check-input" type="checkbox" role="switch" id="picker-since-on" data-filter-toggle-target="switch" data-action="filter-toggle#update" {{ criteria.sinceAmount is not null ? 'checked' }}>
-            <label class="form-check-label fs-sm" for="picker-since-on">{{ 'puzzle_picker.filters.since.toggle'|trans }}</label>
+    {% set since_field %}
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <label class="fs-sm text-muted mb-0" for="picker-since">{{ 'puzzle_picker.filters.since.more_than'|trans }}</label>
+            <input type="number" class="form-control" style="max-width: 5rem;" id="picker-since" name="since" min="1" max="{{ constant('SpeedPuzzling\\Web\\Value\\PuzzlePickerCriteria::MAX_SINCE_AMOUNT') }}" step="1" inputmode="numeric" data-filter-toggle-target="field" data-filter-toggle-default="6" value="{{ criteria.sinceAmount ?? '' }}">
+            <label class="visually-hidden" for="picker-since-unit">{{ 'puzzle_picker.filters.since.unit'|trans }}</label>
+            <select class="form-select" style="max-width: 8rem;" id="picker-since-unit" name="since_unit" data-filter-toggle-target="field">
+                {% for unit in ['d', 'w', 'm'] %}
+                    <option value="{{ unit }}" {{ (criteria.sinceAmount is not null ? criteria.sinceUnit.value : 'm') == unit ? 'selected' }}>{{ ('puzzle_picker.filters.since.units.' ~ unit)|trans }}</option>
+                {% endfor %}
+            </select>
         </div>
-        <div class="ms-4" data-filter-toggle-target="panel">
-            <div class="d-flex flex-wrap align-items-center gap-2">
-                <label class="fs-sm text-muted mb-0" for="picker-since">{{ 'puzzle_picker.filters.since.more_than'|trans }}</label>
-                <input type="number" class="form-control" style="max-width: 5rem;" id="picker-since" name="since" min="1" max="{{ constant('SpeedPuzzling\\Web\\Value\\PuzzlePickerCriteria::MAX_SINCE_AMOUNT') }}" step="1" inputmode="numeric" data-filter-toggle-target="field" data-filter-toggle-default="6" value="{{ criteria.sinceAmount ?? '' }}">
-                <label class="visually-hidden" for="picker-since-unit">{{ 'puzzle_picker.filters.since.unit'|trans }}</label>
-                <select class="form-select" style="max-width: 8rem;" id="picker-since-unit" name="since_unit" data-filter-toggle-target="field">
-                    {% for unit in ['d', 'w', 'm'] %}
-                        <option value="{{ unit }}" {{ (criteria.sinceAmount is not null ? criteria.sinceUnit.value : 'm') == unit ? 'selected' }}>{{ ('puzzle_picker.filters.since.units.' ~ unit)|trans }}</option>
-                    {% endfor %}
-                </select>
-            </div>
-            <div class="form-check mt-1 mb-0">
-                <input class="form-check-input" type="checkbox" name="since_require_solved" value="1" id="picker-since-require-solved" data-filter-toggle-target="field" {{ criteria.sinceRequireSolved ? 'checked' }}>
-                <label class="form-check-label fs-sm" for="picker-since-require-solved">{{ 'puzzle_picker.filters.since.require_solved'|trans }}</label>
-            </div>
-            <div class="filter-part-hint mt-2 mb-0">{{ 'puzzle_picker.filters.since.note'|trans }}</div>
+        <div class="form-check mt-1 mb-0">
+            <input class="form-check-input" type="checkbox" name="since_require_solved" value="1" id="picker-since-require-solved" data-filter-toggle-target="field" {{ criteria.sinceRequireSolved ? 'checked' }}>
+            <label class="form-check-label fs-sm" for="picker-since-require-solved">{{ 'puzzle_picker.filters.since.require_solved'|trans }}</label>
         </div>
-    </div>
+        <div class="filter-part-hint mt-2 mb-0">{{ 'puzzle_picker.filters.since.note'|trans }}</div>
+    {% endset %}
+    {{ include('filters/_switch_with_field.html.twig', {
+        id: 'picker-since-on',
+        label: 'puzzle_picker.filters.since.toggle'|trans,
+        on: criteria.sinceAmount is not null,
+        field: since_field,
+    }, with_context = false) }}
 {% endset %}
 
 {# Solo times only #}
 {% set field_my_time %}
-    <div data-controller="filter-toggle">
-        <div class="form-check form-switch mb-1">
-            <input class="form-check-input" type="checkbox" role="switch" id="picker-my-time-on" data-filter-toggle-target="switch" data-action="filter-toggle#update" {{ criteria.myTime is not null ? 'checked' }}>
-            <label class="form-check-label fs-sm" for="picker-my-time-on">{{ 'puzzle_picker.filters.my_time.toggle'|trans }}</label>
+    {% set my_time_field %}
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <label class="fs-sm text-muted mb-0" for="picker-my-time">{{ 'puzzle_picker.filters.my_time.label'|trans }}</label>
+            <select class="form-select" style="max-width: 9rem;" id="picker-my-time" name="my_time" data-filter-toggle-target="field">
+                {% for metric in ['fastest', 'latest', 'first'] %}
+                    <option value="{{ metric }}" {{ (criteria.myTime is not null ? criteria.myTime.value : 'fastest') == metric ? 'selected' }}>{{ ('puzzle_picker.filters.my_time.' ~ metric)|trans }}</option>
+                {% endfor %}
+            </select>
+            <label class="visually-hidden" for="picker-my-time-op">{{ 'puzzle_picker.filters.my_time.op_label'|trans }}</label>
+            <select class="form-select" style="max-width: 8rem;" id="picker-my-time-op" name="my_time_op" data-filter-toggle-target="field">
+                {% for op in ['lt', 'gt'] %}
+                    <option value="{{ op }}" {{ criteria.myTimeOperator.value == op ? 'selected' }}>{{ ('puzzle_picker.filters.my_time.' ~ op)|trans }}</option>
+                {% endfor %}
+            </select>
+            <label class="visually-hidden" for="picker-my-time-minutes">{{ 'puzzle_picker.filters.budget.minutes'|trans }}</label>
+            <input type="number" class="form-control" style="max-width: 6rem;" id="picker-my-time-minutes" name="my_time_minutes" min="{{ constant('SpeedPuzzling\\Web\\Value\\PuzzlePickerCriteria::MIN_MY_TIME_MINUTES') }}" max="{{ constant('SpeedPuzzling\\Web\\Value\\PuzzlePickerCriteria::MAX_MY_TIME_MINUTES') }}" step="1" inputmode="numeric" data-filter-toggle-target="field" data-filter-toggle-default="60" value="{{ criteria.myTimeMinutes ?? '' }}">
+            <span class="fs-sm text-muted">{{ 'puzzle_picker.filters.budget.minutes'|trans }}</span>
         </div>
-        <div class="ms-4" data-filter-toggle-target="panel">
-            <div class="d-flex flex-wrap align-items-center gap-2">
-                <label class="fs-sm text-muted mb-0" for="picker-my-time">{{ 'puzzle_picker.filters.my_time.label'|trans }}</label>
-                <select class="form-select" style="max-width: 9rem;" id="picker-my-time" name="my_time" data-filter-toggle-target="field">
-                    {% for metric in ['fastest', 'latest', 'first'] %}
-                        <option value="{{ metric }}" {{ (criteria.myTime is not null ? criteria.myTime.value : 'fastest') == metric ? 'selected' }}>{{ ('puzzle_picker.filters.my_time.' ~ metric)|trans }}</option>
-                    {% endfor %}
-                </select>
-                <label class="visually-hidden" for="picker-my-time-op">{{ 'puzzle_picker.filters.my_time.op_label'|trans }}</label>
-                <select class="form-select" style="max-width: 8rem;" id="picker-my-time-op" name="my_time_op" data-filter-toggle-target="field">
-                    {% for op in ['lt', 'gt'] %}
-                        <option value="{{ op }}" {{ criteria.myTimeOperator.value == op ? 'selected' }}>{{ ('puzzle_picker.filters.my_time.' ~ op)|trans }}</option>
-                    {% endfor %}
-                </select>
-                <label class="visually-hidden" for="picker-my-time-minutes">{{ 'puzzle_picker.filters.budget.minutes'|trans }}</label>
-                <input type="number" class="form-control" style="max-width: 6rem;" id="picker-my-time-minutes" name="my_time_minutes" min="{{ constant('SpeedPuzzling\\Web\\Value\\PuzzlePickerCriteria::MIN_MY_TIME_MINUTES') }}" max="{{ constant('SpeedPuzzling\\Web\\Value\\PuzzlePickerCriteria::MAX_MY_TIME_MINUTES') }}" step="1" inputmode="numeric" data-filter-toggle-target="field" data-filter-toggle-default="60" value="{{ criteria.myTimeMinutes ?? '' }}">
-                <span class="fs-sm text-muted">{{ 'puzzle_picker.filters.budget.minutes'|trans }}</span>
-            </div>
-            <div class="filter-part-hint mt-2 mb-0">{{ 'puzzle_picker.filters.my_time.note'|trans }}</div>
-        </div>
-    </div>
+        <div class="filter-part-hint mt-2 mb-0">{{ 'puzzle_picker.filters.my_time.note'|trans }}</div>
+    {% endset %}
+    {{ include('filters/_switch_with_field.html.twig', {
+        id: 'picker-my-time-on',
+        label: 'puzzle_picker.filters.my_time.toggle'|trans,
+        on: criteria.myTime is not null,
+        field: my_time_field,
+    }, with_context = false) }}
 {% endset %}
 
 {% set field_community %}
-    <div class="d-flex flex-wrap">
-        {% for option in community_options %}
-            <div class="form-check form-option form-check-inline mb-0">
-                <input type="radio" class="form-check-input" name="community" id="picker-community-{{ option.key }}" value="{{ option.value }}" {{ (option.value == '' ? criteria.community is null : (criteria.community is not null and criteria.community.value == option.value)) ? 'checked' }}>
-                <label class="form-option-label" for="picker-community-{{ option.key }}">{{ ('puzzle_picker.filters.community.' ~ option.key)|trans({'%count%': option.count|default(0)}) }}</label>
-            </div>
-        {% endfor %}
-    </div>
+    {{ include('filters/_choices.html.twig', {
+        id_prefix: 'picker-community',
+        field_name: 'community',
+        any: false,
+        current: criteria.community.value ?? '',
+        choices: community_options|reduce((choices, option) => choices + {(option.value): ('puzzle_picker.filters.community.' ~ option.key)|trans({'%count%': option.count|default(0)})}, {}),
+    }, with_context = false) }}
 {% endset %}
 
 {# Free for everybody, the source differs: a member's own predictions, or the average of the community #}
 {% set field_budget %}
-    <div data-controller="filter-toggle">
-        <div class="form-check form-switch mb-1">
-            <input class="form-check-input" type="checkbox" role="switch" id="picker-budget-on" data-filter-toggle-target="switch" data-action="filter-toggle#update" {{ criteria.predictedMaxMinutes is not null ? 'checked' }}>
-            <label class="form-check-label fs-sm" for="picker-budget-on">{{ 'puzzle_picker.filters.budget.toggle'|trans }}</label>
+    {% set budget_field %}
+        <div class="d-flex align-items-center gap-2">
+            <label class="fs-sm text-muted mb-0" for="picker-predicted-max">{{ 'puzzle_picker.filters.budget.i_have'|trans }}</label>
+            <input type="number" class="form-control" style="max-width: 6rem;" id="picker-predicted-max" name="predicted_max" min="{{ constant('SpeedPuzzling\\Web\\Value\\PuzzlePickerCriteria::MIN_PREDICTED_MINUTES') }}" max="{{ constant('SpeedPuzzling\\Web\\Value\\PuzzlePickerCriteria::MAX_PREDICTED_MINUTES') }}" step="5" inputmode="numeric" data-filter-toggle-target="field" data-filter-toggle-default="60" value="{{ criteria.predictedMaxMinutes ?? '' }}">
+            <span class="fs-sm text-muted">{{ 'puzzle_picker.filters.budget.minutes'|trans }}</span>
         </div>
-        <div class="ms-4" data-filter-toggle-target="panel">
-            <div class="d-flex align-items-center gap-2">
-                <label class="fs-sm text-muted mb-0" for="picker-predicted-max">{{ 'puzzle_picker.filters.budget.i_have'|trans }}</label>
-                <input type="number" class="form-control" style="max-width: 6rem;" id="picker-predicted-max" name="predicted_max" min="{{ constant('SpeedPuzzling\\Web\\Value\\PuzzlePickerCriteria::MIN_PREDICTED_MINUTES') }}" max="{{ constant('SpeedPuzzling\\Web\\Value\\PuzzlePickerCriteria::MAX_PREDICTED_MINUTES') }}" step="5" inputmode="numeric" data-filter-toggle-target="field" data-filter-toggle-default="60" value="{{ criteria.predictedMaxMinutes ?? '' }}">
-                <span class="fs-sm text-muted">{{ 'puzzle_picker.filters.budget.minutes'|trans }}</span>
-            </div>
-            <div class="filter-part-hint puzzle-picker-budget-engine mt-2 mb-0">
-                {% if criteria.usesPersonalPrediction %}
-                    {{ own_icon('one', 'line', 'bi me-1') }}{{ 'puzzle_picker.filters.budget.engine_personal'|trans }}
-                {% else %}
-                    {{ own_icon('team', 'line', 'bi me-1') }}{{ 'puzzle_picker.filters.budget.engine_community'|trans }}
-                {% endif %}
-            </div>
+        <div class="filter-part-hint puzzle-picker-budget-engine mt-2 mb-0">
+            {% if criteria.usesPersonalPrediction %}
+                {{ own_icon('one', 'line', 'bi me-1') }}{{ 'puzzle_picker.filters.budget.engine_personal'|trans }}
+            {% else %}
+                {{ own_icon('team', 'line', 'bi me-1') }}{{ 'puzzle_picker.filters.budget.engine_community'|trans }}
+            {% endif %}
         </div>
-    </div>
+    {% endset %}
+    {{ include('filters/_switch_with_field.html.twig', {
+        id: 'picker-budget-on',
+        label: 'puzzle_picker.filters.budget.toggle'|trans,
+        on: criteria.predictedMaxMinutes is not null,
+        field: budget_field,
+    }, with_context = false) }}
 {% endset %}
 
 {% set field_gap %}
     {% if predictions_on %}
         <div data-controller="filter-toggle">
-            <div class="d-flex flex-wrap">
-                {% for option in ['any', 'slower', 'faster'] %}
-                    <div class="form-check form-option form-check-inline mb-0">
-                        <input type="radio" class="form-check-input" name="gap" id="picker-gap-{{ option }}" value="{{ option == 'any' ? '' : option }}" data-filter-toggle-target="switch" data-action="filter-toggle#update" {% if option == 'any' %}data-filter-toggle-opens="false"{% endif %} {{ (option == 'any' ? criteria.gap is null : (criteria.gap is not null and criteria.gap.value == option)) ? 'checked' }}>
-                        <label class="form-option-label" for="picker-gap-{{ option }}">{{ ('puzzle_picker.filters.insights.gap.' ~ option)|trans }}</label>
-                    </div>
-                {% endfor %}
-            </div>
+            {{ include('filters/_choices.html.twig', {
+                id_prefix: 'picker-gap',
+                field_name: 'gap',
+                any: false,
+                opens_field: true,
+                current: criteria.gap.value ?? '',
+                choices: {'': 'any', slower: 'slower', faster: 'faster'}|map(option => ('puzzle_picker.filters.insights.gap.' ~ option)|trans),
+            }, with_context = false) }}
             <div class="ms-1 mt-2" data-filter-toggle-target="panel">
                 <div class="d-flex align-items-center gap-2">
                     <label class="fs-sm text-muted mb-0" for="picker-gap-min">{{ 'puzzle_picker.filters.insights.gap.by_at_least'|trans }}</label>
@@ -268,14 +265,13 @@
 
 {% set field_order %}
     {% if predictions_on %}
-        <div class="d-flex flex-wrap">
-            {% for option in ['random', 'gap_slower', 'gap_faster'] %}
-                <div class="form-check form-option form-check-inline mb-0">
-                    <input type="radio" class="form-check-input" name="order" id="picker-order-{{ option }}" value="{{ option }}" {{ criteria.order.value == option ? 'checked' }}>
-                    <label class="form-option-label" for="picker-order-{{ option }}">{{ ('puzzle_picker.filters.insights.order.' ~ option)|trans }}</label>
-                </div>
-            {% endfor %}
-        </div>
+        {{ include('filters/_choices.html.twig', {
+            id_prefix: 'picker-order',
+            field_name: 'order',
+            any: false,
+            current: criteria.order.value,
+            choices: ['random', 'gap_slower', 'gap_faster']|reduce((choices, option) => choices + {(option): ('puzzle_picker.filters.insights.order.' ~ option)|trans}, {}),
+        }, with_context = false) }}
     {% endif %}
 {% endset %}
 

@@ -1239,6 +1239,7 @@ button[data-submit-prevention-target] {
     top: 0;
     right: 0;
     background: #fff;
+    box-shadow: $shadow-disc; // it floats over the chart
 }
 
 canvas {

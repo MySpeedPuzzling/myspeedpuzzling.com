@@ -292,6 +292,7 @@ $multiscan-top-corners: $card-inner-border-radius $card-inner-border-radius 0 0;
         width: 34px;
         height: 34px;
         padding: 0;
+        box-shadow: $shadow-disc;
         display: inline-flex;
         align-items: center;
         justify-content: center;

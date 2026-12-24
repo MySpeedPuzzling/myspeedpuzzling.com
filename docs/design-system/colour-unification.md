@@ -19,6 +19,8 @@ So this is a clean-up, not a new look: what is coral stays coral, and the many h
 | Buttons (white label), links, outlines, selected state, icons, tints, charts | #fe696a | `$primary` |
 | Small coral text on a tint | #c7393b | `$primary-ink` |
 | The solid fill of an icon that is on, nothing else | #ee5253 | see `icons.md` |
+| Green words and small ticks on a light ground (`.text-success` is this colour) | #17714a | `$success-ink` |
+| Green fills, big numbers, charts | #42d697 | `$success` |
 | Secondary text in new parts | #5b6478 | `$text-soft` |
 | Secondary text on pages not moved yet, ⋯, placeholders | #7d879c | `$gray-600` |
 

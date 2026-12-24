@@ -520,7 +520,7 @@ $hf-chips-fade: 28px;
 
     .bi {
         flex: none;
-        color: $success;
+        color: $success-ink;
         font-size: 1.25rem;
         line-height: 1;
         // Beside the first line of the words
@@ -1449,7 +1449,7 @@ $hf-chips-fade: 28px;
 
 .hf-caught-up {
     .bi {
-        color: $success;
+        color: $success-ink;
         font-size: 1.25rem;
     }
 }

@@ -16,6 +16,7 @@ use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\Form\FormError;
 use Symfony\Component\Form\FormEvent;
 use Symfony\Component\Form\FormEvents;
+use Symfony\Component\OptionsResolver\Options;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -123,5 +124,7 @@ final class EditHiddenResultFormType extends AbstractType
         ]);
         $resolver->setRequired('kind');
         $resolver->setAllowedTypes('kind', HiddenResultKind::class);
+        // The star of a finished result stands at its time, whose name is written by hand
+        $resolver->setDefault('field_marks', static fn (Options $options): null|bool => $options['kind'] === HiddenResultKind::Finished ? true : null);
     }
 }

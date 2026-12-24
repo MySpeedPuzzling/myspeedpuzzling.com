@@ -879,8 +879,8 @@ loading_place:
     "members_text": "Pon a todos en una sola clasificación: los miembros comparan hasta %count% jugadores, parejas y equipos, con gráficos."
 "edit_time":
   "meta":
-    "title": "Editando Datos de Tiempo del Rompecabezas"
-  "title": "Editando Datos de Tiempo del Rompecabezas"
+    "title": "Editar tiempo"
+  "title": "Editar tiempo"
   "delete_button": "Eliminar — ¡nunca pasó!"
   "delete_modal_confirm": "¿Realmente eliminar?"
   "delete_xp_warning": "Perderás los %xp% XP ganados con esta resolución."
@@ -19444,7 +19444,6 @@ native_app:
         terms_of_service: "Términos de servicio"
         organizations: "Organizaciones"
         events_archive: "Eventos %year%"
-        edit_time: "Editar tiempo"
         guide_average: "Tiempos medios"
         guide_how_long: "1000 piezas: ¿cuánto?"
         puzzle_library: "Biblioteca de puzzles"

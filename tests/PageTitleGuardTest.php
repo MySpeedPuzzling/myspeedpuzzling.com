@@ -45,10 +45,6 @@ final class PageTitleGuardTest extends TestCase
         'event_wizard/_page.html.twig' => 'the organiser pages\' head, the same size variables',
         'participants_sheet/page.html.twig' => 'a bar above a full-screen sheet',
         'players/scope.html.twig' => 'a sheet',
-        // The forms of a result, a head of their own with the steps
-        'puzzle_add.html.twig' => 'the form of a result',
-        'edit-time.html.twig' => 'the form of a result',
-        'hidden_results/' => 'the form of a result nobody sees yet',
         // Live screens: read from a distance, driven by a script
         'compete/' => 'the competitor\'s screen',
         'live_results/' => 'live results board',

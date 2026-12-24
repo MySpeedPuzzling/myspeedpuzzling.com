@@ -921,8 +921,8 @@ comparison:
   "title": "Nedávná aktivita"
 "edit_time":
   "meta":
-    "title": "Úprava údajů o skládání"
-  "title": "Úprava údajů o skládání"
+    "title": "Upravit čas"
+  "title": "Upravit čas"
   "back_to": "Zpět na %title%"
   "delete_button": "Smazat — nikdy se to nestalo!"
   "delete_modal_confirm": "Opravdu smazat?"
@@ -19440,7 +19440,6 @@ native_app:
         terms_of_service: "Obchodní podmínky"
         organizations: "Organizace"
         events_archive: "Eventy %year%"
-        edit_time: "Upravit čas"
         guide_average: "Průměrné časy"
         guide_how_long: "Jak dlouho 1000 dílků"
         puzzle_library: "Puzzle knihovna"

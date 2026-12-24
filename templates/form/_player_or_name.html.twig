@@ -1,6 +1,7 @@
 {#
-    "A player code or a name": the box, beside it the player's favourites who fill it (favorite_player_select_controller.js),
-    below it the people of their conversations where the page knows them. Lending, borrowing, passing on, reserving, selling.
+    "A player code or a name": the box, below it the player's favourites who fill it (favorite_player_select_controller.js)
+    and the people of their conversations where the page knows them - each a line of its own, a phone shows the whole name.
+    Lending, borrowing, passing on, reserving, selling.
 
     Inputs:
       - field: the form's text field
@@ -13,17 +14,15 @@
 {%- set person_described = person_wrong ? field.vars.id ~ '_error1' : (person_help ? field.vars.id ~ '_help' : null) -%}
 <div class="field" data-controller="favorite-player-select">
     {{ form_label(field) }}
-    <div class="input-group">
+    <div class="d-grid gap-2">
         {{ form_widget(field, {attr: {'data-favorite-player-select-target': 'input'}|merge(person_described ? {'aria-describedby': person_described} : {})|merge(person_wrong ? {'aria-invalid': 'true'} : {})}) }}
         {% if favorite_players|default([]) is not empty %}
             {{ _self.people('forms.choose_from_favorites'|trans, favorite_players) }}
         {% endif %}
-    </div>
-    {% if conversation_partners|default([]) is not empty %}
-        <div class="mt-2">
+        {% if conversation_partners|default([]) is not empty %}
             {{ _self.people('messaging.conversation_partners'|trans, conversation_partners) }}
-        </div>
-    {% endif %}
+        {% endif %}
+    </div>
     {% if person_help and not person_wrong %}
         {{ include('form/_help.html.twig', {words: person_help, id: field.vars.id ~ '_help'}, with_context: false) }}
     {% endif %}

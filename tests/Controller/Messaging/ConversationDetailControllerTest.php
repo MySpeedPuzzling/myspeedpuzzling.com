@@ -147,7 +147,7 @@ final class ConversationDetailControllerTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/messages/' . ConversationFixture::CONVERSATION_MARKETPLACE_COMPLETED);
 
         $this->assertResponseIsSuccessful();
-        self::assertGreaterThan(0, $crawler->filter('a:contains("Rate transaction")')->count());
+        self::assertCount(1, $crawler->filter('a.btn-outline-primary:contains("Rate transaction")'));
     }
 
     public function testAPartnerWithoutANameIsNamedByTheirCode(): void
@@ -160,7 +160,7 @@ final class ConversationDetailControllerTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/messages/' . ConversationFixture::CONVERSATION_ACCEPTED);
 
         $this->assertResponseIsSuccessful();
-        self::assertSame('#ADMIN', trim($crawler->filter('.conversation-header .fw-bold.text-truncate')->text()));
+        self::assertSame('#ADMIN', trim($crawler->filter('.conversation-header h1')->text()));
         self::assertStringContainsString('#ADMIN', $crawler->filter('title')->text());
     }
 }

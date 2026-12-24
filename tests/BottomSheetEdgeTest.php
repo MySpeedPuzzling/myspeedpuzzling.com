@@ -27,7 +27,7 @@ final class BottomSheetEdgeTest extends TestCase
         '_xp-recap.scss' => 'a dark card that floats over the page, which is not dimmed',
         '_compete-stage.scss' => 'the menu is there, but the prompt is not dimmed and a small box of its own: WebKit takes its colour by itself (iOS 26.1 and 27.2, 2026-12-24)',
         'compete.scss' => 'the menu is there, but its sheet has the colour of the page, and the strip stays in it (iOS 26.1 and 27.2, 2026-12-24)',
-        'online_rounds.scss' => 'the stage has its own full screen',
+        'online_rounds.scss' => 'the bar of the buttons on the stage, no sheet: the page is not dimmed behind it, and in the iPhone app it floats above the edge',
         'participants_sheet/_round.scss' => 'a <dialog>, but white without it (18 of 18, 2026-12-24)',
     ];
 

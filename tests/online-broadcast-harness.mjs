@@ -10,6 +10,9 @@ import { pendingUntilLoaded, programStage, speakerName } from '../assets/online/
 import { stageLayout } from '../assets/online/stage_layout.js';
 import { seatNames, withSeatNames } from '../assets/online/seat_names.js';
 import { SeatPage } from '../assets/online/seat_page.js';
+import { parseIdentity } from '../assets/online/realtimekit_session.js';
+import { withPeople } from '../assets/online/live_session.js';
+import { hostVoices } from '../assets/online/host_voices.js';
 
 function fakeDocument() {
     const doc = {
@@ -225,6 +228,22 @@ const scenarios = {
         assert.deepEqual([...seatNames([{ video: 'k:aa', label: 'Bo' }]).entries()], [['k:aa', 'Bo']]);
         people.setSeats(null);
         assert.equal(people.host('k:0a1b2c3d4e5f6071'), null, 'off the program: no name');
+    },
+
+    'a commentator seat is nobody of the hall\'s other pages: no host, no participant, never asked about, never played'() {
+        const seat = 'k:0a1b2c3d4e5f6071';
+        assert.equal(parseIdentity(seat).kind, 'unknown');
+        const entry = { identity: seat, ...parseIdentity(seat), name: '', camera: { id: 'cam' }, microphone: { id: 'mic' }, screen: null };
+        const missed = [];
+        const people = { person: () => null, host: () => null, self: null };
+        // A phone and a host's page (showUnnamed) alike: passed through as it is, nobody asked who it is
+        for (const showUnnamed of [false, true]) {
+            const shown = withPeople([entry], people, (one) => missed.push(one.identity), { showUnnamed });
+            assert.deepEqual(shown.map((one) => one.kind), ['unknown']);
+        }
+        assert.deepEqual(missed, []);
+        // The pages play hosts (kind moderator) and participants by kind - a seat's microphone is neither
+        assert.equal(hostVoices([entry].filter((one) => one.kind === 'moderator'), true).size, 0);
     },
 
     'a seat\'s microphone is muted until it is on air, then follows its own Mute; removed, everything stops'() {

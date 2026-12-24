@@ -17,6 +17,7 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Translation\LocaleSwitcher;
 
 /**
  * A commentator seat's page (venue-parts.md §3 "As built: B" B3): the program as OBS shows it, with the seat's own camera
@@ -33,6 +34,7 @@ final class OnlineBroadcastSeatController extends AbstractController
         private readonly ProgramApi $programApi,
         private readonly LiveVideoSettings $liveVideoSettings,
         private readonly RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
+        private readonly LocaleSwitcher $localeSwitcher,
     ) {
     }
 
@@ -64,6 +66,8 @@ final class OnlineBroadcastSeatController extends AbstractController
 
             $locale = in_array($request->query->getString('lang'), OnlineProgramController::LOCALES, true) ? $request->query->getString('lang') : 'en';
             $request->setLocale($locale);
+            // The translator too: it took the request's language before this controller ran
+            $this->localeSwitcher->setLocale($locale);
             $context = $this->access->byToken($token);
             $urls = $context === null ? [] : [
                 'state' => $this->generateUrl('online_broadcast_seat_state', ['token' => $token]),

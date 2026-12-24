@@ -124,6 +124,7 @@ final class OnlineBroadcastSeatEndpointsTest extends WebTestCase
             self::assertStringContainsString($value, (string) $browser->getResponse()->headers->get($header), $header);
         }
         self::assertSame('cs', $crawler->filter('html')->attr('lang'));
+        self::assertSame('Připojit se k vysílání', trim($crawler->filter('[data-seat-join]')->text()), 'the link\'s language, not only its <html lang>');
         self::assertSame('<b>Anna</b>', $crawler->filter('[data-seat-label]')->text());
         self::assertStringNotContainsString('<b>Anna</b>', (string) $browser->getResponse()->getContent(), 'the label as text');
         self::assertCount(0, $crawler->filter('.navbar, footer'));

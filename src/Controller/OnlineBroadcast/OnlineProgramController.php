@@ -13,6 +13,7 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Translation\LocaleSwitcher;
 
 /**
  * The Broadcast's program page for OBS (`/program/{token}`, venue-parts.md §3 "As built: B", design stage-and-broadcast.md
@@ -34,6 +35,7 @@ final class OnlineProgramController extends AbstractController
         private readonly ProgramAccess $programAccess,
         private readonly ProgramApi $programApi,
         private readonly LiveVideoSettings $liveVideoSettings,
+        private readonly LocaleSwitcher $localeSwitcher,
     ) {
     }
 
@@ -48,6 +50,8 @@ final class OnlineProgramController extends AbstractController
 
         $locale = in_array($request->query->getString('lang'), self::LOCALES, true) ? $request->query->getString('lang') : 'en';
         $request->setLocale($locale);
+        // The translator too: it took the request's language before this controller ran
+        $this->localeSwitcher->setLocale($locale);
         $program = $this->programAccess->open($token, $request->query->getString('day'));
 
         if ($program === null) {

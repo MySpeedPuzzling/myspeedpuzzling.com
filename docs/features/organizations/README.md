@@ -240,7 +240,7 @@ What we run                                                    (cards)
    18+ · 4 editions                                            "No dates yet"); a follow star per series
    Next: Thu 12 Nov
    One-time events: Riverbend Spring Open · Sat 12 Dec ☆      upcoming one-time events, one card each
-Past                                                           year chips; newest year open, 5 lines + "Show all 2026 (N)"
+Past                                                           year chips; newest year open, 5 lines + "Show 9 more"
 ```
 
 - **Header**: crumbs "Events › Organizations", logo (decorative), H1 = name, a facts line (kind, flag + region and

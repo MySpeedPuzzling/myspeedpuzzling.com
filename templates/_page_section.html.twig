@@ -39,7 +39,7 @@
                     <p class="mb-2 text-muted">{{ section.content.directions|nl2br }}</p>
                 {% endif %}
                 {% if section.content.mapUrl|default(null) %}
-                    <a href="{{ section.content.mapUrl }}" target="_blank" rel="noopener noreferrer nofollow" class="btn btn-outline-secondary">{{ 'page_sections.venue.open_map'|trans }}<span aria-hidden="true"> ↗</span></a>
+                    <a href="{{ section.content.mapUrl }}" target="_blank" rel="noopener noreferrer nofollow" class="btn btn-outline-secondary">{{ 'page_sections.venue.open_map'|trans }}<span aria-hidden="true">&nbsp;↗</span></a>
                 {% endif %}
             </div>
         </div>
@@ -59,7 +59,7 @@
     {% elseif section.type.value == 'links' %}
         <div class="d-flex flex-wrap gap-2">
             {% for link in section.content.links|default([]) %}
-                <a href="{{ link.href|default(link.url) }}" target="_blank" rel="noopener noreferrer nofollow" class="btn btn-outline-secondary text-wrap text-break">{{ link.label ?: link.url }}<span aria-hidden="true"> ↗</span></a>
+                <a href="{{ link.href|default(link.url) }}" target="_blank" rel="noopener noreferrer nofollow" class="btn btn-outline-secondary text-wrap text-break">{{ link.label ?: link.url }}<span aria-hidden="true">&nbsp;↗</span></a>
             {% endfor %}
         </div>
     {% elseif section.type.value == 'contact' %}

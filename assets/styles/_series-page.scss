@@ -170,6 +170,15 @@ a.ev-next-title {
     margin-top: .75rem;
 }
 
+// "Show 9 more": the last line of the white card, over its whole width
+.ev-lines > .ev-lines-rest {
+    padding: 0;
+
+    > .show-rest {
+        border-bottom: 0;
+    }
+}
+
 // ---- a series with many sessions: the filter bar and month sections -----------------------------------------------------
 // (docs/features/events-page/high-frequency-series.md "Series page for 200+ editions", series_filter_controller.js)
 

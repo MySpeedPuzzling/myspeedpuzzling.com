@@ -131,7 +131,7 @@ Upcoming · 7          (month headers, sticky; rows like the events page; the Ne
 Ongoing               (long spans running now: "Runs until 7 Dec 2027")
 Date not set          (editions without a date and without rounds, last - never hidden)
 page sections         (the series' own, unchanged)
-Past · 14             year chips [2026 · 5] [2025 · 9]; newest year open, 5 lines + "Show all 2026 (5)"
+Past · 14             year chips [2026 · 5] [2025 · 9]; newest year open, 5 lines + "Show 4 more"
 ```
 
 - **One list of sessions.** Every dated occurrence of the series (`GetEventOccurrences::forSeries()`): editions, and
@@ -149,7 +149,7 @@ Past · 14             year chips [2026 · 5] [2025 · 9]; newest year open, 5 l
 - **Date not set**: editions with neither a date nor a round, listed last with "Date not set", as today.
 - **Past by year**: one archive line per past session (never rolled up - this page *is* the roll-up), newest first,
   with the **Results** tag per session. Year chips switch the year in place; the newest year shows 5 lines and
-  "Show all 2026 (14)". Without JavaScript every year is shown under its own heading.
+  "Show 9 more", the last line of the card (`_show_rest.html.twig`). Without JavaScript every year is shown under its own heading.
 - **Facts**: editions (every edition, the undated ones too - the events page's directory count), since (the first
   dated session), "N upcoming dates" (live + upcoming sessions - dates, not editions), next (date, or "live now"), how often - **about every week /
   about twice a month / about once a month** from the median gap of the last 8 session starts (at least 3 sessions;

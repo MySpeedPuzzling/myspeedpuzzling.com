@@ -5,7 +5,7 @@ import { Controller } from '@hotwired/stimulus';
  * The series page's past by year (docs/features/events-page/detail-pages.md "Series page", templates/series/_past.html.twig).
  * The server renders every year under its own heading with all its lines - that is the page without JavaScript. On
  * connect this shows the year chips (two years or more), keeps one year open (the newest), shows its first `preview`
- * lines and its "Show all 2026 (14)" button. A chip switches the year in place; "Show all" reveals the rest of that
+ * lines and the line "Show 9 more". A chip switches the year in place; "Show 9 more" reveals the rest of that
  * year and moves the focus to the first line it revealed. Nothing is fetched, nothing is stored. With `preview` 0 every
  * line of the chosen year shows (a series with many sessions: its year is in month sections, native <details>).
  */
@@ -93,6 +93,6 @@ export default class extends Controller {
     }
 
     linesOf(section) {
-        return Array.from(section.querySelectorAll('.ev-lines > li'));
+        return Array.from(section.querySelectorAll('.ev-lines > li:not([data-series-archive-target])'));
     }
 }

@@ -56,7 +56,16 @@ export default class extends Controller {
         event.preventDefault();
     }
 
+    // "Show all" under nothing found. On a phone the field stays closed: its keyboard would cover the list that came back
     reset() {
+        this.clear();
+
+        if (window.matchMedia('(hover: hover)').matches) {
+            this.searchTarget?.focus();
+        }
+    }
+
+    clear() {
         this.category = '';
         this.tokens = [];
 
@@ -65,7 +74,6 @@ export default class extends Controller {
         }
 
         this.apply();
-        this.searchTarget?.focus();
     }
 
     jump() {
@@ -78,7 +86,7 @@ export default class extends Controller {
         let target = this.monthTarget(month);
 
         if (target && this.isFilteredOut(target)) {
-            this.reset();
+            this.clear();
             target = this.monthTarget(month);
         }
 

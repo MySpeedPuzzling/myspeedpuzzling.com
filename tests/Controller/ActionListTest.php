@@ -143,7 +143,6 @@ final class ActionListTest extends WebTestCase
             '/en/player-profile/' . PlayerFixture::PLAYER_WITH_STRIPE => ['.filter-sort', 'Fastest'],
             '/en/collection/' . CollectionFixture::COLLECTION_PUBLIC => ['.collection-display', 'Off'],
             '/en/puzzlers' => ['.community-scope-dropdown', 'World'],
-            '/en/events/results-cup/results/group-a' => ['main .dropdown:not([data-testid])', 'Group A04.10. 11:00'],
         ];
 
         foreach ($lists as $page => [$place, $chosen]) {

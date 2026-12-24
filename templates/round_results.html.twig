@@ -72,15 +72,14 @@
                 <button class="btn btn-sm btn-outline-primary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
                     {{ 'round_results.all_rounds'|trans }}
                 </button>
-                <ul class="dropdown-menu action-list" {{ include('action_list/_attributes.html.twig', {title: event.name}, with_context = false) }}>
+                <ul class="dropdown-menu">
                     {% for other_round in page.rounds %}
-                        {{ include('action_list/_choice.html.twig', {
-                            label: other_round.name,
-                            note: other_round.startsAt|date('d.m. H:i', other_round.timezone),
-                            chosen: other_round.id == round.id,
-                            url: path(round_route, round_route_params|merge({roundSlug: other_round.slug})),
-                            end: include('round_results/_round_dot.html.twig', {color: other_round.color}, with_context = false),
-                        }, with_context = false) }}
+                        <li>
+                            <a class="dropdown-item {{ other_round.id == round.id ? 'active' }}" href="{{ path(round_route, round_route_params|merge({roundSlug: other_round.slug})) }}">
+                                <span class="d-inline-block rounded-circle me-2 align-middle" style="width: .625rem; height: .625rem; background-color: {{ other_round.color }};" aria-hidden="true"></span>{{ other_round.name }}
+                                <small class="{{ other_round.id == round.id ? '' : 'text-muted' }} ms-1">{{ other_round.startsAt|date('d.m. H:i', other_round.timezone) }}</small>
+                            </a>
+                        </li>
                     {% endfor %}
                 </ul>
             </div>

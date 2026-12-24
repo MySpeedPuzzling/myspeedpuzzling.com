@@ -65,8 +65,8 @@
                                 {%- if item.kind %}<span class="ev-detail-fact">{{ item.kind.translationKey|trans }}</span>{% endif -%}
                                 {%- if item.place %}{{ include('event_parts/_place.html.twig', {place: item.place}) }}{% endif -%}
                             {%- endset %}
-                            {% if facts|trim is not empty %}<p class="ev-org-dir-facts">{{ facts }}</p>{% endif %}
-                            <p class="ev-org-dir-counts">
+                            {% if facts|trim is not empty %}<p class="ev-org-dir-facts facts-line facts-line--auto">{{ facts }}</p>{% endif %}
+                            <p class="ev-org-dir-counts facts-line facts-line--auto">
                                 {%- if item.seriesCount > 0 %}<span>{{ 'organization_page.directory.series_count'|trans({'%count%': item.seriesCount}) }}</span>{% endif -%}
                                 {%- if item.eventCount > 0 %}<span>{{ 'organization_page.directory.events_count'|trans({'%count%': item.eventCount}) }}</span>{% endif -%}
                                 <span class="ev-org-dir-next ev-org-card-next-{{ item.next.type }}" data-org-next="{{ item.next.type }}">

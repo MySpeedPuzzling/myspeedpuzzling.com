@@ -1,7 +1,6 @@
 {# `[flag] City, Country` or `[flag] Online` (owner: workstream A). Variables: place (Place), say_in_person (optional: an
    event in a place that names no city or country yet says "In person", so a row always says which of the two it is)
-   The city shortens with an ellipsis, the country always shows in full; the flag is never the only sign of it.
-   The comma ends the city's part (cut with it when the city shortens) - never a lone " ," after the ellipsis (FU-R2).
+   Plain words that wrap like text, never cut: a city may be a long venue. The flag is never the only sign of the country.
    Online with a country (e.g. an event only that country's residents may enter): its flag before "Online", the
    country's name for screen readers only - flag and word never part (one nowrap box). #}
 {% if place.isOnline -%}

@@ -116,3 +116,20 @@ $list-edge-gap: .5rem;
     color: $color;
   }
 }
+
+// The light of a picture (DESIGN.md "The Lift Rule"): the picture itself once more, blurred behind it, over a faint shadow so
+// that a white box stands out too. The light is gone before the words below: the box it is drawn in ends where they start
+// and fades out over $gap, the room between the picture and the words
+
+@mixin picture-light {
+  filter: blur(12px) saturate(1.2);
+  opacity: .8;
+}
+
+@mixin picture-light-ends($gap) {
+  mask-image: linear-gradient(to top, transparent 1px, #000 $gap);
+}
+
+@mixin picture-light-shadow {
+  box-shadow: 0 2px 10px rgba($gray-900, .2);
+}

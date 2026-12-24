@@ -60,13 +60,13 @@ readonly final class PublishedRoundResults
 
     /**
      * The time an unfinished entry's pieces were placed in - its PPM and estimated finish are worked out over it: the
-     * round's limit, or for whoever kept going into the extra time the time they solved (null while that is not known -
-     * no pace rather than one over the limit)
+     * round's limit, or for whoever kept going into the extra time the time they solved - the limit too while that is
+     * not known (no run, no clock: GetKeptGoingSolvedSeconds)
      */
     public function unfinishedSeconds(PublishedRoundEntry $entry, null|int $minutesLimit): null|int
     {
-        if ($entry->result->inExtraTime) {
-            return $this->keptGoingSeconds[$entry->ref->toString()] ?? null;
+        if ($entry->result->inExtraTime && isset($this->keptGoingSeconds[$entry->ref->toString()])) {
+            return $this->keptGoingSeconds[$entry->ref->toString()];
         }
 
         return $minutesLimit !== null ? $minutesLimit * 60 : null;

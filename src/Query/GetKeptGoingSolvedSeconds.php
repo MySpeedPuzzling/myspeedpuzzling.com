@@ -21,7 +21,9 @@ use SpeedPuzzling\Web\Value\RoundEntryRef;
  *
  * Asked only for the entries with that mark. Two statements: the round's clock, then the stops of those entries' online
  * entries (a pair/team's hangs on its captain row, CompetitionTeam::onlineEntryRow()). An entry left out of the answer
- * has no known time - a round without its clock any more (a Reset), or a mark a host set where no run is known.
+ * has no known time and keeps its pace over the limit (PublishedRoundResults::unfinishedSeconds()): a round without its
+ * clock any more (a Reset), or a mark a host set on an entry whose phone wrote nothing in this run - without a run we do
+ * not know when it stopped.
  */
 readonly final class GetKeptGoingSolvedSeconds
 {
@@ -80,7 +82,9 @@ SQL,
             }
         }
 
-        /** @var list<array{ref: string, id: string, type: string, client_ms: int|string, received_at_ms: int|string, payload: null|string}> $rows */
+        // One row per stop event of an entry whose phone wrote in this run - one row without an event (all null) when it
+        // never stopped; an entry with no row has no known run
+        /** @var list<array{ref: string, id: null|string, type: null|string, client_ms: null|int|string, received_at_ms: null|int|string, payload: null|string}> $rows */
         $rows = $this->database->fetchAllAssociative(
             <<<SQL
 SELECT entry.ref, e.id, e.type, e.client_ms, e.received_at_ms, e.payload
@@ -95,9 +99,15 @@ FROM (
         AND ct.online_captain_round_id IS NOT NULL
 ) entry
 INNER JOIN online_entry oe ON oe.entry_id = entry.row_id
-INNER JOIN online_entry_event e ON e.online_entry_id = oe.id
-WHERE e.type IN (:types)
+LEFT JOIN online_entry_event e ON e.online_entry_id = oe.id
+    AND e.type IN (:types)
     AND e.client_ms >= :fromMs
+WHERE EXISTS (
+    SELECT 1
+    FROM online_entry_event run_event
+    WHERE run_event.online_entry_id = oe.id
+        AND run_event.client_ms >= :fromMs
+)
 SQL,
             [
                 'rowIds' => $rowIds,
@@ -117,6 +127,12 @@ SQL,
         $events = [];
 
         foreach ($rows as $row) {
+            $events[$row['ref']] ??= [];
+
+            if ($row['id'] === null || $row['type'] === null) {
+                continue;
+            }
+
             $payload = is_string($row['payload']) ? json_decode($row['payload'], true) : null;
 
             /** @var array<string, mixed> $payload */
@@ -128,7 +144,12 @@ SQL,
 
         foreach ($refs as $ref) {
             $key = $ref->toString();
-            $solved = OnlineExtraTime::keptGoingSeconds($clock, OnlineExtraTime::standingStop($events[$key] ?? [], $clock->startedAtMs));
+
+            if (!array_key_exists($key, $events)) {
+                continue;
+            }
+
+            $solved = OnlineExtraTime::keptGoingSeconds($clock, OnlineExtraTime::standingStop($events[$key], $clock->startedAtMs));
 
             if ($solved !== null) {
                 $seconds[$key] = $solved;

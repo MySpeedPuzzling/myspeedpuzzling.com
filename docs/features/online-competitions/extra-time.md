@@ -209,7 +209,8 @@ script as it is; `data-extra-time` stays the hook, `.results-desk-extra-time` is
   `OnlineExtraTime::keptGoingSeconds()` = from the start to the stop that stands (kept between the limit and the extra
   time's end; a late one too - its moment is the puzzler's word), else to the extra time's end (a host's "End now" inside
   it included). Read by `GetKeptGoingSolvedSeconds` (two statements, only when such an entry is shown) into
-  `PublishedRoundResults::unfinishedSeconds()`; unknown (a Reset took the clock) = no pace shown. Group 3 keeps the
+  `PublishedRoundResults::unfinishedSeconds()`; unknown (a Reset took the clock, or a host's mark on an entry whose
+  phone wrote nothing in the run) = the pace over the limit, as before. Group 3 keeps the
   limit. No other surface shows a round entry's PPM (desk, participants sheet, competitor page, export). **Not changed:**
   the result on the player's profile keeps the round's limit as its time limit (`AddUnfinishedPuzzleSolvingTime`, the
   round's limit is everybody's - `UnfinishedResultsFollowRoundLimit`), so its PPM there is still over the limit.

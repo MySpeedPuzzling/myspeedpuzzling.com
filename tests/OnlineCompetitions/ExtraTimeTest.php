@@ -6,6 +6,8 @@ namespace SpeedPuzzling\Web\Tests\OnlineCompetitions;
 
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Entity\CompetitionParticipantRound;
+use SpeedPuzzling\Web\Entity\CompetitionTeam;
 use SpeedPuzzling\Web\Entity\OnlineEntry;
 use SpeedPuzzling\Web\Entity\OnlineRound;
 use SpeedPuzzling\Web\Message\AutoConfirmOnlineRound;
@@ -13,6 +15,7 @@ use SpeedPuzzling\Web\Message\PublishOnlineRoundWhenDone;
 use SpeedPuzzling\Web\Message\RecordOnlineEntryEvents;
 use SpeedPuzzling\Web\Message\RecordRoundResults;
 use SpeedPuzzling\Web\Query\GetEditionRounds;
+use SpeedPuzzling\Web\Query\GetKeptGoingSolvedSeconds;
 use SpeedPuzzling\Web\Query\GetPublishedRoundResults;
 use SpeedPuzzling\Web\Query\GetRoundResultEntries;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
@@ -25,6 +28,7 @@ use SpeedPuzzling\Web\Services\OnlineRounds\OnlineRoundEndSafetyNet;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineRoundState;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\OnlineCompetitions\PairsAndTeams\OnlineTeamSeeding;
 use SpeedPuzzling\Web\Tests\OnlineReviewSeeding;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Value\OnlineAutoConfirmTiming;
@@ -33,6 +37,7 @@ use SpeedPuzzling\Web\Value\OnlineConfirmation;
 use SpeedPuzzling\Web\Value\OnlineEventType;
 use SpeedPuzzling\Web\Value\OnlineUnfinishedMeasure;
 use SpeedPuzzling\Web\Value\RoundEntryRef;
+use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\RoundEntryResult;
 use SpeedPuzzling\Web\Value\RoundResultChange;
 use SpeedPuzzling\Web\Value\RoundResultChangeStatus;
@@ -59,6 +64,9 @@ use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
 final class ExtraTimeTest extends KernelTestCase
 {
     use OnlineReviewSeeding;
+    use OnlineTeamSeeding {
+        OnlineReviewSeeding::phoneEvent insteadof OnlineTeamSeeding;
+    }
 
     private const string COMPETITION = OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP;
     private const string ROUND = OnlineRoundsFixture::ROUND_ONLINE_SOLO;
@@ -363,6 +371,40 @@ final class ExtraTimeTest extends KernelTestCase
         $results = $this->publishedResults();
         self::assertSame(60 * 60, $results->unfinishedSeconds($results->entry('participant_round:' . self::OLIVIA) ?? self::fail(), 60));
         self::assertSame(64 * 60, $results->unfinishedSeconds($results->entry('participant_round:' . self::ARTHUR) ?? self::fail(), 60));
+    }
+
+    /**
+     * A pair's pace is over the time it solved too - its stop stands on the captain row's entry. A pair whose phone wrote
+     * nothing in the run (a mark a host set) has no known time: it keeps its pace over the limit.
+     */
+    public function testAPairsPaceIsOverTheTimeSolvedAndAnUnknownRunKeepsTheLimit(): void
+    {
+        $seeded = $this->seedTeam(RoundCategory::Duo, ['Ann Pair', 'Ben Pair']);
+        $other = $this->seedAnotherTeam($seeded['roundId'], ['Cid Pair', 'Dee Pair']);
+        $onlineRound = self::getContainer()->get(OnlineRoundRepository::class)->ofRound($seeded['roundId']);
+        assert($onlineRound !== null);
+        $onlineRound->changeExtraTime(10);
+        $this->em()->flush();
+        $startMs = $this->startRound($seeded['roundId'], 75 * 60);
+
+        foreach ([[$seeded['teamId'], $seeded['members'][1]['rowId']], [$other['teamId'], $other['members'][0]['rowId']]] as [$teamId, $rowId]) {
+            $team = $this->em()->find(CompetitionTeam::class, $teamId);
+            $row = $this->em()->find(CompetitionParticipantRound::class, $rowId);
+            assert($team instanceof CompetitionTeam && $row instanceof CompetitionParticipantRound);
+            $team->claimOnlineCaptain($row);
+        }
+
+        $this->em()->flush();
+        // The first pair said "I have not finished" 5 minutes after the limit; the other's phone has an entry, no event
+        $this->phoneEvent($this->onlineEntryOf($seeded['members'][1]['rowId']), OnlineEventType::TimeUpStopped, $startMs + self::LIMIT_MS + 300_000);
+        $this->onlineEntryOf($other['members'][0]['rowId']);
+
+        $seconds = self::getContainer()->get(GetKeptGoingSolvedSeconds::class)->forRound($seeded['roundId'], [
+            RoundEntryRef::team($seeded['teamId']),
+            RoundEntryRef::team($other['teamId']),
+        ]);
+
+        self::assertSame([RoundEntryRef::team($seeded['teamId'])->toString() => 65 * 60], $seconds);
     }
 
     public function testTheMarkGoesWithARankedResultOnly(): void

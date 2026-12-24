@@ -996,6 +996,13 @@ $lb-chart-switch-width: 68px; // two buttons sharing a border (measured 63-67 px
     margin: 4px 0 2px $lb-indent;
 }
 
+// On a phone the button reaches under the result: it stands below the "Extra time" label there, not behind it
+@include media-breakpoint-down(sm) {
+    .lb-table tr:has([data-official-extra-time]) .official-profile-action {
+        margin-top: 1.75rem;
+    }
+}
+
 // A pick round's chosen puzzles on the public round page (competition toolkit A5, round_results/_entry_puzzles.html.twig)
 .lb-table .official-entry-puzzles {
     margin: 4px 0 2px $lb-indent;

@@ -195,7 +195,7 @@
                             <span class="d-block text-truncate">{{ item.puzzleName }}</span>
                             <span class="text-muted">{{ result_date(item.solvedAt, item.solvedAtPrecision) }}</span>
                             {% if not item.state.isShown() %}
-                                {{ include('_label.html.twig', {kind: item.state.value == 'needs_verification' ? 'waiting' : 'private', label: ('gallery.item.' ~ item.state.value)|trans, class: 'mt-1', attributes: {'data-testid': 'my-gallery-item-state', 'data-state': item.state.value}}, with_context = false) }}
+                                <div class="mt-1">{{ include('_label.html.twig', {kind: item.state.value == 'needs_verification' ? 'waiting' : 'private', label: ('gallery.item.' ~ item.state.value)|trans, attributes: {'data-testid': 'my-gallery-item-state', 'data-state': item.state.value}}, with_context = false) }}</div>
                             {% endif %}
                         </div>
                         <div class="gallery-manage-actions">

@@ -7,6 +7,7 @@
 
     Variables: groups (list<SharedResultPhotoGroup>), competition_id, route, route_parameters, view, page
 #}
+{%- import 'event_photos/_labels.html.twig' as event_photos_labels -%}
 {%- set viewer_platform = is_ios() ? 'ios' : (is_android() ? 'android' : 'web') -%}
 {%- set viewer_texts = {
     more: 'result_photos.viewer.more'|trans,
@@ -46,7 +47,7 @@
                 <span class="ep-team-count" aria-hidden="true">{{ own_icon('photo', 'line', 'bi') }} {{ group.items|length }}</span>
             {%- endif -%}
             {%- if result.hiddenFromEvent -%}
-                {{ include('_label.html.twig', {kind: 'private', label: 'event_photos.community.hidden_badge'|trans, class: 'ep-team-mark'}, with_context = false) }}
+                {{ include('_label.html.twig', {kind: 'private', label: event_photos_labels.on_photo('event_photos.community.hidden_short'|trans, 'event_photos.community.hidden_badge'|trans), class: 'ep-team-mark'}, with_context = false) }}
             {%- endif -%}
         </div>
         <figcaption class="rp-grid-caption">

@@ -38,7 +38,7 @@
                 <div class="ins-sgroup{{ group.preview ? ' is-preview' }}">
                     <h3 class="ins-sgroup__title">
                         {{ ('insights.skill_group.' ~ group.group.value)|trans }}
-                        {% if group.preview %}<span class="ins-badge ins-badge--preview">{{ 'insights.skills.preview'|trans }}</span>{% endif %}
+                        {% if group.preview %}{{ include('_label.html.twig', {label: 'insights.skills.preview'|trans}, with_context = false) }}{% endif %}
                     </h3>
 
                     {% for segment in group.segments %}

@@ -451,13 +451,16 @@ input[type="search"]::-webkit-search-results-decoration {
   border: 2px solid $primary;
 }
 
-// Only the first photo shows it, on its lower edge
+// Only the first photo shows it, on its lower edge. A tile is 66px wide on a phone: the word keeps one line
 .label-pill.result-photos-cover {
   display: none;
   position: absolute;
-  left: 3px;
-  bottom: 3px;
-  max-width: calc(100% - 6px);
+  left: 2px;
+  bottom: 2px;
+  max-width: calc(100% - 4px);
+  padding-inline: 3px;
+  font-size: .625rem;
+  white-space: nowrap;
   pointer-events: none;
 
   .is-cover > & { display: inline-flex; }

@@ -82,6 +82,18 @@
 .ep-team-mark {
     bottom: 6px;
     max-width: calc(100% - 12px);
+
+    // Three small photos in a row on the narrowest phone: the word has the room, not the drawing
+    @media (max-width: 359.98px) {
+        left: 4px;
+        max-width: calc(100% - 8px);
+        padding-inline: 4px;
+
+        > .bi,
+        > .own-icon {
+            display: none;
+        }
+    }
 }
 
 .ep-team-item-hidden img {

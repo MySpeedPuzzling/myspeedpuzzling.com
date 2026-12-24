@@ -488,6 +488,16 @@ $people-panel-width: 24rem;
         }
     }
 
+    // Opened with the mouse or a finger: the script's focus on the first line does not show until a key is pressed
+    // (assets/tapped.js)
+    &[data-tapped] .dropdown-item:focus {
+        outline: 0;
+
+        &:not(:hover) {
+            background-color: transparent;
+        }
+    }
+
     .dropdown-divider {
         margin: .3rem .9rem;
         border-top: 1px solid $gray-300;

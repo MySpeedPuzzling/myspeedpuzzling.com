@@ -237,12 +237,12 @@
 
 .ns-row-danger {
     .ns-row-label {
-        color: $danger;
+        color: $primary-ink;
     }
 
     .ns-row-icon {
         background: $gray-200;
-        color: $danger;
+        color: $primary-ink;
     }
 }
 
@@ -829,7 +829,7 @@ html.native-keyboard-up .set-save.is-stuck {
     }
 
     .ns-row-danger .ns-row-icon {
-        background: $danger;
+        background: $primary-ink;
         color: $white;
     }
 
@@ -1011,7 +1011,7 @@ html.native-keyboard-up .set-save.is-stuck {
 
     .ns-row-danger .ns-row-icon {
         background: transparent;
-        color: $danger;
+        color: $primary-ink;
     }
 
     .ns-btn,

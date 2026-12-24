@@ -4,9 +4,9 @@
 // scrolls sideways (the head-to-head grid scrolls inside its own box).
 
 $cmp-a: #fe4042;
-$cmp-b: #4e54c8;
+$cmp-b: $accent;
 $cmp-ink: #111;
-$cmp-ink-body: #4b566b;
+$cmp-ink-body: $gray-700;
 $cmp-ink-muted: $text-soft;
 $cmp-divider: $gray-300;
 
@@ -254,7 +254,7 @@ $cmp-divider: $gray-300;
 }
 
 .cmp-matrix-self {
-    background: #f3f5f9;
+    background: $gray-200;
 }
 
 .cmp-matrix-none {
@@ -266,8 +266,8 @@ $cmp-divider: $gray-300;
     &.cmp-matrix-r1 { background: #e9eafb; }
     &.cmp-matrix-r2 { background: #c9ccf3; }
     &.cmp-matrix-r3 { background: #a4a8ea; }
-    &.cmp-matrix-r4 { background: #7c81dc; color: #fff; }
-    &.cmp-matrix-r5 { background: #4e54c8; color: #fff; }
+    &.cmp-matrix-r4 { background: #7c81dc; color: $white; }
+    &.cmp-matrix-r5 { background: $accent; color: $white; }
 }
 
 .cmp-matrix-ramp {
@@ -337,7 +337,7 @@ $cmp-divider: $gray-300;
     width: 44px;
     height: 44px;
     border-radius: 50%;
-    background: rgba(254, 105, 106, .14);
+    background: rgba($primary, .14);
     color: $primary-ink;
     font-size: 1.25rem;
 }
@@ -425,7 +425,7 @@ $cmp-divider: $gray-300;
     width: 32px;
     height: 32px;
     border-radius: 50%;
-    background: #f3f5f9;
+    background: $gray-200;
     color: $cmp-ink-body;
 }
 

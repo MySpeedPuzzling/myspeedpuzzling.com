@@ -4,13 +4,13 @@
 // Templates: _achievements_layout, _achievement_cell, _achievement_next_steps, badges_overview, player_achievements,
 // achievement_detail.
 
-$shelf-line: #e3e9ef;
-$shelf-ink: #373f50;
+$shelf-line: $gray-300;
+$shelf-ink: $gray-800;
 // The site's primary for progress and "yours" (Jan 2026-10-11: amber only marks Achievement Points, the AP chip);
 // the coral ink where it is text or a border on white (#fe696a is 2.8:1, this is 4.6:1)
 $shelf-progress: $primary;
 $shelf-mine: $primary-ink;
-$shelf-tint: #f6f9fc;
+$shelf-tint: $gray-100;
 $shelf-press: scale(.97);
 
 // --- Progress bars: fill once when seen (progress_fill_controller.js - the closest next steps only, §8.6) --------------
@@ -143,7 +143,7 @@ $shelf-press: scale(.97);
 
     &:hover,
     &:focus-visible {
-        background: #fff;
+        background: $white;
         color: inherit;
     }
 
@@ -353,7 +353,7 @@ $shelf-press: scale(.97);
     position: absolute;
     inset: 0;
     pointer-events: none;
-    background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, .75) 50%, transparent 65%) no-repeat;
+    background: linear-gradient(105deg, transparent 35%, rgba($white, .75) 50%, transparent 65%) no-repeat;
     background-size: 250% 100%;
     background-position: 130% 0;
     -webkit-mask: var(--achievement-shine-mask) center / contain no-repeat;
@@ -436,7 +436,7 @@ $shelf-press: scale(.97);
 
 .achievement-tier-section {
     // The tier's own tint (the seals' metal: bronze, silver, gold, platinum, diamond) for the header band
-    --tier-tint: #f6f9fc;
+    --tier-tint: #{$gray-100};
     --tier-ink: #{$shelf-ink};
 
     margin-top: 1.25rem;
@@ -493,7 +493,7 @@ $shelf-press: scale(.97);
     padding: .125rem .5rem;
     border-radius: 999px;
     background: $shelf-mine;
-    color: #fff;
+    color: $white;
     font-size: .6875rem;
     font-weight: 600;
     letter-spacing: .02em;
@@ -511,7 +511,7 @@ $shelf-press: scale(.97);
 .achievement-tier-section-count {
     padding: .25rem .625rem;
     border-radius: 999px;
-    background: rgb(255 255 255 / .8);
+    background: rgba($white, .8);
     color: var(--tier-ink);
     font-size: .8125rem;
     font-weight: 600;
@@ -611,7 +611,7 @@ $shelf-press: scale(.97);
 
 // The coral ink for the small text links (#fe696a on white is 2.8:1, this is 5.2:1)
 .achievements-summary-link {
-    color: #c7393b;
+    color: $primary-ink;
 
     &:hover,
     &:focus-visible {
@@ -683,7 +683,7 @@ $shelf-press: scale(.97);
 
         &:hover,
         &:focus-visible {
-            color: #c7393b;
+            color: $primary-ink;
         }
     }
 }
@@ -748,7 +748,7 @@ $shelf-press: scale(.97);
     justify-content: center;
     min-height: 44px;
     border-top: 1px solid $shelf-line;
-    color: #c7393b;
+    color: $primary-ink;
     font-size: .875rem;
     font-weight: 500;
     text-decoration: none;
@@ -788,13 +788,13 @@ $shelf-press: scale(.97);
         display: inline-flex;
         align-items: center;
         min-height: 44px;
-        color: #c7393b;
+        color: $primary-ink;
     }
 
     // A real button on the cream card: white, a warm border, darker on hover
     .achievements-explainer-hide {
         --cz-btn-color: #4b3a14;
-        --cz-btn-bg: #fff;
+        --cz-btn-bg: #{$white};
         --cz-btn-border-color: rgba(138, 90, 18, .25);
         --cz-btn-hover-color: #4b3a14;
         --cz-btn-hover-bg: #fff8ec;

@@ -7,7 +7,7 @@
     overflow: hidden;
     border-radius: $border-radius-lg;
     background: #232a3b;
-    color: #fff;
+    color: $white;
     box-shadow: $shadow-recap;
 
     // Soft radial blobs (no filter: only transforms animate, nothing re-rasterises per frame). Each blob is an ellipse
@@ -26,10 +26,10 @@
             animation: puzzled-lava 18s ease-in-out infinite alternate;
         }
 
-        span:nth-child(1) { left: -25%; top: -90%; background: radial-gradient(closest-side, rgba(254, 105, 106, .78), rgba(254, 105, 106, 0)); }
+        span:nth-child(1) { left: -25%; top: -90%; background: radial-gradient(closest-side, rgba($primary, .78), rgba($primary, 0)); }
         span:nth-child(2) { left: 18%; top: -60%; background: radial-gradient(closest-side, rgba(143, 59, 118, .85), rgba(143, 59, 118, 0)); animation-duration: 23s; animation-delay: -6s; }
-        span:nth-child(3) { right: -22%; top: -100%; background: radial-gradient(closest-side, rgba(78, 84, 200, .9), rgba(78, 84, 200, 0)); animation-duration: 27s; animation-delay: -12s; }
-        span:nth-child(4) { left: 48%; top: -40%; width: 45%; background: radial-gradient(closest-side, rgba(254, 105, 106, .55), rgba(254, 105, 106, 0)); animation-duration: 31s; animation-delay: -3s; }
+        span:nth-child(3) { right: -22%; top: -100%; background: radial-gradient(closest-side, rgba($accent, .9), rgba($accent, 0)); animation-duration: 27s; animation-delay: -12s; }
+        span:nth-child(4) { left: 48%; top: -40%; width: 45%; background: radial-gradient(closest-side, rgba($primary, .55), rgba($primary, 0)); animation-duration: 31s; animation-delay: -3s; }
     }
 
     &__body {
@@ -48,7 +48,7 @@
         width: 2.75rem;
         height: 2.75rem;
         border-radius: 50%;
-        background: rgba(255, 255, 255, .16);
+        background: rgba($white, .16);
         box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .28);
         font-size: 1.35rem;
     }
@@ -61,14 +61,14 @@
 
     &__title {
         display: block;
-        color: #fff;
+        color: $white;
         font-weight: 700;
         font-size: 1.0625rem;
         text-decoration: none;
 
         &:hover,
         &:focus {
-            color: #fff;
+            color: $white;
         }
 
         &:focus-visible {
@@ -76,7 +76,7 @@
         }
 
         &:focus-visible::after {
-            outline: 2px solid #fff;
+            outline: 2px solid $white;
             outline-offset: -4px;
             border-radius: $border-radius-lg;
         }
@@ -86,7 +86,7 @@
         display: block;
         margin-top: .2rem;
         font-size: $font-size-sm;
-        color: rgba(255, 255, 255, .92);
+        color: rgba($white, .92);
     }
 
     // Above the stretched link's cover (z-index 1): × hides, it never opens the story
@@ -103,16 +103,16 @@
         padding: 0;
         border: 0;
         background: transparent;
-        color: rgba(255, 255, 255, .85);
+        color: rgba($white, .85);
         font-size: .8rem;
 
         &:hover,
         &:focus-visible {
-            color: #fff;
+            color: $white;
         }
 
         &:focus-visible {
-            outline: 2px solid #fff;
+            outline: 2px solid $white;
             outline-offset: -6px;
             border-radius: 50%;
         }

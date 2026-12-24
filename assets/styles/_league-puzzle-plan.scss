@@ -706,7 +706,7 @@ button.lpp-chip {
     color: $lpp-ink;
 
     &::backdrop {
-        background: rgba(43, 52, 69, .45);
+        background: rgba($gray-900, .45);
     }
 
     p {

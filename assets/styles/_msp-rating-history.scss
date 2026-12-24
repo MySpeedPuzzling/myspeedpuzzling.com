@@ -3,7 +3,7 @@
 // without anybody doing anything wrong; a gained one is green; "New" is violet.
 
 $msp-move-up: #188a5c;
-$msp-move-down: #7d879c;
+$msp-move-down: $gray-600;
 $msp-move-new: #6a5bd6;
 $msp-teal: #1d6f6b;
 
@@ -86,7 +86,7 @@ $msp-teal: #1d6f6b;
     padding: .25rem .625rem;
     border-radius: 999px;
     background: $gray-200;
-    color: #373f50;
+    color: $gray-800;
     font-size: .8125rem;
     font-weight: 500;
     font-variant-numeric: tabular-nums;
@@ -321,7 +321,7 @@ $msp-teal: #1d6f6b;
     align-items: center;
     gap: .25rem .5rem;
     padding-left: calc(40px + .625rem);
-    color: #4b566b;
+    color: $gray-700;
     font-size: .75rem;
     font-variant-numeric: tabular-nums;
 }
@@ -345,8 +345,8 @@ $msp-teal: #1d6f6b;
 .msp-what-counts-bonus {
     padding: 0 .4375rem;
     border-radius: 999px;
-    background: #f3f5f9;
-    color: #4b566b;
+    background: $gray-200;
+    color: $gray-700;
     white-space: nowrap;
 }
 

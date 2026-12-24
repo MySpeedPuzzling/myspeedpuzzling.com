@@ -24,14 +24,14 @@
     padding: .375rem 1rem;
     border: 1px solid $gray-300;
     border-radius: 2rem;
-    background: #fff;
-    color: #4b566b;
+    background: $white;
+    color: $gray-700;
     font-size: .9375rem;
 
     &.is-on {
         border-color: $primary;
         background: $primary;
-        color: #fff;
+        color: $white;
     }
 }
 
@@ -47,7 +47,7 @@
         flex: none;
         width: .5rem;
         height: .5rem;
-        border: solid #7d879c;
+        border: solid $gray-600;
         border-width: 0 2px 2px 0;
         transform: rotate(45deg) translate(-2px, -2px);
         transition: transform .15s ease;
@@ -219,7 +219,7 @@
     margin-top: 1.25rem;
     padding: .75rem 1rem;
     border-radius: .75rem;
-    background: #fff;
+    background: $white;
     box-shadow: $shadow-pill;
 
     .btn {

@@ -18,7 +18,7 @@ $multiscan-top-corners: $card-inner-border-radius $card-inner-border-radius 0 0;
     border: 4px solid transparent;
     border-radius: $multiscan-top-corners;
 
-    &.is-read { border-color: #fff; animation: multiscan-flash 0.45s ease-out; }
+    &.is-read { border-color: $white; animation: multiscan-flash 0.45s ease-out; }
     &.is-found { border-color: #28a745; background: rgba(40, 167, 69, 0.18); animation: multiscan-flash 0.45s ease-out; }
     &.is-duplicate { border-color: #ffc107; background: rgba(255, 193, 7, 0.18); animation: multiscan-flash 0.45s ease-out; }
     &.is-unknown { border-color: #dc3545; background: rgba(220, 53, 69, 0.18); animation: multiscan-flash 0.45s ease-out; }
@@ -136,7 +136,7 @@ $multiscan-top-corners: $card-inner-border-radius $card-inner-border-radius 0 0;
 
     &[aria-checked="false"] {
         border: 1px dashed $gray-500;
-        background: #fff;
+        background: $white;
         color: $gray-600;
         text-decoration: line-through;
     }
@@ -227,7 +227,7 @@ $multiscan-top-corners: $card-inner-border-radius $card-inner-border-radius 0 0;
 .multiscan-sheet-backdrop {
     position: fixed;
     inset: 0;
-    background: rgba(0, 0, 0, 0.45);
+    background: rgba($black, 0.45);
     z-index: 1040;
 }
 
@@ -345,7 +345,7 @@ $multiscan-top-corners: $card-inner-border-radius $card-inner-border-radius 0 0;
     height: 28px;
     border-radius: 6px;
     object-fit: contain;
-    background: #fff;
+    background: $white;
 }
 
 .multiscan-brand-logo-empty {

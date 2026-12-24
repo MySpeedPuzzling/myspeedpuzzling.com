@@ -3,9 +3,9 @@
 // Rows: avatar | main | side (action) from 640 px; below, the side moves under the main column as one line.
 
 $pf-border: #e3e6ec;
-$pf-soft: #f3f5f9;
-$pf-muted: #7d879c;
-$pf-ink: #373f50;
+$pf-soft: $gray-200;
+$pf-muted: $gray-600;
+$pf-ink: $gray-800;
 $pf-coral-soft: mix($primary, $white, 10%);
 $pf-coral-ink: $primary-ink;
 $pf-team-soft: #eef1fd;
@@ -365,7 +365,7 @@ a.pf-listing-name {
     align-items: center;
     gap: .25rem .875rem;
     margin-top: .25rem;
-    color: #5b6478;
+    color: $text-soft;
     font-size: .8125rem;
     font-variant-numeric: tabular-nums;
 

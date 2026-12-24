@@ -25,7 +25,7 @@
     place-items: center;
     flex: none;
     vertical-align: middle;
-    color: #fff;
+    color: $white;
     background: var(--collection-color, #d23a3e);
 
     &.collection-tile-md {
@@ -160,7 +160,7 @@
 }
 
 .btn-check:checked + .collection-color-choice > i {
-    color: #fff;
+    color: $white;
 }
 
 .btn-check:focus-visible + .collection-icon-choice,
@@ -260,7 +260,7 @@
     width: 34px;
     height: 34px;
     border-radius: 10px;
-    color: #fff;
+    color: $white;
     font-size: 1.05rem;
 
     &:not([class*="bg-"]) {

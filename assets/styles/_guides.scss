@@ -9,8 +9,8 @@
 .guide-hero {
     padding: 1.25rem 0 2.5rem;
     background-color: $primary-tint;
-    background-image: radial-gradient(ellipse 120% 85% at 50% -10%, #fff 40%, rgba(#fff, 0) 100%),
-        linear-gradient(180deg, #fff 0%, $primary-tint 100%);
+    background-image: radial-gradient(ellipse 120% 85% at 50% -10%, $white 40%, rgba($white, 0) 100%),
+        linear-gradient(180deg, $white 0%, $primary-tint 100%);
 
     @include media-breakpoint-up(md) {
         padding: 2rem 0 3.25rem;
@@ -73,7 +73,7 @@
     padding: .3125rem .875rem;
     font-size: .8125rem;
     color: $gray-700;
-    background: rgba(#fff, .72);
+    background: rgba($white, .72);
     border: 1px solid rgba($primary, .18);
     border-radius: 50rem;
 
@@ -388,7 +388,7 @@ ol.guide-steps {
 .guide-next {
     margin-top: 3rem;
     padding: 2.75rem 0 3rem;
-    background: #f6f9fc;
+    background: $gray-100;
 }
 
 .guide-next-eyebrow {
@@ -504,15 +504,15 @@ ol.guide-steps {
 .guide-cta {
     padding: 3.25rem 0;
     background-color: $primary;
-    background-image: radial-gradient(ellipse 90% 70% at 15% -10%, rgba(#fff, .16) 0%, rgba(#fff, 0) 60%),
-        linear-gradient(150deg, #ff7d6f 0%, #fe696a 40%, #ea5468 78%, #d84e73 100%);
+    background-image: radial-gradient(ellipse 90% 70% at 15% -10%, rgba($white, .16) 0%, rgba($white, 0) 60%),
+        linear-gradient(150deg, #ff7d6f 0%, $primary 40%, #ea5468 78%, #d84e73 100%);
 }
 
 .guide-cta-title {
     margin-bottom: 1.5rem;
     font-size: clamp(1.375rem, 2vw + .5rem, 1.875rem);
     font-weight: 600;
-    color: #fff;
+    color: $white;
 }
 
 .guide-cta-actions {
@@ -524,6 +524,6 @@ ol.guide-steps {
 
 .guide-cta .btn-outline-light:hover {
     color: $primary;
-    background: #fff;
-    border-color: #fff;
+    background: $white;
+    border-color: $white;
 }

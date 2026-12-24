@@ -6,7 +6,7 @@
 // leaderboard's own muted token ($lb-secondary #5b616d: 6.4/5.5), never #7d879c (3.6:1, design-spec §8.5).
 
 $lb-window-secondary: $lb-secondary;
-$lb-window-link: #c7393b; // coral ink: 5.2:1 on white
+$lb-window-link: $primary-ink; // coral ink: 5.2:1 on white
 
 // --- Value cell (option 4A: a coloured bold tabular number + one muted line) ---------------------------------------
 
@@ -42,7 +42,7 @@ $lb-window-link: #c7393b; // coral ink: 5.2:1 on white
 
 .lb-gap-row > td {
     border-top: 1px dashed $edge;
-    background: #fff;
+    background: $white;
 }
 
 .lb-gap-inner {
@@ -108,8 +108,8 @@ $lb-window-link: #c7393b; // coral ink: 5.2:1 on white
         // The coral ink like the gap row's button (#fe696a on white is 2.8:1)
         --cz-btn-color: #{$lb-window-link};
         --cz-btn-border-color: #{$lb-window-link};
-        --cz-btn-hover-color: #fff;
-        --cz-btn-active-color: #fff;
+        --cz-btn-hover-color: #{$white};
+        --cz-btn-active-color: #{$white};
         --cz-btn-hover-bg: #{$lb-window-link};
         --cz-btn-hover-border-color: #{$lb-window-link};
         --cz-btn-active-bg: #{$lb-window-link};

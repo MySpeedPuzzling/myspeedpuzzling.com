@@ -1,8 +1,8 @@
 // Marketplace at events: the "What will you bring?" picker and the listing form field. See docs/features/marketplace/11-events.md
 
-$event-offers-line: #e3e9ef;
-$event-offers-soft: #f3f5f9;
-$event-offers-dark: #2b3445;
+$event-offers-line: $gray-300;
+$event-offers-soft: $gray-200;
+$event-offers-dark: $gray-900;
 // The confirmation after "I'm going": green text on its tint is 5.4:1
 $event-offers-success: #17784f;
 $event-offers-success-soft: #e8faf2;
@@ -37,7 +37,7 @@ $event-offers-success-soft: #e8faf2;
     height: 1.875rem;
     border-radius: 50%;
     background: $success;
-    color: #fff;
+    color: $white;
 }
 
 .event-offers-picker-eyebrow {
@@ -92,7 +92,7 @@ $event-offers-success-soft: #e8faf2;
     align-items: center;
     margin: 0;
     padding: .5625rem .75rem;
-    background: #fff;
+    background: $white;
     cursor: pointer;
 
     &:has(.event-offers-picker-check:checked) {
@@ -168,7 +168,7 @@ $event-offers-success-soft: #e8faf2;
     padding: .5rem .625rem;
     border: 1px solid $event-offers-line;
     border-radius: .375rem;
-    background: #fff;
+    background: $white;
 
     & + & {
         margin-top: .375rem;

@@ -325,7 +325,7 @@ html.platform-android .dropdown-menu.action-list[popover] {
     // As the windows there (_native-app.scss): black, 2 px off the edge for the iPhone's glass bar
     html.native-app & {
         top: 2px;
-        background: rgba(0, 0, 0, .5);
+        background: rgba($black, .5);
         box-shadow: 0 -2px 0 0 rgba(0, 0, 0, .5);
     }
 }

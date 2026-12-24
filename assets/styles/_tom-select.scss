@@ -32,7 +32,7 @@
     padding: calc(0.375rem - 1px - 0) 0.75rem calc(0.375rem - 1px - 3px - 0);
 }
 .full .ts-control {
-    background-color: #fff;
+    background-color: $white;
 }
 .disabled .ts-control, .disabled .ts-control * {
     cursor: default !important;
@@ -54,13 +54,13 @@
 }
 .ts-wrapper.multi .ts-control > div.active {
     background: #0d6efd;
-    color: #fff;
-    border: 0 solid rgba(0, 0, 0, 0);
+    color: $white;
+    border: 0 solid rgba($black, 0);
 }
 .ts-wrapper.multi.disabled .ts-control > div, .ts-wrapper.multi.disabled .ts-control > div.active {
     color: #878787;
-    background: white;
-    border: 0 solid white;
+    background: $white;
+    border: 0 solid $white;
 }
 .ts-control > input {
     flex: 1 1 auto;
@@ -118,7 +118,7 @@
     width: 100%;
     z-index: 10;
     border: 1px solid #d0d0d0;
-    background: #fff;
+    background: $white;
     margin: 0.25rem 0 0;
     border-top: 0 none;
     box-sizing: border-box;
@@ -156,7 +156,7 @@
 }
 .ts-dropdown .optgroup-header {
     color: $text-soft;
-    background: #fff;
+    background: $white;
     cursor: default;
 }
 .ts-dropdown .active {
@@ -251,7 +251,7 @@
     position: relative;
     padding: 6px 0.75rem;
     border-bottom: 1px solid #d0d0d0;
-    background: color-mix(#fff, #d0d0d0, 85%);
+    background: color-mix($white, #d0d0d0, 85%);
     border-radius: var(--#{$prefix}border-radius) var(--#{$prefix}border-radius) 0 0;
 }
 .ts-wrapper .dropdown-header-close {
@@ -265,7 +265,7 @@
     font-size: 20px !important;
 }
 .ts-wrapper .dropdown-header-close:hover {
-    color: black;
+    color: $black;
 }
 
 .ts-wrapper.plugin-input_autogrow.has-items .ts-control > input {
@@ -316,7 +316,7 @@
     box-sizing: border-box;
 }
 .ts-wrapper.plugin-remove_button .item .remove:hover {
-    background: rgba(0, 0, 0, 0.05);
+    background: rgba($black, 0.05);
 }
 .ts-wrapper.plugin-remove_button.disabled .item .remove:hover {
     background: none;
@@ -336,10 +336,10 @@
     margin-left: 5px;
 }
 .ts-wrapper.plugin-remove_button:not(.rtl) .item.active .remove {
-    border-left-color: rgba(0, 0, 0, 0);
+    border-left-color: rgba($black, 0);
 }
 .ts-wrapper.plugin-remove_button:not(.rtl).disabled .item .remove {
-    border-left-color: white;
+    border-left-color: $white;
 }
 
 .ts-wrapper.plugin-remove_button.rtl .item {
@@ -350,10 +350,10 @@
     margin-right: 5px;
 }
 .ts-wrapper.plugin-remove_button.rtl .item.active .remove {
-    border-right-color: rgba(0, 0, 0, 0);
+    border-right-color: rgba($black, 0);
 }
 .ts-wrapper.plugin-remove_button.rtl.disabled .item .remove {
-    border-right-color: white;
+    border-right-color: $white;
 }
 
 :root {
@@ -390,7 +390,7 @@
 
 .ts-control,
 .ts-wrapper.single.input-active .ts-control {
-    background: #fff;
+    background: $white;
     cursor: text;
 }
 
@@ -412,7 +412,7 @@
     height: auto;
     padding: 0;
     z-index: 1000;
-    background: #fff;
+    background: $white;
     border: 1px solid var(--#{$prefix}border-color-translucent);
     border-radius: 0.375rem;
     box-shadow: 0 6px 12px rgba(0, 0, 0, 0.175);
@@ -450,15 +450,15 @@
     padding: 0.6rem 0.75rem;
     border: 1px dashed rgba($primary-ink, 0.55);
     border-radius: 0.5rem;
-    background: rgba(254, 105, 106, 0.07);
-    color: #373f50;
+    background: rgba($primary, 0.07);
+    color: $gray-800;
     cursor: pointer;
     opacity: 1;
 }
 .ts-dropdown .create.create--new.active {
     border-style: solid;
-    background: rgba(254, 105, 106, 0.14);
-    color: #373f50;
+    background: rgba($primary, 0.14);
+    color: $gray-800;
 }
 // The brand and puzzle pickers (`realMatchesFirst`, class `ts-create-last`): the card is the last row and stays in view
 // at the bottom of the list - with a few tall puzzle rows it sat below the 200 px fold and a genuinely new puzzle had to
@@ -467,11 +467,11 @@
     position: sticky;
     bottom: 0;
     z-index: 1;
-    background: linear-gradient(rgba(254, 105, 106, 0.07), rgba(254, 105, 106, 0.07)), #fff;
+    background: linear-gradient(rgba($primary, 0.07), rgba($primary, 0.07)), $white;
     box-shadow: 0 0 0 0.5rem #fff, 0 0 0 calc(0.5rem + 1px) #e3e9ef;
 }
 .ts-create-last .ts-dropdown-content > .create.create--new.active {
-    background: linear-gradient(rgba(254, 105, 106, 0.14), rgba(254, 105, 106, 0.14)), #fff;
+    background: linear-gradient(rgba($primary, 0.14), rgba($primary, 0.14)), $white;
 }
 .ts-dropdown .create--new .create__icon {
     flex: 0 0 auto;
@@ -482,7 +482,7 @@
     height: 2rem;
     border-radius: 50%;
     background: $primary-ink;
-    color: #fff;
+    color: $white;
     font-size: 1rem;
 }
 .ts-dropdown .create--new .create__text {

@@ -72,7 +72,7 @@ $player-tab-active: $primary-ink; // 5.2:1 on white
     border: 0;
     border-radius: 999px;
     background: $gray-200;
-    color: #4b566b;
+    color: $gray-700;
     font-family: inherit;
     font-size: .75rem;
     font-weight: 500;
@@ -98,8 +98,8 @@ button.player-chip:hover {
 
 // The tier's own colour: its icon, and a tint of it behind the name
 .player-chip-tier {
-    background: color-mix(in srgb, var(--chip-color) 14%, #fff);
-    color: #373f50;
+    background: color-mix(in srgb, var(--chip-color) 14%, $white);
+    color: $gray-800;
 
     .rank-icon {
         color: var(--chip-color);

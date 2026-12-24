@@ -34,7 +34,10 @@ Each step is one PR with before / after pictures at 390 and 1280 px.
       `$primary-ink`. The local names (`$ins-primary-ink`, `$pfg-coral-ink`, `$membership-coral-ink`, `$rp-coral-link` ...) go.
 - [ ] 2. The hand-made greys the same way.
 - [ ] 3. E-mails (inline colours).
-- [ ] 4. A test that fails on a new hand-typed red or grey, like `CssCustomPropertyPrefixTest`.
+- [x] 4. `HandTypedColourGuardTest`: a new hand-typed colour fails. Files not cleaned yet stand there with their number of
+      typed colours, which nobody raises; colours that belong to one file alone stand there with a reason.
+- [x] 5. Every typed value that equals a shared colour uses its name in the site's styles (the compiled CSS did not change).
+      Left: the live screens, templates and scripts.
 
 Not touched: the logo, artwork and badges, other companies' colours, `$danger`, stage displays, the picture editor, printed
 sheets.

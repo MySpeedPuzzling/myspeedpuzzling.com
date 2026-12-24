@@ -157,7 +157,7 @@
         padding: .3125rem .75rem;
         border-radius: 2rem;
         border: 1px solid $gray-300;
-        background: #fff;
+        background: $white;
         font-size: .8125rem;
         line-height: 1.35;
         color: $gray-800;
@@ -252,7 +252,7 @@
     padding: .125rem .625rem;
     border-radius: .375rem;
     border: 1px solid $gray-400;
-    background: #fff;
+    background: $white;
     font-size: .8125rem;
     font-weight: 600;
     line-height: 1.5;
@@ -260,10 +260,10 @@
     white-space: nowrap;
     vertical-align: baseline;
 
-    &.is-approve { border-color: darken($success, 8%); background: darken($success, 8%); color: #fff; }
+    &.is-approve { border-color: darken($success, 8%); background: darken($success, 8%); color: $white; }
     &.is-reject { border-color: $danger; color: $danger; }
-    &.is-unsure { border-color: $gray-800; background: $gray-800; color: #fff; }
-    &.is-primary { border-color: $primary; background: $primary; color: #fff; }
+    &.is-unsure { border-color: $gray-800; background: $gray-800; color: $white; }
+    &.is-primary { border-color: $primary; background: $primary; color: $white; }
 }
 
 // The guide's text stands further in than a page's own (a container in the container), and so do its questions
@@ -350,7 +350,7 @@
     padding: 1.5rem;
     border-radius: 1rem;
     border: 2px solid $primary;
-    background: linear-gradient(180deg, #fff 0%, mix($primary, $white, 6%) 100%);
+    background: linear-gradient(180deg, $white 0%, mix($primary, $white, 6%) 100%);
     scroll-margin-top: 8rem;
 }
 

@@ -123,7 +123,7 @@
   min-width: 12rem;
   padding: .375rem 0;
   border-radius: .75rem;
-  background: #fff;
+  background: $white;
   box-shadow: 0 .5rem 1.5rem rgba(0, 0, 0, .3);
   z-index: 1090;
 
@@ -153,13 +153,13 @@
   margin: 8px 8px 0 0;
   padding: 0;
   border-radius: 50%;
-  background: rgba(255, 255, 255, .18);
+  background: rgba($white, .18);
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
   line-height: 36px;
   text-align: center;
   font-size: 1.125rem;
-  color: #fff;
+  color: $white;
 }
 
 .msp-photo-viewer-ios .msp-photo-viewer-menu {

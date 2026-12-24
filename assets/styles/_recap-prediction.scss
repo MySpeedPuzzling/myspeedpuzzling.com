@@ -2,15 +2,15 @@
 // §3, prediction-feel.md): mint for on/ahead of pace, calm slate past it - never red; its card is .rp-box (_result-page.scss). The
 // bar is _range-bar.scss.
 
-$rp-text: #4b566b;
-$rp-heading: #2b3445;
+$rp-text: $gray-700;
+$rp-heading: $gray-900;
 $rp-muted: $text-soft;
-$rp-coral: #fe696a;
+$rp-coral: $primary;
 $rp-coral-link: $primary-ink;
-$rp-mint: #42d697;
+$rp-mint: $success;
 $rp-mint-text: #116b48;
 $rp-slate: #6b7487;
-$rp-soft: #f3f5f9;
+$rp-soft: $gray-200;
 $rp-track: $shape-bar;
 
 .recap-prediction {

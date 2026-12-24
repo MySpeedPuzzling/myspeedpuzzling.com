@@ -1,0 +1,137 @@
+// The result form (_solving_time_form.html.twig: add, edit, edit window) - docs/design-system/forms.md "The result form".
+// Its fields and white cards are the shared ones (components/_field.scss); here is only what this form has alone.
+
+// A line between two parts where they are no cards. The line belongs to the part, so a hidden one takes it along
+@mixin result-form-line {
+  margin-top: 1.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid $input-disabled-border-color;
+}
+
+.result-form-part {
+  @include media-breakpoint-down(md) {
+    @include result-form-line;
+  }
+
+  .modal & {
+    @include result-form-line;
+  }
+
+  // The first part of the right column has nothing above it
+  &--first {
+    @include media-breakpoint-up(lg) {
+      .modal & {
+        margin-top: 0;
+        padding-top: 0;
+        border-top: 0;
+      }
+    }
+  }
+}
+
+.result-form {
+  // "Who solved it?" is no card, so its name is not inside one
+  [data-puzzle-add-form-target='groupSection'] > .field-group-title {
+    @include media-breakpoint-up(md) {
+      margin-bottom: .75rem;
+    }
+  }
+
+  // The words beside a name ("What is it?", "+ name in another language") are quieter than a field that is wrong
+  .label-row__link {
+    color: $field-ink;
+    font-size: $font-size-ms;
+    text-decoration: underline;
+    text-decoration-color: $field-edge;
+    text-underline-offset: 3px;
+
+    &:hover,
+    &:focus-visible {
+      text-decoration-color: currentColor;
+    }
+  }
+
+  // The script writes the words of "Time" and their class `required` (unfinished_result_controller.js), the star and
+  // "optional" stand beside them
+  .field-label-words.required + .field-star {
+    display: inline;
+  }
+
+  .field-label:has(.field-label-words.required) > .field-optional {
+    display: none;
+  }
+
+  // The last field of the card: what a new puzzle needs stands in a block of its own, and it hides
+  [data-time-form-autocomplete-target='newPuzzle'] > .field:last-child,
+  .field:has(+ [data-time-form-autocomplete-target='newPuzzle'].d-none) {
+    margin-bottom: 0;
+  }
+
+  // "Not saved", "still saving": submit-prevention writes them right before the Save button, above it on every screen
+  .form-end > :is([data-save-failed], [data-still-saving]) {
+    flex: 0 0 100%;
+  }
+}
+
+// "* Please fill in" only while a star is on the page: a known puzzle in Relax or Collection has none
+@supports selector(:has(*)) {
+  .result-form:not(
+    :has(
+      .result-form-picker:not(.hidden),
+      [data-puzzle-add-form-target='dateLabel'].required,
+      [data-puzzle-add-form-target='collectionSection']:not(.d-none) .field-label.required,
+      [data-hidden-until-target='panel']:not(:disabled) .field-label.required
+    )
+  ) .result-form-legend {
+    display: none;
+  }
+}
+
+// "A photo of the finished puzzle is enough too": not in Collection, there only the photo of the box counts. Where the
+// browser cannot tell, it stays unsaid
+.result-form-either {
+  display: none;
+
+  .result-form:has([data-puzzle-add-form-target='collectionSection'].d-none) & {
+    display: inline;
+  }
+}
+
+// The chosen puzzle: picture, name and facts, the cross at the end
+.result-form-puzzle {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+
+  img {
+    flex: none;
+    width: auto;
+    max-width: 64px;
+    height: auto;
+    max-height: 64px;
+    border-radius: $border-radius;
+  }
+
+  .btn-close {
+    flex: none;
+    margin-right: -.75rem;
+  }
+}
+
+.result-form-puzzle-words {
+  flex: 1;
+  min-width: 0;
+  color: $field-ink;
+  overflow-wrap: anywhere;
+}
+
+// "Add your own field": the pencil stands before both lines
+.own-fields-invite {
+  display: flex;
+  gap: .5rem;
+  margin-bottom: 1rem;
+
+  .own-icon {
+    color: $primary;
+  }
+}

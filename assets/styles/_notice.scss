@@ -240,11 +240,6 @@
     }
 }
 
-// The checks of the result form stand under a switch: they start at the switch, not at its words
-.form-switch > [data-first-try-check-target="notice"] {
-    margin-left: -$form-switch-padding-start;
-}
-
 // The only words of a notice, hidden by a script that knows nothing of the card around them
 .notice:has(> .notice-main > .notice-words > :is(.d-none, [hidden]):only-child) {
     display: none;

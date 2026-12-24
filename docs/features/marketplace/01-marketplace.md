@@ -25,13 +25,23 @@ A centralized marketplace page where all active sell/swap listings are displayed
 
 All filters are persisted in the URL query string so users don't lose their search when refreshing.
 
+**As built since 2026-12-24** (Jan's picks of 2026-12-23, `docs/design-system/filters.md`): the search alone on top, every filter
+a pill, "Filters" with all of them in one sheet (a small panel on a computer), the count and the order in the line below.
+
+- The offer is Sell, Swap or Free. **An offer to sell or swap is found by both Sell and Swap** (`GetMarketplaceListings::filters()`);
+  "Sell / Swap" is no choice of its own any more, and an old address with `listingType=both` shows every offer.
+- What the choices do not know (a brand without a published listing, a typed country) is dropped before the query
+  (`MarketplaceListing::normalizePieces()`), so an address never gives an empty page without a visible reason.
+- Under an event the shipping filters are neither pills nor lines. "Clear all" leaves the search, the order and the one puzzle the
+  page is about. `tests/Component/MarketplaceListingFiltersTest.php`.
+
 | Filter | Type | Description |
 |--------|------|-------------|
 | `search` | Text input | Free-text search across puzzle name, alternative name, EAN, identification number (reuse `SearchPuzzle` scoring logic) |
 | `manufacturer` | Select dropdown | Filter by manufacturer/brand (populated from manufacturers that have active listings) |
 | `pieces_min` | Number input | Minimum piece count |
 | `pieces_max` | Number input | Maximum piece count |
-| `listing_type` | Select | Sell / Swap / Both / Free / All |
+| `listing_type` | Choices | Sell / Swap / Free / Any - Sell and Swap both include "Sell / Swap" |
 | `price_min` | Number input | Minimum price |
 | `price_max` | Number input | Maximum price |
 | `condition` | Select | Like New / Normal / Not So Good / Missing Pieces / All |

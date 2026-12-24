@@ -1,0 +1,185 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Tests\Component;
+
+use SpeedPuzzling\Web\Component\MarketplaceListing;
+use SpeedPuzzling\Web\Tests\DataFixtures\ManufacturerFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\MarketplaceEventFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\TestingLogin;
+use SpeedPuzzling\Web\Value\FilterPill;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
+use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
+use Symfony\UX\LiveComponent\Test\TestLiveComponent;
+
+/**
+ * The marketplace's filters as pills and one sheet (docs/design-system/filters.md)
+ */
+final class MarketplaceListingFiltersTest extends WebTestCase
+{
+    use InteractsWithLiveComponents;
+
+    public function testAPillIsTakenAwayAloneAndClearAllKeepsTheSearchAndTheOrder(): void
+    {
+        $component = $this->listing($this->signedIn(PlayerFixture::PLAYER_WITH_STRIPE), [
+            'search' => 'Puzzle',
+            'sort' => 'price_asc',
+            'manufacturer' => ManufacturerFixture::MANUFACTURER_RAVENSBURGER,
+            'piecesMin' => 495,
+            'piecesMax' => 505,
+            'priceMin' => 5.5,
+            'priceMax' => 80.0,
+            'condition' => 'like_new',
+            'listingType' => 'sell',
+            'sellerCountry' => 'cz',
+            'difficulty' => ['2', '5'],
+        ]);
+
+        $crawler = $component->render()->crawler();
+        self::assertSame(
+            ['500 pieces', 'Ravensburger', 'Price 5.50 - 80', 'Like New', 'cz', 'Sell', 'Easy', 'Hard'],
+            array_map(static fn (string $words): string => $words === 'Czechia' || $words === 'Czech Republic' ? 'cz' : $words, $this->chosenWords($crawler)),
+        );
+        self::assertSame('8', $crawler->filter('.filter-pill-count')->text());
+        self::assertCount(1, $crawler->filter('#filter-country-on .fi-cz'));
+        // The long ones say it in their line too
+        self::assertSame('Ravensburger', $crawler->filter('[data-filter-part="brand"] .filter-line-value--on')->text());
+
+        $component->call('removeFilter', ['filter' => 'difficulty', 'value' => '2']);
+        $component->call('removeFilter', ['filter' => 'price']);
+        $component->call('removeFilter', ['filter' => 'country']);
+        self::assertSame(['pieces', 'brand', 'condition', 'offer', 'difficulty'], $this->activeKeys($component));
+
+        $component->call('clearFilters');
+        $listing = $this->listingOf($component);
+        self::assertSame([], $listing->getActiveFilters());
+        self::assertSame('Puzzle', $listing->search);
+        self::assertSame('price_asc', $listing->sort);
+
+        $crawler = $component->render()->crawler();
+        self::assertCount(0, $crawler->filter('.filter-pill-count'));
+        self::assertNotNull($crawler->filter('#marketplace-pieces-any')->attr('checked'));
+        self::assertNotNull($crawler->filter('#marketplace-offer-any')->attr('checked'));
+        self::assertNotNull($crawler->filter('.filter-sheet-foot [data-live-action-param="clearFilters"]')->attr('disabled'));
+    }
+
+    public function testYesAndNoFiltersArePillsOfTheSignedIn(): void
+    {
+        $component = $this->listing($this->signedIn(PlayerFixture::PLAYER_WITH_STRIPE));
+
+        foreach (['wishlist', 'mine'] as $filter) {
+            $component->call('toggleFilter', ['filter' => $filter]);
+        }
+
+        self::assertSame(['wishlist', 'mine'], $this->activeKeys($component));
+        $crawler = $component->render()->crawler();
+        self::assertNotNull($crawler->filter('#onMyWishlistFilter')->attr('checked'));
+        self::assertNotNull($crawler->filter('#myOffersFilter')->attr('checked'));
+
+        $component->call('toggleFilter', ['filter' => 'mine']);
+        self::assertSame(['wishlist'], $this->activeKeys($component));
+
+        self::ensureKernelShutdown();
+        $crawler = $this->listing(self::createClient(), ['onMyWishlist' => true, 'myOffers' => true])->render()->crawler();
+        self::assertCount(0, $crawler->filter('#onMyWishlistFilter, #myOffersFilter, .filter-pill-count'));
+        // Without a country there is nothing to switch, only where to set it
+        self::assertCount(1, $crawler->filter('.filter-part-note a'));
+    }
+
+    /**
+     * An address that names what is not there shows every offer instead of an empty page without a reason
+     */
+    public function testWhatTheChoicesDoNotKnowIsDropped(): void
+    {
+        $browser = self::createClient();
+        $all = $this->cards($this->listing($browser)->render()->crawler())->count();
+
+        $component = $this->listing($browser, [
+            // No choice any more: Sell and Swap both find these offers
+            'listingType' => 'both',
+            'condition' => 'nonsense',
+            'sellerCountry' => 'zz',
+            'manufacturer' => '018d0000-0000-0000-0000-00000000ffff',
+        ]);
+
+        self::assertCount($all, $this->cards($component->render()->crawler()));
+        self::assertSame([], $this->activeKeys($component));
+    }
+
+    public function testUnderAnEventTheShippingFiltersAreNoPills(): void
+    {
+        $component = $this->listing($this->signedIn(PlayerFixture::PLAYER_WITH_STRIPE), [
+            'event' => MarketplaceEventFixture::COMPETITION_SWAP_FAIR,
+            'sellerCountry' => 'cz',
+            'shipToMyCountry' => true,
+        ]);
+
+        self::assertSame(['event'], $this->activeKeys($component));
+
+        $component->call('removeFilter', ['filter' => 'event']);
+        self::assertSame('', $this->listingOf($component)->event);
+        self::assertContains('country', $this->activeKeys($component));
+    }
+
+    public function testRelevanceIsAnOrderOnlyWhileSomethingIsSearched(): void
+    {
+        $component = $this->listing(self::createClient());
+        self::assertArrayNotHasKey('relevance', $this->listingOf($component)->getSortOptions());
+
+        $component->set('search', 'Puzzle');
+        $component->call('changeSort', ['sort' => 'relevance']);
+        self::assertSame('Relevance', $component->render()->crawler()->filter('.filter-sort-words')->text());
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function chosenWords(Crawler $crawler): array
+    {
+        return $crawler->filter('.filter-pill--chosen .filter-pill-words')->each(static fn (Crawler $words): string => $words->text());
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function activeKeys(TestLiveComponent $component): array
+    {
+        return array_map(static fn (FilterPill $pill): string => $pill->key, $this->listingOf($component)->getActiveFilters());
+    }
+
+    private function signedIn(string $playerId): KernelBrowser
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, $playerId);
+
+        return $browser;
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     */
+    private function listing(KernelBrowser $browser, array $data = []): TestLiveComponent
+    {
+        $component = $this->createLiveComponent('MarketplaceListing', $data, $browser);
+        $component->setRouteLocale('en');
+
+        return $component;
+    }
+
+    private function listingOf(TestLiveComponent $component): MarketplaceListing
+    {
+        $listing = $component->component();
+        self::assertInstanceOf(MarketplaceListing::class, $listing);
+
+        return $listing;
+    }
+
+    private function cards(Crawler $crawler): Crawler
+    {
+        return $crawler->filter('[id^="marketplace-listing-"]');
+    }
+}

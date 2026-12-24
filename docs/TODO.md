@@ -3048,6 +3048,7 @@ player lost the form. Shipped: limit 128M (`web-base-php85/php.ini`), photos up 
 
 ## Marketplace card (`docs/features/marketplace/01-marketplace.md` "Listing Card Content")
 
+- [ ] Country names in the "Seller country" picker and in the chosen filter's pill are English in every language.
 - [ ] A seller who once typed a currency of their own and later chose one from the list still has the typed text (saving the
       settings does not clear it). The marketplace and the list show the typed one first, the home feed and the export the
       chosen one - clear the text when a currency is chosen, then one order everywhere.

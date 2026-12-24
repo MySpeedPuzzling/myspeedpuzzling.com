@@ -566,7 +566,11 @@ SQL;
         }
 
         if ($listingType !== null) {
-            $conditions .= '
+            // An offer to sell or swap is found by both
+            $conditions .= in_array($listingType, [ListingType::Sell, ListingType::Swap], true)
+                ? "
+    AND ssli.listing_type IN (:listingType, 'both')"
+                : '
     AND ssli.listing_type = :listingType';
             $params['listingType'] = $listingType->value;
         }

@@ -29,7 +29,7 @@ favorites, asks, notice, chips and "Ask to borrow". Whoever else may see that co
 
 "On the wishlist" here and in C means `Value\WishedPuzzle`: the built-in wishlist or an open item of a Wishlist collection.
 
-- Signed-in checkbox, Live prop `onMyWishlist` (URL), `WishedPuzzle::condition()` in the shared
+- A pill and a switch in the filters' sheet for the signed-in, Live prop `onMyWishlist` (URL), `WishedPuzzle::condition()` in the shared
   `GetMarketplaceListings::filters()` - the count and the list never disagree. A guest's value is ignored.
 - Cards of puzzles on the viewer's wishlist carry a heart named "On your wishlist" (`MarketplaceListingItem::$onViewerWishlist`,
   computed on the page's rows only, with or without an event).

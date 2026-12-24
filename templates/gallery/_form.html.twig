@@ -28,13 +28,13 @@
     </fieldset>
 
     {% if must_confirm %}
-        <div class="alert alert-warning" role="alert" data-testid="gallery-private-warning">
-            <p class="fw-medium mb-1">{{ 'gallery.private_warning.title'|trans }}</p>
-            {% if (shown_photos|default(0)) > 0 %}
-                <p class="fs-sm mb-0" data-testid="gallery-private-warning-count">{{ 'gallery.private_warning.text'|trans({'%count%': shown_photos}) }}</p>
-            {% else %}
-                <p class="fs-sm mb-0">{{ 'gallery.private_warning.text_new'|trans }}</p>
-            {% endif %}
+        <div role="alert" data-testid="gallery-private-warning">
+            {{ include('_notice.html.twig', {
+                kind: 'waiting',
+                inside: true,
+                title: 'gallery.private_warning.title'|trans,
+                text: (shown_photos|default(0)) > 0 ? 'gallery.private_warning.text'|trans({'%count%': shown_photos}) : 'gallery.private_warning.text_new'|trans,
+            }, with_context = false) }}
         </div>
     {% endif %}
 {% endif %}

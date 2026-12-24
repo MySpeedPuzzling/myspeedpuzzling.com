@@ -8318,7 +8318,7 @@ private_profile_viewers:
     suggestions: "Jugadores que sigues:"
     suggestions_more: "Mostrar %count% más"
     list_title: "Personas que pueden verme (%count%)"
-    empty: "Nadie todavía: estás oculto para todos."
+    empty: "Todavía no hay nadie en la lista"
     remove: "Quitar"
     added: "Hecho. Ahora ven tu perfil y tus resultados."
     removed: "Quitado. Vuelven a verte como Puzzlero Oculto."
@@ -10863,7 +10863,6 @@ collection_sharing:
     short_title: "Quién puede verla"
     intro: "Esta colección solo es visible para ti y para las personas de esta lista. Nadie recibe un aviso cuando lo añades: la encuentran en tu biblioteca de puzzles."
     status:
-        shared: "Esta colección solo es visible para ti y para las personas de abajo."
         private: "Ahora mismo esta colección es privada, así que solo la ves tú. Las personas de abajo la verán cuando elijas «Solo las personas que yo elija»."
         public: "Ahora mismo esta colección es pública, así que la ve todo el mundo. Elige «Solo las personas que yo elija» para mostrarla solo a las personas de abajo."
     change_visibility: "Cambiar la visibilidad"
@@ -21924,7 +21923,7 @@ gallery:
         items_title: "Puzzles terminados"
         add_photos: "Añadir fotos"
         arrange_hint: "Arrastra un puzzle (o usa las flechas) para cambiar el orden."
-        order_failed: "No se pudo guardar el nuevo orden. Los puzzles vuelven al último orden guardado."
+        order_failed: "No se pudo guardar el nuevo orden. Inténtalo de nuevo."
         cover: "Portada"
         make_cover: "Usar como portada"
         move_earlier: "Mover antes"
@@ -22024,7 +22023,6 @@ gallery_sharing:
     native_title: "Quién la ve"
     intro: "Solo tú y las personas de esta lista ven esta galería. Nadie recibe un aviso cuando lo añades: la encuentra en Mis galerías, en «Compartido contigo», y en tu perfil."
     status:
-        chosen: "Solo tú y las personas de abajo ven esta galería."
         other: "Ahora la galería está en «%visibility%». Las personas de abajo la verán cuando elijas «Personas elegidas»."
     switch: "Enseñársela solo a ellos"
     private_profile: "Tu perfil es privado. Las personas de aquí solo abren esta galería si también están en la lista de quién puede ver tu perfil."

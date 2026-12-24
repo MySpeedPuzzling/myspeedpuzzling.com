@@ -8815,7 +8815,7 @@ private_profile_viewers:
     suggestions: "Players you follow:"
     suggestions_more: "Show %count% more"
     list_title: "People who can see me (%count%)"
-    empty: "Nobody yet - you are hidden from everyone."
+    empty: "Nobody is on the list yet"
     remove: "Remove"
     added: "Done. They now see your profile and results."
     removed: "Removed. They see you as a Hidden Puzzler again."
@@ -11210,7 +11210,6 @@ collection_sharing:
     status:
         private: "This collection is private right now, so only you see it. The people below see it once you choose \"Only people I choose\"."
         public: "This collection is public right now, so everybody sees it. Choose \"Only people I choose\" to show it to the people below only."
-        shared: "Only you and the people below see this collection."
     suggestions: "Players you follow:"
     title: "Who can see “%name%”"
     visibility_shared: "Only people I choose"
@@ -22177,7 +22176,7 @@ gallery:
         items_title: "Finishes"
         add_photos: "Add photos"
         arrange_hint: "Drag a finish (or use the arrows) to change the order."
-        order_failed: "The new order could not be saved. The finishes are back in the last saved order."
+        order_failed: "The new order could not be saved. Please try again."
         cover: "Cover"
         make_cover: "Make it the cover"
         move_earlier: "Move earlier"
@@ -22277,7 +22276,6 @@ gallery_sharing:
     native_title: "Who can see it"
     intro: "Only you and the people on this list see this gallery. Nobody is told when you add them - they find it in My galleries under “Shared with you” and on your profile."
     status:
-        chosen: "Only you and the people below see this gallery."
         other: "Right now the gallery is “%visibility%”. The people below see it once you choose “Chosen people”."
     switch: "Show it to them only"
     private_profile: "Your profile is private. The people here open this gallery only when they are also on the list of who can see your profile."

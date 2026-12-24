@@ -8306,7 +8306,7 @@ average_time_chart:
 private_profile_viewers:
     title: "Wer mein Profil sehen kann"
     intro: "Ihr Profil ist privat, daher steht bei Ihren Ergebnissen „Versteckter Puzzler“ statt Ihres Namens. Die Spieler, die Sie hier hinzufügen, sehen Sie so, als wäre Ihr Profil öffentlich: Ihren Namen, Ihr Profil und Ihre Ergebnisse bei Puzzles, in den letzten Aktivitäten und in ihren Benachrichtigungen. Niemand sonst, und Sie können jeden jederzeit wieder entfernen. Bei Veranstaltungen, an denen Sie teilnehmen, zeigen die offiziellen Ergebnisse und das Live-Video den Namen, den der Veranstalter eingetragen hat. Globale Ranglisten und die MSP-Rating-Rangliste bleiben für private Profile für alle geschlossen."
-    profile_is_public: "Ihr Profil ist derzeit öffentlich, daher hat diese Liste keine Wirkung. Sie bleibt gespeichert, falls Sie wieder zu einem privaten Profil wechseln."
+    profile_is_public: "Dein Profil ist gerade öffentlich, daher hat diese Liste keine Wirkung. Sie bleibt gespeichert, falls du wieder zu einem privaten Profil wechselst."
     membership_ended: "Ihre Mitgliedschaft ist abgelaufen. Sie können weiterhin Personen aus der Liste entfernen, aber um jemanden hinzuzufügen, brauchen Sie eine Mitgliedschaft."
     back_to_settings: "Privatsphäre"
     add_title: "Jemandem erlauben, mich zu sehen"
@@ -8317,7 +8317,7 @@ private_profile_viewers:
     suggestions: "Spieler, denen Sie folgen:"
     suggestions_more: "%count% weitere anzeigen"
     list_title: "Personen, die mich sehen können (%count%)"
-    empty: "Noch niemand - Sie sind vor allen verborgen."
+    empty: "Noch steht niemand auf der Liste"
     remove: "Entfernen"
     added: "Erledigt. Sie sehen jetzt Ihr Profil und Ihre Ergebnisse."
     removed: "Entfernt. Sie sehen Sie wieder als Versteckten Puzzler."
@@ -10885,7 +10885,6 @@ collection_sharing:
     status:
         private: "Diese Sammlung ist gerade privat, also siehst nur du sie. Die Personen unten sehen sie, sobald du „Nur Personen, die ich auswähle“ wählst."
         public: "Diese Sammlung ist gerade öffentlich, also sieht sie jeder. Wähle „Nur Personen, die ich auswähle“, um sie nur den Personen unten zu zeigen."
-        shared: "Nur du und die Personen unten sehen diese Sammlung."
     suggestions: "Spieler, denen du folgst:"
     title: "Wer „%name%“ sehen kann"
     visibility_shared: "Nur Personen, die ich auswähle"
@@ -21921,7 +21920,7 @@ gallery:
         items_title: "Gelegte Puzzles"
         add_photos: "Fotos hinzufügen"
         arrange_hint: "Ziehe ein Puzzle (oder nutze die Pfeile), um die Reihenfolge zu ändern."
-        order_failed: "Die neue Reihenfolge konnte nicht gespeichert werden. Die Puzzles stehen wieder in der zuletzt gespeicherten Reihenfolge."
+        order_failed: "Die neue Reihenfolge konnte nicht gespeichert werden. Bitte versuche es noch einmal."
         cover: "Titelbild"
         make_cover: "Als Titelbild"
         move_earlier: "Nach vorne"
@@ -22021,7 +22020,6 @@ gallery_sharing:
     native_title: "Wer sie sieht"
     intro: "Nur du und die Personen auf dieser Liste sehen diese Galerie. Niemand wird benachrichtigt, wenn du ihn hinzufügst - man findet sie unter Meine Galerien bei „Mit dir geteilt“ und auf deinem Profil."
     status:
-        chosen: "Nur du und die Personen unten sehen diese Galerie."
         other: "Die Galerie ist gerade „%visibility%“. Die Personen unten sehen sie, sobald du „Ausgewählte Personen“ wählst."
     switch: "Nur ihnen zeigen"
     private_profile: "Dein Profil ist privat. Die Personen hier öffnen diese Galerie nur, wenn sie auch auf der Liste stehen, wer dein Profil sehen darf."

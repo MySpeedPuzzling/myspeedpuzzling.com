@@ -48,7 +48,7 @@
     <p class="text-muted fs-sm mb-3" data-testid="my-gallery-counts">{{ 'gallery.my.finishes'|trans({'%count%': items|length}) }} · {{ 'gallery.manage.shown_photos'|trans({'%count%': shown_photos}) }}</p>
 
     {% if gallery.hiddenByModerators %}
-        <div class="alert alert-warning fs-sm" data-testid="my-gallery-hidden">{{ 'gallery.manage.hidden_by_moderators'|trans }}</div>
+        {{ include('_notice.html.twig', {kind: 'problem', text: 'gallery.manage.hidden_by_moderators'|trans, testid: 'my-gallery-hidden'}, with_context = false) }}
     {% endif %}
 
     <div class="card mb-4" data-testid="my-gallery-sharing">
@@ -140,9 +140,18 @@
             </div>
 
             {% if offers_prompt %}
-                <div class="alert alert-light border d-flex flex-wrap align-items-center gap-2 fs-sm mt-3 mb-0 py-2" data-testid="my-gallery-readiness">
-                    <span class="me-auto">{{ own_icon('hidden', 'line', 'bi me-1') }}{{ 'gallery.manage.readiness'|trans({'%count%': readiness.switchablePhotos}) }}</span>
-                    <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#gallery-show-photos" data-testid="my-gallery-show-photos">{{ 'gallery.show_photos.show'|trans }}</button>
+                <div class="mt-3">
+                    {% embed '_notice.html.twig' with {
+                        kind: 'info',
+                        inside: true,
+                        icon: 'hidden',
+                        text: 'gallery.manage.readiness'|trans({'%count%': readiness.switchablePhotos}),
+                        testid: 'my-gallery-readiness',
+                    } only %}
+                        {% block actions %}
+                            <button type="button" class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#gallery-show-photos" data-testid="my-gallery-show-photos">{{ 'gallery.show_photos.show'|trans }}</button>
+                        {% endblock %}
+                    {% endembed %}
                 </div>
             {% endif %}
 
@@ -170,7 +179,6 @@
              data-photo-gallery-order-url-value="{{ path('gallery_reorder', {galleryId: gallery.galleryId}) }}"
              data-photo-gallery-order-token-value="{{ csrf }}"
              data-photo-gallery-order-failed-message-value="{{ 'gallery.manage.order_failed'|trans }}">
-            <p class="alert alert-danger fs-sm d-none" role="alert" data-photo-gallery-order-target="error"></p>
             <ol class="gallery-manage-grid list-unstyled" data-photo-gallery-order-target="list" data-native-prevent-pull-to-refresh data-testid="my-gallery-items">
                 {% for item in items %}
                     <li class="gallery-manage-tile{{ item.state.isShown() ? '' : ' is-greyed' }}" data-result-id="{{ item.resultId }}" data-testid="my-gallery-item">

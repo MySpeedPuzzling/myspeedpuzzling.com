@@ -1880,7 +1880,9 @@ every new route answers 404 before anything is read and the touched pages are by
   your profile (+ "only the people on your list" for a private owner) + Open my profile + Stop sharing / Only me) and
   "Change who sees it:" with the other ways (the link through the private warning dialog when needed). The gallery
   page's owner bar: the link / "Only the people you chose see this page." / "Everybody who sees your profile sees this
-  page." / off, the readiness, and a banner "Moderators hid this gallery. Only you see it."; Share for everybody exactly
+  page." / off, the readiness, and "Moderators hid this gallery. Only you see it."
+  (2026-12-24: a quiet line under the title with Manage, `gallery/_owner_line.html.twig`; hidden and Paused are the page's
+  one notice instead); Share for everybody exactly
   where anybody with the link may open it (`GalleryAccess::isOpenToGuests()`: a working link, a public owner's profile
   album).
 - Reports (§4.3): `ReportedContentType::Gallery`, `report_content` takes `gallery`, `ReportContent::$galleryProof`. One

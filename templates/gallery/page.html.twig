@@ -10,12 +10,12 @@
     would report the token), and turbo-visit-control loads it in full when a Turbo link elsewhere leads here (links
     into it carry data-turbo="false" as well).
 
-    The owner sees what a guest with the link sees, plus the bar with Manage. Share: for the owner while the link works,
+    The owner sees what a guest with the link sees, plus the line with Manage (_owner_line). Share: for the owner while the link works,
     for others on what anybody with the link may open (never on a gallery shared with chosen people).
     A private owner shared their name and picture, never their profile: no link to it, and the tiles carry no result
     link (`open_results: false` - the profile and the results stay masked for strangers).
 
-    G3: the owner's bar says who sees it (the link, the people chosen, the profile's audience), how many photos are only
+    G3: the owner's line says who sees it (the link, the people chosen, the profile's audience), how many photos are only
     theirs (an album's readiness, §5.4) and that moderators hid it; the footer has "Report gallery" (its
     GalleryReportProof, never the token - a guest goes to sign in with the report's address as `return`) and, signed in,
     "Block this player" (block_by_content, the id + the proof).
@@ -50,36 +50,6 @@
 
 {% block content %}
     <div class="gallery-page" data-testid="gallery-page">
-        {% if is_owner %}
-            {# The owner also opens their stopped, Paused or hidden page (GalleryAccess) - then the bar says nobody else does #}
-            {% set visibility = gallery.visibility.value %}
-            {% set seen_by_others = not gallery.hiddenByModerators and (gallery.linkWorks() or visibility in ['chosen', 'profile']) %}
-            {% if gallery.hiddenByModerators %}
-                <div class="alert alert-danger py-2 fs-sm" data-testid="gallery-hidden-banner"><i class="bi bi-shield-exclamation me-1" aria-hidden="true"></i>{{ 'gallery.manage.hidden_by_moderators'|trans }}</div>
-            {% endif %}
-            <div class="alert {{ seen_by_others ? 'alert-info' : 'alert-warning' }} d-flex flex-wrap align-items-center gap-2 py-2 fs-sm" data-testid="gallery-owner-bar">
-                <span class="me-auto">
-                    {% if gallery.hiddenByModerators %}
-                        {{ own_icon('hidden', 'line', 'bi me-1') }}{{ 'gallery.page.owner_bar_off'|trans }}
-                    {% elseif gallery.linkWorks() %}
-                        <i class="bi bi-link-45deg me-1" aria-hidden="true"></i>{{ 'gallery.page.owner_bar'|trans }}
-                    {% elseif gallery.linkPaused() %}
-                        {{ include('_label.html.twig', {icon: 'bi-pause-fill', label: 'photo_wall.paused_badge'|trans, class: 'me-1'}, with_context = false) }}{{ 'photo_wall.paused_text'|trans }}
-                    {% elseif visibility == 'chosen' %}
-                        <i class="bi bi-people me-1" aria-hidden="true"></i>{{ 'gallery.page.owner_bar_chosen'|trans }}
-                    {% elseif visibility == 'profile' %}
-                        <i class="bi bi-person-badge me-1" aria-hidden="true"></i>{{ 'gallery.page.owner_bar_profile'|trans }}
-                    {% else %}
-                        {{ own_icon('hidden', 'line', 'bi me-1') }}{{ 'gallery.page.owner_bar_off'|trans }}
-                    {% endif %}
-                    {% if seen_by_others and readiness is not null and readiness.hasSwitchable() %}
-                        <span class="d-block" data-testid="gallery-owner-readiness">{{ 'gallery.manage.readiness'|trans({'%count%': readiness.switchablePhotos}) }}</span>
-                    {% endif %}
-                </span>
-                <a class="btn btn-sm btn-outline-primary" href="{{ is_wall ? path('photo_wall') : path('my_gallery', {galleryId: gallery.galleryId}) }}">{{ 'gallery.page.manage'|trans }}</a>
-            </div>
-        {% endif %}
-
         <div class="d-flex flex-wrap align-items-start gap-3 mb-3">
             <div class="d-flex align-items-center gap-2 me-auto">
                 {{ include('_player_avatar.html.twig', {
@@ -110,6 +80,8 @@
                 }, with_context = false) }}
             {% endif %}
         </div>
+
+        {% if is_owner %}{{ include('gallery/_owner_line.html.twig', {gallery: gallery, readiness: readiness, manage_url: is_wall ? path('photo_wall') : path('my_gallery', {galleryId: gallery.galleryId})}, with_context = false) }}{% endif %}
 
         {% if gallery.description %}
             <p class="mb-3">{{ gallery.description|nl2br }}</p>

@@ -102,6 +102,7 @@ final class CollectionSharingController extends AbstractController
         $chosenIds = array_map(static fn (CollectionViewerOverview $viewer): string => $viewer->playerId, $viewers);
 
         return $this->render('collection_sharing/page.html.twig', [
+            'page_notice_first' => $owner->isPrivateProfile,
             'owner' => $owner,
             'route_collection_id' => $collectionId,
             'collection_id' => $sharing['collection_id'],

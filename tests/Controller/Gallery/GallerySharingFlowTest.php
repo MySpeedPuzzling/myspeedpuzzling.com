@@ -132,7 +132,7 @@ final class GallerySharingFlowTest extends WebTestCase
 
         TestingLogin::asPlayer($browser, self::SARAH);
         $sharing = $this->page($browser, '/en/my-galleries/' . $album . '/people');
-        self::assertCount(1, $sharing->filter('[data-testid="gallery-sharing-private-profile"]'));
+        self::assertSame(['gallery-sharing-private-profile'], $sharing->filter('.notice')->extract(['data-testid']));
         self::assertStringContainsString('John Doe won’t see it', $sharing->filter('[data-testid="gallery-sharing-wont-see"]')->text());
         $browser->submit($sharing->filter('[data-testid="gallery-sharing-allow"]')->form());
         self::assertResponseStatusCodeSame(303);
@@ -326,8 +326,9 @@ final class GallerySharingFlowTest extends WebTestCase
 
         TestingLogin::asPlayer($browser, self::JOHN);
         $page = $this->page($browser, '/en/gallery/' . $token);
-        self::assertCount(1, $page->filter('[data-testid="gallery-hidden-banner"]'));
-        self::assertCount(1, $this->page($browser, '/en/my-galleries/' . $album)->filter('[data-testid="my-gallery-hidden"]'));
+        self::assertSame(['gallery-hidden-banner'], $page->filter('.notice')->extract(['data-testid']));
+        self::assertCount(0, $page->filter('[data-testid="gallery-owner-bar"]'), 'The notice says that only the owner sees it, and has Manage');
+        self::assertSame(['my-gallery-hidden'], $this->page($browser, '/en/my-galleries/' . $album)->filter('.notice')->extract(['data-testid']));
 
         // Shown again by the admin
         TestingLogin::asPlayer($browser, self::ADMIN);

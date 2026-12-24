@@ -146,7 +146,7 @@ final class CollectionSharingControllerTest extends WebTestCase
         TestingLogin::asPlayer($browser, self::MEMBER);
 
         $browser->request('GET', self::COLLECTION_URL);
-        self::assertSelectorExists('[data-testid="collection-sharing-status"] a');
+        self::assertSelectorExists('.status-line[data-testid="collection-sharing-status"] a');
         self::assertSelectorNotExists('[data-testid="collection-sharing-private-profile"]');
 
         $database = $browser->getContainer()->get(Connection::class);
@@ -157,9 +157,10 @@ final class CollectionSharingControllerTest extends WebTestCase
             ['owner' => self::MEMBER, 'collection' => CollectionFixture::COLLECTION_STRIPE_TREFL, 'viewer' => PlayerFixture::PLAYER_ADMIN],
         );
 
-        $browser->request('GET', self::COLLECTION_URL);
+        // One notice: "Confirm your e-mail" waits while the people chosen cannot open the collection
+        $crawler = $browser->request('GET', self::COLLECTION_URL);
         self::assertSelectorNotExists('[data-testid="collection-sharing-status"] a');
-        self::assertSelectorExists('[data-testid="collection-sharing-private-profile"]');
+        self::assertSame(['collection-sharing-private-profile'], $crawler->filter('.notice')->extract(['data-testid']));
         self::assertSelectorExists('[data-testid="collection-sharing-not-on-profile-list"]');
     }
 

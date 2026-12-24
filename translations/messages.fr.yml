@@ -7557,7 +7557,6 @@ edition:
     "home": "Accueil"
     "guides": "Guides"
   "ui":
-    "eyebrow": "Guide"
     "updated": "Mis à jour le %date%"
     "data_note": "Données communautaires en direct"
     "read_next": "À lire ensuite"

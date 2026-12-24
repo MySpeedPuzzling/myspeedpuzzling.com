@@ -29,15 +29,6 @@
     }
 }
 
-.guide-eyebrow {
-    margin-bottom: .625rem;
-    font-size: .8125rem;
-    font-weight: 500;
-    letter-spacing: .14em;
-    text-transform: uppercase;
-    color: $primary;
-}
-
 .guide-hero-title {
     margin-bottom: .875rem;
     font-size: clamp(1.75rem, 2.5vw + 1rem, 2.625rem);
@@ -267,11 +258,9 @@ ol.guide-steps {
 
 .guide-scoreboard-eyebrow {
     margin-bottom: 1.25rem;
-    font-size: .8125rem;
+    font-size: .875rem;
     font-weight: 500;
-    letter-spacing: .14em;
-    text-transform: uppercase;
-    color: $gray-600;
+    color: $text-soft;
 }
 
 // A ring behind the dot that grows and fades - transform + opacity, run by the compositor (an animated box-shadow is
@@ -368,11 +357,9 @@ ol.guide-steps {
 
 .guide-next-eyebrow {
     margin-bottom: 1.25rem;
-    font-size: .8125rem;
+    font-size: .875rem;
     font-weight: 500;
-    letter-spacing: .14em;
-    text-transform: uppercase;
-    color: $gray-600;
+    color: $text-soft;
 }
 
 .guide-card {

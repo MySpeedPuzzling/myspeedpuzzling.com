@@ -7475,7 +7475,6 @@ guides:
         home: "ホーム"
         guides: "ガイド"
     ui:
-        eyebrow: "ガイド"
         updated: "%date%更新"
         data_note: "コミュニティのライブデータ"
         read_next: "次に読む"

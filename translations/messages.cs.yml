@@ -7565,7 +7565,6 @@ guides:
         home: "Domů"
         guides: "Průvodce"
     ui:
-        eyebrow: "Průvodce"
         updated: "Aktualizováno %date%"
         data_note: "Živá data z komunity"
         read_next: "Další čtení"

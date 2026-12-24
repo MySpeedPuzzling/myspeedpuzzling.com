@@ -16,6 +16,10 @@ league's players) are "ihr" / "vy". Czech avoids forms that depend on the reader
 the organisers' and admin pages. A page both use (event page, registration, printed slips) speaks to the player. "Sie" and "Ihr"
 often mean "they" and "their": read the sentence, never search and replace. Not changed yet: online competitions
 (`compete`, `online_*`, `live_results` …), and in Czech the import (`data_import`, `import_guide`, `unlisted_puzzles`).
+**French says "vous"**, to players too, also in what one player sends another in their own name (`*.chat.*`); a
+sentence that begins with a verb as well ("Réessayez", never "Réessaie"). `FrenchVousTest` finds tu / toi / ton / ta / tes / te / t'.
+The one exception: predictions say "tu" to one player (`recap_prediction`, `insights.estimate`, `added_time_recap`,
+`puzzle_intelligence.prediction`; Jan 2026-12-14, `RecapTextsTest`).
 
 Words and texts the features fixed on purpose (the reason is in the feature's entry under `.claude/rules/features/`):
 

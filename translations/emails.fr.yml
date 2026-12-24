@@ -576,11 +576,11 @@ borrow_request:
     no_addresses: "Nous ne partageons jamais les adresses e-mail : vous répondez directement dans MySpeedPuzzling."
     opt_out: "Vous recevez cet e-mail car votre collection de puzzles est publique. <a href=\"%settingsUrl%\">Paramètres e-mail</a> · <a href=\"%unsubscribeUrl%\">Ne plus recevoir ces e-mails</a>"
 listing_request:
-    subject: "{1}%buyer% demande un puzzle de ta liste vente/échange|[0,Inf[%buyer% demande %count% puzzles de ta liste vente/échange"
-    preheader: "Réponds d’un geste par puzzle sur MySpeedPuzzling."
-    title: "{1}%buyer% demande un puzzle de ta liste vente/échange|[0,Inf[%buyer% demande %count% puzzles de ta liste vente/échange"
+    subject: "{1}%buyer% demande un puzzle de votre liste vente/échange|[0,Inf[%buyer% demande %count% puzzles de votre liste vente/échange"
+    preheader: "Répondez d’un geste par puzzle sur MySpeedPuzzling."
+    title: "{1}%buyer% demande un puzzle de votre liste vente/échange|[0,Inf[%buyer% demande %count% puzzles de votre liste vente/échange"
     greeting: "Bonjour %name%,"
-    intro: "{1}%buyer% aimerait ce puzzle de ta liste vente/échange :|[0,Inf[%buyer% aimerait ces puzzles de ta liste vente/échange :"
+    intro: "{1}%buyer% aimerait ce puzzle de votre liste vente/échange :|[0,Inf[%buyer% aimerait ces puzzles de votre liste vente/échange :"
     pieces: "%count% pièces"
     type:
         sell: "à vendre"
@@ -588,10 +588,10 @@ listing_request:
         both: "à vendre ou à échanger"
         free: "gratuit"
     offers: "%buyer% propose en échange :"
-    how_to_answer: "Réponds pour chaque puzzle : oui, tu ne l’as plus, ou pas cette fois. Un oui réserve le puzzle et ouvre une discussion pour convenir du paiement et de la livraison."
+    how_to_answer: "Répondez pour chaque puzzle : oui, vous ne l’avez plus, ou pas cette fois. Un oui réserve le puzzle et ouvre une discussion pour convenir du paiement et de la livraison."
     answer: "Répondre"
-    no_addresses: "Nous ne partageons jamais les adresses e-mail : tu réponds directement dans MySpeedPuzzling."
-    opt_out: "Tu reçois cet e-mail parce que tu as des puzzles sur ta liste vente/échange. <a href=\"%settingsUrl%\">Paramètres e-mail</a> · <a href=\"%unsubscribeUrl%\">Ne plus recevoir ces e-mails</a>"
+    no_addresses: "Nous ne partageons jamais les adresses e-mail : vous répondez directement dans MySpeedPuzzling."
+    opt_out: "Vous recevez cet e-mail parce que vous avez des puzzles sur votre liste vente/échange. <a href=\"%settingsUrl%\">Paramètres e-mail</a> · <a href=\"%unsubscribeUrl%\">Ne plus recevoir ces e-mails</a>"
 
 # "Your import is done" - one per finished "Add" of a spreadsheet import (docs/features/data-import/adding.md)
 import_added:
@@ -629,24 +629,24 @@ participant_claim_invitation:
     privacy: "Comment nous traitons les données que l'organisateur a saisies à votre sujet : <a href=\"%privacyUrl%\">notre politique de confidentialité</a> (section 21)."
 
 artist_claim_approved:
-    subject: "Ta page d'artiste est approuvée"
-    preheader: "%artistName% – ajoute dès maintenant ta photo, ta bio et tes liens."
-    title: "Ta page d'artiste est approuvée !"
+    subject: "Votre page d'artiste est approuvée"
+    preheader: "%artistName% – ajoutez dès maintenant votre photo, votre bio et vos liens."
+    title: "Votre page d'artiste est approuvée !"
     content: |
-        <p>Bonne nouvelle ! Tu t'occupes désormais de la page de <strong>%artistName%</strong> sur MySpeedPuzzling.</p>
-        <p>Ajoute ta photo, une courte biographie, ton pays et jusqu'à cinq liens – la page renvoie aussi vers ton profil MySpeedPuzzling.</p>
+        <p>Bonne nouvelle ! Vous vous occupez désormais de la page de <strong>%artistName%</strong> sur MySpeedPuzzling.</p>
+        <p>Ajoutez votre photo, une courte biographie, votre pays et jusqu'à cinq liens – la page renvoie aussi vers votre profil MySpeedPuzzling.</p>
     note_label: "Un mot de notre équipe :"
-    button: "Modifier ta page"
+    button: "Modifier votre page"
 
 artist_claim_rejected:
-    subject: "Ta demande de page d'artiste n'a pas été approuvée"
+    subject: "Votre demande de page d'artiste n'a pas été approuvée"
     preheader: "%artistName% – la raison est à l'intérieur."
     title: "Demande non approuvée"
     content: |
-        <p>Malheureusement, nous n'avons pas pu approuver ta demande pour la page de <strong>%artistName%</strong>.</p>
+        <p>Malheureusement, nous n'avons pas pu approuver votre demande pour la page de <strong>%artistName%</strong>.</p>
     reason_label: "Raison :"
     help: |
-        <p>Si tu penses que c'est une erreur, écris-nous à <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a> – nous y jetterons volontiers un nouveau coup d'œil.</p>
+        <p>Si vous pensez que c'est une erreur, écrivez-nous à <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a> – nous y jetterons volontiers un nouveau coup d'œil.</p>
     button: "Ouvrir « Pour les artistes »"
 
 store_billing:

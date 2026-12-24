@@ -89,23 +89,6 @@ $progression-muted: $text-soft;
     color: $gray-700;
 }
 
-// A "?" next to a progression chip or heading: a 44 px tap target around a small icon
-.progression-help {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 44px;
-    min-height: 44px;
-    margin: -10px -8px;
-    color: $progression-muted;
-    text-decoration: none;
-
-    &:hover,
-    &:focus-visible {
-        color: #111;
-    }
-}
-
 // --- Achievement Points chip: amber, never the indigo level chip -----------------------------------------------------
 
 .ap-chip {
@@ -155,15 +138,6 @@ $progression-muted: $text-soft;
             color: $white;
         }
     }
-}
-
-.achievements-about {
-    padding: .875rem 1rem;
-    border-radius: .75rem;
-    background: $progression-achievements-bg;
-    font-size: .875rem;
-    color: #4b3a14;
-    scroll-margin-top: calc(var(--header-height, 101px) + .75rem);
 }
 
 // --- XP history: one block per solve --------------------------------------------------------------------------------

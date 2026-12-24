@@ -8,8 +8,7 @@ $rp-muted: $text-soft;
 $rp-coral: $primary;
 $rp-coral-link: $primary-ink;
 $rp-mint: $success;
-$rp-mint-text: #116b48;
-$rp-slate: #6b7487;
+$rp-slate: $progress-fill;
 $rp-soft: $gray-200;
 $rp-track: $shape-bar;
 
@@ -252,7 +251,7 @@ $rp-track: $shape-bar;
         height: var(--dot);
         margin-left: calc(var(--dot) / -2);
         padding: 1.5px;
-        border: 1.5px solid #1a8a5b;
+        border: 1.5px solid $success-ink;
         border-radius: 50%;
         background: #8fe5c0 content-box;
         animation: prediction-record-drop .38s cubic-bezier(.3, 1.3, .6, 1) both;
@@ -261,7 +260,7 @@ $rp-track: $shape-bar;
         // Past our range: hollow, calm slate
         &--longer {
             padding: 0;
-            border-color: #6b7487;
+            border-color: $progress-fill;
             background: none;
         }
 

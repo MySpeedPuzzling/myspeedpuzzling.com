@@ -6,33 +6,17 @@
 // Purple color for lend/borrow list (soft purple)
 $soft-purple: #9b8bb8;
 
-.border-purple {
-    border-color: $soft-purple !important;
-}
-
 .bg-purple {
     background-color: $soft-purple !important;
     color: $white !important;
 }
 
-.text-purple {
-    color: $soft-purple !important;
-}
-
 // Teal color for solved puzzles list (soft teal)
 $soft-teal: #5bc0de;
-
-.border-teal {
-    border-color: $soft-teal !important;
-}
 
 .bg-teal {
     background-color: $soft-teal !important;
     color: $white !important;
-}
-
-.text-teal {
-    color: $soft-teal !important;
 }
 
 // Lent puzzle styling in collections - emphasize "not home" state

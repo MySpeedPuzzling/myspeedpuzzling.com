@@ -119,12 +119,12 @@ $ntf-muted: $text-soft; // 6:1 on white, 5.4:1 on the hover grey
     line-height: 1;
 
     &.ntf-icon-good {
-        background: #e4f5ec;
+        background: $success-tint;
         color: #16714a;
     }
 
     &.ntf-icon-bad {
-        background: #ffe9e6;
+        background: $primary-tint;
         color: #b92f34;
     }
 

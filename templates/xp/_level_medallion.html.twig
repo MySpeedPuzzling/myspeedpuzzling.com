@@ -19,7 +19,7 @@
                 <stop offset="1" style="stop-color: var(--xp-level-ring-to)"/>
             </linearGradient>
         </defs>
-        <circle cx="150" cy="150" r="140" fill="#ffffff"/>
+        <circle cx="150" cy="150" r="140" style="fill: var(--cz-white)"/>
         <circle cx="150" cy="150" r="134" fill="none" style="stroke: var(--xp-level-track)" stroke-width="12"/>
         <circle
             cx="150"
@@ -31,7 +31,7 @@
             stroke-dasharray="{{ ((xp_profile.progressToNext ?? 1) * arc_length)|round(2) }} {{ arc_length }}"
             transform="rotate(-90 150 150)"
         />
-        <text x="150" y="121.4" dx="1" text-anchor="middle" font-family="Rubik, sans-serif" font-size="22" font-weight="500" letter-spacing="2" fill="#4b566b">{{ 'xp.reveal.level_label'|trans|upper }}</text>
-        <text x="150" y="189.6" text-anchor="middle" font-family="Rubik, sans-serif" font-size="76" font-weight="700" fill="#373f50">{{ xp_profile.level }}</text>
+        <text x="150" y="121.4" dx="1" text-anchor="middle" font-family="Rubik, sans-serif" font-size="22" font-weight="500" letter-spacing="2" style="fill: var(--cz-gray-700)">{{ 'xp.reveal.level_label'|trans|upper }}</text>
+        <text x="150" y="189.6" text-anchor="middle" font-family="Rubik, sans-serif" font-size="76" font-weight="700" style="fill: var(--cz-gray-800)">{{ xp_profile.level }}</text>
     </g>
 {% endmacro %}

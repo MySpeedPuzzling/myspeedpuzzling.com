@@ -189,7 +189,7 @@ a.pr-team-link {
 // The latest attempt against its prediction, under the profile's prediction sorts (feature request #292): a faster one
 // lightly green, a slower one the plain chip - never discouraging
 .pr-chip-prediction-ahead {
-    background: #e3f4ec;
+    background: $success-tint;
     color: #146c43;
 }
 

@@ -6,15 +6,12 @@
 // Family colours (the progression drafts): progress = indigo, achievements = amber, competition = coral,
 // community = teal. The skill tier keeps the rank colours (--rank-*).
 $progress-indigo: $accent;
-$progress-indigo-soft: #ecedfb;
-$progress-indigo-text: #3a3fa8;
 $progress-amber-soft: #fbf1df;
 $progress-amber-text: #8a5a12;
 $progress-coral-soft: $primary-tint;
 $progress-coral-text: $primary-ink;
 $progress-teal-soft: #e1f3ed;
 $progress-teal-text: #0f6e56;
-$progress-gold-deep: #f0a500;
 $progress-gold: #ffd700;
 
 // The ring: an arc toward the next level on the band's own lighter track, drawn on a masked pseudo-element OUTSIDE the

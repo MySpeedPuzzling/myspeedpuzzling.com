@@ -2,7 +2,7 @@
 // Mobile first. A list of compact rows rather than tiles - who, from where, how fast, what they want - readable at 100.
 // Rows: avatar | main | side (action) from 640 px; below, the side moves under the main column as one line.
 
-$pf-border: #e3e6ec;
+$pf-border: $progress-track;
 $pf-soft: $gray-200;
 $pf-muted: $gray-600;
 $pf-ink: $gray-800;
@@ -10,7 +10,7 @@ $pf-coral-soft: mix($primary, $white, 10%);
 $pf-coral-ink: $primary-ink;
 $pf-team-soft: #eef1fd;
 $pf-team-ink: #4459b8;
-$pf-group-soft: #e9f6ef;
+$pf-group-soft: $success-tint;
 $pf-group-ink: #2f8f5b;
 $pf-goal-soft: #fff6e3;
 $pf-goal-ink: #8a5a00;
@@ -103,7 +103,7 @@ $pf-goal-ink: #8a5a00;
     gap: .625rem;
     padding: .625rem;
     border-radius: .625rem;
-    background: #f6f7fa;
+    background: $gray-200;
 }
 
 .pf-seg {
@@ -592,7 +592,7 @@ a.pf-listing-name {
     padding: 1.25rem 1rem;
     border: 1px solid $pf-border;
     border-radius: .75rem;
-    background: linear-gradient(135deg, mix($primary, $white, 8%) 0%, mix($primary, $white, 3%) 45%, #fdfcff 100%);
+    background: linear-gradient(135deg, mix($primary, $white, 8%) 0%, mix($primary, $white, 3%) 45%, $white 100%);
     text-align: center;
 }
 

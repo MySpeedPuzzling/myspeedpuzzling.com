@@ -68,7 +68,7 @@
     } %}
     {% set icon_id = icon_ids[tier_name] ?? 'diff-unknown' %}
     <span class="badge badge-tier-{{ tier_name }} badge-tier-styled {{ extra_class ?? '' }} d-inline-flex align-items-center gap-1">
-        <svg class="diff-icon" width="24" height="24" style="color: #fff">
+        <svg class="diff-icon" width="24" height="24" style="color: var(--cz-white)">
             <use href="/difficulty-icons-sprite.svg#{{ icon_id }}"/>
         </svg>
         {{ ('puzzle_intelligence.difficulty.tiers.' ~ tier_name)|trans }}
@@ -78,7 +78,7 @@
 {# Skill tier badge with icon and custom color #}
 {% macro skill_badge(tier_name, extra_class) %}
     <span class="badge badge-skill-{{ tier_name }} badge-skill-styled {{ extra_class ?? '' }} d-inline-flex align-items-center gap-1">
-        <svg class="rank-icon" width="24" height="24" style="color: #fff">
+        <svg class="rank-icon" width="24" height="24" style="color: var(--cz-white)">
             <use href="/rank-icons-sprite.svg#rank-{{ tier_name }}"/>
         </svg>
         {{ ('puzzle_intelligence.skill.tiers.' ~ tier_name)|trans }}
@@ -245,7 +245,7 @@
                         <i class="bi bi-arrow-up-circle me-1"></i>
                         {{ 'puzzle_intelligence.skill.next_tier'|trans }}
                         <span class="badge badge-skill-{{ next.name }}">
-                            <svg class="rank-icon" width="14" height="14" style="color: #fff"><use href="/rank-icons-sprite.svg#rank-{{ next.name }}"/></svg>
+                            <svg class="rank-icon" width="14" height="14" style="color: var(--cz-white)"><use href="/rank-icons-sprite.svg#rank-{{ next.name }}"/></svg>
                             {{ ('puzzle_intelligence.skill.tiers.' ~ next.name)|trans }}
                         </span>
                         <span class="text-muted">({{ 'puzzle_intelligence.skill.next_tier_threshold'|trans({'%threshold%': next.min}) }})</span>

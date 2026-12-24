@@ -36,7 +36,6 @@ final class CardFrameGuardTest extends TestCase
     /** @var array<string, array{int, string}> template => [how many, why it is no grey tile] */
     private const array BOXED = [
         '_feedback_screenshots.html.twig' => [1, self::PICTURE],
-        '_solving_time_form.html.twig' => [1, 'the new collection in the add form, decided with the form'],
         'data_import/_puzzle_tile.html.twig' => [1, self::PICTURE],
         'data_import/guide/_puzzle.html.twig' => [1, self::PICTURE],
         'first_try/_conflicts.html.twig' => [2, self::CHOICE],

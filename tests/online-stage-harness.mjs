@@ -385,6 +385,12 @@ const scenarios = {
         assert.deepEqual(pause.tiles, []);
     },
 
+    'the layout (a phone of before the Stage): a guest standing alone on the Stage - live, scene host, no host, no speaker - is shown': () => {
+        const alone = stageLayout({ stage: deepFreeze(stage({ speaker: null, cameras: [], spotlight: [{ kind: 'participant', id: 'x', video: 'p:olivia' }] })), video: IN_HALL });
+        assert.ok(alone.tiles.some((tile) => tile.video === 'p:olivia') || alone.main?.video === 'p:olivia', 'the guest has a picture');
+        assert.deepEqual(alone.videos.cameras, ['p:olivia']);
+    },
+
     'a guest\'s own place: asked until answered or said "Not now", on the stage by the server\'s list': () => {
         assert.equal(guestPlace(null, 'abc'), null);
         assert.deepEqual(guestPlace({ stage: { guests: [] }, me: { invite: 'inv-1' } }, 'abc'), { kind: 'asked', inviteId: 'inv-1' });

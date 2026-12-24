@@ -1656,7 +1656,8 @@ The seams the three tracks build on; nobody edits the shared files below after A
   nobody there = `scene: null` - never "We'll be right back". `changesAtMs` while live. `StageHostView` takes `live` from
   the answer. Answer fields `kind`, `layout`; cache keys per kind (`online_stage.v3.`). `OnlineStageView::forPublic()`
   = the answer for spectators (no draft, no player, no guests, no `id` in any reference - only video ids) - S calls it
-  (pinned in `StageGuestHandlersTest`).
+  (pinned in `StageGuestHandlersTest`). A `camera` reference (only in stored rows of before, no act makes one) has no
+  video either, so it resolves to nothing there on purpose.
 - **Video.** `LiveVideoScope::stage()` = `stage:{event}:{day}`, read back by `fromValue()`; `LiveVideoRoomKind::Stage`
   is never asked for by a page (`askable()` in both token controllers). `LiveVideoKeys`: `stageWatcher()` (hidden viewer),
   `stageHost()`, `stageGuest()` (the ban checks as in the hall), `program()` (hidden viewer of the hall, no `*`),

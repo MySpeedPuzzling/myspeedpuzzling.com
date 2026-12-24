@@ -99,6 +99,9 @@ final class StageGuestHandlersTest extends KernelTestCase
         self::assertSame([self::OLIVIA], $stage['guests']);
         // No host there: the Stage still shows the guest who stands on it (venue-parts.md §3 "As built: A0")
         self::assertTrue($stage['live']);
+        // ... in the old words too: phones of before and the control room's tile (console_invites.js) read `scene`
+        self::assertSame('host', $stage['scene']);
+        self::assertSame('call', $stage['layout']);
         self::assertSame([['participant', self::OLIVIA]], array_map(static fn (array $ref): array => [$ref['kind'], $ref['id'] ?? null], $stage['spotlight']));
 
         // The answer of a page without a viewer (S's "Watch the stage", B's program): the guest stands there by the video

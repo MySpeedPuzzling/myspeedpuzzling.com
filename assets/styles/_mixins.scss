@@ -100,7 +100,7 @@ $list-edge-gap: .5rem;
   box-shadow: $shadow-card;
 }
 
-// The same card where it has to stand out: a big moment in the feed, the guests' home
+// The same card where it has to stand out, like on the guests' home
 @mixin white-card-big {
   @include white-card;
   border-radius: $card-border-radius-big;

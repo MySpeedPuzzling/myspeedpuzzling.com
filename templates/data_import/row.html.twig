@@ -63,7 +63,7 @@
         {% endif %}
 
         {% if detail.state != 'left_out' and fields is not empty %}
-            <form action="{{ save_url }}" method="post" class="card card-body shadow-sm my-3" data-turbo="false" data-controller="data-import-submit-once" data-action="submit->data-import-submit-once#lock" data-testid="import-row-form">
+            <form action="{{ save_url }}" method="post" class="card card-body my-3" data-turbo="false" data-controller="data-import-submit-once" data-action="submit->data-import-submit-once#lock" data-testid="import-row-form">
                 <input type="hidden" name="_token" value="{{ csrf }}">
                 <input type="hidden" name="stamp" value="{{ detail.stamp }}">
                 {% if origin is not null %}<input type="hidden" name="return" value="{{ origin.url }}">{% endif %}

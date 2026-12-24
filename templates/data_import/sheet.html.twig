@@ -33,7 +33,7 @@
     {{ include('data_import/_setup_live.html.twig', {import_id: import_id, working: working, revision: revision}) }}
 
     <turbo-frame id="import-sheet-live" data-import-live target="_top">
-        <div class="card card-body shadow-sm mb-3" data-testid="import-sheet-standing">
+        <div class="card card-body mb-3" data-testid="import-sheet-standing">
             {{ include('data_import/_sheet_state.html.twig', {state: state, understood: sheet.rowsUnderstood, look: sheet.rowsNeedLook, left_out: sheet.rowsLeftOut, waiting: sheet.rowsWaiting, check_first: check_first|default(null)}) }}
             {% if state == 'failed' %}
                 <p class="fs-sm text-muted mb-0 mt-2" data-testid="import-sheet-failed-hint">{{ (mapping is null ? 'data_import.columns.sheet.failed_unmapped' : 'data_import.columns.sheet.failed_hint')|trans }}</p>
@@ -160,7 +160,7 @@
         {% endfor %}
 
         {# ---- What the sheet is, what a row is ---- #}
-        <div class="card card-body shadow-sm mb-3" role="radiogroup" aria-labelledby="kind-title" data-testid="import-sheet-kind">
+        <div class="card card-body mb-3" role="radiogroup" aria-labelledby="kind-title" data-testid="import-sheet-kind">
                 <h2 class="part-title mb-2" id="kind-title">{{ 'data_import.columns.sheet.kind_title'|trans }}</h2>
             <div class="d-grid gap-2">
                 {% for choice in kinds %}
@@ -171,7 +171,7 @@
         </div>
 
         {% if mapping.imported %}
-            <div class="card card-body shadow-sm mb-3" role="radiogroup" aria-labelledby="row-meaning-title" data-testid="import-sheet-row-meaning">
+            <div class="card card-body mb-3" role="radiogroup" aria-labelledby="row-meaning-title" data-testid="import-sheet-row-meaning">
                 <h2 class="part-title mb-2" id="row-meaning-title">{{ 'data_import.columns.sheet.row_title'|trans }}</h2>
                 <div class="d-grid gap-2">
                     {% for choice in row_meanings %}
@@ -185,7 +185,7 @@
             </div>
 
             {% if kind == 'results' %}
-                <div class="card card-body shadow-sm mb-3" role="radiogroup" aria-labelledby="solving-type-title" data-testid="import-sheet-solving-type">
+                <div class="card card-body mb-3" role="radiogroup" aria-labelledby="solving-type-title" data-testid="import-sheet-solving-type">
                 <h2 class="part-title mb-2" id="solving-type-title">{{ 'data_import.columns.sheet.solving_title'|trans }}</h2>
                     <div class="d-grid gap-2">
                         {% for choice in ['']|merge(solving_types) %}
@@ -230,7 +230,7 @@
 
             {% if sure_columns is not empty %}
                 <h3 class="h6 text-muted mt-3 mb-2">{{ 'data_import.columns.sheet.sure_title'|trans }}</h3>
-                <div class="card shadow-sm mb-3">
+                <div class="card mb-3">
                     <div class="list-group list-group-flush">
                         {% for column in sure_columns %}
                             {% set header = column.header != '' ? column.header : 'data_import.columns.sheet.column_unnamed'|trans({'%letter%': column.letter}) %}
@@ -294,7 +294,7 @@
    nothing in its first rows that nobody made anything of starts folded #}
 {% block column_card %}
     {% set header = column.header != '' ? column.header : 'data_import.columns.sheet.column_unnamed'|trans({'%letter%': column.letter}) %}
-    <div class="card card-body shadow-sm mb-3{{ column.error ? ' border-danger' : '' }}" data-testid="import-column-card" data-column="{{ column.column }}" data-certainty="{{ column.certainty }}" data-folded="{{ column.folded ? 'true' : 'false' }}">
+    <div class="card card-body mb-3{{ column.error ? ' border-danger' : '' }}" data-testid="import-column-card" data-column="{{ column.column }}" data-certainty="{{ column.certainty }}" data-folded="{{ column.folded ? 'true' : 'false' }}">
         <div class="d-flex flex-wrap align-items-center gap-2">
             <span class="fw-medium text-break">{{ header }}</span>
             {% if column.certainty == 'probable' and column.value != '' and column.reason != 'remembered' %}

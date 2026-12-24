@@ -22,7 +22,7 @@
     <p class="text-muted fs-sm">{{ 'data_import.layouts.intro'|trans }}</p>
 
     {% for layout in layouts %}
-        <div class="card shadow-sm mb-3" data-testid="import-layout" data-layout-id="{{ layout.layoutId }}">
+        <div class="card mb-3" data-testid="import-layout" data-layout-id="{{ layout.layoutId }}">
             <div class="card-body">
                 <h2 class="part-title mb-1" data-testid="import-layout-name">
                     {%- if layout.name != '' %}{{ layout.name }}{% else %}{{ 'data_import.layouts.unnamed'|trans }}{% endif -%}

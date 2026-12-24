@@ -4,7 +4,7 @@
 #}
 <details class="my-data-columns d-none d-lg-block position-relative" data-testid="my-data-columns">
     <summary class="btn btn-outline-secondary btn-sm"><i class="bi bi-layout-three-columns me-1" aria-hidden="true"></i>{{ 'my_data.columns.button'|trans }}</summary>
-    <form method="post" action="{{ path('my_data_columns') }}" class="my-data-columns-panel card card-body shadow p-3">
+    <form method="post" action="{{ path('my_data_columns') }}" class="my-data-columns-panel card card-body p-3">
         <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\MyData\\ChangeMyDataColumnsController::CSRF_TOKEN_ID')) }}">
         <input type="hidden" name="state" value="{{ criteria.query({page: criteria.page > 1 ? criteria.page : null})|url_encode }}">
         <p class="fw-medium mb-2">{{ 'my_data.columns.title'|trans }}</p>

@@ -3,7 +3,7 @@
         {{ include('members_only/_glass.html.twig', {feature: 'puzzle_times', size: 'tall', testid: 'leaderboard-chart-locked'}, with_context = false) }}
     </div>
 {% elseif this.results|length > 1 %}
-    <div class="card card-body p-2 my-3 shadow">
+    <div class="card card-body p-2 my-3">
         {% if title %}
             <h2 class="fs-6 text-center text-md-start mb-2">{{ title }}</h2>
         {% endif %}

@@ -19,7 +19,7 @@
         {% set data = form.vars.data %}
         {% set look = data.look %}
         {# The library card it becomes - updated while picking #}
-        <div class="card shadow collection-preview mb-4" style="--collection-color: {{ look.color.hex|default('#d23a3e') }}" data-collection-form-target="preview" aria-hidden="true">
+        <div class="card collection-preview mb-4" style="--collection-color: {{ look.color.hex|default('#d23a3e') }}" data-collection-form-target="preview" aria-hidden="true">
             <div class="card-body d-flex align-items-center gap-3 py-3">
                 <span class="collection-tile collection-tile-md" data-collection-form-target="previewTile"><i class="{{ look.icon.cssClass|default('bi bi-collection') }}"></i></span>
                 <span class="min-w-0">

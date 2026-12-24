@@ -2,7 +2,7 @@
     The row of an unlisted puzzle right after "Add to the catalogue" went through - what the form's Turbo Stream puts
     in its place, without a reload: where it is now, and a link to the new puzzle.
 #}
-<div id="unlisted-puzzle-{{ puzzle.id }}" class="card card-body shadow-sm p-3" data-testid="unlisted-puzzle-added" data-unlisted-puzzle-id="{{ puzzle.id }}" data-catalogue-puzzle-id="{{ catalogue_puzzle_id }}">
+<div id="unlisted-puzzle-{{ puzzle.id }}" class="card card-body p-3" data-testid="unlisted-puzzle-added" data-unlisted-puzzle-id="{{ puzzle.id }}" data-catalogue-puzzle-id="{{ catalogue_puzzle_id }}">
     <span class="d-block fw-semibold text-break">{{ puzzle.name }}</span>
     <span class="d-flex gap-2 fs-sm text-success mt-1">
         <i class="bi bi-check-circle flex-shrink-0" aria-hidden="true"></i>

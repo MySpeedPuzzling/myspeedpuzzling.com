@@ -109,7 +109,7 @@
             {# Ranking opted-out player viewing own profile #}
             {% if player.rankingOptedOut and is_own_profile %}
                 <div class="d-flex flex-column flex-md-row align-items-md-stretch gap-3 mb-3 w-100">
-                    <div class="card shadow-sm flex-grow-1">
+                    <div class="card flex-grow-1">
                         <div class="card-body py-2 px-3 d-flex flex-column">
                             <div class="d-flex align-items-center gap-2 mb-1">
                                 <span class="text-muted" style="font-size: 1.2rem;">{{ own_icon('hidden', 'line', 'bi') }}</span>
@@ -121,7 +121,7 @@
                             </small>
                         </div>
                     </div>
-                    <div class="card shadow-sm flex-shrink-0 flex-grow-0">
+                    <div class="card flex-shrink-0 flex-grow-0">
                         <div class="card-body py-2 px-3 d-flex flex-column">
                             <div class="d-flex align-items-center gap-2 mb-1">
                                 <span class="text-muted" style="font-size: 1.2rem;">{{ own_icon('hidden', 'line', 'bi') }}</span>
@@ -141,7 +141,7 @@
             {# Private player viewing own profile — explain why no rankings #}
             {% elseif player.isPrivate and is_own_profile %}
                 <div class="d-flex flex-column flex-md-row align-items-md-stretch gap-3 mb-3 w-100">
-                    <div class="card shadow-sm flex-grow-1">
+                    <div class="card flex-grow-1">
                         <div class="card-body py-2 px-3 d-flex flex-column">
                             <div class="d-flex align-items-center gap-2 mb-1">
                                 <i class="bi bi-incognito text-muted" style="font-size: 1.2rem;"></i>
@@ -150,7 +150,7 @@
                             <small class="text-muted">{{ 'puzzle_intelligence.skill.private_profile_explanation'|trans }}</small>
                         </div>
                     </div>
-                    <div class="card shadow-sm flex-shrink-0 flex-grow-0">
+                    <div class="card flex-shrink-0 flex-grow-0">
                         <div class="card-body py-2 px-3 d-flex flex-column">
                             <div class="d-flex align-items-center gap-2 mb-1">
                                 <i class="bi bi-incognito text-muted" style="font-size: 1.2rem;"></i>

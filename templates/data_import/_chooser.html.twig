@@ -55,7 +55,7 @@
     {% endif %}
 
     {# The file's puzzle, as the file wrote it #}
-    <div class="card card-body shadow-sm mb-3">
+    <div class="card card-body mb-3">
         {{ include('data_import/_import_puzzle_said.html.twig', {card: card, heading: 'h2'}, with_context = false) }}
 
         {% if rows is not empty %}
@@ -110,7 +110,7 @@
 
     {# None of these: search our database, keep it just for me, don't import it - open by itself when nothing fits
        and when a search was made #}
-    <details class="card card-body shadow-sm my-3" data-testid="import-chooser-none"{% if found is not null or card.candidates is empty %} open{% endif %}>
+    <details class="card card-body my-3" data-testid="import-chooser-none"{% if found is not null or card.candidates is empty %} open{% endif %}>
         <summary class="fw-semibold d-flex align-items-center" style="min-height: 44px; cursor: pointer;">
             <i class="bi bi-slash-circle me-2" aria-hidden="true"></i>{{ 'data_import.puzzles.chooser.none_title'|trans }}
         </summary>

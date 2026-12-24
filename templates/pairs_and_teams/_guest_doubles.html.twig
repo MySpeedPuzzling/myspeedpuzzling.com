@@ -7,7 +7,7 @@
 {% set removable = doubles|filter(d => d.removable) %}
 {% set kept = doubles|filter(d => not d.removable) %}
 {% if doubles is not empty %}
-    <div class="card card-body shadow-sm mb-4" data-testid="guest-doubles">
+    <div class="card card-body mb-4" data-testid="guest-doubles">
         {{ include('_part_head.html.twig', {title: 'pairs_and_teams.guest_claims.doubles.title'|trans({'%count%': doubles|length})}, with_context = false) }}
         {% if removable is not empty %}
             <p class="fs-sm mb-2">

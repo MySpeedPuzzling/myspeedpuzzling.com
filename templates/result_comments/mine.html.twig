@@ -18,7 +18,7 @@
         {% else %}
             <ul class="list-unstyled rc-mine-list">
                 {% for comment in comments %}
-                    <li class="rc-mine-item card card-body shadow-sm mb-2" id="my-comment-{{ comment.id }}">
+                    <li class="rc-mine-item card card-body mb-2" id="my-comment-{{ comment.id }}">
                         <p class="fs-sm text-muted mb-1">
                             {%- if comment.puzzleName is not null -%}
                                 {#- The date never breaks inside itself (a no-break space between its parts) -#}

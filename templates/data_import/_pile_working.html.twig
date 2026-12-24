@@ -5,7 +5,7 @@
 
     Variables: open (puzzles of the pile that still wait).
 #}
-<div class="card card-body shadow-sm mb-3 py-2" data-testid="import-pile-working" data-import-pile-running>
+<div class="card card-body mb-3 py-2" data-testid="import-pile-working" data-import-pile-running>
     <div class="d-flex align-items-center gap-2">
         <div class="spinner-border spinner-border-sm text-primary flex-shrink-0" aria-hidden="true"></div>
         <span class="fs-sm fw-medium" role="status">{{ 'data_import.puzzles.bulk.working'|trans({'%number%': open|format_number}) }}</span>

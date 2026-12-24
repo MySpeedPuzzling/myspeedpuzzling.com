@@ -6,7 +6,7 @@
     finishing (key), paused (bool), refresh_url.
 #}
 {% set percent = total > 0 ? (done / total * 100)|round : 0 %}
-<div class="card card-body shadow-sm mb-3" data-testid="import-adding-live"
+<div class="card card-body mb-3" data-testid="import-adding-live"
      data-controller="data-import-adding"
      data-data-import-adding-url-value="{{ url }}"
      data-data-import-adding-batch-id-value="{{ batch_id }}"

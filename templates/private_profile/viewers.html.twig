@@ -24,12 +24,12 @@
 
 {# No form = the membership has ended: people can still be taken off the list, only adding is for members #}
 {% if form is null %}
-    <div class="card card-body shadow-sm mb-4 d-flex flex-row flex-wrap align-items-center justify-content-between gap-2" data-testid="private-profile-viewers-ended">
+    <div class="card card-body mb-4 d-flex flex-row flex-wrap align-items-center justify-content-between gap-2" data-testid="private-profile-viewers-ended">
         <p class="mb-0">{{ 'private_profile_viewers.membership_ended'|trans }}</p>
         {{ include('settings/_members_button.html.twig', with_context = false) }}
     </div>
 {% else %}
-    <div class="card card-body shadow-sm mb-4">
+    <div class="card card-body mb-4">
         {{ include('_part_head.html.twig', {title: 'private_profile_viewers.add_title'|trans}, with_context = false) }}
 
         {% form_theme form 'form/fields.html.twig' %}

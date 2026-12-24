@@ -52,7 +52,7 @@
 
     {# --- A pairing or an Undo at work --- #}
     {% if working is not null %}
-        <div class="card card-body shadow-sm mb-3" data-testid="unlisted-working" data-state="{{ working.state }}">
+        <div class="card card-body mb-3" data-testid="unlisted-working" data-state="{{ working.state }}">
             {% if working.waitsForTomorrow %}
                 {# Today's guard on results from spreadsheets is used up: the rest is added tomorrow, by itself #}
                 <p class="fw-medium mb-1" data-testid="unlisted-waits-for-tomorrow"><i class="bi bi-calendar-day me-2" aria-hidden="true"></i>{{ 'unlisted_puzzles.pairing.tomorrow'|trans({'%limit%': daily_limit|format_number}) }}</p>
@@ -68,7 +68,7 @@
 
     {# --- The catalogue puzzle it was paired with, and what came of it --- #}
     {% if puzzle.pairedAt is not null %}
-        <div class="card card-body shadow-sm mb-3" data-testid="unlisted-paired">
+        <div class="card card-body mb-3" data-testid="unlisted-paired">
             <h2 class="part-title mb-2">{{ 'unlisted_puzzles.paired.title'|trans }}</h2>
             {% if paired is not null %}
                 <a href="{{ path('puzzle_detail', {puzzleId: paired.puzzleId}) }}" class="d-block text-reset text-decoration-none mb-2" data-testid="unlisted-paired-puzzle">
@@ -93,7 +93,7 @@
 
     {% for pairing in puzzle.pairings %}
         {% if pairing.state == 'finished' or pairing.state == 'undone' %}
-            <div class="card card-body shadow-sm mb-3 fs-sm" data-testid="unlisted-pairing" data-state="{{ pairing.state }}"
+            <div class="card card-body mb-3 fs-sm" data-testid="unlisted-pairing" data-state="{{ pairing.state }}"
                  data-results-added="{{ pairing.resultsAdded }}" data-results-already-yours="{{ pairing.resultsAlreadyYours }}" data-results-kept="{{ pairing.resultsKept }}" data-items-added="{{ pairing.itemsAdded }}">
                 <p class="fw-medium mb-1">{{ 'unlisted_puzzles.pairing.done'|trans({'%date%': pairing.finishedAt|format_date('long')}) }}</p>
                 <ul class="list-unstyled mb-0">
@@ -127,7 +127,7 @@
     {% endfor %}
 
     {# --- Its results --- #}
-    <div class="card card-body shadow-sm mb-3" data-testid="unlisted-results">
+    <div class="card card-body mb-3" data-testid="unlisted-results">
         <h2 class="part-title mb-2">{{ 'unlisted_puzzles.detail.results'|trans }}</h2>
         {% if puzzle.results is empty %}
             <p class="fs-sm text-muted mb-0">{{ 'unlisted_puzzles.detail.no_results'|trans }}</p>
@@ -160,7 +160,7 @@
 
     {# --- Owned / wished --- #}
     {% if puzzle.marks is not empty %}
-        <div class="card card-body shadow-sm mb-3" data-testid="unlisted-marks">
+        <div class="card card-body mb-3" data-testid="unlisted-marks">
             <h2 class="part-title mb-2">{{ 'unlisted_puzzles.detail.marks'|trans }}</h2>
             <ul class="list-unstyled mb-0">
                 {% for mark in puzzle.marks %}
@@ -187,7 +187,7 @@
 
     {# --- It is this catalogue puzzle --- #}
     {% if can_choose %}
-        <div class="card card-body shadow-sm mb-3" id="match" style="scroll-margin-top: 80px;" data-testid="unlisted-pair">
+        <div class="card card-body mb-3" id="match" style="scroll-margin-top: 80px;" data-testid="unlisted-pair">
             <h2 class="part-title mb-1">{{ 'unlisted_puzzles.pair.title'|trans }}</h2>
             <p class="fs-sm text-muted mb-3">{{ 'unlisted_puzzles.pair.hint'|trans }}</p>
 
@@ -240,7 +240,7 @@
 
     {# --- Not in the catalogue at all: add it, with a photo of its box (a page of its own from here) --- #}
     {% if can_choose %}
-        <div class="card card-body shadow-sm mb-3" data-testid="unlisted-add-to-catalogue">
+        <div class="card card-body mb-3" data-testid="unlisted-add-to-catalogue">
             <h2 class="part-title mb-1">{{ 'unlisted_puzzles.catalogue.card_title'|trans }}</h2>
             <p class="fs-sm text-muted mb-3">{{ 'unlisted_puzzles.catalogue.card_hint'|trans }}</p>
             <a href="{{ path('unlisted_puzzle_add_to_catalogue', {unlistedPuzzleId: puzzle.id}) }}" class="btn btn-outline-primary w-100 text-wrap d-inline-flex align-items-center justify-content-center" style="min-height: 44px;" rel="nofollow" data-testid="unlisted-add-to-catalogue-link">

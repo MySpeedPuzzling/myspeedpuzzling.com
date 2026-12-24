@@ -31,7 +31,7 @@
     <p class="text-muted fs-sm">{{ 'review_results.settled.intro'|trans }}</p>
 
     {% for settled in settled_by_others %}
-        <div class="card card-body shadow-sm mb-2 py-2 fs-sm" data-testid="review-results-settled">
+        <div class="card card-body mb-2 py-2 fs-sm" data-testid="review-results-settled">
             <span>
                 <a href="{{ path('puzzle_detail', {puzzleId: settled.puzzleId}) }}" class="fw-medium">{{ settled.puzzleName }}</a>
                 {% if settled.secondsToSolve is not null %}· {{ settled.secondsToSolve|puzzlingTime }}{% endif %}

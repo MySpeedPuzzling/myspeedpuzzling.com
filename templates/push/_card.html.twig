@@ -7,7 +7,7 @@
     settings live on Notification settings. "Failed" only right after a failed "Turn on" here.
 #}
 {% if is_native_app() and logged_user.profile is not null and native_bridge_component('push') %}
-    <div class="card card-body shadow-sm mb-3 push-offer"
+    <div class="card card-body mb-3 push-offer"
          data-testid="push-card"
          data-controller="native-push"
          data-native-push-mode-value="card"

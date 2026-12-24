@@ -12,7 +12,7 @@
     <div class="row g-4">
         {# ============ LEFT: calendar grid + day detail ============ #}
         <div class="col-12 col-lg-8">
-            <div class="card shadow-sm activity-calendar-main-card">
+            <div class="card activity-calendar-main-card">
                 <div class="card-body">
                     <div class="d-flex align-items-center justify-content-between mb-3">
                         <button
@@ -112,7 +112,7 @@
             {# ============ Day detail ============ #}
             {% if this.selectedDay is not null %}
                 {% set selectedDate = date(this.selectedDay) %}
-                <div class="card shadow-sm mt-3">
+                <div class="card mt-3">
                     <div class="card-body">
                         <div class="d-flex align-items-center justify-content-between mb-3">
                             <h3 class="h6 mb-0">{{ selectedDate|format_datetime('full', 'none') }}</h3>
@@ -192,7 +192,7 @@
         <div class="col-12 col-lg-4">
             {% if logged_user is defined and logged_user is not null and logged_user.profile is not null and logged_user.profile.activeMembership %}
                 {% if not this.streakOptedOut %}
-                    <div class="card shadow-sm mb-3">
+                    <div class="card mb-3">
                         <div class="card-body text-center">
                             <h3 class="h6 mb-3">{{ 'activity_calendar.streak_title'|trans }}</h3>
                             <div class="row g-0 align-items-center">
@@ -226,7 +226,7 @@
                     </div>
                 {% endif %}
 
-                <div class="card shadow-sm mb-3">
+                <div class="card mb-3">
                     <div class="card-body">
                         <h3 class="h6 mb-2">{{ 'activity_calendar.day_of_week_heatmap'|trans }}</h3>
                         <p class="small text-muted mb-2">{{ 'activity_calendar.day_of_week_hint'|trans }}</p>
@@ -246,7 +246,7 @@
                     </div>
                 </div>
 
-                <div class="card shadow-sm">
+                <div class="card">
                     <div class="card-body">
                         <h3 class="h6 mb-2">{{ 'activity_calendar.hour_of_day_chart'|trans }}</h3>
                         <p class="small text-muted mb-2">{{ 'activity_calendar.hour_of_day_hint'|trans }}</p>

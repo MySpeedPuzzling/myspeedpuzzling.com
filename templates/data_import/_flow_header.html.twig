@@ -43,7 +43,7 @@
             <summary class="btn btn-sm btn-icon btn-outline-secondary" style="cursor: pointer; list-style: none;" aria-label="{{ 'data_import.flow.menu.label'|trans }}">
                 <i class="bi bi-three-dots" aria-hidden="true"></i>
             </summary>
-            <div class="card shadow position-absolute end-0 py-2 px-3 fs-sm" style="z-index: 30; width: min(320px, calc(100vw - 32px));">
+            <div class="card position-absolute end-0 py-2 px-3 fs-sm" style="z-index: 30; width: min(320px, calc(100vw - 32px));">
                 {% if here is not null %}
                     <a href="{{ path('data_import_detail', {importId: import.importId}) }}" class="d-flex align-items-center" style="min-height: 44px;">{{ 'data_import.flow.where_you_are'|trans }}</a>
                 {% endif %}

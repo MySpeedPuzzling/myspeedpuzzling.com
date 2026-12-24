@@ -127,7 +127,7 @@
                 <div class="row g-2">
                     {% for puzzle in edition_puzzles[edition.id] %}
                         <div class="col-12 col-sm-6 col-lg-4">
-                            <div class="card card-body shadow-sm p-2 h-100">
+                            <div class="card card-body p-2 h-100">
                                 <div class="d-flex align-items-center">
                                     <a class="flex-shrink-0" href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}">
                                         {{ lazy_puzzle_image(

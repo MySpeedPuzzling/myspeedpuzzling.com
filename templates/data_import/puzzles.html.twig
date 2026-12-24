@@ -61,7 +61,7 @@
             {% for group in ['probably', 'choose', 'not-found', 'found'] %}
                 {% set counts = overview.groups[group] %}
                 {% if counts.open > 0 %}
-                    <div class="card shadow-sm mb-2" data-testid="import-puzzle-group" data-group="{{ group }}" data-total="{{ counts.total }}" data-open="{{ counts.open }}">
+                    <div class="card mb-2" data-testid="import-puzzle-group" data-group="{{ group }}" data-total="{{ counts.total }}" data-open="{{ counts.open }}">
                         <a href="{{ path('data_import_puzzle_group', {importId: import.importId, group: group}) }}" class="d-flex align-items-center gap-3 px-3 pt-3 pb-1 text-decoration-none text-body" style="min-height: 56px;">
                             {{ include('_icon_named.html.twig', {name: icons[group], class: 'fs-4 text-warning flex-shrink-0'}, with_context = false) }}
                             <span class="flex-grow-1" style="min-width: 0;">

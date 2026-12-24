@@ -20,7 +20,7 @@
 
 <div class="mx-auto" style="max-width: 720px;" data-testid="import-group-times-page" data-import-flow-screen="not_added_times">
     <turbo-frame id="import-group-times">
-        <div class="card card-body shadow-sm mb-3" data-testid="import-group-times-summary"
+        <div class="card card-body mb-3" data-testid="import-group-times-summary"
              data-rows="{{ summary.rows }}" data-looked-at="{{ summary.lookedAt }}" data-faster="{{ summary.faster }}" data-slower="{{ summary.slower }}" data-most="{{ summary.most }}">
             <h2 class="part-title mb-2">{{ 'data_import.group.times.title'|trans({'%number%': summary.rows|format_number}) }}</h2>
             {% if summary.rows == 0 %}

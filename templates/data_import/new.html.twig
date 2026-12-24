@@ -25,7 +25,7 @@
         {{ include('data_import/_places_taken.html.twig', {held: held, limit: places}) }}
     {% endif %}
 
-    <div class="card card-body shadow-sm mb-3" data-testid="import-google-card">
+    <div class="card card-body mb-3" data-testid="import-google-card">
         <h2 class="part-title mb-2">{{ 'data_import.google.title'|trans }}</h2>
         <form action="{{ path('data_import_new') }}" method="post">
             <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\DataImport\\ImportsHomeController::CSRF_TOKEN_ID')) }}">
@@ -51,7 +51,7 @@
         </form>
     </div>
 
-    <div class="card card-body shadow-sm mb-3">
+    <div class="card card-body mb-3">
         <h2 class="part-title mb-2">{{ 'data_import.new.file_title'|trans }}</h2>
         <form action="{{ path('data_import_new') }}" method="post" enctype="multipart/form-data"
               data-controller="data-import-upload"

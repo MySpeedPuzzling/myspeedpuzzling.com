@@ -5,7 +5,7 @@
 #}
 {% set import = card.import %}
 {% set button_class = card.quiet ? 'btn-outline-primary' : 'btn-primary' %}
-<div class="card card-body shadow-sm p-3" data-testid="data-import" data-import-id="{{ import.importId }}" data-route="{{ card.route }}">
+<div class="card card-body p-3" data-testid="data-import" data-import-id="{{ import.importId }}" data-route="{{ card.route }}">
     <a href="{{ path('data_import_detail', {importId: import.importId}) }}" class="fw-semibold text-break text-reset d-flex align-items-center" style="min-height: 44px;" data-testid="data-import-name">
         {{- import.fileName != '' ? import.fileName : 'data_import.google.unnamed'|trans -}}
     </a>

@@ -10,7 +10,7 @@
     {% if logged_user.profile.referralProgramJoinedAt is null %}
         <div class="row">
             <div class="col-lg-7">
-                <div class="card shadow">
+                <div class="card">
                     <div class="card-body text-center py-5">
                         {{ own_icon('gift', 'line', 'bi fs-1 text-primary mb-3 d-block') }}
                         <h2 class="part-title mb-3">{{ 'referral.dashboard.join_title'|trans }}</h2>
@@ -39,7 +39,7 @@
         <div class="row gy-3">
             <div class="col-lg-7">
                 {# Referral link card #}
-                <div class="card shadow mb-3">
+                <div class="card mb-3">
                     <div class="card-body">
                         <h2 class="part-title mb-3">{{ 'referral.dashboard.your_referral_link'|trans }}</h2>
 
@@ -91,7 +91,7 @@
                 ], big: true, class: 'mb-3'}, with_context = false) }}
 
                 {# Link clicks (docs/features/referral-program.md, "Link clicks") #}
-                <div class="card shadow mb-3" id="clicks">
+                <div class="card mb-3" id="clicks">
                     <div class="card-body">
                         <div class="d-flex flex-wrap align-items-baseline justify-content-between gap-2 mb-1">
                             <h2 class="part-title">{{ 'referral.dashboard.clicks.title'|trans }}</h2>
@@ -135,7 +135,7 @@
 
                 {# Supporters list #}
                 {% if supporters.total_count > 0 %}
-                    <div class="card shadow">
+                    <div class="card">
                         <div class="card-body">
                             <h2 class="part-title mb-3">
                                 {{ 'referral.dashboard.your_supporters'|trans }}

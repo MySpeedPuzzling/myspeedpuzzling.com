@@ -128,7 +128,7 @@
 
     {# Comment Form #}
     {% if logged_user.profile is not null and logged_user.profile.activeMembership and comment_form is not null %}
-        <div class="card shadow-sm mb-3">
+        <div class="card mb-3">
             <div class="card-body">
                 {{ form_start(comment_form) }}
                     <div class="mb-2">
@@ -143,7 +143,7 @@
             </div>
         </div>
     {% elseif logged_user.profile is null or not logged_user.profile.activeMembership %}
-        <div class="card shadow-sm mb-3 position-relative">
+        <div class="card mb-3 position-relative">
             <div class="card-body">
                 <textarea class="form-control mb-2" rows="3" disabled placeholder="{{ 'feature_requests.comment_placeholder'|trans }}"></textarea>
                 <div class="position-absolute top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center" style="background: rgba(255,255,255,0.8); border-radius: inherit;">
@@ -166,7 +166,7 @@
     {% else %}
         <div class="d-flex flex-column gap-2">
             {% for comment in comments %}
-                <div class="card shadow-sm">
+                <div class="card">
                     <div class="card-body py-2 px-3">
                         <div class="d-flex align-items-start gap-2">
                             {{ include('messaging/_avatar.html.twig', {avatar: comment.authorAvatar, size: 32}) }}

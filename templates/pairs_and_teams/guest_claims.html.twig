@@ -13,7 +13,7 @@
     {{ include('_part_head.html.twig', {title: 'pairs_and_teams.guest_claims.pending_title'|trans, class: 'mt-4'}, with_context = false) }}
     <div class="mb-4" data-testid="guest-claims-pending">
         {% for claim in pending_claims %}
-            <div class="card card-body shadow-sm mb-2">
+            <div class="card card-body mb-2">
                 <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
                     <div>
                         <strong>{{ 'pairs_and_teams.guest_claims.pending_line'|trans({'%player%': claim.partnerLabel, '%guest%': claim.guestName}) }}</strong><br>
@@ -44,7 +44,7 @@
 
 <div data-testid="guest-claims-candidates">
     {% for candidate in candidates %}
-        <div class="card card-body shadow-sm mb-2">
+        <div class="card card-body mb-2">
             <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
                 <div class="d-flex align-items-center gap-2">
                     {{ include('_player_avatar.html.twig', {player_id: candidate.partnerId, name: candidate.partnerLabel, avatar: candidate.partnerAvatar, country_code: null}) }}

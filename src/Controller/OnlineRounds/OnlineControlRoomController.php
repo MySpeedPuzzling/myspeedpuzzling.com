@@ -18,6 +18,7 @@ use SpeedPuzzling\Web\Security\OnlineRoundsVoter;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineLiveState;
 use SpeedPuzzling\Web\Services\SecretRevealPreview;
+use SpeedPuzzling\Web\Value\LiveVideoScope;
 use SpeedPuzzling\Web\Value\RoundTimezone;
 use SpeedPuzzling\Web\Value\RoundClock;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -36,9 +37,9 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
  * timing only. Never cached - it carries photo URLs.
  *
  * With live video (a media server configured and the round's video on, contract phase-1b.md stream VM) the grid shows
- * the puzzle cameras, with a spotlight, push-to-talk into the hall and "Invite to the studio"
- * (assets/online/console_video.js) - read from the environment and the online round already loaded, no statement of its
- * own. Without it the page is exactly the Phase 1 page.
+ * the puzzle cameras, with a spotlight, push-to-talk into the hall and "Bring to the stage" - the day's stage, its
+ * guests and state read from `online_stage_state` of the round's day (assets/online/console_video.js) - read from the
+ * environment and the online round already loaded, no statement of its own. Without it the page is exactly the Phase 1 page.
  */
 #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
 final class OnlineControlRoomController extends AbstractController
@@ -99,8 +100,10 @@ final class OnlineControlRoomController extends AbstractController
             'stopwatch_reveal_hash' => $stopwatchReveal !== [] ? SecretRevealPreview::stopwatchStartHash($stopwatchReveal, $round) : null,
             // An unboxed puzzle's picture waits for the results, not for the reveal (spws-demo-ux-leftovers.md §7)
             'stopwatch_reveal_unboxed' => $stopwatchReveal !== [] ? SecretRevealPreview::unboxedPuzzleIds($round) : [],
-            // The puzzle cameras, push-to-talk and the studio's invitations (templates/online_rounds/control_video*.html.twig)
+            // The puzzle cameras, push-to-talk and the people brought to the stage (templates/online_rounds/control_video*.html.twig)
             'video_console' => $videoConsole,
+            // The day's stage this round belongs to (its hall's scope, StageDays): "Bring to the stage" and the top bar's Stage
+            'stage_day' => LiveVideoScope::hall($round)->value,
             // The console's puzzle card keeps its room from the first paint while the round has its one puzzle - a card,
             // named or held back (its first read paints it); the puzzles are loaded for the reveal above: no statement
             'host_puzzle_card' => $videoConsole && count($round->roundPuzzles) === 1,

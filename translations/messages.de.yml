@@ -13001,6 +13001,24 @@ online_rounds:
                 mic_missing: "Es wurde kein Mikrofon gefunden."
                 mic_failed: "Das Mikrofon ließ sich nicht einschalten – versuchen Sie es erneut."
                 not_connected: "Das Video ist noch nicht verbunden – versuchen Sie es gleich noch einmal."
+        # "Bring to the stage" on a camera tile of the control room (design/stage-and-broadcast.md §10 A3)
+        stage:
+            bring: "Auf die Bühne holen"
+            withdraw: "Zurücknehmen"
+            thank_you: "Danke"
+            working: "Einen Moment…"
+            asked: "Auf die Bühne gebeten – noch %time% zum Antworten"
+            on_stage: "Auf der Bühne"
+            on_stage_hidden: "Auf der Bühne – gerade sieht sie niemand (Gastgeber nicht auf Sendung oder Pause)"
+            full: "Die Bühne ist voll – bedanken Sie sich zuerst bei jemandem."
+            error:
+                sign_in: "Sie wurden abgemeldet – melden Sie sich erneut an und laden Sie die Seite neu."
+                forbidden: "Sie können die Bühne dieser Veranstaltung nicht mehr verwalten."
+                offline: "Keine Verbindung – versuchen Sie es erneut, sobald Sie online sind."
+                failed: "Das hat nicht geklappt – versuchen Sie es erneut."
+            link_live: "Live"
+            link_on_stage: "Auf der Bühne: %count%"
+            link_asked: "Gebeten: %count%"
         studio:
             invite: "Ins Studio einladen"
             invite_again: "Erneut einladen"

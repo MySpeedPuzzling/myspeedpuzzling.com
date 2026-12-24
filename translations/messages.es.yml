@@ -13001,6 +13001,24 @@ online_rounds:
                 mic_missing: "No se encontró ningún micrófono."
                 mic_failed: "No se pudo activar el micrófono: inténtalo de nuevo."
                 not_connected: "El vídeo aún no está conectado: inténtalo de nuevo en un momento."
+        # "Bring to the stage" on a camera tile of the control room (design/stage-and-broadcast.md §10 A3)
+        stage:
+            bring: "Subir al escenario"
+            withdraw: "Retirar"
+            thank_you: "Gracias"
+            working: "Un momento…"
+            asked: "Invitación al escenario: quedan %time% para responder"
+            on_stage: "En el escenario"
+            on_stage_hidden: "En el escenario: ahora nadie lo ve (anfitriones fuera de antena o pausa)"
+            full: "El escenario está lleno: primero da las gracias a alguien."
+            error:
+                sign_in: "Se cerró tu sesión: vuelve a iniciar sesión y recarga la página."
+                forbidden: "Ya no puedes gestionar el escenario de este evento."
+                offline: "Sin conexión: inténtalo de nuevo cuando vuelvas a estar en línea."
+                failed: "No ha funcionado: inténtalo de nuevo."
+            link_live: "En directo"
+            link_on_stage: "En el escenario: %count%"
+            link_asked: "Invitados: %count%"
         studio:
             invite: "Invitar al estudio"
             invite_again: "Invitar de nuevo"

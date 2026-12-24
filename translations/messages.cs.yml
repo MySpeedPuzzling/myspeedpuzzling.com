@@ -13000,6 +13000,24 @@ online_rounds:
                 mic_missing: "Nenašel se žádný mikrofon."
                 mic_failed: "Mikrofon se nepodařilo zapnout - zkuste to znovu."
                 not_connected: "Video ještě není připojené - zkuste to za chvíli znovu."
+        # "Bring to the stage" on a camera tile of the control room (design/stage-and-broadcast.md §10 A3)
+        stage:
+            bring: "Pozvat na scénu"
+            withdraw: "Zrušit pozvání"
+            thank_you: "Poděkovat"
+            working: "Okamžik…"
+            asked: "Pozváno na scénu - na odpověď zbývá %time%"
+            on_stage: "Na scéně"
+            on_stage_hidden: "Na scéně - teď ji nikdo nevidí (hostitelé mimo vysílání nebo přestávka)"
+            full: "Scéna je plná - nejdřív někomu poděkuj."
+            error:
+                sign_in: "Přihlášení vypršelo - přihlas se znovu a načti stránku."
+                forbidden: "Scénu této soutěže už nemůžeš spravovat."
+                offline: "Žádné připojení - zkus to znovu, až budeš online."
+                failed: "To se nepovedlo - zkus to znovu."
+            link_live: "Živě"
+            link_on_stage: "Na scéně: %count%"
+            link_asked: "Pozváno: %count%"
         studio:
             invite: "Pozvat do studia"
             invite_again: "Pozvat znovu"

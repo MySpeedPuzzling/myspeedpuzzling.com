@@ -9,10 +9,16 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestWith;
 use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Entity\StudioInvite;
 use SpeedPuzzling\Web\Exceptions\RealtimeKitRequestFailed;
+use SpeedPuzzling\Web\Exceptions\StudioInviteRefused;
 use SpeedPuzzling\Web\Message\BanFromLiveVideo;
 use SpeedPuzzling\Web\Message\EndLostStudioGuests;
+use SpeedPuzzling\Web\Message\InviteToStudio;
 use SpeedPuzzling\Web\Message\RetryLiveVideoRemoval;
+use SpeedPuzzling\Web\Repository\StudioInviteRepository;
+use SpeedPuzzling\Web\Services\LiveVideo\LostStudioGuests;
+use SpeedPuzzling\Web\Services\LiveVideo\StudioLiveUpdates;
 use SpeedPuzzling\Web\Services\OnlineRounds\InMemoryOnlinePresence;
 use SpeedPuzzling\Web\Tests\Controller\Compete\CompeteApiRequests;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
@@ -28,6 +34,7 @@ use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\Exception\HandlerFailedException;
 use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\HandledStamp;
 use Symfony\Component\Messenger\Stamp\ReceivedStamp;
 use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
 
@@ -59,6 +66,8 @@ final class StudioGuestGoneTest extends WebTestCase
     ];
 
     private KernelBrowser $browser;
+
+    private null|string $lastInviteId = null;
 
     protected function setUp(): void
     {
@@ -440,8 +449,7 @@ final class StudioGuestGoneTest extends WebTestCase
         }
 
         self::assertSame(200, $this->invite($participant));
-        $invite = self::json($this->browser)['invite'] ?? null;
-        self::assertIsArray($invite);
+        $invite = ['id' => $this->lastInviteId];
         self::assertIsString($invite['id']);
         self::postJson($this->browser, self::api(self::tokenOf($participant), 'studio-invites/' . $invite['id']), ['answer' => 'join']);
         self::assertResponseIsSuccessful();
@@ -478,11 +486,42 @@ final class StudioGuestGoneTest extends WebTestCase
         $this->browser->getContainer()->get(MessageBusInterface::class)->dispatch(new Envelope($retry, [new ReceivedStamp('async')]));
     }
 
+    /**
+     * An invitation as the retired console's invite made one (OnlineStudioInviteController before
+     * design/stage-and-broadcast.md §10 A3): a gone guest of the participant's latest one ended first, then InviteToStudio -
+     * 200, or 409 for a refusal. Invitations of before the deploy still end this way
+     */
     private function invite(string $participant = self::OLIVIA): int
     {
-        $this->browser->request('POST', '/en/online-rounds/' . self::ROUND . '/studio-invites', server: self::JSON_REQUEST, content: json_encode(['participantId' => $participant], JSON_THROW_ON_ERROR));
+        $container = $this->browser->getContainer();
+        $latest = $container->get(StudioInviteRepository::class)->latestOf(self::ROUND, $participant);
 
-        return $this->browser->getResponse()->getStatusCode();
+        if ($latest !== null) {
+            $container->get(LostStudioGuests::class)->endIfLost($latest);
+        }
+
+        try {
+            $invite = $container->get(MessageBusInterface::class)->dispatch(new InviteToStudio(
+                competitionId: self::EVENT,
+                roundId: self::ROUND,
+                participantId: $participant,
+                actingPlayerId: PlayerFixture::PLAYER_ADMIN,
+            ))->last(HandledStamp::class)?->getResult();
+        } catch (StudioInviteRefused) {
+            return 409;
+        } catch (HandlerFailedException $failed) {
+            if ($failed->getPrevious() instanceof StudioInviteRefused) {
+                return 409;
+            }
+
+            throw $failed;
+        }
+
+        self::assertInstanceOf(StudioInvite::class, $invite);
+        $container->get(StudioLiveUpdates::class)->invited($invite);
+        $this->lastInviteId = $invite->id->toString();
+
+        return 200;
     }
 
     private function askForTheStudio(string $participant = self::OLIVIA): void

@@ -13246,6 +13246,24 @@ online_rounds:
                 mic_missing: "No microphone was found."
                 mic_failed: "The microphone could not be turned on - try again."
                 not_connected: "The video is not connected yet - try again in a moment."
+        # "Bring to the stage" on a camera tile of the control room (design/stage-and-broadcast.md §10 A3)
+        stage:
+            bring: "Bring to the stage"
+            withdraw: "Withdraw"
+            thank_you: "Thank you"
+            working: "One moment…"
+            asked: "Asked to the stage - %time% left to answer"
+            on_stage: "On the stage"
+            on_stage_hidden: "On the stage - nobody sees it now (hosts off air or a break)"
+            full: "The stage is full - thank somebody first."
+            error:
+                sign_in: "You were signed out - sign in again and reload the page."
+                forbidden: "You can no longer manage this event's stage."
+                offline: "No connection - try again once you are online."
+                failed: "That did not work - try again."
+            link_live: "Live"
+            link_on_stage: "On the stage: %count%"
+            link_asked: "Asked: %count%"
         studio:
             invite: "Invite to the studio"
             invite_again: "Invite again"

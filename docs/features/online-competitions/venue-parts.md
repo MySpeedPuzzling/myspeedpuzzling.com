@@ -1540,6 +1540,48 @@ Jan: "i will eventually want co-host so we will be 2 (usually comentator + host)
 - A private host's tile has no name for others (`people`' `hosts`: name null for a private one, as designed).
 - **Open**: a real two-room echo test; the headset guess against real device names (Windows, Android).
 
+### As built: Bring to the stage (2026-12-24, A3 of design/stage-and-broadcast.md §10)
+
+In a demo the control room's "Invite to the studio" sent a finisher to the round's public watch-page meeting, where
+nobody in the event saw them. Jan: the control room brings people to **the participants' stage** instead.
+
+- **The camera tile's button is "Bring to the stage"** (`console_video.js renderStage()`): the same acts as the lounge
+  moderation's "Ask to the stage" - `online_stage_act` `ask_guest` (participantId) / `thank_guest` (inviteId) on the
+  round's day (`stage_day` = `LiveVideoScope::hall($round)->value`, in the console's video value as `stageDay`), so
+  every rule is `StageGuestRules`' and a refusal shows the server's own words (`online_stage.guests.refused.*`) on the tile.
+- **The tile says what is true** (`console_invites.js stageTileView()` over the stage state's `guests`):
+  somebody not solving while the lounge is open = Bring (disabled with "The stage is full - thank somebody first." at
+  `maxGuests`). Lounge open = the state's `lounge.open` (closed before the day's first start, after "Close the lounge", 2 h
+  after the last end - the server answers `closed`). Not solving = `stageFree()`: a finisher, or anybody while the round
+  waits without a start or has ended **with its extra time over** (the round view's `inExtraTime`, from the live answer's
+  `round.extraEndsAtMs` - `OnlineLiveState::round()`, only in a round with extra time); from a scheduled start through
+  the running round and its extra time only a finisher. The server refuses the same: `StageGuestRules` counts an entrant
+  without a row on the (fresh) board as `still_solving` while the extra time runs (`stillSolvingInExtraTime()`;
+  `LoungeAccess` itself is unchanged, the lounge still opens at the limit); asked = "Asked to the stage - 1:35 left to answer" + Withdraw;
+  on the stage = "On the stage" + Thank you, or "On the stage - nobody sees it now" while the stage's scene shows no
+  people (none, break - `SCENES_WITH_PEOPLE` = host / presentation / results / live, as `stage_layout.js`).
+- **The stage state is read by `StageReader`** (`console_room.js`): `online_stage_state?day=` every 15 s, every 3 s while
+  somebody is asked, every 8 s while somebody stands on it (only their leaving changes a tile), only while the page is shown; a snapshot replaces the older one whole and an older answer
+  never takes back a newer one (`newerStage()`); an act's answer (200 or 409 - both carry the state) is applied at once.
+- **"Stage" in the control room's top bar** (`control.html.twig`, `data-online-tool="stage"`, new tab) - for every round;
+  with video it carries the state: "Live · On the stage: 2 · Asked: 1" (`stageLinkView()`), red while live. The ways
+  row and the ⋯ menu lose their Stage item (`control_video_tool.html.twig` deleted).
+- **Only the control room's "Invite to the studio" goes**: `POST online_studio_invite` answers 409 `studio_retired`
+  after the same authorisation (an old control room open at the deploy says so, nothing is created) - the control room
+  was its only caller; the studio page never invited (it ends, removes, lets speak). **The studio page stays as it was**
+  (the Stage page's "Public broadcast" tab, no link from the control room): the host there is what spectators see on the
+  round's "Watch live" page (`online_watch`, linked from the event page) until the spectators' page of part B replaces it.
+  Kept until then for phones and pages of before: the studio JSON, "Thank you" (`online_studio_end`), the phone's studio
+  code, `InviteToStudio`.
+- Tests: `OnlineConsoleScriptTest` (snapshot, tile states, poll pace, link, reader order, refusals, the real
+  `renderStage()` + acts), `OnlineControlRoomVideoTest` (config, top-bar link, texts, no studio trace),
+  `OnlineStudioControllersTest` (409 `studio_retired`, ending an invitation of before), `StageGuestHandlersTest`
+  (nobody asked while puzzling in the extra time, asked once it ends).
+- Walk (headless Chrome, fake RealtimeKit keys, 1280 + 390): a finisher's tile, a real `ask_guest` refused with
+  `not_in_room` (no hall camera without real video), asked and the Live link from real rows, Withdraw on the real server
+  (the row ended, the tile back to Bring), on the stage, on the stage unseen and full from a rewritten state answer (a
+  guest standing needs a phone in the hall), German at 390 px.
+
 ## 4. Part F - lounge, chat, tables, moderation
 
 ### Who gets in

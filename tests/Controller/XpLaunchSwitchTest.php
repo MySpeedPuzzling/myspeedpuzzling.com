@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Tests\Controller;
 
 use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\OpensAnnouncementModal;
 use SpeedPuzzling\Web\Tests\TestDouble\FixedXpLaunchReadiness;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -18,6 +19,8 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  */
 final class XpLaunchSwitchTest extends WebTestCase
 {
+    use OpensAnnouncementModal;
+
     public function testBeforeTheLaunchAPlayerSeesNoXpPagesNoRevealAndNoModal(): void
     {
         $browser = self::createClient();
@@ -31,8 +34,7 @@ final class XpLaunchSwitchTest extends WebTestCase
         $browser->request('GET', '/en/my/xp-reveal');
         self::assertResponseRedirects();
 
-        $crawler = $browser->request('GET', '/en/faq');
-        self::assertResponseIsSuccessful();
+        $crawler = $this->announcementOn($browser, '/en/faq');
         self::assertCount(0, $crawler->filter('#announcement-modal[data-autoshow-modal-name-value="xp_launch_reveal"]'));
         self::assertSame(0, $this->launchModalImpressions($browser, PlayerFixture::PLAYER_REGULAR), 'Nothing used up - the modal comes after the launch');
     }
@@ -59,8 +61,7 @@ final class XpLaunchSwitchTest extends WebTestCase
         $this->launchModalNotSeenYet($browser, PlayerFixture::PLAYER_REGULAR);
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
 
-        $crawler = $browser->request('GET', '/en/achievements');
-        self::assertResponseIsSuccessful();
+        $crawler = $this->announcementOn($browser, '/en/achievements');
         self::assertCount(1, $crawler->filter('#announcement-modal[data-autoshow-modal-name-value="xp_launch_reveal"]'));
     }
 

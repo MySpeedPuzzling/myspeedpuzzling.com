@@ -224,7 +224,13 @@ abstract class AbstractPantherTestCase extends PantherTestCase
 
         // Fixture players are registered "now", and since 2026-12-02 a brand-new account gets the one-time free trial
         // offer modal (FreeTrial::MINIMUM_ACCOUNT_AGE_DAYS = 0) - it would cover the page and intercept the test's
-        // clicks. One ordinary page view uses it up here (docs/features/announcement-modals.md, "Panther note").
-        $client->request('GET', '/en/faq');
+        // clicks. Asked for once here, it is used up (docs/features/announcement-modals.md, "Panther note").
+        $status = $client->executeAsyncScript(
+            "const done = arguments[arguments.length - 1]; fetch('/-/announcement-modal/en/free_trial_offer', {method: 'POST'}).then((response) => done(response.status), () => done(0));",
+        );
+
+        if (!in_array($status, [200, 204], true)) {
+            throw new \RuntimeException(sprintf('The free trial offer could not be used up before the test: HTTP %s', var_export($status, true)));
+        }
     }
 }

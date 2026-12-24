@@ -551,10 +551,11 @@
         {%- if live_event_shortcuts is not empty %}{{ include('live_event_pill/_pill.html.twig', {shortcuts: live_event_shortcuts, beside_comparison: comparison_launcher, viewer_zone: logged_user.profile.timezone}) }}{% endif %}
 
         {# Announcement modals (docs/features/announcement-modals.md): at most one, once per player ever.
-           Calling announcement_modal() claims it for this page view - keep this the only call. #}
+           Only a marker: the page asks for the modal itself once it settled in front of the player, and the server hands
+           it to one request ever (announcement_modal_controller.js). #}
         {% set announcement = announcement_modal() %}
         {% if announcement %}
-            {{ include(announcement.template()) }}
+            <div hidden data-controller="announcement-modal" data-announcement-modal-url-value="{{ path('claim_announcement_modal', {_locale: app.request.locale, modal: announcement.value}) }}"></div>
         {% endif %}
 
         {{ include('membership/_members_only_window.html.twig') }}

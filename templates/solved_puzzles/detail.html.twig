@@ -5,7 +5,7 @@
 {% block content %}
     <twig:PlayerHeader player="{{ player }}" tab="library" />
 
-<div data-controller="collection-items collection-filter">
+<div data-controller="collection-filter">
     {% include '_return_back_button.html.twig' with {fallbackUrl: path('puzzle_library', {playerId: player.playerId}), fallbackTitle: 'collections.back_to_library'|trans} %}
 
     {% set is_own = logged_user.profile is not null and logged_user.profile.playerId == collection.playerId %}

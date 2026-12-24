@@ -10,7 +10,7 @@
    as the only action then (docs/features/wishlist-availability.md) #}
 {% set can_ask = wishlist_availability.isOwnList and wishlist_availability.owners is not empty %}
 {% set can_tick = can_select or can_ask %}
-<div data-controller="collection-items collection-filter{{ can_tick ? ' collection-selection' }}"
+<div data-controller="collection-filter{{ can_tick ? ' collection-selection' }}"
      {% if can_tick %}
      data-collection-selection-count-text-value="{{ browser_translation('collection_selection.selected_count')|json_encode }}"
      data-action="click->collection-selection#cardClick keydown.esc@document->collection-selection#escape turbo:submit-end@document->collection-selection#submitted"

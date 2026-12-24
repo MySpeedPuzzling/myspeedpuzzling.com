@@ -606,7 +606,6 @@ puzzle_add:
 
 forms:
     choose_from_favorites: "- Choose from favorites -"
-    removing: "Removing..."
     drop_file: "Drag and drop a file here to upload"
     choose_file: "Or select a file"
     save: "Save"

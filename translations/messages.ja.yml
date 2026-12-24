@@ -589,7 +589,6 @@ loading_place:
   "uploading_photos": "写真をアップロード中… %percent% %"
   "saving_again": "保存中… もう一度試しています"
   "still_saving": "この接続では保存にいつもより時間がかかっています。このページを開いたままにしてください。入力した内容はそのまま残ります。"
-  "removing": "削除中..."
   "add_puzzle_to_collection":
     "choose_collection": "- コレクションを選択 -"
     "collection": "コレクション"

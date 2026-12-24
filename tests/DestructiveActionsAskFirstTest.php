@@ -26,10 +26,17 @@ final class DestructiveActionsAskFirstTest extends TestCase
         'feature_request_delete' => 'the suggestion and its comments',
         'collection_remove' => 'the collection item with its comment, copies, field values and copy photos',
         'sellswap_remove' => 'the listing with its price, condition and photos; open requests are closed',
+        'unlisted_puzzle_remove' => 'the unlisted puzzle with its results; reading the same file again does not bring it back',
+        'copy_photos_remove' => 'the photo of a copy',
         'previously_owned_delete' => 'the entry of a puzzle that left home, its field values and photos',
         'sellswap_mark_sold_to_player' => 'the listing leaves the list as sold',
         'imported_results_leave' => 'the player leaves every result the importer added - only the importer can add them back',
     ];
+
+    /**
+     * Opened by a link, these routes only show what goes; the form on that page removes it, and asks
+     */
+    private const array SHOW_WHAT_GOES_FIRST = ['unlisted_puzzle_remove'];
 
     public function testEveryDestructiveFormAsksFirst(): void
     {
@@ -61,7 +68,7 @@ final class DestructiveActionsAskFirstTest extends TestCase
                 }
             }
 
-            if (preg_match_all("/<a\\b[^>]*path\\('(" . implode('|', array_keys(self::ROUTES)) . ")'/s", $content, $links) > 0) {
+            if (preg_match_all("/<a\\b[^>]*path\\('(" . implode('|', array_diff(array_keys(self::ROUTES), self::SHOW_WHAT_GOES_FIRST)) . ")'/s", $content, $links) > 0) {
                 foreach ($links[1] as $linkedRoute) {
                     $problems[] = sprintf('%s links to %s - a destructive action is a form that asks, never a link', $path, $linkedRoute);
                 }

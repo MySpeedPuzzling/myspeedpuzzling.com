@@ -179,6 +179,11 @@
         right: 0;
         z-index: 2;
 
+        // Open, it lies over the ⋯ of the photos below it
+        &[open] {
+            z-index: 3;
+        }
+
         > summary {
             list-style: none;
 
@@ -278,18 +283,8 @@
             background: $gray-100;
         }
 
-        &.text-danger {
-            color: var(--#{$prefix}danger) !important;
-        }
-    }
-
-    .copy-photo-delete-confirm {
-        padding: 0.5rem 0.75rem 0.5rem;
-        font-size: 0.875rem;
-        white-space: normal;
-
-        .btn {
-            min-height: 44px;
+        &.is-danger {
+            color: $primary-ink;
         }
     }
 

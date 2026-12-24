@@ -16483,6 +16483,7 @@ unlisted_puzzles:
         real_stays: "Lo que ya se convirtió en resultados normales o puzzles de tu colección se queda en tu perfil: %number%."
         cancel: "Conservarlo"
         title: "Quitar este puzzle"
+        question: "¿Quitar este puzzle? No se puede deshacer."
         hint: "Se quita junto con sus resultados fuera del catálogo y con si lo tienes o lo deseas. No se toca nada de tu perfil. Volver a leer el mismo archivo no lo recupera."
         button: "Quitar"
     flash:

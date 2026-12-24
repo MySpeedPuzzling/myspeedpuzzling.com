@@ -16729,6 +16729,7 @@ unlisted_puzzles:
         real_stays: "What already became regular results or puzzles of your collection stays on your profile: %number%."
         cancel: "Keep it"
         title: "Remove this unlisted puzzle"
+        question: "Remove this unlisted puzzle? This cannot be undone."
         hint: "It goes with its unlisted results and with whether you own or wish for it. Nothing on your profile is touched. Reading the same file again does not bring it back."
         button: "Remove"
     flash:

@@ -31,6 +31,7 @@
                 <div class="mb-3">{{ include('_notice.html.twig', {kind: 'info', inside: true, icon: 'offer', text: 'sell_swap_list.already_in_list'|trans}, with_context = false) }}</div>
                 <form action="{{ path('sellswap_remove', {puzzleId: puzzle.puzzleId}) }}" data-turbo-confirm="{{ 'sell_swap_list.remove.confirm'|trans }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'sell_swap_list.remove.confirm_button'|trans }}"
                       method="post">
+                    <input type="hidden" name="context" value="page">
                     {{ include('form/_end.html.twig', {main: 'sell_swap_list.remove.button'|trans, main_attributes: {class: ['btn-delete']}, cancel: {href: path('puzzle_detail', {puzzleId: puzzle.puzzleId})}}, with_context: false) }}
                 </form>
             {% else %}

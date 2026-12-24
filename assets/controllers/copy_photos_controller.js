@@ -871,6 +871,11 @@ export default class extends Controller {
     }
 
     outsideClick(event) {
+        // "Delete this photo?" lies over the page: after its Cancel the menu is still there, and the focus back in it
+        if (event.target instanceof Element && event.target.closest('#question')) {
+            return;
+        }
+
         this.menuTargets.forEach((menu) => {
             if (menu.open && !menu.contains(event.target)) {
                 this.closeMenu(menu);
@@ -880,15 +885,6 @@ export default class extends Controller {
 
     closeMenu(menu) {
         menu.open = false;
-        menu.querySelectorAll('details[open]').forEach((inner) => {
-            inner.open = false;
-        });
-    }
-
-    closeMenus(event) {
-        const menu = event?.currentTarget?.closest('.copy-photo-menu');
-        this.menuTargets.forEach((one) => this.closeMenu(one));
-        menu?.querySelector('summary')?.focus();
     }
 
     keydown(event) {

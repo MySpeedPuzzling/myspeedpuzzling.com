@@ -36,14 +36,11 @@
                 <p class="small text-muted mb-2">{{ 'my_data.who_solved.kept'|trans }}</p>
                 <p class="small text-muted mb-3">{{ 'my_data.who_solved.not_changed'|trans }}</p>
 
-                <div class="d-flex flex-wrap gap-2">
-                    <button type="submit" class="btn btn-primary my-data-tap" style="min-height: 44px;" data-loading-text="{{ 'forms.saving'|trans }}" data-testid="who-solved-submit">
-                        {{ 'my_data.who_solved.submit'|trans({'%count%': count}) }}
-                    </button>
-                    <button type="submit" class="btn btn-outline-secondary" style="min-height: 44px;" form="who-solved-alone" data-testid="who-solved-alone">
-                        {{ 'my_data.who_solved.alone'|trans }}
-                    </button>
-                </div>
+                {{ include('form/_end.html.twig', {
+                    main: 'my_data.who_solved.submit'|trans({'%count%': count}),
+                    main_attributes: {'data-loading-text': 'forms.saving'|trans, 'data-testid': 'who-solved-submit'},
+                    second: {words: 'my_data.who_solved.alone'|trans, attributes: {form: 'who-solved-alone', 'data-testid': 'who-solved-alone'}},
+                }, with_context: false) }}
             </form>
             <form method="post" action="{{ action }}" id="who-solved-alone" data-turbo-frame="modal-frame" data-result-selection-form hidden>
                 {{ carried }}

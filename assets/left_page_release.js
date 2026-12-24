@@ -30,6 +30,11 @@ function isTransitioning(instance, element) {
         return true;
     }
 
+    // A closed Modal has one more to come: its flag is off already while the grey behind it still fades
+    if (instance._isShown === false && instance._backdrop?._isAppended === true) {
+        return true;
+    }
+
     return element instanceof Element
         && (element.classList.contains('showing') || element.classList.contains('hiding') || element.classList.contains('collapsing'));
 }

@@ -86,17 +86,18 @@
         <div class="mb-4">
             {{ form_row(form.notes) }}
         </div>
-        <div class="d-grid gap-2 d-sm-flex">
-            <button type="submit" class="btn btn-primary flex-grow-1" data-testid="organization-collection-lend-submit">
-                <i class="bi bi-box-arrow-right me-1" aria-hidden="true"></i> {{ (holder is null ? 'organization_collection.lend.button' : 'organization_collection.lend.pass_on_submit')|trans }}
-            </button>
-            {# After "Lend", which is what Enter presses; it needs nobody picked - and goes once somebody is #}
-            {% if holder is null %}
-            <button type="submit" name="{{ constant('SpeedPuzzling\\Web\\Controller\\OrganizationCollection\\OrganizationCollectionLendController::MYSELF') }}" value="1" class="btn btn-outline-primary" formnovalidate data-organization-lend-target="myself" data-testid="organization-collection-borrow-myself">
-                {{ 'organization_collection.lend.myself'|trans }}
-            </button>
-            {% endif %}
-        </div>
+        {# "Borrow it myself" after "Lend", which is what Enter presses; it needs nobody picked - and goes once somebody is #}
+        {{ include('form/_end.html.twig', {
+            main: (holder is null ? 'organization_collection.lend.button' : 'organization_collection.lend.pass_on_submit')|trans,
+            main_attributes: {'data-testid': 'organization-collection-lend-submit'},
+            second: holder is null ? {words: 'organization_collection.lend.myself'|trans, attributes: {
+                name: constant('SpeedPuzzling\\Web\\Controller\\OrganizationCollection\\OrganizationCollectionLendController::MYSELF'),
+                value: '1',
+                formnovalidate: true,
+                'data-organization-lend-target': 'myself',
+                'data-testid': 'organization-collection-borrow-myself',
+            }} : null,
+        }, with_context: false) }}
         {{ form_end(form) }}
         {% endif %}
     </div>

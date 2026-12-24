@@ -1,6 +1,7 @@
 <form action="{{ path('wishlist_add', {puzzleId: puzzle.puzzleId}) }}"
       method="post"
       {{ in_modal ? 'data-turbo="true"' : '' }}>
+    {% if not in_modal %}<input type="hidden" name="context" value="page">{% endif %}
 
     {{ include('puzzle/_box_choice.html.twig', {boxes: boxes|default([]), chosen: null, puzzle: puzzle, only_box: false, question: 'puzzle_box.choice.want'}, with_context = false) }}
 

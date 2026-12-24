@@ -104,6 +104,7 @@ final class OwnIconMeaningsTest extends TestCase
         'templates/competition_toolkit/_display_spotlight_picker.html.twig' => 1,
         'templates/competition_toolkit/advancement_steps.html.twig' => 1,
         'templates/competition_toolkit/display_settings.html.twig' => 1,
+        'templates/competition_toolkit/standings.html.twig' => 1,
         'templates/components/BorrowPuzzleForm.html.twig' => 2,
         'templates/components/Comparison.html.twig' => 1,
         'templates/components/CompetitionCheckIn.html.twig' => 1,

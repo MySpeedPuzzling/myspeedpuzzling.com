@@ -222,9 +222,38 @@
     .copy-photo-caption-form {
         margin-top: 0.375rem;
 
-        .form-control,
-        .btn {
+        .form-control {
             min-height: 44px;
+        }
+    }
+
+    // Without the script it stands under each photo, no wider than that
+    &:not(.is-enhanced) .copy-photo-caption-form .btn {
+        --#{$prefix}btn-padding-x: .25rem;
+        --#{$prefix}btn-font-size: #{$btn-font-size-sm};
+
+        width: 100%;
+    }
+
+    // Its field is as wide as all photos together, under their row; the next photos close the gap beside it
+    &.is-enhanced .copy-photos-grid:has(.copy-photo-caption-form.is-editing) {
+        grid-auto-flow: dense;
+    }
+
+    &.is-enhanced .copy-photo:has(> .copy-photo-caption-form.is-editing) {
+        display: contents;
+
+        > .copy-photo-frame {
+            outline: 2px solid $primary;
+        }
+
+        > .copy-photo-caption-text {
+            display: none;
+        }
+
+        > .copy-photo-caption-form {
+            grid-column: 1 / -1;
+            margin: 0;
         }
     }
 

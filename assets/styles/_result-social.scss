@@ -387,6 +387,7 @@ a.rx-count-link {
         color: $gray-600;
     }
 
+    :is(.rx-glyph, .post-action):focus-visible,
     .rx-clap.is-on {
         color: $primary;
     }

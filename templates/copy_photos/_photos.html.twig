@@ -22,7 +22,7 @@
         <h2 class="copy-photos-title mb-0" id="copy-photos-title-{{ item_id }}">
             {{ own_icon('photo', 'line', 'bi me-1') }}{{ 'copy_photos.title'|trans }}
         </h2>
-        <span class="copy-photos-counter small text-muted" data-testid="copy-photos-counter">
+        <span class="copy-photos-counter small text-muted text-nowrap" data-testid="copy-photos-counter">
             {%- if photo_count > max_photos -%}
                 {{ 'copy_photos.counter_over'|trans({'%count%': photo_count}) }}
             {%- else -%}
@@ -121,9 +121,9 @@
                     {% if caption_failed %}
                         <div class="invalid-feedback d-block">{{ 'copy_photos.error.caption'|trans }}</div>
                     {% endif %}
-                    <div class="d-flex gap-1 mt-1">
-                        <button type="submit" class="btn btn-primary btn-sm flex-grow-1">{{ 'forms.save'|trans }}</button>
-                        <button type="button" class="btn btn-icon btn-outline-secondary btn-sm" data-copy-photos-js-only hidden data-action="copy-photos#cancelCaption" aria-label="{{ 'forms.cancel'|trans }}"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+                    <div class="d-flex gap-2 mt-2">
+                        <button type="submit" class="btn btn-primary">{{ 'forms.save'|trans }}</button>
+                        <button type="button" class="btn btn-icon btn-outline-secondary" data-copy-photos-js-only hidden data-action="copy-photos#cancelCaption" aria-label="{{ 'forms.cancel'|trans }}"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
                     </div>
                 </form>
             </li>

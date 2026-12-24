@@ -64,7 +64,7 @@
                         </summary>
                         <div class="copy-photo-menu-panel">
                             <button type="button" class="copy-photo-menu-item" data-copy-photos-js-only hidden data-action="copy-photos#editCaption">
-                                <i class="bi bi-pencil" aria-hidden="true"></i>{{ (photo.caption is null ? 'copy_photos.menu.add_caption' : 'copy_photos.menu.edit_caption')|trans }}
+                                {{ own_icon('edit', 'line', 'bi') }}{{ (photo.caption is null ? 'copy_photos.menu.add_caption' : 'copy_photos.menu.edit_caption')|trans }}
                             </button>
                             {% if not loop.first %}
                                 <form method="post" action="{{ path('copy_photos_move', {collectionItemId: item_id, copyPhotoId: photo.id}) }}" data-copy-photos-focus="move-left">

@@ -331,6 +331,11 @@
         display: inline-block;
         width: 1em;
     }
+
+    // Our own drawings fill their box: room to the dot before and the words after them
+    .own-icon {
+        margin-inline: .125em;
+    }
 }
 
 // Above the whole item's link

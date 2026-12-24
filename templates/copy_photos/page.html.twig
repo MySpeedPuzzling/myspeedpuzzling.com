@@ -12,8 +12,8 @@
 
 {% block content %}
 <div class="web-back mb-2">
-    <a href="{{ path('my_data_puzzle_row', {itemId: item_id}) }}" class="btn btn-outline-secondary py-1 px-2" style="font-size: 0.75rem;">
-        <i class="ci-arrow-left me-1" aria-hidden="true"></i> <small class="text-muted">{{ 'back_to'|trans }}</small> {{ section.puzzleName }}
+    <a href="{{ path('my_data_puzzle_row', {itemId: item_id}) }}" class="btn btn-outline-secondary btn-back py-1 px-2" style="font-size: 0.75rem;">
+        <i class="bi bi-chevron-left me-1" aria-hidden="true"></i> <small class="text-muted">{{ 'back_to'|trans }}</small> {{ section.puzzleName }}
     </a>
 </div>
 

@@ -58,7 +58,8 @@ final class MspRatingLadderWindowTest extends WebTestCase
         $board = $page->filter('[data-live-name-value="MspRatingLadder"]');
         // Top 25 + #149 #150 above the viewer (#151) + #152 below
         self::assertSame([...range(1, 25), 149, 150, 151, 152], $this->ranks($board));
-        self::assertCount(1, $board->filter('.lb-gap-row'));
+        self::assertCount(1, $board->filter('.ls-list .lb-gap-row'));
+        self::assertCount(0, $board->filter('.ls-list .lb-rating-filters'), 'The rows fade, the filters stay');
         // At most 50 rows per tap, the buttons name them: down from the top rows, or up from the viewer's rows
         self::assertStringContainsString('⋯ 123 more of 152', $board->filter('.lb-gap-row')->text());
         self::assertSame(['Show ranks 26–75', 'Show ranks 99–148'], $board->filter('.lb-gap-row button')->each(static fn (Crawler $button): string => trim($button->text())));

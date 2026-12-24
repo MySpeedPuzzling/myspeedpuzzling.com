@@ -40,6 +40,7 @@ final class ComparisonTest extends WebTestCase
         // Table is the default, first in the switch, both with a visible label
         $crawler = $this->mount($client, ['kind' => 'solo'])->render()->crawler();
         self::assertCount(1, $crawler->filter('[data-testid="comparison-table"]'));
+        self::assertCount(0, $crawler->filter('.ls-list [data-testid="comparison-view-switch"]'), 'The rows fade, the switch stays');
         self::assertSame(['Table', 'Cards'], $crawler->filter('[data-testid="comparison-view-switch"] button')->each(
             static fn (Crawler $button): string => trim($button->text()),
         ));
@@ -125,6 +126,8 @@ final class ComparisonTest extends WebTestCase
         $component = $this->mount($client, ['kind' => 'solo']);
         $crawler = $component->render()->crawler();
         self::assertCount(0, $crawler->filter('[data-testid^="comparison-pair-"]'), 'Not for a plain list');
+        self::assertNotCount(0, $crawler->filter('.ls-list [data-testid="comparison-row"]'));
+        self::assertCount(0, $crawler->filter('.ls-list #comparison-sort, .ls-list .cmp-tabs, .ls-list .modal, .ls-list .ls-list'), 'The results fade, what chooses them stays');
         self::assertCount(0, $crawler->filter('.cmp-ring-a, .cmp-ring-b'), 'Nobody marked as A or B while the pair plays no part');
         // The sort says whose lead it is
         self::assertSame('Biggest lead: You', trim($crawler->filter('#comparison-sort option[value="lead"]')->text()));

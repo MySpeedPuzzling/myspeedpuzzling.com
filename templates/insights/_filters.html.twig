@@ -32,7 +32,7 @@
             </button>
         {% endif %}
 
-        <span class="ins-filters__count">{{ 'insights.filters.count'|trans({'%count%': this.report.summary.resultCount}) }}</span>
+        <span class="ins-filters__count ls-list">{{ 'insights.filters.count'|trans({'%count%': this.report.summary.resultCount}) }}</span>
 
         {% if this.hasActiveFilters %}
             <button type="button" class="btn btn-link btn-sm ins-filters__clear" data-action="live#action" data-live-action-param="clearFilters">{{ 'insights.filters.clear'|trans }}</button>

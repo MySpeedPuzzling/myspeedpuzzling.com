@@ -48,11 +48,9 @@
                 <i class="ci-locked position-absolute fs-sm" style="right: 4px;top: 7px;"></i>
             </button>
         {% endif %}
-        <div class="text-primary" style="display: none;" data-loading="show">
-            <span class="spinner-border spinner-border-sm" role="status"></span>
-        </div>
     </div>
 
+    <div class="ls-list">
     {# Where am I: the viewer's place in the list on screen (its filters), the next milestone and a jump to their row #}
     {% set viewer_position = this.viewerPosition %}
     {% if viewer_position is not null %}
@@ -140,4 +138,5 @@
             {% endif %}
         </div>
     {% endif %}
+    </div>
 </div>

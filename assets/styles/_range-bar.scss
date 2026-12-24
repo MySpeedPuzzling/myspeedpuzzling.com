@@ -29,7 +29,7 @@ $rb-mint-text: $success-ink;
 
     // Past the box, or no verdict: calm slate
     &--quiet {
-        --flag: #55607a;
+        --flag: #{$text-soft};
     }
 
     &__zone {

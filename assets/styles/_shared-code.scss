@@ -38,7 +38,7 @@
 
     &:hover,
     &:focus-visible {
-      border-color: #9aa5b8;
+      border-color: $gray-600;
       background: $shape-bar;
       color: $gray-800;
     }

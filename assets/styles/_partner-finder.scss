@@ -234,7 +234,7 @@ button.pf-chip {
 }
 
 .pf-chip-custom {
-    border: 1px dashed #c3c9d6;
+    border: 1px dashed $edge;
     background: $white;
 }
 
@@ -413,12 +413,12 @@ a.pf-listing-name {
 
     &::before {
         content: "\201C";
-        color: #c3c9d6;
+        color: $gray-500;
     }
 
     &::after {
         content: "\201D";
-        color: #c3c9d6;
+        color: $gray-500;
     }
 }
 

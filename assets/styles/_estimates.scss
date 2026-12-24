@@ -139,7 +139,7 @@ $est-mint-text: $success-ink;
 
     // Never colour alone: an estimated or rough time has a dashed outline
     &--estimated {
-        outline: 1px dashed #a9b3c4;
+        outline: 1px dashed $gray-500;
         outline-offset: -1px;
     }
 

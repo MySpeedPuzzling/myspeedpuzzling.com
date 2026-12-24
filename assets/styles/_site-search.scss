@@ -416,7 +416,7 @@
 }
 
 .ss-row-go {
-    color: #b4bcc8;
+    color: $gray-500;
     font-size: .875rem;
 }
 
@@ -461,8 +461,8 @@
 }
 
 .ss-thumb-org {
-    background: #eef3ff;
-    color: #4b6bd6;
+    background: $info-tint;
+    color: $info-ink;
 }
 
 .ss-thumb-logo {

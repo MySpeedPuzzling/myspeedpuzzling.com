@@ -404,7 +404,7 @@ main {
 }
 
 .badge.bg-dark.badge-shadow.rounded-pill {
-    background: #aaa !important;
+    background: $gray-600 !important;
 }
 
 .gallery-item.gallery-item-inline-block {
@@ -454,7 +454,7 @@ main {
     }
 
     .table {
-        border: 1px solid #ddd;
+        border: 1px solid $gray-300;
 
         thead {
             tr {
@@ -1751,7 +1751,7 @@ html.native-app .global-search-shown .global-search-overlay {
 }
 
 .search-highlight {
-    background: rgba(254, 64, 66, .1);
+    background: rgba($primary, .1);
     border-radius: 2px;
 }
 

@@ -5,11 +5,11 @@
         <span class="cmp-card__hint">{{ include('comparison/_criteria_summary.html.twig', {criteria: this.criteria}) }}</span>
     </div>
 
-    <table class="cmp-league__table">
+    <table class="small-table small-table-numbers">
         <thead>
             <tr>
                 <th scope="col" class="cmp-league__pos">#</th>
-                <th scope="col" class="text-start cmp-league__subject">{{ ('comparison.league.subject_' ~ this.activeKind.value)|trans }}</th>
+                <th scope="col" class="cmp-league__subject">{{ ('comparison.league.subject_' ~ this.activeKind.value)|trans }}</th>
                 <th scope="col">{{ 'comparison.league.wins'|trans }}</th>
                 <th scope="col">{{ 'comparison.league.solved'|trans }}</th>
                 <th scope="col">{{ 'comparison.league.gap'|trans }}</th>
@@ -18,15 +18,15 @@
         <tbody>
             {% for row in this.result.league %}
                 {% set label = this.labelOf(row.subject) %}
-                <tr class="{{ row.isSelf ? 'cmp-row-self' }}" data-testid="comparison-league-row">
+                <tr class="{{ row.isSelf ? 'small-table-lit' }}" data-testid="comparison-league-row">
                     <td class="cmp-league__pos">{{ row.position }}</td>
-                    <td class="text-start cmp-league__subject">
+                    <th scope="row" class="cmp-league__subject">
                         <span class="cmp-league__who">
                             {{ include('comparison/_subject_avatar.html.twig', {subject: this.subjectOf(row.subject), label: label, role: this.roleOf(row.subject), size: 'sm'}) }}
-                            <span class="cmp-league__name">{{ label }}</span>
+                            <span class="cmp-league__name" title="{{ label }}">{{ label }}</span>
                         </span>
-                    </td>
-                    <td class="cmp-league__wins">{{ row.wins }}</td>
+                    </th>
+                    <td class="small-table-ranked-by">{{ row.wins }}</td>
                     <td>{{ row.solved }}</td>
                     {% set gap_percent = row.gap is null ? null : (row.gap * 100)|round(0) %}
                     <td>{{ gap_percent is null ? '—' : (gap_percent > 0 ? 'comparison.league.gap_value'|trans({'%percent%': gap_percent}) : 'comparison.league.gap_zero'|trans) }}</td>

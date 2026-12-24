@@ -89,9 +89,8 @@ final class HandTypedColourGuardTest extends TestCase
         'assets/styles/_collection-types.scss' => 4,
         'assets/styles/_community-showcase.scss' => 2,
         'assets/styles/_compact-bar.scss' => 1,
-        'assets/styles/_comparison-charts.scss' => 8,
+        'assets/styles/_comparison-charts.scss' => 6,
         'assets/styles/_comparison-entry.scss' => 1,
-        'assets/styles/_comparison.scss' => 10,
         'assets/styles/_duplicate-results.scss' => 4, // its own: the bars of its comparison
         'assets/styles/_estimates.scss' => 7,
         'assets/styles/_event-parts.scss' => 4,

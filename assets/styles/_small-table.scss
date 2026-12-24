@@ -12,6 +12,7 @@
 //              "name value", the name from `data-label` (empty: left out there). Needs the card around it.
 //              It gives up its table boxes there, so the roles stand in the markup, as in the list of times (SmallTableGuardTest)
 //   -lit       on the row this page is about
+//   -ranked-by on every cell of the number the rows are ranked by, not on its column name: the strongest number of its row
 
 $small-table-folds: 640px;
 
@@ -92,6 +93,11 @@ $small-table-folds: 640px;
 .small-table-lit > * {
     background: rgba($primary, .08);
     font-weight: $font-weight-medium !important;
+}
+
+.small-table-ranked-by {
+    color: $headings-color;
+    font-weight: $font-weight-bold !important; // over -lit too
 }
 
 // The white card around it, on a phone from edge to edge like every list

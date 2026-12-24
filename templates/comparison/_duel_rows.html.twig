@@ -39,7 +39,7 @@
                             {% if cell is not null %}
                                 <span class="visually-hidden">{{ this.labelOf(side == 'a' ? a : b) }}:</span>
                                 {{ include('comparison/_time_link.html.twig', {cell: cell, win: other is null or cell.seconds < other.seconds}) }}
-                                {{ include('comparison/_cell_meta.html.twig', {cell: cell}) }}
+                                {{ include('comparison/_cell_meta.html.twig', {cell: cell, end: side == 'b'}) }}
                             {% else %}
                                 <span class="cmp-time cmp-time--none">—</span>
                                 <span class="cmp-meta">{{ 'comparison.cell.not_solved'|trans }}</span>

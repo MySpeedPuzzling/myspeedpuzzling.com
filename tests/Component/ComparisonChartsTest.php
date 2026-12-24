@@ -8,6 +8,7 @@ use SpeedPuzzling\Web\Results\ComparisonResult;
 use SpeedPuzzling\Web\Results\ComparisonSubject;
 use SpeedPuzzling\Web\Results\ComparisonTimeRow;
 use SpeedPuzzling\Web\Services\ComparisonBuilder;
+use SpeedPuzzling\Web\Services\ComparisonChartsFactory;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Value\ComparisonCriteria;
 use SpeedPuzzling\Web\Value\ComparisonKind;
@@ -60,7 +61,7 @@ final class ComparisonChartsTest extends KernelTestCase
         self::assertCount(5, $legends);
         self::assertSame(['You faster', 'Ben Berger faster'], $legends->eq(0)->filter('li')->each(static fn(Crawler $item): string => trim($item->text())));
         self::assertSame(['You', 'Ben Berger', 'Rest of the line-up'], $legends->eq(2)->filter('li')->each(static fn(Crawler $item): string => trim($item->text())));
-        self::assertStringContainsString('#fe4042', (string) $legends->eq(0)->filter('i')->eq(0)->attr('style'));
+        self::assertStringContainsString(ComparisonChartsFactory::COLOR_A, (string) $legends->eq(0)->filter('i')->eq(0)->attr('style'));
         self::assertStringContainsString('#4e54c8', (string) $legends->eq(0)->filter('i')->eq(1)->attr('style'));
 
         // Head to head: a real table, read across

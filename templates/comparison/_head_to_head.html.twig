@@ -33,19 +33,20 @@
         {% endif %}
 
         <p class="cmp-h2h__line">
-            {{ 'comparison.h2h.shared'|trans({'%count%': h2h.shared}) }}
-            {%- if ties_text %} · <span class="cmp-h2h__ties" data-testid="comparison-h2h-ties"><span class="cmp-h2h__tie-swatch" aria-hidden="true"></span>{{ ties_text }}</span>{% endif %}
+            <span>{{ 'comparison.h2h.shared'|trans({'%count%': h2h.shared}) }}</span>
+            {# The grey of the bar, so the three numbers visibly add up to the puzzles both solved #}
+            {% if ties_text %}<span data-testid="comparison-h2h-ties"><span class="cmp-h2h__tie-swatch" aria-hidden="true"></span>{{ ties_text }}</span>{% endif %}
             {%- if h2h.faster is not null and h2h.fasterPercent is not null %}
                 {%- set percent = h2h.fasterPercent|round(0) %}
-                · <strong>
+                <span><strong>
                     {%- if this.isSelf(h2h.faster) and this.subjectOf(h2h.faster).isViewer -%}
                         {{ 'comparison.h2h.you_faster'|trans({'%percent%': percent}) }}
                     {%- else -%}
                         {{ 'comparison.h2h.faster'|trans({'%name%': this.labelOf(h2h.faster), '%percent%': percent}) }}
                     {%- endif -%}
-                </strong> {{ 'comparison.h2h.on_median'|trans }}
+                </strong> {{ 'comparison.h2h.on_median'|trans }}</span>
             {%- elseif h2h.shared > 0 %}
-                · {{ 'comparison.h2h.dead_heat'|trans }}
+                <span>{{ 'comparison.h2h.dead_heat'|trans }}</span>
             {%- endif %}
         </p>
     </section>

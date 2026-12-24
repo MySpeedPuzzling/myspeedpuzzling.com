@@ -26,7 +26,6 @@ final class OldButtonGuardTest extends TestCase
     )#x';
 
     private const string FORM = 'the forms of a time and of a puzzle: their turn comes with the form fields';
-    private const string FILTERS = 'goes with the filters of this page';
     private const string SHEET = 'the participants sheet: small on purpose between the cells, or on its dark bar';
     private const string PAYMENT = 'the green of paid, checked in and moved up in the participants sheet';
 
@@ -40,8 +39,6 @@ final class OldButtonGuardTest extends TestCase
         'assets/participants_sheet/views/person_editor.js' => [1, self::PAYMENT],
         'templates/_copuzzler_picker.html.twig' => [2, self::FORM],
         'templates/_solving_time_form.html.twig' => [4, self::FORM],
-        'templates/comparison/_line_up.html.twig' => [4, self::FILTERS],
-        'templates/comparison/_preview_banner.html.twig' => [1, self::FILTERS],
         'templates/competition_picker/_series_preview.html.twig' => [2, self::FORM],
         'templates/messaging/_system_message_bubble.html.twig' => [1, 'a message of the system in a conversation, its colours are not decided yet'],
         'templates/photo_stash/_kept_photo_input.html.twig' => [1, self::FORM],

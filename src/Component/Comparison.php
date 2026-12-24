@@ -205,9 +205,6 @@ final class Comparison
     /** Rows "Clear" removes: the shown line-up of the viewer, except their own Solo row - 0 hides "Clear" */
     public int $clearableCount = 0;
 
-    /** "Clear" was tapped: this render asks "Remove all N?" - any other request forgets it */
-    public bool $confirmingClear = false;
-
     public int $cap = ComparisonLimits::FREE;
 
     /**
@@ -505,16 +502,7 @@ final class Comparison
     }
 
     /**
-     * "Clear" of the line-up: this render asks to confirm, inline - "Yes" is clear(), "Cancel" a plain re-render
-     */
-    #[LiveAction]
-    public function askClear(): void
-    {
-        $this->confirmingClear = true;
-    }
-
-    /**
-     * Throws the shown line-up away (the active kind) - in Solo you stay, with nobody to compare with
+     * Throws the shown line-up away (the active kind) - in Solo you stay, with nobody to compare with. The button asks first
      */
     #[LiveAction]
     public function clear(): void

@@ -10,10 +10,10 @@
     {% set filter = page.filter %}
     <div class="ev-series-filters" role="search" aria-label="{{ 'series_pages.filter_label'|trans }}" data-series-filter-target="bar" hidden>
         {% if page.showsCategories %}
-            <div class="ev-series-filter-chips" role="group" aria-label="{{ 'series_pages.categories_label'|trans }}">
-                <button type="button" class="ev-chip ev-series-filter-chip" aria-pressed="true" data-category="" data-series-filter-target="chip" data-action="series-filter#chooseCategory">{{ 'series_pages.all'|trans }}</button>
+            <div class="filter-pills{{ is_android() ? ' filter-pills--android' }}" role="group" aria-label="{{ 'series_pages.categories_label'|trans }}">
+                <button type="button" class="filter-pill" aria-pressed="true" data-category="" data-series-filter-target="chip" data-action="series-filter#chooseCategory">{{ 'series_pages.all'|trans }}</button>
                 {% for category in page.categories %}
-                    <button type="button" class="ev-chip ev-series-filter-chip" aria-pressed="false" data-category="{{ category }}" data-series-filter-target="chip" data-action="series-filter#chooseCategory">
+                    <button type="button" class="filter-pill" aria-pressed="false" data-category="{{ category }}" data-series-filter-target="chip" data-action="series-filter#chooseCategory">
                         {{- ({solo: 'series_pages.solo', duo: 'series_pages.pairs', team: 'series_pages.teams'}[category] ?? category)|trans -}}
                     </button>
                 {% endfor %}

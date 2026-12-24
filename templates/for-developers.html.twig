@@ -14,10 +14,9 @@
 
     <div class="row g-4 mb-5">
         <div class="col-md-4">
-            <div class="card h-100 border-0 text-center">
+            <div class="card h-100 border-0">
                 <div class="card-body d-flex flex-column">
-                    <div class="mb-3">{{ own_icon('book', 'line', 'bi fs-1 text-primary') }}</div>
-                    <h2 class="part-title mb-2">{{ 'for_developers.card_api_docs_title'|trans }}</h2>
+                    {{ include('_part_head.html.twig', {title: 'for_developers.card_api_docs_title'|trans}, with_context = false) }}
                     <p class="text-muted mb-3">{{ 'for_developers.card_api_docs_description'|trans }}</p>
                     <div class="mt-auto">
                         <a href="{{ path('api_doc', {_format: 'html'}) }}" class="btn btn-primary text-wrap" target="_blank">
@@ -28,10 +27,9 @@
             </div>
         </div>
         <div class="col-md-4">
-            <div class="card h-100 border-0 text-center">
+            <div class="card h-100 border-0">
                 <div class="card-body d-flex flex-column">
-                    <div class="mb-3"><i class="bi bi-play-circle fs-1 text-primary"></i></div>
-                    <h2 class="part-title mb-2">{{ 'for_developers.card_demo_title'|trans }}</h2>
+                    {{ include('_part_head.html.twig', {title: 'for_developers.card_demo_title'|trans}, with_context = false) }}
                     <p class="text-muted mb-3">{{ 'for_developers.card_demo_description'|trans }}</p>
                     <div class="mt-auto">
                         <a href="https://oauth2-demo.myspeedpuzzling.com" class="btn btn-outline-primary text-wrap" target="_blank" rel="noopener">
@@ -42,10 +40,9 @@
             </div>
         </div>
         <div class="col-md-4">
-            <div class="card h-100 border-0 text-center">
+            <div class="card h-100 border-0">
                 <div class="card-body d-flex flex-column">
-                    <div class="mb-3"><i class="bi bi-github fs-1 text-primary"></i></div>
-                    <h2 class="part-title mb-2">{{ 'for_developers.card_source_title'|trans }}</h2>
+                    {{ include('_part_head.html.twig', {title: 'for_developers.card_source_title'|trans}, with_context = false) }}
                     <p class="text-muted mb-3">{{ 'for_developers.card_source_description'|trans }}</p>
                     <div class="mt-auto">
                         <a href="https://github.com/MySpeedPuzzling/oauth2-client-demo-application" class="btn btn-outline-primary text-wrap" target="_blank" rel="noopener">
@@ -79,10 +76,7 @@
         <div class="col-md-4">
             <div class="card h-100 border-0">
                 <div class="card-body">
-                    <div class="d-flex align-items-center mb-3">
-                        <i class="bi bi-key fs-4 text-primary me-3"></i>
-                        <h3 class="h6 mb-0 text-break">{{ 'for_developers.auth_pat_title'|trans }}</h3>
-                    </div>
+                    {{ include('_part_head.html.twig', {title: 'for_developers.auth_pat_title'|trans, level: 3}, with_context = false) }}
                     <p class="text-muted mb-2">{{ 'for_developers.auth_pat_description'|trans|raw }}</p>
                     <p class="text-muted mb-0 fs-sm"><code>Authorization: Token msp_pat_...</code></p>
                 </div>
@@ -91,10 +85,7 @@
         <div class="col-md-4">
             <div class="card h-100 border-0">
                 <div class="card-body">
-                    <div class="d-flex align-items-center mb-3">
-                        <i class="bi bi-person-badge fs-4 text-primary me-3"></i>
-                        <h3 class="h6 mb-0 text-break">{{ 'for_developers.auth_code_title'|trans }}</h3>
-                    </div>
+                    {{ include('_part_head.html.twig', {title: 'for_developers.auth_code_title'|trans, level: 3}, with_context = false) }}
                     <p class="text-muted mb-0">{{ 'for_developers.auth_code_description'|trans }}</p>
                 </div>
             </div>
@@ -102,10 +93,7 @@
         <div class="col-md-4">
             <div class="card h-100 border-0">
                 <div class="card-body">
-                    <div class="d-flex align-items-center mb-3">
-                        <i class="bi bi-hdd-network fs-4 text-primary me-3"></i>
-                        <h3 class="h6 mb-0 text-break">{{ 'for_developers.auth_client_title'|trans }}</h3>
-                    </div>
+                    {{ include('_part_head.html.twig', {title: 'for_developers.auth_client_title'|trans, level: 3}, with_context = false) }}
                     <p class="text-muted mb-0">{{ 'for_developers.auth_client_description'|trans }}</p>
                 </div>
             </div>
@@ -117,7 +105,7 @@
     <div class="fold-list fold-list--column mb-5" data-controller="fold">
         {% embed '_fold.html.twig' with {fold: {title: 'for_developers.auth_pat_title'|trans, id: 'authPat', heading: 3}} %}
             {% block body %}
-                <h4 class="h6 text-primary mb-2">{{ 'for_developers.what_is_good_for'|trans }}</h4>
+                <p class="mb-1"><strong>{{ 'for_developers.what_is_good_for'|trans }}</strong></p>
                 <p>{{ 'for_developers.pat_good_for'|trans }}</p>
                 <hr class="my-3">
                 <p class="mb-0">{{ 'for_developers.pat_how_to'|trans|raw }}</p>
@@ -128,7 +116,7 @@
         {% endembed %}
         {% embed '_fold.html.twig' with {fold: {title: 'for_developers.auth_code_flow_title'|trans, id: 'authCode', heading: 3}} %}
             {% block body %}
-                <h4 class="h6 text-primary mb-2">{{ 'for_developers.what_is_good_for'|trans }}</h4>
+                <p class="mb-1"><strong>{{ 'for_developers.what_is_good_for'|trans }}</strong></p>
                 <p>{{ 'for_developers.auth_code_good_for'|trans }}</p>
                 <hr class="my-3">
                 <p class="mb-0">{{ 'for_developers.auth_code_step1'|trans|raw }}</p>
@@ -168,7 +156,7 @@ HTTP/1.1 200 OK
         {% endembed %}
         {% embed '_fold.html.twig' with {fold: {title: 'for_developers.client_cred_flow_title'|trans, id: 'authClient', heading: 3}} %}
             {% block body %}
-                <h4 class="h6 text-primary mb-2">{{ 'for_developers.what_is_good_for'|trans }}</h4>
+                <p class="mb-1"><strong>{{ 'for_developers.what_is_good_for'|trans }}</strong></p>
                 <p>{{ 'for_developers.client_cred_good_for'|trans }}</p>
                 <hr class="my-3">
                 <p class="mb-0">{{ 'for_developers.client_cred_step1'|trans|raw }}</p>
@@ -395,10 +383,7 @@ HTTP/1.1 200 OK
         <div class="col-md-6">
             <div class="card border-0 h-100">
                 <div class="card-body">
-                    <div class="d-flex align-items-center mb-3">
-                        <i class="bi bi-key fs-4 text-primary me-3"></i>
-                        <h3 class="h6 mb-0 text-break">{{ 'for_developers.get_started_personal_title'|trans }}</h3>
-                    </div>
+                    {{ include('_part_head.html.twig', {title: 'for_developers.get_started_personal_title'|trans, level: 3}, with_context = false) }}
                     <p class="text-muted mb-3">{{ 'for_developers.get_started_personal_description'|trans }}</p>
                     {% if logged_user.profile is not null %}
                         <a href="{{ path('settings_developers') }}" class="btn btn-primary btn-sm text-wrap">
@@ -415,10 +400,7 @@ HTTP/1.1 200 OK
         <div class="col-md-6">
             <div class="card border-0 h-100">
                 <div class="card-body">
-                    <div class="d-flex align-items-center mb-3">
-                        <i class="bi bi-building fs-4 text-primary me-3"></i>
-                        <h3 class="h6 mb-0 text-break">{{ 'for_developers.get_started_app_title'|trans }}</h3>
-                    </div>
+                    {{ include('_part_head.html.twig', {title: 'for_developers.get_started_app_title'|trans, level: 3}, with_context = false) }}
                     <p class="text-muted mb-3">{{ 'for_developers.get_started_app_description'|trans }}</p>
                     {% if logged_user.profile is not null %}
                         <a href="{{ path('request_api_access') }}" class="btn btn-primary btn-sm text-wrap">

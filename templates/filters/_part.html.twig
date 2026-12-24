@@ -29,7 +29,7 @@
         </button>
     {% elseif switch is not null %}
         <label class="filter-line form-switch" for="{{ switch.id }}">
-            {{ own_icon(icon, switch.on ? 'on' : 'off') }}
+            {% if icon starts with 'bi-' %}<i class="bi {{ icon }} own-icon" aria-hidden="true"></i>{% else %}{{ own_icon(icon, switch.on ? 'on' : 'off') }}{% endif %}
             <span class="filter-line-name">{{ label }}</span>
             <input type="checkbox" class="form-check-input filter-line-switch" role="switch" id="{{ switch.id }}"{% if switch.model is defined %} data-model="{{ switch.model }}"{% if switch.value is defined %} value="{{ switch.value }}"{% endif %}{% elseif switch.attributes is defined %}{% for name, value in switch.attributes %} {{ name }}="{{ value }}"{% endfor %}{% else %} name="{{ switch.name }}" value="1"{% endif %}{{ switch.on ? ' checked' }}>
         </label>

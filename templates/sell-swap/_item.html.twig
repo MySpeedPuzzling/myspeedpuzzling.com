@@ -17,7 +17,6 @@
     and (not item.reserved or (item.reservedForPlayerId is not null and item.reservedForPlayerId == viewer_profile.playerId)) %}
 <div class="col"
      id="library-sell-swap-{{ item.puzzleId }}"
-     data-collection-items-target="item"
      data-puzzle-id="{{ item.puzzleId }}"
      data-collection-filter-target="item"
      {% if buyer_selectable %}data-listing-selection-card{% endif %}

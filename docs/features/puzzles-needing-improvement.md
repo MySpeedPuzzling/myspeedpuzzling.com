@@ -44,6 +44,9 @@ every badge that applies:
 
 ## Filters (GET parameters, kept by the pagination)
 
+Pills and one sheet, `docs/design-system/filters.md` (`PuzzlesNeedingImprovementController::filterPills()`); a choice under one pill
+counts at once. "Brand" is there with two brands or more, "In my collection" for signed-in players.
+
 - `missing` (`ImprovementNeed`): all (default) / `ean` / `image` (for moderators the wrong pictures too) /
   `wrong-picture` (offered to moderators only; anybody else asking for it gets "all").
 - `brand`: brands with at least `GetPuzzlesNeedingImprovement::BRAND_FILTER_MIN_PUZZLES` listed puzzles (plus the

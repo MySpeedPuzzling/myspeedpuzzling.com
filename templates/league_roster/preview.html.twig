@@ -147,7 +147,7 @@
                         <li class="mng-row mng-row--editable" data-roster-team="{{ row.team.externalId }}" data-status="{{ row.status }}" data-division="{{ row.divisionId }}" data-organizer-edit-form-item>
                             <input type="checkbox" class="form-check-input mng-row-check" data-organizer-edit-form-ignore name="selected[]" value="{{ key }}" aria-label="{{ 'league_roster.preview.select'|trans }}: {{ row.team.name }}">
                             <div class="mng-row-main">
-                                <div class="mng-row-title"><span data-organizer-edit-form-title>{{ row.team.name }}</span> <span class="mng-pill{{ {new: ' mng-pill--ok', removed: ' mng-pill--warn', needs_choice: ' mng-pill--warn', refused: ' mng-pill--danger'}[row.status] ?? '' }}">{{ ('league_roster.status.' ~ row.status)|trans }}</span></div>
+                                <div class="mng-row-title"><span data-organizer-edit-form-title>{{ row.team.name }}</span> {{ include('_label.html.twig', {kind: row.status in ['needs_choice', 'refused'] ? 'you' : null, icon: {new: 'bi-plus-lg', removed: 'bi-dash-lg', refused: 'bi-x-lg'}[row.status] ?? null, label: ('league_roster.status.' ~ row.status)|trans}, with_context = false) }}</div>
                                 <ul class="mng-facts mng-facts--small">
                                     <li>{{ row.team.captain }}{% if row.team.partner is not empty %}, {{ row.team.partner }}{% else %} ({{ 'league_roster.preview.partner_later'|trans }}){% endif %}</li>
                                     <li>{{ 'league_roster.preview.ticket'|trans }} {{ row.team.externalId }}</li>

@@ -29,7 +29,6 @@ final class LabelGuardTest extends TestCase
 
     /** @var array<string, array{int, string}> template => [how many, why it is not a label] */
     private const array NOT_A_LABEL = [
-        '_unfinished_result_badge.html.twig' => [1, 'stands where the time stands'],
         'artist/detail.html.twig' => [2, self::LINK],
         'borrow_requests/_ask_sheet_chip.html.twig' => [1, 'a chosen puzzle that is moved or taken out'],
         'bracket/_round.html.twig' => [1, 'the state of a round in the bracket, changed by the live page'],
@@ -42,7 +41,6 @@ final class LabelGuardTest extends TestCase
         'messaging/conversation_detail.html.twig' => [1, self::COUNT],
         'methodology/index.html.twig' => [2, self::LEVEL],
         'moderators/guide.html.twig' => [4, 'examples in the guide'],
-        'my_data/_toolbar.html.twig' => [1, self::COUNT],
         'puzzle/_photo_help.html.twig' => [3, self::EXAMPLE],
         'puzzle/brand_hub.html.twig' => [1, self::LINK],
         'puzzle/brand_pieces_hub.html.twig' => [1, self::LINK],
@@ -59,7 +57,6 @@ final class LabelGuardTest extends TestCase
         'activity-calendar-pill' => 'a day of the calendar',
         'barcode-scanner-pill' => 'a message over the camera',
         'beta-pill' => 'the organisers\' guide',
-        'cmp-pill' => 'a filter that is chosen',
         'collection-list-badge' => 'its words are labels, the class only places them',
         'filter-pill' => 'a filter above a list (docs/design-system/filters.md)',
         'gallery-count-badge' => 'a number on a photo',
@@ -74,9 +71,10 @@ final class LabelGuardTest extends TestCase
         'leaderboards-nav-pill' => 'a button of the boards\' navigation',
         'live-event-pill' => 'the floating link to an event that runs',
         'members-tag' => 'the mark of what members have (members_only/_tag.html.twig)',
-        'mng-pill' => 'the pages where organisers manage',
+        'mng-pill' => 'the pages of an online event keep it until they follow',
         'mpe-badge' => '"Reserved for you" is not decided yet',
         'offer-badge' => 'its words are labels, the class only places them',
+        'online-stage-badge' => 'a commentator seat\'s on-air state, changed by the live page (as on the Stage and the Broadcast)',
         'page-head-badge' => 'its words are labels, the class only places them',
         'pf-members-badge' => 'the filter by a membership',
         'pill' => 'the organisers\' pages',

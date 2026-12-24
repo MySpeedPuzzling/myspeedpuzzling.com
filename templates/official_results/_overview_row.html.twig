@@ -22,8 +22,9 @@
         <div class="mng-row-title">
             <span class="mng-round-name" style="--round-color: {{ round.color }}" data-overview-name>{{ round.name }}</span>
             {# The stopwatch as read now - a scheduled start turns into running by itself #}
-            <span class="mng-pill mng-pill--info" data-overview-stopwatch="scheduled"{{ results.stopwatchStatus != 'scheduled' ? ' hidden' }}>{{ 'competition.stopwatch.scheduled'|trans }}</span>
-            <span class="mng-pill mng-pill--live" data-overview-stopwatch="running"{{ results.stopwatchStatus != 'running' or phase == 'published' ? ' hidden' }}>{{ 'competition.stopwatch.running'|trans }} <span class="mng-clock" data-overview-clock{% if results.stopwatchStartedAt %} data-started-at="{{ results.stopwatchStartedAt|date('U') }}"{% endif %}></span></span>
+            {{ include('_label.html.twig', {icon: 'time', label: 'competition.stopwatch.scheduled'|trans, attributes: {'data-overview-stopwatch': 'scheduled'}|merge(results.stopwatchStatus != 'scheduled' ? {hidden: ''} : {})}, with_context = false) }}
+            {% set running %}{{ 'competition.stopwatch.running'|trans }} <span class="mng-clock" data-overview-clock{% if results.stopwatchStartedAt %} data-started-at="{{ results.stopwatchStartedAt|date('U') }}"{% endif %}></span>{% endset %}
+            {{ include('_label.html.twig', {kind: 'live', label: running, attributes: {'data-overview-stopwatch': 'running'}|merge(results.stopwatchStatus != 'running' or phase == 'published' ? {hidden: ''} : {})}, with_context = false) }}
         </div>
         <ul class="mng-facts mng-facts--small">
             {% if item.time %}<li>{{ event_time_parts(item.time).time }}{% set own_zone = timezone_name(round.timezone, round.timezoneAssumed) %}{% if own_zone != zone %} ({{ own_zone }}){% endif %}</li>{% endif %}
@@ -40,15 +41,15 @@
     </div>
     <div class="mng-row-work{{ item.toCome and phase in ['empty', 'open'] and not advances ? ' mng-row-work--quiet' }}">
         <div>
-            {% if not item.state %}<span class="mng-pill" data-overview-when="empty">{{ 'event_manage.round.state.none'|trans }}</span>{% endif %}
+            {% if not item.state %}{{ include('_label.html.twig', {label: 'event_manage.round.state.none'|trans, attributes: {'data-overview-when': 'empty'}}, with_context = false) }}{% endif %}
             {% set in_progress = item.toCome ? 'partly' : 'open partly' %}
             <span class="mng-progress" data-overview-when="{{ in_progress }}"{{ phase in in_progress|split(' ') ? '' : ' hidden' }}>
                 <span data-overview-field="results">{{ 'league_manage.night.entered'|trans({'%done%': item.withResult, '%total%': item.entries}) }}</span>
                 {{ include('_progress.html.twig', {percent: item.entries > 0 ? item.withResult / item.entries * 100 : 0, small: true, fill: {'data-overview-progress': ''}}, with_context = false) }}
             </span>
-            <span class="mng-pill mng-pill--warn" data-overview-when="entered" data-overview-published="false"{{ phase != 'entered' ? ' hidden' }}>{{ 'event_manage.round.state.entered'|trans }}</span>
-            <span class="mng-pill mng-pill--warn" data-overview-when="incomplete" data-overview-field="missing" data-overview-published="true"{{ phase != 'incomplete' ? ' hidden' }}>{{ 'league_manage.night.published_missing'|trans({'%count%': max(1, item.entries - item.withResult)}) }}</span>
-            <span class="mng-pill mng-pill--ok" data-overview-when="published" data-overview-published="true"{{ phase != 'published' ? ' hidden' }}><i class="bi bi-check-lg" aria-hidden="true"></i>{{ 'results_desk.publication.published'|trans }}</span>
+            {{ include('_label.html.twig', {kind: 'you', label: 'event_manage.round.state.entered'|trans, attributes: {'data-overview-when': 'entered', 'data-overview-published': 'false'}|merge(phase != 'entered' ? {hidden: ''} : {})}, with_context = false) }}
+            {{ include('_label.html.twig', {kind: 'you', label: 'league_manage.night.published_missing'|trans({'%count%': max(1, item.entries - item.withResult)}), attributes: {'data-overview-when': 'incomplete', 'data-overview-field': 'missing', 'data-overview-published': 'true'}|merge(phase != 'incomplete' ? {hidden: ''} : {})}, with_context = false) }}
+            {{ include('_label.html.twig', {kind: 'done', label: 'results_desk.publication.published'|trans, attributes: {'data-overview-when': 'published', 'data-overview-published': 'true'}|merge(phase != 'published' ? {hidden: ''} : {})}, with_context = false) }}
         </div>
         <div class="mng-row-actions">
             {% if item.toCome and phase in ['empty', 'open'] and feeders is empty %}

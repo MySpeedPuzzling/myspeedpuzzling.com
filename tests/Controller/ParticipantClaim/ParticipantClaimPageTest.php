@@ -27,7 +27,7 @@ final class ParticipantClaimPageTest extends WebTestCase
 {
     private const string TOKEN = 'C1aimJaneUnconnected22';
     private const string PAGE = '/en/claim/' . self::TOKEN;
-    private const string NOT_VALID = 'This link is not valid any more. Ask the organiser for a new one.';
+    private const string NOT_VALID = 'This link no longer works';
 
     private KernelBrowser $browser;
     private Connection $database;
@@ -45,7 +45,8 @@ final class ParticipantClaimPageTest extends WebTestCase
 
         self::assertResponseStatusCodeSame(Response::HTTP_NOT_FOUND);
         self::assertSame('not_valid', $page->filter('[data-claim-state]')->attr('data-claim-state'));
-        self::assertSelectorTextContains('[data-claim-message]', self::NOT_VALID);
+        self::assertSelectorTextContains('[data-claim-message] h1', self::NOT_VALID);
+        self::assertCount(1, $page->filter('[data-claim-message] a.one-thing-button'));
         $this->assertPrivate();
 
         // Asked again: the same, from the memo
@@ -229,6 +230,7 @@ final class ParticipantClaimPageTest extends WebTestCase
 
             self::assertResponseStatusCodeSame(Response::HTTP_TOO_MANY_REQUESTS);
             self::assertSame('too_many', $page->filter('[data-claim-state]')->attr('data-claim-state'));
+            self::assertCount(0, $page->filter('[data-claim-message] a'));
             self::assertStringNotContainsString('Jane Unconnected', $page->text());
         } finally {
             $limiter->create($address)->reset();
@@ -270,6 +272,7 @@ final class ParticipantClaimPageTest extends WebTestCase
             $page = $this->browser->request('GET', self::PAGE, server: ['REMOTE_ADDR' => '203.0.113.49']);
             self::assertResponseStatusCodeSame(Response::HTTP_TOO_MANY_REQUESTS);
             self::assertSame('too_many', $page->filter('[data-claim-state]')->attr('data-claim-state'));
+            self::assertCount(0, $page->filter('[data-claim-message] a'));
         } finally {
             $byPlayer->create(PlayerFixture::PLAYER_PRIVATE)->reset();
         }

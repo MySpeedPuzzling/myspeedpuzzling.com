@@ -1,6 +1,6 @@
 {# What somebody has in rounds they chose - for _registration_rounds_status.html.twig. Variables: choice (RoundChoice),
    registrants (some of its `mine`). #}
-<ul class="list-unstyled small mb-2 rr-card-list" data-round-choice-state="chosen">
+<ul class="list-unstyled mb-2 rr-card-list" data-round-choice-state="chosen">
     {% for mine in registrants %}
         {% set round = choice.rounds[mine.roundId] %}
         <li data-my-round="{{ mine.status.value }}">

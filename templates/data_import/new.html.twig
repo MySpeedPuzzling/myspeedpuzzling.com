@@ -42,10 +42,8 @@
             {% if link_refusal is not null %}
                 {{ include('form/_error.html.twig', {words: link_refusal, id: 'data-import-google-error', attributes: {role: 'alert', 'data-testid': 'import-link-refusal'}}, with_context: false) }}
             {% endif %}
-            <div id="data-import-google-help" class="form-text">
-                {{ 'data_import.google.share_hint'|trans }}
-                <span class="fw-semibold">{{ 'data_import.google.share_steps'|trans }}</span>
-            </div>
+            {% set share_words %}{{ 'data_import.google.share_hint'|trans }} <span class="fw-semibold">{{ 'data_import.google.share_steps'|trans }}</span>{% endset %}
+            {{ include('form/_help.html.twig', {words: share_words, id: 'data-import-google-help'}, with_context: false) }}
 
             {{ include('form/_end.html.twig', {main: 'data_import.google.submit'|trans, main_attributes: {'data-testid': 'import-google-submit'}}, with_context: false) }}
         </form>
@@ -70,7 +68,7 @@
             {{ include('form/_label.html.twig', {words: 'data_import.new.file_label'|trans, for: 'data-import-file'}, with_context: false) }}
             <input type="file" id="data-import-file" name="file" class="form-control"
                    {% if accept %}accept="{{ accept }}" {% endif %}required data-data-import-upload-target="input" aria-describedby="data-import-file-help">
-            <div id="data-import-file-help" class="form-text">{{ 'data_import.new.file_help'|trans({'%megabytes%': max_megabytes}) }}</div>
+            {{ include('form/_help.html.twig', {words: 'data_import.new.file_help'|trans({'%megabytes%': max_megabytes}), id: 'data-import-file-help'}, with_context: false) }}
 
             {# The script writes the words and shows or hides them, the notice around them follows (_notice.scss) #}
             <div class="notice-by-script">

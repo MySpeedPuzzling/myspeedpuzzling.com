@@ -10,7 +10,7 @@
 
     The name keeps room for a word or two: where a long "Add my time" does not fit beside it, it goes under the picture.
 #}
-{% if inline_results|default(false) %}{% if round.puzzles|length > 1 %}{{ include('_part_head.html.twig', {title: puzzle.puzzleName, level: 3, class: 'mt-3', attr: {'data-inline-puzzle-heading': ''}}, with_context = false) }}{% endif %}{% else %}<div class="card card-body shadow-sm p-2 mb-3">
+{% if inline_results|default(false) %}{% if round.puzzles|length > 1 %}{{ include('_part_head.html.twig', {title: puzzle.puzzleName, level: 3, class: 'mt-3', attr: {'data-inline-puzzle-heading': ''}}, with_context = false) }}{% endif %}{% else %}<div class="card card-body p-2 mb-3">
             <div class="d-flex flex-wrap align-items-center" style="row-gap: .5rem;">
                 <a href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}" class="flex-shrink-0" style="width: 90px;">
                     <span class="diff-corner-host">

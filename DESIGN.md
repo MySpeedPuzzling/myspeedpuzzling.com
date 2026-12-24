@@ -268,7 +268,10 @@ not fit on a phone is a round button with only its icon. The label says what hap
 - A button that fits keeps its one line; only one wider than its place (a long German word at 320px) takes a second. Its neighbours
   never squeeze it. The second button stays white while its list is open.
 - A button that deletes is white with `primary-ink` words (`.btn-delete`), never solid red: in the question below, and on a page or in a
-  window whose own answer it is ("Remove from Wish List").
+  window whose own answer it is ("Remove from Wish List"). Also for leaving, removing and taking out, when one more press does not
+  bring it back.
+- The old looks (`btn-link`, the coloured outlines, `btn-accent`) are not used again: `OldButtonGuardTest` holds the places that are
+  left, their numbers only fall.
 - On a coral ground the main button is white (`btn-light`), a second one has a white line and white words (`btn-outline-light`).
 - Hover, pressed, focus, disabled and loading are not drawn yet: keep today's.
 
@@ -323,6 +326,9 @@ as the text, the button says what it does ("Delete", "Block", never "OK"), Cance
 
 - 420 px wide with 16px corners; on a phone 20px from both sides with 20px corners, the buttons under each other, Cancel last as
   plain text. No ×. Escape and a tap beside it are Cancel. The focus starts on Cancel where something is gone, else on the verb.
+- Organiser pages (`organizer/_confirm_dialog.html.twig`) and "Replace a saved result?" (`replace_results_dialog.js`) look the same,
+  but the focus always starts on Cancel / "Go back": hosts press Enter fast. "Go back" stands above "Replace", outlined;
+  "Replace" always has red words: a saved time is overwritten.
 - While it is sent the window stays: a wheel in the button after .4 s, "Close" after 10 s. A lost connection is said in it.
 - A question with a count, a small choice or a third answer stays a window of the page and looks the same, in the apps too (28px
   corners there): `_question_window.html.twig`. Three answers stand under each other everywhere: the main one, the other one
@@ -337,8 +343,12 @@ is tall enough for a finger, in `ink` with a `text` icon.
 - What deletes or removes comes last, after a divider, in `coral-ink`, and asks first. No other line has a colour of its own, no icon either: one that is on is filled in the same grey.
 - *One of many* (the order of a list, the country, whose estimates): no icons, a coral tick before the chosen line, its words in
   medium; a flag stands at the end. A field ("Another country…") is the last line, on a phone the list stands on the keyboard.
+- *Several can be on* (the columns of a table): the same tick before each one, the words stay normal. The same action for several
+  rounds: words only, never a mix.
+- Until March 2027 the lists of the organiser pages (`.mng-menu-list`) have this look but open beside the button on a phone too (`docs/TODO.md`). The events page's ⋯ comes from the bottom.
 - The button for what can be done with a thing is ⋯, in grey. Where one thing is chosen it says in words what is chosen, with a small arrow.
-- For members only: a lock at the end. A second line under the words and "New" at the end are the only other things in a line.
+- For members only: a lock at the end. A second line under the words and "New" at the end are the only other things in a line. One
+  exception: the live event pill has the live dot in the icon's place and the event's time at the end.
 
 **The One Look Per Choice Rule.** *One of a few* (Solo / Pair / Team, Week / Month): a grey track; the chosen one is a white
 plate with a coral edge and a soft shadow, on Android tinted in Material's joined shape. An icon above the word where one helps
@@ -383,7 +393,7 @@ cards inside take the whole width (`wide`). Inside a card it is "tell me more". 
 first line; what it sums up stays seen while closed: quiet words (`note`), a bar (block `under`). Its way out stands beside the line.
 
 - "Tell me more" inside a text (`more`): the words with the arrow right behind them, 44px high, never coral. "More" becomes "Less"
-  while it is open, a question keeps its words.
+  while it is open, a question keeps its words. It is as large as the text it belongs to (`fs-sm` on it in small text).
 - A page writes no `<details>` of its own; a menu, a form and "Show 7 more" are not folds and stand in `FoldGuardTest` with a reason.
 
 **The Nothing Here Rule.** An empty list shows what it will be: a faint drawing of its rows that fades out, over its end one

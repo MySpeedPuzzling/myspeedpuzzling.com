@@ -33,35 +33,35 @@
                 attributes: {'data-ev-view': view_key, 'data-action': 'events-page#chooseView'},
             }),
         }, with_context = false) }}
-        <nav class="ev-chips" aria-label="{{ 'events_page.scope.label'|trans }}" data-events-page-target="chips">
-            <a class="ev-chip" href="{{ path('events', keep) }}" data-ev-scope="all" data-ev-name="{{ 'events_page.scope.everywhere'|trans }}" data-action="events-page#chooseScope" aria-current="{{ scope_key == 'all' ? 'true' : 'false' }}">
-                {{- 'events_page.scope.everywhere'|trans }}{% if page.everywhereUpcoming > 0 %} <span class="ev-chip-n">{{ page.everywhereUpcoming }}</span>{% endif -%}
+        <nav class="filter-bar{{ is_android() ? ' filter-bar--android' }} ev-chips" aria-label="{{ 'events_page.scope.label'|trans }}" data-events-page-target="chips">
+            <a class="filter-pill" href="{{ path('events', keep) }}" data-ev-scope="all" data-ev-name="{{ 'events_page.scope.everywhere'|trans }}" data-action="events-page#chooseScope" aria-current="{{ scope_key == 'all' ? 'true' : 'false' }}">
+                {{- 'events_page.scope.everywhere'|trans }}{% if page.everywhereUpcoming > 0 %} <span class="filter-pill-n">{{ page.everywhereUpcoming }}</span>{% endif -%}
             </a>
             {% if page.homeCountry %}
                 {% set home = page.homeCountry %}
-                <a class="ev-chip ev-chip-home" href="{{ path('events', {country: home.code.name}|merge(keep)) }}" data-ev-scope="{{ home.code.name }}" data-ev-name="{{ home.name }}" data-action="events-page#chooseScope" aria-current="{{ scope_key == home.code.name ? 'true' : 'false' }}">
-                    <span class="fi fi-{{ home.code.name }}" aria-hidden="true"></span> {{ home.name }}{% if home.upcoming > 0 %} <span class="ev-chip-n">{{ home.upcoming }}</span>{% endif %}
+                <a class="filter-pill ev-chip-home" href="{{ path('events', {country: home.code.name}|merge(keep)) }}" data-ev-scope="{{ home.code.name }}" data-ev-name="{{ home.name }}" data-action="events-page#chooseScope" aria-current="{{ scope_key == home.code.name ? 'true' : 'false' }}">
+                    <span class="fi fi-{{ home.code.name }}" aria-hidden="true"></span> {{ home.name }}{% if home.upcoming > 0 %} <span class="filter-pill-n">{{ home.upcoming }}</span>{% endif %}
                 </a>
             {% elseif not is_granted('IS_AUTHENTICATED_REMEMBERED') %}
                 {# A guest's country guessed in the browser (assets/country_guess.js) - offered, never applied #}
-                <a class="ev-chip ev-chip-guess" href="{{ path('events', keep) }}" data-ev-scope="" data-events-page-target="guessChip" data-action="events-page#chooseScope" aria-current="false" title="{{ 'events_page.scope.guessed'|trans }}" hidden></a>
+                <a class="filter-pill ev-chip-guess" href="{{ path('events', keep) }}" data-ev-scope="" data-events-page-target="guessChip" data-action="events-page#chooseScope" aria-current="false" title="{{ 'events_page.scope.guessed'|trans }}" hidden></a>
             {% endif %}
-            <a class="ev-chip" href="{{ path('events', {onlineOnly: 1}|merge(keep)) }}" data-ev-scope="online" data-ev-name="{{ 'events_page.scope.online'|trans }}" data-action="events-page#chooseScope" aria-current="{{ scope_key == 'online' ? 'true' : 'false' }}">
-                {{- 'events_page.scope.online'|trans }}{% if page.onlineUpcoming > 0 %} <span class="ev-chip-n">{{ page.onlineUpcoming }}</span>{% endif -%}
+            <a class="filter-pill" href="{{ path('events', {onlineOnly: 1}|merge(keep)) }}" data-ev-scope="online" data-ev-name="{{ 'events_page.scope.online'|trans }}" data-action="events-page#chooseScope" aria-current="{{ scope_key == 'online' ? 'true' : 'false' }}">
+                {{- 'events_page.scope.online'|trans }}{% if page.onlineUpcoming > 0 %} <span class="filter-pill-n">{{ page.onlineUpcoming }}</span>{% endif -%}
             </a>
             {% for country in page.chipCountries %}
                 {% if page.homeCountry is null or country.code != page.homeCountry.code %}
-                    <a class="ev-chip ev-chip-country" href="{{ path('events', {country: country.code.name}|merge(keep)) }}" data-ev-scope="{{ country.code.name }}" data-ev-name="{{ country.name }}" data-action="events-page#chooseScope" aria-current="{{ scope_key == country.code.name ? 'true' : 'false' }}">
-                        <span class="fi fi-{{ country.code.name }}" aria-hidden="true"></span> {{ country.name }}{% if country.upcoming > 0 %} <span class="ev-chip-n">{{ country.upcoming }}</span>{% endif %}
+                    <a class="filter-pill ev-chip-country" href="{{ path('events', {country: country.code.name}|merge(keep)) }}" data-ev-scope="{{ country.code.name }}" data-ev-name="{{ country.name }}" data-action="events-page#chooseScope" aria-current="{{ scope_key == country.code.name ? 'true' : 'false' }}">
+                        <span class="fi fi-{{ country.code.name }}" aria-hidden="true"></span> {{ country.name }}{% if country.upcoming > 0 %} <span class="filter-pill-n">{{ country.upcoming }}</span>{% endif %}
                     </a>
                 {% endif %}
             {% endfor %}
-            <a class="ev-chip ev-chip-more" href="#ev-sheet" aria-haspopup="dialog" aria-controls="ev-sheet" data-action="events-page#openSheet">
+            <a class="filter-pill ev-chip-more" href="#ev-sheet" aria-haspopup="dialog" aria-controls="ev-sheet" data-action="events-page#openSheet">
                 {{- 'events_page.scope.all_countries'|trans }} <span aria-hidden="true">▾</span>
             </a>
             {#- Not a scope: a plain link to the organizations directory, always shown, last - second on phones by CSS order (docs/features/events-page/README.md "Organizers") -#}
-            <a class="ev-chip ev-chip-organizers" href="{{ path('organizations') }}" data-ev-organizers>
-                <i class="bi bi-people" aria-hidden="true"></i> {{ 'events_page.organizers.chip'|trans }}{% if page.organizerCount > 0 %} <span class="ev-chip-n">{{ page.organizerCount }}</span>{% endif -%}
+            <a class="filter-pill ev-chip-organizers" href="{{ path('organizations') }}" data-ev-organizers>
+                <i class="bi bi-people" aria-hidden="true"></i> {{ 'events_page.organizers.chip'|trans }}{% if page.organizerCount > 0 %} <span class="filter-pill-n">{{ page.organizerCount }}</span>{% endif -%}
             </a>
         </nav>
     </div>

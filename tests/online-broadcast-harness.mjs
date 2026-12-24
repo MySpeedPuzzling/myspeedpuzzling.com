@@ -8,6 +8,11 @@ import assert from 'node:assert/strict';
 import { clockText, inExtraTime, offAirFrame, OverlayLayer, overlaysOn, STRIP_ROWS, stripRows } from '../assets/online/broadcast_overlays.js';
 import { pendingUntilLoaded, programStage, speakerName } from '../assets/online/broadcast_program.js';
 import { stageLayout } from '../assets/online/stage_layout.js';
+import { seatNames, withSeatNames } from '../assets/online/seat_names.js';
+import { SeatPage } from '../assets/online/seat_page.js';
+import { parseIdentity } from '../assets/online/realtimekit_session.js';
+import { withPeople } from '../assets/online/live_session.js';
+import { hostVoices } from '../assets/online/host_voices.js';
 
 function fakeDocument() {
     const doc = {
@@ -203,6 +208,86 @@ const scenarios = {
         assert.equal(speakerName({ speaker: { video: 'h:unknown' } }, people), null);
         assert.equal(speakerName({ speaker: null }, people), null);
         assert.equal(speakerName(null, people), null);
+    },
+
+    'a commentator seat is named by its label, everybody else by the page\'s people'() {
+        const directory = {
+            hosts: new Map([['h:host1', { video: 'h:host1', name: 'Hana Host' }]]),
+            host(identity) {
+                return this.hosts.get(identity) ?? null;
+            },
+            person: () => null,
+        };
+        const people = withSeatNames(directory);
+        assert.equal(people.host('k:0a1b2c3d4e5f6071')?.name ?? null, null, 'no state yet: nobody');
+        people.setSeats([{ video: 'k:0a1b2c3d4e5f6071', name: '<b>Anna</b>' }, { video: 'h:host1', name: 'Not a seat' }, { video: 'k:x' }]);
+        assert.equal(people.host('k:0a1b2c3d4e5f6071').name, '<b>Anna</b>');
+        assert.equal(people.host('h:host1').name, 'Hana Host', 'a host stays the directory\'s');
+        assert.equal(speakerName({ speaker: { video: 'k:0a1b2c3d4e5f6071' } }, people), '<b>Anna</b>');
+        // The director's shape ({video, label}) the same
+        assert.deepEqual([...seatNames([{ video: 'k:aa', label: 'Bo' }]).entries()], [['k:aa', 'Bo']]);
+        people.setSeats(null);
+        assert.equal(people.host('k:0a1b2c3d4e5f6071'), null, 'off the program: no name');
+    },
+
+    'a commentator seat is nobody of the hall\'s other pages: no host, no participant, never asked about, never played'() {
+        const seat = 'k:0a1b2c3d4e5f6071';
+        assert.equal(parseIdentity(seat).kind, 'unknown');
+        const entry = { identity: seat, ...parseIdentity(seat), name: '', camera: { id: 'cam' }, microphone: { id: 'mic' }, screen: null };
+        const missed = [];
+        const people = { person: () => null, host: () => null, self: null };
+        // A phone and a host's page (showUnnamed) alike: passed through as it is, nobody asked who it is
+        for (const showUnnamed of [false, true]) {
+            const shown = withPeople([entry], people, (one) => missed.push(one.identity), { showUnnamed });
+            assert.deepEqual(shown.map((one) => one.kind), ['unknown']);
+        }
+        assert.deepEqual(missed, []);
+        // The pages play hosts (kind moderator) and participants by kind - a seat's microphone is neither
+        assert.equal(hostVoices([entry].filter((one) => one.kind === 'moderator'), true).size, 0);
+    },
+
+    'off air nothing leaves a seat (microphone muted, camera held); on air it follows its own Mute; removed, everything stops'() {
+        const root = { getAttribute: () => null, querySelector: () => null, querySelectorAll: () => [] };
+        let hooks = null;
+        const page = new SeatPage(root, {
+            media: null,
+            createProgram: (element, options) => {
+                hooks = options;
+
+                return { start() {} };
+            },
+        });
+        page.start();
+        assert.equal(hooks.credentials, 'omit', 'a link\'s page sends no cookie');
+        const calls = [];
+        page.publisher = {
+            start: async (options) => {
+                calls.push(['start', options.muted]);
+
+                return { ok: true };
+            },
+            setMuted: (muted) => calls.push(['muted', muted]),
+            hold: async (held) => calls.push(['held', held]),
+            close: () => calls.push(['close']),
+            cameraIsOn: () => true,
+        };
+
+        hooks.onState({ live: true, me: { onAir: false } });
+        return page.join().then(() => {
+            assert.deepEqual(calls.shift(), ['held', true], 'joined off air: the camera held before anything starts');
+            assert.deepEqual(calls.shift(), ['start', true], 'joined off air: muted from the first moment');
+            hooks.onState({ live: true, me: { onAir: true } });
+            assert.deepEqual(calls.splice(0), [['muted', false], ['held', false]], 'on air: heard and seen');
+            page.toggleMute();
+            assert.deepEqual(calls.splice(0), [['muted', true], ['held', false]], 'its own Mute: the camera stays');
+            page.toggleMute();
+            assert.deepEqual(calls.splice(0), [['muted', false], ['held', false]]);
+            hooks.onState({ live: false, me: { onAir: false } });
+            assert.deepEqual(calls.splice(0), [['muted', true], ['held', true]], 'off air again: muted and the camera held');
+            hooks.onGone();
+            assert.deepEqual(calls.shift(), ['close']);
+            assert.equal(page.gone, true);
+        });
     },
 };
 

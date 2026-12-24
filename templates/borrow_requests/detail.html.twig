@@ -16,13 +16,13 @@
         <div class="col-lg-8 col-md-10">
             {{ include('_back_button.html.twig', {url: path('borrow_requests', is_owner ? {tab: 'received'} : {}), title: 'borrow_request.list.title'|trans}, with_context = false) }}
 
-            <h1 class="page-title mb-2">{{ (is_owner ? 'borrow_request.detail.title_owner' : 'borrow_request.detail.title_asker')|trans({'%name%': name}) }}</h1>
-            <p class="fs-sm text-muted mb-3">
-                {{ request_overview.createdAt|ago }}
-                {% if request_overview.isOpen %}
-                    · {{ 'borrow_request.detail.expires'|trans({'%date%': request_overview.expiresAt|format_date('long')}) }}
-                {% endif %}
-            </p>
+            {{ include('_page_head.html.twig', {
+                title: (is_owner ? 'borrow_request.detail.title_owner' : 'borrow_request.detail.title_asker')|trans({'%name%': name}),
+                facts: [
+                    request_overview.createdAt|ago,
+                    request_overview.isOpen ? 'borrow_request.detail.expires'|trans({'%date%': request_overview.expiresAt|format_date('long')}),
+                ],
+            }, with_context = false) }}
 
             {% if request_overview.note is not null %}
                 <blockquote class="border-start ps-3 fst-italic mb-3">“{{ request_overview.note }}”</blockquote>
@@ -39,33 +39,15 @@
 
                     <div class="d-flex flex-column gap-2 mb-3">
                         {% for item in request_overview.items %}
-                            <div class="card card-body p-2">
+                            {% set asks = item.status.value == 'waiting' %}
+                            <div class="card card-body p-3">
                                 <div class="d-flex gap-2 align-items-center">
-                                    {{ lazy_puzzle_image(item.image, 'puzzle_small', item.puzzleName, 999, 56, 'rounded', 56) }}
+                                    <div class="flex-shrink-0">{{ lazy_puzzle_image(item.image, 'puzzle_small', item.puzzleName, 999, 56, 'rounded', 56) }}</div>
                                     <div class="flex-grow-1 min-width-0">
-                                        <div class="fw-medium">{{ item.puzzleName }}</div>
+                                        <div class="fw-medium" id="request-puzzle-{{ item.itemId }}">{{ item.puzzleName }}</div>
                                         <div class="fs-sm text-muted">{{ item.piecesCount }} {{ 'marketplace.pcs'|trans }}{% if item.manufacturerName %} · {{ item.manufacturerName }}{% endif %}</div>
 
-                                        {% if item.status.value == 'waiting' %}
-                                            <div class="d-flex flex-wrap gap-1 mt-1" role="radiogroup">
-                                                {% for answer in ['yes', 'not_owned', 'declined'] %}
-                                                    <div class="form-check form-option form-check-inline mb-0">
-                                                        <input type="radio" class="form-check-input" id="answer-{{ item.itemId }}-{{ answer }}"
-                                                               name="answers[{{ item.itemId }}]" value="{{ answer }}">
-                                                        <label class="form-option-label fs-sm" for="answer-{{ item.itemId }}-{{ answer }}">{{ (club and answer == 'not_owned' ? 'organization_collection.ask.not_owned' : 'borrow_request.answer.' ~ answer)|trans }}</label>
-                                                    </div>
-                                                {% endfor %}
-                                            </div>
-                                            {% if not club %}
-                                            {{ include('form/_choice.html.twig', {
-                                                id: 'remove-' ~ item.itemId,
-                                                name: 'removeFromCollection[]',
-                                                value: item.itemId,
-                                                checked: true,
-                                                words: 'borrow_request.answer.remove_from_collection'|trans,
-                                            }, with_context: false) }}
-                                            {% endif %}
-                                        {% else %}
+                                        {% if not asks %}
                                             <div class="mt-1 d-flex flex-wrap align-items-center gap-2">
                                                 {{ include('borrow_requests/_status_badge.html.twig', {status: item.status}) }}
                                                 {% if item.status.value == 'yes' and club %}
@@ -82,6 +64,30 @@
                                         {% endif %}
                                     </div>
                                 </div>
+                                {% if asks %}
+                                    <fieldset class="mt-2" aria-labelledby="request-puzzle-{{ item.itemId }}">
+                                        {% for answer in ['yes', 'not_owned', 'declined'] %}
+                                            {{ include('form/_choice.html.twig', {
+                                                kind: 'circle',
+                                                id: 'answer-' ~ item.itemId ~ '-' ~ answer,
+                                                name: 'answers[' ~ item.itemId ~ ']',
+                                                value: answer,
+                                                words: (club and answer == 'not_owned' ? 'organization_collection.ask.not_owned' : 'borrow_request.answer.' ~ answer)|trans,
+                                            }, with_context: false) }}
+                                        {% endfor %}
+                                    </fieldset>
+                                    {% if not club %}
+                                        <div class="border-top mt-1 pt-1">
+                                            {{ include('form/_choice.html.twig', {
+                                                id: 'remove-' ~ item.itemId,
+                                                name: 'removeFromCollection[]',
+                                                value: item.itemId,
+                                                checked: true,
+                                                words: 'borrow_request.answer.remove_from_collection'|trans,
+                                            }, with_context: false) }}
+                                        </div>
+                                    {% endif %}
+                                {% endif %}
                             </div>
                         {% endfor %}
                     </div>
@@ -99,9 +105,9 @@
             {% else %}
                 <div class="d-flex flex-column gap-2 mb-3">
                     {% for item in request_overview.items %}
-                        <div class="card card-body p-2">
+                        <div class="card card-body p-3">
                             <div class="d-flex gap-2 align-items-center">
-                                {{ lazy_puzzle_image(item.image, 'puzzle_small', item.puzzleName, 999, 56, 'rounded', 56) }}
+                                <div class="flex-shrink-0">{{ lazy_puzzle_image(item.image, 'puzzle_small', item.puzzleName, 999, 56, 'rounded', 56) }}</div>
                                 <div class="flex-grow-1 min-width-0">
                                     <div class="fw-medium">{{ item.puzzleName }}</div>
                                     <div class="mt-1 d-flex flex-wrap align-items-center gap-2">

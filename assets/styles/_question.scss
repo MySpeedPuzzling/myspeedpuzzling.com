@@ -68,6 +68,15 @@
     overscroll-behavior: contain;
     color: $gray-700;
     overflow-wrap: anywhere;
+
+    &:empty {
+        display: none;
+    }
+
+    // Lines a script puts in (organizer/_confirm_dialog.html.twig)
+    &--lines {
+        white-space: pre-line;
+    }
 }
 
 .question-failed {

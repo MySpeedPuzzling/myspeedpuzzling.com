@@ -28,7 +28,7 @@
         <div class="collection-selection-actions">
             {% for action in actions|filter(action => not (action.menu ?? false)) %}
                 <button type="submit" formaction="{{ action.url }}"{{ (action.danger ?? action.asks ?? false) ? ' data-modal-size="modal-question"' }}{{ (action.new_tab ?? false) ? ' formtarget="_blank" data-turbo="false"' }}
-                        class="btn btn-sm text-nowrap {{ loop.first ? 'btn-primary' : ((action.danger ?? false) ? 'btn-outline-danger' : 'btn-outline-primary') ~ ' d-none d-sm-inline-block' }}">
+                        class="btn btn-sm text-nowrap {{ loop.first ? 'btn-primary' : ((action.danger ?? false) ? 'btn-delete' : 'btn-outline-primary') ~ ' d-none d-sm-inline-block' }}">
                     {{ include('_icon_named.html.twig', {name: action.icon, class: 'me-1'}, with_context = false) }}
                     {%- if loop.first and action.short is defined -%}
                         <span class="d-inline d-sm-none">{{ action.short }}</span><span class="d-none d-sm-inline">{{ action.label }}</span>

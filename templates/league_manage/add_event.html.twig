@@ -28,7 +28,7 @@
                     {% for league in leagues %}
                         <li class="mng-row mng-row--link">
                             <div class="mng-row-main">
-                                <div class="mng-row-title"><a href="{{ path('league_add_rounds', {leagueId: league.id, competition: competition.id}) }}" class="mng-row-link" data-league-add-event-league="{{ league.id }}">{{ league.name }}</a>{% if league.holdsEvent %} <span class="mng-pill mng-pill--info">{{ 'league_manage.add_event.has_nights'|trans }}</span>{% endif %}</div>
+                                <div class="mng-row-title"><a href="{{ path('league_add_rounds', {leagueId: league.id, competition: competition.id}) }}" class="mng-row-link" data-league-add-event-league="{{ league.id }}">{{ league.name }}</a>{% if league.holdsEvent %} {{ include('_label.html.twig', {label: 'league_manage.add_event.has_nights'|trans}, with_context = false) }}{% endif %}</div>
                                 <ul class="mng-facts mng-facts--small"><li>{{ ('league_manage.form.category_choice.' ~ league.category.value)|trans }}</li><li>{{ league.homeName }}</li></ul>
                             </div>
                             <div class="mng-row-aside"><i class="bi bi-chevron-right" aria-hidden="true"></i></div>

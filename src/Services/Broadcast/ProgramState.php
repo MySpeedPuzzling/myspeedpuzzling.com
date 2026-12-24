@@ -5,6 +5,13 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Services\Broadcast;
 
 use Psr\Clock\ClockInterface;
+use SpeedPuzzling\Web\Entity\OnlineBroadcastSeat;
+use SpeedPuzzling\Web\Repository\OnlineBroadcastSeatRepository;
+use SpeedPuzzling\Web\Repository\OnlineStageRepository;
+use SpeedPuzzling\Web\Services\Stage\StageDays;
+use SpeedPuzzling\Web\Value\LiveVideoIdentity;
+use SpeedPuzzling\Web\Value\StageSource;
+use SpeedPuzzling\Web\Value\StageSourceKind;
 use SpeedPuzzling\Web\Query\GetBroadcastWallConsents;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Services\Lounge\LoungeWall;
@@ -31,6 +38,7 @@ use SpeedPuzzling\Web\Twig\ImageThumbnailTwigExtension;
  * - `wall`: the Live scene's puzzle cameras - LoungeWall::forProgram() (only whose camera may be broadcast);
  * - `serverNowMs`, `day`.
  * Off air only the frame: no stage, voices, results or wall, but `offAir` {name, logo} for the neutral card.
+ * `seats`: the commentator seats on air `{video, name}` - the label the director gave, the page names a seat's tile by it.
  * Never the link (the page has it in its own address), never a player id.
  *
  * people(): the names for it - OnlinePeople::forProgram() of whom this answer may show.
@@ -51,6 +59,8 @@ final readonly class ProgramState
         private OnlinePeople $onlinePeople,
         private ClockInterface $clock,
         private ImageThumbnailTwigExtension $thumbnails,
+        private OnlineStageRepository $onlineStageRepository,
+        private OnlineBroadcastSeatRepository $seatRepository,
     ) {
     }
 
@@ -88,6 +98,7 @@ final readonly class ProgramState
                     'name' => $program->competition->name,
                     'logo' => is_string($stage['logo'] ?? null) ? $stage['logo'] : $this->logoOf($program),
                 ],
+                'seats' => [],
             ];
         }
 
@@ -104,7 +115,36 @@ final readonly class ProgramState
             'results' => $showsResults ? $this->results($program) : null,
             'wall' => $scene === StageScene::Live->value ? $this->wall($program) : [],
             'clock' => $this->hostView->clockNow($program->day),
+            // The commentator seats on air, by their video id and the label the director gave them (B3)
+            'seats' => array_map(static fn (OnlineBroadcastSeat $seat): array => [
+                'video' => LiveVideoIdentity::commentator($seat->publicId),
+                'name' => $seat->label,
+            ], $this->seatsOnAir($program)),
         ];
+    }
+
+    /**
+     * The day's commentator seats in the Broadcast's `on_air` (not removed), in that order
+     *
+     * @return list<OnlineBroadcastSeat>
+     */
+    public function seatsOnAir(BroadcastProgram $program): array
+    {
+        $date = StageDays::dateOf($program->day);
+        $stage = $this->onlineStageRepository->ofDay($program->competitionId(), $date, kind: StageKind::Broadcast);
+        $onAir = array_values(array_filter($stage?->onAir() ?? [], static fn (StageSource $source): bool => $source->kind === StageSourceKind::Seat));
+
+        if ($onAir === []) {
+            return [];
+        }
+
+        $byId = [];
+
+        foreach ($this->seatRepository->activeOfDay($program->competitionId(), $date) as $seat) {
+            $byId[strtolower($seat->id->toString())] = $seat;
+        }
+
+        return array_values(array_filter(array_map(static fn (StageSource $source): null|OnlineBroadcastSeat => $byId[$source->id] ?? null, $onAir)));
     }
 
     /**

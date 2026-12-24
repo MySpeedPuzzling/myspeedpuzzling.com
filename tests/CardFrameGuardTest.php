@@ -48,16 +48,11 @@ final class CardFrameGuardTest extends TestCase
     /** @var array<string, int> template => cards that still carry a shadow class: only more than that fails, fewer is welcome */
     private const array SHADOWED = [
         '_copuzzler_picker.html.twig' => 1,
-        '_event_claim_card.html.twig' => 1,
         '_event_registration_card.html.twig' => 1,
         '_solving_time_form.html.twig' => 2,
         'first_try/_conflicts.html.twig' => 1,
-        'hidden_results/_profile_block.html.twig' => 1,
         'organization_collection/attach.html.twig' => 1,
         'organization_collection/manage.html.twig' => 3,
-        'participant_claim/page.html.twig' => 1,
-        'round_results/_puzzle_card.html.twig' => 1,
-        'sell-swap/detail.html.twig' => 1,
         'sell-swap/history.html.twig' => 1,
     ];
 

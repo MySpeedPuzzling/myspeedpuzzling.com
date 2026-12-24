@@ -175,6 +175,12 @@
     line-height: $heading-line-height;
 }
 
+// "Is this you?" (_event_claim_card.html.twig): the row of buttons it stands in would make it as narrow as its words
+.participant-claim-card {
+    width: 100%;
+    max-width: 26rem;
+}
+
 // The facts as a strip on phones; the side column has them from 992 px
 // The dots between them: .facts-line--auto
 .ev-facts-strip {

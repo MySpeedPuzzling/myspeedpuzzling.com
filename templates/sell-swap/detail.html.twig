@@ -6,7 +6,7 @@
 {% set can_select = isOwnProfile and logged_user.profile is not null and logged_user.profile.activeMembership %}
 {# A signed-in visitor ticks listings and asks the seller for all of them (docs/features/marketplace/12-listing-requests.md) #}
 {% set can_ask = not isOwnProfile and logged_user.profile is not null %}
-<div data-controller="collection-items collection-filter{{ can_select ? ' collection-selection' }}{{ can_ask ? ' listing-selection' }}"
+<div data-controller="collection-filter{{ can_select ? ' collection-selection' }}{{ can_ask ? ' listing-selection' }}"
      {% if can_select %}
      data-collection-selection-count-text-value="{{ browser_translation('collection_selection.selected_count')|json_encode }}"
      data-action="click->collection-selection#cardClick keydown.esc@document->collection-selection#escape turbo:submit-end@document->collection-selection#submitted"
@@ -41,7 +41,7 @@
     {% endif %}
 
     {% if settings %}
-        <div class="card mb-4 shadow-custom">
+        <div class="card mb-4">
             <div class="card-body">
                 <div class="d-flex flex-wrap gap-4">
                     {% if settings.currency or settings.customCurrency %}

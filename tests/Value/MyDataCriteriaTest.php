@@ -27,7 +27,6 @@ final class MyDataCriteriaTest extends TestCase
         self::assertTrue($criteria->descending);
         self::assertSame(1, $criteria->page);
         self::assertSame(0, $criteria->offset());
-        self::assertFalse($criteria->hasFilters());
         self::assertSame([], $criteria->query());
     }
 
@@ -99,7 +98,6 @@ final class MyDataCriteriaTest extends TestCase
         self::assertSame(['pieces' => '500', 'type' => 'solo'], $criteria->query(['pieces' => '500']));
         self::assertSame(['type' => 'solo', 'page' => '5'], $criteria->query(['page' => 5]));
         self::assertSame([], $criteria->query(['type' => null]));
-        self::assertTrue($criteria->hasFilters());
     }
 
     public function testAColumnHeaderSortsByItAndTurnsTheSortedOneRound(): void
@@ -138,6 +136,14 @@ final class MyDataCriteriaTest extends TestCase
         self::assertSame(['results' => []], $columns->withHidden(MyDataTab::Results, [])->toStored());
     }
 
+    public function testClearAllKeepsTheTabTheSearchAndTheOrder(): void
+    {
+        $criteria = MyDataCriteria::fromUserInput(['tab' => 'puzzles', 'q' => 'moon', 'sort' => 'name', 'dir' => 'desc', 'pieces' => '500', 'collection' => 'main', 'comment' => '1', 'page' => '2']);
+
+        self::assertSame(['tab' => 'puzzles', 'q' => 'moon', 'sort' => 'name', 'dir' => 'desc'], $criteria->queryWithoutFilters());
+        self::assertSame([], MyDataCriteria::fromUserInput(['type' => 'solo', 'page' => '2'])->queryWithoutFilters());
+    }
+
     public function testTheChoosersFormKeepsAHiddenColumnItDidNotOffer(): void
     {
         $away = 'f:018d0008-0000-0000-0000-000000000001';
@@ -150,8 +156,6 @@ final class MyDataCriteriaTest extends TestCase
         self::assertSame(['results' => []], $columns->withChoice(MyDataTab::Results, ['brand', $away], ['brand', $away])->toStored());
         // Never chose before: the defaults are what the form did not offer
         self::assertSame(['results' => ['brand', 'photo', 'ppm']], MyDataColumns::fromStored(null)->withChoice(MyDataTab::Results, ['brand', 'time'], ['time'])->toStored());
-        self::assertSame(3, MyDataCriteria::fromUserInput(['q' => 'x', 'sort' => 'time', 'type' => 'solo', 'first' => '1', 'pieces' => '500', 'page' => '2'])->activeFilterCount());
-        self::assertSame(0, MyDataCriteria::fromUserInput(['q' => 'x', 'sort' => 'time', 'tab' => 'puzzles'])->activeFilterCount());
     }
 
     public function testWhatIsStoredIsReadAgainAndAnythingElseIsDropped(): void

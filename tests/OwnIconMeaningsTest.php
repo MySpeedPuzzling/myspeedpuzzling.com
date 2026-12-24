@@ -225,7 +225,6 @@ final class OwnIconMeaningsTest extends TestCase
         'templates/pairs_and_teams/guest_claims.html.twig' => 1,
         'templates/pairs_and_teams/guest_link.html.twig' => 1,
         'templates/pairs_and_teams/index.html.twig' => 1,
-        'templates/participants_sheet/_tools_menu.html.twig' => 1,
         'templates/partner_finder/_filters.html.twig' => 1,
         'templates/partner_finder/_listing_action.html.twig' => 1,
         'templates/partner_finder/_listing_row.html.twig' => 1,
@@ -397,6 +396,8 @@ final class OwnIconMeaningsTest extends TestCase
             'glyph' => '~\b(?:bi|ci)-(?:trophy|diamond|calendar-event)\b~',
             'words' => null,
             'allowed' => [
+                'assets/participants_sheet/views/solo_round_view.js' => self::ORGANISER,
+                'assets/participants_sheet/views/team_round_view.js' => self::ORGANISER,
                 'templates/compete/' => self::ORGANISER,
                 'templates/competition_toolkit/' => self::ORGANISER,
                 'templates/event_manage/' => self::ORGANISER,

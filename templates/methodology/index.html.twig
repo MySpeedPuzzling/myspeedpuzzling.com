@@ -125,7 +125,7 @@
             <p class="fs-sm">{{ 'puzzle_intelligence.methodology.section_difficulty_median'|trans|raw }}</p>
             <p class="fs-sm">{{ 'puzzle_intelligence.methodology.section_difficulty_minimum'|trans|raw }}</p>
 
-            {% embed '_fold.html.twig' with {fold: {title: 'puzzle_intelligence.methodology.show_formula'|trans, more: true, less: 'puzzle_intelligence.methodology.hide_formula'|trans, id: 'difficultyFormula'}} %}
+            {% embed '_fold.html.twig' with {fold: {title: 'puzzle_intelligence.methodology.show_formula'|trans, more: true, class: 'fs-sm', less: 'puzzle_intelligence.methodology.hide_formula'|trans, id: 'difficultyFormula'}} %}
                 {% block body %}
 <pre class="methodology-formula grey-tile p-3 fs-sm"><code>{{ 'puzzle_intelligence.methodology.formula_player'|trans }}
   difficulty_index = seconds_to_solve / player_baseline
@@ -209,7 +209,7 @@ puzzle_difficulty = median(all qualifying indices)
 
             <p class="fs-sm">{{ 'puzzle_intelligence.methodology.section_skill_minimum'|trans|raw }}</p>
 
-            {% embed '_fold.html.twig' with {fold: {title: 'puzzle_intelligence.methodology.show_formula'|trans, more: true, less: 'puzzle_intelligence.methodology.hide_formula'|trans, id: 'skillFormula'}} %}
+            {% embed '_fold.html.twig' with {fold: {title: 'puzzle_intelligence.methodology.show_formula'|trans, more: true, class: 'fs-sm', less: 'puzzle_intelligence.methodology.hide_formula'|trans, id: 'skillFormula'}} %}
                 {% block body %}
 <pre class="methodology-formula grey-tile p-3 fs-sm"><code>{{ 'puzzle_intelligence.methodology.formula_skill_puzzle'|trans }}
   percentile = (slower_count + tied_count / 2) / (total_solvers - 1)
@@ -326,7 +326,7 @@ skill_score = weighted_median(weighted_percentiles, age_weights)
 
             <p class="fs-sm">{{ 'puzzle_intelligence.methodology.section_elo_minimum'|trans|raw }}</p>
 
-            {% embed '_fold.html.twig' with {fold: {title: 'puzzle_intelligence.methodology.show_formula'|trans, more: true, less: 'puzzle_intelligence.methodology.hide_formula'|trans, id: 'eloFormula'}} %}
+            {% embed '_fold.html.twig' with {fold: {title: 'puzzle_intelligence.methodology.show_formula'|trans, more: true, class: 'fs-sm', less: 'puzzle_intelligence.methodology.hide_formula'|trans, id: 'eloFormula'}} %}
                 {% block body %}
 <pre class="methodology-formula grey-tile p-3 fs-sm"><code>{{ 'puzzle_intelligence.methodology.formula_window'|trans }}
 

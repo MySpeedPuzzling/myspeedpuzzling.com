@@ -26,7 +26,7 @@
 
     <div class="mng pb-4" data-series-manage data-controller="organizer-confirm organizer-landing" data-organizer-landing-target-value="{{ landing|default(app.flashes(constant('SpeedPuzzling\\Web\\Controller\\Leagues\\ManageLeagueWeeksController::LANDING_FLASH'))|first) }}">
         {% set badge = event_badge(head) %}
-        {% set tones = {draft: 'draft', waiting_for_approval: 'warn', rejected: 'rejected', live: 'live', upcoming: 'info'} %}
+        {% set kinds = {draft: 'draft', waiting_for_approval: 'waiting', rejected: 'you'} %}
         {% set country = head.countryCode ? head.countryCode.localizedName(app.request.locale) : null %}
         {% set city = head.location is not empty and (country is null or (country|lower) not in (head.location|lower)) ? head.location : null %}
         {% set facts = ['events_organizer.type.series'|trans] %}
@@ -38,7 +38,7 @@
         {% endif %}
         {% embed 'organizer/_header.html.twig' with {
             title: series_name,
-            pill: badge.value in ['draft', 'waiting_for_approval', 'rejected'] ? {label: badge.translationKey|trans, tone: tones[badge.value], icon: badge.value == 'rejected' ? 'bi-x-lg' : null, attr: 'data-event-state="' ~ badge.value ~ '"'} : null,
+            pill: kinds[badge.value] is defined ? {kind: kinds[badge.value], icon: badge.value == 'rejected' ? 'bi-x-lg' : null, label: badge.translationKey|trans, attributes: {'data-event-state': badge.value}} : null,
             facts: facts,
         } %}
             {% block actions %}

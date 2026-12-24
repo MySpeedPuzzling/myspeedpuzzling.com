@@ -329,7 +329,7 @@ final class CompetitionSeriesDetailControllerTest extends WebTestCase
         $crawler = $browser->request('GET', $this->seriesUrl($seriesId));
 
         self::assertResponseIsSuccessful();
-        self::assertSame('No editions yet.', trim($crawler->filter('[data-series-empty] p')->text()));
+        self::assertSame('No editions yet', trim($crawler->filter('[data-series-empty] p')->text()));
         self::assertCount(0, $crawler->filter('[data-series-filter-target="bar"]'));
         self::assertCount(1, $crawler->filter('[data-series-add-time]'));
         self::assertCount(0, $crawler->filter('[data-series-past]'));

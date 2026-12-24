@@ -21,6 +21,7 @@ enum MembersOnlyFeature: string
     case PuzzleInsights = 'puzzle_insights';
     case StopwatchRank = 'stopwatch_rank';
     case ActivityStatistics = 'activity_statistics';
+    case DifficultyRanking = 'difficulty_ranking';
 
     /** The page after a saved result: a solo time of the viewer, of somebody else, a pair's or team's with and without them. */
     case RecapSolo = 'recap_solo';
@@ -56,7 +57,7 @@ enum MembersOnlyFeature: string
             self::PuzzleTimes, self::EventTimes => MembersOnlyPreview::Histogram,
             self::OwnTries, self::ResultTries, self::AverageTime, self::ComparisonCharts => MembersOnlyPreview::Line,
             self::PuzzleInsights => MembersOnlyPreview::Traits,
-            self::StopwatchRank => MembersOnlyPreview::Rank,
+            self::StopwatchRank, self::DifficultyRanking => MembersOnlyPreview::Rank,
             self::ActivityStatistics => MembersOnlyPreview::Heat,
         };
     }

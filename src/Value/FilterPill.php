@@ -16,7 +16,7 @@ readonly final class FilterPill
 {
     /**
      * @param string $key goes to the component's action as `filter` and names the filter's part of the sheet
-     * @param string $icon of our own set (docs/design-system/icons.md)
+     * @param string $icon of our own set (docs/design-system/icons.md), or the logo of a service in Bootstrap Icons (`bi-instagram`)
      * @param string $label a translation key, or a name as it is stored (`isName`)
      * @param null|string $value which one of several values the × takes away
      * @param array<string, string> $parameters of the translation

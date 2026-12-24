@@ -110,7 +110,7 @@
                                                             {% endif %}
                                                         {% else %}
                                                             {{ spot.playerName }}
-                                                            <span class="mng-pill">{{ 'competition.tables.manual'|trans }}</span>
+                                                            {{ include('_label.html.twig', {label: 'competition.tables.manual'|trans}, with_context = false) }}
                                                         {% endif %}
                                                     </span>
                                                     <div>

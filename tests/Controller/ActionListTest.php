@@ -7,13 +7,16 @@ namespace SpeedPuzzling\Web\Tests\Controller;
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use SpeedPuzzling\Web\Tests\DataFixtures\CollectionFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\ConversationFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\MarketplaceEventFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\OfficialResultsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\SellSwapListItemFixture;
 use SpeedPuzzling\Web\Tests\EventCollectionSeeding;
+use SpeedPuzzling\Web\Tests\EventPhotoSeeding;
 use SpeedPuzzling\Web\Tests\HomeFeedSeeding;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
@@ -80,6 +83,9 @@ final class ActionListTest extends WebTestCase
             );
         }
 
+        EventPhotoSeeding::community($database, CompetitionFixture::COMPETITION_WJPC_2024, $me);
+        EventPhotoSeeding::community($database, CompetitionFixture::COMPETITION_WJPC_2024, PlayerFixture::PLAYER_REGULAR);
+
         // [where the lists stand => does one of them remove something]
         $pages = [
             '/en/sell-swap-list/' . $me => ['.offer-menu' => true, '.page-head' => false],
@@ -92,6 +98,8 @@ final class ActionListTest extends WebTestCase
             '/en/collection/' . CollectionFixture::COLLECTION_PUBLIC => ['.page-head' => false, '.collection-selection-bar' => true],
             '/en/lend-borrow-list/' . $me => ['.page-head' => false],
             '/en/event-puzzles/' . $event => ['.ec-menu' => true],
+            '/en/events/wjpc-2024/photos?view=community' => ['.ep-upload-menu' => true],
+            '/en/participants-sheet/' . OfficialResultsFixture::COMPETITION_RESULTS_CUP => ['.participants-sheet-bar__tools' => false],
         ];
         TestingLogin::asPlayer($browser, $me);
 

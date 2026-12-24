@@ -85,16 +85,11 @@
     // What is switched on in the round's ⋯ menu: a tick before it
     .dropdown-item[aria-pressed] .bi-check-lg {
         visibility: hidden;
+        color: $primary;
     }
 
     .dropdown-item[aria-pressed='true'] .bi-check-lg {
         visibility: visible;
-    }
-
-    @media (max-width: 1199.98px) {
-        .dropdown-item {
-            min-height: 44px;
-        }
     }
 }
 

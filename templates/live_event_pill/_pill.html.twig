@@ -3,8 +3,8 @@
     event the player takes part in or organises - the comparison launcher's look, on the other side. One event: its name,
     when it starts ("in 6 h", "Live", "next in 40 min", "Today" - LiveEventWhen) and, where the tap does not lead to the
     event page, a short word for where it does. Several: "2 events · next in 25 min" / "Live · 2 events" / "2 events
-    today", opening a list (a Bootstrap drop-up - Esc closes it on the web, system Back in the Android app through the
-    `overlay` bridge; in the apps it is a sheet from the bottom edge), each row with its own time.
+    today", opening the shared list (DESIGN.md "The List Rule": above the pill, on a phone from the bottom; Esc closes it on
+    the web, system Back in the Android app through the `overlay` bridge), each row with its own time.
 
     No ×: it goes by itself once the event day is over. One element to tap - the link (one event) or the button opening
     the list (several). The dot: pulsing red while live, still coral before a start, grey for the rest of the day.
@@ -61,27 +61,24 @@
             {% if beside_comparison %}<span class="live-event-pill-name-short">{{ many_short }}</span>{% endif %}
             <i class="bi bi-chevron-up live-event-pill-chevron" aria-hidden="true"></i>
         </button>
-        <div class="dropdown-menu live-event-pill-menu">
-            <p class="live-event-pill-menu-title" aria-hidden="true">{{ texts.many_today }}</p>
-            <ul class="live-event-pill-menu-list">
-                {% for shortcut in shortcuts %}
-                    {% set word_key = shortcut.role.wordKey() %}
-                    <li>
-                        <a class="dropdown-item live-event-pill-row" href="{{ path(shortcut.route, shortcut.routeParameters) }}" data-live-event-role="{{ shortcut.role.value }}"
-                           data-live-event-pill-target="event" data-windows="{{ shortcut.windows|json_encode }}"
-                           data-starts="{{ live_event_starts(shortcut)|json_encode }}" data-gone-at="{{ shortcut.goneAt }}">
-                            <span class="live-dot is-{{ shortcut.when.dot() }}" data-role="dot" aria-hidden="true"></span>
-                            <span class="live-event-pill-row-text">
-                                <span class="live-event-pill-row-name">{{ shortcut.name }}</span>
-                                {% if word_key %}<span class="live-event-pill-row-role">{{ word_key|trans }}</span>{% endif %}
-                            </span>
-                            <span class="live-event-pill-row-when" data-role="when" title="{{ live_event_starts_at(shortcut, shortcut.when.nextStart, viewer_zone) }}">{{ _self.words(shortcut.when) }}</span>
-                            <i class="bi bi-chevron-right live-event-pill-row-go" aria-hidden="true"></i>
-                        </a>
-                    </li>
-                {% endfor %}
-            </ul>
-        </div>
+        <ul class="dropdown-menu action-list live-event-pill-menu" {{ include('action_list/_attributes.html.twig', {title: texts.many_today}, with_context = false) }}>
+            {% for shortcut in shortcuts %}
+                {% set word_key = shortcut.role.wordKey() %}
+                <li>
+                    {# As action_list/_line, with the dot in the icon's place and the time the clock counts on at the end #}
+                    <a class="dropdown-item live-event-pill-row" href="{{ path(shortcut.route, shortcut.routeParameters) }}" data-live-event-role="{{ shortcut.role.value }}"
+                       data-live-event-pill-target="event" data-windows="{{ shortcut.windows|json_encode }}"
+                       data-starts="{{ live_event_starts(shortcut)|json_encode }}" data-gone-at="{{ shortcut.goneAt }}">
+                        <span class="action-list-icon"><span class="live-dot is-{{ shortcut.when.dot() }}" data-role="dot" aria-hidden="true"></span></span>
+                        <span class="action-list-words">
+                            <span class="live-event-pill-row-name">{{ shortcut.name }}</span>
+                            {%- if word_key %}<small class="live-event-pill-row-role">{{ word_key|trans }}</small>{% endif -%}
+                        </span>
+                        <span class="action-list-end live-event-pill-row-when" data-role="when" title="{{ live_event_starts_at(shortcut, shortcut.when.nextStart, viewer_zone) }}">{{ _self.words(shortcut.when) }}</span>
+                    </a>
+                </li>
+            {% endfor %}
+        </ul>
     {% else %}
         {% set shortcut = shortcuts|first %}
         {% set word_key = shortcut.role.wordKey() %}

@@ -41,7 +41,7 @@
                             {% set candidate_name = view.find(candidate.personId).name ?? people[candidate.personId].shownName ?? people[candidate.personId].name %}
                             <label class="rk-answer" data-ranking-candidate="{{ candidate.personId }}">
                                 <input type="radio" class="form-check-input" name="who[{{ question.lineId }}]" value="{{ candidate.personId }}">
-                                <span><strong>{{ 'league_ranking.who.same'|trans({'%name%': candidate_name}) }}</strong>{{ parts.flag(candidate.country) }}{% if question.mostLikely == candidate.personId %} <span class="mng-pill mng-pill--info" data-ranking-likely>{{ 'league_ranking.who.likely_country'|trans }}</span>{% endif %}
+                                <span><strong>{{ 'league_ranking.who.same'|trans({'%name%': candidate_name}) }}</strong>{{ parts.flag(candidate.country) }}{% if question.mostLikely == candidate.personId %} {{ include('_label.html.twig', {label: 'league_ranking.who.likely_country'|trans, attributes: {'data-ranking-likely': ''}}, with_context = false) }}{% endif %}
                                     {{ parts.facts(candidate, view) }}</span>
                             </label>
                         {% endfor %}

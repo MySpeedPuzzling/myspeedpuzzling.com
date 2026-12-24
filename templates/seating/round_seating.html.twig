@@ -225,7 +225,7 @@
                                         <label class="form-check-label" for="seating-source-{{ source }}-{{ round.id }}">
                                             {{ ('seating.auto.source_' ~ source)|trans }}
                                             <span class="seating-hint" data-source-count="{{ source }}"></span>
-                                            <span class="mng-pill mng-pill--ok ms-1" data-source-best="{{ source }}" hidden>{{ 'seating.auto.best_available'|trans }}</span>
+                                            {{ include('_label.html.twig', {kind: 'done', label: 'seating.auto.best_available'|trans, class: 'ms-1', attributes: {'data-source-best': source, 'hidden': ''}}, with_context = false) }}
                                             {% if source == 'earlier_rounds' %}
                                                 <span class="d-block seating-hint">{{ 'seating.auto.source_earlier_rounds_help'|trans }}</span>
                                             {% elseif source == 'msp_times' %}
@@ -242,7 +242,7 @@
                                     </label>
                                     <select class="form-select form-select-sm d-inline-block w-auto ms-1 align-baseline" aria-label="{{ 'seating.same_tables.source'|trans }}" data-round-seating-target="fromRound" data-action="round-seating#fromRoundChanged"></select>
                                     <span class="seating-hint" data-source-count="same_tables"></span>
-                                    <span class="mng-pill mng-pill--ok ms-1" data-source-best="same_tables" hidden>{{ 'seating.auto.best_available'|trans }}</span>
+                                    {{ include('_label.html.twig', {kind: 'done', label: 'seating.auto.best_available'|trans, class: 'ms-1', attributes: {'data-source-best': 'same_tables', 'hidden': ''}}, with_context = false) }}
                                     <span class="d-block seating-hint">{{ 'seating.same_tables.source_help'|trans }}</span>
                                 </div>
                             </fieldset>

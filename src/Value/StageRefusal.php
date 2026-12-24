@@ -34,6 +34,14 @@ enum StageRefusal: string
     case BroadcastOff = 'broadcast_off';
     // An act the kind does not take (a seat on the Stage), or a seat that is not the day's
     case NotForThisStage = 'not_for_this_stage';
+    // Commentator seats (B3, OnlineBroadcastSeatRepository::MAX_SEATS_A_DAY): the day's seats are taken
+    case SeatsFull = 'seats_full';
+    // This host has a seat on that day already
+    case AlreadySeated = 'already_seated';
+    // A seat needs a label (a link seat always; a host's when their profile is private)
+    case SeatLabelMissing = 'seat_label_missing';
+    // Not one of the event's hosts in its video rooms
+    case NotAHost = 'not_a_host';
 
     public function translationKey(): string
     {

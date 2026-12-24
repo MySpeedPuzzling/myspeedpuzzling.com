@@ -10,6 +10,7 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\Collection;
 use SpeedPuzzling\Web\Results\Export\ExportablePuzzle;
 use SpeedPuzzling\Web\Results\MyData\MyDataPage;
+use SpeedPuzzling\Web\Results\MyData\MyDataPuzzleFacts;
 use SpeedPuzzling\Web\Results\MyData\MyDataPuzzleRow;
 use SpeedPuzzling\Web\Results\OwnFieldFilter\OwnFilterField;
 use SpeedPuzzling\Web\Services\OwnFieldFilter\OwnFieldFilterSql;
@@ -40,27 +41,29 @@ readonly final class GetMyDataPuzzles
     }
 
     /**
-     * @return array{collectionItems: int, wishList: int} how many rows each of the two tables has at all
+     * How many rows each of the two tables has at all, and whether any of the collections' has a comment.
      */
-    public function facts(string $playerId): array
+    public function facts(string $playerId): MyDataPuzzleFacts
     {
         if (Uuid::isValid($playerId) === false) {
-            return ['collectionItems' => 0, 'wishList' => 0];
+            return new MyDataPuzzleFacts();
         }
 
         $query = <<<SQL
 SELECT
     (SELECT COUNT(*) FROM collection_item ci WHERE ci.player_id = :playerId) AS collection_items,
-    (SELECT COUNT(*) FROM wish_list_item wli WHERE wli.player_id = :playerId) AS wish_list
+    (SELECT COUNT(*) FROM wish_list_item wli WHERE wli.player_id = :playerId) AS wish_list,
+    EXISTS (SELECT 1 FROM collection_item ci WHERE ci.player_id = :playerId AND btrim(ci.comment) <> '') AS comments
 SQL;
 
-        /** @var false|array{collection_items: int|string, wish_list: int|string} $row */
+        /** @var false|array{collection_items: int|string, wish_list: int|string, comments: bool} $row */
         $row = $this->database->executeQuery($query, ['playerId' => $playerId])->fetchAssociative();
 
-        return [
-            'collectionItems' => $row === false ? 0 : (int) $row['collection_items'],
-            'wishList' => $row === false ? 0 : (int) $row['wish_list'],
-        ];
+        return $row === false ? new MyDataPuzzleFacts() : new MyDataPuzzleFacts(
+            collectionItems: (int) $row['collection_items'],
+            wishList: (int) $row['wish_list'],
+            hasComments: $row['comments'],
+        );
     }
 
     /**

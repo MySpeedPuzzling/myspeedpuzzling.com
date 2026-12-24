@@ -47,7 +47,7 @@
                 {% set division_name = entry.overall ? overall_name : (table.divisionId ? (division_names[table.divisionId] ?? '') : (part_name ?? '')) %}
                 <h3 class="mng-card-title">{{ part_name and switched ? part_name ~ ' · ' ~ division_name : (switched or not division_name ? 'league_manage.overview.table'|trans : division_name) }}{% if switched and not part_name %}<span class="visually-hidden">: {{ division_name }}</span><noscript>: {{ division_name }}</noscript>{% endif %}</h3>
                 <span class="mng-card-sub" data-league-table-progress>{{ 'league_manage.overview.weeks_counted'|league_trans({'%counted%': table.weeksCounted, '%counting%': table.weeksCounting}) }}</span>
-                {% if table.provisional %}<span class="mng-pill mng-pill--plain">{{ 'league_manage.overview.provisional'|trans }}</span>{% endif %}
+                {% if table.provisional %}{{ include('_label.html.twig', {kind: 'waiting', label: 'league_manage.overview.provisional'|trans}, with_context = false) }}{% endif %}
             </div>
             {# A team with no week played yet is not a row of the table - it is named in the muted group below it #}
             {# Who is in the division now but played elsewhere has played: a row with the marks of those divisions #}

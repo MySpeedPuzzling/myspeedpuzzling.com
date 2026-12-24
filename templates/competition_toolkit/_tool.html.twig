@@ -12,8 +12,8 @@
     </span>
     <span class="mng-tool-state{{ tool.state|default('')|length > 40 ? ' is-long' }}">
         {% if tool.state|default %}<span class="{{ tool.unset|default(false) ? 'mng-setting-value--none' }}"{% if tool.state_attr|default %} {{ tool.state_attr|raw }}{% endif %}>{{ tool.state }}</span>{% endif %}
-        {% if tool.ask|default %}<span class="mng-pill mng-pill--warn">{{ tool.ask }}</span>{% endif %}
-        {% if tool.url is not defined %}<span class="mng-pill mng-pill--warn mng-tool-unsaved">{{ 'competition_toolkit.tools.unsaved'|trans }}</span>{% endif %}
+        {% if tool.ask|default %}{{ include('_label.html.twig', {kind: 'you', label: tool.ask}, with_context = false) }}{% endif %}
+        {% if tool.url is not defined %}{{ include('_label.html.twig', {kind: 'you', label: 'competition_toolkit.tools.unsaved'|trans, class: 'mng-tool-unsaved'}, with_context = false) }}{% endif %}
     </span>
     <i class="bi bi-chevron-{{ tool.url is defined ? 'right' : 'down' }} mng-link-chevron" aria-hidden="true"></i>
 {% endset %}

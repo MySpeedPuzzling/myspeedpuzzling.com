@@ -618,7 +618,7 @@ SQL,
         $page = $this->browser->request('GET', self::PAIRS . '/teams');
         self::assertStringContainsString($said, $page->filter('[data-league-no-division]')->text());
         self::assertStringContainsString('3', $page->filter('button#no-division')->text());
-        self::assertCount(3, $page->filter('[data-organizer-filter-tags~="no-division"] .mng-pill--warn'));
+        self::assertCount(3, $page->filter('[data-organizer-filter-tags~="no-division"] .label-pill--you'));
 
         // Visitors are told the teams they can find in a table
         $page = $this->browser->request('GET', '/en/leagues/' . LeagueFixture::LEAGUE_PAIRS_SLUG);

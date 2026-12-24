@@ -89,7 +89,7 @@
                         {% endif %}
 
                         {% if not this.isCharts or this.isMember %}
-                            {{ include('comparison/_filter_row.html.twig') }}
+                            {{ include('comparison/_filters.html.twig') }}
                         {% endif %}
 
                         {% if this.pairPickerPlace == 'puzzles' %}
@@ -118,8 +118,5 @@
             {{ include('comparison/_swap_modal.html.twig') }}
         {% endif %}
 
-        {% if compared_count >= 2 and result is not null %}
-            {{ include('comparison/_filters_modal.html.twig') }}
-        {% endif %}
     {% endif %}
 </div>

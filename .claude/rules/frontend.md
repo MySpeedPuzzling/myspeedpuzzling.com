@@ -85,6 +85,7 @@ Jan does not type design commands: pick the step by the size of the change and j
 - A puzzle's list: `puzzle/_dropdown_actions.html.twig`, what removes in `puzzle/_dropdown_removals.html.twig`; a seller's offer:
   `sell-swap/_own_offer_lines.html.twig`; behind a page title's ⋯: the `menu` of `_page_head.html.twig`, `<li>`s with these lines.
 - One of many is chosen (an order, a country): each line is `action_list/_choice.html.twig` (tick, `aria-current`), no icons.
+- A list a script of the participants sheet builds: `listLineHtml()` (`assets/participants_sheet/sheet_grid.js`) prints the same line; the menu at a cell (`.sheet-cell-menu`) has the look without the class.
 - A stream that draws a list again passes the same title, second line and picture as the page (`ActionListTest`).
 
 ## Asking first (`assets/question.js`, `templates/_question.html.twig`)
@@ -92,11 +93,12 @@ Jan does not type design commands: pick the step by the size of the change and j
   (the verb, max. 40 characters) + `data-native-confirm-style="destructive"` where something is gone, on the form or its button.
   The web opens our own question, the apps the system's box (iOS reads the same attributes and needs the unchanged text). Never a
   bare `confirm()`. Without the verb the browser's box asks: admin pages and the few places that `DestructiveActionsAskFirstTest`
-  lists. Organiser pages ask with `organizer/_confirm_dialog.html.twig` or as here; leaving with unsaved changes still asks with
+  lists. Organiser pages ask with `organizer/_confirm_dialog.html.twig` (same look, the focus always on Cancel) or as here; leaving with unsaved changes still asks with
   the browser's box (`turbo:before-visit` needs its answer at once).
 - A form with `data-turbo="false"` also needs `onsubmit="return window.askFirst ? askFirst(event) : confirm(this.dataset.turboConfirm)"`.
 - A button a script listens to (a Live Component's action): the same attributes + the `onclick` of
   `RoundTableManager.html.twig` (`askFirstOnClick`, with the browser's box for a cached older script).
+- A window with the class `question` that a script opens itself: `markTapped(dialog)` (`assets/tapped.js`) before `showModal()`.
 - A script: `await ask(question, { yes, danger: true, opener })`. The answer comes later: read again what it acts on.
 - The question sits in the browser's top layer, above every Bootstrap window, and keeps Escape for itself.
 - Only a question that needs a count from the server, a small choice, a third answer or a script's words is a Bootstrap window:

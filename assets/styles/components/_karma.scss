@@ -14,18 +14,6 @@ $karma-tint: #e3f4f1;
     }
 }
 
-.karma-board-filters {
-    display: flex;
-    gap: .375rem;
-    overflow-x: auto;
-    padding-bottom: .125rem;
-
-    .btn {
-        min-height: 36px;
-        white-space: nowrap;
-    }
-}
-
 .karma-total {
     color: $karma-color;
     font-size: 2rem;

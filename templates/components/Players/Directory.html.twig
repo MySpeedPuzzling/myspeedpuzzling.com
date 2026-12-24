@@ -1,15 +1,15 @@
 {#
-    The directory of puzzlers (docs/features/players-page/README.md, "Browse all"): a filter bar, "N puzzlers", cards,
-    Show more. The filter bar is a plain GET form; players_directory_controller.js applies every change at once and
-    lands back here (#players-directory), the <noscript> button covers browsers without JavaScript. Filter, sort and
-    "Show more" URLs are noindex variants, so the links carry rel="nofollow". In the apps every one of them replaces the
-    screen (docs/features/mobile-apps/native-chrome.md "One screen for one list"): pushed, each tap stacked another one.
+    The directory of puzzlers (docs/features/players-page/README.md, "Browse all"): the filters as pills
+    (docs/design-system/filters.md), "N puzzlers", cards, Show more. Every filter, order and longer list is an address and
+    lands back here (#players-directory); they are noindex variants, so the links carry rel="nofollow". In the apps every one of
+    them replaces the screen (docs/features/mobile-apps/native-chrome.md "One screen for one list"): pushed, each tap stacked
+    another one.
 
     Sorted by Most active (the default) it is the Community page's Most active full list
     (docs/features/home-feed/phase-1-community.md): a period switch and a Solo/All toggle above the cards, as server
     links (shareable, Back-friendly, no JavaScript). Every card counts the results of the list's period and kind.
 
-    Props: criteria (PlayersDirectoryCriteria), scopeFixed (bool - a country page: no "Where", no country on cards)
+    Props: criteria (PlayersDirectoryCriteria), scopeFixed (bool - a country page: no country among the filters or on cards)
 #}
 {%- set last_month_start = this.lastMonthStart -%}
 {#- A plain string (no capture): it is a trans parameter below, escaped once there -#}
@@ -18,12 +18,12 @@
     : ('players.directory.card.period.' ~ criteria.period.value)|trans -%}
 {%- set count_label = criteria.kind.value == 'solo' ? 'players.directory.card.solo'|trans({'%period%': count_period}) : count_period -%}
 {%- set page = computed.page -%}
-{%- set filters = [
-    {name: 'active', on: criteria.activeThisMonth, label: 'players.directory.filter.active'|trans},
-    {name: 'events', on: criteria.competesInEvents, label: 'players.directory.filter.events'|trans},
-    {name: 'swaps', on: criteria.swapsPuzzles, label: 'players.directory.filter.swaps'|trans},
-    {name: 'instagram', on: criteria.onInstagram, label: 'players.directory.filter.instagram'|trans},
-] -%}
+{%- set pills = this.filterPills -%}
+{%- set pills_on = pills|filter(pill => pill.isOn) -%}
+{#- Nothing found has its own "Clear all": never two in view -#}
+{%- set nothing_fits = page.total == 0 and (criteria.scope.country is null or pills_on|length > (scopeFixed ? 0 : 1)) and pills_on is not empty -%}
+{%- set clear_url = pills_on is empty or nothing_fits ? null : this.clearFiltersUrl -%}
+{%- set in_app = is_native_app() ? {'data-turbo-action': 'replace'} : {} -%}
 {%- set sort_labels = {
     active: 'players.directory.sorts.active'|trans,
     recent: 'players.directory.sorts.recent'|trans,
@@ -36,50 +36,6 @@
     {% if scopeFixed %}
         <h2 class="part-title" id="players-directory-title">{{ 'players.directory.title'|trans }}</h2>
     {% endif %}
-
-    <form method="get" action="{{ this.formAction }}" class="players-directory-filters"
-          data-controller="players-directory"
-          data-action="change->players-directory#apply"
-    >
-        <div class="players-directory-filter-row">
-            {% if not scopeFixed %}
-                <span class="players-directory-field players-directory-field-where">
-                    <label class="players-directory-field-label" for="players-directory-scope">{{ 'players.directory.where'|trans }}</label>
-                    {{ include('players/_country_select.html.twig', {
-                        id: 'players-directory-scope',
-                        name: 'scope',
-                        countries: this.countries,
-                        selected: criteria.scope.country,
-                        world_value: '',
-                    }) }}
-                </span>
-            {% endif %}
-            <span class="players-directory-field">
-                <label class="players-directory-field-label" for="players-directory-sort">{{ 'players.directory.sort_label'|trans }}</label>
-                <select id="players-directory-sort" name="sort" class="form-select form-select-sm">
-                    {% for sort in this.sorts %}
-                        <option value="{{ sort.isDefault ? '' : sort.value }}"{% if criteria.sort == sort %} selected{% endif %}>{{ sort_labels[sort.value] }}</option>
-                    {% endfor %}
-                </select>
-            </span>
-        </div>
-
-        <fieldset class="players-directory-chips">
-            <legend class="visually-hidden">{{ 'players.directory.filters_label'|trans }}</legend>
-            {% for filter in filters %}
-                <label class="players-directory-chip">
-                    <input type="checkbox" class="players-directory-chip-input" name="{{ filter.name }}" value="1"{% if filter.on %} checked{% endif %}>
-                    <span class="players-directory-chip-text">
-                        <i class="bi bi-check-lg players-directory-chip-check" aria-hidden="true"></i>{{ filter.label }}
-                    </span>
-                </label>
-            {% endfor %}
-        </fieldset>
-
-        {%- if criteria.period.isDefault == false %}<input type="hidden" name="period" value="{{ criteria.period.value }}">{% endif %}
-        {%- if criteria.kind.isDefault == false %}<input type="hidden" name="kind" value="{{ criteria.kind.value }}">{% endif %}
-        <noscript><div><button type="submit" class="btn btn-sm btn-outline-primary">{{ 'players.directory.apply'|trans }}</button></div></noscript>
-    </form>
 
     {% if criteria.sort.isDefault %}
         <div class="community-full-list-controls">
@@ -102,15 +58,80 @@
         </div>
     {% endif %}
 
+    <div class="filter-place"{{ scopeFixed ? '' : ' data-controller="filter-sheet"' }} data-testid="players-filters" data-nosnippet>
+        <div class="filter-row">
+            {# On a country page every filter is a yes/no pill in sight, so there is no sheet with all of them #}
+            {{ include('filters/_bar.html.twig', {
+                pills: pills,
+                sheet: scopeFixed ? null : 'players-filters',
+                clear_url: clear_url,
+                clear_words: 'puzzle_search.filters.clear_all'|trans,
+            }, with_context = false) }}
+            <div class="filter-row-end">
+                <div class="filter-count" role="status" data-testid="players-count">{{ 'players.directory.count'|trans({'%count%': page.total, '%number%': page.total|plain_number}) }}</div>
+                {% if clear_url is not null %}
+                    <a class="filter-clear d-lg-none" rel="nofollow" href="{{ clear_url }}"{{ is_native_app() ? ' data-turbo-action="replace"' }}>{{ 'puzzle_search.filters.clear_all'|trans }}</a>
+                {% endif %}
+                {{ include('filters/_sort.html.twig', {
+                    id: 'players-sort',
+                    chosen: sort_labels[criteria.sort.value],
+                    choices: this.sortUrls|map((url, sort) => {label: sort_labels[sort], chosen: criteria.sort.value == sort, url: url, rel: 'nofollow', attributes: in_app}),
+                }, with_context = false) }}
+            </div>
+        </div>
+
+        {% if not scopeFixed %}
+            {% set field_country %}
+                {{ include('players/_country_select.html.twig', {
+                    id: 'players-directory-scope',
+                    name: 'scope',
+                    countries: this.countries,
+                    selected: criteria.scope.country,
+                    world_value: '',
+                }) }}
+            {% endset %}
+            {% set parts %}
+                {{ include('filters/_part.html.twig', {
+                    key: 'country',
+                    icon: 'country',
+                    label: 'ladder.country'|trans,
+                    line: true,
+                    chosen: criteria.scope.country is null ? null : pills|first.label,
+                    field: field_country,
+                }, with_context = false) }}
+                {% for pill in pills|slice(1) %}
+                    {{ include('filters/_part.html.twig', {
+                        key: pill.key,
+                        icon: pill.icon,
+                        label: pill.label|trans,
+                        switch: {id: 'players-' ~ pill.key, name: pill.key, on: pill.isOn},
+                    }, with_context = false) }}
+                {% endfor %}
+            {% endset %}
+            {{ include('filters/_sheet.html.twig', {
+                id: 'players-filters',
+                parts: parts,
+                show: 'records.show'|trans,
+                is_filtered: pills_on is not empty,
+                clear_url: this.clearFiltersUrl,
+                clear_words: 'puzzle_search.filters.clear_all'|trans,
+                form: {
+                    action: path('players_directory'),
+                    hidden: {
+                        sort: criteria.sort.isDefault ? null : criteria.sort.value,
+                        period: criteria.period.isDefault ? null : criteria.period.value,
+                        kind: criteria.kind.isDefault ? null : criteria.kind.value,
+                    },
+                    at_once: true,
+                },
+            }, with_context = false) }}
+        {% endif %}
+    </div>
+
     {% if page.total > 0 %}
         {# "Show more" brings the longer list into this frame, so the page stays where it is, and writes its address over this
            one: Back from a profile finds the same length. Without a script it is a plain link #}
         <turbo-frame id="players-directory-cards" target="_top" class="d-block">
-            <p class="players-directory-count">
-                {{- 'players.directory.count'|trans({'%count%': page.total, '%number%': page.total|plain_number}) -}}
-                {%- if page.hasMore %} · {{ 'players.directory.showing'|trans({'%shown%': page.cards|length|plain_number}) }}{% endif -%}
-            </p>
-
             <div class="players-directory-grid">
                 {% for card in page.cards %}
                     {%- set name = player_display_name(card.playerName, card.playerCode) -%}
@@ -178,12 +199,12 @@
             {% endif %}
         </turbo-frame>
     {% else %}
-        {% if criteria.hasFilters %}
+        {% if nothing_fits %}
             {{ include('_nothing_found.html.twig', {
                 rows: 'people',
                 fits: 'people',
-                filters: criteria.filtersCount,
-                clear: {url: this.clearFiltersUrl, attributes: {rel: 'nofollow', 'data-turbo-action': is_native_app() ? 'replace' : null}},
+                filters: pills_on|length,
+                clear: {url: this.clearFiltersUrl, attributes: {rel: 'nofollow'}},
             }, with_context = false) }}
         {% else %}
             {{ include('_nothing_here.html.twig', {

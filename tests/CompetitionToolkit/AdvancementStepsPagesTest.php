@@ -139,7 +139,7 @@ final class AdvancementStepsPagesTest extends WebTestCase
         self::assertStringEndsWith('· 18:45', $when);
         self::assertStringContainsString('20 Jan', $when);
         // Results that are in and not public yet: the Rounds page's words, the public bracket would say "Upcoming"
-        self::assertSame('Partly entered', trim($crawler->filter('[data-bracket-round="' . OfficialResultsFixture::ROUND_GROUP_A . '"] .mng-pill')->text()));
+        self::assertSame('Partly entered', trim($crawler->filter('[data-bracket-round="' . OfficialResultsFixture::ROUND_GROUP_A . '"] .label-pill')->text()));
     }
 
     public function testTheHubCardLinksTheSteps(): void

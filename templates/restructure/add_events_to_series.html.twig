@@ -28,7 +28,7 @@
                                 <label class="mng-row mng-row-tick">
                                     <input type="checkbox" class="form-check-input" name="selected[]" value="{{ event.competitionId }}"{% if event.competitionId in selected %} checked{% endif %}>
                                     <span class="mng-row-main">
-                                        <span class="mng-row-title">{{ event.name }}{% if event.isDraft %} <span class="mng-pill mng-pill--draft">{{ 'events_organizer.badge.draft'|trans }}</span>{% endif %}</span>
+                                        <span class="mng-row-title">{{ event.name }}{% if event.isDraft %} {{ include('_label.html.twig', {kind: 'draft', label: 'events_organizer.badge.draft'|trans}, with_context = false) }}{% endif %}</span>
                                         <span class="mng-facts mng-facts--small">
                                             <span>{{ event.date is not null ? event.date|events_date('yMMMEd') : 'edition.date_not_set'|trans }}</span>
                                             {% if event.roundsCount > 0 %}<span>{{ 'restructure.add_events.rounds'|trans({'%count%': event.roundsCount}) }}</span>{% endif %}

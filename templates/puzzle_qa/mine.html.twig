@@ -130,7 +130,7 @@
                                             <input type="hidden" name="_token" value="{{ csrf_token('puzzle_qa') }}">
                                             <input type="hidden" name="from" value="mine">
                                             <input type="hidden" name="return" value="{{ app.request.requestUri }}">
-                                            <button type="submit" class="btn btn-outline-danger btn-sm">{{ 'puzzle_qa.delete'|trans }}</button>
+                                            <button type="submit" class="btn btn-delete btn-sm">{{ 'puzzle_qa.delete'|trans }}</button>
                                         </form>
                                     </div>
                                 </li>

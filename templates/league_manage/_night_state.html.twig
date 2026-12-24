@@ -1,12 +1,12 @@
 {# Where a night stands: `night` (LeagueNight whose event the viewer may edit) - today's says so all day (its own time zone), below 992 px beside the place's name (_night.html.twig) #}
 {% set state = night.state.value %}
 <span class="mng-pills" data-league-night-state="{{ state }}">
-    {% if night.today and state not in ['published', 'incomplete'] %}<span class="mng-pill mng-pill--today mng-from-lg" data-league-night-today>{{ 'organizer.today'|trans }}</span>{% endif %}
+    {% if night.today and state not in ['published', 'incomplete'] %}{{ include('_label.html.twig', {icon: 'cal', label: 'organizer.today'|trans, class: 'mng-from-lg', attributes: {'data-league-night-today': ''}}, with_context = false) }}{% endif %}
     {% if state == 'partly' or (state == 'to_enter' and (night.entries > 0 or not night.today)) %}
         {{- include('organizer/_progress.html.twig', {done: night.withResult, total: night.entries, label: night.entries > 0 ? 'league_manage.night.entered'|trans({'%done%': night.withResult, '%total%': night.entries}) : 'league_manage.night.state.to_enter'|trans}, with_context: false) -}}
     {% elseif state == 'incomplete' %}
-        <span class="mng-pill mng-pill--warn">{{ 'league_manage.night.published_missing'|trans({'%count%': night.entries - night.withResult}) }}</span>
+        {{ include('_label.html.twig', {kind: 'you', label: 'league_manage.night.published_missing'|trans({'%count%': night.entries - night.withResult})}, with_context = false) }}
     {% elseif state in ['published', 'entered'] or (state == 'upcoming' and not night.today) %}
-        <span class="mng-pill{{ {published: ' mng-pill--ok', entered: ' mng-pill--warn'}[state] ?? '' }}">{% if state == 'published' %}<i class="bi bi-check-lg" aria-hidden="true"></i>{% endif %}{{ ('league_manage.night.state.' ~ state)|trans }}</span>
+        {{ include('_label.html.twig', {kind: {published: 'done', entered: 'you'}[state] ?? null, label: ('league_manage.night.state.' ~ state)|trans}, with_context = false) }}
     {% endif %}
 </span>

@@ -137,9 +137,9 @@
                     <div class="mng-card-head mng-card-head--editable">
                         <h3 class="mng-card-title" data-organizer-edit-form-title>{{ title }}</h3>
                         {% if week.startsOn is not empty %}<span class="mng-card-sub">{{ 'league_manage.weeks.from'|trans({'%date%': date(week.startsOn, 'UTC')|events_date('MMMEd')}) }}</span>{% endif %}
-                        {% if not week.counts %}<span class="mng-pill mng-pill--warn">{{ 'league_manage.weeks.does_not_count'|trans }}</span>{% endif %}
+                        {% if not week.counts %}{{ include('_label.html.twig', {label: 'league_manage.weeks.does_not_count'|trans}, with_context = false) }}{% endif %}
                         {% if finished %}
-                            <span class="mng-pill mng-pill--ok"><i class="bi bi-check-lg" aria-hidden="true"></i>{{ 'league_manage.night.state.published'|trans }}</span>
+                            {{ include('_label.html.twig', {kind: 'done', label: 'league_manage.night.state.published'|trans}, with_context = false) }}
                             <details class="mng-fold"><summary aria-controls="nights-{{ week.id }}">{{ 'league_manage.weeks.nights_count'|trans({'%count%': nights_count}) }}</summary></details>
                         {% endif %}
                         <details class="mng-edit" data-organizer-edit-form-panel{{ week.open ? ' open' }}>

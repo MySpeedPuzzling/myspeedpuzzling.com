@@ -20,12 +20,12 @@
             {{- 'series_page.past'|trans }} <span class="ev-section-n">{{ page.pastCount }}</span>
         </h2>
         {% if page.pastYears|length > 1 %}
-            <div class="ev-years ev-series-years" role="group" aria-label="{{ 'series_page.years'|trans }}" data-series-archive-target="chips" hidden>
+            <div class="filter-pills{{ is_android() ? ' filter-pills--android' }} ev-years" role="group" aria-label="{{ 'series_page.years'|trans }}" data-series-archive-target="chips" hidden>
                 {% for year in page.pastYears %}
-                    <button type="button" class="ev-chip" data-year="{{ year.year }}" aria-controls="series-past-{{ year.year }}"
+                    <button type="button" class="filter-pill" data-year="{{ year.year }}" aria-controls="series-past-{{ year.year }}"
                             aria-pressed="{{ loop.first ? 'true' : 'false' }}"
                             data-series-archive-target="chip" data-action="series-archive#choose">
-                        {{- year.year }} <span class="ev-chip-n">{{ year.lines|length }}</span>
+                        {{- year.year }} <span class="filter-pill-n">{{ year.lines|length }}</span>
                     </button>
                 {% endfor %}
             </div>

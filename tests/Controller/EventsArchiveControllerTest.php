@@ -138,9 +138,9 @@ final class EventsArchiveControllerTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/events/archive/' . $lastYear);
 
         // The page's years = the sitemap's years, newest first
-        $linked = $crawler->filter('.ev-archive-year')->each(static fn (Crawler $link): int => (int) $link->text());
+        $linked = $crawler->filter('.ev-archive-year-list a')->each(static fn (Crawler $link): int => (int) $link->text());
         self::assertSame($years, $linked);
-        self::assertSame((string) $lastYear, $crawler->filter('.ev-archive-year[aria-current="page"]')->text());
+        self::assertSame((string) $lastYear, $crawler->filter('.ev-archive-year-list a[aria-current="page"]')->text());
 
         $previous = $crawler->filter('a[rel="prev"]');
         self::assertCount(1, $previous);

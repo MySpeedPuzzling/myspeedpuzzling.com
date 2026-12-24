@@ -1,20 +1,5 @@
-// The question before saved results are replaced (assets/replace_results_dialog.js): live entry, results desk, sheet
-.replace-dialog {
-    width: min(28rem, calc(100vw - 1.5rem));
-    max-height: calc(100dvh - 1.5rem);
-    padding: 1.25rem;
-    overflow-y: auto;
-    border: 0;
-    border-radius: $border-radius-lg;
-    background-color: $white;
-    color: $body-color;
-    box-shadow: 0 1rem 3rem rgba($black, .25);
-
-    &::backdrop {
-        background-color: rgba($black, .45);
-    }
-}
-
+// The question before saved results are replaced (assets/replace_results_dialog.js): live entry, results desk, sheet.
+// The window is the site's own question (_question.scss)
 .replace-dialog-round {
     margin-bottom: .75rem;
     padding: .625rem .75rem;
@@ -25,6 +10,10 @@
     strong {
         font-size: 1.0625rem;
     }
+}
+
+.replace-dialog-lines {
+    color: $gray-900;
 }
 
 .replace-dialog-lines li {
@@ -46,22 +35,8 @@
 }
 
 .replace-dialog-actions {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: .5rem;
-    margin-top: 1rem;
-
-    .btn {
-        min-height: 2.75rem;
-        white-space: normal;
-    }
-
-    @media (max-width: 575.98px) {
+    // "Go back" stays above the main button on a phone
+    @include media-breakpoint-down(sm) {
         flex-direction: column;
     }
-}
-
-.replace-dialog-actions-stacked {
-    flex-direction: column;
 }

@@ -33,6 +33,7 @@ final class LanguageLessAddressTest extends WebTestCase
         'native_recede_historical_location' => 'an empty page of the Turbo shell',
         'native_refresh_historical_location' => 'an empty page of the Turbo shell',
         'native_resume_historical_location' => 'an empty page of the Turbo shell',
+        'online_broadcast_seat' => 'a commentator seat\'s page by link (no account): its language is the link\'s `?lang=`, the director\'s',
         'online_program' => 'the Broadcast\'s program page for OBS (no account): its language is the link\'s `?lang=`, the director\'s',
         'ravensburger_puzzle_month_qr_code_image' => 'the picture of an address without a language',
         'result_image' => 'leads to a picture',

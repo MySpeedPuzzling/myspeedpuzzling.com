@@ -50,7 +50,7 @@
                         {% embed 'organizer/_notice.html.twig' with {tone: 'attention', title: 'competition_toolkit.divisions.in_use'|trans({'%count%': in_use}), attr: 'data-divisions-in-use'} %}
                             {% block body %}
                                 <div class="mng-edit-actions">
-                                    <button type="submit" name="confirm_clearing" value="1" class="btn mng-danger-button" data-divisions-confirm>{{ 'competition_toolkit.divisions.in_use_confirm'|trans }}</button>
+                                    <button type="submit" name="confirm_clearing" value="1" class="btn btn-delete" data-divisions-confirm>{{ 'competition_toolkit.divisions.in_use_confirm'|trans }}</button>
                                     <button type="button" class="mng-quiet" data-action="organizer-edit-form#undo">{{ 'organizer.cancel'|trans }}</button>
                                 </div>
                             {% endblock %}
@@ -73,7 +73,7 @@
                             {% set used = rounds|filter(round => ticks[round.id][row.id] is defined)|length %}
                             <li class="mng-row mng-row--editable mng-row--line" id="division-{{ row.id }}" data-organizer-edit-form-item data-division-row="{{ row.id }}">
                                 <div class="mng-row-main">
-                                    <div class="mng-row-title"><span data-organizer-edit-form-title data-division-name>{{ name }}</span>{% if row.shortName is not empty %} <span class="mng-pill mng-pill--plain" title="{{ 'competition_toolkit.divisions.short_name'|trans }}">{{ row.shortName }}</span>{% endif %}</div>
+                                    <div class="mng-row-title"><span data-organizer-edit-form-title data-division-name>{{ name }}</span>{% if row.shortName is not empty %} {{ include('_label.html.twig', {label: row.shortName, attributes: {'title': 'competition_toolkit.divisions.short_name'|trans}}, with_context = false) }}{% endif %}</div>
                                     <ul class="mng-facts mng-facts--small">
                                         <li data-division-rounds="{{ used }}">{{ 'competition_toolkit.divisions.rounds_use'|trans({'%count%': used}) }}</li>
                                     </ul>

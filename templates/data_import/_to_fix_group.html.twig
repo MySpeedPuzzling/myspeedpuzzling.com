@@ -50,11 +50,14 @@
                     {% if error is not null %}
                         {{ include('form/_error.html.twig', {words: ('data_import.to_fix.error.' ~ error)|trans, attributes: {role: 'alert', 'data-testid': 'import-to-fix-error'}}, with_context: false) }}
                     {% endif %}
-                    <div class="form-text" id="answer-help-{{ group.key }}">
-                        {% set hint = ('data_import.to_fix.hint.' ~ group.input)|trans %}
-                        {{ hint == 'data_import.to_fix.hint.' ~ group.input ? '' : hint }}
-                        {% if group.proposal is not null and typed is null %}{{ 'data_import.to_fix.proposal_hint'|trans }}{% endif %}
-                    </div>
+                    {% set hint = ('data_import.to_fix.hint.' ~ group.input)|trans %}
+                    {{ include('form/_help.html.twig', {
+                        words: [
+                            hint == 'data_import.to_fix.hint.' ~ group.input ? '' : hint,
+                            group.proposal is not null and typed is null ? 'data_import.to_fix.proposal_hint'|trans : '',
+                        ]|filter(sentence => sentence != '')|join(' '),
+                        id: 'answer-help-' ~ group.key,
+                    }, with_context: false) }}
                     <button type="submit" name="action" value="answer" class="btn btn-outline-primary w-100 mt-2 text-wrap" style="min-height: 44px;" data-testid="import-to-fix-use">
                         <i class="bi bi-check-lg me-1" aria-hidden="true"></i>{{ 'data_import.to_fix.use'|trans({'%number%': group.rows|format_number}) }}
                     </button>

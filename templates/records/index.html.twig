@@ -42,7 +42,7 @@
                 icon: icon,
                 selected: f.type == type,
                 href: path(type_link.route, type_link.params),
-                attributes: {rel: type_filter.indexable ? null : 'nofollow'},
+                attributes: {rel: type_filter.indexable ? null : 'nofollow', 'data-turbo-action': is_native_app() ? 'replace' : null},
             }]) %}
         {% endfor %}
         {{ include('_seg_switch.html.twig', {
@@ -56,14 +56,14 @@
            chosen count scrolled into view (scroll_tabs_controller.js), the hidden edge fading #}
         {% set chips = constant('SpeedPuzzling\\Web\\Value\\RecordsFilter::PIECES_CHIPS') %}
         <div class="records-scroll" data-controller="scroll-tabs">
-        <div class="records-chip-row records-chip-row-scroll" role="group" aria-label="{{ 'records.filters.pieces'|trans }}" data-scroll-tabs-target="scroller">
+        <div class="filter-bar{{ is_android() ? ' filter-bar--android' }}" role="group" aria-label="{{ 'records.filters.pieces'|trans }}" data-scroll-tabs-target="scroller">
             {% for chip_pieces in chips %}
                 {% set target = f.withPieces(chip_pieces) %}
-                <a class="records-chip{{ pieces == chip_pieces ? ' active' }}" {{ _self.filter_link(target) }}{% if pieces == chip_pieces %} aria-current="page"{% endif %}>
+                <a class="filter-pill" {{ _self.filter_link(target) }}{{ is_native_app() ? ' data-turbo-action="replace"' }}{% if pieces == chip_pieces %} aria-current="page"{% endif %}>
                     {{- 'records.pieces_chip'|trans({'%pieces%': chip_pieces|plain_number}) -}}
                 </a>
             {% endfor %}
-            <form class="records-chip records-chip-form{{ pieces not in chips ? ' active' }}" method="get" action="{{ path('records') }}"{% if pieces not in chips %} data-scroll-tabs-current{% endif %}>
+            <form class="filter-pill records-chip-form{{ pieces not in chips ? ' active' }}" method="get" action="{{ path('records') }}"{{ is_native_app() ? ' data-turbo-action="replace"' }}{% if pieces not in chips %} data-scroll-tabs-current{% endif %}>
                 <input type="hidden" name="type" value="{{ f.type }}">
                 {% for name, value in f.filterParams() %}
                     <input type="hidden" name="{{ name }}" value="{{ value }}">
@@ -94,14 +94,14 @@
                 {% endfor %}
             </div>
             {% if is_member %}
-                {# Date pickers (datepicker_controller.js on <body>): our calendar with a mouse, the device's own on a phone #}
-                {% set date_options = {dateFormat: 'Y-m-d', altInput: true, altInputClass: 'form-control', maxDate: 'today'} %}
                 <div class="records-dates" data-filter-waits>
-                    {% for name, day in {from: f.customFrom, to: f.customTo} %}
-                        <label class="form-label fs-sm mb-0">{{ ('records.custom.' ~ name)|trans }}
-                            <input class="form-control date-picker" type="text" name="{{ name }}" value="{{ day ? day|date('Y-m-d') }}" autocomplete="off" data-datepicker-options="{{ date_options|json_encode }}">
-                        </label>
-                    {% endfor %}
+                    {{ include('filters/_dates.html.twig', {
+                        id_prefix: 'records',
+                        from: f.customFrom ? f.customFrom|date('Y-m-d') : null,
+                        to: f.customTo ? f.customTo|date('Y-m-d') : null,
+                        name_from: 'from',
+                        name_to: 'to',
+                    }, with_context = false) }}
                 </div>
             {% endif %}
         {% endset %}

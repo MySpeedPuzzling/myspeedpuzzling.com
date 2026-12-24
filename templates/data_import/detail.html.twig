@@ -50,7 +50,7 @@
              data-data-import-progress-sheets-text-value="{{ 'data_import.reading.sheets'|trans }}"
              data-data-import-progress-rows-text-value="{{ 'data_import.reading.rows'|trans }}">
             <div class="d-flex align-items-center gap-2">
-                <div class="spinner-border spinner-border-sm text-primary flex-shrink-0" aria-hidden="true" data-data-import-progress-target="spinner"></div>
+                <div class="flex-shrink-0" aria-hidden="true" data-data-import-progress-target="spinner">{{ own_icon('wait', 'line', 'bi') }}</div>
                 <strong data-data-import-progress-target="state" data-testid="import-reading-state" role="status">
                     {{- (status == 'reading' ? 'data_import.reading.reading' : (status == 'fetching' ? 'data_import.reading.fetching' : 'data_import.reading.waiting'))|trans -}}
                 </strong>
@@ -123,7 +123,7 @@
                         {% set line %}
                             {# The same marks as the circles above, without their numbers: the name beside it starts with it #}
                             <span class="flex-shrink-0{{ {done: ' is-done', open: ' is-open', working: ''}[flow_step.state] ?? ' is-closed' }}" style="width: 24px;" aria-hidden="true">
-                                {%- if flow_step.state == 'working' -%}<span class="spinner-border spinner-border-sm text-primary mt-1"></span>
+                                {%- if flow_step.state == 'working' -%}{{ own_icon('wait', 'line', 'bi mt-1') }}
                                 {%- else -%}<span class="step-row__mark step-row__mark--small">{% if flow_step.state == 'done' %}<i class="bi bi-check-lg"></i>{% endif %}</span>
                                 {%- endif -%}
                             </span>

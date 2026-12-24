@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Results\MyData\MyDataResultRow;
 use SpeedPuzzling\Web\Results\OwnFieldFilter\OwnFieldFilterSetup;
 use SpeedPuzzling\Web\Services\OwnFieldFilter\OwnFieldFilterOptions;
 use SpeedPuzzling\Web\Services\OwnFieldFilter\OwnFieldFilterSql;
+use SpeedPuzzling\Web\Services\MyData\MyDataFilterPills;
 use SpeedPuzzling\Web\Services\MyData\OwnCollectionTotals;
 use SpeedPuzzling\Web\Services\MyData\OwnFieldsInMyData;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
@@ -45,6 +46,7 @@ final class MyDataController extends AbstractController
         readonly private OwnFieldsInMyData $ownFieldsInMyData,
         readonly private OwnCollectionTotals $ownCollectionTotals,
         readonly private OwnFieldFilterOptions $ownFieldFilterOptions,
+        readonly private MyDataFilterPills $filterPills,
         readonly private ClockInterface $clock,
     ) {
     }
@@ -88,7 +90,7 @@ final class MyDataController extends AbstractController
                 $filters->fields,
             );
 
-            if ($facts['total'] > 0 && $filters->countable() !== []) {
+            if ($facts->total > 0 && $filters->countable() !== []) {
                 $countLines = $filters->countLines(
                     $this->getMyDataResults->ownFieldCounts($player->playerId, $criteria, $ownSql, $filters->countable()),
                     $criteria->ownFields,
@@ -96,12 +98,15 @@ final class MyDataController extends AbstractController
             }
             $thisYear = (int) $this->clock->now()->format('Y');
 
+            // The years the filter takes (MyDataCriteria) - never one it would silently drop
+            $years = $facts->oldestYear !== null
+                ? range($thisYear, max(MyDataCriteria::MIN_YEAR, min($thisYear, $facts->oldestYear)))
+                : [];
+
             $parameters = [
-                'all_rows' => $facts['total'],
-                // The years the filter takes (MyDataCriteria) - never one it would silently drop
-                'years' => $facts['oldestYear'] !== null
-                    ? range($thisYear, max(MyDataCriteria::MIN_YEAR, min($thisYear, $facts['oldestYear'])))
-                    : [],
+                'all_rows' => $facts->total,
+                'years' => $years,
+                'filter_pills' => $this->filterPills->onResults($criteria, $facts, $years, $filters, $countLines),
             ];
         } else {
             $facts = $this->getMyDataPuzzles->facts($player->playerId);
@@ -113,18 +118,21 @@ final class MyDataController extends AbstractController
                 )
                 : new MyDataOwnFields();
 
-            if ($tab === MyDataTab::Puzzles && $facts['collectionItems'] > 0 && $filters->countable() !== []) {
+            if ($tab === MyDataTab::Puzzles && $facts->collectionItems > 0 && $filters->countable() !== []) {
                 $countLines = $filters->countLines(
                     $this->getMyDataPuzzles->ownFieldCounts($player->playerId, $criteria, $ownSql, $filters->countable()),
                     $criteria->ownFields,
                 );
             }
 
+            $collections = $tab === MyDataTab::Puzzles ? CollectionOrder::withMain($this->getExportableCollections->byPlayerId($player->playerId)) : [];
+
             $parameters = [
-                'all_rows' => $tab === MyDataTab::Puzzles ? $facts['collectionItems'] : $facts['wishList'],
-                'collections' => $tab === MyDataTab::Puzzles ? CollectionOrder::withMain($this->getExportableCollections->byPlayerId($player->playerId)) : [],
+                'all_rows' => $tab === MyDataTab::Puzzles ? $facts->collectionItems : $facts->wishList,
+                'collections' => $collections,
+                'filter_pills' => $this->filterPills->onPuzzles($criteria, $facts, $collections, $filters, $countLines),
                 // The strip of totals: the Puzzles tab only, of the collection chosen (or all) - two statements
-                'totals' => $tab === MyDataTab::Puzzles && $facts['collectionItems'] > 0
+                'totals' => $tab === MyDataTab::Puzzles && $facts->collectionItems > 0
                     ? $this->ownCollectionTotals->ofSignedInViewer($criteria->collectionId)
                     : null,
             ];

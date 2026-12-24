@@ -193,8 +193,8 @@ final class ProgressLeaderboardController extends AbstractController
             'more_window' => $window->showMore(),
             'login_required' => $loginRequired,
             'countries' => $countryOptions,
-            'filter_pills' => $this->filterPills(CountryCode::fromCode($country), $request->getLocale(), $favoritesOnly, $profile !== null, $address),
-            'filters_clear_url' => $address(['country' => null, 'favorites' => null]),
+            'filter_pills' => $this->filterPills($tab === ProgressLeaderboardTab::Karma, $karmaGroup, CountryCode::fromCode($country), $request->getLocale(), $favoritesOnly, $profile !== null, $address),
+            'filters_clear_url' => $address(['kind' => null, 'country' => null, 'favorites' => null]),
             'selected_country' => $country,
             'favorites_only' => $favoritesOnly,
             'karma_group' => $karmaGroup,
@@ -217,11 +217,19 @@ final class ProgressLeaderboardController extends AbstractController
      * @param Closure(array<string, null|string|int>): string $address of this list with these parameters changed
      * @return list<FilterPill>
      */
-    private function filterPills(null|CountryCode $country, string $locale, bool $favoritesOnly, bool $isSignedIn, Closure $address): array
+    private function filterPills(bool $hasKinds, null|KarmaGroup $kind, null|CountryCode $country, string $locale, bool $favoritesOnly, bool $isSignedIn, Closure $address): array
     {
-        $pills = [$country === null
+        $pills = [];
+
+        if ($hasKinds) {
+            $pills[] = $kind === null
+                ? FilterPill::opens('kind', 'thumb', 'karma.leaderboard.kind_label')
+                : FilterPill::chosen('kind', 'thumb', 'karma.kind_filter.' . $kind->value, removeUrl: $address(['kind' => null]));
+        }
+
+        $pills[] = $country === null
             ? FilterPill::opens('country', 'country', 'ladder.country')
-            : FilterPill::chosen('country', 'country', $country->localizedName($locale), isName: true, flag: $country->name, removeUrl: $address(['country' => null]))];
+            : FilterPill::chosen('country', 'country', $country->localizedName($locale), isName: true, flag: $country->name, removeUrl: $address(['country' => null]));
 
         if ($isSignedIn) {
             $pills[] = FilterPill::link('favorites', 'fav', 'xp.leaderboard.favorites_only', $favoritesOnly, $address(['favorites' => $favoritesOnly ? null : 1]));

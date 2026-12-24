@@ -181,7 +181,7 @@ final class InsightsComponentTest extends WebTestCase
 
         $component = $this->createLiveComponent('Insights', [], $client);
         $component->setRouteLocale('en');
-        self::assertCount(0, $component->render()->crawler()->filter('.filter-period-dates'));
+        self::assertCount(0, $component->render()->crawler()->filter('.filter-row-dates'));
 
         $component->set('when', 'custom');
         $crawler = $component->render()->crawler();
@@ -191,9 +191,9 @@ final class InsightsComponentTest extends WebTestCase
         self::assertSame('custom', $insights->when);
         self::assertSame('custom', $insights->period);
         self::assertCount(1, $crawler->filter('#insights-when option[value="custom"][selected]'));
-        self::assertCount(1, $crawler->filter('.filter-period-dates [data-model="from"]'));
-        self::assertCount(1, $crawler->filter('.filter-period-dates [data-model="to"]'));
-        self::assertCount(0, $crawler->filter('.filter-period-dates input[id]'), 'Live carries a field with a known id over into the fresh box, without its picker: after the first day both were gone');
+        self::assertCount(1, $crawler->filter('.filter-row-dates [data-model="on(change)|from"]'));
+        self::assertCount(1, $crawler->filter('.filter-row-dates [data-model="on(change)|to"]'));
+        self::assertCount(0, $crawler->filter('.filter-row-dates input[id]'), 'Live carries a field with an id over into the fresh box, without its picker');
 
         // The first day picked: the range is used, the fields stay for the second one
         $component->set('from', '2025-01-01');
@@ -202,7 +202,7 @@ final class InsightsComponentTest extends WebTestCase
         $insights = $component->component();
         self::assertSame('custom', $insights->period);
         self::assertSame('2025-01-01', $insights->from);
-        self::assertCount(2, $crawler->filter('.filter-period-dates .date-picker'));
+        self::assertCount(2, $crawler->filter('.filter-row-dates .date-picker'));
 
         // A preset afterwards clears the days and the fields go
         $component->set('when', '12m');
@@ -210,7 +210,7 @@ final class InsightsComponentTest extends WebTestCase
         $insights = $component->component();
         self::assertSame('12m', $insights->period);
         self::assertNull($insights->from);
-        self::assertCount(0, $component->render()->crawler()->filter('.filter-period-dates'));
+        self::assertCount(0, $component->render()->crawler()->filter('.filter-row-dates'));
     }
 
     /**
@@ -227,7 +227,7 @@ final class InsightsComponentTest extends WebTestCase
         /** @var Insights $insights */
         $insights = $component->component();
         self::assertNull($insights->period);
-        self::assertCount(0, $crawler->filter('.filter-period-dates'));
+        self::assertCount(0, $crawler->filter('.filter-row-dates'));
     }
 
     private function client(string $player): KernelBrowser

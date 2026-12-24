@@ -14,17 +14,17 @@
             url: collection.collectionId ? url('collection_detail', {collectionId: collection.collectionId, owner_solved: 1}) : url('system_collection_detail', {playerId: collection.playerId, owner_solved: 1}),
             title: collection.name,
             label: 'collection_tools.owner_solved.share'|trans,
-            class: 'btn btn-link btn-sm p-0 fs-sm text-nowrap collection-share-solved',
+            class: 'link-button link-button--quiet fs-sm text-nowrap collection-share-solved',
         }) }}
     {% else %}
-        <a class="fs-sm text-muted text-nowrap" data-testid="collection-share-solved-hint" rel="nofollow" data-turbo="true" data-turbo-frame="modal-frame"
+        <a class="link-button link-button--quiet fs-sm text-nowrap" data-testid="collection-share-solved-hint" rel="nofollow" data-turbo="true" data-turbo-frame="modal-frame"
            href="{{ path('edit_solved_puzzles', {playerId: collection.playerId, 'return': collection.collectionId ? path('collection_detail', {collectionId: collection.collectionId}) : path('system_collection_detail', {playerId: collection.playerId}), 'return_title': collection.name}) }}">
             <i class="bi bi-eye me-1" aria-hidden="true"></i>{{ 'collection_tools.owner_solved.make_visible'|trans }}
         </a>
     {% endif %}
 {% endif %}
 
-<a class="fs-sm text-nowrap" data-testid="collection-filter-by-fields" rel="nofollow"
+<a class="link-button link-button--quiet fs-sm text-nowrap" data-testid="collection-filter-by-fields" rel="nofollow"
    href="{{ path('my_data', {tab: 'puzzles', collection: collection.collectionId ?? 'main'}) }}">
     {{ own_icon('data', 'line', 'bi me-1') }}{{ 'collection_tools.filter.by_my_fields'|trans }}
 </a>

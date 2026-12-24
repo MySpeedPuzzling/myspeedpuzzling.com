@@ -59,7 +59,7 @@
                 <form action="{{ path('pairs_and_teams_delete', {teamId: team.teamId}) }}" method="post">
                     <input type="hidden" name="_token" value="{{ csrf }}">
                     <input type="hidden" name="show" value="{{ show }}">
-                    <button type="submit" class="btn btn-sm btn-outline-danger">{{ 'pairs_and_teams.delete'|trans }}</button>
+                    <button type="submit" class="btn btn-sm btn-delete">{{ 'pairs_and_teams.delete'|trans }}</button>
                 </form>
             {% endif %}
         </div>

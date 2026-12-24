@@ -83,7 +83,7 @@
                             <ul class="wz-items" data-event-wizard-puzzles-existing>
                                 {% for round_puzzle in existing %}
                                     <li>
-                                        <span class="mng-pill">{{ round_puzzle.label }}</span>
+                                        {{ include('_label.html.twig', {label: round_puzzle.label}, with_context = false) }}
                                         <span>{{ round_puzzle.puzzleName }} <small>{{ round_puzzle.manufacturerName }} · {{ round_puzzle.piecesCount }}</small>
                                             {#- Another round of the category has the same puzzle (shared puzzles) -#}
                                             {% if round_puzzle.sharedWithRounds is not empty %}
@@ -94,8 +94,8 @@
                                         </span>
                                         {% if round.unboxed or round_puzzle.unboxed or round_puzzle.hideUntilRoundStarts %}
                                             <span class="wz-items-marks">
-                                                {% if round.unboxed or round_puzzle.unboxed %}<span class="mng-pill" data-event-wizard-puzzles-unboxed><i class="bi bi-box-seam" aria-hidden="true"></i> {{ 'competition.round_puzzles.unboxed.badge'|trans }}</span>{% endif %}
-                                                {% if round_puzzle.hideUntilRoundStarts %}<span class="mng-pill"><i class="bi bi-lock" aria-hidden="true"></i> {{ ('event_wizard.puzzles.secret_' ~ round_puzzle.revealMode.value)|trans }}</span>{% endif %}
+                                                {% if round.unboxed or round_puzzle.unboxed %}{{ include('_label.html.twig', {icon: 'unboxed', label: 'competition.round_puzzles.unboxed.badge'|trans, attributes: {'data-event-wizard-puzzles-unboxed': ''}}, with_context = false) }}{% endif %}
+                                                {% if round_puzzle.hideUntilRoundStarts %}{{ include('_label.html.twig', {kind: 'private', label: ('event_wizard.puzzles.secret_' ~ round_puzzle.revealMode.value)|trans}, with_context = false) }}{% endif %}
                                             </span>
                                         {% endif %}
                                     </li>

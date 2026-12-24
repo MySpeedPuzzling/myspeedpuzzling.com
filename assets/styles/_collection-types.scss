@@ -393,6 +393,25 @@
     margin-bottom: .25rem;
 }
 
+// What the owner does with a collection, beside "Display": the links can take two lines, each 44 px to hit
+.collection-links-row {
+    gap: 0 .5rem;
+
+    > .link-button {
+        display: inline-flex;
+        align-items: center;
+        min-height: 2.75rem;
+
+        :where(html.platform-android) & {
+            min-height: 3rem;
+        }
+    }
+
+    @include media-breakpoint-up(sm) {
+        column-gap: 1rem;
+    }
+}
+
 .library-reorder {
     // Where a finger may be the pointer; a mouse has the handles on hover
     display: none;

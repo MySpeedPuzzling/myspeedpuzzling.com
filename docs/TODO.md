@@ -20,6 +20,8 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] A lost search in both apps (`assets/live_lost_request.js`): turn on airplane mode while a puzzle search waits - one message, never together with the apps' "no connection" page; back online, typing on brings the rows
 - [ ] Quiet buttons nobody has seen in a browser yet: "Not now" on the phone notifications question (after a saved time, after a sent message), Cancel on the sign-in confirmation of the apps, "Maybe later" in the gift voucher window (before Christmas)
 - [ ] Filters kept on Back in both apps: an event's participants, the puzzle database, a collection and a profile's results, a filter on, open a row, Back
+- [x] A filter tapped in both apps on My data, Records, Level and "What should I solve next?", then Back (2026-12-24, iPhone simulator and Android emulator): two filters, one Back leaves the list, the tab's first screen is there and not white
+- [ ] The same in one of the apps with a piece count of Records and the filter of a player's achievements: one Back leaves the page
 - [ ] Brand and artist picker on a profile's results (no test presses them in a browser): choose one, take it away with its ×, Back
 - [ ] Android Back with a window over a window (the time question over the edit form): it closes only the upper one, the form keeps what was typed
 - [ ] The spreadsheet import on a phone in both apps: lines between the rows and grey examples on "What will be added", the rows that wait and the undo page
@@ -28,6 +30,11 @@ that would otherwise be forgotten. Newest section on top.
 
 ## Coloured frames (`CardFrameGuardTest`, 2026-12-24)
 - [ ] The import's message over the screen (`data_import/_answer_said_message`): decided with the notices
+
+## Labels, the pages of an online event (`docs/design-system/labels.md`, 2026-12-24)
+- [ ] `mng-pill` is no leftover: the Results desk, the control room, online round settings, the venue and the hosts' pages keep it until
+  they get the shared look, in March at the earliest. Then `.mng-pill` in `_organizer.scss` / `_results-desk.scss` and the `tone` of
+  `organizer/_header.html.twig` go
 
 ## Parts that load after the page (`_loading.html.twig`, DESIGN.md "The Loading Rule", 2026-12-24)
 - [ ] An answer that stops after its headers: Turbo counts the frame as loaded then, so the words after ten seconds and "Try again" never come, only the shapes stay
@@ -191,6 +198,8 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] "Watch the broadcast": a stream whose owner turned off "Allow embedding" shows YouTube's "Video unavailable" in our player (walked 2026-12-24, desktop Chrome: an embeddable video plays inline from `youtube-nocookie`) - the director's card says to allow it (2026-12-24); check the link with YouTube's oEmbed when it is saved
 - [x] A "Watch the broadcast" link on the event page while it exists, next to "Watch live" (2026-12-24, §3 "As built: B" B2)
 - [x] Jan decided "Don't ask again": an agreement without the broadcast line keeps the person off the program's wall, no new card (2026-12-24, §3 "As built: B" B2)
+- [x] Commentator seats: up to four a day, a host's or by link, on / off air by the director, removed = gone from the hall (2026-12-24, §3 "As built: B" B3)
+- [ ] Commentator seats: walk two real seats on RealtimeKit (echo with speakers, the seat's own tile on the program) - the harness and the endpoint tests only so far
 - [ ] Walk the hosts' Stage page with the branch's own JS build (A0 ran "Back to the call", the Share rule and `joinPublicRoom` only in the stage harness)
 - [x] People on the stage in a simple-timer round: traced 2026-12-21 - such a round has no live video (`OnlineRound::changeSettings()`), the E2 walk had forced it on by SQL; nobody of it is asked (`not_in_room`). Whether a simple-timer person should ever have a camera in the lounge is a product question, not a bug - answered by A4 (2026-12-24): a talking camera by their own tap (venue-parts.md §3 "As built: A4")
 - [x] Walk a guest's picture on the stage in a camera round (hosts' preview and finished phones) - walked 2026-12-21 on RealtimeKit: 0 bytes of the guest's (or anybody's) picture on the solving phone, "Participants see each other" off and on - venue-parts.md §3 "As built: E" "Walk of a camera round"
@@ -4017,4 +4026,13 @@ After 28 February 2027 (a live online event uses these pages until then), with `
 - [ ] Round stopwatch: "show the puzzle at the start" (`round_stopwatch_reveal_controller.js`).
 - [ ] Display editor: leave without saving (`display_editor_controller.js`).
 - [ ] Live results entry (`live_results_controller.js`, three places).
+- [ ] Control room: the test start, the puzzle at the start (`online_control_controller.js`). Results desk: take an entry out, leave (`results_desk_controller.js`).
+- [ ] "Replace a saved result?" (`replace_results_dialog.js`) in the order of the other windows: "Enter into … instead", "Replace", "Go back" last, on a phone as plain text. Not before: the hosts know where the buttons are.
+- [ ] Solid red buttons (`btn-danger`) in the control room (end the round), the host's video console, the live results entry, "Leave" in the question before one leaves an online page (`assets/online/leave_question.js`) and "Sign in" on the results desk: white with red words where something is lost (`.btn-delete`), else the main button.
+- [ ] The admin pages (approvals, merge and change requests, reports, imports) still have solid red buttons, too; no hurry.
+- [ ] Participants sheet: the row "All / Not in any round / Not linked" is a dark chip; it becomes the pale coral pill of the players' pages (`.filter-pill` with `aria-pressed`).
 - [ ] Leaving an organiser page with unsaved changes (`organizer_leave_guard.js`, `sheet_save_queue.js`, `round_seating_controller.js`): all together, `turbo:before-visit` needs its answer at once.
+
+## The list behind ⋯ on the organiser pages (`docs/features/organizer-pages.md`, DESIGN.md "The List Rule", 2026-12-24)
+
+- [ ] After 28 February 2027 (a live online event uses these pages until then): on a phone from the bottom, for all organiser lists together (`organizer/_menu.html.twig`, the results desk's rows, `mng-pop`), with arrow keys inside the list (today only Tab and Escape) and what removes always last, in red ("Clear all marks" under "Qualified" is grey and third, "Clear all" of the seating is red and last).

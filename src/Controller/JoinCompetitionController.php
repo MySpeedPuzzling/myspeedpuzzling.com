@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Exceptions\RegistrationNotOpen;
 use SpeedPuzzling\Web\Message\JoinCompetition;
 use SpeedPuzzling\Web\Query\GetCompetitionEvents;
 use SpeedPuzzling\Web\Query\GetCompetitionParticipants;
+use SpeedPuzzling\Web\Query\GetEditionRounds;
 use SpeedPuzzling\Web\Query\GetEventAttendance;
 use SpeedPuzzling\Web\Query\GetOwnPaidRegistration;
 use SpeedPuzzling\Web\Query\GetMarketplaceEvents;
@@ -22,6 +23,7 @@ use SpeedPuzzling\Web\Services\ParticipantsSheetLiveUpdates;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\ClaimOutcome;
 use SpeedPuzzling\Web\Value\CountryCode;
+use SpeedPuzzling\Web\Value\EventTitle;
 use SpeedPuzzling\Web\Value\EventJustJoined;
 use SpeedPuzzling\Web\Value\ParticipantClaimPolicy;
 use SpeedPuzzling\Web\Value\RegistrationStatus;
@@ -57,6 +59,7 @@ final class JoinCompetitionController extends AbstractController
         private readonly ParticipantsSheetLiveUpdates $sheetLiveUpdates,
         private readonly GetParticipantClaimPolicy $getParticipantClaimPolicy,
         private readonly RateLimiterFactoryInterface $participantClaimLimiter,
+        private readonly GetEditionRounds $getEditionRounds,
     ) {
     }
 
@@ -127,7 +130,7 @@ final class JoinCompetitionController extends AbstractController
                 return $this->redirect($competitionUrl);
             }
 
-            return $this->afterJoin($joined, $competition, $profile, $competitionUrl);
+            return $this->afterJoin($joined, $competition, $profile, $competitionUrl, $this->joinedFlash($competition));
         }
 
         $isGoing = count($this->getCompetitionParticipants->getPlayerConnections($competitionId, $profile->playerId)) > 0;
@@ -162,7 +165,7 @@ final class JoinCompetitionController extends AbstractController
                     $matchingParticipantId = null;
                 } else {
                     return $this->claimNotLinked($outcome, $competitionId, $competitionUrl)
-                        ?? $this->afterJoin($joined, $competition, $profile, $competitionUrl);
+                        ?? $this->afterJoin($joined, $competition, $profile, $competitionUrl, $this->joinedFlash($competition));
                 }
             }
         }
@@ -182,7 +185,25 @@ final class JoinCompetitionController extends AbstractController
             'matching_participant_id' => $matchingParticipantId,
             'same_name_count' => $sameNameCount,
             'claims_need_approval' => $claimPolicy === ParticipantClaimPolicy::Approval,
+            'is_over' => $this->isOver($competition),
         ]);
+    }
+
+    private function joinedFlash(CompetitionEvent $competition): string
+    {
+        return $this->isOver($competition) ? 'flashes.competition_on_list_success' : 'flashes.competition_join_success';
+    }
+
+    /**
+     * Over by the event page's own rule (EventTitle) - the rounds stand in only where the event has no dates
+     */
+    private function isOver(CompetitionEvent $competition): bool
+    {
+        $rounds = $competition->dateFrom === null && $competition->dateTo === null
+            ? $this->getEditionRounds->forCompetition($competition->id)
+            : [];
+
+        return EventTitle::forCompetition($competition, null, $rounds, $this->clock->now())->isPast;
     }
 
     /**

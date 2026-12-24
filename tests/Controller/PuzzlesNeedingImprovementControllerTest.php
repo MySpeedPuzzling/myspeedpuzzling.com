@@ -38,7 +38,7 @@ final class PuzzlesNeedingImprovementControllerTest extends WebTestCase
         self::assertCount(0, $crawler->filter('#improvement-action-' . PuzzleFixture::PUZZLE_9000 . '[data-turbo-frame="modal-frame"]'));
         // No collection filter, no wrong pictures
         self::assertCount(0, $crawler->filter('input[name="collection"]'));
-        self::assertCount(0, $crawler->filter('#improvement-missing option[value="wrong-picture"]'));
+        self::assertCount(0, $crawler->filter('#improvement-missing-wrong-picture'));
         self::assertCount(0, $crawler->filter('#improvement-action-' . PuzzleFixture::PUZZLE_1500_01));
         self::assertCount(0, $crawler->filter('[id^="improvement-wrong-picture-"]'));
     }
@@ -74,7 +74,7 @@ final class PuzzlesNeedingImprovementControllerTest extends WebTestCase
 
         $this->assertResponseIsSuccessful();
         self::assertCount(1, $crawler->filter('input[name="collection"][checked]'));
-        self::assertCount(1, $crawler->filter('#improvement-missing option[value="image"][selected]'));
+        self::assertCount(1, $crawler->filter('#improvement-missing-image[checked]'));
         self::assertStringNotContainsString('waiting for review', $crawler->filter('#improvement-image-' . PuzzleFixture::PUZZLE_2000)->text());
         // A new photo of PUZZLE_500_02 waits for review (CHANGE_REQUEST_WITH_IMAGE); the button stays
         self::assertSame('Image suggested, waiting for review', $crawler->filter('#improvement-image-' . PuzzleFixture::PUZZLE_500_02)->text());
@@ -92,7 +92,7 @@ final class PuzzlesNeedingImprovementControllerTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/puzzles-needing-improvement?missing=wrong-picture');
 
         $this->assertResponseIsSuccessful();
-        self::assertCount(1, $crawler->filter('#improvement-missing option[value="wrong-picture"][selected]'));
+        self::assertCount(1, $crawler->filter('#improvement-missing-wrong-picture[checked]'));
         self::assertCount(1, $crawler->filter('#improvement-wrong-picture-' . PuzzleFixture::PUZZLE_1500_01));
         self::assertCount(1, $crawler->filter('.list-group-item'));
     }
@@ -105,7 +105,7 @@ final class PuzzlesNeedingImprovementControllerTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/puzzles-needing-improvement?missing=ean&brand=' . ManufacturerFixture::MANUFACTURER_RAVENSBURGER . '&collection=1');
 
         $this->assertResponseIsSuccessful();
-        self::assertCount(1, $crawler->filter('#improvement-missing option[value="ean"][selected]'));
+        self::assertCount(1, $crawler->filter('#improvement-missing-ean[checked]'));
         self::assertCount(1, $crawler->filter('#improvement-brand option[value="' . ManufacturerFixture::MANUFACTURER_RAVENSBURGER . '"][selected]'));
     }
 
@@ -114,6 +114,23 @@ final class PuzzlesNeedingImprovementControllerTest extends WebTestCase
      * "Pending proposal" (Jan, 2026-12-04): a guest sees what the catalogue has now. CHANGE_REQUEST_WITH_IMAGE proposes a
      * new photo of PUZZLE_500_02.
      */
+    public function testTheChosenBrandIsNamedWhenNothingOfItIsLeft(): void
+    {
+        $browser = self::createClient();
+
+        $crawler = $browser->request('GET', '/en/puzzles-needing-improvement?missing=image&brand=' . ManufacturerFixture::MANUFACTURER_TREFL);
+
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('0 puzzles', $crawler->filter('.filter-place')->text());
+        self::assertStringContainsString('Trefl', $crawler->filter('.filter-pill--chosen')->last()->text());
+        self::assertCount(1, $crawler->filter('#improvement-brand option[value="' . ManufacturerFixture::MANUFACTURER_TREFL . '"][selected]'));
+        self::assertCount(0, $crawler->filter('.nothing-here a[data-turbo-action]'));
+
+        // In the apps the same list replaces the screen, so Back leaves it
+        $app = $browser->request('GET', (string) $browser->getRequest()->getRequestUri(), server: ['HTTP_USER_AGENT' => 'MySpeedPuzzling iOS/1.3.1; Hotwire Native iOS']);
+        self::assertCount(1, $app->filter('.nothing-here a[data-turbo-action="replace"]'));
+    }
+
     public function testASuggestionWaitingForReviewIsShownToSignedInPlayersOnly(): void
     {
         $browser = $this->client();

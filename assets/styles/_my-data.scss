@@ -32,33 +32,6 @@
         }
     }
 
-    // Phone: the filters fold behind "Filters" so the rows start on the first screen
-    .my-data-more > summary {
-        display: inline-flex;
-        list-style: none;
-
-        &::-webkit-details-marker {
-            display: none;
-        }
-    }
-
-    .my-data-more[open] > summary {
-        margin-bottom: .5rem;
-    }
-
-    // Wide: always open, no summary. A browser without ::details-content keeps the disclosure - still usable
-    @media (min-width: 992px) {
-        @supports selector(::details-content) {
-            .my-data-more::details-content {
-                content-visibility: visible;
-            }
-
-            .my-data-more > summary {
-                display: none;
-            }
-        }
-    }
-
     .my-data-puzzle {
         min-width: 16rem;
         max-width: 24rem;
@@ -195,7 +168,11 @@
 .my-data-own-counts {
     display: flex;
     flex-direction: column;
-    gap: .375rem;
+    gap: .625rem;
+
+    &.filter-pills--android {
+        gap: 14px;
+    }
 }
 
 .my-data-own-count {
@@ -215,8 +192,11 @@
 
 .my-data-own-count-chips {
     display: flex;
-    gap: .25rem;
+    gap: .4rem;
     min-width: 0;
+    // Room for the touch area and the focus ring: a sliding row cuts what stands out
+    margin-block: -5px;
+    padding-block: 5px;
     overflow-x: auto;
     scrollbar-width: none;
     -webkit-overflow-scrolling: touch;
@@ -225,21 +205,17 @@
         display: none;
     }
 
-    .btn {
-        flex: 0 0 auto;
-        white-space: nowrap;
-    }
-
     @media (min-width: 992px) {
         flex-wrap: wrap;
+        row-gap: .625rem;
         overflow-x: visible;
     }
-}
 
-.my-data-own-count-n {
-    font-variant-numeric: tabular-nums;
-    opacity: .75;
-    margin-left: .125rem;
+    .filter-pills--android & {
+        margin-block: -7px;
+        padding-block: 7px;
+        row-gap: 14px;
+    }
 }
 
 // Ticking results (result_selection_controller.js): the table's boxes are always there, the phone's list shows its own

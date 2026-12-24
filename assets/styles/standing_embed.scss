@@ -54,6 +54,10 @@ $lg-pill-ink: #4b5160;
 $lg-muted: #5b616d;
 @import 'league';
 @import 'league-ranking';
+// An embedded league's folds keep their size and room
+.lg-how > .fold-line { padding: .375rem 0; }
+.lg-how > .fold-line > .fold-title { font-size: .9375rem; }
+.lg-folds .fold-more > .fold-line { padding: .375rem 0; }
 
 $embed-muted: #5b616d;
 $embed-dark-text: #e9ecf2;

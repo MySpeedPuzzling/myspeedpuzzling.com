@@ -161,18 +161,6 @@
     overflow-wrap: anywhere;
 }
 
-// Nothing coming: the note, and "Add event" for its team
-.ev-org-empty {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: .75rem 1rem;
-    padding: 1rem;
-    border: 1px dashed $gray-400;
-    border-radius: 12px;
-    background: $ev-sunken;
-}
-
 .ev-org-empty-text {
     margin: 0;
     color: $ev-ink-2;

@@ -1,0 +1,21 @@
+{#
+    A commentator seat that does not open (OnlineBroadcastSeatController: removed, "Broadcast" off, an unknown link) - the
+    same page for every case, standalone like the seat's page
+#}
+<!doctype html>
+<html lang="{{ locale }}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex,nofollow">
+    <meta name="referrer" content="same-origin">
+    <title>{{ 'online_broadcast.seats.gone_title'|trans }}</title>
+    {{ encore_entry_link_tags('app') }}
+</head>
+<body class="p-4" data-broadcast-seat-gone>
+    <main class="container" style="max-width: 36rem">
+        <h1 class="h4">{{ 'online_broadcast.seats.gone_title'|trans }}</h1>
+        <p class="mb-0">{{ 'online_broadcast.seats.gone_text'|trans }}</p>
+    </main>
+</body>
+</html>

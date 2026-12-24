@@ -691,6 +691,8 @@ $mng-focus: 0 0 0 3px rgba($primary-ink, .28);
     align-items: center;
 }
 
+// Only the pages of an online event (control room, settings, venue) and the Results desk, until they follow (docs/TODO.md).
+// A state on every other page is _label.html.twig
 .mng-pill {
     display: inline-flex;
     gap: .25rem;
@@ -770,13 +772,6 @@ $mng-focus: 0 0 0 3px rgba($primary-ink, .28);
         background: $primary;
         content: '';
     }
-}
-
-// Not a colour alone: a cross and an edge
-.mng-pill--rejected {
-    background: $mng-danger-soft;
-    color: $mng-danger;
-    box-shadow: inset 0 0 0 1px rgba($mng-danger, .35);
 }
 
 // ---- Notice: one thing to know, one thing to do ------------------------------------------------------------------
@@ -1410,7 +1405,8 @@ $mng-focus: 0 0 0 3px rgba($primary-ink, .28);
     display: none;
 }
 
-// ---- ⋯ menu (organizer_menu_controller.js) -----------------------------------------------------------------------
+// ---- ⋯ menu (organizer_menu_controller.js): the look of the shared list (DESIGN.md "The List Rule", _action-list.scss),
+//      beside its button on a phone too
 
 .mng-menu--button > summary {
     list-style: none;
@@ -1464,12 +1460,12 @@ $mng-focus: 0 0 0 3px rgba($primary-ink, .28);
     top: calc(100% + .375rem);
     right: 0;
     width: max-content;
-    min-width: 13rem;
-    max-width: min(20rem, calc(100vw - 2rem));
+    min-width: 200px;
+    max-width: min(320px, calc(100vw - 2rem));
     margin: 0;
-    padding: .375rem;
-    border: 1px solid $mng-line;
-    border-radius: .75rem;
+    padding: .4rem 0;
+    border: 0;
+    border-radius: $action-list-radius;
     // A shade at the edge behind which more items are: the white ones go with the items and cover it at the list's ends
     background:
         linear-gradient($white 40%, rgba($white, 0)) top / 100% 2.5rem no-repeat local,
@@ -1477,7 +1473,7 @@ $mng-focus: 0 0 0 3px rgba($primary-ink, .28);
         linear-gradient(rgba($gray-900, .16), rgba($gray-900, 0)) top / 100% 1rem no-repeat scroll,
         linear-gradient(rgba($gray-900, 0), rgba($gray-900, .16)) bottom / 100% 1rem no-repeat scroll,
         $white;
-    box-shadow: 0 .25rem .75rem rgba($gray-900, .08), 0 1rem 2rem rgba($gray-900, .12);
+    box-shadow: $shadow-action-list;
     list-style: none;
     scroll-margin: 1rem;
     // Longer than the room beside its button: it scrolls, not the page under it (organizer_menu_controller.js sets the height)
@@ -1497,36 +1493,59 @@ $mng-focus: 0 0 0 3px rgba($primary-ink, .28);
     }
 }
 
+// What deletes stands after a line, as in every list
+.mng-menu-list,
+.ev-menu-list {
+    > li:not(:has(.mng-menu-item--danger)) + li:not([hidden]):has(.mng-menu-item--danger) {
+        margin-top: .3rem;
+        padding-top: .3rem;
+        background: linear-gradient($gray-300, $gray-300) .9rem 0 / calc(100% - 1.8rem) 1px no-repeat;
+    }
+}
+
 .mng-menu-item {
     display: flex;
-    gap: .625rem;
+    gap: .75rem;
     align-items: center;
     width: 100%;
-    min-height: 2.75rem;
-    padding: .375rem .75rem;
+    min-height: 44px;
+    padding: .375rem .9rem;
     border: 0;
-    border-radius: .5rem;
     background: none;
     color: $mng-ink;
     font-size: .9375rem;
+    line-height: 1.25;
     text-align: left;
     text-decoration: none;
     cursor: pointer;
 
-    // With a mouse a long menu stays in the window
-    @media (min-width: 992px) and (hover: hover) and (pointer: fine) {
-        min-height: 2.25rem;
+    html.platform-android & {
+        min-height: 48px;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+        min-height: 38px;
     }
 
     &:hover,
-    &:focus-visible {
+    &:focus-visible,
+    &:active {
         background: $gray-200;
         color: $mng-ink;
     }
 
+    &:focus-visible {
+        outline: 2px solid $primary;
+        outline-offset: -2px;
+    }
+
     .bi {
         flex: none;
-        color: $mng-muted;
+        width: 24px;
+        color: $gray-700;
+        font-size: 18px;
+        line-height: 1;
+        text-align: center;
     }
 
     &:disabled {
@@ -1545,8 +1564,9 @@ $mng-focus: 0 0 0 3px rgba($primary-ink, .28);
 
 .mng-menu-item--danger,
 .mng-menu-item--danger:hover,
+.mng-menu-item--danger:focus-visible,
 .mng-menu-item--danger .bi {
-    color: $mng-danger;
+    color: $primary-ink;
 }
 
 // Cannot be done now, and why
@@ -1804,61 +1824,6 @@ html:has(.has-bar) {
     }
 }
 
-// ---- Question before something goes (organizer_confirm_controller.js) --------------------------------------------
-
-.mng-dialog {
-    width: min(28rem, calc(100vw - 2rem));
-    // In the middle also as the last child of a card, which has no margin below
-    margin: auto !important;
-    padding: 1.25rem;
-    border: 0;
-    border-radius: 1rem;
-    color: $mng-ink;
-    box-shadow: 0 1rem 3rem rgba($gray-900, .25);
-
-    &::backdrop {
-        background: rgba($gray-900, .45);
-    }
-}
-
-.mng-dialog-title {
-    margin: 0 0 .5rem;
-    font-size: 1.125rem;
-    font-weight: 600;
-    overflow-wrap: anywhere;
-}
-
-.mng-dialog-text {
-    margin: 0;
-    color: $gray-700;
-    white-space: pre-line;
-}
-
-.mng-dialog-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: .5rem;
-    justify-content: flex-end;
-    margin-top: 1.25rem;
-
-    @include media-breakpoint-down(sm) {
-        flex-direction: column-reverse;
-
-        .btn {
-            width: 100%;
-            min-height: 2.75rem;
-        }
-    }
-}
-
-.mng-danger-button,
-.mng-danger-button:hover,
-.mng-danger-button:focus-visible {
-    border-color: $mng-danger;
-    background: $mng-danger;
-    color: $white;
-}
-
 // ---- Small pictures on demand ------------------------------------------------------------------------------------
 
 .mng-thumb {
@@ -1926,9 +1891,16 @@ html:has(.has-bar) {
         right: auto;
         left: 0;
         width: min(30rem, calc(100vw - 8rem));
+        max-width: min(20rem, calc(100vw - 2rem));
         margin: 0;
         padding: .875rem;
     }
+}
+
+// The line of facts is clipped (its dots), so the open list would lie under the next row
+.mng-facts:has(.mng-pop[open]) {
+    position: relative;
+    z-index: 1020;
 }
 
 // What is done and needs nothing any more is one line: the card's head, which folds the rows below it
@@ -3525,7 +3497,7 @@ html:has(.has-bar) {
 .mng-menu-note {
     max-width: 18rem;
     margin: 0;
-    padding: .5rem .75rem;
+    padding: .5rem .9rem;
     color: $mng-muted;
     font-size: .875rem;
 }
@@ -4889,9 +4861,13 @@ html:has(.has-bar) {
     margin-top: 1.5rem;
 }
 
-.import-count {
-    padding: .25rem .75rem;
-    font-size: 1rem;
+// "1 new · 2 updated · 1 skipped": a row left out waits for the organiser
+.import-summary {
+    margin-top: .25rem;
+
+    > [data-import-action='skipped'] {
+        color: $primary-ink;
+    }
 }
 
 .import-table > :not(caption) > * > * {

@@ -17,10 +17,10 @@
                 <p class="ev-note">{{ 'events_page.archive.none'|trans }}</p>
             {% else %}
                 {% set newest = page.archiveYears|first %}
-                <nav class="ev-years" aria-labelledby="ev-archive-title">
+                <nav class="filter-pills{{ is_android() ? ' filter-pills--android' }} ev-years" aria-labelledby="ev-archive-title">
                     {% for archive_year in page.archiveYears %}
-                        <a class="ev-chip ev-year" href="{{ path('events_archive', {year: archive_year.year}) }}" data-ev-year="{{ archive_year.year }}" data-action="events-page#toggleYear" aria-current="{{ archive_year.year == newest.year ? 'true' : 'false' }}">
-                            {{- archive_year.year }} <span class="ev-chip-n">{{ archive_year.occurrenceCount }}</span>
+                        <a class="filter-pill" href="{{ path('events_archive', {year: archive_year.year}) }}" data-ev-year="{{ archive_year.year }}" data-action="events-page#toggleYear" aria-current="{{ archive_year.year == newest.year ? 'true' : 'false' }}">
+                            {{- archive_year.year }} <span class="filter-pill-n">{{ archive_year.occurrenceCount }}</span>
                         </a>
                     {% endfor %}
                 </nav>

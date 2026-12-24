@@ -40,7 +40,8 @@
                     <p class="pf-found">{{ own_icon('pplus', 'line', 'bi') }} {{ 'partner_finder.page.found_here'|trans({'%count%': found_count}) }}</p>
                 {% endif %}
             </div>
-            {% if listings and own is null %}
+            {# With nobody listed yet the button stands in the empty list below, where the words say why #}
+            {% if listings and own is null and listings.rows is not empty %}
                 <a class="btn btn-primary pf-list-me" href="{{ list_me_url }}" data-turbo-frame="modal-frame" rel="nofollow">
                     {{ own_icon('pplus', 'line', 'bi me-1') }}{{ 'partner_finder.page.list_me'|trans }}
                 </a>
@@ -61,14 +62,12 @@
             {% endif %}
 
             {% if others is empty %}
-                <div class="pf-empty">
-                    {{ own_icon('pplus', 'line', 'bi pf-empty-icon') }}
-                    <p class="pf-empty-title">{{ 'partner_finder.page.empty_title'|trans }}</p>
-                    <p class="pf-empty-text">{{ (own ? 'partner_finder.page.empty_text_listed' : 'partner_finder.page.empty_text')|trans }}</p>
-                    {% if own is null %}
-                        <a class="btn btn-primary btn-sm" href="{{ list_me_url }}" data-turbo-frame="modal-frame" rel="nofollow">{{ 'partner_finder.page.list_me'|trans }}</a>
-                    {% endif %}
-                </div>
+                {{ include('_nothing_here.html.twig', {
+                    rows: 'people',
+                    title: 'partner_finder.page.empty_title'|trans,
+                    text: (own ? 'partner_finder.page.empty_text_listed' : 'partner_finder.page.empty_text')|trans,
+                    button: own is null ? {url: list_me_url, label: 'partner_finder.page.list_me'|trans, attributes: {'data-turbo-frame': 'modal-frame', rel: 'nofollow'}} : null,
+                }, with_context = false) }}
             {% else %}
                 {% if own %}
                     <h2 class="part-title mt-4 mb-2">{{ 'partner_finder.page.others'|trans }}</h2>

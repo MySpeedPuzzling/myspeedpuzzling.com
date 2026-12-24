@@ -36,7 +36,7 @@
         {% endif %}
 
         {% if this.badges is empty %}
-            <p class="achievements-showcase-empty">{{ 'badges.waiting_teaser_zero'|trans }}</p>
+            {{ include('_status_line.html.twig', {icon: 'medal', text: 'badges.waiting_teaser_zero'|trans, class: 'mb-0', testid: 'achievements-showcase-empty'}, with_context = false) }}
         {% elseif shown is not empty %}
             <ul class="achievements-showcase-row">
                 {% for badge in shown %}

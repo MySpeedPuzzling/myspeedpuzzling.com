@@ -7,7 +7,7 @@
 
     Variables: criteria (MyDataCriteria), page (MyDataPage), all_rows (rows of the tab without filters), columns
     (column id => shown), own_fields (MyDataOwnFields - the signed-in player's own, for this page's rows only),
-    years (results), collections (puzzles; the library's order, null = the main one), own_filters (OwnFieldFilterSetup - the signed-in player's own fields as
+    filter_pills (MyDataFilterPills), years (results), collections (puzzles; the library's order, null = the main one), own_filters (OwnFieldFilterSetup - the signed-in player's own fields as
     filters), own_counts (OwnFieldCountLine list - their counts per value).
 #}
 
@@ -30,32 +30,25 @@
 
     {{ include('my_data/_tabs.html.twig', {active: tab}, with_context = false) }}
 
-    {{ include('my_data/_toolbar.html.twig') }}
+    {% if all_rows > 0 %}
+        {{ include('my_data/_toolbar.html.twig') }}
+    {% endif %}
 
     {% if tab == 'puzzles' %}
         {{ include('my_data/_totals.html.twig', {totals: totals|default(null)}) }}
     {% endif %}
 
-    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
-        <p class="fs-sm text-muted mb-0" data-testid="my-data-summary" data-total="{{ page.total }}">
-            {% if page.total > 0 %}
-                {{ 'my_data.summary.range'|trans({'%from%': page.firstRow|format_number, '%to%': page.lastRow|format_number, '%total%': page.total|format_number}) }}
-                {% if page.total != all_rows %}· {{ 'my_data.summary.all'|trans({'%all%': all_rows|format_number}) }}{% endif %}
-            {% elseif all_rows > 0 %}
-                {{ 'my_data.empty.filtered'|trans }}
-            {% else %}
-                {{ ('my_data.empty.' ~ tab)|trans }}
+    {% if page.rows is not empty %}
+        <div class="d-flex align-items-center justify-content-end gap-2 mb-2">
+            {% if selectable %}
+                <p class="fs-sm text-muted mb-0 me-auto" data-testid="my-data-select-hint"><i class="bi bi-people me-1" aria-hidden="true"></i>{{ 'my_data.select.hint'|trans }}</p>
+                <button type="button" class="btn btn-outline-secondary btn-sm my-data-tap flex-shrink-0 d-lg-none" data-result-selection-target="start" data-action="result-selection#start" aria-pressed="false" data-testid="my-data-select">
+                    <i class="bi bi-check2-square me-1" aria-hidden="true"></i>{{ 'my_data.select.button'|trans }}
+                </button>
             {% endif %}
-        </p>
-
-        {% if selectable %}
-            <button type="button" class="btn btn-outline-secondary btn-sm my-data-tap d-lg-none" data-result-selection-target="start" data-action="result-selection#start" aria-pressed="false" data-testid="my-data-select">
-                <i class="bi bi-check2-square me-1" aria-hidden="true"></i>{{ 'my_data.select.button'|trans }}
-            </button>
-        {% endif %}
-        {{ include('my_data/_columns.html.twig') }}
-    </div>
-    {% if selectable %}<p class="fs-sm text-muted mb-2" data-testid="my-data-select-hint"><i class="bi bi-people me-1" aria-hidden="true"></i>{{ 'my_data.select.hint'|trans }}</p>{% endif %}
+            {{ include('my_data/_columns.html.twig') }}
+        </div>
+    {% endif %}
 
     {{ include('my_data/_own_counts.html.twig') }}
 
@@ -79,6 +72,17 @@
                 {% endif %}
             </nav>
         {% endif %}
+    {% elseif all_rows > 0 %}
+        {% set pills_on = filter_pills|filter(pill => pill.isOn) %}
+        {{ include('_nothing_found.html.twig', {
+            rows: tab == 'results' ? 'results' : 'puzzles',
+            filters: pills_on|length,
+            query: criteria.search,
+            clear: {url: path('my_data', criteria.queryWithoutFilters), attributes: {rel: 'nofollow'}},
+            clear_search: {url: path('my_data', criteria.query({q: null})), label: 'filters.clear_search'|trans, attributes: {rel: 'nofollow'}},
+        }, with_context = false) }}
+    {% else %}
+        {{ include('_nothing_here.html.twig', {rows: tab == 'results' ? 'results' : 'puzzles', title: ('my_data.empty.' ~ tab)|trans}, with_context = false) }}
     {% endif %}
 </div>
 {% endblock %}

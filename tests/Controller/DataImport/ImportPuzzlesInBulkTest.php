@@ -767,7 +767,8 @@ final class ImportPuzzlesInBulkTest extends WebTestCase
         self::assertCount(0, $chooser->filter('[data-import-flow-screen] [checked], [data-import-flow-screen] [selected], [data-import-flow-screen] [autofocus]'));
         self::assertCount(0, $cards->filter('.btn-outline-success, .text-success'));
         self::assertSame([$cards->first()->attr('class')], array_unique($cards->each(static fn (Crawler $card): null|string => $card->attr('class'))), 'every card looks the same');
-        self::assertStringNotContainsString('This one', $cards->text());
+        self::assertCount(0, $chooser->filter('[data-testid="import-chooser-candidate"][aria-current]'));
+        self::assertStringNotContainsString('Picked', $cards->text());
         self::assertSame('undecided', $this->importPuzzle($importId, 'Zq9m Twin Zebra')['choice']);
         self::assertStringContainsString('so we never pick for you', $chooser->filter('[data-testid="import-explain-pick"]')->text());
         // "None of these" is folded, with the search, "Keep it just for me" and "Don't import it" in it

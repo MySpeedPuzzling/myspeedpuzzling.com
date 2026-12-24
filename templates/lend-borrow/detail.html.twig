@@ -4,8 +4,7 @@
 
 {% block content %}
 {% set can_select = isOwnProfile and hasMembership %}
-<div data-controller="collection-items{{ can_select ? ' collection-selection' }}"
-     {% if can_select %}
+<div{% if can_select %} data-controller="collection-selection"
      data-collection-selection-count-text-value="{{ browser_translation('collection_selection.selected_count')|json_encode }}"
      data-action="click->collection-selection#cardClick keydown.esc@document->collection-selection#escape turbo:submit-end@document->collection-selection#submitted"
      {% endif %}>

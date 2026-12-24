@@ -97,12 +97,9 @@
                 {{ _self.hidden(card, csrf, flow, done) }}
                 <input type="hidden" name="catalogue" value="{{ puzzle.puzzleId }}">
                 <button type="submit" name="action" value="catalogue"
-                        class="btn {{ is_chosen ? 'btn-outline-success' : 'btn-outline-secondary' }} w-100 p-3 text-body bg-body" style="min-height: 44px; white-space: normal;"
+                        class="btn btn-outline-secondary w-100 p-3 text-body bg-body{{ is_chosen ? ' import-picked' }}"{% if is_chosen %} aria-current="true"{% endif %} style="min-height: 44px; white-space: normal;"
                         data-testid="import-chooser-candidate" data-puzzle-id="{{ puzzle.puzzleId }}">
-                    {{ include('data_import/_catalogue_puzzle.html.twig', {puzzle: puzzle, file_pieces: card.piecesCount, large: true}, with_context = false) }}
-                    {% if is_chosen %}
-                        <span class="d-block mt-2 fw-semibold text-success"><i class="bi bi-check-circle-fill me-1" aria-hidden="true"></i>{{ 'data_import.puzzles.chooser.chosen'|trans }}</span>
-                    {% endif %}
+                    {{ include('data_import/_catalogue_puzzle.html.twig', {puzzle: puzzle, file_pieces: card.piecesCount, large: true, picked: is_chosen}, with_context = false) }}
                 </button>
             </form>
         {% endfor %}

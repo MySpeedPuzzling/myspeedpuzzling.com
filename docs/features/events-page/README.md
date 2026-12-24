@@ -331,14 +331,14 @@ a flash naming the reasons. Details: [../organizations/README.md](../organizatio
 
 ## The ⋯ menu
 
-A popover on desktop, a bottom sheet on phones, loaded on demand (one Turbo Frame per page, route
+A popover from 576 px on, a bottom sheet on phones, loaded on demand (one Turbo Frame per page, route
 `event_manage_menu`) so the page carries no forms or CSRF tokens for rows nobody opens. Items exist only for real
 routes the viewer may use (voters `COMPETITION_EDIT`, `COMPETITION_DELETE`, `COMPETITION_SERIES_EDIT`,
 `COMPETITION_SERIES_DELETE`, `ORGANIZATION_EDIT`, `ORGANIZATION_DELETE`, which read
 `GetCompetitionPermissions::forPlayer()` once per request - the team of an organization has the creator's rights on
 everything under it):
 
-Its look, words and questions are those of the organiser pages (`docs/features/organizer-pages.md`): icons, and a dialog that
+Its look is the shared list's (DESIGN.md "The List Rule"), its words and questions are those of the organiser pages (`docs/features/organizer-pages.md`): icons, and a dialog that
 names what goes before anything is published, taken back or deleted (two steps without JavaScript).
 
 - Every item the viewer can edit: **Publish** first while it is a draft (`publish_competition`,

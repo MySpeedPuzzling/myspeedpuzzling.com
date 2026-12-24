@@ -8,8 +8,9 @@
  * - **Off** (the default): it reads nothing and plays nothing - a hall of 150 puzzlers does not ask for it.
  * - **On**: `GET …/stage?hear=1` (the server counts the person as watching - StageAudience - and tells somebody who
  *   still solves two things of the stage: `live` and its `voices`) at once, on `online.stage` after a random 0-2 s, never
- *   closer than 3 s, every 20 s without a live stream (paced_reader.js), again in resumed(). Never `…/venue`: the Lounge
- *   is not read. A read that fails keeps what was playing.
+ *   closer than 3 s, every 20 s without a live stream (paced_reader.js), POLL_MS after each answer anyway (the
+ *   audience forgets a listener after 45 s), again in resumed(). Never `…/venue`: the Lounge is not read. A read that
+ *   fails keeps what was playing.
  * - Leaving the running screen (Done, the round's end) silences it; the stage panel takes over with its own read.
  *
  * No DOM at import; storage and the reader's timers are injected (tests/online-lounge-panel-harness.mjs).
@@ -17,7 +18,7 @@
 import { register } from './panels.js';
 import { PacedReader } from './paced_reader.js';
 import { hearTheTalk } from './round_settings.js';
-import { readStage, STAGE_MESSAGE, URL_ATTRIBUTE } from './stage_panel.js';
+import { POLL_MS, readStage, STAGE_MESSAGE, URL_ATTRIBUTE } from './stage_panel.js';
 
 export const SCREENS = Object.freeze(['running']);
 // The read that counts this page as listening (ApiStageController)
@@ -33,8 +34,10 @@ export function hearUrl(url) {
 }
 
 export function createLoungeTalkPanel({ storage = globalThis.localStorage ?? null, fetch: request, readerOptions = {} } = {}) {
+    const timers = readerOptions.timers ?? { set: (task, ms) => setTimeout(task, ms), clear: (timer) => clearTimeout(timer) };
     let context = null;
     let stageReader = null;
+    let poll = null;
     let stageLive = false;
     let voices = null;
 
@@ -69,6 +72,10 @@ export function createLoungeTalkPanel({ storage = globalThis.localStorage ?? nul
             stageReader = new PacedReader({
                 load: () => readStage(hearUrl(element?.getAttribute?.(URL_ATTRIBUTE) ?? null), request === undefined ? {} : { fetch: request }),
                 onAnswer: (read) => {
+                    // Counted as listening while it listens: read again before the audience forgets this page
+                    timers.clear(poll);
+                    poll = timers.set(() => stageReader?.signal(), POLL_MS);
+
                     // A read that failed: what played goes on
                     if (read !== null) {
                         stageLive = read.live === true || read.stage?.live === true;
@@ -106,6 +113,8 @@ export function createLoungeTalkPanel({ storage = globalThis.localStorage ?? nul
 
             stageReader?.stop();
             stageReader = null;
+            timers.clear(poll);
+            poll = null;
             stageLive = false;
             voices = null;
             context = null;

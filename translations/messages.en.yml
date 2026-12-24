@@ -12072,6 +12072,8 @@ compete:
         no_results: "No results yet."
         break: "We'll be right back"
         on_air: "The hosts are speaking."
+        empty: "The stage is empty."
+        people_on: "Someone is on the stage."
         video_down: "Video can't be reached. Slides and messages still work."
         host_away: "Back in a moment"
         live_puzzles: "Still puzzling"

@@ -11827,6 +11827,8 @@ compete:
         no_results: "Noch keine Ergebnisse."
         break: "Wir sind gleich zurück"
         on_air: "Die Gastgeber sprechen."
+        empty: "Die Bühne ist leer."
+        people_on: "Jemand ist auf der Bühne."
         video_down: "Das Video ist nicht erreichbar. Folien und Nachrichten funktionieren weiter."
         host_away: "Gleich zurück"
         live_puzzles: "Puzzeln noch"

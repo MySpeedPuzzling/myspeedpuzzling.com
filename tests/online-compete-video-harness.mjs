@@ -2929,6 +2929,33 @@ const scenarios = {
         assert.equal(second.shown.get('videoInvite'), false);
     },
 
+    'the page: "Watch the stage here" on a pair\'s following phone only - in the hall as a screen for the stage alone after the tap, out again after'() {
+        const finished = state({ startedAtMs: START, stoppedAtMs: START + MINUTE });
+        const at = START + 2 * MINUTE;
+        const following = { ...pageInput(), state: { ...finished, team: { id: 'team-1' } }, screen: 'finished', view: deriveView(finished, at), serverNowMs: at, ready: false };
+        const one = videoPage();
+        one.page.plan(following);
+        one.page.tick();
+        assert.equal(one.page.stageWatchOffered(), true, 'offered');
+        assert.equal(one.applied.at(-1).hall, null, 'never by itself');
+        one.page.watchStage(true);
+        one.page.plan(following);
+        one.page.tick();
+        assert.deepEqual([one.applied.at(-1).hall, one.applied.at(-1).publish, one.applied.at(-1).hostVideo], ['screen', false, false]);
+        one.page.watchStage(false);
+        one.page.plan(following);
+        one.page.tick();
+        assert.equal(one.applied.at(-1).hall, null, 'the stage gone: out of the hall');
+
+        // A person's own phone before its "I'm ready", a page without an entry: nothing offered
+        const own = videoPage();
+        own.page.plan({ ...following, state: finished });
+        assert.equal(own.page.stageWatchOffered(), false);
+        const none = videoPage();
+        none.page.plan({ ...following, state: { ...state({ entry: null }), team: { id: 'team-1' } } });
+        assert.equal(none.page.stageWatchOffered(), false);
+    },
+
     'the page: "speaking" only while the hall is there, "tap to hear the host" never next to "Tap here once"'() {
         const page = videoPage();
         page.snapshot.speaking = ['Hannah Host'];

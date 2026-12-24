@@ -11822,6 +11822,8 @@ compete:
         no_results: "Pas encore de résultats."
         break: "On revient tout de suite"
         on_air: "Les animateurs parlent."
+        empty: "La scène est vide."
+        people_on: "Quelqu'un est sur la scène."
         video_down: "La vidéo est injoignable. Les diapositives et les messages fonctionnent toujours."
         host_away: "De retour dans un instant"
         live_puzzles: "Encore en plein puzzle"

@@ -11826,6 +11826,8 @@ compete:
         no_results: "Zatím žádné výsledky."
         break: "Hned jsme zpátky"
         on_air: "Mluví pořadatelé."
+        empty: "Scéna je prázdná."
+        people_on: "Na scéně někdo je."
         video_down: "Video se nedaří připojit. Snímky a zprávy fungují dál."
         host_away: "Za chvíli zpět"
         live_puzzles: "Ještě skládají"

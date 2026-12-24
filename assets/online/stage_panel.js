@@ -550,8 +550,9 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
             wall: isLive ? wall.map((ref) => ({ kind: ref.kind, video: people?.personById?.(ref.id)?.video ?? null })) : [],
             puzzleSlots: safeWide() ? LIVE_PUZZLES_COMPUTER : LIVE_PUZZLES_PHONE,
         });
-        // Somebody stands on the Stage: everybody on it as equal tiles of one call, the live results beside (stage_call.js)
-        const layout = callView(drawn) ?? drawn;
+        // Somebody stands on the Stage: everybody on it as equal tiles of one call, the live results beside (stage_call.js);
+        // nobody on it: the event's logo and "The stage is empty" (§4.1)
+        const layout = callView(drawn) ?? (drawn.empty === true ? { ...drawn, show: true, main: { kind: 'empty' } } : drawn);
         const isCall = layout.main?.kind === 'call';
         callShown = isCall;
         // A device that only films shows no stage: nothing of the wall is asked for there either
@@ -597,7 +598,9 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
 
         // By what the rows say: a name that arrives after the board, a corrected time
         const results = layout.main?.kind === 'results' ? stageResults(board, (id) => people?.personById?.(id) ?? null) : null;
-        const mainKey = JSON.stringify([layout.main?.kind, layout.main?.video ?? layout.main?.slide?.id ?? layout.main?.hosts?.map((host) => host.video) ?? null, layout.scene, results, layout.main?.kind === 'person' ? hostName(stage?.speaker ?? null) : null]);
+        // Never "the hosts are speaking" for a guest standing there alone (their picture can't be shown here)
+        const guestsOnly = (stage?.speaker ?? null) === null && (stage?.spotlight ?? []).some((ref) => ref?.kind === 'participant');
+        const mainKey = JSON.stringify([guestsOnly, layout.main?.kind, layout.main?.video ?? layout.main?.slide?.id ?? layout.main?.hosts?.map((host) => host.video) ?? null, layout.scene, results, layout.main?.kind === 'person' ? hostName(stage?.speaker ?? null) : null]);
 
         if (mainKey !== parts.mainKey) {
             parts.mainKey = mainKey;
@@ -655,7 +658,7 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
                 }
 
                 const words = make('p', 'compete-live-stage__words');
-                words.textContent = kind === 'break' ? t('stage_break') : t('stage_on_air');
+                words.textContent = kind === 'break' ? t('stage_break') : (kind === 'empty' ? t('stage_empty') : (guestsOnly ? t('stage_people_on') : t('stage_on_air')));
                 box.append(words);
                 parts.main.replaceChildren(box);
             }
@@ -689,7 +692,13 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
 
         // A pair's phone that only follows the one that competes (no part in the video): the stage there by one tap
         // (§4.1) - never by itself; the hall as a screen for the stage alone (compete_video_page.js watchStage())
-        const watchOffered = videoState?.noPart === true && stage?.live === true && typeof page?.watchStage === 'function';
+        const watchOffered = videoState?.noPart === true && stage?.live === true && (() => {
+            try {
+                return page?.stageWatchOffered?.() === true;
+            } catch (e) {
+                return false;
+            }
+        })();
         parts.watch.hidden = !watchOffered;
 
         if (watchOffered && parts.watch.children.length === 0) {

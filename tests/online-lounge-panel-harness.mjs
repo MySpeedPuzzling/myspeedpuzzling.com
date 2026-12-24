@@ -32,6 +32,7 @@ import {
     VOICES_COUNTED_FROM,
 } from '../assets/online/lounge_panel.js';
 import { createLoungeTalkPanel, hearUrl } from '../assets/online/lounge_talk_panel.js';
+import { POLL_MS } from '../assets/online/stage_panel.js';
 import { SETTINGS } from '../assets/online/round_settings.js';
 import { panelTexts, registeredPanels } from '../assets/online/panels.js';
 import { fill } from '../assets/online/compete_flow.js';
@@ -1245,18 +1246,18 @@ const scenarios = {
         assert.deepEqual(log.venue, [], 'the Lounge is never read');
         assert.deepEqual(video.calls, [], 'nor told anything: no Lounge voice, no microphone');
 
-        panel.received({ type: 'online.stage' });
-        await timers.advance(MIN_BETWEEN_READS_MS);
-        assert.equal(log.stage.length, 2, 'the stage\'s signal reads again');
-        assert.deepEqual(video.stages.at(-1), {}, 'off air: silent');
-
-        panel.received({ type: 'online.venue', roundId: 'r1' });
-        await timers.advance(MIN_BETWEEN_READS_MS);
-        assert.equal(log.stage.length, 2, 'the Lounge\'s signal is not the stage\'s');
-
+        // Counted as listening while it listens (the audience forgets a page after 45 s): read again within POLL_MS
+        await timers.advance(POLL_MS + SPREAD_MS);
+        assert.equal(log.stage.length, 2, 'read again without a signal');
+        assert.deepEqual(video.stages.at(-1), {}, 'the second answer: off air');
         panel.received({ type: 'online.stage' });
         await timers.advance(MIN_BETWEEN_READS_MS);
         assert.equal(video.stages.at(-1).live, true);
+
+        assert.equal(log.stage.length, 3, 'the stage\'s signal reads again');
+        panel.received({ type: 'online.venue', roundId: 'r1' });
+        await timers.advance(MIN_BETWEEN_READS_MS);
+        assert.equal(log.stage.length, 3, 'the Lounge\'s signal is not the stage\'s');
 
         // The other device of the entry has the sound: silent here
         device.sound = false;

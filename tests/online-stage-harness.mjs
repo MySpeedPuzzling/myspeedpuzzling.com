@@ -422,10 +422,28 @@ const scenarios = {
         panel.unmount();
     },
 
+    'the words over the logo: "The stage is empty" with nobody on it, never "the hosts are speaking" for a guest alone the page can\'t show': async () => {
+        const empty = await mounted({ answers: [{ stage: stage({ layout: 'call', scene: null, live: false, speaker: null, cameras: [], logo: '/logo.png' }) }] });
+        const card = empty.element.find(byClass('compete-live-stage'));
+        assert.equal(card.hidden, false, 'the empty Stage shows');
+        assert.ok(empty.element.find((node) => node.textContent === 'stage_empty'));
+        assert.ok(empty.element.find(byClass('compete-live-stage__logo')));
+        empty.panel.unmount();
+
+        const away = await mounted({
+            video: fakeVideo({ status: { inHall: false, unreachable: false, videoRole: false } }),
+            answers: [{ stage: stage({ layout: 'call', speaker: null, cameras: [], spotlight: [{ kind: 'participant', id: 'x', video: 'p:olivia' }] }) }],
+        });
+        assert.ok(away.element.find((node) => node.textContent === 'stage_people_on'));
+        assert.equal(away.element.find((node) => node.textContent === 'stage_on_air' || node.textContent === 'stage_break'), null);
+        away.panel.unmount();
+    },
+
     'a pair\'s phone without a part in the video: "Watch the stage here" by one tap, never by itself; it ends with the panel': async () => {
         const video = fakeVideo({ status: { inHall: false, unreachable: false, videoRole: false } });
         const watched = [];
         video.watchStage = (on) => watched.push(on);
+        video.stageWatchOffered = () => true;
         const { panel, element } = await mounted({ video });
         const offer = element.find(byClass('compete-live-stage__watch'));
         assert.equal(offer.hidden, false, 'offered while the stage is live');

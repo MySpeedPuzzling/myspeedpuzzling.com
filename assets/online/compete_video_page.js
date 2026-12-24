@@ -39,7 +39,7 @@ import {
 import { ParticipantVideo } from './compete_video_runtime.js';
 import { audioSession } from './puzzler_away.js';
 import { LeftStudios } from './studio_left.js';
-import { clockText, countdownText } from './compete_flow.js';
+import { clockText, countdownText, isTeamRound } from './compete_flow.js';
 import { PEOPLE_MESSAGE, PeopleDirectory } from './people.js';
 
 // Marks this chunk (the bundle check looks for it)
@@ -170,7 +170,7 @@ export class CompeteVideoPage {
 
         // "Watch the stage here" (stage_panel.js, a pair's phone that only follows the one that competes): in the hall as a
         // screen, for the stage alone - only after the tap, never by itself
-        if (this.hall.room === null && this.stageWatch === true && videoOn(input.state) && input.state?.entry && !input.preview && !input.linkDead) {
+        if (this.hall.room === null && this.stageWatch === true && this.stageWatchable(input)) {
             this.hall = { room: 'screen', publish: false, stageOnly: true };
         }
 
@@ -356,6 +356,18 @@ export class CompeteVideoPage {
     /** Whether "Watch the stage here" is on (the stage panel asks) */
     watchesStage() {
         return this.stageWatch === true;
+    }
+
+    /**
+     * Whether "Watch the stage here" is for this page: a pair's/team's phone outside the hall (it only follows the one that
+     * competes) - never a person's own phone before its "I'm ready", never without an entry (the key would refuse it)
+     */
+    stageWatchOffered() {
+        return this.hall.room === null && this.input !== null && this.stageWatchable(this.input);
+    }
+
+    stageWatchable(input) {
+        return videoOn(input.state) && Boolean(input.state?.entry) && isTeamRound(input.state) && !input.preview && !input.linkDead;
     }
 
     retryVideo() {

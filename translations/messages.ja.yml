@@ -11818,6 +11818,8 @@ compete:
         no_results: "まだ結果はありません。"
         break: "すぐに戻ります"
         on_air: "主催者が話しています。"
+        empty: "ステージには誰もいません。"
+        people_on: "ステージに誰かがいます。"
         video_down: "ビデオに接続できません。スライドとメッセージはそのまま使えます。"
         host_away: "すぐ戻ります"
         live_puzzles: "パズル中"

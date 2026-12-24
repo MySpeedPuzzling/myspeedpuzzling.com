@@ -43,7 +43,7 @@
 
     {# Why the report was refused - the form keeps everything chosen; field errors stand at their fields #}
     {% for error in report_form.vars.errors %}
-        <div class="mb-3" role="alert">{{ include('_notice.html.twig', {kind: 'problem', inside: true, text: error.message}, with_context: false) }}</div>
+        <div class="mb-3" role="alert">{{ include('_notice.html.twig', {kind: 'problem', inside: true, text: error.message}, with_context = false) }}</div>
     {% endfor %}
 
     {# Current puzzle info #}

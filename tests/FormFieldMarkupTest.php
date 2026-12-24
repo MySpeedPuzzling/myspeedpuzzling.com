@@ -14,9 +14,9 @@ use Symfony\Component\Finder\Finder;
 final class FormFieldMarkupTest extends TestCase
 {
     private const array BY_HAND = [
-        '/class="[^"]*\bform-label\b/' => 'a name by hand: include form/_label.html.twig',
-        '/class="[^"]*\bform-switch\b/' => 'a switch by hand: include form/_choice.html.twig with kind: \'switch\'',
-        '/<(?:div|fieldset)[^>]*class="[^"]*\brequired\b/' => 'a wrapper that prints a second star',
+        '/class="[^"]*(?<![\w-])form-label(?![\w-])/' => 'a name by hand: include form/_label.html.twig',
+        '/class="[^"]*(?<![\w-])form-switch(?![\w-])/' => 'a switch by hand: include form/_choice.html.twig with kind: \'switch\'',
+        '/<(?:div|fieldset)[^>]*class="[^"]*(?<![\w-])required(?![\w-])/' => 'a wrapper that prints a second star',
     ];
 
     // Parts of a form that also stand on pages without our fields (organisers, moderators): the page says which name it wants

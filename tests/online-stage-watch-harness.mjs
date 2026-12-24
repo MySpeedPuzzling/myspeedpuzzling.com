@@ -198,7 +198,7 @@ function stateAnswer({ stage = stageAnswer(), results = [], hosts = [{ video: 'h
  */
 async function watchPage({ state = response(200, stateAnswer()), token = response(409, { error: 'stage_full' }) } = {}) {
     const root = document.createElement('div');
-    root.innerHTML = TARGETS.map((name) => `<div data-t="${name}"></div>`).join('');
+    root.innerHTML = TARGETS.map((name) => `<div data-t="${name}"></div>`).join('') + '<aside class="stage-watch-side"></aside>';
     document.body.replaceChildren(root);
     const page = Object.create(StageWatch.prototype);
     const own = { element: { value: root } };
@@ -491,6 +491,7 @@ const scenarios = {
         const { page, root } = await watchPage();
         assert.equal(root.dataset.curtain, 'full');
         assert.equal(root.querySelector('[data-t="curtainTitle"]').textContent, 'The stage is full');
+        assert.equal(root.querySelector('.stage-watch-side').hidden, false, 'a full stage keeps the clock and the results');
         page.disconnect();
 
         const lost = await watchPage();
@@ -512,6 +513,7 @@ const scenarios = {
         await page.join();
         await page.read();
         assert.equal(asked.length, before, 'closed for good');
+        assert.equal(root.querySelector('.stage-watch-side').hidden, true, 'no clock ticking on, no results of a moment ago');
         page.disconnect();
     },
 };

@@ -130,6 +130,12 @@
 
 .stage-watch-side {
     display: flex;
+
+    // Closed (the state's 404): nothing more is read, so neither the clock nor the results stay
+    &[hidden] {
+        display: none;
+    }
+
     flex-direction: column;
     gap: .5rem;
     padding: .75rem 1rem;

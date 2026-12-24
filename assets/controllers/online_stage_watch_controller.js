@@ -228,6 +228,15 @@ export default class extends Controller {
     close() {
         this.gone = true;
         window.clearTimeout(this.retryTimer);
+        // Nothing is read any more: no clock ticking on, no results of a moment ago under "The stage is closed"
+        window.clearInterval(this.poll);
+        window.clearInterval(this.ticker);
+        const side = this.element.querySelector('.stage-watch-side');
+
+        if (side !== null) {
+            side.hidden = true;
+        }
+
         this.eventSource?.close();
         this.eventSource = null;
         this.dropSession();

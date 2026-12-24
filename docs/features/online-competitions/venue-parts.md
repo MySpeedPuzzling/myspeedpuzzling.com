@@ -1762,8 +1762,10 @@ two spectators (390 px and 1280 px, not signed in) played the host's camera and 
 puzzler finished, was asked to the stage from the moderation page and joined - both spectators played host and guest
 side by side, the stage meeting holding exactly those two; the switch turned off closed both pages within 7 s ("The
 stage is closed"), emptied the stage meeting (the hall kept host and guest, the host stayed on air) and a new visit
-answered 404. Found on the way and fixed: the page's texts were escaped twice (no script ran); the page test now decodes
-every value. Note for walks: a walk server shares the dev Redis with other worktrees' walks of the same fixture event -
+answered 404. Mercure was not reachable from the walk's browsers, so that close came from the removal from the meeting
+and the state's 404, not from the push (its topics are the public stopwatch topics). Found on the way and fixed: the
+page's texts were escaped twice (no script ran; the page test now decodes every value), and the closed page kept a
+ticking clock and the last results (`close()` stops reading and hides them). Note for walks: a walk server shares the dev Redis with other worktrees' walks of the same fixture event -
 give it its own Redis databases (`-e REDIS_CACHE_DSN=…/13 -e REDIS_STATE_DSN=…/13`).
 
 ### As built: B - Broadcast

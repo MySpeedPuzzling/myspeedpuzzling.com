@@ -17,6 +17,12 @@ on:
             - 'ios/**'
     pull_request:
 
+# A newer push to a pull request cancels that pull request's older run. Never on main: every run there has a group of
+# its own (run_id), so it is not cancelled and waits for no other run - the deploy hangs on it.
+concurrency:
+    group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+    cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 env:
     DATABASE_URL: postgresql://postgres:postgres@postgres:5432/speedpuzzling_test?serverVersion=18&charset=utf8
 

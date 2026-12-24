@@ -105,6 +105,8 @@ final class BringListingToEventController extends AbstractController
                 $this->renderView('messaging/_conversation_bring_to_event_stream.html.twig', [
                     'message' => $message,
                     'item_id' => $item->id->toString(),
+                    'puzzle_name' => $item->puzzle->name,
+                    'puzzle_image' => $item->puzzle->image,
                     'reserved' => $item->reserved,
                     // Reserved by this action, or found reserved already (by another tab) - the actions show it either way
                     'reserved_now' => $reserveForPlayerId !== null && $item->reserved,

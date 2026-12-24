@@ -136,15 +136,6 @@
                     {{ include('home_feed/_page.html.twig', {feed_page: feed_page, feed_chip: feed_chip, feed_seen: feed_seen_until ? feed_seen_until|date('U') : ''}) }}
                 </div>
 
-            {# The card ⋯ menu as a bottom sheet (phones and the apps); desktop opens the card's own dropdown (D-design 13) #}
-            <div class="offcanvas offcanvas-bottom hf-sheet" tabindex="-1" id="hf-card-menu" aria-labelledby="hf-card-menu-title" data-home-feed-sheet>
-                <div class="offcanvas-header">
-                    <h2 class="offcanvas-title h6" id="hf-card-menu-title">{{ 'home_feed.menu.label'|trans }}</h2>
-                    <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="{{ 'forms.close'|trans }}"></button>
-                </div>
-                <div class="offcanvas-body pt-0" data-home-feed-sheet-body></div>
-            </div>
-
             </div>
             <span id="hf-after-feed"></span>
         </div>

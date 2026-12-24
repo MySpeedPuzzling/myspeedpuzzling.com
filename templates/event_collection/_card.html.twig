@@ -23,21 +23,24 @@
         {% set single = puzzle.bringers|length == 1 %}
         <div class="dropdown ec-menu">
             <button type="button" class="ec-menu-button" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false" aria-label="{{ 'event_collection.menu'|trans({'%puzzle%': full_name}) }}"><i class="bi bi-three-dots" aria-hidden="true"></i></button>
-            <ul class="dropdown-menu dropdown-menu-end ec-menu-list">
+            <ul class="dropdown-menu dropdown-menu-end action-list" {{ include('action_list/_attributes.html.twig', {title: puzzle.puzzleName, pieces: puzzle.piecesCount, brand: puzzle.manufacturerName, picture: puzzle.image}, with_context = false) }}>
                 {% for bringer in puzzle.bringers %}
                     {% set who = bringer.isMasked ? 'secret_puzzler_name'|trans : player_display_name(bringer.playerName, bringer.playerCode) %}
-                    {% if bringer.isMine or collection.isOrganiser %}
-                        <li>
-                            <form method="post" action="{{ path('event_collection_remove', {entryId: bringer.entryId}) }}" data-turbo-frame="_top"{% if not bringer.isMine %} data-turbo-confirm="{{ 'event_collection.remove_confirm'|trans({'%name%': who}) }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'event_collection.remove'|trans }}"{% endif %}>
-                                <input type="hidden" name="_token" value="{{ csrf_token('event_collection') }}">
-                                <input type="hidden" name="return" value="{{ return }}">
-                                <button type="submit" class="dropdown-item text-danger"><i class="bi bi-trash me-2" aria-hidden="true"></i>{{ bringer.isMine ? 'event_collection.remove_mine'|trans : (single ? 'event_collection.remove'|trans : 'event_collection.remove_of'|trans({'%name%': who})) }}</button>
-                            </form>
-                        </li>
-                    {% endif %}
                     {% if not bringer.isMine %}
-                        <li><a class="dropdown-item" href="{{ path('report_content', {type: 'event_puzzle', subjectId: bringer.entryId}) }}" data-turbo-frame="modal-frame" rel="nofollow"><i class="bi bi-flag me-2" aria-hidden="true"></i>{{ single ? 'content_report.action.event_puzzle'|trans : 'event_collection.report_of'|trans({'%name%': who}) }}</a></li>
+                        <li><a class="dropdown-item" href="{{ path('report_content', {type: 'event_puzzle', subjectId: bringer.entryId}) }}" data-turbo-frame="modal-frame" rel="nofollow">{{ include('action_list/_line.html.twig', {icon: 'bi-flag', label: (single ? 'content_report.action.event_puzzle'|trans : 'event_collection.report_of'|trans({'%name%': who}))}, with_context = false) }}</a></li>
                     {% endif %}
+                {% endfor %}
+                {% set removable = puzzle.bringers|filter(bringer => bringer.isMine or collection.isOrganiser) %}
+                {% if removable is not empty and puzzle.bringers|filter(bringer => not bringer.isMine) is not empty %}<li><hr class="dropdown-divider"></li>{% endif %}
+                {% for bringer in removable %}
+                    {% set who = bringer.isMasked ? 'secret_puzzler_name'|trans : player_display_name(bringer.playerName, bringer.playerCode) %}
+                    <li>
+                        <form method="post" action="{{ path('event_collection_remove', {entryId: bringer.entryId}) }}" data-turbo-frame="_top"{% if not bringer.isMine %} data-turbo-confirm="{{ 'event_collection.remove_confirm'|trans({'%name%': who}) }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'event_collection.remove'|trans }}"{% endif %}>
+                            <input type="hidden" name="_token" value="{{ csrf_token('event_collection') }}">
+                            <input type="hidden" name="return" value="{{ return }}">
+                            <button type="submit" class="dropdown-item action-list-danger">{{ include('action_list/_line.html.twig', {icon: 'bi-trash', label: (bringer.isMine ? 'event_collection.remove_mine'|trans : (single ? 'event_collection.remove'|trans : 'event_collection.remove_of'|trans({'%name%': who})))}, with_context = false) }}</button>
+                        </form>
+                    </li>
                 {% endfor %}
             </ul>
         </div>

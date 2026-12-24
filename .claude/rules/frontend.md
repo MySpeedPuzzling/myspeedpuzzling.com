@@ -70,7 +70,9 @@ Jan does not type design commands: pick the step by the size of the change and j
 - On a phone the same `<ul>` is a `popover` while it is open: it stays in its row, form or Live Component and is painted above
   everything. Never move it, never give it an id (a header and its compact bar print the same list).
 - Clicks that hit no line stop in the list, so `row-link` around it hears nothing.
-- A puzzle's list: `puzzle/_dropdown_actions.html.twig`, what removes in `puzzle/_dropdown_removals.html.twig`.
+- A puzzle's list: `puzzle/_dropdown_actions.html.twig`, what removes in `puzzle/_dropdown_removals.html.twig`; a seller's offer:
+  `sell-swap/_own_offer_lines.html.twig`; behind a page title's ⋯: the `menu` of `_page_head.html.twig`, `<li>`s with these lines.
+- A stream that draws a list again passes the same title, second line and picture as the page (`ActionListTest`).
 
 ## Asking first (`assets/question.js`, `templates/_question.html.twig`)
 - "Delete this?" on a page for players: `data-turbo-confirm` (the question, then what happens) + `data-native-confirm-button`

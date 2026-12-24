@@ -25,7 +25,7 @@
         <div class="hf-people">{{ include('home_feed/_person.html.twig', {member: question.asker}) }}</div>
         <div class="hf-head-end">
             {{ include('home_feed/_when.html.twig', {at: question.askedAt}) }}
-            {{ include('home_feed/_menu.html.twig', {card: card, row: null, step: null, hide_name: null, open_url: path('puzzle_detail', {puzzleId: question.puzzleId}), open_label: 'home_feed.menu.open_puzzle'|trans, question_id: question.questionId}) }}
+            {{ include('home_feed/_menu.html.twig', {list: {title: question.puzzleName, picture: question.puzzleImage}, card: card, row: null, step: null, hide_name: null, open_url: path('puzzle_detail', {puzzleId: question.puzzleId}), open_label: 'home_feed.menu.open_puzzle'|trans, question_id: question.questionId}) }}
         </div>
     </header>
     <p class="hf-question-about" id="{{ card.domId }}-head"><span class="text-muted">{{ 'home_feed.card.question_asks_about'|trans }}</span> <span class="hf-question-puzzle">{{ question.puzzleName }}</span></p>

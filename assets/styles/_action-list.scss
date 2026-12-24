@@ -16,6 +16,8 @@
 
     width: max-content;
     max-width: 280px;
+    max-height: 60vh; // ten people can bring the same puzzle
+    overflow: hidden auto;
     box-shadow: $shadow-action-list;
     outline: 0;
 
@@ -25,6 +27,10 @@
 
     @media (pointer: coarse) {
         --list-line-height: 44px;
+    }
+
+    > li {
+        margin: 0; // the theme gives a list inside a list one
     }
 
     form {
@@ -55,14 +61,23 @@
             outline-offset: -2px;
         }
 
-        &.disabled {
-            color: $gray-600;
-        }
     }
 
     li:hover > .dropdown-item,
     li:hover > form > .dropdown-item {
         color: $gray-900;
+    }
+
+    // Not possible now ("Move up" of the first one)
+    .dropdown-item.disabled,
+    .dropdown-item:disabled,
+    li:hover > .dropdown-item:is(.disabled, :disabled),
+    li:hover > form > .dropdown-item:is(.disabled, :disabled) {
+        color: $gray-500;
+
+        .action-list-icon {
+            color: inherit;
+        }
     }
 
     // What deletes or removes: last, after a divider

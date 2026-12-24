@@ -144,49 +144,17 @@
                             type="button" data-bs-toggle="dropdown" aria-label="{{ 'accessibility.actions_menu'|trans }}" data-bs-strategy="fixed">
                         <i class="ci-menu" aria-hidden="true"></i>
                     </button>
-                    <ul class="dropdown-menu dropdown-menu-end">
-                        <li>
-                            <a class="dropdown-item" href="{{ path('edit_sell_swap_list_item', {itemId: item.itemId}) }}">
-                                <i class="bi bi-pencil me-1"></i> {{ 'edit'|trans }}
-                            </a>
-                        </li>
-                        {% if item.reserved %}
-                            <li>
-                                <form action="{{ path('sell_swap_remove_reservation', {itemId: item.itemId}) }}" method="post" data-turbo="true">
-                                    <input type="hidden" name="context" value="marketplace">
-                                    <button type="submit" class="dropdown-item">
-                                        <i class="bi bi-bookmark-dash me-1"></i> {{ 'sell_swap_list.remove_reservation.button'|trans }}
-                                        {% if item.reservedForPlayerName is not null %}
-                                            <small class="text-muted">({{ item.reservedForPlayerName }})</small>
-                                        {% endif %}
-                                    </button>
-                                </form>
-                            </li>
-                        {% else %}
-                            <li>
-                                <a class="dropdown-item text-warning"
-                                   href="{{ path('sell_swap_mark_reserved', {itemId: item.itemId}) }}?context=marketplace"
-                                   data-turbo="true"
-                                   data-turbo-frame="modal-frame">
-                                    <i class="bi bi-bookmark-check me-1"></i> {{ 'sell_swap_list.mark_reserved.button'|trans }}
-                                </a>
-                            </li>
-                        {% endif %}
-                        <li>
-                            <a class="dropdown-item text-success"
-                               href="{{ path('sellswap_mark_sold', {itemId: item.itemId}) }}?context=marketplace"
-                               data-turbo="true"
-                               data-turbo-frame="modal-frame">
-                                <i class="bi bi-check-circle me-1"></i> {{ 'sell_swap_list.mark_sold.button'|trans }}
-                            </a>
-                        </li>
-                        <li>
-                            <form action="{{ path('sellswap_remove', {puzzleId: item.puzzleId}) }}" data-turbo-confirm="{{ 'sell_swap_list.remove.confirm'|trans }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'sell_swap_list.remove.confirm_button'|trans }}" method="post">
-                                <button type="submit" class="dropdown-item text-danger">
-                                    <i class="bi bi-trash me-1"></i> {{ 'sell_swap_list.remove.button'|trans }}
-                                </button>
-                            </form>
-                        </li>
+                    <ul class="dropdown-menu dropdown-menu-end action-list" {{ include('action_list/_attributes.html.twig', {title: item.puzzleName, pieces: item.piecesCount, brand: item.manufacturerName, picture: item.puzzleImage}, with_context = false) }}>
+                        {{ include('sell-swap/_own_offer_lines.html.twig', {
+                            item_id: item.itemId,
+                            puzzle_id: item.puzzleId,
+                            reserved: item.reserved,
+                            reserved_for: item.reservedForPlayerName,
+                            context: 'marketplace',
+                            edit_url: path('edit_sell_swap_list_item', {itemId: item.itemId}),
+                            edit_label: 'edit'|trans,
+                            edit_in_window: false,
+                        }, with_context = false) }}
                     </ul>
                 </div>
             {% elseif viewer is not null %}

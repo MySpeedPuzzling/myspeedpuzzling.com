@@ -1,7 +1,6 @@
 // Home's feed (templates/home_feed/, docs/features/home-feed/phase-2-feed.md). Light only (the apps and the site have no
-// dark theme). Stacking, bottom to top: cards (a card with its ⋯ dropdown open: 5) → sticky chips (1010) → "↑ N new"
-// (1015) → header / tab bar (1030) → Bootstrap's offcanvas backdrop (1079) → the ⋯ sheet (Bootstrap's offcanvas, 1080 -
-// above its own backdrop, else every tap closes it) → the floating message ($zindex-floating-message).
+// dark theme). Stacking, bottom to top: cards (a card with its list behind ⋯ open: 5) → sticky chips (1010) →
+// "↑ N new" (1015) → header / tab bar (1030) → the floating message ($zindex-floating-message).
 
 // Colours (Jan 2026-12-09): the site's primary coral and its tint only - no darkened reds, no new values. Coral text is
 // 2.8:1 on white, so a selected chip or tag keeps neutral dark text ($gray-900) with the coral icon and indicator; links
@@ -626,8 +625,8 @@ $hf-chips-fade: 28px;
     // Break a word only when it cannot fit on a line alone ("Ravensbur-ger" never)
     overflow-wrap: break-word;
 
-    // Its ⋯ dropdown open (desktop): above the next cards and its own stretched link
-    &:has(.hf-menu-items.show) {
+    // Its list behind ⋯ open: above the next cards and its own stretched link
+    &:has(.action-list.show) {
         z-index: 5;
     }
 
@@ -1011,24 +1010,6 @@ $hf-chips-fade: 28px;
     &:focus-visible {
         background: $gray-100;
         color: $gray-900;
-    }
-}
-
-.hf-menu-item {
-    display: flex;
-    align-items: center;
-    gap: .625rem;
-    min-height: 44px;
-    white-space: normal;
-}
-
-// Desktop's dropdown: wide enough for "Hide %name% from my feed" on one line
-.hf-menu-items {
-    z-index: 6;
-    min-width: 16rem;
-
-    .hf-menu-item {
-        white-space: nowrap;
     }
 }
 
@@ -1596,69 +1577,6 @@ $hf-chips-fade: 28px;
 @media (prefers-reduced-motion: reduce) {
     .hf-skeleton {
         transition: none;
-    }
-}
-
-// --- The ⋯ sheet ---------------------------------------------------------------------------------------------------
-
-.hf-sheet {
-    position: fixed;
-    right: 0;
-    bottom: 0;
-    left: 0;
-    // Bootstrap's offcanvas layer, above its backdrop (1079)
-    z-index: $zindex-offcanvas;
-    display: flex;
-    flex-direction: column;
-    max-width: 640px;
-    max-height: 70vh;
-    margin: 0 auto;
-    padding-bottom: env(safe-area-inset-bottom, 0px);
-    visibility: hidden;
-    background: $white;
-    border-radius: 1rem 1rem 0 0;
-    box-shadow: $box-shadow-lg;
-    transform: translateY(100%);
-    @include transition(transform .25s ease-in-out);
-
-    &.showing,
-    &.show:not(.hiding) {
-        transform: none;
-    }
-
-    &.showing,
-    &.hiding,
-    &.show {
-        visibility: visible;
-    }
-
-    .offcanvas-header {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        padding: 1rem 1rem .5rem;
-    }
-
-    .offcanvas-body {
-        overflow-y: auto;
-        padding: 0 .5rem 1rem;
-    }
-
-    .hf-menu-item {
-        width: 100%;
-        padding: .625rem .75rem;
-        border: 0;
-        border-radius: .5rem;
-        background: transparent;
-        color: $gray-900;
-        font-size: 1rem;
-        text-align: left;
-        text-decoration: none;
-
-        &:hover,
-        &:active {
-            background: $gray-100;
-        }
     }
 }
 

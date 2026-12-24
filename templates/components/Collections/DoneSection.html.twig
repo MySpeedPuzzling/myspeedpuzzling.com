@@ -36,13 +36,14 @@
                                     <button class="btn btn-outline-secondary btn-xs dropdown-toggle" type="button" data-bs-toggle="dropdown" data-bs-strategy="fixed" aria-label="{{ 'accessibility.actions_menu'|trans }}">
                                         <i class="ci-menu" aria-hidden="true"></i>
                                     </button>
-                                    <ul class="dropdown-menu dropdown-menu-end">
+                                    <ul class="dropdown-menu dropdown-menu-end action-list" {{ include('action_list/_attributes.html.twig', {title: item.puzzleName, pieces: item.piecesCount, brand: item.manufacturerName, picture: item.image}, with_context = false) }}>
                                         <li>
                                             <form action="{{ path('collection_item_open_again', {itemId: item.collectionItemId}) }}" method="post">
                                                 <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Value\\PuzzleSelection::CSRF_TOKEN_ID')) }}">
-                                                <button type="submit" class="dropdown-item" data-testid="collection-done-open-again"><i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i> {{ 'collections.done.open_again'|trans }}</button>
+                                                <button type="submit" class="dropdown-item" data-testid="collection-done-open-again">{{ include('action_list/_line.html.twig', {icon: 'bi-arrow-counterclockwise', label: 'collections.done.open_again'|trans}, with_context = false) }}</button>
                                             </form>
                                         </li>
+                                        <li><hr class="dropdown-divider"></li>
                                         <li>
                                             <form action="{{ path('collection_remove', {puzzleId: item.puzzleId}) }}" method="post"
                                                   data-turbo="true"
@@ -52,7 +53,7 @@
                                                 <input type="hidden" name="collectionId" value="{{ list.id }}">
                                                 <input type="hidden" name="currentCollectionId" value="{{ list.id }}">
                                                 <input type="hidden" name="context" value="done-section">
-                                                <button type="submit" class="dropdown-item text-danger">{{ own_icon('list', 'line', 'bi me-1') }} {{ 'collections.remove_from'|trans({'%collection%': list.name}) }}</button>
+                                                <button type="submit" class="dropdown-item action-list-danger">{{ include('action_list/_line.html.twig', {icon: 'list', label: 'collections.remove_from'|trans({'%collection%': list.name})}, with_context = false) }}</button>
                                             </form>
                                         </li>
                                     </ul>

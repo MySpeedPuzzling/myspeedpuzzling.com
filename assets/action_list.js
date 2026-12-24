@@ -149,7 +149,8 @@ class ActionList {
     }
 }
 
-const lines = (menu) => [...menu.querySelectorAll('.dropdown-item:not(.disabled, :disabled)')];
+// The bar of ticked rows has lines for phones only
+const lines = (menu) => [...menu.querySelectorAll('.dropdown-item:not(.disabled, :disabled)')].filter((line) => line.getClientRects().length > 0);
 
 function headOf({ dataset }) {
     const head = document.createElement('li');

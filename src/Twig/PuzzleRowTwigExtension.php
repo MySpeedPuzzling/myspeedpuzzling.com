@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Twig;
 
+use SpeedPuzzling\Web\Query\GetSellSwapListItems;
 use SpeedPuzzling\Web\Results\PuzzleListInsights;
+use SpeedPuzzling\Web\Results\PuzzleOffers;
 use SpeedPuzzling\Web\Services\ResolvePuzzleListInsights;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use Twig\Extension\AbstractExtension;
@@ -14,12 +16,14 @@ use Twig\TwigFunction;
  * `puzzle_row_insights(puzzle_id)` - the difficulty, usual time, solves and the viewer's own time of a single library
  * card a stream puts on the page again (lending, the wishlist, moving…): a dozen streams render one, and the page's own
  * list is not at hand there. A page passes them for all its puzzles at once (ResolvePuzzleListInsights::forRows()).
+ * `puzzle_offers(puzzle_id)` - the same for the "Offers (2)" line of its list behind ⋯ (_dropdown_actions_stream.html.twig).
  */
 final class PuzzleRowTwigExtension extends AbstractExtension
 {
     public function __construct(
         readonly private ResolvePuzzleListInsights $resolvePuzzleListInsights,
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
+        readonly private GetSellSwapListItems $getSellSwapListItems,
     ) {
     }
 
@@ -33,6 +37,7 @@ final class PuzzleRowTwigExtension extends AbstractExtension
                 $this->retrieveLoggedUserProfile->getProfile(),
                 [$puzzleId],
             )),
+            new TwigFunction('puzzle_offers', fn (string $puzzleId): null|PuzzleOffers => $this->getSellSwapListItems->offersOfPuzzle($puzzleId)),
         ];
     }
 }

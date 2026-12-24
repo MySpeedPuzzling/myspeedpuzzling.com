@@ -82,6 +82,13 @@ final class RemovePuzzleFromSellSwapListController extends AbstractController
                 ]);
             }
 
+            if ($context === 'marketplace') {
+                return $this->render('sell-swap/_remove_from_marketplace_stream.html.twig', [
+                    'item_id' => $request->request->getString('item_id'),
+                    'message' => $this->translator->trans('sell_swap_list.flash.removed'),
+                ]);
+            }
+
             // Called from puzzle detail page, collection detail, or unsolved detail - update badges and dropdown
             $puzzleStatuses = $this->getUserPuzzleStatuses->byPlayerId($loggedPlayer->playerId);
 

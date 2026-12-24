@@ -160,22 +160,6 @@ a.ec-card-name:hover {
     }
 }
 
-// Ten people can bring the same puzzle
-.ec-menu-list {
-    max-height: 60vh;
-    overflow-y: auto;
-
-    .dropdown-item {
-        min-height: 44px;
-        white-space: normal;
-    }
-
-    a.dropdown-item {
-        display: flex;
-        align-items: center;
-    }
-}
-
 .ec-actions {
     display: flex;
     flex-wrap: wrap;

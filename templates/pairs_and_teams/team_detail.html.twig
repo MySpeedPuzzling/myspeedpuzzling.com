@@ -21,11 +21,12 @@
             form_class: 'team-compare',
             button_class: compare_class,
             icon: 'compare',
+            in_list: is_member,
             label: 'comparison_entry.add'|trans,
         }) }}
     {%- elseif comparison == 'open' -%}
         <a class="{{ compare_class }} team-compare" href="{{ path('comparison', {kind: team.isPair ? 'pairs' : 'teams'}) }}">
-            <i class="bi bi-check2 me-1" aria-hidden="true"></i>{{ 'comparison_entry.in_comparison_open'|trans }}
+            {% if is_member %}{{ include('action_list/_line.html.twig', {icon: 'bi-check2', label: 'comparison_entry.in_comparison_open'|trans}, with_context = false) }}{% else %}<i class="bi bi-check2 me-1" aria-hidden="true"></i>{{ 'comparison_entry.in_comparison_open'|trans }}{% endif %}
         </a>
     {%- endif -%}
 {% endset %}

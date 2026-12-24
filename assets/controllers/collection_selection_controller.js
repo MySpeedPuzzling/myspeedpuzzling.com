@@ -241,6 +241,13 @@ export default class extends Controller {
             this.countTarget.textContent = text && typeof text.message === 'string'
                 ? chooseTranslation(text.message, count, text.locale) ?? String(count)
                 : String(count);
+
+            // On a phone the list behind the bar's ⋯ covers the bar: the count stands on top of it (action_list.js)
+            const list = this.barTarget.querySelector('.action-list');
+
+            if (list) {
+                list.dataset.listTitle = this.countTarget.textContent;
+            }
         }
 
         if (this.hasInputsTarget) {

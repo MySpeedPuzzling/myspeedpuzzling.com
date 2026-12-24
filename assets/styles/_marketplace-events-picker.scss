@@ -230,28 +230,8 @@ $event-offers-success-soft: #e8faf2;
 
 // ---- "Bring to event" in a conversation (templates/messaging/_conversation_bring_to_event.html.twig) ----
 
-.conversation-bring-menu {
-    max-width: min(20rem, calc(100vw - 2rem));
-
-    .dropdown-header {
-        padding-top: .375rem;
-        padding-bottom: .375rem;
-        border-bottom: 0;
-        background: $event-offers-soft;
-        color: $gray-600;
-        font-size: .75rem;
-        white-space: normal;
-    }
-
-    .dropdown-item {
-        white-space: normal;
-    }
-}
-
-.conversation-bring-menu-going {
+.conversation-bring-going {
     display: block;
     margin-top: .125rem;
     color: $event-offers-success;
-    font-weight: 400;
-    text-transform: none;
 }

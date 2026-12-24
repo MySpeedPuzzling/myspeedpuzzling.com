@@ -4,8 +4,17 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Controller;
 
+use Doctrine\DBAL\Connection;
+use PHPUnit\Framework\Attributes\DataProvider;
+use SpeedPuzzling\Web\Tests\DataFixtures\CollectionFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\ConversationFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\MarketplaceEventFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\SellSwapListItemFixture;
+use SpeedPuzzling\Web\Tests\EventCollectionSeeding;
+use SpeedPuzzling\Web\Tests\HomeFeedSeeding;
+use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
@@ -16,6 +25,8 @@ use Symfony\Component\DomCrawler\Crawler;
  */
 final class ActionListTest extends WebTestCase
 {
+    use HomeFeedSeeding;
+
     public function testEveryListOfThePuzzleAndPlayerPagesKeepsTheRule(): void
     {
         $browser = self::createClient();
@@ -44,6 +55,145 @@ final class ActionListTest extends WebTestCase
         $lists->each(static fn (Crawler $list) => self::assertKeepsTheRule($list, $puzzlePage . ' (moderator)'));
     }
 
+    /**
+     * The other lists: offers, a conversation, comments, questions, Home's cards, the library and its pages, an event's puzzles.
+     */
+    public function testEveryListOfOffersMessagesPostsAndTheLibraryKeepsTheRule(): void
+    {
+        $browser = self::createClient();
+        $browser->disableReboot();
+        $container = self::getContainer();
+        $database = $container->get(Connection::class);
+        $me = PlayerFixture::PLAYER_WITH_STRIPE;
+
+        self::seedHomeFeed($container, [$me, PlayerFixture::PLAYER_ADMIN]);
+        $event = EventCollectionSeeding::ofEvent($database, MarketplaceEventFixture::COMPETITION_SWAP_FAIR);
+        $result = $database->fetchOne('SELECT id FROM puzzle_solving_time WHERE player_id = :player AND seconds_to_solve IS NOT NULL AND puzzlers_count = 1 ORDER BY id LIMIT 1', ['player' => $me]);
+        self::assertIsString($result);
+
+        foreach ([$me, PlayerFixture::PLAYER_REGULAR] as $player) {
+            EventCollectionSeeding::entry($database, $event, $player, PuzzleFixture::PUZZLE_500_01);
+            $database->executeStatement(
+                "INSERT INTO result_comment (id, content, created_at, solving_time_id, player_id) VALUES (gen_uuid_v7(), 'Well done', " . TestClock::SQL_NOW . ', :result, :player)',
+                ['result' => $result, 'player' => $player],
+            );
+        }
+
+        // [where the lists stand => does one of them remove something]
+        $pages = [
+            '/en/sell-swap-list/' . $me => ['.offer-menu' => true, '.page-head' => false],
+            '/en/marketplace' => ['.offer-menu' => true],
+            '/en/messages/' . ConversationFixture::CONVERSATION_MARKETPLACE => ['.conversation-header' => false, '.conversation-context' => false],
+            '/en/result/' . $result => ['.rc-menu' => true, '.post-more' => false],
+            '/en/hub' => ['.hf-menu' => false],
+            '/en/puzzle-library/' . $me => ['.library-tile' => false, '.library-rows' => true, '.page-head' => false],
+            '/en/collection/' . CollectionFixture::COLLECTION_PUBLIC => ['.page-head' => false, '.collection-selection-bar' => true],
+            '/en/lend-borrow-list/' . $me => ['.page-head' => false],
+            '/en/event-puzzles/' . $event => ['.ec-menu' => true],
+        ];
+        TestingLogin::asPlayer($browser, $me);
+
+        foreach ($pages as $page => $places) {
+            $crawler = $browser->request('GET', $page);
+            self::assertResponseIsSuccessful($page);
+
+            foreach ($places as $place => $removes) {
+                $lists = $crawler->filter($place . ' .action-list');
+                self::assertGreaterThan(0, $lists->count(), "{$page} {$place}");
+                $lists->each(static fn (Crawler $list) => self::assertKeepsTheRule($list, "{$page} {$place}"));
+                self::assertSame($removes, $lists->filter('.action-list-danger')->count() > 0, "{$page} {$place}");
+            }
+
+            self::assertCount(0, $crawler->filter('.hf-list .dropdown-menu:not(.action-list)'), $page);
+        }
+
+        // Questions are open to admins only for now
+        $question = $database->fetchOne(
+            "INSERT INTO puzzle_qa_entry (id, kind, puzzle_id, player_id, language, content, created_at) VALUES (gen_uuid_v7(), 'question', :puzzle, :player, 'en', 'How do the pieces fit?', " . TestClock::SQL_NOW . ') RETURNING id::text',
+            ['puzzle' => PuzzleFixture::PUZZLE_500_01, 'player' => PlayerFixture::PLAYER_REGULAR],
+        );
+        self::assertIsString($question);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        $lists = $browser->request('GET', '/en/puzzle/' . PuzzleFixture::PUZZLE_500_01 . '/questions/' . $question)->filter('.qa-menu .action-list');
+        self::assertCount(1, $lists);
+        self::assertKeepsTheRule($lists, 'a question');
+        self::assertCount(1, $lists->filter('.action-list-danger'));
+    }
+
+    public function testTheListsInAConversationKeepTheirPuzzleAfterAnAction(): void
+    {
+        $browser = self::createClient();
+        $browser->disableReboot();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $lists = '#conversation-listing-actions-' . SellSwapListItemFixture::SELLSWAP_01 . ' .action-list';
+        $heads = static fn (Crawler $lists): array => $lists->each(static fn (Crawler $list): array => [$list->attr('data-list-title'), $list->attr('data-list-note'), $list->attr('data-list-picture')]);
+
+        $page = $browser->request('GET', '/en/messages/' . ConversationFixture::CONVERSATION_MARKETPLACE)->filter($lists);
+        self::assertCount(2, $page);
+
+        $browser->request('POST', '/en/sell-swap/' . SellSwapListItemFixture::SELLSWAP_01 . '/unreserve', [
+            'context' => 'conversation',
+            'other_player_id' => PlayerFixture::PLAYER_REGULAR,
+        ], server: ['HTTP_ACCEPT' => 'text/vnd.turbo-stream.html, text/html']);
+        self::assertResponseIsSuccessful();
+        $answer = new Crawler((string) $browser->getResponse()->getContent())->filter('turbo-stream[target^="conversation-listing-actions-"] .action-list');
+        self::assertSame($heads($page), $heads($answer));
+    }
+
+    /**
+     * What an action sends back for the list is what the page draws anew: the offers, the QR code and the suggestion too.
+     */
+    #[DataProvider('providePuzzles')]
+    public function testAnActionAnswersWithTheLinesOfThePage(string $puzzleId, bool $offered): void
+    {
+        $browser = self::createClient();
+        $browser->disableReboot();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $database = self::getContainer()->get(Connection::class);
+        $offers = $database->fetchOne('SELECT COUNT(*) FROM sell_swap_list_item WHERE published_on_marketplace AND puzzle_id = :id', ['id' => $puzzleId]);
+        self::assertSame($offered, $offers > 0);
+
+        $browser->request('POST', "/en/remove-from-wish-list/{$puzzleId}", server: ['HTTP_ACCEPT' => 'text/vnd.turbo-stream.html, text/html']);
+        self::assertResponseIsSuccessful();
+        $answer = new Crawler((string) $browser->getResponse()->getContent());
+        $lines = ".puzzle-dropdown-actions-{$puzzleId}";
+        $everywhere = $answer->filter("turbo-stream[targets=\"{$lines}\"]");
+        $puzzlePage = $answer->filter("turbo-stream[targets=\".more-menu {$lines}\"]");
+        self::assertCount(1, $everywhere);
+        self::assertCount($offered ? 0 : 1, $puzzlePage);
+
+        $name = $database->fetchOne('SELECT name FROM puzzle WHERE id = :id', ['id' => $puzzleId]);
+        self::assertIsString($name);
+        $browser->request('GET', '/en/puzzle-search-items?offset=0&search=' . urlencode($name));
+        self::assertResponseIsSuccessful();
+        $rows = json_decode((string) $browser->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertIsArray($rows);
+        self::assertIsString($rows['html']);
+        $row = new Crawler($rows['html'])->filter(".puzzle-row-menu {$lines}");
+        self::assertCount(1, $row);
+        self::assertSame(self::lines($row), self::lines($everywhere));
+
+        $page = $browser->request('GET', "/en/puzzle/{$puzzleId}")->filter(".more-menu {$lines}")->first();
+        self::assertSame(self::lines($page), self::lines($offered ? $everywhere : $puzzlePage));
+    }
+
+    /**
+     * @return iterable<string, array{string, bool}>
+     */
+    public static function providePuzzles(): iterable
+    {
+        yield 'offered by somebody' => [PuzzleFixture::PUZZLE_500_01, true];
+        yield 'offered by nobody' => [PuzzleFixture::PUZZLE_6000, false];
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function lines(Crawler $list): array
+    {
+        return $list->filter('.dropdown-item')->each(static fn (Crawler $line): string => $line->text() . ' ' . $line->attr('href'));
+    }
+
     private static function assertKeepsTheRule(Crawler $list, string $page): void
     {
         $title = $list->attr('data-list-title');
@@ -66,6 +216,6 @@ final class ActionListTest extends WebTestCase
             return str_contains($class, 'action-list-danger') ? 'x' : 'a';
         });
 
-        self::assertMatchesRegularExpression('/^a+(-a+)*(-x+)?$/', implode('', $kinds), $where);
+        self::assertMatchesRegularExpression('/^(a+(-a+)*(-x+)?|x+)$/', implode('', $kinds), $where);
     }
 }

@@ -35,13 +35,13 @@
             {% block items %}
                 <li>
                     <a class="dropdown-item" href="{{ path(kind.edit, {playerId: player.playerId, return: path('puzzle_library', {playerId: player.playerId}), return_title: 'collections.meta.title'|trans}) }}" data-turbo="true" data-turbo-frame="modal-frame">
-                        <i class="bi bi-pencil me-2" aria-hidden="true"></i>{{ 'collections.edit.button'|trans }}
+                        {{ include('action_list/_line.html.twig', {icon: 'bi-pencil', label: 'collections.edit.button'|trans}, with_context = false) }}
                     </a>
                 </li>
                 {% if list.isSellSwapList %}
                     <li>
                         <a class="dropdown-item" href="{{ path('sold_swapped_history', {playerId: player.playerId}) }}">
-                            {{ own_icon('period', 'line', 'bi me-2') }}{{ 'sell_swap_list.history.menu'|trans }}
+                            {{ include('action_list/_line.html.twig', {icon: 'period', label: 'sell_swap_list.history.menu'|trans}, with_context = false) }}
                         </a>
                     </li>
                 {% endif %}

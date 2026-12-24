@@ -21,7 +21,7 @@
             {{ include('home_feed/_meta.html.twig', {pieces: row.piecesCount, brand: row.brandName, items: group_items}) }}
         </div>
         <div class="hf-head-end">
-            {{ include('home_feed/_menu.html.twig', {card: card, row: null, step: 'finishes_from', hide_name: null, open_url: path('puzzle_detail', {puzzleId: row.puzzleId}), open_label: 'home_feed.menu.open_puzzle'|trans}) }}
+            {{ include('home_feed/_menu.html.twig', {list: {title: row.puzzleName, picture: row.puzzleImage, pieces: row.piecesCount, brand: row.brandName}, card: card, row: null, step: 'finishes_from', hide_name: null, open_url: path('puzzle_detail', {puzzleId: row.puzzleId}), open_label: 'home_feed.menu.open_puzzle'|trans}) }}
         </div>
     </div>
     <details class="hf-expand">

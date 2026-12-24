@@ -1,0 +1,10 @@
+{#
+    The seller took their offer off the list on the marketplace: its card goes (as after "Mark as sold").
+
+    Parameters:
+    - item_id: the offer
+    - message: Toast message
+#}
+<turbo-stream action="remove" target="marketplace-listing-{{ item_id }}"></turbo-stream>
+
+{{ include('_toast_stream.html.twig', {message: message}) }}

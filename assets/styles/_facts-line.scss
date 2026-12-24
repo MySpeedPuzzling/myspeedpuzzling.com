@@ -1,0 +1,44 @@
+// A line of facts with dots between them (.facts-line): under a page's name, in a player's head, on Community, the rules of a
+// league. Every fact but the first begins with <span class="facts-dot">·</span>.
+// The dots stand in a strip at the left, and the line cuts that strip off its own edge: a dot between two facts is seen, the
+// one at the start of a wrapped line is not, and none is left alone at the end of a line.
+
+$facts-dot-room: .875rem;
+
+.facts-line {
+    display: flex;
+    flex-wrap: wrap;
+    row-gap: .125rem;
+    align-items: center;
+    margin-left: -$facts-dot-room;
+    // The strip without its last bit, and a little more at the other edges: a focus ring stays whole
+    clip-path: inset(-.25rem -.25rem -.25rem #{$facts-dot-room * .85});
+
+    > * {
+        position: relative;
+        min-width: 0;
+        max-width: 100%;
+        padding-left: $facts-dot-room;
+    }
+}
+
+.facts-dot {
+    position: absolute;
+    left: 0;
+    width: $facts-dot-room;
+    text-align: center;
+}
+
+// Facts that come from several files and carry no dot of their own: the line draws them. More room above and below, a link's
+// finger-high area is not cut off
+.facts-line--auto {
+    clip-path: inset(-1rem -1rem -1rem #{$facts-dot-room * .85});
+
+    > *:not(:first-child)::before {
+        position: absolute;
+        left: 0;
+        width: $facts-dot-room;
+        text-align: center;
+        content: "·";
+    }
+}

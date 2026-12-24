@@ -138,6 +138,8 @@ html:has(.compete) body {
         // The fields' ring and red edge (components/_field.scss) on a dark ground
         --field-ink: var(--compete-text);
         --field-error: var(--compete-bad);
+        // Green words and ticks (.text-success, components/_type.scss)
+        --success-ink: var(--compete-ok);
 
         a:not(.btn) {
             color: #ff8a8b;

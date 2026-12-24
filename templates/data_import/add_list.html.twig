@@ -159,7 +159,7 @@
 
                 {# A row is its own small form: the tick box is the button. Ticked = an "Add" takes it; a tap unticks it
                    ("Don't import"), saved at once; an unticked row stays in its place with "Put back" #}
-                <div class="card card-body shadow-sm p-2{{ item.notImported ? ' bg-light' : '' }}" id="row-{{ item.row.rowId }}" data-testid="import-add-list-row" data-row-id="{{ item.row.rowId }}" data-state="{{ item.notImported ? 'not-imported' : 'ready' }}">
+                <div class="card card-body p-2{{ item.notImported ? ' bg-light' : '' }}" id="row-{{ item.row.rowId }}" data-testid="import-add-list-row" data-row-id="{{ item.row.rowId }}" data-state="{{ item.notImported ? 'not-imported' : 'ready' }}">
                     <form action="{{ change_url }}" method="post" class="d-flex align-items-start gap-1" data-turbo-frame="import-add-list">
                         <input type="hidden" name="_token" value="{{ csrf }}">
                         <input type="hidden" name="row" value="{{ item.row.rowId }}">

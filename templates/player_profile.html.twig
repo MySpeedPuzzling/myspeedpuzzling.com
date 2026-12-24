@@ -339,18 +339,17 @@
                         </p>
                     {% endif %}
 
-                    <div class="d-flex flex-wrap gap-2">
+                    <div class="d-flex flex-wrap gap-3">
                         {% for supporter in affiliate_supporters.public_supporters %}
                             <a href="{{ path('player_profile', {playerId: supporter.player_id}) }}"{{ player_card(supporter.player_id, hidden: false) }}
-                               class="d-flex align-items-center gap-2 text-decoration-none bg-light rounded-pill px-3 py-1">
-                                {% if supporter.player_avatar %}
-                                    <img src="{{ supporter.player_avatar|thumbnail('avatar') }}"
-                                         class="rounded-circle"
-                                         width="24" height="24"
-                                         alt="">
-                                {% else %}
-                                    <i class="ci-user text-muted"></i>
-                                {% endif %}
+                               class="d-flex align-items-center gap-2 text-decoration-none py-1">
+                                {{ include('_player_avatar.html.twig', {
+                                    player_id: supporter.player_id,
+                                    name: supporter.player_name ?? 'Secret Puzzler',
+                                    avatar: supporter.player_avatar,
+                                    country_code: null,
+                                    size: 'sm',
+                                }, with_context = false) }}
                                 <small class="text-body">{{ supporter.player_name ?? 'Secret Puzzler' }}</small>
                             </a>
                         {% endfor %}

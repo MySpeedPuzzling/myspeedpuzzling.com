@@ -1252,11 +1252,12 @@ card.
 - **Which:** `FeedAssembler::momentOf()` → `FeedCard::$moment` (`FeedMoment`). Never for a relax solve, a result with
   photos (its photo is the picture), a result inside a group, or a viewer who turned Records off. A record that is a
   personal best too is a record; the personal best becomes a fact. Order and grouping do not change.
-- **The picture beside the words** *(Jan's pick, 2026-12-24: the card with the picture on top "takes way too much space"
-  and its light lay under the text)*: from 576 px up the picture fits 216 × 168 px and every word stands beside it, the
-  times on the right. On a phone the headline goes first, then the picture (a wide one fits 148 × 140, others 116 × 140,
-  below 360 px 96 × 128) with the puzzle, the people and the times beside it, and the facts, comment, event and footer
-  under both. The place is kept in the picture's own shape (`--hf-moment-ratio`), nothing moves when it arrives.
+- **The picture beside the words** *(reworked 2026-12-24 after Jan's review: the card with the picture on top took too
+  much space and its light lay under the text)*: from 576 px up the picture fits 216 × 168 px and every word stands
+  beside it, the times on the right. On a phone the headline goes first, then the picture (a wide one fits 148 × 140,
+  others 116 × 140, below 360 px 96 × 128) with the puzzle, the people and the times beside it, and the facts, comment,
+  event and footer under both. The place is kept in the picture's own shape (`--hf-moment-ratio`), nothing moves when it
+  arrives.
 - **Without a picture** (the puzzle has none, or it is still a secret): the same words on a low card.
 - **Its own light:** the same file once more behind the picture, blurred. Both `<img>` carry the same `src`, `srcset`,
   `sizes` and `loading`, so the browser asks once. The light has a layer of its own that ends at the card's edge and

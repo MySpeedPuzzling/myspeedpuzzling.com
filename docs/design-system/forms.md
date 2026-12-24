@@ -53,7 +53,7 @@ Two fields of which one is needed: no marks, a grey sentence above both.
 
 | Partial | |
 |---|---|
-| `form/_label.html.twig` | the name: `words`, `for`, `mark`, `aside` (a link at the end of the line, outside the label) |
+| `form/_label.html.twig` | the name: `words`, `for`, `mark`, `aside` (a link at the end of the line, outside the label), `script_words` (a script writes the words) |
 | `form/_help.html.twig`, `form/_error.html.twig` | the sentence below; the field points at its id with `aria-describedby` |
 | `form/_choice.html.twig` | a switch (`kind: 'switch'`) or a tick, the control left, the whole line is the target. The apps get their own switch |
 | `form/_fill_in.html.twig` | "* Please fill in": `show: 'mixed'` |
@@ -92,6 +92,32 @@ the window: the iPhone app and browsers lower the window, not the page).
 
 **The sign-in pages** (`_auth_layout`, two-factor) are one narrow column: their one button is as wide as the column on a computer too, so
 they keep `btn w-100` and the plain words under it.
+
+## The result form
+
+Add, edit and the edit window share `_solving_time_form.html.twig` (`.result-form`, `_result-form.scss`). Four parts with a name: Puzzle,
+Result, Who solved it?, More; in Collection mode the last three give way to the collection. A phone and the window have a line
+between two parts, which belongs to the part below it (`.result-form-part`), so a hidden part takes its line along. A computer has
+the shared white cards; "Who solved it?" is none.
+
+The scripts hold on to more than names and ids, so look here before something moves:
+
+| What | Who needs it |
+|---|---|
+| `.field-group` blocks with `data-puzzle-add-form-target` | `puzzle-add-form` hides them with `d-none` per mode. The own fields stand right before `commonSection`: a sibling rule hides them |
+| the label of the day | the same script toggles its class `required`: star in Speed, "optional" in Relax (`FieldMark::Changes`) |
+| the words of "Time" | `unfinished-result` writes them with `textContent` and toggles `required` on them, so its target is a span inside the name (`script_words` of `form/_label`); the star stands beside it |
+| the Save button | `submit-prevention` writes "not saved" and "still saving" right before it: a full row of `.form-end` |
+| `.file-drop-area`, `.file-drop-input` | upload state after it, "cannot be read" before it |
+
+A question that belongs to one field ("Did you mean Ravensburger?") is plain words right under it, the answers underlined and 44 px
+high (`.field-question`), no box. Hours, minutes and seconds have no number arrows and little room at the sides (`.time-input`):
+three digits stay whole in the edit window too. Between 992 and 1279 px the day stands under the time.
+
+"* Please fill in" hides with CSS while no star is on the page (a known puzzle in Relax or Collection). "A photo of the finished puzzle
+is enough too." shows only in Speed and Relax, because the server says so there (`PuzzleAddFormType::applyDynamicRules()`,
+`PuzzleAddControllerTest`). "When to show this result" is a page where everything is needed: the same fields without stars
+(`standalone` of `hidden_results/_add_form_field`).
 
 ## Values
 

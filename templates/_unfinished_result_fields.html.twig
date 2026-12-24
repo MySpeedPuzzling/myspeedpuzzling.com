@@ -15,14 +15,14 @@
             </span>
         </div>
 
-        <div class="form-switch">
-            {{ form_row(solving_time_form.unfinished, {'attr': {
-                'role': 'switch',
+        {{ form_row(solving_time_form.unfinished, {
+            'attr': {
                 'disabled': not asks,
                 'data-unfinished-result-target': 'switch',
                 'data-action': 'unfinished-result#render',
-            }}) }}
-        </div>
+            },
+            'label_attr': {'class': 'checkbox-switch'},
+        }) }}
 
         {# The script writes the words and shows or hides them (`d-none`), the notice around them follows (_notice.scss) #}
         <div class="notice-by-script">
@@ -37,15 +37,15 @@
             {% endembed %}
         </div>
 
-        <div class="mt-3 {{ unfinished.on ? '' : 'd-none' }}" data-unfinished-result-target="details" data-testid="unfinished-details">
-            {{ form_label(solving_time_form.piecesPlaced, null, {'label_attr': {'class': 'required'}}) }}
+        <div class="field-inside mt-3 {{ unfinished.on ? '' : 'd-none' }}" data-unfinished-result-target="details" data-testid="unfinished-details">
+            {{ form_label(solving_time_form.piecesPlaced) }}
             <div class="d-flex align-items-center flex-wrap gap-2">
                 {{ form_widget(solving_time_form.piecesPlaced, {'attr': solving_time_form.piecesPlaced.vars.attr|merge({
                     'class': 'form-control text-center',
                     'style': 'max-width: 7rem;',
                     'disabled': not unfinished.on,
                     'data-unfinished-result-target': 'pieces',
-                })}) }}
+                })|merge(solving_time_form.piecesPlaced.vars.errors|length > 0 ? {'aria-invalid': 'true', 'aria-describedby': solving_time_form.piecesPlaced.vars.id ~ '_error1'} : {})}) }}
                 <span class="text-nowrap" data-unfinished-result-target="piecesTotal">{{ unfinished.piecesTotal is not null ? '/ ' ~ unfinished.piecesTotal : '' }}</span>
                 <span class="text-muted small text-nowrap" data-unfinished-result-target="piecesLeft">
                     {%- set placed = solving_time_form.piecesPlaced.vars.value matches '/^\\d{1,6}$/' ? solving_time_form.piecesPlaced.vars.value + 0 : null -%}
@@ -60,14 +60,14 @@
                solo/pair/team ("Typed time limit", Jan 2026-11-30): it is the same for everyone in the round, so it becomes the round's #}
             {% set asks_limit = unfinished.asksLimit %}
             <div class="mt-3 {{ asks_limit ? '' : 'd-none' }}" data-unfinished-result-target="limitRow" data-testid="unfinished-limit">
-                {{ form_label(solving_time_form.timeLimitMinutes, null, {'label_attr': {'class': 'required'}}) }}
+                {{ form_label(solving_time_form.timeLimitMinutes) }}
                 <div class="d-flex align-items-center flex-wrap gap-2">
                     {{ form_widget(solving_time_form.timeLimitMinutes, {'attr': solving_time_form.timeLimitMinutes.vars.attr|merge({
                         'class': 'form-control text-center',
                         'style': 'max-width: 6rem;',
                         'disabled': not (unfinished.on and asks_limit),
                         'data-unfinished-result-target': 'limit',
-                    })}) }}
+                    })|merge(solving_time_form.timeLimitMinutes.vars.errors|length > 0 ? {'aria-invalid': 'true', 'aria-describedby': solving_time_form.timeLimitMinutes.vars.id ~ '_error1'} : {})}) }}
                     <span class="text-nowrap">{{ 'unfinished_result.form.minutes'|trans }}</span>
                 </div>
                 <div class="form-text" data-unfinished-result-target="limitHelp">

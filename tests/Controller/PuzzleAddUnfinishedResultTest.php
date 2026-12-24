@@ -67,7 +67,7 @@ final class PuzzleAddUnfinishedResultTest extends WebTestCase
         // Rendered for the browser to take over, hidden and not posted
         self::assertStringContainsString('d-none', (string) $crawler->filter('[data-testid="unfinished-question"]')->attr('class'));
         self::assertSame('disabled', $crawler->filter('input[name="puzzle_add_form[unfinished]"]')->attr('disabled'));
-        self::assertSame('form-label required', $crawler->filter('[data-unfinished-result-target="timeLabel"]')->attr('class'));
+        self::assertSame('field-label-words required', $crawler->filter('[data-unfinished-result-target="timeLabel"]')->attr('class'));
         // An object even without a round - Stimulus refuses `null` for an Object value and the controller would not connect
         // (seen in the browser walk: the switch never appeared after picking a competition)
         self::assertSame('{}', $crawler->filter('form[name="puzzle_add_form"]')->attr('data-unfinished-result-round-value'));
@@ -124,7 +124,7 @@ final class PuzzleAddUnfinishedResultTest extends WebTestCase
         self::assertNull($crawler->filter('input[name="puzzle_add_form[piecesPlaced]"]')->attr('disabled'));
         self::assertStringNotContainsString('d-none', (string) $crawler->filter('[data-testid="unfinished-details"]')->attr('class'));
         // The time is the optional total while it is on
-        self::assertSame('Total time, if you finished it afterwards (optional)', trim($crawler->filter('[data-unfinished-result-target="timeLabel"]')->text()));
+        self::assertSame('Total time, if you finished it afterwards', trim($crawler->filter('[data-unfinished-result-target="timeLabel"]')->text()));
         self::assertSame($ids['time_id'], $crawler->filter('input[name="time_id"]')->attr('value'));
         self::assertFalse($this->exists($ids['time_id']));
     }

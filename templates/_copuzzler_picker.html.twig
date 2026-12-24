@@ -131,7 +131,7 @@
                     <i class="ci-edit me-1"></i>{{ 'copuzzler_picker.name_it'|trans }}
                 </button>
                 <div data-copuzzler-picker-target="nameField" hidden>
-                    <label class="form-label" for="copuzzler-team-name">{{ 'copuzzler_picker.name_label'|trans }}</label>
+                    {{ include('form/_label.html.twig', {words: 'copuzzler_picker.name_label'|trans, for: 'copuzzler-team-name', mark: 'optional'}, with_context = false) }}
                     <input type="text" class="form-control" id="copuzzler-team-name" name="team_name" maxlength="50"
                            value="{{ filled_team_name|default('') }}"
                            autocomplete="off"

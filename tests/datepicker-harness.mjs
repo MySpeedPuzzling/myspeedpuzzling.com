@@ -74,7 +74,7 @@ function wallTime(day, time) {
 
 function setupDom(lang) {
     const { JSDOM } = require('jsdom');
-    const dom = new JSDOM(`<!doctype html><html lang="${lang}"><body><label for="field">Starting</label><input type="text" id="field" class="date-picker" aria-describedby="field_help"></body></html>`, { pretendToBeVisual: true });
+    const dom = new JSDOM(`<!doctype html><html lang="${lang}"><body><label for="field">Starting</label><input type="text" id="field" class="date-picker" aria-describedby="field_help"><p class="form-end-wrong"><a href="#field">Go there</a></p></body></html>`, { pretendToBeVisual: true });
 
     for (const name of ['window', 'document', 'HTMLElement', 'Node', 'Event', 'MouseEvent', 'KeyboardEvent', 'FocusEvent', 'CustomEvent']) {
         Object.defineProperty(globalThis, name, { value: name === 'window' ? dom.window : (name === 'document' ? dom.window.document : dom.window[name]), configurable: true, writable: true });
@@ -106,6 +106,8 @@ function picker({ lang, visitor, options, value, click }) {
         // The visible input's accessible name (its aria-labelledby's text) and description
         shownName: labelledBy ? dom.window.document.getElementById(labelledBy)?.textContent ?? null : null,
         shownDescribedBy: instance.altInput ? instance.altInput.getAttribute('aria-describedby') : null,
+        // Where "Go there" of a refused form leads: never to the hidden original
+        goesToShown: dom.window.document.querySelector(dom.window.document.querySelector('.form-end-wrong a').getAttribute('href')) === (instance.altInput ?? element),
         // The column (0 = first) of every day of the open month, by its aria label ("October 5, 2026")
         columns: instance.daysContainer ? Object.fromEntries(days().filter((day) => !day.classList.contains('prevMonthDay') && !day.classList.contains('nextMonthDay')).map((day) => [day.getAttribute('aria-label'), days().indexOf(day) % 7])) : {},
     };
@@ -136,6 +138,7 @@ function device({ userAgent, touchFirst, options, value, nativeValue, setDate, l
 
     if (!label) {
         doc.querySelector('label').remove();
+        doc.querySelector('.form-end-wrong').remove();
     }
 
     if (group) {
@@ -179,6 +182,7 @@ function device({ userAgent, touchFirst, options, value, nativeValue, setDate, l
         nativeIsField: native ? native.classList.contains('date-picker') && native.classList.contains('flatpickr-mobile') : null,
         labelFor: doc.querySelector('label')?.htmlFor ?? null,
         nativeId: native?.id || null,
+        goesTo: doc.querySelector('.form-end-wrong a')?.getAttribute('href') ?? null,
         fieldType: element.type,
         value: element.value,
     };

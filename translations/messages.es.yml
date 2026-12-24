@@ -513,7 +513,10 @@ loading_place:
   "meta":
     "title": "Agregar puzzle"
   "title": "Agregar..."
-  "chosen_puzzle": "Rompecabezas seleccionado:"
+  "part":
+    "result": "Resultado"
+    "who": "¿Quién lo armó?"
+    "more": "Más"
   "choose_puzzle": "Elegir un puzzle"
   "puzzle_needed": "Debes seleccionar un puzzle de la lista o añadir uno nuevo"
   "change_puzzle": "Cambiar selección"
@@ -634,6 +637,7 @@ loading_place:
   "brand_keep_typed": "Mantener «%typed%»"
   "brand_use_suggested": "Usar la marca %brand%"
   "pieces_count": "Número de piezas"
+  "pieces_required": "Escribe cuántas piezas tiene"
   "puzzle_box_photo": "Foto de la imagen o caja del rompecabezas"
   "date_finished": "Fecha completada"
   "do_not_remember_date": "No recuerdo la fecha"
@@ -641,6 +645,7 @@ loading_place:
   "puzzle_identification_number": "Código de marca"
   "puzzle_photo_is_required": "Se requiere foto del rompecabezas resuelto, motivo o caja"
   "puzzle_photo_help": "Por favor adjunta foto del rompecabezas resuelto, motivo o caja para que podamos identificar y asignar correctamente el rompecabezas."
+  "puzzle_photo_either": "También basta con una foto del puzzle terminado."
   "puzzle_photo": "Foto del puzzle"
   "identification_number": "Código de marca"
   "puzzle_choose_placeholder": "Buscar o ingresar el nombre del nuevo rompecabezas"
@@ -8340,7 +8345,7 @@ favorite_puzzlers:
   "search_failed": "La búsqueda no está disponible ahora mismo - aún puedes añadir un invitado o escribir un código de jugador que empiece por #."
   "no_results": "No se encontró a nadie. Escribe un nombre para añadir un invitado."
   "add_guest": "Añadir como invitado (sin cuenta)"
-  "name_it": "Ponle nombre a esta pareja / equipo (opcional)"
+  "name_it": "Ponle nombre a esta pareja / equipo"
   "name_label": "Nombre"
   "name_help": "Visible para todos junto a tus resultados. Cualquier miembro puede cambiarlo más adelante."
   "leaving_time": "Dejarás de formar parte de este tiempo."
@@ -16737,7 +16742,7 @@ unfinished_result:
         over_limit: "%time% supera el límite de %minutes% min de %round%. Si el tiempo se acabó antes de terminar, activa «No terminé dentro del tiempo límite»: tu tiempo se guarda como tiempo total."
         pieces_placed: "Piezas colocadas cuando se acabó el tiempo"
         pieces_left: "faltan %count% piezas"
-        time_total: "Tiempo total, si lo terminaste después (opcional)"
+        time_total: "Tiempo total, si lo terminaste después"
         time_total_help: "Déjalo vacío si paraste cuando se acabó el tiempo."
         pieces_required: "¿Cuántas piezas colocaste cuando se acabó el tiempo?"
         pieces_all: "Las %count% piezas colocadas significa que terminaste: desactiva «No terminé dentro del tiempo límite» e introduce tu tiempo."
@@ -19165,7 +19170,7 @@ artists:
     # The add-result form's artist picker of a new puzzle (docs/features/artists/README.md "P3") and its flashes
     add_form:
         label: "Artista"
-        help: "Opcional: quién pintó o diseñó la imagen; suele aparecer en la caja."
+        help: "Quién pintó o diseñó la imagen; suele aparecer en la caja."
         some_not_saved: "El puzzle se ha guardado sin estos artistas: %artists%."
         not_saved: "El puzzle se ha guardado sin sus artistas: no se pudieron añadir."
     footer:

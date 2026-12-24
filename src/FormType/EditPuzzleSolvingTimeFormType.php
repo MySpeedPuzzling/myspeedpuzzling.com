@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Services\CompetitionChoicesBuilder;
 use SpeedPuzzling\Web\Services\PuzzleChoicesBuilder;
 use SpeedPuzzling\Web\Value\CompetitionChoices;
 use SpeedPuzzling\Web\Value\CompetitionPick;
+use SpeedPuzzling\Web\Value\FieldMark;
 use SpeedPuzzling\Web\Value\FinishedPuzzlePhoto;
 use SpeedPuzzling\Web\Value\PuzzleAddMode;
 use Symfony\Component\Form\AbstractType;
@@ -219,6 +220,8 @@ final class EditPuzzleSolvingTimeFormType extends AbstractType
             'html5' => false,
             'input' => 'datetime_immutable',
             'input_format' => 'd.m.Y',
+            // Needed in Speed only: puzzle_add_form_controller.js changes the label's class with the mode
+            'field_mark' => FieldMark::Changes,
         ]);
 
         $builder->addEventListener(FormEvents::POST_SUBMIT, function (FormEvent $event) use ($competitionChoices): void {

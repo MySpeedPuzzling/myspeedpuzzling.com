@@ -201,6 +201,8 @@ final class PuzzleAddHiddenResultTest extends WebTestCase
 
         self::assertResponseStatusCodeSame(422);
         self::assertStringContainsString('Choose a time zone from the list', $crawler->filter('[data-testid="hidden-until"]')->text());
+        // The line above Save counts it and leads to it, although the field is no part of the form object
+        self::assertSame('#hidden-until-at', $crawler->filter('.form-end-wrong a')->attr('href'));
         self::assertFalse($this->hiddenExists($ids['time_id']));
     }
 

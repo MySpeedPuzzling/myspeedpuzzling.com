@@ -548,7 +548,10 @@ puzzle_result:
   "meta":
     "title": "Přidat puzzle"
   "title": "Přidat..."
-  "chosen_puzzle": "Vybrané puzzle:"
+  "part":
+    "result": "Výsledek"
+    "who": "Kdo skládal?"
+    "more": "Další"
   "choose_puzzle": "Vyber puzzle"
   "puzzle_needed": "Vyber puzzle ze seznamu, nebo přidej nové"
   "change_puzzle": "Změnit výběr"
@@ -642,6 +645,7 @@ puzzle_result:
   "brand_keep_typed": "Ponechat „%typed%“"
   "brand_use_suggested": "Použít značku %brand%"
   "pieces_count": "Počet dílků"
+  "pieces_required": "Napiš, kolik má dílků"
   "puzzle_box_photo": "Foto motivu nebo krabice od puzzlí"
   "date_finished": "Datum doskládání"
   "do_not_remember_date": "Nepamatuji si datum"
@@ -649,6 +653,7 @@ puzzle_result:
   "puzzle_identification_number": "Kód značky"
   "puzzle_photo_is_required": "Foto poskládaných puzzlí, motivu nebo krabice je povinné"
   "puzzle_photo_help": "Přidej prosím fotku složeného puzzle, motivu nebo krabice, ať můžeme nové puzzle správně poznat a zařadit."
+  "puzzle_photo_either": "Stačí i fotka složeného puzzle."
   "puzzle_photo": "Fotka puzzle"
   "identification_number": "Kód značky"
   "puzzle_choose_placeholder": "Vyhledej, nebo zadej název nových puzzlí"
@@ -8405,7 +8410,7 @@ favorite_puzzlers:
   "search_failed": "Vyhledávání teď není dostupné - stále můžeš přidat hosta nebo napsat kód hráče začínající na #."
   "no_results": "Nikdo nenalezen. Napiš jméno a přidej hosta."
   "add_guest": "Přidat jako hosta (bez účtu)"
-  "name_it": "Pojmenuj tuto dvojici / tým (nepovinné)"
+  "name_it": "Pojmenuj tuto dvojici / tým"
   "name_label": "Název"
   "name_help": "Viditelný pro všechny u tvých výsledků. Kterýkoli člen ho může později změnit."
   "leaving_time": "Už nebudeš součástí tohoto času."
@@ -16733,7 +16738,7 @@ unfinished_result:
         over_limit: "%time% je přes limit %minutes% min kola %round%. Pokud ti čas vypršel dřív, než jsi dokončil(a), zapni „Nestihl(a) jsem to v časovém limitu“ - tvůj čas zůstane jako celkový čas."
         pieces_placed: "Složené dílky, když vypršel čas"
         pieces_left: "zbývá %count% dílků"
-        time_total: "Celkový čas, pokud jsi to dokončil(a) později (nepovinné)"
+        time_total: "Celkový čas, pokud jsi to dokončil(a) později"
         time_total_help: "Nech prázdné, pokud jsi skončil(a), když vypršel čas."
         pieces_required: "Kolik dílků jsi složil(a), když vypršel čas?"
         pieces_all: "Všech %count% dílků znamená, že jsi to dokončil(a) - vypni „Nestihl(a) jsem to v časovém limitu“ a zadej svůj čas."
@@ -19161,7 +19166,7 @@ artists:
     # The add-result form's artist picker of a new puzzle (docs/features/artists/README.md "P3") and its flashes
     add_form:
         label: "Autor obrázku"
-        help: "Nepovinné - kdo obrázek namaloval nebo navrhl, často bývá uveden na krabici."
+        help: "Kdo obrázek namaloval nebo navrhl, často bývá uveden na krabici."
         some_not_saved: "Puzzle je uložené bez těchto autorů: %artists%."
         not_saved: "Puzzle je uložené bez autorů obrázku - nepodařilo se je přidat."
     footer:

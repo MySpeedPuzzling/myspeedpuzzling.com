@@ -1,3 +1,8 @@
+{# Add form, edit form and edit window. The look: docs/design-system/forms.md + _result-form.scss. The scripts live by the
+   names, ids, data attributes and order below - docs/design-system/forms.md "The result form" says which.
+   delete_form: the id of the small form that deletes the result (edit pages, for the one who may) #}
+{% form_theme solving_time_form 'form/fields.html.twig' %}
+{% set speed = initial_mode|default('speed_puzzling') == 'speed_puzzling' %}
 {# file-drop-area wires the photo inputs itself: in the edit modal (calendar, puzzle page) the <body> one ran before the form came #}
 <div data-controller="{{ copuzzler_picker_enabled|default(false) ? '' : 'add-copuzzler ' }}image-editor file-drop-area"
      data-image-editor-title-value="{{ 'image_editor.title'|trans }}"
@@ -21,6 +26,7 @@
 
     {% set form_start_options = {
         'attr': {
+            'class': 'result-form',
             'data-controller': 'submit-prevention ppm-validator first-try-check',
             'data-first-try-check-url-value': path('first_try_check'),
             'data-first-try-check-puzzle-value': active_puzzle is defined and active_puzzle is not null and not puzzle_change and not puzzle_replace ? active_puzzle.puzzleId : '',
@@ -125,7 +131,9 @@
             {{ form_widget(solving_time_form.mode, {'attr': {'data-puzzle-add-form-target': 'modeInput', 'data-ppm-validator-target': 'modeInput', 'data-first-try-check-target': 'mode', 'class': 'd-none'}}) }}
         {% endif %}
 
-        <div class="row pb-4"
+        <div class="result-form-legend">{{ include('form/_fill_in.html.twig', {form: solving_time_form}, with_context = false) }}</div>
+
+        <div class="row"
              {% if any_puzzle or puzzle_change %}
              data-controller="time-form-autocomplete"
              data-time-form-autocomplete-allow-new-value="{{ puzzle_change ? 'false' : 'true' }}"
@@ -191,51 +199,50 @@
             <div class="col-lg-6 order-lg-1" {% if puzzle_change %}data-controller="toggle"{% endif %}>
 
                 {% if active_puzzle is not null %}
-                    <div class="card card-body shadow mb-3 {{ puzzle_picker_open ? 'hidden' }}" {% if puzzle_change %}data-toggle-target="chosenPuzzle"{% elseif puzzle_replace %}data-time-form-autocomplete-target="chosenCard"{% endif %}>
-                        <h5{% if puzzle_replace %} class="pe-4"{% endif %}>{{ 'puzzle_add.chosen_puzzle'|trans }}</h5>
-                        {% if puzzle_replace %}
-                            {# 44 px to tap: .75rem + 2 x 1rem #}
-                            <button type="button" class="btn-close position-absolute top-0 end-0 p-3"
-                                    data-action="click->time-form-autocomplete#replacePuzzle"
-                                    aria-label="{{ 'edit_time_puzzle.change'|trans }}"
-                                    title="{{ 'edit_time_puzzle.change'|trans }}"></button>
-                        {% endif %}
+                    <div class="field-group {{ puzzle_picker_open ? 'hidden' }}" {% if puzzle_change %}data-toggle-target="chosenPuzzle"{% elseif puzzle_replace %}data-time-form-autocomplete-target="chosenCard"{% endif %}>
+                        <h2 class="field-group-title">{{ 'forms.puzzle'|trans }}</h2>
 
-                        <div class="py-1 d-flex low-line-height">
+                        <div class="result-form-puzzle">
                             {% if active_puzzle.puzzleImage is not null%}
-                                <div class="icon me-2">
-                                    <img class="rounded-2" {{ puzzle_image_dimensions(active_puzzle.puzzleImageRatio, 100) }} style="max-width: 100px;max-height: 100px;"  alt="{{ 'puzzle_img_alt'|trans({'%puzzle%': active_puzzle.manufacturerName ~ ' ' ~ active_puzzle.puzzleName}) }}" src="{{ active_puzzle.puzzleImage|thumbnail('puzzle_medium') }}">
-                                </div>
+                                <img {{ puzzle_image_dimensions(active_puzzle.puzzleImageRatio, 100) }} alt="{{ 'puzzle_img_alt'|trans({'%puzzle%': active_puzzle.manufacturerName ~ ' ' ~ active_puzzle.puzzleName}) }}" src="{{ active_puzzle.puzzleImage|thumbnail('puzzle_medium') }}">
                             {% endif %}
 
-                            <div class="pe-1">
-                                <div class="mb-1">
-                                    <span class="h6">{{ active_puzzle.puzzleName }}</span>
-                                    <small class="text-muted">{{ puzzle_brand_codes(active_puzzle.puzzleIdentificationNumber)|join(', ') }}</small><br>
-                                    {{ active_puzzle.manufacturerName|upper }}<br>
+                            <div class="result-form-puzzle-words">
+                                <div class="fw-medium">{{ active_puzzle.puzzleName }}</div>
+                                <div class="form-text facts-line">
+                                    <span>{{ active_puzzle.manufacturerName }}</span>
+                                    <span><span class="facts-dot">·</span>{{ 'pieces_count'|trans({ '%count%': active_puzzle.piecesCount })|raw }}</span>
+                                    {% for code in puzzle_brand_codes(active_puzzle.puzzleIdentificationNumber) %}
+                                        <span><span class="facts-dot">·</span>{{ code }}</span>
+                                    {% endfor %}
                                 </div>
-                                <div class="description"><small>{{ 'pieces_count'|trans({ '%count%': active_puzzle.piecesCount })|raw }}</small></div>
                             </div>
+
+                            {% if puzzle_replace %}
+                                {# 44 px to tap: .75rem + 2 x 1rem #}
+                                <button type="button" class="btn-close p-3"
+                                        data-action="click->time-form-autocomplete#replacePuzzle"
+                                        aria-label="{{ 'edit_time_puzzle.change'|trans }}"
+                                        title="{{ 'edit_time_puzzle.change'|trans }}"></button>
+                            {% endif %}
                         </div>
 
                         {% if puzzle_change %}
-                            <button type="button" class="btn btn-outline-primary btn-sm w-100 mt-2"
+                            <button type="button" class="btn btn-outline-primary btn-sm w-100 mt-3"
                                     data-action="click->toggle#toggle click->time-form-autocomplete#loadPuzzleOptions"
                                     data-toggle-target-param="puzzlePicker"
                                     data-toggle-hide-param="chosenPuzzle">
                                 <i class="bi bi-arrow-left-right me-1"></i>{{ 'edit_time_puzzle.change'|trans }}
                             </button>
                         {% elseif solved_puzzle is defined %}
-                            <p class="text-muted small mb-0 mt-2">{{ 'edit_time_puzzle.only_tracker'|trans }}</p>
+                            <p class="form-text mb-0 mt-3">{{ 'edit_time_puzzle.only_tracker'|trans }}</p>
                         {% endif %}
                     </div>
                 {% endif %}
 
-                <div {% if puzzle_change %}class="{{ puzzle_picker_open ? '' : 'hidden' }}" data-toggle-target="puzzlePicker"{% elseif puzzle_replace %}class="hidden" data-time-form-autocomplete-target="pickerCard"{% elseif active_puzzle is not null %}style="display: none;"{% endif %}>
-                    <div class="card card-body shadow mb-3">
-                        {% if puzzle_change %}
-                            <h5>{{ 'edit_time_puzzle.title'|trans }}</h5>
-                        {% endif %}
+                <div {% if puzzle_change %}class="result-form-picker {{ puzzle_picker_open ? '' : 'hidden' }}" data-toggle-target="puzzlePicker"{% elseif puzzle_replace %}class="result-form-picker hidden" data-time-form-autocomplete-target="pickerCard"{% elseif active_puzzle is not null %}class="hidden"{% else %}class="result-form-picker"{% endif %}>
+                    <div class="field-group">
+                        <h2 class="field-group-title">{{ (puzzle_change ? 'edit_time_puzzle.title' : 'forms.puzzle')|trans }}</h2>
 
                         {# The script writes the words and shows or hides them, the notice around them follows (_notice.scss) #}
                         <div class="notice-by-script is-above">
@@ -257,11 +264,11 @@
                                  }|json_encode }}"
                                  data-action="typed-barcode:open@document->typed-barcode#open typed-barcode:found->time-form-autocomplete#lookUpTyped">
                                 <div class="barcode-entry__buttons" data-typed-barcode-target="buttons">
-                                    <button type="button" class="btn btn-outline-primary btn-sm shadow barcode-entry__scan"
+                                    <button type="button" class="btn btn-outline-primary barcode-entry__scan"
                                             data-action="click->time-form-autocomplete#openScanner">
                                         <i class="bi-upc-scan me-2" aria-hidden="true"></i>{{ 'scan.puzzle_ean_barcode'|trans }}
                                     </button>
-                                    <button type="button" class="btn btn-outline-primary btn-sm shadow barcode-entry__type" data-testid="type-barcode"
+                                    <button type="button" class="btn btn-outline-primary barcode-entry__type" data-testid="type-barcode"
                                             data-action="click->typed-barcode#open">
                                         <i class="bi-keyboard me-2" aria-hidden="true"></i>{{ 'scan.typed.type_it'|trans }}
                                     </button>
@@ -292,11 +299,12 @@
                         {{ form_row(solving_time_form.brand, {'attr': {'data-time-form-autocomplete-target': 'brand'}}) }}
 
                         {% set puzzle_attr = {'data-time-form-autocomplete-target': 'puzzle', 'data-first-try-check-target': 'puzzle'} %}
+                        {% set puzzle_wrong = solving_time_form.puzzle.vars.errors|length > 0 %}
                         {% if solving_time_form.alternativeNames is defined %}
                             {# A new puzzle can bring the names of its other boxes: a quiet link on the label line, nothing more until tapped #}
                             {% set extra_names = solving_time_form.alternativeNames %}
                             {% set hide_extra_names = hide_new_puzzle|default(false) ? 'd-none' %}
-                            <div class="mb-3"
+                            <div class="field"
                                  data-controller="optional-rows"
                                  data-optional-rows-index-value="{{ extra_names|length > 0 ? max(extra_names|keys) + 1 : 0 }}"
                                  data-optional-rows-max-value="{{ constant('SpeedPuzzling\\Web\\Value\\PuzzleNames::FORM_MAX_NAMES') }}">
@@ -310,8 +318,8 @@
                                         {{- 'puzzle_names.add_name_in_another_language'|trans -}}
                                     </button>
                                 </div>
-                                {{ form_widget(solving_time_form.puzzle, {'attr': puzzle_attr}) }}
-                                {{ form_help(solving_time_form.puzzle) }}
+                                {{ form_widget(solving_time_form.puzzle, {'attr': puzzle_attr|merge({'aria-describedby': solving_time_form.puzzle.vars.id ~ (puzzle_wrong ? '_error1' : '_help')})|merge(puzzle_wrong ? {'aria-invalid': 'true'} : {})}) }}
+                                {% if not puzzle_wrong %}{{ form_help(solving_time_form.puzzle) }}{% endif %}
                                 {{ form_errors(solving_time_form.puzzle) }}
 
                                 {# A box without an English title: its language behind a quiet link, as in the names editor (puzzle/_names_editor.html.twig) #}
@@ -325,7 +333,7 @@
                                         {{- 'puzzle_names.no_english_title'|trans -}}
                                     </button>
                                     <div class="names-editor__main-language {{ name_language_open ? '' : 'hidden' }}" data-toggle-target="nameLanguage">
-                                        <label class="form-label small mb-0" for="{{ name_language.vars.id }}">{{ 'puzzle_names.main_title_language'|trans }}</label>
+                                        {{ include('form/_label.html.twig', {words: 'puzzle_names.main_title_language'|trans, for: name_language.vars.id, class: 'mb-0'}, with_context = false) }}
                                         {{ form_widget(name_language) }}
                                         {{ form_errors(name_language) }}
                                     </div>
@@ -358,14 +366,15 @@
                                through suggestions. A form rendered before this release may have posted several; they are
                                shown so nothing typed is lost. The scanner fills the EAN input, a refused code gets "Clear" #}
                             {% set first_ean = solving_time_form.puzzleEans.children|first %}
-                            <div class="mb-3 ean-nudge-field">
+                            {% set ean_wrong = first_ean.vars.errors|length > 0 %}
+                            <div class="field ean-nudge-field">
                                 <div class="label-row">
-                                    <label class="form-label" for="{{ first_ean.vars.id }}">{{ 'forms.ean'|trans }}</label>
+                                    {{ include('form/_label.html.twig', {words: 'forms.ean'|trans, for: first_ean.vars.id, mark: 'optional'}, with_context = false) }}
                                     {{ include('puzzle/_codes_help_link.html.twig', {field_label: 'forms.ean'|trans}, with_context = false) }}
                                 </div>
                                 <div class="input-group">
                                     {# The blank placeholder only lets CSS tell an empty field (:placeholder-shown) - the nudge below #}
-                                    {{ form_widget(first_ean, {'attr': first_ean.vars.attr|merge({'data-time-form-autocomplete-target': 'eanInput', 'data-action': 'input->time-form-autocomplete#offerSameBox', 'placeholder': ' '})}) }}
+                                    {{ form_widget(first_ean, {'attr': first_ean.vars.attr|merge({'data-time-form-autocomplete-target': 'eanInput', 'data-action': 'input->time-form-autocomplete#offerSameBox', 'placeholder': ' '})|merge(ean_wrong ? {'aria-invalid': 'true', 'aria-describedby': first_ean.vars.id ~ '_error1'} : {})}) }}
                                     {% if any_puzzle %}
                                         <button type="button" class="btn btn-outline-secondary"
                                                 data-action="click->time-form-autocomplete#openScanner"
@@ -374,7 +383,7 @@
                                         </button>
                                     {% endif %}
                                     {# A refused code: one tap empties the field, everything else (photo included) stays #}
-                                    {% if first_ean.vars.errors|length > 0 %}
+                                    {% if ean_wrong %}
                                         <button type="button" class="btn btn-outline-danger"
                                                 data-time-form-autocomplete-target="eanClear"
                                                 data-action="click->time-form-autocomplete#clearEan">
@@ -398,19 +407,26 @@
                                something points to a box; null = switched off (BOXES_IN_ADD_FORM) #}
                             {% if add_form_same_box is defined and add_form_same_box is not null %}
                                 {% set same_box_shown = add_form_same_box.with is not null or add_form_same_box.checked %}
-                                <div class="form-check mb-3 {{ same_box_shown ? '' : 'd-none' }}" data-time-form-autocomplete-target="sameBox"
+                                <div class="field {{ same_box_shown ? '' : 'd-none' }}" data-time-form-autocomplete-target="sameBox"
                                      {% if same_box_shown %}data-given="1"{% endif %}>
-                                    <input type="checkbox" class="form-check-input" id="same_box" name="same_box" value="1" {{ same_box_shown ? '' : 'disabled' }} {{ add_form_same_box.checked ? 'checked' }}>
-                                    <label class="form-check-label" for="same_box" data-time-form-autocomplete-target="sameBoxLabel">
+                                    {% set same_box_words -%}
                                         {%- if add_form_same_box.with is not null %}{{ 'puzzle_box.add_form.with_puzzle'|trans({'%puzzle%': add_form_same_box.with.puzzleName}) }}{% elseif same_box_shown %}{{ 'puzzle_box.add_form.with_others'|trans }}{% endif -%}
-                                    </label>
+                                    {%- endset %}
+                                    {{ include('form/_choice.html.twig', {
+                                        id: 'same_box',
+                                        name: 'same_box',
+                                        words: same_box_words,
+                                        checked: add_form_same_box.checked,
+                                        disabled: not same_box_shown,
+                                        label_attributes: {'data-time-form-autocomplete-target': 'sameBoxLabel'},
+                                    }, with_context = false) }}
                                     {% if add_form_same_box.with is not null %}<input type="hidden" name="box_with" value="{{ add_form_same_box.with.puzzleId }}">{% endif %}
                                 </div>
                             {% endif %}
                             {% set first_brand_code = solving_time_form.puzzleBrandCodes.children|first %}
-                            <div class="mb-3">
+                            <div class="field">
                                 <div class="label-row">
-                                    <label class="form-label" for="{{ first_brand_code.vars.id }}">{{ 'forms.puzzle_identification_number'|trans }}</label>
+                                    {{ include('form/_label.html.twig', {words: 'forms.puzzle_identification_number'|trans, for: first_brand_code.vars.id, mark: 'optional'}, with_context = false) }}
                                     {{ include('puzzle/_codes_help_link.html.twig', {field_label: 'forms.puzzle_identification_number'|trans}, with_context = false) }}
                                 </div>
                                 {% for code in solving_time_form.puzzleBrandCodes.children %}
@@ -423,8 +439,8 @@
                                the Symfony form, saved after the result by AddFormArtists - an empty picker posts nothing.
                                Options load remotely; null = switched off (ARTISTS_IN_ADD_FORM) #}
                             {% if add_form_artists is defined and add_form_artists is not null %}
-                                <div class="mb-3" data-testid="add-form-artists">
-                                    <label class="form-label" for="puzzle_artists">{{ 'artists.add_form.label'|trans }}</label>
+                                <div class="field" data-testid="add-form-artists">
+                                    {{ include('form/_label.html.twig', {words: 'artists.add_form.label'|trans, for: 'puzzle_artists', mark: 'optional'}, with_context = false) }}
                                     {{ include('puzzle/_artist_picker.html.twig', {
                                         name: 'puzzle_artists',
                                         id: 'puzzle_artists',
@@ -435,53 +451,60 @@
                                 </div>
                             {% endif %}
 
-                            {{ form_label(solving_time_form.puzzlePhoto) }}
-                            {{ form_errors(solving_time_form.puzzlePhoto) }}
+                            {% set photo_wrong = solving_time_form.puzzlePhoto.vars.errors|length > 0 %}
+                            <div class="field">
+                                {{ form_label(solving_time_form.puzzlePhoto) }}
 
-                            <div class="form-text mb-1 help-text">{{ 'forms.puzzle_photo_help'|trans }}</div>
+                                {% set kept_photo = kept_photos.puzzlePhoto ?? null %}
+                                <div class="file-drop-area" data-photo-turn-label="{{ 'image_editor.rotate_right'|trans }}" {{ include('photo_stash/_kept_photo_attributes.html.twig', {photo: kept_photo}) }}>
+                                    {% if kept_photo is not null %}
+                                        <div class="file-drop-icon">{{ include('photo_stash/_kept_photo_preview.html.twig', {photo: kept_photo}) }}</div>
+                                    {% else %}
+                                        <div class="file-drop-icon ci-cloud-upload"></div>
+                                    {% endif %}
+                                    <span class="file-drop-message" data-kept-photo-target="message">{{ kept_photo is not null ? kept_photo.fileName : (is_native_app() ? 'native_app.forms.drop_photo' : 'forms.drop_file')|trans }}</span>
+                                    {{ form_widget(solving_time_form.puzzlePhoto, {'attr': {'class': 'file-drop-input', 'aria-describedby': solving_time_form.puzzlePhoto.vars.id ~ (photo_wrong ? '_error1' : '_help')}|merge(photo_wrong ? {'aria-invalid': 'true'} : {})}) }}
+                                    <button type="button" class="file-drop-btn btn btn-outline-primary btn-sm">{{ (is_native_app() ? 'native_app.forms.choose_photo' : 'forms.choose_file')|trans }}</button>
+                                    {{ include('photo_stash/_kept_photo_input.html.twig', {photo: kept_photo, field: 'puzzlePhoto'}) }}
+                                </div>
 
-                            <button type="button" class="btn btn-link btn-sm p-0 mb-2" data-bs-toggle="collapse" data-bs-target="#photoHelp">
-                                <i class="bi bi-question-circle me-1"></i>{{ 'puzzle_report.form.photo_help_toggle'|trans }}
-                            </button>
+                                {% if photo_wrong %}
+                                    {{ form_errors(solving_time_form.puzzlePhoto) }}
+                                {% else %}
+                                    {# The last sentence only where the server takes the finished photo instead: Speed and Relax #}
+                                    <div class="form-text help-text" id="{{ solving_time_form.puzzlePhoto.vars.id }}_help">{{ 'forms.puzzle_photo_help'|trans }} <span class="result-form-either">{{ 'forms.puzzle_photo_either'|trans }}</span></div>
+                                {% endif %}
 
-                            <div class="collapse mt-2 mb-2" id="photoHelp">
-                                <div class="grey-tile small">
-                                    <strong>{{ 'puzzle_report.form.photo_help_title'|trans }}</strong>
-                                    <ul class="mb-0 mt-2">
-                                        <li>{{ 'puzzle_report.form.photo_help_1'|trans }}</li>
-                                        <li>{{ 'puzzle_report.form.photo_help_2'|trans }}</li>
-                                        <li>{{ 'puzzle_report.form.photo_help_3'|trans }}</li>
-                                        <li>{{ 'puzzle_report.form.photo_help_4'|trans }}</li>
-                                    </ul>
+                                <button type="button" class="btn btn-link label-row__link p-0 mt-1" data-bs-toggle="collapse" data-bs-target="#photoHelp">
+                                    {{ 'puzzle_report.form.photo_help_toggle'|trans }}
+                                </button>
 
-                                    <div class="d-flex gap-2 mt-3">
-                                        <div class="position-relative">
-                                            <img src="{{ asset('img/example-image-not-ok.jpg') }}" alt="Wrong example" class="rounded" width="400" height="300" style="max-height: 80px;">
-                                            <span class="badge bg-danger position-absolute top-0 end-0 m-1">{{ 'puzzle_report.form.photo_example_wrong'|trans }}</span>
-                                        </div>
-                                        <div class="position-relative">
-                                            <img src="{{ asset('img/example-image-ok.jpg') }}" alt="OK example" class="rounded" width="400" height="325" style="max-height: 80px;">
-                                            <span class="badge bg-info position-absolute top-0 end-0 m-1">{{ 'puzzle_report.form.photo_example_ok'|trans }}</span>
-                                        </div>
-                                        <div class="position-relative">
-                                            <img src="{{ asset('img/example-image-perfect.jpg') }}" alt="Perfect example" class="rounded" width="400" height="294" style="max-height: 80px;">
-                                            <span class="badge bg-success position-absolute top-0 end-0 m-1">{{ 'puzzle_report.form.photo_example_perfect'|trans }}</span>
+                                <div class="collapse mt-2" id="photoHelp">
+                                    <div class="grey-tile small">
+                                        <strong>{{ 'puzzle_report.form.photo_help_title'|trans }}</strong>
+                                        <ul class="mb-0 mt-2">
+                                            <li>{{ 'puzzle_report.form.photo_help_1'|trans }}</li>
+                                            <li>{{ 'puzzle_report.form.photo_help_2'|trans }}</li>
+                                            <li>{{ 'puzzle_report.form.photo_help_3'|trans }}</li>
+                                            <li>{{ 'puzzle_report.form.photo_help_4'|trans }}</li>
+                                        </ul>
+
+                                        <div class="d-flex gap-2 mt-3">
+                                            <div class="position-relative">
+                                                <img src="{{ asset('img/example-image-not-ok.jpg') }}" alt="Wrong example" class="rounded" width="400" height="300" style="max-height: 80px;">
+                                                <span class="badge bg-danger position-absolute top-0 end-0 m-1">{{ 'puzzle_report.form.photo_example_wrong'|trans }}</span>
+                                            </div>
+                                            <div class="position-relative">
+                                                <img src="{{ asset('img/example-image-ok.jpg') }}" alt="OK example" class="rounded" width="400" height="325" style="max-height: 80px;">
+                                                <span class="badge bg-info position-absolute top-0 end-0 m-1">{{ 'puzzle_report.form.photo_example_ok'|trans }}</span>
+                                            </div>
+                                            <div class="position-relative">
+                                                <img src="{{ asset('img/example-image-perfect.jpg') }}" alt="Perfect example" class="rounded" width="400" height="294" style="max-height: 80px;">
+                                                <span class="badge bg-success position-absolute top-0 end-0 m-1">{{ 'puzzle_report.form.photo_example_perfect'|trans }}</span>
+                                            </div>
                                         </div>
                                     </div>
                                 </div>
-                            </div>
-
-                            {% set kept_photo = kept_photos.puzzlePhoto ?? null %}
-                            <div class="file-drop-area" data-photo-turn-label="{{ 'image_editor.rotate_right'|trans }}" {{ include('photo_stash/_kept_photo_attributes.html.twig', {photo: kept_photo}) }}>
-                                {% if kept_photo is not null %}
-                                    <div class="file-drop-icon">{{ include('photo_stash/_kept_photo_preview.html.twig', {photo: kept_photo}) }}</div>
-                                {% else %}
-                                    <div class="file-drop-icon ci-cloud-upload"></div>
-                                {% endif %}
-                                <span class="file-drop-message" data-kept-photo-target="message">{{ kept_photo is not null ? kept_photo.fileName : (is_native_app() ? 'native_app.forms.drop_photo' : 'forms.drop_file')|trans }}</span>
-                                {{ form_widget(solving_time_form.puzzlePhoto, {'attr': {'class': 'file-drop-input'}}) }}
-                                <button type="button" class="file-drop-btn btn btn-outline-primary btn-sm">{{ (is_native_app() ? 'native_app.forms.choose_photo' : 'forms.choose_file')|trans }}</button>
-                                {{ include('photo_stash/_kept_photo_input.html.twig', {photo: kept_photo, field: 'puzzlePhoto'}) }}
                             </div>
                         </div>
                         {# Opened by "What is it?" on the EAN and brand code labels - here, not next to the scanner modal: that one
@@ -494,31 +517,41 @@
 
             <div class="col-lg-6 order-lg-2">
                 {# Time and date section (Speed + Relax, but time only for Speed) #}
-                <div class="card card-body shadow mb-3" data-puzzle-add-form-target="timeAndDateSection">
+                <div class="field-group result-form-part result-form-part--first" data-puzzle-add-form-target="timeAndDateSection">
+                    <h2 class="field-group-title">{{ 'puzzle_add.part.result'|trans }}</h2>
                     <div class="row">
                         {# Time field - Speed Puzzling only #}
-                        <div class="col-sm mb-3" data-puzzle-add-form-target="timeSection">
+                        <div class="col-sm field" data-puzzle-add-form-target="timeSection">
                             {% if active_stopwatch is not null %}
-                                <span class="form-label">{{ 'puzzle_add.time_from_stopwatch'|trans }}</span><br>
+                                {{ include('form/_label.html.twig', {tag: 'span', words: 'puzzle_add.time_from_stopwatch'|trans}, with_context = false) }}
                                 <span class="h5 mt-2 d-inline-block">{{ active_stopwatch.totalSeconds|puzzlingTime }}</span>
                             {% endif %}
 
                             <div style="{% if active_stopwatch is not null %}display: none;{% endif %}">
                                 {# An unfinished result's time is its optional total (unfinished-result relabels it) #}
-                                <label class="form-label {{ unfinished is not null and unfinished.on ? '' : 'required' }}" data-unfinished-result-target="timeLabel">{{ unfinished is not null and unfinished.on ? 'unfinished_result.form.time_total'|trans : 'time'|trans }}</label>
+                                {% set time_is_total = unfinished is not null and unfinished.on %}
+                                {{ include('form/_label.html.twig', {
+                                    words: (time_is_total ? 'unfinished_result.form.time_total' : 'time')|trans,
+                                    mark: 'changes',
+                                    required: not time_is_total,
+                                    script_words: {'data-unfinished-result-target': 'timeLabel'},
+                                }, with_context = false) }}
+                                {# One mistake is the mistake of all three boxes #}
+                                {% set time_error = [solving_time_form.timeHours, solving_time_form.timeMinutes, solving_time_form.timeSeconds]|filter(field => field.vars.errors|length > 0)|first %}
+                                {% set time_wrong = time_error ? {class: 'form-control text-center time-input is-invalid', 'aria-invalid': 'true', 'aria-describedby': time_error.vars.id ~ '_error1'} : {} %}
                                 <div class="d-flex align-items-center gap-1">
                                     <div class="flex-grow-1">
-                                        {{ form_widget(solving_time_form.timeHours, {'attr': {'data-ppm-validator-target': 'timeHours', 'data-first-try-check-target': 'hours'}}) }}
+                                        {{ form_widget(solving_time_form.timeHours, {'attr': {'data-ppm-validator-target': 'timeHours', 'data-first-try-check-target': 'hours'}|merge(time_wrong)}) }}
                                         <div class="text-center text-muted small">{{ 'forms.hours_short'|trans }}</div>
                                     </div>
                                     <span class="fs-4 text-muted pb-3">:</span>
                                     <div class="flex-grow-1">
-                                        {{ form_widget(solving_time_form.timeMinutes, {'attr': {'data-ppm-validator-target': 'timeMinutes', 'data-first-try-check-target': 'minutes'}}) }}
+                                        {{ form_widget(solving_time_form.timeMinutes, {'attr': {'data-ppm-validator-target': 'timeMinutes', 'data-first-try-check-target': 'minutes'}|merge(time_wrong)}) }}
                                         <div class="text-center text-muted small">{{ 'forms.minutes_short'|trans }}</div>
                                     </div>
                                     <span class="fs-4 text-muted pb-3">:</span>
                                     <div class="flex-grow-1">
-                                        {{ form_widget(solving_time_form.timeSeconds, {'attr': {'data-ppm-validator-target': 'timeSeconds', 'data-first-try-check-target': 'seconds'}}) }}
+                                        {{ form_widget(solving_time_form.timeSeconds, {'attr': {'data-ppm-validator-target': 'timeSeconds', 'data-first-try-check-target': 'seconds'}|merge(time_wrong)}) }}
                                         <div class="text-center text-muted small">{{ 'forms.seconds_short'|trans }}</div>
                                     </div>
                                 </div>
@@ -532,10 +565,11 @@
                         </div>
 
                         {# Date field - Speed + Relax #}
-                        <div class="col-sm mb-3" data-puzzle-add-form-target="dateFieldSection">
-                            {{ form_label(solving_time_form.finishedAt, null, {'label_attr': {'data-puzzle-add-form-target': 'dateLabel'}}) }}
+                        <div class="col-sm field" data-puzzle-add-form-target="dateFieldSection">
+                            {% set date_wrong = solving_time_form.finishedAt.vars.errors|length > 0 %}
+                            {{ form_label(solving_time_form.finishedAt, null, {'label_attr': {'class': speed ? 'required' : '', 'data-puzzle-add-form-target': 'dateLabel'}}) }}
                             <div class="input-group">
-                                {{ form_widget(solving_time_form.finishedAt, {'attr': {'data-first-try-check-target': 'date', 'class': 'form-control rounded date-picker pe-5', 'data-datepicker-options': '{"altInput": true, "dateFormat": "d.m.Y", "maxDate": "today"}'}}) }}
+                                {{ form_widget(solving_time_form.finishedAt, {'attr': {'data-first-try-check-target': 'date', 'class': 'form-control rounded date-picker pe-5', 'data-datepicker-options': '{"altInput": true, "dateFormat": "d.m.Y", "maxDate": "today"}'}|merge(date_wrong ? {'aria-invalid': 'true', 'aria-describedby': solving_time_form.finishedAt.vars.id ~ '_error1'} : {})}) }}
                                 <i class="ci-calendar position-absolute top-50 end-0 translate-middle-y me-3" style="pointer-events: none;"></i>
                             </div>
                             {{ form_help(solving_time_form.finishedAt) }}
@@ -544,14 +578,18 @@
                     </div>
 
                     {# "I do not remember the date" toggle - Relax only #}
-                    <div class="form-check form-switch" data-puzzle-add-form-target="noDateCheckboxSection">
-                        <input type="checkbox" class="form-check-input" id="no-date-checkbox" name="no_remember_date" value="1" data-action="puzzle-add-form#toggleNoDate">
-                        <label class="form-check-label" for="no-date-checkbox">{{ 'forms.do_not_remember_date'|trans }}</label>
-                    </div>
+                    {{ include('form/_choice.html.twig', {
+                        kind: 'switch',
+                        id: 'no-date-checkbox',
+                        name: 'no_remember_date',
+                        words: 'forms.do_not_remember_date'|trans,
+                        input_attributes: {'data-action': 'puzzle-add-form#toggleNoDate'},
+                        attributes: {'data-puzzle-add-form-target': 'noDateCheckboxSection'},
+                    }, with_context = false) }}
 
                     {# First attempt - Speed Puzzling only #}
-                    <div class="form-switch" data-puzzle-add-form-target="firstAttemptSection">
-                        {{ form_row(solving_time_form.firstAttempt, {'attr': {'data-first-try-check-target': 'checkbox'}}) }}
+                    <div data-puzzle-add-form-target="firstAttemptSection">
+                        {{ form_row(solving_time_form.firstAttempt, {'attr': {'data-first-try-check-target': 'checkbox'}, 'label_attr': {'class': 'checkbox-switch'}}) }}
 
                         {# docs/features/first-try-integrity.md + duplicate-results.md - filled by first-try-check, or by a refused submit #}
                         <input type="hidden" name="first_try_resolution" value="{{ first_try_resolution|default('') }}" data-first-try-check-target="resolution">
@@ -566,19 +604,20 @@
                     </div>
 
                     {# Unboxed - Speed Puzzling + Relax #}
-                    <div class="form-switch" data-puzzle-add-form-target="unboxedSection">
-                        {{ form_row(solving_time_form.unboxed) }}
+                    <div data-puzzle-add-form-target="unboxedSection">
+                        {{ form_row(solving_time_form.unboxed, {'label_attr': {'class': 'checkbox-switch'}}) }}
                     </div>{% if hidden_until|default(null) is not null %}{{ include('hidden_results/_add_form_field.html.twig') }}{% endif %}
                 </div>
 
                 {# Group players section (Speed + Relax only) #}
-                <div data-puzzle-add-form-target="groupSection">
+                <div class="result-form-part" data-puzzle-add-form-target="groupSection">
+                    <h2 class="field-group-title">{{ 'puzzle_add.part.who'|trans }}</h2>
                     {% if copuzzler_picker_enabled|default(false) %}
                         {{ include('_copuzzler_picker.html.twig') }}
                     {% else %}
                         {% set has_group_players = filled_group_players is defined and filled_group_players|length > 0 %}
                         <div data-controller="toggle">
-                            <button type="button" class="btn btn-outline-primary w-100 mb-3 shadow {{ has_group_players ? 'hidden' }}" data-action="click->toggle#toggle click->add-copuzzler#addPuzzler" data-toggle-target-param="group">
+                            <button type="button" class="btn btn-outline-primary w-100 mb-3 {{ has_group_players ? 'hidden' }}" data-action="click->toggle#toggle click->add-copuzzler#addPuzzler" data-toggle-target-param="group">
                                 <i class="ci-add-user me-1"></i> {{ 'puzzle_add.group_puzzling'|trans }}
                             </button>
 
@@ -602,7 +641,7 @@
                 <div data-puzzle-add-form-target="competitionSection">
                     {% set competition_filled = solving_time_form.competition.vars.value is not empty %}
                     <div data-controller="toggle">
-                        <button type="button" class="btn btn-outline-accent shadow w-100 mb-3 {{ competition_filled ? 'hidden' }}" data-action="click->toggle#toggle" data-toggle-target-param="competition">
+                        <button type="button" class="btn btn-outline-primary w-100 mb-3 {{ competition_filled ? 'hidden' }}" data-action="click->toggle#toggle" data-toggle-target-param="competition">
                             {{ own_icon('event', 'line', 'bi me-1') }} {{ 'puzzle_add.competition_result'|trans }}
                         </button>
 
@@ -615,10 +654,13 @@
                              data-competition-picker-editions-url-value="{{ path('competition_picker_editions') }}"
                              data-series-edition-preview-url-value="{{ path('competition_picker_series_preview') }}"
                              {% if event_day_hint_enabled() %}data-event-day-hint-url-value="{{ path('solving_time_event_day_hint') }}"{% endif %}>
+                            {% set competition_wrong = solving_time_form.competition.vars.errors|length > 0 %}
                             {{ form_label(solving_time_form.competition) }}
-                            {{ form_widget(solving_time_form.competition, {'attr': {'data-series-edition-preview-target': 'field'}}) }}
-                            {{ form_help(solving_time_form.competition) }}
-                            <div class="form-text">{{ 'series_picker.hint'|trans }}</div>
+                            {{ form_widget(solving_time_form.competition, {'attr': {'data-series-edition-preview-target': 'field', 'aria-describedby': solving_time_form.competition.vars.id ~ (competition_wrong ? '_error1' : '_help')}|merge(competition_wrong ? {'aria-invalid': 'true'} : {})}) }}
+                            {% if not competition_wrong %}
+                                {{ form_help(solving_time_form.competition) }}
+                                <div class="form-text">{{ 'series_picker.hint'|trans }}</div>
+                            {% endif %}
                             {{ form_errors(solving_time_form.competition) }}
                             <div class="sp-preview" data-series-edition-preview-target="output" aria-live="polite"></div>
                             {# "When was it?" - the event's earlier day for the puzzle (docs/features/event-day-hint.md) #}
@@ -629,7 +671,8 @@
                 </div>{{ my_fields_invite|default(false) or my_fields|default(null) is not null ? include('my_fields/_add_form_area.html.twig') : '' }}
 
                 {# Comment and photo section (Speed + Relax only) #}
-                <div class="card card-body shadow mb-3" data-puzzle-add-form-target="commonSection">
+                <div class="field-group result-form-part" data-puzzle-add-form-target="commonSection">
+                    <h2 class="field-group-title">{{ 'puzzle_add.part.more'|trans }}</h2>
                     {{ form_row(solving_time_form.comment) }}
 
                     {# Up to 5 photos (docs/features/result-photos.md) - null while switched off: the one photo field below #}
@@ -637,7 +680,6 @@
                     {{ include('result_photos/_form_row.html.twig') }}
                     {% else %}
                     {{ form_label(solving_time_form.finishedPuzzlesPhoto) }}
-                    {{ form_errors(solving_time_form.finishedPuzzlesPhoto) }}
 
                     {% set kept_photo = kept_photos.finishedPuzzlesPhoto ?? null %}
                     <div class="file-drop-area" data-photo-turn-label="{{ 'image_editor.rotate_right'|trans }}" {{ include('photo_stash/_kept_photo_attributes.html.twig', {photo: kept_photo}) }}>
@@ -657,47 +699,47 @@
                         <button type="button" class="file-drop-btn btn btn-outline-primary btn-sm">{{ (is_native_app() ? 'native_app.forms.choose_photo' : 'forms.choose_file')|trans }}</button>
                         {{ include('photo_stash/_kept_photo_input.html.twig', {photo: kept_photo, field: 'finishedPuzzlesPhoto'}) }}
                     </div>
+                    {{ form_errors(solving_time_form.finishedPuzzlesPhoto) }}
                     {% endif %}
                 </div>
 
                 {# Collection section (Collection mode only, not in edit form) #}
                 {% if solving_time_form.collection is defined %}
-                    <div class="card card-body shadow mb-3 d-none" data-puzzle-add-form-target="collectionSection">
+                    <div class="field-group result-form-part d-none" data-puzzle-add-form-target="collectionSection">
                         {% if not has_active_membership|default(true) %}
                             {# Non-member: show locked input with system collection name #}
-                            <div class="mb-3">
-                                <label class="form-label">{{ 'forms.add_puzzle_to_collection.collection'|trans }}</label>
+                            <div class="field">
+                                {{ include('form/_label.html.twig', {words: 'forms.add_puzzle_to_collection.collection'|trans, for: 'main-collection-only'}, with_context = false) }}
                                 <div class="input-group">
-                                    <input type="text" class="form-control"
+                                    <input type="text" class="form-control" id="main-collection-only"
                                            value="{{ 'collections.system_name'|trans }}" disabled readonly>
-                                    <span class="input-group-text bg-light">
-                                        <i class="ci-locked"></i>
+                                    <span class="input-group-text">
+                                        <i class="ci-locked" aria-hidden="true"></i>
                                     </span>
                                 </div>
-                                <small class="form-text text-muted">
+                                <div class="form-text">
                                     {{ 'collections.membership_required.help_text'|trans }}
                                     <button type="button" class="btn btn-link btn-sm p-0 align-baseline"
                                             data-bs-toggle="modal" data-bs-target="#membersExclusiveModal">
                                         <i class="ci-locked"></i> {{ (sells_membership() ? 'collections.membership_required.unlock_link' : 'membership.members_exclusive_button')|trans }}
                                     </button>
-                                </small>
+                                </div>
                             </div>
                             {# Hidden actual collection field with system collection pre-selected #}
-                            {{ form_row(solving_time_form.collection, {'row_attr': {'class': 'd-none'}}) }}
+                            {{ form_row(solving_time_form.collection, {'row_attr': {'class': 'd-none'}, 'field_mark': 'none'}) }}
                         {% else %}
                             {# Member: one-tap chips (default first) above the collection selector with autocomplete #}
                             {{ include('collections/_collection_quick_pick.html.twig', {
                                 field: solving_time_form.collection,
                                 choices: collections|default({}),
                                 system_id: system_collection_id|default(constant('SpeedPuzzling\\Web\\Entity\\Collection::SYSTEM_ID')),
+                                shared_fields: true,
                             }) }}
 
-                            <div data-puzzle-add-form-target="newCollectionFields" class="d-none">
-                                <div class="border rounded p-3 bg-light mb-3">
-                                    <h6 class="mb-3">{{ 'collections.create.title'|trans }}</h6>
-                                    {{ form_row(solving_time_form.collectionVisibility) }}
-                                    {{ form_row(solving_time_form.collectionDescription) }}
-                                </div>
+                            <div data-puzzle-add-form-target="newCollectionFields" class="field-inside mb-3 d-none">
+                                <p class="fw-medium mb-2">{{ 'collections.create.title'|trans }}</p>
+                                {{ form_row(solving_time_form.collectionVisibility) }}
+                                {{ form_row(solving_time_form.collectionDescription) }}
                             </div>
                         {% endif %}
 
@@ -746,10 +788,25 @@
             {% endif %}
         </div>
 
-        <button type="submit" name="submit" class="btn btn-primary w-100" data-submit-prevention-target="submit">
-            <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
-            <span data-submit-prevention-target="label"><i class="ci-check me-1"></i> {{ 'forms.save'|trans }}</span>
-        </button>
+        {# submit-prevention writes its messages right before the Save button: a row of their own (_result-form.scss) #}
+        {% set save_words -%}
+            <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span><span data-submit-prevention-target="label">{{ 'forms.save'|trans }}</span>
+        {%- endset %}
+        {# The fields of "Don't show this result yet" are no part of the form object, their mistake counts too #}
+        {% set wrong_fields = solving_time_form.vars.wrong_fields ?? null %}
+        {% if hidden_until.error ?? null %}
+            {% set wrong_fields = {
+                count: (wrong_fields.count ?? 0) + 1,
+                first: wrong_fields.first ?? ('hidden-until-' ~ (hidden_until.mode == 'round' ? 'round' : 'at')),
+                all_empty: false,
+            } %}
+        {% endif %}
+        {{ include('form/_end.html.twig', {
+            main: save_words,
+            main_attributes: {name: 'submit', 'data-submit-prevention-target': 'submit'},
+            wrong: wrong_fields,
+            delete: delete_form|default(null) is not null ? {words: 'edit_time.delete_button'|trans, form: delete_form} : null,
+        }, with_context = false) }}
 
         {# PPM Warning Modal #}
         <div class="modal fade" tabindex="-1" role="dialog" aria-labelledby="ppm-warning-title" aria-describedby="ppm-warning-text" data-ppm-validator-target="modal">

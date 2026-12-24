@@ -157,6 +157,9 @@ final class DatePickerScriptTest extends TestCase
         // The visible input carries the field's label and description (the <label for> points at the hidden original)
         self::assertSame('Starting', $american['shownName']);
         self::assertSame('field_help', $american['shownDescribedBy']);
+        // ... and "Go there" of a refused form leads to it
+        self::assertTrue($american['goesToShown']);
+        self::assertTrue($timeOnly['goesToShown']);
         self::assertMatchesRegularExpression('/^Tue,? 6 Oct 2026$/', (string) ($american['clickedShown'] ?? ''));
 
         // Monday first for the British visitor (the grid everybody had before): there the second column - Monday for
@@ -272,6 +275,7 @@ final class DatePickerScriptTest extends TestCase
         // The label now opens the device's picker
         self::assertSame('field-native', $addForm['nativeId']);
         self::assertSame('field-native', $addForm['labelFor']);
+        self::assertSame('#field-native', $addForm['goesTo']);
         // The player picks a day: the form gets it in d.m.Y and hears change + input (Live, the add form's checks)
         self::assertSame('06.10.2026', $addForm['afterNative'] ?? null);
         // A script sets a day (event-day hint): the field and the device's input follow, change is fired
@@ -352,11 +356,11 @@ final class DatePickerScriptTest extends TestCase
 
     /**
      * @param list<array<string, mixed>> $devices
-     * @return list<array{hasClear: bool, leftAfterDestroy: int, clearShownAtStart?: bool, clearInBox?: bool, clearClasses?: string, clearAfterShown?: bool, afterClear?: string, clearShownAfterClear?: bool, native: bool, nativeType: null|string, nativeValue: null|string, nativeMin: null|string, nativeMax: null|string, nativeRequired: null|bool, nativeTabindex: null|string, nativeIsField: null|bool, labelFor: null|string, nativeId: null|string, fieldType: string, value: string, fired: list<string>, afterNative?: string, afterSetDate?: string, nativeAfterSetDate?: null|string}>
+     * @return list<array{hasClear: bool, leftAfterDestroy: int, clearShownAtStart?: bool, clearInBox?: bool, clearClasses?: string, clearAfterShown?: bool, afterClear?: string, clearShownAfterClear?: bool, native: bool, nativeType: null|string, nativeValue: null|string, nativeMin: null|string, nativeMax: null|string, nativeRequired: null|bool, nativeTabindex: null|string, nativeIsField: null|bool, labelFor: null|string, nativeId: null|string, goesTo: null|string, fieldType: string, value: string, fired: list<string>, afterNative?: string, afterSetDate?: string, nativeAfterSetDate?: null|string}>
      */
     private function runDevices(array $devices, string $zone): array
     {
-        /** @var list<array{hasClear: bool, leftAfterDestroy: int, clearShownAtStart?: bool, clearInBox?: bool, clearClasses?: string, clearAfterShown?: bool, afterClear?: string, clearShownAfterClear?: bool, native: bool, nativeType: null|string, nativeValue: null|string, nativeMin: null|string, nativeMax: null|string, nativeRequired: null|bool, nativeTabindex: null|string, nativeIsField: null|bool, labelFor: null|string, nativeId: null|string, fieldType: string, value: string, fired: list<string>, afterNative?: string, afterSetDate?: string, nativeAfterSetDate?: null|string}> $results */
+        /** @var list<array{hasClear: bool, leftAfterDestroy: int, clearShownAtStart?: bool, clearInBox?: bool, clearClasses?: string, clearAfterShown?: bool, afterClear?: string, clearShownAfterClear?: bool, native: bool, nativeType: null|string, nativeValue: null|string, nativeMin: null|string, nativeMax: null|string, nativeRequired: null|bool, nativeTabindex: null|string, nativeIsField: null|bool, labelFor: null|string, nativeId: null|string, goesTo: null|string, fieldType: string, value: string, fired: list<string>, afterNative?: string, afterSetDate?: string, nativeAfterSetDate?: null|string}> $results */
         $results = $this->runInNodeRaw(['devices' => $devices], $zone)['devices'] ?? [];
 
         return $results;
@@ -389,7 +393,7 @@ final class DatePickerScriptTest extends TestCase
      *     regions: list<int>,
      *     mismatches: list<string>,
      *     shown: list<string>,
-     *     pickers: list<array{weekdays: list<string>, value: string, shown: null|string, shownClass: null|string, shownName: null|string, shownDescribedBy: null|string, columns: array<string, int>, clickedValue?: string, clickedShown?: null|string}>,
+     *     pickers: list<array{weekdays: list<string>, value: string, shown: null|string, shownClass: null|string, shownName: null|string, shownDescribedBy: null|string, goesToShown: bool, columns: array<string, int>, clickedValue?: string, clickedShown?: null|string}>,
      * }
      */
     private function runInNode(array $input, string $zone = 'UTC'): array
@@ -402,7 +406,7 @@ final class DatePickerScriptTest extends TestCase
         $process->setInput(json_encode($input, JSON_THROW_ON_ERROR));
         $process->mustRun();
 
-        /** @var array{firstDays: list<int>, regions: list<int>, mismatches: list<string>, shown: list<string>, pickers: list<array{weekdays: list<string>, value: string, shown: null|string, shownClass: null|string, shownName: null|string, shownDescribedBy: null|string, columns: array<string, int>, clickedValue?: string, clickedShown?: null|string}>} $results */
+        /** @var array{firstDays: list<int>, regions: list<int>, mismatches: list<string>, shown: list<string>, pickers: list<array{weekdays: list<string>, value: string, shown: null|string, shownClass: null|string, shownName: null|string, shownDescribedBy: null|string, goesToShown: bool, columns: array<string, int>, clickedValue?: string, clickedShown?: null|string}>} $results */
         $results = json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR);
 
         return $results;

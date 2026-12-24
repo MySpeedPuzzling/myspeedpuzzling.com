@@ -927,6 +927,11 @@
         border-radius: 12px;
         font-size: 1rem;
         text-align: left;
+
+        // The Android app: 48 dp to touch, as the dates
+        .platform-android & {
+            height: 48px;
+        }
     }
 }
 

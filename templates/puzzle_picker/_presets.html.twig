@@ -12,7 +12,7 @@
         {% if not preset.requiresPredictions or criteria.predictionsAllowed %}
             <a class="filter-pill puzzle-picker-preset"
                rel="nofollow"
-               data-preset="{{ preset.value }}"
+               data-preset="{{ preset.value }}"{{ is_native_app() ? ' data-turbo-action="replace"' }}
                {% if is_active %}aria-current="true"{% endif %}
                href="{{ path('puzzle_picker', preset.queryParams|merge(picker_link_seed|default({}))) }}">
                 {{ include('_icon_named.html.twig', {name: preset.icon}, with_context = false) }}{{ label }}

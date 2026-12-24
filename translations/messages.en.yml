@@ -12012,6 +12012,7 @@ compete:
         page_next: "Next"
         page: "Page %page% of %pages%"
         tile_speaking: "Speaking"
+        tile_you: "You"
         tables_title: "Tables"
         tables_empty: "No tables yet. Open one and others can sit down with you."
         table_open: "Open a table"

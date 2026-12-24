@@ -1802,6 +1802,13 @@ off. It gets a **hall for talking** all the same: `OnlineRound::hasHall()` = `vi
   with camera and microphone, and Mute, Leave, Thank you and the tidy are the camera round's (the code is shared). A Thank
   you leaves the Lounge camera they turned on themselves.
 - **Spectators**: a simple-timer day is watched like a camera day; the guest's public stage key never asked for video.
+- **One's own camera in the Lounge** (every round, camera rounds too): the tiles never list the viewer's own camera
+  (`tileSources()`), so with nobody else's on the Lounge said "No cameras in the lounge yet" while theirs went out - as
+  if it did not work. Now the camera this page shows the others (`compete_video_page.js ownLoungePicture()`: the
+  runtime's `cameraShown`, the talking or the round's track) is a tile of its own, first, labelled "You"
+  (`compete.lounge.tile_you`), in Everyone and at a table: the same track, muted, a mirror unless the camera says it
+  faces away (a puzzle camera on the back), no spotlight button, never one of the runtime's tiles, let go when it stops;
+  the empty line is not said over it.
 - Limits: with the Lounge closed a simple-timer person cannot turn a camera on, so nobody of such a round can be brought
   to the Stage then; the control room's console has no camera tiles for such a round, so Bring is in the Lounge
   moderation only.

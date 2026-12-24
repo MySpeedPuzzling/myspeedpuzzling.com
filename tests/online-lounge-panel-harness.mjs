@@ -2202,6 +2202,64 @@ const scenarios = {
         assert.equal(late.video.plans.length, plans, 'unmount stops the refresh');
     },
 
+    'tiles: one\'s own camera going out is a tile "You" first - a mirror unless it faces away, never one of the runtime\'s tiles, no "No cameras" over it (camera rounds and the simple timer alike)': async () => {
+        const before = globalThis.MediaStream;
+        globalThis.MediaStream = class {
+            constructor(tracks) {
+                this.tracks = tracks;
+            }
+        };
+
+        try {
+            const front = { kind: 'video', readyState: 'live' };
+            const back = { kind: 'video', readyState: 'live' };
+            // The video page's ownLoungePicture() (compete_video_page.js): the track the lounge shows the others now
+            const video = Object.assign(fakeVideo(), { picture: null, ownLoungePicture() { return this.picture; } });
+            const answer = venue({ cameras: [{ kind: 'participant', id: ME, round: 'r1', video: `v-${ME}` }], seen: ['h:*'] });
+            const setup = await mounted({ venues: [answer], video });
+            const tiles = () => setup.element.findAll(byClass('compete-lounge__tile'));
+            const empty = () => setup.element.find(byClass('compete-lounge__tiles-empty'));
+            assert.equal(tiles().length, 0, 'nothing goes out yet');
+            assert.equal(empty().hidden, false);
+
+            video.picture = { track: front, mirrored: true };
+            await setup.timers.advance(TILES_REFRESH_MS);
+            assert.equal(tiles().length, 1);
+            const own = tiles()[0];
+            assert.ok(own.className.split(' ').includes('is-self'));
+            assert.equal(own.find(byClass('compete-lounge__tile-name')).textContent, 'lounge_tile_you');
+            assert.equal(own.find(byClass('compete-lounge__tile-button')).tagName, 'div', 'no button: no spotlight for oneself');
+            const picture = () => own.find(byClass('compete-lounge__tile-video'));
+            assert.deepEqual(picture().srcObject.tracks, [front], 'the very track that goes out');
+            assert.equal(picture().muted, true);
+            assert.ok(picture().className.split(' ').includes('is-mirrored'), 'a front camera is a mirror');
+            assert.equal(empty().hidden, true, 'never "No cameras in the lounge yet" while one\'s own goes out');
+            assert.deepEqual(video.lastPlan().tiles, [], 'never a tile of the runtime (it plays the others)');
+
+            // Somebody else turns theirs on: one's own first, theirs after it - and only theirs for the runtime
+            const otherVideo = Object.assign(fakeVideo({ cameras: [roomCamera(1)] }), { ownLoungePicture: () => ({ track: front, mirrored: true }) });
+            const withOther = venue({ cameras: [cameraRef(1), { kind: 'participant', id: ME, round: 'r1', video: `v-${ME}` }], seen: ['h:*', `v-${ID(1)}`] });
+            const both = await mounted({ venues: [withOther], video: otherVideo });
+            assert.deepEqual(both.element.findAll(byClass('compete-lounge__tile')).map((tile) => tile.className.split(' ').includes('is-self')), [true, false]);
+            assert.deepEqual(otherVideo.lastPlan().tiles.map((tile) => tile.identity), [`v-${ID(1)}`]);
+
+            // A camera on the back (a puzzle camera): as it is, no mirror
+            video.picture = { track: back, mirrored: false };
+            await setup.timers.advance(TILES_REFRESH_MS);
+            assert.deepEqual(picture().srcObject.tracks, [back]);
+            assert.equal(picture().className.split(' ').includes('is-mirrored'), false);
+
+            // Off: the tile goes, the track is let go, the line is back
+            video.picture = null;
+            await setup.timers.advance(TILES_REFRESH_MS);
+            assert.equal(tiles().length, 0);
+            assert.equal(picture().srcObject, null, 'nothing keeps the lens');
+            assert.equal(empty().hidden, false);
+        } finally {
+            globalThis.MediaStream = before;
+        }
+    },
+
     'tiles (F2): Speaker = hosts then whoever may be heard; Puzzle wall only with a wall; the puzzle picture only of one\'s own round': async () => {
         const answer = venue({
             voices: [ID(2)],

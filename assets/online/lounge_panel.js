@@ -1150,6 +1150,51 @@ export function createLoungePanel({
         return node;
     };
 
+    // The person's own camera as the others see it (ownLoungePicture()): a tile of its own, first, never a button and
+    // never one of the runtime's tiles - without it "No cameras in the lounge yet" read as if theirs did not work
+    let selfTile = null;
+    const selfNode = (picture) => {
+        if (picture === null) {
+            if (selfTile !== null) {
+                selfTile.video.srcObject = null;
+                selfTile.track = null;
+            }
+
+            return null;
+        }
+
+        if (selfTile === null) {
+            const doc = element.ownerDocument;
+            const item = doc.createElement('li');
+            item.className = 'compete-lounge__tile is-self';
+            const frame = doc.createElement('div');
+            frame.className = 'compete-lounge__tile-button';
+            const videoElement = doc.createElement('video');
+            videoElement.className = 'compete-lounge__tile-video';
+            videoElement.muted = true;
+            videoElement.autoplay = true;
+            videoElement.playsInline = true;
+            videoElement.setAttribute('playsinline', '');
+            const caption = doc.createElement('span');
+            caption.className = 'compete-lounge__tile-name';
+            frame.append(videoElement, caption);
+            item.append(frame);
+            selfTile = { key: 'self', item, video: videoElement, caption, track: null };
+        }
+
+        if (selfTile.track !== picture.track) {
+            selfTile.track = picture.track;
+            const Stream = element.ownerDocument.defaultView?.MediaStream ?? globalThis.MediaStream;
+            selfTile.video.srcObject = typeof Stream === 'function' ? new Stream([picture.track]) : null;
+            selfTile.video.play?.()?.catch?.(() => {});
+        }
+
+        selfTile.video.className = picture.mirrored === true ? 'compete-lounge__tile-video is-mirrored' : 'compete-lounge__tile-video';
+        selfTile.caption.textContent = context.t('lounge_tile_you');
+
+        return selfTile;
+    };
+
     const drawTiles = (inside) => {
         const stale = camerasAreStale();
         const available = inside && !stale ? (context.video?.()?.loungeCameras?.() ?? []) : [];
@@ -1192,6 +1237,12 @@ export function createLoungePanel({
         const withoutPicture = new Set(context.video?.()?.loungeStatus?.()?.withoutPicture ?? []);
         const nodes = [];
         const tiles = [];
+        // Their own camera, first - in Everyone and at a table (the views their camera is in)
+        const self = selfNode(inside && !stale && (tab === 'everyone' || atTable !== null) ? (context.video?.()?.ownLoungePicture?.() ?? null) : null);
+
+        if (self !== null) {
+            nodes.push(self);
+        }
 
         for (const source of shown.items) {
             const node = tileNode(source);
@@ -1244,7 +1295,7 @@ export function createLoungePanel({
             button.setAttribute('aria-pressed', name === tab ? 'true' : 'false');
         }
 
-        parts.empty.hidden = !inside || sources.length > 0;
+        parts.empty.hidden = !inside || sources.length > 0 || self !== null;
         parts.empty.textContent = sources.length > 0 ? '' : (stale ? context.t('lounge_offline') : emptyTilesText(tab));
         parts.pager.hidden = shown.pages < 2;
         parts.pageText.textContent = context.t('lounge_page', { page: shown.page + 1, pages: shown.pages });
@@ -1950,6 +2001,8 @@ export function createLoungePanel({
             page = 0;
             spotlight = null;
             tileNodes = new Map();
+            selfNode(null);
+            selfTile = null;
             shownTiles = [];
             tilesOrder = '';
             autoCameraAsked = false;

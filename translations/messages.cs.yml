@@ -11766,6 +11766,7 @@ compete:
         page_next: "Další"
         page: "Strana %page% z %pages%"
         tile_speaking: "Mluví"
+        tile_you: "Ty"
         tables_title: "Stoly"
         tables_empty: "Zatím tu není žádný stůl. Otevři jeden a ostatní si k tobě můžou přisednout."
         table_open: "Otevřít stůl"

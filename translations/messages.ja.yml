@@ -11758,6 +11758,7 @@ compete:
         page_next: "次へ"
         page: "%page% / %pages% ページ"
         tile_speaking: "話しています"
+        tile_you: "あなた"
         tables_title: "テーブル"
         tables_empty: "まだテーブルはありません。テーブルを開くと、ほかの人が一緒に座れます。"
         table_open: "テーブルを開く"

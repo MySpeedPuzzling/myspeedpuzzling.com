@@ -11767,6 +11767,7 @@ compete:
         page_next: "Siguiente"
         page: "Página %page% de %pages%"
         tile_speaking: "Hablando"
+        tile_you: "Tú"
         tables_title: "Mesas"
         tables_empty: "Aún no hay mesas. Abre una y otros podrán sentarse contigo."
         table_open: "Abrir una mesa"

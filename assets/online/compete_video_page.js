@@ -595,6 +595,34 @@ export class CompeteVideoPage {
         return this.video.camerasWaiting?.() ?? [];
     }
 
+    /**
+     * The person's own camera as the lounge shows it to the others now (F2; a simple timer's talking camera, A4):
+     * `{track, mirrored}` - null while none goes out for it. Mirrored unless the camera says it faces away (a puzzle
+     * camera on the back); a laptop's camera says nothing and is a mirror. Only for a preview on this page: the SDK
+     * never gets this track (track_copies.js)
+     */
+    ownLoungePicture() {
+        if (this.input === null || this.video.loungeStatus?.()?.cameraShown !== true) {
+            return null;
+        }
+
+        const track = this.hall.talking === true ? this.talking.track : (this.input.cameraTrack ?? null);
+
+        if (track === null || track === undefined || track.readyState !== 'live') {
+            return null;
+        }
+
+        let facing = null;
+
+        try {
+            facing = track.getSettings?.()?.facingMode ?? null;
+        } catch (e) {
+            facing = null;
+        }
+
+        return { track, mirrored: facing !== 'environment' };
+    }
+
     loungeStatus() {
         const status = this.video.loungeStatus?.() ?? { inHall: false, unreachable: false, micOn: false, micError: null, hearing: 0, audioBlocked: false, publishing: false, cameraShown: false };
 

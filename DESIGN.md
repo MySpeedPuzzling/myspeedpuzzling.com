@@ -431,7 +431,9 @@ its facts. Wishlist and collection change at once, with Undo; what Undo could no
   (`PuzzleTimesChart`): you in red with the word "You", first tries blue, repeats light coral, the median a dashed line.
 - **Progress** is one 10px bar with its number beside it in words (`_progress.html.twig`, `docs/design-system/progress.md`):
   coral when it is about you, grey when it is not. No green or red: "Full" and "done" are words.
-- **Tables:** a small grey head, dividers, no stripes.
+- **Tables** of facts and numbers are the small table (`assets/styles/_small-table.scss`, `docs/design-system/README.md` "Tables"): a
+  quiet grey line of column names, thin lines, numbers on the right; no stripes, no hover, no coloured head. On a phone at most
+  three columns stand side by side, the others follow under the first two. People's times are The List Of Times.
 - **Empty, loading, error, locked:** say what will be here and offer the one step. A placeholder has the final height. One lock per section.
 - **Motion:** 150-250 ms, only to show a change. The celebration belongs to the moment after a finished puzzle.
 - **Apps:** the shells draw the bars, Back and search. Never a web copy of a native part.

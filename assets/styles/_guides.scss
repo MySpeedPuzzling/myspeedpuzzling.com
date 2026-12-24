@@ -341,44 +341,19 @@ ol.guide-steps {
 }
 
 
-// Comparison table
+// Comparison table (_small-table.scss)
 // --------------------------------------------------
 
-.guide-table-card {
-    overflow: hidden;
-    @include white-card;
-}
+// "(1,234 solves)" behind a time, on a phone under it
+.guide-table-solves {
+    display: inline-block;
+    color: $text-soft;
+    font-size: .75rem;
+    white-space: nowrap;
 
-.guide-table {
-    font-size: .9375rem;
-    font-variant-numeric: tabular-nums;
-
-    thead th {
-        padding: .875rem 1rem;
-        font-size: .75rem;
-        font-weight: 500;
-        letter-spacing: .08em;
-        text-transform: uppercase;
-        white-space: nowrap;
-        color: $gray-600;
-        border-bottom: 2px solid rgba($primary, .25);
+    @media (max-width: 575.98px) {
+        display: block;
     }
-
-    tbody th,
-    tbody td {
-        padding: .75rem 1rem;
-        white-space: nowrap;
-    }
-
-    tbody th {
-        color: $headings-color;
-    }
-}
-
-.guide-table tbody tr.guide-table-highlight > * {
-    --#{$prefix}table-accent-bg: #{rgba($primary, .08)};
-
-    font-weight: 600;
 }
 
 

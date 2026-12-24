@@ -46,19 +46,19 @@
                     <li class="mb-2">{{ 'xp.explainer.how.base'|trans|raw }}</li>
                     <li class="mb-2">
                         {{ 'xp.explainer.how.difficulty'|trans|raw }}
-                        <table class="table table-sm w-auto xp-explainer-difficulty mt-2 mb-0">
+                        <table class="small-table small-table-numbers small-table-tight w-auto xp-explainer-difficulty mt-2 mb-0">
                             <thead>
                                 <tr>
                                     <th scope="col">{{ 'xp.explainer.how.difficulty_column'|trans }}</th>
-                                    <th scope="col" class="text-end">{{ 'xp.explainer.how.bonus_column'|trans }}</th>
+                                    <th scope="col">{{ 'xp.explainer.how.bonus_column'|trans }}</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 {% for tier in tiers.cases() %}
                                     {% set rate = difficulty_bonus[tier.value] %}
                                     <tr data-difficulty-tier="{{ tier.value }}" data-bonus-percent="{{ rate }}">
-                                        <td><span class="text-nowrap">{{ difficulty_icon(tier, false, 20) }} {{ tier.translationKey()|trans }}</span></td>
-                                        <td class="text-end text-nowrap tabular-nums">{{ rate > 0 ? 'xp.explainer.how.difficulty_rate'|trans({'%rate%': rate}) : 'xp.explainer.how.difficulty_none'|trans }}</td>
+                                        <td>{{ difficulty_icon(tier, false, 20) }} {{ tier.translationKey()|trans }}</td>
+                                        <td class="text-wrap">{{ rate > 0 ? 'xp.explainer.how.difficulty_rate'|trans({'%rate%': rate}) : 'xp.explainer.how.difficulty_none'|trans }}</td>
                                     </tr>
                                 {% endfor %}
                             </tbody>
@@ -91,15 +91,15 @@
                     '%pieces%': 1000|plain_number,
                     '%tier%': '<span class="text-nowrap">' ~ difficulty_icon(example_tier, false, 20) ~ ' ' ~ example_tier_name|e ~ '</span>',
                 })|raw }}</p>
-                <table class="table xp-explainer-example mb-2">
+                <table class="small-table small-table-numbers xp-explainer-example mb-2">
                     <tbody>
                         {% for row in example %}
                             <tr data-xp-example-line="{{ row.line }}" data-xp="{{ row.xp }}">
-                                <td>
+                                <td class="text-wrap">
                                     <span class="fw-semibold">{{ ('xp.explainer.example.line.' ~ row.line)|trans }}</span>
                                     <span class="d-block fs-sm text-body-secondary">{{ ('xp.explainer.example.calc.' ~ row.line)|trans(row.params) }}</span>
                                 </td>
-                                <td class="text-end text-nowrap tabular-nums align-middle">{{ (loop.first ? 'xp.explainer.example.amount_base' : 'xp.explainer.example.amount')|trans({'%xp%': row.xp}) }}</td>
+                                <td>{{ (loop.first ? 'xp.explainer.example.amount_base' : 'xp.explainer.example.amount')|trans({'%xp%': row.xp}) }}</td>
                             </tr>
                         {% endfor %}
                     </tbody>
@@ -107,7 +107,7 @@
                         {% set example_total = example|reduce((sum, row) => sum + row.xp, 0) %}
                         <tr>
                             <th scope="row">{{ 'xp.explainer.example.total'|trans }}</th>
-                            <th class="text-end text-nowrap tabular-nums" data-xp-example-total="{{ example_total }}">{{ 'xp.explainer.example.amount_base'|trans({'%xp%': example_total}) }}</th>
+                            <th data-xp-example-total="{{ example_total }}">{{ 'xp.explainer.example.amount_base'|trans({'%xp%': example_total}) }}</th>
                         </tr>
                     </tfoot>
                 </table>
@@ -134,10 +134,10 @@
                 <h2 class="part-title mb-3">{{ 'xp.explainer.levels.heading'|trans }}</h2>
                 <p>{{ 'xp.explainer.levels.summit'|trans({'%xp%': (levels|last)|plain_number}) }}</p>
                 {% embed '_fold.html.twig' with {fold: {title: 'xp.explainer.levels.show_all'|trans, wide: true, class: 'fold--ends-card'}} %}{% block body %}
-                    <div class="row row-cols-2 row-cols-sm-3 row-cols-md-5 g-3 mb-3">
+                    <div class="row row-cols-2 row-cols-sm-3 row-cols-md-5 gx-4 gy-3 mb-3">
                         {% for column in levels|batch(10) %}
                             <div class="col">
-                                <table class="table table-sm table-striped text-center mb-0">
+                                <table class="small-table small-table-numbers small-table-tight">
                                     <thead>
                                         <tr>
                                             <th scope="col">{{ 'xp.explainer.levels.header_level'|trans }}</th>

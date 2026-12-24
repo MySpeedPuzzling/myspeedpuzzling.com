@@ -1,0 +1,198 @@
+// A small table of facts and numbers (DESIGN.md "Tables"): a quiet grey line of column names, thin lines between the rows,
+// no stripes, no coloured head. Times of people are the list of times (_times.scss), not this.
+//
+//   <div class="small-table-card">
+//     <table class="small-table small-table-numbers small-table-folds"> … <tr class="small-table-lit"> … </table>
+//   </div>
+//
+//   -numbers   everything after the first column stands on the right, a number stays on one line
+//   -tight     many short lines beside the text (XP levels)
+//   -folds     more columns than a phone has room for: in a narrow card the first two stay, the others follow under them as
+//              "name value", the name from `data-label` (empty: left out there). Needs the card around it.
+//              It gives up its table boxes there, so the roles stand in the markup, as in the list of times (SmallTableGuardTest)
+//   -lit       on the row this page is about
+
+$small-table-folds: 640px;
+
+.small-table {
+    --small-table-side: 0px;
+    --small-table-line: .5rem;
+    --small-table-gap: 1rem;
+    width: 100%;
+    margin: 0;
+    border-collapse: collapse;
+    color: $body-color;
+    font-variant-numeric: tabular-nums;
+
+    th,
+    td {
+        padding: var(--small-table-line) 0 var(--small-table-line) var(--small-table-gap);
+        border-bottom: 1px solid $border-color;
+        font-weight: $font-weight-normal;
+        text-align: left;
+    }
+
+    > * > tr > :first-child {
+        padding-left: var(--small-table-side);
+    }
+
+    > * > tr > :last-child {
+        padding-right: var(--small-table-side);
+    }
+
+    > thead th {
+        color: $text-soft;
+        font-size: .75rem;
+        vertical-align: bottom;
+    }
+
+    > tbody th {
+        color: $headings-color;
+        font-weight: $font-weight-medium;
+    }
+
+    > tfoot th {
+        color: $headings-color;
+        font-weight: $font-weight-bold;
+    }
+
+    > :last-child > tr:last-child > * {
+        border-bottom: 0;
+    }
+
+    // An icon counts for the width of its column, or the word behind it runs into the next one
+    svg,
+    img {
+        max-width: none;
+    }
+}
+
+.small-table-numbers {
+    > * > tr > :not(:first-child) {
+        text-align: right;
+    }
+
+    > tbody > tr > *,
+    > tfoot > tr > * {
+        white-space: nowrap;
+    }
+}
+
+.small-table-tight {
+    --small-table-line: .25rem;
+    --small-table-gap: .75rem;
+    font-size: .9375rem;
+}
+
+.small-table-lit > * {
+    background: rgba($primary, .08);
+    font-weight: $font-weight-medium !important;
+}
+
+// The white card around it, on a phone from edge to edge like every list
+.small-table-card {
+    @include white-card;
+    @include list-edge-room($list-edge-room);
+    container: small-table / inline-size;
+    overflow: clip;
+
+    @media (max-width: 575.98px) {
+        @include edge-to-edge;
+        border-block: 1px solid $border-color;
+        border-radius: 0;
+        box-shadow: none;
+    }
+
+    > .small-table {
+        --small-table-side: 1rem;
+        --small-table-line: .625rem;
+        font-size: .9375rem;
+        line-height: 1.5;
+
+        @media (max-width: 575.98px) {
+            --small-table-side: max(var(--list-edge-room), env(safe-area-inset-left), env(safe-area-inset-right));
+        }
+    }
+}
+
+// A computer's column of text just holds six columns
+.small-table-folds {
+    --small-table-gap: .75rem;
+}
+
+@container small-table (max-width: #{$small-table-folds - .02px}) {
+    .small-table-folds {
+        &,
+        > thead,
+        > tbody {
+            display: block;
+        }
+
+        > * > tr {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: baseline;
+            column-gap: .75rem;
+            padding: var(--small-table-line) var(--small-table-side);
+            border-bottom: 1px solid $border-color;
+
+            // What follows the first two starts a new line
+            &::after {
+                content: '';
+                order: 1;
+                flex: 0 0 100%;
+            }
+
+            > * {
+                display: block;
+                order: 2;
+                padding: 0;
+                border: 0;
+
+                &:first-child {
+                    order: 0;
+                    flex: 1 1 0;
+                    padding: 0;
+                }
+
+                &:nth-child(2) {
+                    order: 0;
+                    text-align: right;
+                }
+            }
+        }
+
+        > thead > tr > :nth-child(n + 3) {
+            @include visually-hidden;
+        }
+
+        > tbody > tr > :nth-child(n + 3) {
+            padding: 0;
+            font-size: .8125rem;
+            font-weight: $font-weight-normal !important;
+
+            // Nothing to say there: solo against solo, a size without a median for pairs. Only out of
+            // sight: without the cell a screen reader would name the next one by the wrong column
+            &[data-label=''] {
+                @include visually-hidden;
+            }
+
+            &[data-label]::before {
+                content: attr(data-label) ' ';
+                color: $text-soft;
+            }
+        }
+
+        > :last-child > tr:last-child {
+            border-bottom: 0;
+        }
+
+        > tbody > .small-table-lit {
+            background: rgba($primary, .08);
+
+            > * {
+                background: none;
+            }
+        }
+    }
+}

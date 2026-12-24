@@ -74,11 +74,13 @@
                 {{ stats.size_row(row, max) }}
             {% endfor %}
             {% if rows|length > 5 %}
-                <details class="pstats-more">
-                    <summary>{{ 'statistics.page.sizes.show_all'|trans({'%count%': rows|length}) }}</summary>
-                    {% for row in rows|slice(5) %}
-                        {{ stats.size_row(row, max) }}
-                    {% endfor %}
+                <details class="show-rest-list" data-controller="show-rest">
+                    {{ include('_show_rest.html.twig', {count: rows|length - 5, summary: true}, with_context = false) }}
+                    <div role="rowgroup" data-show-rest-target="rows">
+                        {% for row in rows|slice(5) %}
+                            {{ stats.size_row(row, max) }}
+                        {% endfor %}
+                    </div>
                 </details>
             {% endif %}
         </div>
@@ -101,9 +103,9 @@
             {% endfor %}
         </ol>
         {% if report.brands|length > 6 %}
-            <details class="pstats-more">
-                <summary>{{ 'statistics.page.brands.show_all'|trans({'%count%': report.brands|length}) }}</summary>
-                <ol class="pstats-bars" role="list" start="7">
+            <details class="show-rest-list" data-controller="show-rest">
+                {{ include('_show_rest.html.twig', {count: report.brands|length - 6, summary: true}, with_context = false) }}
+                <ol class="pstats-bars" role="list" start="7" data-show-rest-target="rows">
                     {% for brand in report.brands|slice(6) %}
                         {{ stats.brand_row(brand, max) }}
                     {% endfor %}
@@ -210,20 +212,20 @@
                 {% for best in lead|slice(0, 5) %}{{ stats.best_row(best) }}{% endfor %}
             </ul>
             {% if lead|length > 5 %}
-                <details class="pstats-more">
-                    <summary>{{ 'statistics.page.bests.more'|trans({'%count%': lead|length - 5}) }}</summary>
-                    <ul class="pstats-bests" role="list">
+                <details class="show-rest-list" data-controller="show-rest">
+                    {{ include('_show_rest.html.twig', {count: lead|length - 5, summary: true}, with_context = false) }}
+                    <ul class="pstats-bests" role="list" data-show-rest-target="rows">
                         {% for best in lead|slice(5) %}{{ stats.best_row(best) }}{% endfor %}
                     </ul>
                 </details>
             {% endif %}
             {% if improved is not empty and firsts is not empty %}
-                <details class="pstats-more pstats-bests__firsts">
-                    <summary>{{ 'statistics.page.bests.firsts'|trans({'%count%': firsts|length, '%number%': firsts|length|locale_number}) }}</summary>
+                {% embed '_fold.html.twig' with {fold: {title: 'statistics.page.bests.firsts'|trans({'%count%': firsts|length, '%number%': firsts|length|locale_number}), wide: true, class: 'fold--ends-card'}} %}{% block body %}
+                    {% import 'player_statistics/_macros.html.twig' as stats %}
                     <ul class="pstats-bests" role="list">
                         {% for best in firsts %}{{ stats.best_row(best) }}{% endfor %}
                     </ul>
-                </details>
+                {% endblock %}{% endembed %}
             {% endif %}
         </section>
         <div class="pstats-stack">

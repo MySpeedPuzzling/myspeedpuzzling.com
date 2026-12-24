@@ -420,25 +420,6 @@ button.pstats-chip {
     font-size: .75rem;
 }
 
-.pstats-more {
-    > summary {
-        margin-top: .5rem;
-        color: $primary;
-        font-size: .8125rem;
-        font-weight: $font-weight-medium;
-        cursor: pointer;
-        list-style: none;
-
-        &::-webkit-details-marker {
-            display: none;
-        }
-    }
-
-    &[open] > summary {
-        display: none;
-    }
-}
-
 // --- Activity -----------------------------------------------------------------------------------------------------
 
 .pstats-metric {
@@ -487,12 +468,12 @@ button.pstats-chip {
     border-top: 1px solid $pstats-line;
     font-size: .875rem;
 
-    &:first-of-type,
-    .pstats-more > & {
+    &:first-of-type {
         border-top: 0;
     }
 
-    .pstats-more > & {
+    // The rest of the list goes on under the rows above
+    [role="rowgroup"] > & {
         border-top: 1px solid $pstats-line;
     }
 
@@ -592,6 +573,12 @@ button.pstats-chip {
         grid-column: 2;
         grid-row: 2;
         margin-left: 6.5rem;
+    }
+
+    // No room beside the best time ("Durchschnitt 1:05:29"): under it
+    @media (max-width: 389.98px) {
+        grid-row: 3;
+        margin-left: 0;
     }
 }
 
@@ -740,11 +727,6 @@ button.pstats-chip {
     color: $pstats-ink;
     font-weight: $font-weight-semibold;
     font-variant-numeric: tabular-nums;
-}
-
-.pstats-bests__firsts > summary {
-    color: $pstats-ink-2;
-    font-weight: $font-weight-normal;
 }
 
 // --- How the period was puzzled -----------------------------------------------------------------------------------

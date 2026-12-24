@@ -93,8 +93,7 @@
             </div>
         {% endfor %}
 
-        <details class="players-countries-all">
-            <summary>{{ 'players.countries.all'|trans({'%count%': countries|length}) }}</summary>
+        {% embed '_fold.html.twig' with {fold: {title: 'players.countries.all'|trans({'%count%': countries|length}), wide: true, class: 'players-countries-all'}} %}{% block body %}
             <table class="players-countries-table">
                 <thead>
                     <tr>
@@ -120,6 +119,6 @@
                 </tbody>
             </table>
             <p class="players-countries-hint">{{ 'players.countries.active_hint'|trans }}</p>
-        </details>
+        {% endblock %}{% endembed %}
     </section>
 {% endif %}

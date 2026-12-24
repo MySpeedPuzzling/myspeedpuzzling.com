@@ -133,8 +133,7 @@
             <div class="card-body">
                 <h2 class="part-title mb-3">{{ 'xp.explainer.levels.heading'|trans }}</h2>
                 <p>{{ 'xp.explainer.levels.summit'|trans({'%xp%': (levels|last)|plain_number}) }}</p>
-                <details>
-                    <summary class="fw-semibold py-2">{{ 'xp.explainer.levels.show_all'|trans }}</summary>
+                {% embed '_fold.html.twig' with {fold: {title: 'xp.explainer.levels.show_all'|trans, wide: true, class: 'fold--ends-card'}} %}{% block body %}
                     <div class="row row-cols-2 row-cols-sm-3 row-cols-md-5 g-3 mb-3">
                         {% for column in levels|batch(10) %}
                             <div class="col">
@@ -157,7 +156,7 @@
                             </div>
                         {% endfor %}
                     </div>
-                </details>
+                {% endblock %}{% endembed %}
             </div>
         </div>
 

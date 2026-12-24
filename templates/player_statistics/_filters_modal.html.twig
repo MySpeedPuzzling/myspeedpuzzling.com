@@ -104,7 +104,7 @@
                     <fieldset class="pstats-sheet__group">
                         <legend class="pstats-sheet__title">{{ 'statistics.page.brands.title'|trans }}</legend>
                         <div class="pstats-sheet__options">
-                            {# Many brands: the 12 most solved and every chosen one, the rest behind "More brands" #}
+                            {# Many brands: the 12 most solved and every chosen one, the rest behind "Show 9 more brands" #}
                             {% set listed = report.brandOptions|map(option => option.name) %}
                             {% set many = report.brandOptions|length > 20 %}
                             {% for option in report.brandOptions|filter((option, index) => not many or index < 12 or option.name in filters.brands) %}
@@ -117,11 +117,11 @@
                                 </label>
                             {% endfor %}
                         </div>
-                        {% if many %}
-                            {% set rest = report.brandOptions|filter((option, index) => index >= 12 and option.name not in filters.brands) %}
-                            <details class="pstats-more">
-                                <summary>{{ 'statistics.page.filter.more_brands'|trans({'%count%': rest|length}) }}</summary>
-                                <div class="pstats-sheet__options mt-2">
+                        {% set rest = many ? report.brandOptions|filter((option, index) => index >= 12 and option.name not in filters.brands) : [] %}
+                        {% if rest is not empty %}
+                            <details class="show-rest-list" data-controller="show-rest">
+                                {{ include('_show_rest.html.twig', {count: rest|length, words: 'statistics.page.filter.more_brands'|trans({'%count%': rest|length}), summary: true}, with_context = false) }}
+                                <div class="pstats-sheet__options mt-2" data-show-rest-target="rows">
                                     {% for option in rest %}{{ _self.brand_chip(option, filters) }}{% endfor %}
                                 </div>
                             </details>

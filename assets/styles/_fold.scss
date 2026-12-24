@@ -170,6 +170,12 @@ details:not([open]) > .fold-line .fold-when-open {
   }
 }
 
+// The last thing in a card (`fold.class`): a line above it, the card's edge ends it
+.fold--ends-card {
+  border-top: 1px solid $gray-300;
+  border-bottom: 0;
+}
+
 // A whole card that folds (`fold.card`): its first line opens it, from edge to edge of the card
 .fold--card {
   @include white-card;

@@ -69,7 +69,7 @@ cut off with 7+ brands and colours repeated, MSP #216 / F77) and the screenshot 
 - `StatisticsFilters` (members): sizes and brands (by name) as chips, first tries, unboxed, where (events/home),
   timing (timed/relax). Their options and counts come from the period before any filter, in every scope
   (`PlayerStatisticsReport::$optionCounts`, the same basis as the sizes and brands); a chip at 0 is greyed out and
-  disabled unless it is on. Over 20 brands: the 12 most solved and every chosen one, the rest behind "More brands".
+  disabled unless it is on. Over 20 brands: the 12 most solved and every chosen one, the rest behind "Show 9 more brands".
   Sheet `#pstats-filters-modal` (fullscreen on phones, "Done" closes it), changes apply live, the active ones show
   as pills over the tiles.
 - **The owner's own fields** (members, the signed-in owner only - `own-field-filters.md` F5, F6): `?f[<field id>]=…`

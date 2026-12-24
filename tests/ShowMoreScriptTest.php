@@ -48,6 +48,8 @@ final class ShowMoreScriptTest extends TestCase
             'people' => ['p2 keys', 'is-expanded'],
             // Two at a time, then the line folds the list again
             'pairs' => [[3, 'Show 1 more', false, 'i2 tap'], [4, 'Show fewer', true, 'i4 tap'], [4, 'Show fewer', true, '']],
+            // The browser opens a <details> by itself, the script only moves the focus on
+            'fold' => ['f1 keys', true],
             'fewer' => [1, 'Show 2 more', false],
         ], json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR));
     }

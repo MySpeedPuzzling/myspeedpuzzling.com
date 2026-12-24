@@ -156,6 +156,8 @@ address to nobody. Two independent halves:
   action, a frame, a link, a script's `data-*`), what is shown and the total if the page knows it; "Show all" needs a
   `showAllRows` action or an address and is offered up to `ShowAll::UP_TO`. `show_more_controller.js` moves the focus and speaks
   (`announce()` of `assets/live_region.js`, the page's one live region). Leaderboards still have `leaderboards/_show_more`.
+  A short list whose rest is folded away: `_show_rest.html.twig` as the `summary` of a `<details class="show-rest-list">` (its
+  comment shows how); a whole table or a second group is a `_fold` with `wide`, last in a card with the class `fold--ends-card`.
   A list with all its rows in the page and filters in the browser (the library's five): `_rows_in_steps.html.twig` +
   `assets/rows_in_steps.js`. A waiting row has the class `row-waits`; an inline `display: none` means "the filters hide it" - never mix them.
 - **Bootstrap's CSS custom properties are `--cz-*`, never `--bs-*`** (the theme compiles Bootstrap 5.2 with `$prefix: cz-`): `var(--#{$prefix}border-color)` in SCSS, `--cz-…` in a template or a page entry without the variables. Bootstrap 5.2 has no secondary-color, secondary/tertiary-bg, `*-subtle`, `*-emphasis` or form-(in)valid-color property - use `$text-muted`, `--cz-gray-*`, `$form-feedback-invalid-color`, `tint-color()`/`shade-color()`. `CssCustomPropertyPrefixTest` fails on any `--bs-` read or write

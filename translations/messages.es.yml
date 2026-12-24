@@ -1768,7 +1768,7 @@ competition_referees:
       "timing_any": "Con tiempo y relax"
       "timing_timed": "Solo con tiempo"
       "timing_relax": "Solo relax"
-      "more_brands": "Más marcas (%count%)"
+      "more_brands": "Mostrar 1 marca más|Mostrar %count% marcas más"
     "pieces_short": "%pieces% piezas"
     "pieces_count": "%number% pieza|%number% piezas"
     "puzzles_count": "%number% puzzle|%number% puzzles"
@@ -1825,17 +1825,14 @@ competition_referees:
       "pieces": "Piezas"
       "no_time": "solo relax"
       "no_solo_time": "sin tiempo individual"
-      "show_all": "Ver los %count% tamaños"
     "brands":
       "title": "Marcas"
       "count": "%number% marca|%number% marcas"
       "new_count": "%number% nueva|%number% nuevas"
-      "show_all": "Ver las %count% marcas"
     "bests":
       "title": "Récords personales %period%"
       "before": "antes %time%"
       "first": "primera resolución con tiempo"
-      "more": "Ver %count% más"
       "firsts": "Primer tiempo en %number% tamaño nuevo|Primeros tiempos en %number% tamaños nuevos"
     "mix":
       "title": "Cómo se resolvieron"
@@ -8155,7 +8152,6 @@ puzzle_picker:
     results:
         matching: "%shown% de %total% puzzles que coinciden"
         pick_another: "Elegir otro"
-        show_more: "Mostrar %count% más"
     card:
         you: "Tú:"
         solved_times: "armado %count%×"
@@ -8296,7 +8292,6 @@ private_profile_viewers:
     add_submit: "Añadir"
     choose_player: "Elige al menos un jugador."
     suggestions: "Jugadores que sigues:"
-    suggestions_more: "Mostrar %count% más"
     list_title: "Personas que pueden verme (%count%)"
     empty: "Todavía no hay nadie en la lista"
     remove: "Quitar"

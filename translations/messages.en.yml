@@ -2275,7 +2275,7 @@ statistics:
             timing_any: "Timed and relax"
             timing_timed: "Timed only"
             timing_relax: "Relax only"
-            more_brands: "More brands (%count%)"
+            more_brands: "Show 1 more brand|Show %count% more brands"
         pieces_short: "%pieces% pc"
         pieces_count: "%number% piece|%number% pieces"
         puzzles_count: "%number% puzzle|%number% puzzles"
@@ -2332,17 +2332,14 @@ statistics:
             pieces: "Pieces"
             no_time: "relax only"
             no_solo_time: "no solo time"
-            show_all: "Show all %count% sizes"
         brands:
             title: "Brands"
             count: "%number% brand|%number% brands"
             new_count: "%number% new|%number% new"
-            show_all: "Show all %count% brands"
         bests:
             title: "Personal bests %period%"
             before: "before %time%"
             first: "first timed solve"
-            more: "Show %count% more"
             firsts: "First timed solve at %number% new size|First timed solves at %number% new sizes"
         mix:
             title: "How the puzzles were solved"
@@ -8652,7 +8649,6 @@ puzzle_picker:
     results:
         matching: "%shown% of %total% matching puzzles"
         pick_another: "Pick another"
-        show_more: "Show %count% more"
     card:
         you: "You:"
         solved_times: "solved %count%×"
@@ -8793,7 +8789,6 @@ private_profile_viewers:
     add_submit: "Add"
     choose_player: "Choose at least one player."
     suggestions: "Players you follow:"
-    suggestions_more: "Show %count% more"
     list_title: "People who can see me (%count%)"
     empty: "Nobody is on the list yet"
     remove: "Remove"

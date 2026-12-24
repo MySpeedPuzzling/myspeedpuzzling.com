@@ -2144,7 +2144,7 @@ competition_referees:
       "timing_any": "タイム計測とリラックス"
       "timing_timed": "タイム計測のみ"
       "timing_relax": "リラックスのみ"
-      "more_brands": "ほかのブランド（%count%）"
+      "more_brands": "さらに%count%ブランドを表示"
     "pieces_short": "%pieces%ピース"
     "pieces_count": "%number%ピース"
     "puzzles_count": "%number%個のパズル"
@@ -2201,17 +2201,14 @@ competition_referees:
       "pieces": "ピース"
       "no_time": "リラックスのみ"
       "no_solo_time": "個人タイムなし"
-      "show_all": "全%count%サイズを表示"
     "brands":
       "title": "ブランド"
       "count": "%number%ブランド"
       "new_count": "新規%number%"
-      "show_all": "全%count%ブランドを表示"
     "bests":
       "title": "%period%の自己ベスト"
       "before": "以前 %time%"
       "first": "初のタイム計測"
-      "more": "さらに%count%件を表示"
       "firsts": "新しい%number%サイズで初タイム"
     "mix":
       "title": "完成の内訳"
@@ -8144,7 +8141,6 @@ puzzle_picker:
     results:
         matching: "該当パズル%total%件中%shown%件"
         pick_another: "別のパズルを選ぶ"
-        show_more: "さらに%count%件表示"
     card:
         you: "あなた："
         solved_times: "%count%回完成"
@@ -8285,7 +8281,6 @@ private_profile_viewers:
     add_submit: "追加"
     choose_player: "プレイヤーを1人以上選んでください。"
     suggestions: "フォロー中のプレイヤー："
-    suggestions_more: "さらに%count%人を表示"
     list_title: "私を見られる人（%count%）"
     empty: "リストにはまだ誰もいません"
     remove: "削除"

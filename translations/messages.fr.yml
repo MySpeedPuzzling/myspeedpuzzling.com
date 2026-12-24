@@ -1798,7 +1798,7 @@ competition_referees:
       "timing_any": "Chronométrées et relax"
       "timing_timed": "Chronométrées uniquement"
       "timing_relax": "Relax uniquement"
-      "more_brands": "Plus de marques (%count%)"
+      "more_brands": "Afficher 1 marque de plus|Afficher %count% marques de plus"
     "pieces_short": "%pieces% pièces"
     "pieces_count": "%number% pièce|%number% pièces"
     "puzzles_count": "%number% puzzle|%number% puzzles"
@@ -1855,17 +1855,14 @@ competition_referees:
       "pieces": "Pièces"
       "no_time": "relax uniquement"
       "no_solo_time": "pas de temps en solo"
-      "show_all": "Voir les %count% tailles"
     "brands":
       "title": "Marques"
       "count": "%number% marque|%number% marques"
       "new_count": "%number% nouvelle|%number% nouvelles"
-      "show_all": "Voir les %count% marques"
     "bests":
       "title": "Records personnels %period%"
       "before": "avant %time%"
       "first": "première résolution chronométrée"
-      "more": "Voir %count% de plus"
       "firsts": "Premier temps sur %number% nouvelle taille|Premiers temps sur %number% nouvelles tailles"
     "mix":
       "title": "Comment les puzzles ont été résolus"
@@ -8212,7 +8209,6 @@ puzzle_picker:
     results:
         matching: "%shown% sur %total% puzzles correspondants"
         pick_another: "En choisir un autre"
-        show_more: "En voir %count% de plus"
     card:
         you: "Vous :"
         solved_times: "fait %count% fois"
@@ -8353,7 +8349,6 @@ private_profile_viewers:
     add_submit: "Ajouter"
     choose_player: "Choisissez au moins un joueur."
     suggestions: "Joueurs que vous suivez :"
-    suggestions_more: "Afficher %count% de plus"
     list_title: "Personnes qui peuvent me voir (%count%)"
     empty: "Personne n’est encore sur la liste"
     remove: "Retirer"

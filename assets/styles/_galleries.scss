@@ -241,6 +241,15 @@
     border-top: 1px solid $gray-200;
     background: rgba(255, 255, 255, .96);
     box-shadow: 0 -.25rem 1rem rgba(0, 0, 0, .08);
+
+    // The count gives way first, then the button
+    > span {
+        flex-shrink: 1000000;
+    }
+
+    .btn {
+        flex-shrink: 1;
+    }
 }
 
 // Galleries G3 (docs/features/galleries.md §6.3): a profile's galleries row - one line of small cards that scrolls

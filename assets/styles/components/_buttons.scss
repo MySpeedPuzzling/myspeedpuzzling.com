@@ -45,6 +45,23 @@ $btn-kept: ':where(.compete *, .online-stage *, .online-stage-leave *)';
 }
 
 
+// Words stay on one line as long as the button fits; only one wider than its place wraps, instead of running out of the
+// screen. Its neighbours never squeeze it - a place whose buttons give way says `flex-shrink: 1`. Joined and round buttons,
+// the ones in a table and beside a page's title (`_page-head.scss` measures those) keep their one line
+
+$btn-one-line: '.btn-group > *, .btn-group-vertical > *, .input-group > *, .page-head-buttons *, td *, .btn-icon';
+
+.btn:not(:where(#{$btn-kept}, #{$btn-one-line})) {
+  max-width: calc(100% + 1px); // a third of a pixel too long still fits
+  white-space: normal;
+  text-wrap: balance;
+
+  &:not(:where(.w-100, .text-wrap)) {
+    flex-shrink: 0;
+  }
+}
+
+
 // Outline buttons
 
 @each $color, $value in $theme-colors {
@@ -85,7 +102,7 @@ $btn-kept: ':where(.compete *, .online-stage *, .online-stage-leave *)';
 
 
 // The second button (DESIGN.md, the One Button Rule): white, a grey line, dark words and a coral icon, no shadow. Under the
-// mouse, pressed, chosen or open it is filled with the coral as ever, and its icon takes the colour of its words. The
+// mouse, pressed or chosen it is filled with the coral as ever, and its icon takes the colour of its words. The
 // secondary outline is the same button without the coral: its own icon colour, a grey filling
 
 .btn-outline-primary:not(#{$btn-kept}),
@@ -102,6 +119,13 @@ $btn-kept: ':where(.compete *, .online-stage *, .online-stage-leave *)';
   --#{$prefix}btn-active-border-color: #{$edge};
 }
 
+// Open it stays white: its list says that it is open
+.btn-outline-primary.show:not(#{$btn-kept}) {
+  --#{$prefix}btn-active-color: #{$gray-900};
+  --#{$prefix}btn-active-bg: #{$white};
+  --#{$prefix}btn-active-border-color: #{$edge};
+}
+
 // `--btn-icon`: the coral of a page that has a darker one (events, organiser)
 .btn-outline-primary:not(#{$btn-kept}) {
   > i,
@@ -113,7 +137,6 @@ $btn-kept: ':where(.compete *, .online-stage *, .online-stage-leave *)';
   &:focus-visible,
   &:active,
   &.active,
-  &.show,
   .btn-check:checked + & {
     > i,
     > svg {

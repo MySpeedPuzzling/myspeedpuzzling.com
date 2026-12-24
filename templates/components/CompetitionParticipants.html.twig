@@ -20,7 +20,7 @@
 
         {% if this.competitionRounds|length > 0 %}
             <div class="row mb-2">
-                <div class="col-8">
+                <div class="col">
                     {% for roundId, round in this.competitionRounds %}
                         {% set isActive = roundId in this.roundsFilter %}
                         {% set hasFilters = this.roundsFilter|length > 0 %}
@@ -36,7 +36,7 @@
                     {% endfor %}
                 </div>
 
-                <div class="col-4 text-end">
+                <div class="col-auto">
                     <div class="dropdown position-relative">
                         {% if logged_user.profile is not null and logged_user.profile.activeMembership %}
                             <button

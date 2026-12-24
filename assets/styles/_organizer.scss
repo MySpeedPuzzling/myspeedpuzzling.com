@@ -75,6 +75,7 @@ $mng-focus: 0 0 0 3px rgba(#c9393f, .28);
         padding: .375rem 1rem;
         font-size: .9375rem;
         font-weight: 500;
+        flex-shrink: 1;
         white-space: normal;
 
         @include media-breakpoint-up(md) {

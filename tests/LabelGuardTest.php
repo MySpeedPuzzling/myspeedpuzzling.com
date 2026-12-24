@@ -29,7 +29,6 @@ final class LabelGuardTest extends TestCase
 
     /** @var array<string, array{int, string}> template => [how many, why it is not a label] */
     private const array NOT_A_LABEL = [
-        '_solving_time_form.html.twig' => [3, self::EXAMPLE],
         '_unfinished_result_badge.html.twig' => [1, 'stands where the time stands'],
         'artist/detail.html.twig' => [2, self::LINK],
         'borrow_requests/_ask_sheet_chip.html.twig' => [1, 'a chosen puzzle that is moved or taken out'],
@@ -45,7 +44,7 @@ final class LabelGuardTest extends TestCase
         'methodology/index.html.twig' => [2, self::LEVEL],
         'moderators/guide.html.twig' => [4, 'examples in the guide'],
         'my_data/_toolbar.html.twig' => [1, self::COUNT],
-        'puzzle-report/_propose_changes_form.html.twig' => [3, self::EXAMPLE],
+        'puzzle/_photo_help.html.twig' => [3, self::EXAMPLE],
         'puzzle/brand_hub.html.twig' => [1, self::LINK],
         'puzzle/brand_pieces_hub.html.twig' => [1, self::LINK],
         'puzzle/difficulty_ranking.html.twig' => [2, self::LINK],

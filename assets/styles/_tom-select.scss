@@ -385,8 +385,9 @@
 }
 
 :root {
-    --ts-pr-clear-button: 0;
-    --ts-pr-caret: 0;
+    // With a unit: `0 + 2.25rem` is no length, the whole padding on the right was dropped and words ran under the arrow
+    --ts-pr-clear-button: 0rem;
+    --ts-pr-caret: 0rem;
     --ts-pr-min: .75rem;
 }
 
@@ -550,9 +551,20 @@
 .ts-control .item {
     display: flex;
     align-items: center;
+    // Never wider than the field: a long name breaks, its × stays inside
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
     background: #f4f4f4;
     border-radius: 3px;
     padding: 2px 4px;
+
+    .remove {
+        flex: none;
+    }
+}
+.ts-control > input {
+    text-overflow: ellipsis;
 }
 
 .ts-wrapper.focus {
@@ -646,7 +658,7 @@
     background-position: right 0.75rem center;
     background-size: 16px 12px;
 }
-.ts-wrapper.form-select, .ts-wrapper.single {
+.ts-wrapper.form-select, .ts-wrapper.single:not(.form-control) { // a `form-control` draws no arrow
     --ts-pr-caret: 2.25rem;
 }
 .ts-wrapper.form-control, .ts-wrapper.form-select {

@@ -29,7 +29,7 @@ export const installDefaultOptionBadges = (root = document) => {
         }
 
         const badge = (data, escape) => (hasDefault && data.value === defaultId
-            ? ` <span class="label-pill ms-1"><span>${escape(label)}</span></span>`
+            ? ` <span class="label-pill"><span>${escape(label)}</span></span>`
             : '');
 
         // A colour is a hex of our fixed set, the icon a name of it - still escaped
@@ -39,6 +39,7 @@ export const installDefaultOptionBadges = (root = document) => {
 
         options.render = options.render || {};
         options.render.option = (data, escape) => `<div>${tile(data, escape)}${escape(data.text)}${badge(data, escape)}</div>`;
-        options.render.item = (data, escape) => `<div>${tile(data, escape)}${escape(data.text)}${badge(data, escape)}</div>`;
+        // Name and label are one box between the tile and the ×: on a narrow phone the label goes under the name
+        options.render.item = (data, escape) => `<div>${tile(data, escape)}<span>${escape(data.text)}${badge(data, escape)}</span></div>`;
     });
 };
